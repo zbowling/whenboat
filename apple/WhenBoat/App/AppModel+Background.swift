@@ -28,13 +28,13 @@ extension AppModel {
         #if os(iOS)
         guard !config.demo else { return }
         let request = BGAppRefreshTaskRequest(identifier: Self.backgroundRefreshIdentifier)
-        // A few times a day, and right after a Live Activity's boat leaves so it can end.
+        // A few times a day, and at a Live Activity's next change or end
+        // (`nextChangeAt`, `endAt`, a final content's `dismissAt`), so its last
+        // call, its next boat and its end happen without push. iOS may defer or skip it.
         var earliest = config.clock.now().addingTimeInterval(4 * 3600)
-        #if !WOODSTOCK
-        if let gone = LiveActivities.nextDeparture?.addingTimeInterval(-timerOffset), gone < earliest {
-            earliest = max(gone, config.clock.now().addingTimeInterval(60))
+        if let look = LiveActivities.nextLook?.addingTimeInterval(-timerOffset), look < earliest {
+            earliest = max(look, config.clock.now().addingTimeInterval(60))
         }
-        #endif
         request.earliestBeginDate = earliest
         try? BGTaskScheduler.shared.submit(request)
         #endif

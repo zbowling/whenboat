@@ -125,6 +125,8 @@ struct WoodstockLeaveWidget: Widget {
 struct WoodstockWidgetBundle: WidgetBundle {
     var body: some Widget {
         WoodstockLeaveWidget()
+        // The next shuttle on the Lock Screen and in the Dynamic Island (decision 13a): WhenBoat's views, Harbor night.
+        CatchLiveActivity()
     }
 }
 

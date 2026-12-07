@@ -133,6 +133,10 @@ final class ReminderScheduler {
         content.sound = r.sound == .horn ? UNNotificationSound(named: hornSound) : nil
         content.interruptionLevel = .timeSensitive
         content.threadIdentifier = "leave-alerts"
+        #if os(iOS) && !WOODSTOCK
+        // The `On my way` action (`LeaveAlertCategory`, registered by the app).
+        content.categoryIdentifier = "leave-alert"
+        #endif
         content.userInfo = userInfo(r)
         content.targetContentIdentifier = r.sailingId
         let t: UNNotificationTrigger =

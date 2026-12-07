@@ -1,0 +1,215 @@
+import Foundation
+import UserNotifications
+import WhenBoatKit
+
+// The Live Activity (docs/domain/live-activity.md), iOS only: the app model's
+// side of `LiveActivities` (Shared/App). WhenBoat and Woodstock (decision 13a:
+// the next shuttle, countdown only). Every update is made here on the phone:
+// no push. On my way and a trip's location are WhenBoat's `LiveTripController`.
+
+extension AppModel {
+    /// Whether "Show on Lock Screen" can be offered for a boat leaving then.
+    func canShowOnLockScreen(departure: Date) -> Bool {
+        #if os(iOS)
+        LiveActivities.canShow(departure: departure, now: config.clock.now())
+        #else
+        false
+        #endif
+    }
+
+    /// "Show on Lock Screen" from the reminder sheet (or Woodstock's main
+    /// screen): the activity without a leave alert.
+    @discardableResult
+    func showOnLockScreen(sailingId: String, access: Int, margin: Int) async -> Bool {
+        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        return await showLiveActivity(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+    }
+
+    /// The reminder key for a sailing on the board on screen.
+    func lockScreenKey(_ sailingId: String) -> String? {
+        guard let s = state else { return nil }
+        return s.board.sailings.first { $0.id == sailingId }.map {
+            ReminderPlanner.key(region: s.board.region, serviceDate: $0.serviceDate, tripId: $0.tripId, originId: s.board.from.id)
+        }
+    }
+
+    func removeFromLockScreen(key: String) {
+        Task { await endLiveActivity(key: key) }
+    }
+
+    @discardableResult
+    func showLiveActivity(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
+        #if os(iOS)
+        let shown = await LiveActivities.show(
+            key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
+            pace: settings.pace, mode: liveMode, routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
+            armed: scheduler.armed, at: liveMoment, defaults: defaults)
+        liveActivitiesChanged()
+        scheduleBackgroundRefresh()
+        return shown
+        #else
+        return false
+        #endif
+    }
+
+    /// Reminders a renamed trip re-keyed: a confirmation or notice on screen
+    /// follows each one (`followRekey`), and so does its Live Activity, or the
+    /// rider's choice to have none (`LiveActivities.rekey`).
+    func followRekeys(_ rekeyed: [ReminderScheduler.Rekeyed]) async {
+        for k in rekeyed { followRekey(k) }
+        #if os(iOS)
+        guard !rekeyed.isEmpty else { return }
+        for k in rekeyed {
+            await LiveActivities.rekey(
+                from: k.old, to: k.reminder, store: store, armed: scheduler.armed, at: liveMoment, defaults: defaults)
+        }
+        liveActivitiesChanged()
+        #endif
+    }
+
+    func endLiveActivity(key: String) async {
+        #if os(iOS)
+        #if !WOODSTOCK
+        liveTrips.ended(key: key)
+        #endif
+        await LiveActivities.end(key: key)
+        liveActivitiesChanged()
+        #endif
+    }
+
+    #if os(iOS)
+    /// The app's instant, the rider's clock style and the timer offset.
+    var liveMoment: LiveActivityMoment {
+        LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)
+    }
+
+    /// The way of getting there the activity starts with (a trip may choose again).
+    var liveMode: TravelMode { GettingThere(setting: settings.gettingThere) == .drive ? .drive : .walk }
+
+    /// Woodstock's route row: `Towards Oakland` / `Towards Alameda` (UI labels, as its widgets show). Nil in WhenBoat.
+    func liveRouteLabel(from: String, to: String) -> String? {
+        #if WOODSTOCK
+        Woodstock.pair.way(from: from, to: to).map(Woodstock.label)
+        #else
+        nil
+        #endif
+    }
+
+    /// The views' mirror of the running activities.
+    func liveActivitiesChanged() {
+        let keys = LiveActivities.keys
+        if keys != lockScreenKeys { lockScreenKeys = keys }
+        let trips = LiveActivities.tripKeys
+        if trips != lockScreenTrips { lockScreenTrips = trips }
+    }
+
+    func showDueLiveActivities() async {
+        await LiveActivities.showDue(
+            armed: scheduler.armed, store: store, pace: settings.pace, mode: liveMode,
+            routeLabel: { [self] r in liveRouteLabel(from: r.from.id, to: r.to.id) }, at: liveMoment, defaults: defaults)
+        liveActivitiesChanged()
+    }
+
+    /// Every running activity against local data. A trip with location is
+    /// evaluated by its controller, with its bands.
+    func reconcileLiveActivities() async {
+        #if WOODSTOCK
+        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: liveMoment)
+        #else
+        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: liveMoment, skipping: liveTrips.locatedKeys)
+        await liveTrips.reevaluate()
+        #endif
+        liveActivitiesChanged()
+    }
+
+    #if DEBUG
+    /// Every activity evaluated at a later instant (demo screenshots): the
+    /// timers' offset moves with it, so the OS draws them as of that instant.
+    func reconcileLiveActivities(at later: Date) async {
+        let shift = later.timeIntervalSince(config.clock.now())
+        let m = LiveActivityMoment(now: later, style: settings.clockStyle, offset: timerOffset - shift)
+        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: m)
+        liveActivitiesChanged()
+    }
+    #endif
+
+    func endAllLiveActivities() async {
+        #if !WOODSTOCK
+        liveTrips.stopAll()
+        #endif
+        await LiveActivities.endAll(defaults: defaults)
+        liveActivitiesChanged()
+    }
+
+    /// When the open app looks at the activities again (the app's clock): the
+    /// earliest `nextChangeAt` or end among them. Nil under a pinned clock,
+    /// which never ticks.
+    var liveActivityLook: Date? {
+        guard config.fixedNow == nil, let look = LiveActivities.nextLook?.addingTimeInterval(-timerOffset) else { return nil }
+        // An instant already looked at (an activity kept as it was, with no board) never wakes the app again.
+        return look > (liveLastLook ?? .distantPast) ? look : nil
+    }
+
+    /// On a tick at or after an activity's next change: evaluate them again,
+    /// so its last call, its old boat's line and its end happen on time while
+    /// the app is open.
+    func lookAtLiveActivitiesIfDue() {
+        guard let look = liveActivityLook, look <= now else { return }
+        liveLastLook = look
+        Task { await reconcileLiveActivities() }
+    }
+    #endif
+}
+
+extension AppModel {
+    /// whenboat://remind/<id>: the Live Activity's `On my way` opens that
+    /// sailing's reminder sheet. It only navigates.
+    func openReminder(_ id: String, from: String?, to: String?) {
+        if let from, let to { browse(from: from, to: to) }
+        presentedSheet = .reminder(sailingId: id)
+    }
+}
+
+#if os(iOS) && !WOODSTOCK
+/// The leave alert's `On my way` action (docs/domain/live-activity.md
+/// "Starting a trip"). `.foreground`: the app opens after unlock, and the
+/// notification delegate (never a URL) starts the trip.
+enum LeaveAlertCategory {
+    static let identifier = "leave-alert"
+    static let onMyWay = "on-my-way"
+
+    static var category: UNNotificationCategory {
+        UNNotificationCategory(
+            identifier: identifier, actions: [UNNotificationAction(identifier: onMyWay, title: "On my way", options: [.foreground])],
+            intentIdentifiers: [])
+    }
+}
+
+extension AppModel {
+    /// On my way can be offered for this sailing with these minutes.
+    func canStartTrip(sailingId: String, access: Int, margin: Int) -> Bool {
+        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        return liveTrips.canStart(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+    }
+
+    /// On my way from the reminder sheet: starts or reuses the activity, then the trip.
+    @discardableResult
+    func startTrip(sailingId: String, access: Int, margin: Int) async -> Bool {
+        guard let s = state, let key = lockScreenKey(sailingId) else { return false }
+        return await liveTrips.onMyWay(key: key, board: s.board, sailingId: sailingId, access: access, margin: margin)
+    }
+
+    func stopTrip(key: String) {
+        Task { await liveTrips.stop(key: key) }
+    }
+
+    /// The leave alert's action: the trip for that alert's boat with its own minutes.
+    func onMyWayFromAlert(_ carried: ArmedReminder?, sailingId: String) {
+        guard let r = scheduler.armed.first(where: { $0.sailingId == sailingId }) ?? carried,
+            let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: config.clock.now())
+        else { return }
+        show(from: r.from.id, to: r.to.id)
+        Task { await liveTrips.onMyWay(key: r.key, board: board, sailingId: r.sailingId, access: r.accessMinutes, margin: r.marginMinutes) }
+    }
+}
+#endif

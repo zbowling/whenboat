@@ -171,7 +171,7 @@ struct TrackedTextTests {
             Self.picture(timer(4350, 44), cutAt: nil, width: nil).frameWidth
                 > Self.picture(timer(750, 44), cutAt: nil, width: nil).frameWidth,
             "and the hours")
-        for size: CGFloat in [36, 44] {
+        for size: CGFloat in [36, 40, 44] {
             let lengths: [Int] = [750, 4350, 2920]  // 12:30, 1:12:30, 48:40
             let ends: [Int] = lengths.flatMap { base in (0...9).map { base + $0 } }
             for seconds in ends {
@@ -184,7 +184,7 @@ struct TrackedTextTests {
         }
         // The Live Activity draws exactly this text.
         let activity = HereSourceChecks.code(try! HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
-        #expect(activity.contains("Text.leaveTimer(state.timerStart...max(state.timerStart, state.leaveBy), size: size)"))
+        #expect(activity.contains("Text.leaveTimer(start...max(start, target), size: size)"))
         #expect(!activity.contains(".tracking("))
         // The check has teeth: at the number's -0.035 em the timer's last digit is cut.
         let digits = Text(timerInterval: start...start.addingTimeInterval(4358), countsDown: true)

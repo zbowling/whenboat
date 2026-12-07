@@ -127,9 +127,11 @@ struct ArrivalRowTests {
     }
 
     /// Arrivals and the boat you're on show on the app's main rows and the
-    /// timetable only: never on widgets, complications, the watch, the Live
-    /// Activity, intents, notifications or the menu bar's title, and Woodstock
-    /// leaves them out by layout (a 7-minute ride).
+    /// timetable only: never on widgets, complications, the watch, intents,
+    /// notifications or the menu bar's title, and Woodstock leaves them out by
+    /// layout (a 7-minute ride). The Live Activity is the one other surface:
+    /// it draws the engine's `Arrives 5:45` (`LiveContent`'s `arrival`, only
+    /// when reachable; docs/domain/live-activity.md), never a row's.
     @Test func onlyTheMainRowsAndTheTimetableShowArrivals() throws {
         let word = try NSRegularExpression(pattern: #"departedRow|departed\(|spokenArrival|\.arrival\b|showsArrivals|Labels\.arrival"#)
         var mentioning: [String] = []
@@ -141,7 +143,12 @@ struct ArrivalRowTests {
                 if word.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil { mentioning.append(f) }
             }
         }
-        #expect(mentioning == ["WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift"])
+        #expect(
+            mentioning == [
+                "WhenBoat/Views/ClockScreen.swift", "WhenBoat/Views/TimetableView.swift", "Shared/Widgets/CatchLiveActivity.swift",
+            ])
+        let live = HereSourceChecks.code(try HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
+        #expect(!live.contains("departedRow") && !live.contains("showsArrivals") && !live.contains("Labels.arrival"))
         let clock = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/Views/ClockScreen.swift"))
         #expect(clock.contains("#if WOODSTOCK\n    static let showsArrivals = false"), "Woodstock's rows leave arrivals out")
         #expect(clock.contains("arrivals: arrivals && Self.showsArrivals"))

@@ -10,7 +10,7 @@ XcodeGen and committed. It contains:
 | `WhenBoatWatch` | watchOS 11+ app | `WhenBoatWatch/` |
 | `WhenBoatWatchWidgets` | watch complications (WidgetKit) | `Shared/Widgets/` + `WhenBoatWatchWidgets/` |
 | `Woodstock` | iOS 18+ / iPadOS 18+: Woodstock by WhenBoat, the water-shuttle variant ([docs/design/woodstock.md](../docs/design/woodstock.md)) | `Woodstock/` + WhenBoat's model, views and services listed file by file in `project.yml` |
-| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift` |
+| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
 | `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
 ## Commands
@@ -25,6 +25,7 @@ apple/scripts/reminder-acceptance.sh # reminder grant + deny flows on fresh simu
 apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-way alert, no shuttle, permission row, horn alert) on a fresh simulator
 apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
 apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key states on a new iPhone and iPad, light and dark
+apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, on a new iPhone 17
 ```
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
@@ -154,12 +155,33 @@ its flows).
 - Widgets and complications show the absolute leave-by time. Only the app,
   the watch app and the Live Activity's system timer count down.
 - `Shared/App/` is compiled into the app and the widget extension (config,
-  reminder scheduler, Live Activity, the intents the widgets and the control
-  use). Keep it free of app-only types; app-only intents live in
-  `WhenBoat/Intents/`. Live Activity and intent strings come from
-  `CatchGlance` and the engine, never from the views.
-- The Live Activity is local only (`pushType: nil`). Surface screenshots
-  run with `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`);
+  reminder scheduler, Live Activity attributes and adapter, `StopTripIntent`,
+  the intents the widgets and the control use). Keep it free of app-only
+  types; app-only intents live in `WhenBoat/Intents/`. Live Activity
+  strings come from `LiveContent.make` and intent strings from the engine,
+  never from the views.
+- The Live Activity ([docs/platforms/apple.md](../docs/platforms/apple.md#live-activity-and-dynamic-island-ios),
+  spec [docs/domain/live-activity.md](../docs/domain/live-activity.md)) is
+  local only (`pushType: nil`, no push token). Its content state is
+  `LiveActivityState` (WhenBoatKit `LiveActivityRun.swift`: the engine's
+  content, fallback, `follow` and the demo offset; under 4 KB,
+  `LiveActivityRunTests`); every engine result goes through
+  `LiveActivityRun.action` and `LiveActivities.apply`. Every presentation
+  draws `fallback` when `context.isStale` (`HereChecksTests.everyPresentationHasAStaleBranch`).
+  `LiveActivities` (Shared) never sees location: On my way is
+  `LiveTripController` (WhenBoat only, app process), started only by a
+  rider's tap in the reminder sheet or on the leave alert's `On my way`
+  action, never by a URL, intent, widget or background task
+  (`noURLOrIntentStartsATrip`). Its location is a `CLBackgroundActivitySession`
+  + `liveUpdates` in `CoreLocationProvider` (`#if !WOODSTOCK`), behind
+  `LiveTripGate.check` on every fix and at every launch, at most one
+  evaluation per 20 s; bands and `LiveMemory` stay in its memory.
+  `UIBackgroundModes` `location` is WhenBoat's only. Woodstock gets the
+  countdown (decision 13a: `Show on Lock Screen` under the answer). Debug:
+  `-WBDemoLive show|trip`, `-WBDemoTrip onTrack|close|cannot|arrived`,
+  `-WBDemoLiveAt <instant>`. Surface screenshots run with
+  `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`) and
+  `apple/scripts/live-activity-screenshots.sh` (`LiveActivityScreens`);
   `-WBWidgetDemo YES` (Debug) puts the widgets on the demo instant.
 - Views read the armed alerts from `AppModel.armedReminders` (and
   `armedKeys`), the observable mirror `recompute` refreshes, never
@@ -198,8 +220,9 @@ its flows).
   `LiveContent.make` (`Live.swift` types, `LiveMake.swift`, with
   `LiveEngine`, `LiveWords`, `LiveCountdown` and `LiveTrip` beside it), the
   countdown and On my way in one object with its fallback, pinned by
-  `service/fixtures/live/cases.json` (`LiveFixtureTests`). Engine only: the
-  app's `LiveActivities` and `CatchGlance` don't use it yet.
+  `service/fixtures/live/cases.json` (`LiveFixtureTests`). The app's
+  Live Activity uses it (above); `CatchGlance` stays for its glance tests
+  and the two-operator state test only.
 - Boat progress (DRAFT spec,
   [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
   `Track.swift` has `Engine.track` (which sailings are on the panel's track,
@@ -242,7 +265,8 @@ its flows).
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): `Use my location`, asked once on first run (`TripSetupView`) and
   switched in `TimingSettingsSection`; those two taps and `Closest to me`
-  are the only things that ask (When In Use only, never background). CoreLocation only
+  are the only things that ask (When In Use only; background only during a
+  WhenBoat trip the rider started with On my way, owner decision 2026-12-06). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
   screen shows, and only for a route with an estimate (walk or drive;
@@ -253,7 +277,8 @@ its flows).
   estimate (`ClockState.tripLocated`, called only from
   `AppModel+Trip.swift`). Every other surface (widgets, watch, menu bar
   label, intents, Live Activity) plans with `TripSurface.state`, which
-  takes no location; `HereChecksTests`
+  takes no location (a trip's claim on the Live Activity is the one
+  exception, evaluated by `LiveTripController` in the app); `HereChecksTests`
   fails if their sources reference location state, if CoreLocation is
   imported anywhere else, or if the location code logs or persists. Never
   log, store, restore or put in the App Group anything location-derived.
@@ -307,8 +332,9 @@ its flows).
   with `TripScene.make(…, only:)` and `TripSurface.state(…, only: fixedPair)`: a timetable without the
   shuttle's docks gives their empty state, never the catalog's first route
   that `make` falls back to (WhenBoat passes nil and keeps it). The
-  `WOODSTOCK` build condition leaves WhenBoat-only surfaces (Live Activity,
-  intents, watch bridge) out of shared files. Shared views take colors from the `WB` roles
+  `WOODSTOCK` build condition leaves WhenBoat-only surfaces (On my way
+  trips and their location, intents, watch bridge) out of shared files;
+  Woodstock's Live Activity is the next shuttle's countdown. Shared views take colors from the `WB` roles
   (`accent`, `lead`, `dot`, `number`, `sea`, `wave`, `routeLine`, `boat`,
   `boatEdge`), never `WB.blue`, unless the view is WhenBoat-only; in
   WhenBoat each role is the token it replaced. A file added to the app that

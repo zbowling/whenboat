@@ -69,12 +69,16 @@ targets:
           UIApplicationSupportsMultipleScenes: true
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
-        UIBackgroundModes: [fetch]
-        # The catch Live Activity (iOS): local updates only, no push.
+        # `location`: owner decision 2026-12-06 (docs/domain/live-activity.md): only
+        # during a trip the rider starts with On my way, shown by the Live Activity
+        # and the system's indicator, ending by itself. Still When In Use only.
+        UIBackgroundModes: [fetch, location]
+        # The Live Activity (iOS): local updates only, no push.
         NSSupportsLiveActivities: true
         # From where you are (docs/domain/travel-time.md): When In Use only, asked
         # only from the Settings switch, iPhone and iPad (the Mac never asks).
-        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device.
+        # Draft copy for the owner (live-activity.md "Purpose strings").
+        NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
     settings:
       base:
         PRODUCT_NAME: WhenBoat
@@ -195,8 +199,9 @@ targets:
   # WhenBoatUI and the app's model, views and services file by file (never a
   # copy). `WBVariant: woodstock` selects the Harbor-night palette and the
   # fixed pair at runtime; the WOODSTOCK build condition leaves WhenBoat-only
-  # surfaces (Live Activity, App Intents, controls, the watch bridge) out of
-  # the shared files. Its own App Group: group.com.whenboat.woodstock.
+  # surfaces (On my way trips and their location, App Intents, controls, the
+  # watch bridge) out of the shared files. Its Live Activity is the next
+  # shuttle's countdown (decision 13a). Its own App Group: group.com.whenboat.woodstock.
   Woodstock:
     type: application
     platform: iOS
@@ -217,11 +222,15 @@ targets:
       - path: WhenBoat/Services/TapFeedback.swift
       - path: WhenBoat/Services/CoreLocationProvider.swift
       - path: WhenBoat/App/AppModel+Trip.swift
+      - path: WhenBoat/App/AppModel+Live.swift
       - path: WhenBoat/Views/TimingSettingsSection.swift
       - path: WhenBoat/Views/TripSetupView.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
+      # The next shuttle's Live Activity (decision 13a): countdown only, no trips, no location.
+      - path: Shared/App/LiveActivities.swift
+      - path: Shared/App/LiveActivityAttributes.swift
       # The horn, the bundled timetable (it already holds the shuttle) and the
       # travel table (both docks; written by `npm run travel -- ship`), not copied.
       - path: WhenBoat/Resources/horn.caf
@@ -247,6 +256,8 @@ targets:
         WBSiteBase: $(WB_SITE_BASE)
         WBAppGroup: $(WB_APP_GROUP)
         WBVariant: woodstock
+        # The next shuttle's Live Activity (decision 13a): local updates only, no push.
+        NSSupportsLiveActivities: true
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]
@@ -277,6 +288,8 @@ targets:
       - path: Woodstock/Shared/Woodstock.swift
       - path: Shared/Widgets/LeaveTimeline.swift
       - path: Shared/Widgets/WidgetParts.swift
+      - path: Shared/Widgets/CatchLiveActivity.swift
+      - path: Shared/App/LiveActivityAttributes.swift
     dependencies:
       - package: WhenBoatKit
         product: WhenBoatKit
@@ -322,6 +335,7 @@ targets:
     sources:
       - path: WoodstockUITests
       - path: WhenBoatUITests/SurfaceScreenshots.swift
+      - path: WhenBoatUITests/LiveActivityScreens.swift
     dependencies:
       - target: Woodstock
     settings:

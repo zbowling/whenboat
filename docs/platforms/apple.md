@@ -83,10 +83,11 @@ strict concurrency complete).
   - **Control** (iOS 18): "Remind me for the next boat" in Control Center,
     on the Lock Screen and on the Action button, see below.
 - `Shared/App/` is compiled into the app **and** the widget extension:
-  `AppConfig`, `ReminderScheduler`, the Live Activity attributes and
-  controller (`LiveActivities.swift`), and the intents the extension needs
-  (`SharedIntents.swift`: `SwitchDirectionIntent`, `RemindMeToLeaveIntent`,
-  `SailingEntity`). `WhenBoat/Intents/` holds the app-only intents,
+  `AppConfig`, `ReminderScheduler`, the Live Activity attributes
+  (`LiveActivityAttributes.swift`) and adapter (`LiveActivities.swift`),
+  `StopTripIntent` (`LiveTripIntents.swift`), and the intents the extension
+  needs (`SharedIntents.swift`: `SwitchDirectionIntent`,
+  `RemindMeToLeaveIntent`, `SailingEntity`). `WhenBoat/Intents/` holds the app-only intents,
   entities, snippets and the App Shortcuts provider.
 - `WhenBoatWatch` is a minimal watch app. `WhenBoatWatchWidgets` provides
   the complications (rectangular, inline, circular, corner). Its code is
@@ -126,10 +127,14 @@ targets:
   screenshots before and after). `AppConfig` reads the same key: `fixedPair`
   (the water shuttle) and `appName`.
 - Build condition `WOODSTOCK`: leaves WhenBoat-only surfaces out of the
-  shared files: the Live Activity (`LiveActivities`, `canShowOnLockScreen`
-  is false, so `Show on Lock Screen` never appears), App Intents and App
-  Shortcuts (the intent-changed observer), the watch bridge. The Woodstock
-  targets don't compile `LiveActivities.swift`, `SharedIntents.swift`,
+  shared files: On my way trips and their location (`LiveTripController`,
+  `StopTripIntent`, the leave alert's action, the adapter's trip session),
+  App Intents and App Shortcuts (the intent-changed observer), the watch
+  bridge. Since 2026-12-07 Woodstock has the next shuttle's Live Activity
+  (decision 13a): its app compiles `LiveActivities.swift`,
+  `LiveActivityAttributes.swift` and `AppModel+Live.swift`, its widget
+  extension `CatchLiveActivity.swift`, and `Show on Lock Screen` shows under
+  the answer. The Woodstock targets don't compile `SharedIntents.swift`,
   `WhenBoat/Intents/`, `WhenBoat/Mac/`, `WatchBridge.swift`,
   `SettingsView.swift` or `WhenBoatApp.swift`.
 
@@ -230,7 +235,8 @@ large on iPad) on `panel` in the dark set in both appearances
 background), the number and boat `widgetAccentable`; Lock Screen
 rectangular, inline and circular through the shared accessories, with the
 TO dock label as the destination. `LeaveProvider` and the parts are
-WhenBoat's; no flip, no Live Activity, no control. Gallery copy is
+WhenBoat's; no flip, no control. The Live Activity is the next shuttle's
+countdown (decision 13a; [Live Activity](#live-activity-and-dynamic-island-ios)). Gallery copy is
 WhenBoat's (`Leave for the ferry`) until the owner decides the noun.
 
 **Demo mode.** `-WBDemo YES` installs `DemoData`'s `.waterShuttle` network
@@ -760,49 +766,135 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
 
 ## Live Activity and Dynamic Island (iOS)
 
-The activity follows one dated sailing the rider is catching
-([../design/surfaces.md](../design/surfaces.md)). Everything is local: the
-Info.plist sets `NSSupportsLiveActivities`, requests pass `pushType: nil`,
-and there is no push token or server.
+Built 2026-12-07 from [live-activity.md](../domain/live-activity.md) (build
+order steps 4, 5 and 8 on Apple: layer 1, layer 2 and Woodstock 13a). Every
+word comes from the engine, `LiveContent.make` (WhenBoatKit, pinned by
+`service/fixtures/live/cases.json`); the OS draws only the ticking digits and
+the bars' fill. Everything is local: `NSSupportsLiveActivities`,
+`pushType: nil`, no push token, no server.
 
-- **Starts** when a leave alert is armed (the reminder sheet, the
-  cancellation alternatives, the Remind Me to Leave intent and the control),
-  or from **Show on Lock Screen** in the reminder sheet, which shows the
-  activity without an alert (the link turns into **Remove from Lock
-  Screen**). iOS keeps an activity running for at most 8 hours, so one
-  starts only for a boat leaving within 8 hours. An alert armed earlier (the
-  evening before) gets its activity the first time WhenBoat is in the
-  foreground within that window (`LiveActivities.showDue`); an activity the
-  rider swiped away is never brought back by itself, also after a new
-  timetable renames its trip (`LiveActivityPlanner`). Removing the reminder
-  ends it; Reset ends all of them.
-- **Content** comes from `CatchGlance` (WhenBoatKit, unit-tested):
-  `San Francisco → Alameda Seaplane`, `Leave by 5:00`, `5:20 ferry`, and the
-  system timer `Text(timerInterval:countsDown:)` to leave-by. The views only
-  lay these out. Demo data shows `Demo timetable`.
-- **Lock Screen**: the route, then `Leave in` (17 medium `blue`, the
-  engine's countdown lead, `CatchGlance.countdownLead`) before the timer as
-  the big number (44 bold), so it never reads as the time of day under the
-  system clock; then `Leave by 5:00 · 5:20 ferry` with the blue middle dot,
-  and the wave with the boat along the bottom, on `panel`. **Compact**: the
-  mark, then the timer. **Minimal**: the timer. **Expanded**: two rows that
-  line up: the route on two fixed lines (`San Francisco →` / `Alameda
-  Seaplane`, leading) beside `5:20 ferry` / `Leave by 5:00` (trailing, same
-  size, same baselines), then `Leave in` and the timer with `Demo timetable`
-  on the same baseline, then the wave. (The design page puts `Leave by` in
-  the center region; there it sat on a third baseline between the other
-  two.) No app name anywhere: the mark is the identity.
-- **Stale and ending**: the stale date is leave-by, and from then the views
-  say `Time to leave`. Every data refresh (`reconcile`, foreground and
-  background) re-plans each running activity: a fresh earlier estimate
-  moves leave-by earlier, a delay never moves it later, a departed boat
-  ends it, and a cancellation shows `5:20 ferry cancelled` (the compact
-  view strikes the time through) and ends it with a 10-minute dismissal.
-  Data that doesn't cover the date keeps it unchanged.
-- `-WBFixedNow` pins the app's clock, but the system timer runs on the real
-  clock, so the controller moves the activity's dates by the difference
-  (`LiveActivityMoment.offset`): a screenshot at 16:48 shows 12:00 counting
-  down. The offset is 0 without `-WBFixedNow`.
+- **Where the code is.** `CatchActivityAttributes`
+  (`Shared/App/LiveActivityAttributes.swift`: the reminder key, the pair,
+  the activity's own minutes, pace, mode, variant and Woodstock's
+  `Towards Oakland` label) with `LiveActivityState` as its content state
+  (WhenBoatKit `LiveActivityRun.swift`: the engine's content and fallback,
+  the `follow` state the next call needs, and the demo offset; the largest
+  fixture case encodes to 3,368 bytes, under ActivityKit's 4 KB,
+  `LiveActivityRunTests`). `LiveActivities` (`Shared/App/LiveActivities.swift`)
+  is the ActivityKit adapter: `show`, `showDue`, `rekey`, `reconcile`,
+  `apply` (each engine result becomes an update, keep, end with final
+  content dismissed at `dismissAt`, or end at once:
+  `LiveActivityRun.action`), `end`. It never sees location. The views are
+  `Shared/Widgets/CatchLiveActivity.swift`; the glyphs are `LiveGlyphView`
+  (WhenBoatUI `LiveGlyphs.swift`). `AppModel+Live.swift` is the app model's
+  side (both apps); `LiveTripController.swift` is On my way (WhenBoat only).
+- **Starts** as before: arming a leave alert (the sheet, the alternatives,
+  Remind Me to Leave, the control), **Show on Lock Screen** in the reminder
+  sheet, and an alert armed earlier once its boat is within 8 hours and
+  the app is in front (`showDue`; one the rider swiped away never comes
+  back). A running activity with the same minutes keeps its follow state;
+  other minutes replace it. It is never automatic.
+- **The countdown (layer 1).** The engine's phases: `Leave in` to leave-by
+  (never later than a leave-by it or the alert with the same minutes already
+  showed), `Leave now` until last call, then the next-boat switch (the next
+  boat's countdown, with `5:20 ferry departs in` and its own timer until the
+  old boat leaves); on the last boat `No more boats today` with tomorrow's
+  first. A cancellation rolls to the next boat with its note; a sailing gone
+  from a verified board ends with `That sailing is no longer in the
+  timetable` (dismissed 10 minutes later); no board or an unverified date
+  keeps the activity as it is. A boat that has left ends it with final
+  content (`5:20 ferry`, `Arrives 5:45`, `Then 6:05 ferry · arrives 6:30`)
+  dismissed at its arrival.
+- **Keeping it current without push.** The app evaluates every activity on
+  start, every data refresh (`reconcileReminders` → `reconcileLiveActivities`),
+  each foreground activation, while it is open at the earliest
+  `nextChangeAt` or end (`lookAtLiveActivitiesIfDue`; an instant already
+  looked at never wakes it again), and from a background refresh requested
+  for that instant (iOS may defer or skip it). Every update carries
+  `relevanceScore` 100 and the content's `staleAt` as the stale date. Between
+  updates the timers and bars move by themselves, and at `staleAt` every
+  presentation draws the content's `fallback` (`context.isStale`), which is
+  written to stay true however long it stays up. That iOS re-renders at the
+  stale date with the app suspended is UNVERIFIED (probe P12).
+- **Lock Screen** (`LiveLockScreen`): the route (or Woodstock's direction)
+  with the tags, or the button, trailing; the big row (lead 17 medium,
+  system timer 40 bold, or a headline 36 bold scaled to one line) with
+  `Arrives 5:45` trailing; `lines[0]` (bold when it is a claim or the
+  `cannot` sentence); `lines[1]` (bold after a `cannot`; a timed line draws
+  its lead and the OS timer); then the bar: the OS fills it between the
+  engine's instants, the lamp buoy marks leave-by or be-there-by (hidden
+  within 24 pt of the dock), the boat waits at the dock and Woodstock's next
+  shuttle is a fainter boat behind; `Likely boarding` under the dock end.
+  Reduce Motion draws the bar static. VoiceOver: the route, the big row
+  (its lead and the timer's own reading), then one element with the
+  engine's `spoken`, which never says a duration. The drop order at the
+  largest sizes (spec "When it doesn't fit") is not built beyond scaling:
+  the view caps Dynamic Type at xxLarge (probe P11, UNVERIFIED).
+- **Dynamic Island.** Compact leading: the glyph (`mark` leave-by, `buoy`
+  be-there-by, `dock` departure) and `DEMO` with demo data. Compact
+  trailing: the timer to `compact.timer`, in a width for `m:ss`, `mm:ss` or
+  `h:mm:ss`, or `Now`. Minimal: the glyph inside a ring the OS fills.
+  `isDynamicIslandLimitedInWidth` (iOS 27) draws the minimal treatment in
+  the compact slot. Expanded: the glyph, `Arrives 5:45`, then the big row
+  with the button, the two lines and the bar (no route).
+- **Apple Watch Smart Stack** (`.supplementalActivityFamilies([.small])`,
+  `LiveWatch`): the glyph and big row, `6:05 ferry · Can't walk to the
+  5:20`, the tags. Not seen on a watch (probe P5, UNVERIFIED).
+- **Buttons** (UI labels). `On my way` (filled in `leaveNow` and after the
+  switch) is a `Link` to `whenboat://remind/<sailing>`, which opens that
+  sailing's reminder sheet: a URL only navigates (`openReminder`). `Stop`,
+  during a trip with location, is `StopTripIntent` (a `LiveActivityIntent`
+  that ends the activity, in the background too; the app's gate then stops
+  location at once).
+- **On my way (layer 2, WhenBoat only; owner decision 2026-12-06).** In
+  the reminder sheet beside Show on Lock Screen (`On my way`, then `Stop`)
+  while the engine offers it, and as the leave alert's `On my way` action
+  (`LeaveAlertCategory`, `.foreground`, received by `NotificationRouter`,
+  never a URL). It starts or reuses the activity and sets
+  `follow.trip`; the engine undoes a next-boat switch the rider hadn't seen.
+  The trip reads location only with `Use my location` on, a precise grant,
+  a walk or drive (`LiveTripMode`) and an iPhone (`LiveTripGate.canLocate`;
+  never iPad, owner decision 14); otherwise it is `You have` with no
+  claims. With location: `CoreLocationProvider` (the only CoreLocation
+  file, `#if !WOODSTOCK`) runs a `CLBackgroundActivitySession` and
+  `CLLocationUpdate.liveUpdates` (`.fitness` walking,
+  `.automotiveNavigation` driving; which suits a walk best is probe P1).
+  Each fix passes `LiveTripGate.check` first (the activity running, a
+  located trip not stopped, before `P`, within 90 minutes, the switch, a
+  precise grant, Live Activities on; any failure stops location and the trip
+  goes on without it), is evaluated at most every 20 s
+  (`LiveTripBands`: `travelBand` to FROM and TO plus `floorMinutes`,
+  `precise` and `agrees`), and posts only when a word changes, a claim is
+  within 45 s of going stale with a newer band (renewal), or the trip's one
+  alert goes (`update(_:alertConfiguration:)`). `stopLocation` stops it
+  (arrived, a last-boat `cannot`, the cap, departure). At every launch the
+  gate runs again and a running located trip resumes its session only if it
+  passes (`resume`). The bands and the pending "can't" (`LiveMemory`) stay in
+  the controller's memory; the activity holds only the engine's words and
+  `follow`. `Info.plist` gains `UIBackgroundModes` `location` (WhenBoat
+  only) and the purpose string adds `after you tap On my way, whether you'll
+  make your boat` (draft owner copy). Still When In Use only.
+- **Woodstock (decision 13a).** The countdown only: `Show on Lock Screen`
+  under the answer (`WoodstockLockScreenLink`) and in the reminder sheet;
+  the activity follows each next shuttle with no old-boat line, draws the
+  next shuttle as a fainter boat, and shows `Towards Oakland` /
+  `Towards Alameda` in the route row, in Harbor night (the widget
+  extension's `WBVariant`). No On my way, no trips, no location, no
+  background mode.
+- **Demo clock.** Under `-WBFixedNow` every engine instant is shifted onto
+  the real clock (`LiveActivityState.offset`, from `LiveActivityMoment`)
+  before the OS draws or schedules it. Debug: `-WBDemoLive show|trip`
+  starts the answer's boat at launch (`trip`: then On my way),
+  `-WBDemoTrip onTrack|close|cannot|arrived` scripts the trip's band in
+  place of OS location (tagged `Demo location`, `Demo travel times`), and
+  `-WBDemoLiveAt <instant>` evaluates every activity at a later instant.
+  `apple/scripts/live-activity-screenshots.sh` photographs each state on a
+  fresh iPhone 17.
+- **Verified** on an iPhone 17 simulator (iOS 27.2), 2026-12-07: see
+  [Screenshots](#live-activity-states). **UNVERIFIED:** anything on a
+  device (probes P1–P16 in the spec), background location in the real
+  world, the stale switch with the app suspended, the watch and CarPlay
+  mirrors, the largest text sizes.
 
 ## App Intents: Siri, Shortcuts, Spotlight, controls
 
@@ -1488,7 +1580,9 @@ window (2 minutes) and every number are still the builder's proposals, and
 Built 2026-12-06 (docs/domain/travel-time.md, build order step 7), in
 WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
 widgets, the Lock Screen, the Live Activity, complications, the menu bar,
-App Intents, Siri, Shortcuts or controls.
+App Intents, Siri, Shortcuts or controls, except a WhenBoat trip the rider
+started with On my way on an iPhone, whose claim the Live Activity shows
+(owner decision 2026-12-06, [Live Activity](#live-activity-and-dynamic-island-ios)).
 
 - **Since 2026-12-07 the switch is `Use my location`** in `Your timing`
   (`TimingSettingsSection`), asked once on first run, and the estimate
@@ -1514,13 +1608,17 @@ App Intents, Siri, Shortcuts or controls.
   off`). The footer is the owner's copy (Woodstock says Woodstock and the
   dock, and has no commutes) and ends with `About this data`
   (whenboat.com/licenses#travel). The main screen never nags.
-- **Permission.** When In Use only, never Always, never background
-  location (`UIBackgroundModes` stays `fetch`). The switch is the only
+- **Permission.** When In Use only, never Always. Background location
+  only during a WhenBoat trip the rider started with On my way (owner
+  decision 2026-12-06: `UIBackgroundModes` gains `location` in WhenBoat
+  only; Woodstock stays `fetch`; [Live Activity](#live-activity-and-dynamic-island-ios)). The switch is the only
   thing that asks: `requestWhenInUseAuthorization()` on the tap, when iOS
   hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
-  project.yml) are the spec's draft: "WhenBoat uses your location on this
-  device to estimate how long it takes you to get to the terminal. WhenBoat
-  never sends or saves your location." (Woodstock: Woodstock, the dock).
+  project.yml): WhenBoat's since 2026-12-07 (draft owner copy) "WhenBoat
+  uses your location on this device to find your closest terminal, work out
+  when you need to leave and, after you tap On my way, whether you'll make
+  your boat. Your location never leaves this device."; Woodstock's is
+  unchanged.
   The Mac app's Info.plist carries the key too (one multiplatform target);
   the Mac never asks. No `NSLocationDefaultAccuracyReduced` and no
   temporary full accuracy: under Approximate Location the estimate is off
@@ -1530,7 +1628,8 @@ App Intents, Siri, Shortcuts or controls.
 - **Fixes.** `CoreLocationProvider` (`WhenBoat/Services`, `#if os(iOS)`,
   the only file that imports CoreLocation) behind WhenBoatKit's
   `LocationProvider`: one `requestLocation()` per fix, never continuous
-  updates; walk asks `kCLLocationAccuracyNearestTenMeters`, drive
+  updates for the main screen (a trip's continuous updates are the
+  adapter's `TripLocationSource`, WhenBoat only); walk asks `kCLLocationAccuracyNearestTenMeters`, drive
   `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
   `kCLLocationAccuracyBest`; 15 s timeout. `CLLocation` never leaves the
   file: `HereFix.reading` makes integer microdegrees (`⌊deg × 1e6 + 0.5⌋`)
@@ -1592,7 +1691,11 @@ App Intents, Siri, Shortcuts or controls.
   plan with `ClockState.make`, which takes no `here`, so they can say
   `Leave by 5:00` while the app says `Leave here by 4:39` (the spec's known
   disagreement). The Live Activity and an armed alert keep the minutes the
-  rider armed (possibly the sheet's band default), never the position.
+  rider armed (possibly the sheet's band default), never the position. The
+  one exception (owner decision 2026-12-06): during a trip the rider
+  started with On my way, `LiveTripController` (in the app, never `Shared/`)
+  gives the engine that trip's bands, and the activity shows the engine's
+  claim ([Live Activity](#live-activity-and-dynamic-island-ios)).
 - **In memory only.** The fix, band, hold and controller print as
   `Fix(redacted)`, `Band(redacted)`, `Hold(redacted)`,
   `HereController(redacted)`; nothing location-derived is logged, stored,
@@ -1616,7 +1719,10 @@ App Intents, Siri, Shortcuts or controls.
   pipeline has built it), `HereChecksTests` (the two alignments below, and
   source checks: CoreLocation in one file, no persistence or log APIs in
   the location code, no location state in any typed surface's sources,
-  the purpose strings and no background location in the plists).
+  the purpose strings, and the `location` background mode in WhenBoat's
+  plist only; since 2026-12-07 also the trip's checks: its session in the
+  adapter only, no URL or intent starts a trip, every Live Activity
+  presentation has a stale branch, no persistence or log in the trip code).
   Simulator: `apple/scripts/location-acceptance.sh` (`LocationTests`,
   `WoodstockLocationTests`, the real When In Use prompt and fix, and the
   in-memory search).
@@ -1762,7 +1868,12 @@ answers from iOS) and, in demo mode, turns the switch on;
 from a folder instead of the bundle (an acceptance run on a freshly built
 table before it ships; the sidecar's checks still apply). Boat progress
 (Debug): `-WBTrackStill YES` holds the track's ambient at phase 0 and
-skips its entrances, so screenshots of the track are exact.
+skips its entrances, so screenshots of the track are exact. Live Activity
+(Debug, demo mode only): `-WBDemoLive show|trip` starts the answer's boat on
+the Lock Screen at launch (`trip`: then On my way, WhenBoat only),
+`-WBDemoTrip onTrack|close|cannot|arrived` scripts a trip's band in place of
+OS location, and `-WBDemoLiveAt <instant>` evaluates every activity at a
+later instant (`Diagnostics.startLiveDemoIfAsked`).
 
 ## Privacy and backups
 
@@ -1838,7 +1949,9 @@ skips its entrances, so screenshots of the track are exact.
   that turns route counts on declares them again: Product Interaction and
   Coarse Location, not linked, not tracking, for analytics.
 - Location (above) is optional, When In Use only, iPhone and iPad only,
-  and in memory only: no background location, no position, band or hold
+  and in memory only: no background location outside a trip the rider
+  started with On my way (whose claim the Live Activity shows; the OS keeps
+  an ended activity's content up to 4 hours), no position, band or hold
   stored, backed up, logged or sent, and no request made or chosen because
   of where the rider is. The one location-derived number that can be
   stored is an alert's minutes, armed while the sheet's default came from
@@ -1890,14 +2003,16 @@ skips its entrances, so screenshots of the track are exact.
   pages. Seen in an unsigned Debug build in demo mode, 2026-12-07, with
   `-WBOpen settings`, `settings/timing-memory` and
   `settings/settings-privacy`.
-- **Live Activity ending.** With local updates only, iOS can change an
-  activity only while WhenBoat runs. At leave-by the content goes stale and
-  says `Time to leave` by itself; the end at departure happens at the next
-  foreground or background refresh (one is requested for the departure
-  time, which iOS may delay), and at the latest iOS ends it 8 hours after
-  it started. A cancellation is shown the same way, at the next refresh that
-  sees it. A push server would make both exact; WhenBoat deliberately has
-  none.
+- **Live Activity without push.** With local updates only, iOS can change
+  an activity only while WhenBoat runs. At `staleAt` every presentation
+  switches to the content's fallback by itself (the only change iOS makes
+  on its own, UNVERIFIED with the app suspended, probe P12); the next-boat
+  switch, `Likely boarding`, the end at departure and a cancellation happen
+  at the next foreground, background refresh (one is requested for the
+  next change, which iOS may delay) or, during a trip with location, the
+  next fix. At the latest iOS ends it 8 hours after it started. A push
+  server would make it exact; WhenBoat deliberately has none. Android
+  reposts from exact alarms instead.
 - **iPad.** Show on Lock Screen (and the automatic start) is offered only
   where ActivityKit reports Live Activities enabled
   (`ActivityAuthorizationInfo().areActivitiesEnabled`); on iPad that is up
@@ -1972,9 +2087,12 @@ include the same group.
 | `com.whenboat.woodstock.uitests` | iOS (development only) | none |
 
 Nothing else needs a capability: Live Activities are an Info.plist key
-(`NSSupportsLiveActivities`), there is no Push Notifications capability (no
-push), App Intents and App Shortcuts don't need the SiriKit entitlement,
-controls need nothing, and background fetch is an Info.plist mode. On a
+(`NSSupportsLiveActivities`, in WhenBoat and Woodstock), there is no Push
+Notifications capability (no push), App Intents and App Shortcuts don't
+need the SiriKit entitlement, controls need nothing, and background fetch
+and background location (WhenBoat only, for On my way; App Review
+guideline 2.5.4, review notes with a recording of a real trip recommended)
+are Info.plist modes. On a
 test device, Settings → WhenBoat → Live Activities must stay on (it is by
 default; iOS asks once on the Lock Screen after the first activity).
 
@@ -2138,6 +2256,29 @@ TEST_RUNNER_WB_SCREENSHOTS=1 xcodebuild test -project WhenBoat.xcodeproj -scheme
 ```
 
 No Mac widget capture yet (Screen Recording permission, as for the menu bar).
+
+### Live Activity states
+
+`apple/scripts/live-activity-screenshots.sh` (2026-12-07, a new iPhone 17
+simulator, iOS 27.2, demo mode, h12, deleted after the run) photographs
+each state on the Lock Screen, then the Dynamic Island compact and
+expanded (`LiveActivityScreens.testLiveActivityState`), into
+`apple/build/live-activity-screenshots/<state>/` (not committed):
+`countdown` (16:48: `Leave in 12:00`, `Arrives 5:45`), `leave-now`
+(evaluated at 17:01), `next-boat-switch` (17:04: `Leave in 41:00` for the
+6:05 with `5:20 ferry departs in 16:00` and a filled `On my way`),
+`on-my-way` (a trip without location: `You have` to 5:15, `If you miss it:
+6:05 ferry · arrives 6:30`), the scripted trips `on-track`, `might-make`,
+`cannot-next-boat` (`Can't walk to the 5:20 ferry in time` over `Next: 6:05
+ferry · arrives 6:30`), `arrived` (`You're at the terminal`) and `ended`
+(final content at 17:20), Woodstock's `woodstock-next-shuttle` and
+`woodstock-switch` (Harbor night, `Towards Oakland`), then the two button
+flows (`On my way` → `Stop` in the reminder sheet; Woodstock's `Show on Lock
+Screen` under the answer). The system timers run on the real clock from
+each state's instant, so the digits are a few seconds under the round
+figure. The scripted trips are bands chosen for each claim
+(`LiveDemoTrip`), never OS location: background location on a device is
+UNVERIFIED.
 
 ### From where you are (`location-*`)
 

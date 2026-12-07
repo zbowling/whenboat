@@ -171,7 +171,8 @@ enum ReminderActions {
             #if os(iOS)
             await LiveActivities.show(
                 key: reminder.key, board: board, sailingId: target,
-                plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil),
+                plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil), pace: settings.pace,
+                mode: GettingThere(setting: settings.gettingThere) == .drive ? .drive : .walk, armed: scheduler.armed,
                 at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
             #endif
             IntentContext.changed()
