@@ -4,7 +4,7 @@
 > (bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
 > the timetable's own scroll, the journey line, Near you on Android, `Your
 > usual` with a past day, fixes newer than the ask, the App Store copy).
-> Build 4 is integrated, not shipped or deployed. This page says what is built,
+> Build 4 (Apple build 4, Android `versionCode` 4) is integrated, not yet shipped or deployed. This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
@@ -112,11 +112,9 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- An accessibility audit of both apps.
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).
-- Android's `versionCode` and Apple's build number for build 4.
 
 ## Known gaps
 
