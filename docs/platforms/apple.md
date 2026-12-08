@@ -1167,29 +1167,42 @@ a simulator.
   mode row answers it (the kit's `askMode` stays, unread by the app).
 - **The mode row** ([design/mode-picker.md](../design/mode-picker.md),
   built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s five
-  choices as glyphs under the route (WhenBoat: the route block → 16 → row
-  → 24 → panel; Woodstock: the dock route → 12 → row → 24 → panel; at
-  accessibility sizes after the route, below the panel). `TravelModeRow`
+  choices as glyphs under the route (the route block, or Woodstock's dock
+  route, → 16 → row → 24 → panel, `GettingThereRow.routeToRow` and
+  `rowToPanel`, one value on every platform; at accessibility sizes after
+  the route, below the panel). `TravelModeRow`
   (WhenBoatUI, iOS and macOS only; `symbol` is Settings' glyph too) draws
   it: five equal 44 pt segments at the panel's margins, the chosen one a
   `panel` capsule with a 1.5 pt `accent` ring (`blue` | Woodstock `ink`),
   the others `ink2`, glyphs 20 pt scaling to xxxLarge (`glyphCap`), no
   labels. VoiceOver hears a segmented `Getting there` picker of the
   engine's labels (`accessibilityRepresentation`, identifier
-  `getting-there`). It shows under Settings' own rule,
+  `getting-there`). The words are the rider's language: the caller passes
+  `Pace.gettingThereChoices(model.lang)` and the group's name from the app's
+  catalog (`String(localized: "Getting there")`, the key Settings uses), so
+  the row needs no WhenBoatUI catalog entry. It shows under Settings' own rule,
   `AppModel.choosesGettingThere` (the wish, the grant and Precise
   Location; never the Mac or the menu-bar popover). `GettingThereRow`
-  (`ClockScreen.swift`, shared with Woodstock) shows
+  (`Views/GettingThereRow.swift`, shared with Woodstock) shows
   `AppModel.shownGettingThere` (`Bus or another way` at a FROM with
   `ownTime`) and writes through `AppModel.chooseGettingThere` (Settings'
   write, plus clearing FROM's `ownTime` for any other way, in one settings
-  write). `Bus or another way` asks `Time to {FROM}` (a
-  `confirmationDialog` with Settings' `typedChoices` and Cancel) when FROM
-  has no typed minutes, or when tapped again. Debug `-WBOwnTime
+  write). `Bus or another way` asks `Time to {FROM}` when FROM has no
+  typed minutes, or when tapped again: `TypedTimeChoice`, a popover from
+  the Bus segment itself (an invisible twin of each segment overlays the
+  row, the popover on Bus's, `presentationCompactAdaptation(.popover)` on
+  iPhone too) with Settings' `typedChoices`, the current minutes checked
+  and heard as selected (as Android's radio rows), scrolling at the
+  largest text sizes. Choosing writes `typedMinutes` and closes it; a tap
+  outside closes it and keeps the mode (iOS 27 drew a `confirmationDialog`
+  as a popover too, with no Cancel and no way to mark the current value).
+  `Not walking?` and its spoken form are deleted from the WhenBoat and
+  Woodstock catalogs in every language; the row adds no string. Debug `-WBOwnTime
   <terminal>` marks a demo terminal as reached your own way. Tests:
-  `LocationTests` (`testGettingThereRow`, `…BusAsksTheTime`,
-  `…AtAnOwnTimeTerminal`, `…AtTheLargestText`, and the row's absence with
-  location off), `WoodstockLocationTests.testGettingThereRowUnderTheDockRoute`,
+  `LocationTests` (`testGettingThereRow`, `…BusAsksTheTime` (the current
+  minutes marked), `…AtAnOwnTimeTerminal`, `…AtTheLargestText` (the time
+  choice scrolls to 60), `…SpeaksTheAppsLanguage` (Spanish and Traditional
+  Chinese labels and `Time to`), and the row's absence with location off), `WoodstockLocationTests.testGettingThereRowUnderTheDockRoute`,
   `AccessibilityAuditTests.testMainLocationOn` (audits with the row on screen).
 - **Bike** (travel-time.md "Bike", both apps). `Getting there` → `Bike`
   estimates the ride from the travel table's bike layer exactly as walk

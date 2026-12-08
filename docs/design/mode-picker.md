@@ -1,6 +1,9 @@
 # Getting there on the main screen (the mode row)
 
-> **Design spec, 2026-12-08. Not built.** One recommended design, written
+> **Design spec, 2026-12-08.** Apple: built (iPhone and iPad, both apps;
+> branch `mode-picker-v2-apple`, not merged), with route → row 16 in
+> Woodstock too and `Time to {FROM}` as a popover from the Bus segment
+> with the current minutes checked. One recommended design, written
 > to be built as it stands on Apple, Android and the web board, in WhenBoat
 > and Woodstock. It changes no engine rule and no fixture: the row writes
 > the same stored setting Settings writes, and every word it uses already

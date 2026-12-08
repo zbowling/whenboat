@@ -90,8 +90,8 @@ Views render `ClockState` and `Answer`; they never compute.
   `TripMemoryText`, `Pace` labels.
 - **Code:** `apple/WhenBoat/App/WhenBoatApp.swift` (`RootView` picks
   `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`
-  (`ClockScreen`, `WideClockScreen`, `ClockPanel`, `GettingThereRow`; the
-  mode row is `UI/TravelModeRow.swift`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
+  (`ClockScreen`, `WideClockScreen`, `ClockPanel`), `GettingThereRow.swift` (the
+  mode row, drawn by `UI/TravelModeRow.swift`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
   `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`, `LanguageSection.swift`
   (Settings → Language: the system's per-app language; chrome strings in each target's
   `Localizable.xcstrings`, [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device));
