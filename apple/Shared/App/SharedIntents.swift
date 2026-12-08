@@ -96,7 +96,8 @@ struct SailingEntity: AppEntity {
     init(_ e: Evaluated, board: DepartureBoard, now: Date, style: ClockStyle) {
         id = e.sailing.id
         (title, subtitle) = Voice.sailingEntity(
-            departure: e.scheduled, leaveBy: e.leaveBy, now: now, timeZone: board.timeZone, from: board.from, to: board.to, style: style)
+            departure: e.scheduled, leaveBy: e.leaveBy, now: now, timeZone: board.timeZone, from: board.from, to: board.to, style: style,
+            lang: EngineLanguage.current)
     }
 
     @MainActor

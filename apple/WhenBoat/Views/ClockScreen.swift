@@ -275,7 +275,7 @@ struct ClockPanel: View {
         if let armed {
             title =
                 model.remindersDeliverable
-                ? String(localized: "Reminder set · \(WBTime.full(armed.fireAt, armed.timeZone, s.style))")
+                ? String(localized: "Reminder set · \(WBTime.full(armed.fireAt, armed.timeZone, s.style, lang: s.lang))")
                 : String(localized: "Reminder set · notifications are off")
             symbol = model.remindersDeliverable ? "bell.fill" : "bell.slash"
         } else {
@@ -440,7 +440,7 @@ struct NotWalkingAction: View {
             .accessibilityLabel("Not walking? Change how you get there.")
             .accessibilityIdentifier("not-walking")
             .confirmationDialog("Getting there", isPresented: $choosing, titleVisibility: .visible) {
-                ForEach(Pace.gettingThere, id: \.id) { option in
+                ForEach(Pace.gettingThereChoices(model.lang), id: \.id) { option in
                     Button(option.label) { model.answerGettingThere(option.id) }
                 }
                 Button("Cancel", role: .cancel) {}

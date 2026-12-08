@@ -64,7 +64,7 @@ enum LiveActivities {
     static func settings(_ a: CatchActivityAttributes, style: ClockStyle) -> LiveSettings {
         LiveActivityRun.settings(
             accessMinutes: a.accessMinutes, marginMinutes: a.marginMinutes, mode: a.travelMode, pace: a.pace, variant: a.liveVariant,
-            deviceZone: TimeZone.current.identifier, style: style)
+            deviceZone: TimeZone.current.identifier, style: style, lang: EngineLanguage.current)
     }
 
     /// The board an activity is evaluated against: the picked boat's service

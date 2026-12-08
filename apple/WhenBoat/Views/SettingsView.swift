@@ -27,7 +27,7 @@ struct SettingsView: View {
                             HStack {
                                 Image(systemName: "bell.fill").foregroundStyle(WB.blue)
                                 Text(
-                                    "\(r.from.shortName) → \(r.to.shortName), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle))"
+                                    "\(r.from.shortName) → \(r.to.shortName), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle, lang: model.lang)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle, lang: model.lang))"
                                 )
                                 .font(.wbNote)
                             }
@@ -97,13 +97,16 @@ struct SettingsView: View {
                     if let m = model.store.manifest {
                         // With several operators, each one's own last date in the engine's
                         // words (one can run out before another); the joined source name isn't shown.
-                        let ranges = Labels.operatorRanges(operators: m.schedule.operators, synthetic: m.schedule.synthetic)
+                        let ranges = Labels.operatorRanges(
+                            operators: m.schedule.operators, synthetic: m.schedule.synthetic, lang: model.lang)
                         if ranges.isEmpty {
                             WBValueRow(
                                 String(localized: "Timetable"),
                                 value: m.schedule.synthetic ? String(localized: "Demo (synthetic)") : m.schedule.source.name)
                             if let c = m.schedule.coverage {
-                                WBValueRow(String(localized: "Verified through"), value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
+                                WBValueRow(
+                                    String(localized: "Verified through"),
+                                    value: WBTime.absoluteDate(WBTime.addDays(c.end, -1), lang: model.lang))
                             }
                         } else {
                             ForEach(ranges, id: \.self) { Text($0) }

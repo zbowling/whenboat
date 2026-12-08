@@ -35,6 +35,9 @@ struct IntentContext {
         return Self(config: config, defaults: defaults, settingsStore: SettingsStore(defaults: defaults), store: store, now: now)
     }
 
+    /// The engine language every reply is in (`EngineLanguage.current`).
+    var lang: String { EngineLanguage.current }
+
     /// Moves Live Activity timers onto the real clock when the clock is pinned
     /// (`-WBFixedNow` screenshots); 0 otherwise.
     var timerOffset: TimeInterval { config.timerOffset }
@@ -45,7 +48,8 @@ struct IntentContext {
     /// What `IntentAnswers` reads, for these settings.
     func inputs(settings: UserSettings) -> IntentAnswers.Inputs {
         IntentAnswers.Inputs(
-            settings: settings, store: store, decision: decisionStore.load(), now: now, appName: config.appName, only: config.fixedPair)
+            settings: settings, store: store, decision: decisionStore.load(), now: now, appName: config.appName, only: config.fixedPair,
+            lang: lang)
     }
 
     /// The state for the trip the app would show, without location.
@@ -57,7 +61,7 @@ struct IntentContext {
     }
 
     /// `Open WhenBoat once to download the timetable.` (`Open Woodstock …`).
-    var needsTimetable: String { Voice.needsTimetable(appName: config.appName) }
+    var needsTimetable: String { Voice.needsTimetable(appName: config.appName, lang: lang) }
 
     /// Tells widgets and (when this runs inside the app) the open screen.
     @MainActor
@@ -116,7 +120,7 @@ enum ReminderActions {
                 guard
                     let b = ctx.store.board(
                         from: address.from, to: address.to, windowStart: address.serviceDate, days: 2, now: ctx.now)
-                else { return .said(Voice.sailingGone) }
+                else { return .said(Voice.sentences(ctx.lang).sailingGone) }
                 board = b
                 plan = ctx.plan(from: address.from, to: address.to, settings: settings)
             }
@@ -124,7 +128,7 @@ enum ReminderActions {
         guard let target, let sailing = board.sailings.first(where: { $0.id == target }) else {
             // A chosen ferry that has gone; else no boat to catch: the answer dialog
             // (the engine's spoken `No more boats today. Next: …`).
-            return sailingId == nil ? IntentAnswers.answer(current) : .said(Voice.sailingGone)
+            return sailingId == nil ? IntentAnswers.answer(current) : .said(Voice.sentences(ctx.lang).sailingGone)
         }
         // The sheet's own default without location: the plan's minutes and, for a
         // drive with its parking apart, this boat's line allowance (travel-time.md
@@ -132,7 +136,7 @@ enum ReminderActions {
         let access = ReminderPlanner.typedAccessMinutes(board: board, sailingId: target, plan: plan, now: ctx.now)
         let reminder = ReminderPlanner.plan(
             board: board, sailingId: target, now: ctx.now, accessMinutes: access, marginMinutes: plan.marginMinutes,
-            sound: settings.reminderSound, style: settings.clockStyle)
+            sound: settings.reminderSound, style: settings.clockStyle, lang: ctx.lang)
         let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: ctx.config.remindersLockFile)
         let outcome = await scheduler.arm(
             plan: reminder, board: board, sailing: sailing, access: access, margin: plan.marginMinutes,
@@ -149,11 +153,11 @@ enum ReminderActions {
                 at: LiveActivityMoment(now: ctx.now, style: settings.clockStyle, offset: ctx.timerOffset), defaults: ctx.defaults)
             #endif
             IntentContext.changed()
-            return .said(Voice.reminded(from: board.from, to: board.to, text: text))
+            return .said(Voice.reminded(from: board.from, to: board.to, text: text, lang: ctx.lang))
         case .denied:
-            return .said(Voice.notificationsOff(appName: ctx.config.appName))
+            return .said(Voice.notificationsOff(appName: ctx.config.appName, lang: ctx.lang))
         case .tooLate(let text), .cancelled(let text), .failed(let text):
-            return .said(Voice.reminded(from: board.from, to: board.to, text: text))
+            return .said(Voice.reminded(from: board.from, to: board.to, text: text, lang: ctx.lang))
         }
     }
 
@@ -167,7 +171,7 @@ enum ReminderActions {
         let settings = ctx.settingsStore.load()
         let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: ctx.config.remindersLockFile)
         let armed = scheduler.armed
-        let choice = Voice.cancelChoice(armed.map(Voice.ArmedAlert.init), now: ctx.now, style: settings.clockStyle)
+        let choice = Voice.cancelChoice(armed.map(Voice.ArmedAlert.init), now: ctx.now, style: settings.clockStyle, lang: ctx.lang)
         guard let key = choice.key else { return choice.text }
         if let ask = choice.ask { try await confirm(ask) }
         let sailingId = armed.first { $0.key == key }?.sailingId

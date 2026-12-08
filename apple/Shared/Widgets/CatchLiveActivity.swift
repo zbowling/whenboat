@@ -367,8 +367,10 @@ extension View {
 }
 
 extension LiveFace {
-    /// Demo data (`Demo timetable`, `Demo location`): every presentation marks it.
-    var isDemo: Bool { tags.contains { $0.text.hasPrefix("Demo") } }
+    /// Demo data (`Demo timetable`, `Demo location`): every presentation marks
+    /// it. The engine's flag, in any language; a face from an older build
+    /// (English only) still has its words.
+    var isDemo: Bool { demo ?? tags.contains { $0.text.hasPrefix("Demo") } }
 }
 
 /// The thin track with the dock at its trailing end (docs/domain/live-activity.md

@@ -135,7 +135,7 @@ extension AppModel {
     private func chooserInput(_ scene: TripScene, located: Located?) -> TripChooser.Input {
         TripChooser.Input(
             catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: tripDevice.pick,
-            located: located, memory: tripDevice.trips, seed: settings.seed)
+            located: located, memory: tripDevice.trips, seed: settings.seed, lang: lang)
     }
 
     /// The pair shown before anything is known: the saved browse pair (Woodstock: Towards Oakland).
@@ -179,9 +179,10 @@ extension AppModel {
                 settings: settings, store: store, now: now,
                 leg: TripLeg(at: now, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
                 usual: usual,
-                caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock)
+                caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock, lang: lang)
                 ?? TripSurface.fallback(
-                    settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair)
+                    settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair,
+                    lang: lang)
         else { return nil }
         state.choice = shownTransient == nil ? choice : nil
         // A pair whose boats leave from other gates than the travel table holds has no estimate.
