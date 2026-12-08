@@ -156,6 +156,19 @@
           "ferry": null
         }
       }
+    },
+    {
+      "scenario": "unverified-next-boat-known",
+      "expect": {
+        "h12": {
+          "title": "Timetable unverified",
+          "ferry": null
+        },
+        "h24": {
+          "title": "Timetable unverified",
+          "ferry": null
+        }
+      }
     }
   ],
   "live": [

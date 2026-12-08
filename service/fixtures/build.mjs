@@ -653,6 +653,31 @@ const scenarios = [
     },
   },
   {
+    id: "unverified-next-boat-known",
+    title: "Unknown coverage with a later day's boat is unverified and names that boat, never no service",
+    now: at(MON, "21:00"),
+    board: board({
+      coverage: null,
+      dates: [
+        { date: MON, status: "unknown" },
+        { date: TUE, status: "unknown" },
+      ],
+      sailings: [sailing(SF, SEA, TUE, "T0710", at(TUE, "07:10")), sailing(SF, SEA, TUE, "T0810", at(TUE, "08:10"))],
+    }),
+    plan: EVENING,
+    expect: {
+      state: "unverified",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 35400 },
+      next: { sailingId: id(TUE, "T0810"), leaveBy: at(TUE, "07:50") },
+      missed: null,
+      estimate: "none",
+      text: textBoth(
+        { headline: "Timetable unverified", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM" },
+        { headline: "Timetable unverified", detail: "Next: tomorrow 07:10 ferry · leave by 06:50" },
+      ),
+    },
+  },
+  {
     id: "after-midnight-gtfs-over-24h",
     title: "A GTFS 24:30 trip belongs to Monday's service day but departs 00:30 Tuesday",
     now: at(TUE, "00:05"),
@@ -791,6 +816,7 @@ const NEXT_CHANGE = {
   "holiday-no-service": "2026-12-26T00:00:00.000-08:00",
   "expired-coverage": "2026-12-08T00:00:00.000-08:00",
   "unknown-coverage": "2026-12-08T00:00:00.000-08:00",
+  "unverified-next-boat-known": "2026-12-08T00:00:00.000-08:00", // midnight comes before the 7:10's leave-by + 1 ms
   "after-midnight-gtfs-over-24h": "2026-12-08T00:05:00.001-08:00",
   "dst-spring-forward": "2027-03-14T01:50:00.001-08:00",
   "no-verified-timetable-after-no-service-day": "2026-12-07T20:35:00.000-08:00", // 20:30: the departed 20:10 arrives at 20:35
@@ -952,6 +978,10 @@ const SPOKEN = {
   "holiday-no-service": sp("No boats today. Next: tomorrow 10:00 AM ferry, leave by 9:40 AM.", "No boats today. Next: tomorrow 10:00 ferry, leave by 09:40."),
   "expired-coverage": sp("Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times."),
   "unknown-coverage": sp("Timetable unverified. Coverage unknown, check the operator."),
+  "unverified-next-boat-known": sp(
+    "Timetable unverified. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM.",
+    "Timetable unverified. Next: tomorrow 07:10 ferry, leave by 06:50.",
+  ),
   "after-midnight-gtfs-over-24h": sp(
     "Leave in 5 minutes. Leave work by 12:10 AM for the 12:30 AM ferry. Last boat of the day.",
     "Leave in 5 minutes. Leave work by 00:10 for the 00:30 ferry. Last boat of the day.",
@@ -4639,6 +4669,10 @@ const glance = {
     { scenario: "shuttle-monday-no-boats-today", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
     { scenario: "expired-coverage", expect: glanceLeave({ title: "Timetable expired", ferry: null }, { title: "Timetable expired", ferry: null }) },
     { scenario: "unknown-coverage", expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }) },
+    {
+      scenario: "unverified-next-boat-known",
+      expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }),
+    },
   ],
   live: [
     {
@@ -6566,6 +6600,7 @@ const TRACK_SCENARIOS = {
   "holiday-no-service": TK_NO_BOATS,
   "expired-coverage": TK_REST,
   "unknown-coverage": TK_REST,
+  "unverified-next-boat-known": TK_REST,
   "after-midnight-gtfs-over-24h": tkTrack({
     mark: 10,
     boats: [tkBoat(id(MON, "T2430"), "primary", "approaching", 15, tkTimes(TUE, "00:20", "00:30"))],
