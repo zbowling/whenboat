@@ -1270,7 +1270,8 @@ the same, so a new option reaches it through `TimingSection`.
 
 | Piece | Where |
 |---|---|
-| Which trip shows (`chooseTrip`, `settlePick`, `pickTrip`, `tripAnnouncement`), the ask, the look after 10 s | `ui/TripController.kt` |
+| Which trip shows (`chooseTrip`, `settlePick`, `pickTrip`, `tripAnnouncement`), the ask, the look after 10 s; a new fix chooses again only when it turns the trip on screen round (rule 5, `neverTowardsHere`, [commute-model.md](../domain/commute-model.md#never-towards-where-you-are-rule-5)) | `ui/TripController.kt` |
+| Rule 5's fix: the freshest fix's straight line to each terminal, its speed and whether it is on land (`onLand`), before any terminal is confirmed (`HereState.tripFix`; Woodstock `anIndoorFixSouthOfTheDocksTurnsTheWayBackRound`) | `here/HereState.kt`, in memory only |
 | The route and plan for a surface (the engine's trip on the main screen, the decision's leg on a widget) | `ui/TripsInputs.kt` (`tripRoute`, `tripPlan`, `tripSide`) |
 | The timetable as `chooseTrip` reads it (catalog, boards, last departures); the first run's list (`setupTerminals`) and the picker's `Near you` rows (`nearTerminals`) | `trips/TripWorld.kt` |
 | Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |

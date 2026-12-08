@@ -676,9 +676,12 @@ the armed alert.
 
 **The trip on screen** (`main.ts`, "which trip"): `settlePick` runs on every
 draw (a lapsed pick is erased, not only ignored), then `chooseTrip` with the
-memory, the pick, the last trip and the located terminal. It runs again
-only when the page is shown, the rider taps, the located terminal changes
-or the data changes, never on a timer tick. A pick is renewed once a visit,
+memory, the pick, the last trip, the located terminal and the freshest
+fix's straight lines, speed and `onLand` (`HereState.tripFix`; rule 5,
+[commute-model.md](../domain/commute-model.md#never-towards-where-you-are-rule-5)).
+It runs again only when the page is shown, the rider taps, the located
+terminal changes, a new fix turns the trip on screen round
+(`neverTowardsHere`) or the data changes, never on a timer tick. A pick is renewed once a visit,
 when the visit first shows it. A new timetable version chooses again but is
 never announced. The caption above the route is
 the engine's (`NEAR YOU`, `YOUR WAY BACK`, `YOUR USUAL`, `YOUR CHOICE`,

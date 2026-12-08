@@ -319,6 +319,10 @@ The first rule that applies wins.
    - **default:** `N →` its default destination.
 4. **No located terminal** (location off, denied, approximate, no fix, on
    the water, far away): [memory and time of day](#without-a-located-terminal).
+5. **Never towards where you are** (owner reports 2026-12-08): an automatic
+   answer of rule 3 or 4 whose TO is plainly where the rider is gets turned
+   round ([below](#never-towards-where-you-are-rule-5)). A trip in progress
+   and a pick are never turned.
 
 ```
 chooseTrip({
@@ -330,6 +334,8 @@ chooseTrip({
   located:    { terminal, candidates[], confirmed, demo } | null      nearHold's output
   memory:     Entry[]
   seed:       { from, to } | null          the fallback's pick or the migrated commute, until memory has entries
+  fix:        { observedAt, accuracyMeters, speedMps, onLand, crowMm{ id: mm }, demo } | null
+                                           rule 5: the freshest fix as straight lines (never coordinates)
 }) → {
   from, to,                                null only with source none (no memory, no seed, no location)
   source:     trip | pick | near | return | usual | recent | timeOfDay | none
@@ -346,7 +352,9 @@ chooseTrip({
   is looked up to the chosen FROM terminal.
 - **Nothing changes under the rider's thumb.** While the main screen stays
   visible, the trip on it changes only when the rider taps, when a trip
-  starts, or when `nearHold` confirms a different terminal. Rules that turn
+  starts, when `nearHold` confirms a different terminal, or when a new fix
+  turns the trip on screen round (rule 5: a fix that leaves it as it is
+  keeps it, so it never lets a clock rule in). Rules that turn
   with the clock (return, time of day) apply the next time the screen is
   shown. After a tap, location changes nothing for 15 minutes
   ([A manual pick](#a-manual-pick)). When the trip does change on its own,
@@ -371,6 +379,126 @@ chooseTrip({
     rule, and `recordLook` drops them.
   - `keepUntil` is capped at the next terminal-local midnight: an entry is
     today's only until then.
+
+### Never towards where you are (rule 5)
+
+Owner reports 2026-12-08, both on a fresh launch in Alameda:
+
+- **WhenBoat** showed `San Francisco Ferry Building → Alameda Seaplane
+  Lagoon`, a trip towards the terminal the rider was much nearer. In
+  Alameda a fix is usually ambiguous between close terminals (Seaplane,
+  Main Street, Harbor Bay), or held for nothing when it is over 30 m
+  indoors, so nothing is located and rule 4 (or rule 3's habit over the
+  candidates) decides: the seed or the habit `F → S`, or the time of day's
+  way back in the evening.
+- **Woodstock** showed `Towards Alameda`. The two docks are close, so a
+  first fix waits for a second precise one 20 s later, and an indoor fix
+  never confirms. Until then rule 4's time of day shows the way back of an
+  Alameda-to-Oakland morning habit from noon: `Towards Alameda`.
+
+The fix in hand already says which end the rider is at; only the terminal
+hold waits. So after rules 3 and 4, before the answer is shown:
+
+```
+automatic   = source near, recent, return or timeOfDay (the seed alone included); never trip, pick or none
+towards     = located.terminal ≠ null ?  TO = located.terminal
+            : fix usable and both ends measured ?  crowMm[TO] ≤ 20 km  and  crowMm[FROM] − crowMm[TO] > margin
+            : false
+margin      = max(⌈3 × accuracy⌉, 150 m)                                         (UNVERIFIED tuning)
+fix usable  ⇔ accuracy > 0, observedAt ≤ now + 5 s, now ≤ observedAt + 15 min,
+              onLand, and speed unknown or ≤ 2 m/s                               (UNVERIFIED tuning)
+turned      = the reverse pair, when the catalog has it                          (guessed false)
+            | else TO → defaultDestination(TO)                                   (guessed true)
+            | else unchanged
+```
+
+- **Only which end is FROM, never a terminal.** The located terminal and
+  its two-precise-fix wait (`nearHold`) are unchanged: a fix that rule 5
+  reads names no terminal, sets no caption of its own and is never
+  recorded. A turned answer has source `near`, the caption of `near` from
+  `located` (with nothing located: none, or `DEMO LOCATION` for a demo fix,
+  invariant 6), and the `nextChange` of the rule that produced it.
+- **Only a fix taken where the rider could be waiting** (code review
+  2026-12-08 item 1). A fix from the boat mid-crossing, or from a car or a
+  train, says nothing about which end the rider is at, and turning the trip
+  then would take away the `departed · arrives` row of the boat they are
+  on. So the fix must be **on land**: near/cases.json `land`, the fix's own
+  cell has a value (0–253) in some walk or drive layer of the travel table,
+  so a path or a road reaches it. Open water is 255 there, and 254 inside an
+  island terminal's drive grid (Angel Island's covers the whole bay), so
+  neither counts. Along the straight line between the two gates in the
+  bundled table, the bay is off land from about 350 m out of the Ferry
+  Building to about 1.3 km short of Seaplane Lagoon. And it must be **at walking
+  pace or slower**: no speed reported, or at most 2 m/s (7.2 km/h, a brisk
+  walk; a bike, a car, a train or a boat under way is faster). That is
+  slower than `nearHold`'s `moving` (3 m/s), because a rider at home or
+  walking to the terminal is what rule 5 is for. A drive cell is coarser
+  than a narrow channel (Woodstock's estuary, the last 1.3 km into Seaplane
+  Lagoon), so out there the speed gate is what holds: a boat slowing under
+  2 m/s is docking, where `nearHold` confirms that terminal and rule 3's
+  return already shows the way back. A car stopped at a light is a fix at
+  rest on land and can turn the trip; the next show, or the rider's tap,
+  settles it. Pinned: `no-turn-on-the-boat` (Mon 17:30 on the 17:20 F → S,
+  a 10 m fix with F 7 km behind and S 4 km ahead, off land: unchanged),
+  `no-turn-on-the-boat-by-the-shore`, `no-turn-driving`,
+  `no-turn-just-over-walking-pace`, `turn-at-walking-pace`,
+  `turn-standing-still`, `no-turn-off-land` and
+  `woodstock-no-turn-on-the-shuttle`.
+- **A located terminal outranks the straight line.** With one, `towards`
+  is only `TO = located.terminal` (so a habit towards the terminal the
+  rider is held at is turned, also with a carried terminal and no fix), and
+  the fix is not read: across water the straight line can name the wrong
+  side (a rider on the Oakland bank is crow-near Bohol Circle and a long
+  walk from it). Candidates are not where the rider plainly is (a rider
+  between two close terminals may be going from one to the other, code
+  review 2026-12-08 item 4): between candidates the straight line decides.
+- **The margin.** The fix's accuracy moves each straight line by up to its
+  radius, so their difference by up to twice it; 3 × is beyond that. The
+  floor is 150 m, not more, because the difference of two straight lines
+  is never more than the distance between their ends, and Woodstock's docks
+  are 254 m apart across the estuary (the bundled travel table's walk
+  points). Measured from that table, the difference is 251 m at Encinal
+  High School (2.5 km south-south-west of Bohol Circle), 229 m at the
+  West End library (2.2 km south-south-east), 213 m 1.1 km south-west and
+  169 m 1.4 km south-east. So for Woodstock an indoor fix (65 m:
+  margin 195 m) turns the trip only in the part of Alameda roughly in line
+  with the two docks (south and south-west of Bohol Circle), a precise one
+  (margin 150 m) in most of it, and one over about 84 m never. Until the
+  two precise fixes confirm a dock, elsewhere in Alameda the time of day
+  still decides: **unverified in the field; see owner
+  question 22**. Between WhenBoat's terminals the differences are
+  kilometres (from most of Alameda, several between Seaplane Lagoon and
+  the Ferry Building).
+- **Far away, or nowhere plainly nearer, nothing changes**: a rider
+  equidistant from both ends, more than 20 km from TO (where
+  `nearestTerminal` says `far`: in San Jose Seaplane Lagoon is 7 km nearer
+  than the Ferry Building, but 60 km away it is no end of the trip), past
+  60 km on an axis (no terminal measured), with a fix over 15 min old, or
+  with one off land or faster than a walk keeps rules 1 to 4's answer.
+- **The fix is in memory only**, like the hold: never stored, logged or
+  sent. `crowMm` is `journeyCrowMm` for each terminal of the travel table,
+  `onLand` is near.ts `onLand` for it, and `speedMps` is the platform's
+  reported speed (null when it has none).
+- **The screen** (Apple `TripVisit`, Android `TripController`, the web
+  board's `current`) chooses again on a new fix only when the trip on
+  screen would be turned (`neverTowardsHere` on the shown choice); else it
+  keeps it, so a clock rule still waits for the next show.
+- Pinned in `trip/cases.json` `chooseTrip`: `turn-seed-towards-here`,
+  `turn-time-of-day-towards-here`, `turn-ambiguous-habit`,
+  `turn-ambiguous-habit-to-a-candidate`, `turn-recent-at-the-other-end`,
+  `turn-return-towards-here`, `turn-demo-fix`,
+  `turn-to-the-nearer-ends-default`, `turn-margin-a-millimetre-over`,
+  `turn-fix-fifteen-minutes-old`, `woodstock-turn-fresh-launch-afternoon`,
+  `located-habit-never-heads-here`, `woodstock-habit-never-heads-here`; and
+  unchanged: `no-turn-equidistant`, `no-turn-far-away`,
+  `no-turn-margin-is-not-enough`, `no-turn-fix-too-old`,
+  `no-turn-fix-from-the-future`, `no-turn-far-but-measured`,
+  `no-turn-nearer-end-past-20-km` (and `turn-nearer-end-at-20-km`),
+  `no-turn-live-pick`,
+  `no-turn-trip-in-progress`, `woodstock-no-turn-between-the-docks`,
+  `woodstock-located-dock-outranks-the-line`,
+  `ambiguous-habit-to-a-candidate-without-a-fix`, and the land and speed
+  cases above. `onLand` itself: near/cases.json `land`.
 
 ### Closest terminal: `nearestTerminal`
 
@@ -721,6 +849,12 @@ defaultDestination(catalog, boards, N, now)
   outright from then on, whatever the old score. So a real change costs two
   taps on two days, never "many repeated picks", and a one-off costs none.
 - **With little history, one pick is enough**: 3 beats two looks.
+- **A habit towards here is turned round** (rule 5, owner report
+  2026-12-08: Woodstock, opened in Alameda, showed `Towards Alameda`). A
+  rider at home who taps the way home to plan the evening (`F → S` near S)
+  makes a pick near S worth 3, while the default they see there every other
+  day (`S → F`) is a guess worth 0; two such taps are a new habit. Rule 5
+  shows its reverse, `S → F`, while the rider is located at S.
 - Woodstock has two docks, so its destination is always the other one.
 
 ### Without a located terminal
@@ -777,6 +911,13 @@ timeOfDay  otherwise:
   tomorrow's first trip, which is where plan-ahead's block goes.
 - `nextChange` is the first of `keepUntil`, `carry`, `noon`, `H` and
   tomorrow's noon that is after `now`.
+- **On the main screen a fix still counts here** (rule 5,
+  [Never towards where you are](#never-towards-where-you-are-rule-5)): a
+  fix that has located nothing yet (an indoor fix between close terminals,
+  a first fix waiting for its second, a rough one) still turns a recent
+  look, the way back or the time of day round when the trip's TO end is
+  plainly where the rider is. Surfaces with no location (widgets, the
+  watch, the Mac, Siri) are unchanged.
 
 ### A manual pick
 
@@ -858,11 +999,11 @@ that is null.
 
 | Situation | What `nearestTerminal` says | What the screen shows |
 |---|---|---|
-| Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. |
+| Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. A habit whose TO the fix's straight lines say is plainly nearer than its FROM is turned round (rule 5). |
 | Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the other candidates first, under `Near you`. |
 | At a gate | a terminal, via `at` | That terminal, and the answer is [at the terminal](#at-the-terminal). |
-| On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. |
-| On the boat, speed unknown | `onWater` | The same. |
+| On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. Rule 5 never reads a fix over 2 m/s. |
+| On the boat, speed unknown | `onWater` | The same: rule 5 never reads a fix off land. |
 | In a car or on a train | `moving` | The same; the next fix at rest decides. |
 | Just off the boat, at the far terminal | that terminal | The way back (`return`). It's the wrong moment for it, but harmless and one glance away from right. |
 | Far from every terminal, inside the table | usually a terminal (a long drive) | That terminal with the drive estimate. |
@@ -1533,7 +1674,7 @@ The picker still shows names only.
 | Metric region | `You · 900 m away · 12 min walk`; `1 km` never `1.0 km` |
 | A held estimate (`from where you were at 4:40`), an old or pending fix | none: today's route (`0.6 mi away at 4:40` reads as a time) |
 | At the terminal (the answer's own `atFrom`) | none: the panel says `You're at the terminal`, so `under 0.1 mi away` never sits beside it |
-| At the other end (`atTerminal` = TO) | none: today's route until owner question 16 (a swap nudge) settles |
+| At the other end (`atTerminal` = TO) | none. An automatic trip is turned round at once ([rule 5](#never-towards-where-you-are-rule-5); the board's `journey.spec.ts` "at the other end"), so this is a pick's case: today's route until owner question 16 (a swap nudge) settles |
 | Location off, denied, not asked, or approximate | none: today's route exactly |
 
 Bike: the bike estimate gives the leg (`13 min bike ride`, row above;
@@ -1886,6 +2027,12 @@ after?".
   back, then time of day.
   Indoors in a large store the fix may be too coarse (UNVERIFIED how often;
   acceptance probe), and then the way back is what makes the switch right.
+  Before the second fix (or with an indoor one that never confirms), a
+  fix that plainly puts the rider at one dock's end turns a trip towards
+  that dock round, to leave from it ([rule 5](#never-towards-where-you-are-rule-5);
+  owner report 2026-12-08, in Alameda in the afternoon). The docks
+  are 254 m apart, so that holds only roughly in line with them (owner
+  question 22).
 - **A tap on the switch** is a pick: it wins at once, and it's remembered.
   A tap made before the second fix lands stays put when that fix arrives
   ([A manual pick](#a-manual-pick)).
@@ -2634,6 +2781,12 @@ S is B0 (last departure Mon 20:10). Memory times are already rounded.
 | `woodstock-tap-before-second-fix` | 17:00:00 show, the first jls fix waits in `nearHold` (terminal null, no candidates); pick bohol → jls set 17:00:08 at []; 17:00:20 located jls confirmed | bohol → jls · pick · `YOUR CHOICE`; `at` is now [jls] |
 | `woodstock-tap-then-other-dock` | the same; 17:30 located bohol confirmed | bohol → jls · pick (bohol is the pick's own FROM) |
 | `woodstock-first-launch` | nothing | bohol → jls · timeOfDay (the seed) |
+| `turn-seed-towards-here` | Mon 17:30, nothing located, seed F → S; fix 65 m indoors at the West End library in Alameda, F 10.6 km, S 2.3 km | S → F · near · none (rule 5) |
+| `turn-time-of-day-towards-here` | Mon 17:30, S → F mornings; the same fix | S → F · near · none · 20:10 |
+| `woodstock-turn-fresh-launch-afternoon` | Tue 17:00, bohol → jls mornings, nothing located; fix 65 m at the West End library, bohol 2,151 m, jls 2,380 m | bohol → jls · near · none · 20:00 |
+| `no-turn-on-the-boat` | Mon 17:30 on the 17:20 F → S (recent); fix 10 m off land, F 7 km, S 4 km | F → S · recent · 19:15 (unchanged) |
+| `no-turn-driving` | `turn-time-of-day-towards-here` at 13 m/s | F → S · timeOfDay · 20:10 (unchanged) |
+| `woodstock-located-dock-outranks-the-line` | located jls; fix: bohol 300 m, jls 1 km across the water | jls → bohol · near · `NEAR YOU` · guessed |
 
 `tripAnnouncement`: S → F then F → S near F → `Now showing San Francisco
 Ferry Building to Alameda Seaplane Lagoon, near you.`; the same pair →
@@ -3481,6 +3634,17 @@ and 16.
     stored anywhere) is engine-level and variant-blind, so it reads
     WhenBoat's 5 in Woodstock too; every platform passes a browse margin,
     so no rider gets it.
+22. **Woodstock in Alameda, away from the line of the docks** (rule 5, owner
+    report 2026-12-08). The straight-line rule turns `Towards Alameda`
+    round at once only where the difference to the two docks, at most
+    their 254 m, beats 3 × the fix's accuracy: south and south-west of
+    Bohol Circle for an indoor 65 m fix, not east of it. Elsewhere the time
+    of day still decides until two precise fixes confirm Bohol Circle
+    (indoors that may be never). The fix in hand already says more: the
+    walk table (`nearerEnd`, which knows the estuary) names Bohol Circle
+    for it, and only the hold discards it as an imprecise fix between close
+    docks. Should rule 5 also take that unconfirmed walk-table answer as
+    the end the rider is at? Not built.
 
 ## Deferred
 

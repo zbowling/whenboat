@@ -133,6 +133,18 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
+- Branch `launch-fixes` (owner reports 2026-12-08, not in a build yet):
+  which trip shows never heads towards where the rider plainly is (rule 5,
+  [commute-model.md](domain/commute-model.md#never-towards-where-you-are-rule-5)).
+  A fresh launch in Alameda showed San Francisco → Seaplane on
+  WhenBoat and `Towards Alameda` on Woodstock, because nothing was located
+  yet. The freshest fix's straight lines now turn such a trip round (margin
+  max(3 × accuracy, 150 m), the nearer end within 20 km) before any
+  terminal is confirmed, but only from a fix on land at walking pace or
+  slower (2 m/s), never one from the boat mid-crossing or a car; the located
+  terminal, its hold and a live pick are unchanged. In all three engines
+  (trip/cases.json), the Apple and Android apps (WhenBoat and Woodstock)
+  and the web board.
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).

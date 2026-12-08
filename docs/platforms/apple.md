@@ -1062,7 +1062,12 @@ a simulator.
   the rider's thumb:** `TripVisit` chooses again only on a show (a new
   visit: the scene, the Mac window or the menu-bar popover came into view), a newly located
   terminal, a pick or `Closest to me`, the memory, the seed, location on or
-  off, or a new timetable; a clock tick, a realtime poll or a reminder
+  off, or a new timetable; and on a new fix only when it turns the trip on
+  screen round (rule 5, [commute-model.md](../domain/commute-model.md#never-towards-where-you-are-rule-5):
+  `HereController.tripFix` gives the freshest fix's straight line to each
+  terminal, its speed and whether it is on land (`Travel.onLand`), before
+  any terminal is confirmed, and `TripChooser.neverTowardsHere`
+  tests the shown trip; `aFixTurnsTheTripButNeverLetsTheClockIn`); a clock tick, a realtime poll or a reminder
   reconcile reuses the visit's trip, and the main screen never wakes for a
   rule that turns with the clock (the way back and noon apply at the next
   show; `theTripNeverTurnsWithTheClockWhileItShows`). Widgets and the
