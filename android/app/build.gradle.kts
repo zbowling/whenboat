@@ -20,6 +20,20 @@ val keystoreProperties =
         if (f.isFile) f.inputStream().use(::load)
     }
 
+// CI's store release (.github/workflows/release.yml) passes the upload key in
+// the environment instead, so secret values never go through a properties
+// file's escaping. When the keystore path is set, it wins over the file.
+val ciSigning =
+    providers.environmentVariable("ANDROID_UPLOAD_KEYSTORE_PATH").orNull?.let { path ->
+        fun env(name: String) = providers.environmentVariable(name).orNull ?: error("$name is not set")
+        mapOf(
+            "storeFile" to path,
+            "storePassword" to env("ANDROID_UPLOAD_KEYSTORE_PASSWORD"),
+            "keyAlias" to env("ANDROID_UPLOAD_KEY_ALIAS"),
+            "keyPassword" to env("ANDROID_UPLOAD_KEY_PASSWORD"),
+        )
+    }
+
 android {
     namespace = "dev.whenboat.app"
     compileSdk = 36
@@ -29,6 +43,9 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = 4
+        // CI release builds may pass -Pwhenboat.versionCode=N (.github/workflows/release.yml);
+        // the line above stays the checked-in number the bump commit sets.
+        providers.gradleProperty("whenboat.versionCode").orNull?.let { versionCode = it.toInt() }
         versionName = "1.0.0"
 
         val web = prop("whenboat.webHost")
@@ -43,12 +60,13 @@ android {
     }
 
     signingConfigs {
-        if (keystoreProperties.isNotEmpty()) {
+        val signing = ciSigning ?: keystoreProperties.stringPropertyNames().associateWith(keystoreProperties::getProperty)
+        if (signing.isNotEmpty()) {
             create("release") {
-                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = rootProject.file(signing.getValue("storeFile"))
+                storePassword = signing.getValue("storePassword")
+                keyAlias = signing.getValue("keyAlias")
+                keyPassword = signing.getValue("keyPassword")
             }
         }
     }

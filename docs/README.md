@@ -108,6 +108,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Ship a build](release/ship-a-build.md): the end-to-end runbook for
      TestFlight, the App Store and Google Play, run with the
      `whenboat-release` skill's scripts.
+   - [Store releases from CI](release/ci-release.md): the manual release
+     workflow for App Store Connect and Google Play, and the signing
+     secrets it needs.
    - [Private beta sign-up](marketing/beta-signup.md): whenboat.com's
      early-access form, the D1 list, the welcome and update emails
      (Cloudflare Email Service), and the owner's steps.

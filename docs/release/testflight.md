@@ -33,6 +33,10 @@ upload with an Admin App Store Connect API key, add the build to Public
 beta and submit it for Beta App Review. The scripts are in the
 [`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md) skill.
 
+From CI: run the `release` workflow by hand ([ci-release.md](ci-release.md)).
+It archives and uploads the same build number the bump commit set; then
+add the build to Public beta and submit it as above.
+
 ## Status
 
 | Build | Date | Notes |

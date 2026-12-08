@@ -228,6 +228,9 @@ or production also need the owner's Cloudflare login.
   `.private/release.env`, never in git.
 - [ ] **Developer ID certificate**, only if the Mac app is ever
   distributed outside the store.
+- [ ] **CI release signing** (optional): for uploads from CI, the API key
+  and an Apple Distribution `.p12` go in the `release` environment's
+  secrets ([ci-release.md](ci-release.md)).
 
 ## Android: signing and Play
 
@@ -436,12 +439,13 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   table above) before any signed device or release build. Every Woodstock
   run so far was on a simulator or emulator.
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
-  `MARKETING_VERSION` 1.0.0, build 3 (`apple/project.yml`, TestFlight
-  beta 3); Android `versionName` 1.0.0, `versionCode` 2 on `main`
-  (`android/app/build.gradle.kts`), but Play has seen 3, built from a
-  release branch on 2026-12-07, so the next is 4 or higher
-  ([state.md](../state.md#at-a-glance),
-  [ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers)).
+  `MARKETING_VERSION` 1.0.0 and Android `versionName` 1.0.0, with one
+  build number shared by both stores (`CURRENT_PROJECT_VERSION` in
+  `apple/project.yml`, `versionCode` in `android/app/build.gradle.kts`).
+  On 2026-12-08 that was 4 on `main`, and both stores had seen 4, so the
+  next is 5 ([state.md](../state.md#at-a-glance) has the current value;
+  [ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers),
+  [ci-release.md](ci-release.md#build-numbers)).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same
@@ -551,5 +555,7 @@ Not owner inputs, but they block a release:
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
-| App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). Not in CI. |
-| Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. Not in CI. |
+| App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). CI uploads use their own copies in the `release` environment (below). |
+| Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. CI uploads use their own copies in the `release` environment (below). |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | GitHub environment `release`, for the store release workflow (not set yet; [ci-release.md](ci-release.md#the-secrets)) |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | GitHub environment `release`, for the store release workflow (not set yet; [ci-release.md](ci-release.md#the-secrets)) |

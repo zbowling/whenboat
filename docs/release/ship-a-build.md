@@ -123,9 +123,9 @@ main checkout itself. Bundle ids: `com.whenboat.app` (iOS and macOS) and
 3. **Public beta** (external): `node $S/asc.mjs groups <bundleId>`, then
    `node $S/asc.mjs add-to-group <groupId> <buildId>`.
 4. **What to Test**: builds 1 and 2 had it typed on the build's page in
-   App Store Connect (Test Details). `asc.mjs what-to-test` does the same
-   through the API but hasn't been run (UNVERIFIED). Whether build 3 got a
-   note isn't recorded (UNVERIFIED).
+   App Store Connect (Test Details). Build 4's notes went in with
+   `asc.mjs what-to-test` (2026-12-08). Whether build 3 got a note isn't
+   recorded (UNVERIFIED).
 5. **Beta App Review** (owner OK): `node $S/asc.mjs submit-beta <buildId>`.
    The answer is `WAITING_FOR_REVIEW`. Done this way for all three
    products of build 3 on 2026-12-07.
@@ -164,9 +164,12 @@ app.
 5. **App Privacy**: the answers are in
    [store-worksheet.md](store-worksheet.md#apple-app-privacy-nutrition-label);
    the owner presses **Publish** for each app.
-6. **Submit** (owner): **Add for Review**, then **Submit**, on each
-   version in App Store Connect. Submitting through the API
-   (`reviewSubmissions`) hasn't been tried (UNVERIFIED).
+6. **Submit** (owner OK): first check the attached build
+   (`GET /v1/appStoreVersions/<id>/build`), then submit each version
+   through the API, as for build 4 (2026-12-08): the calls and the pitfalls
+   are in the skill's
+   [references/asc-api.md](../../.agents/skills/whenboat-release/references/asc-api.md).
+   Or **Add for Review**, then **Submit**, in App Store Connect.
 7. **Release**: the type is manual, so an approved version waits for the
    owner to release it.
 
@@ -233,7 +236,9 @@ The recipe is [store-worksheet.md](store-worksheet.md#screenshot-recipe)
   equivalent (`PATCH /v1/builds/<id>` with `expired: true`) hasn't been
   tried (UNVERIFIED).
 - **App Store version in review**: "Remove from review" on the version
-  page, attach the new build (`attach-build`), and submit again
+  page (or `PATCH /v1/reviewSubmissions/<id>` with `canceled: true`; the
+  version then shows `DEVELOPER_REJECTED`, your own withdrawal, not Apple's),
+  attach the new build (`attach-build`), and submit again
   (UNVERIFIED for this project).
 - **Play release in review or live on a track**: create a new release on
   the same track with a higher `versionCode`; a `versionCode` is never
