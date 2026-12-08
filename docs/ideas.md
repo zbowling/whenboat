@@ -382,11 +382,23 @@ and how the splash sounds (it must not ship unheard).
 
 ## Languages
 
-Translate both apps (and the web board) into the languages Bay Area riders
-commonly use: Spanish, Chinese (Traditional and Simplified), Tagalog, and
-others such as Vietnamese. Added 2026-12-06. The engine produces every
-rider-facing string, so translation starts there: the fixtures would pin
-each language's strings the way they pin English today.
+Built 2026-12-08: Spanish, Chinese (Traditional and Simplified), Tagalog and
+Vietnamese on every surface ([localization.md](localization.md)). Still open:
+a native-speaker review of each language, and more languages if riders ask.
+
+## A clearer "Walk or drive" icon
+
+The main screen's mode picker (built for 1.1, spec
+[design/mode-picker.md](design/mode-picker.md)) shows "Walk or drive" as a
+forking arrow. The owner, 2026-12-08: the middle icon "doesn't really scream
+both walk or drive, auto etc." It reads as "a fork in the road", not "walk
+when it's close, drive when it's far". Ideas to try when this is picked up:
+a walking figure and a small car together, a figure with a small "A" (auto)
+badge, or a split glyph (half figure, half car). It must stay one calm glyph
+at the row's size, read at the largest text sizes and in Increase Contrast,
+and match on Apple (an SF Symbol or a custom symbol), Android
+(`WhenBoatIcons`) and the web board. Settings keeps the written-out
+description either way.
 
 ## The App Clip (deferred)
 
