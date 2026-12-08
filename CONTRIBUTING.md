@@ -40,6 +40,7 @@ SDK to contribute to one product.
 
 ```bash
 make help             # every target
+(cd web && npm ci)    # the board's dependencies (make demo installs the service's)
 make demo             # seed the local API with the synthetic demo timetable
 make dev              # API on http://localhost:8787 + board on http://localhost:4321
 ```
