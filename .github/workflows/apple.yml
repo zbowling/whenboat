@@ -76,10 +76,12 @@ jobs:
         run: xcodebuild -project WhenBoat.xcodeproj -scheme Woodstock -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build -quiet
 
       # The UI tests compile; they run on fresh simulators through
-      # apple/scripts/reminder-acceptance.sh and woodstock-acceptance.sh.
-      - name: Build UI tests (WhenBoat, Woodstock)
+      # apple/scripts/reminder-acceptance.sh, woodstock-acceptance.sh and
+      # watch-picker-screenshots.sh.
+      - name: Build UI tests (WhenBoat, Woodstock, watch)
         working-directory: apple
         run: |
           for scheme in WhenBoatUITests WoodstockUITests; do
             xcodebuild -project WhenBoat.xcodeproj -scheme "$scheme" -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing -quiet
           done
+          xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatchUITests -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build-for-testing -quiet

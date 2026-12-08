@@ -72,12 +72,19 @@ struct LeaveProvider: TimelineProvider {
     func entries(now: Date, limit: Int) -> Plan {
         let defaults = appGroup.flatMap(UserDefaults.init(suiteName:)) ?? .standard
         let settings = SettingsStore(defaults: defaults).load()
-        // The trip the app would show (its decision file, outside backups); never the trip memory.
-        let decision = TripFiles.decision(appGroup: appGroup).load()
         let store = SnapshotStore.shared(appGroup: appGroup)
         // Added before the app was ever opened: install the timetable that ships
         // in the app (found from the extension), as the app does on launch.
         if store.isEmpty { BundledTimetable.installIfNeeded(into: store, from: .main, now: now, maxDays: Self.bundledDays) }
+        // The trip the app would show (its decision file, outside backups); never the trip memory.
+        #if os(watchOS)
+        // The watch's own choice, when the rider made one on the wrist, as the watch app shows it.
+        let decision = WatchTrip.decision(
+            phone: TripFiles.decision(appGroup: appGroup).load(), choice: TripFiles.watchChoice(appGroup: appGroup).load(),
+            settings: settings, catalog: store.terminals)
+        #else
+        let decision = TripFiles.decision(appGroup: appGroup).load()
+        #endif
         let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
         // No trip known yet (no decision, no migrated commute, no seed: a widget added before setup was answered, or
         // after Forget my trips): never a pair nobody chose, as on Android (commute-model.md "Cross-platform parity").
