@@ -269,8 +269,8 @@ AND-03 and AND-05, each waiting on a decision outside the app.
 | Id | Where | Finding | Status |
 |---|---|---|---|
 | A11Y-AND-01 | WhenBoat main (advisory banner), advisory list | `More` and `+1 more` measured 38 dp tall to accessibility services: `overlappingTargets()` laid the 48 dp links out one text line tall, so the attribution drawn after covered 10 dp of them and their targets overlapped the header's own | **Fixed**: the link row has its whole 48 dp (the trim is gone; the banner is 18 dp taller). Screenshots `main_advisory*`, `advisory_list`, `timetable_advisory` re-recorded |
-| A11Y-AND-02 | Advisory list | Each notice's ✕ is `Dismiss`: with two notices TalkBack hears two identical buttons | **Open, needs fixtures**: `Dismiss` is pinned by the advisory fixture's `labels` (and Apple's and the web's `Advisories.dismiss`). Proposal: a label naming the notice, such as `Dismiss: <header>`, in `service/fixtures/build.mjs` first, then all three clients |
-| A11Y-AND-03 | Full timetable, both flavors | A row's spoken label has no day, so the same sailing on each day reads identically (WhenBoat: up to six copies across the week; Woodstock: today and tomorrow). Day headings are headings, so heading navigation works | **Open, needs fixtures**: speaking the day on rows after today (`5:20 PM ferry tomorrow, leave by 5:00 PM`, `… on Wed, …`, the engine's `dayLabel` as `spokenDay` already says it for a boat past midnight) is new spoken wording on every surface, so it starts in `service/fixtures/build.mjs` |
+| A11Y-AND-02 | Advisory list | Each notice's ✕ is `Dismiss`: with two notices TalkBack hears two identical buttons | **Open on every client (A11Y-ALL-01), needs fixtures**: `Dismiss` is pinned by the advisory fixture's `labels` (and Apple's and the web's `Advisories.dismiss`). Proposal: a label naming the notice, such as `Dismiss: <header>`, in `service/fixtures/build.mjs` first, then all three clients |
+| A11Y-AND-03 | Full timetable, both flavors | A row's spoken label has no day, so the same sailing on each day reads identically (WhenBoat: up to six copies across the week; Woodstock: today and tomorrow). Day headings are headings, so heading navigation works | **Open on every client (A11Y-ALL-02), needs fixtures**: speaking the day on rows after today (`5:20 PM ferry tomorrow, leave by 5:00 PM`, `… on Wed, …`, the engine's `dayLabel` as `spokenDay` already says it for a boat past midnight) is new spoken wording on every surface, so it starts in `service/fixtures/build.mjs` |
 | A11Y-AND-04 | Commute editor (commute era) | Morning and evening shared labels: `Drive`, `Transit`, `Other` radios and the `Boarding margin` steppers | **Fixed**: every control in a window names it for TalkBack (`Drive, evening`, `Less: Boarding margin, morning`, `Window starts, morning, 6:30 AM`); visible text unchanged; Android-only screen, chrome strings (`in_morning`, `in_evening`). `AccessibilityTest` pins them |
 | A11Y-AND-05 | Widgets, both flavors | Text is set in dp at min(font scale, 1.3) × its design size: at 200 % system text it is 130 %, and from 1.3 the small widget drops `to …` (ATF TextSizeCheck: dp units at 200 %, captions of 11 to 15 sp "small" at 100 %). The root's description carries the answer | **Open, owner decision** (RM-9, every line whole): raise the cap where a layout has room, or keep it and note it |
 | A11Y-AND-06 | WhenBoat widgets | The wave, boat and route-line ImageViews measure 2.2 to 2.8 : 1 in light (ATF ImageContrastCheck) | **Not an issue** (`decorative-image`): `importantForAccessibility="no"`, so 1.4.11 doesn't apply |
@@ -287,6 +287,84 @@ by tokens), no truncation at 200 %, no progress semantics, the answer one
 stop and never live, first at 200 %. **Not verified:** TalkBack itself (what
 it speaks, its traversal as opposed to tree order, focus after a sheet),
 the increased-contrast themes, the QS tile and shortcuts.
+
+### Accessibility audit (Apple)
+
+Build 4. `AccessibilityAuditTests` (WhenBoat) and
+`WoodstockAccessibilityAuditTests` run Xcode's `performAccessibilityAudit`
+with every audit type, plus WhenBoat's label checks (no unnamed button, no SF
+Symbol name, no image read on its own, no `min`, `·` or short time in a row
+or the answer), on every screen in light and dark at the default size and
+AX5: `apple/scripts/accessibility-audit.sh` on a new iPhone 17 Pro, deleted
+afterwards. Screens: the main screen (location off and on, at the terminal,
+boarding, no more boats, advisory), notices, the trip picker, the first-run
+ask, Settings and its pages, the reminder sheet and the full timetable;
+Woodstock's main screen both ways, Monday, at the dock, the reminder sheet,
+Settings, the timetable and the first-run ask. A finding that waits goes in
+`A11yFindings.known` as an expected failure under its id; any other issue
+fails, unless `A11yFindings.notAnIssue` filters it.
+
+| Id | Where | Finding | Status |
+|---|---|---|---|
+| A11Y-IOS-01 | Main screen footnote, reminder sheet caption | The footnote was a 14 pt element with actions even without a link; with `© OpenStreetMap contributors` the link was a 14 pt target | **Fixed**: plain static text without a link. With one, the element is at least 44 pt tall (room under the words), and (review) the link's own tap area reaches 14 pt above and below its words (`DotSeparatedText.linkReach`), so a finger gets 44 pt too, not only the audit. Drawing the element's frame past its words over its neighbours instead (no added room) made Xcode's audit time out on the screen every time, so it is not done |
+| A11Y-IOS-02 | Settings, `From where you are` | `About this data` was a 15 pt footer link | **Fixed**: a full-height row |
+| A11Y-IOS-03 | Every form (Settings and its pages, reminder sheet, trip picker, Woodstock) | Section headers, footers and values in the system secondary label, 3.29:1 on the grouped ground in light | **Fixed**: `ink2` (`wbFormNote`, `WBValueRow`) |
+| A11Y-IOS-04 | Settings, trip picker | `Forget my trips`, `Reset WhenBoat`, `Reset Woodstock` in system red, 3.57:1 | **Fixed**: in the tint; the confirmation is the guard (components.md, Settings) |
+| A11Y-IOS-05 | Full timetable | The pinned day header was see-through | **Fixed**: opaque `bg`, edge to edge, and (review) 6 pt under its words, so a row's clipped glyphs never touch them |
+| A11Y-IOS-06, 07 | Full timetable at AX5 | The title broke as `Timetabl` / `e` beside Done, and the title block held the screen | **Fixed**: the title block scrolls with the list and Done has its own line. Review fix: `Demo timetable` is pinned on Done's line, because the list can open scrolled to a sailing (invariant 6); `expectDemoMarkerPinned` checks it before and after the scroll at every size |
+| A11Y-IOS-08 | Advisory banner, notices list, reminder notices (review) | ✕ `Dismiss` was a 32 pt target, which the hitRegion audit doesn't flag | **Fixed**: a 44 pt target that keeps its 32 pt footprint, reaching 6 pt past it on each side |
+| A11Y-IOS-09 | Widgets, Live Activity, watch, Siri snippet (review) | The static wave stayed at 70 % under Increase Contrast; the track goes to 100 % | **Fixed**: `WaveFoot` draws `sea` under Increase Contrast |
+
+| Run | Where | Result |
+|---|---|---|
+| `apple/scripts/accessibility-audit.sh`, both apps, light and dark, default and AX5, after the review fixes (A11Y-IOS-01 to 09) | new iPhone 17 Pro simulator, iOS 27.2, deleted afterwards; 2026-12-08 | ✅ 38 of 38 test cases passed (`testLiveActivity` skipped: opt-in), `A11yFindings.known` empty, 418 issues logged, none new. Two pages went unaudited (the audit timed out three times): Woodstock's reminder sheet at AX5, one page near the bottom, light and dark. The same test alone, on a fresh simulator, audited every page (and on the code before the review fixes too), so it is the audit's timing late in a long run, not the page |
+
+**What `notAnIssue` lets through** (each filter sits next to its reason).
+Narrowed in the review (2026-12-08):
+
+- `dynamicType`: the wordmark; "partially unsupported" (rows, notices and
+  supporting text cap at AX3 by design, toolbar buttons at the system's
+  cap); an issue with no element named; and "unsupported" at the default
+  size only. A named text that doesn't scale at AX5 now fails.
+- `textClipped`: only the texts listed in `A11yFindings.drawnWhole`, each
+  checked drawn whole on this run's screenshots (labels longer than their
+  visible text, wrapping rows, the timetable title's small shrink). Any other
+  named clipped text fails.
+- `Close` / `Done` contrast: the system's glass toolbar button only
+  (`XCUIElement.ElementType.button`).
+- The status bar and home indicator bounds are an iPhone 17 Pro's
+  (`A11yFindings.screen`); `a11yLaunch` now fails on any other screen size.
+
+Still a known gap: `contrast` and `textClipped` issues for which the audit
+names no element (about 45 per full run). The screens' text pairs are
+token pairs measured at AA, but these issues are not examined one by one.
+
+**Open on every client** (not Apple-only; each needs fixture wording first,
+in `service/fixtures/build.mjs`, then Apple, Android and the web together):
+
+- **A11Y-ALL-01** (Android's A11Y-AND-02): every ✕ reads `Dismiss`
+  (`labels.dismiss`, Apple's `Advisories.dismiss`, the web's), so two
+  notices are two identical buttons.
+- **A11Y-ALL-02** (Android's A11Y-AND-03): a timetable row's spoken label
+  (`row.spokenLabel`, Apple's `Rows.swift`, the web's row) has no day, so the
+  same sailing on different days reads identically under its day heading.
+
+### Accessibility audit (web)
+
+Build 4. `web/e2e/a11y.spec.ts`: axe (WCAG 2.0 to 2.2 AA and best practice,
+serious and critical fail) on the board, Settings and the reminder sheet in
+all four token sets (light, dark and both increased-contrast sets), the
+location ask and estimate, a first visit, a migrated rider's Settings, the
+legal pages; keyboard only; 200 % zoom and 32 px text at 390 px with no
+horizontal scroll; RTL. New in build 4: `field and stepper outlines reach
+3:1 against the sheet` measures each outlined control's painted border in
+all four sets (axe doesn't check non-text contrast; it failed on the old
+`rule` outlines, 1.19:1). Fixed: fields, the time select, picker faces and
+stepper circles use `--control`.
+
+| Run | Where | Result |
+|---|---|---|
+| `verify.sh web` after the review fixes: lint, astro check, unit + golden fixtures, build, Playwright e2e (axe in all four looks, the 3:1 outline check), the screenshots project, `test:site` | dev machine (Chromium), 2026-12-08 | ✅ e2e 235 passed, screenshots project 48, site 79. No new axe finding; nothing in the web changed in the review |
 
 ## Woodstock by WhenBoat
 

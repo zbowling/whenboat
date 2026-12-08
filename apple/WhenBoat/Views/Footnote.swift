@@ -23,8 +23,13 @@ struct Footnote: View {
 
     init(_ content: Content) { self.content = content }
 
-    /// Without a link it is plain text, with no actions for VoiceOver or Voice Control
-    /// to offer; with one, the element is a tap target tall, the room below its words (A11Y-IOS-01).
+    /// Without a link it is plain text, with no actions for VoiceOver or Voice
+    /// Control to offer. With one (A11Y-IOS-01) the element is a tap target
+    /// tall, the room below its words, and a finger has the link's own 44 pt
+    /// target, which reaches into that room (`DotSeparatedText.linkReach`).
+    /// (Drawing the element's frame past its words instead, over its
+    /// neighbours, kept the room but made Xcode's accessibility audit time out
+    /// on the screen, so it would go unaudited.)
     var body: some View {
         let linked = !content.links.isEmpty
         let text = DotSeparatedText(content.text, links: content.links)

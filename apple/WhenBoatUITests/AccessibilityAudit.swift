@@ -79,6 +79,11 @@ extension XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = arguments + variant.launchArguments
         app.launch()
+        let window = app.windows.firstMatch.frame.size
+        XCTAssertEqual(
+            window, A11yFindings.screen,
+            "the audit's triage (A11yFindings.notAnIssue's status bar and home indicator bounds) is measured on an iPhone 17 Pro; "
+                + "run it there (apple/scripts/accessibility-audit.sh) or measure the new screen's bounds")
         return app
     }
 
@@ -140,6 +145,15 @@ extension XCTestCase {
         let title = app.staticTexts["Timetable"]
         guard title.waitForExistence(timeout: 5) else { return XCTFail("the timetable's title") }
         XCTAssertLessThan(title.frame.height, variant.largest ? 110 : 60, "one line, not `Timetabl` / `e`: \(title.frame)")
+    }
+
+    /// Synthetic data shows `Demo timetable` on screen (invariant 6): above
+    /// the list, so a list that opens scrolled to a sailing, or is scrolled,
+    /// never hides it (at accessibility sizes it is pinned on Done's line).
+    func expectDemoMarkerPinned(_ app: XCUIApplication) {
+        let marker = app.staticTexts["timetable-demo-marker"]
+        guard marker.waitForExistence(timeout: 5) else { return XCTFail("`Demo timetable` on the timetable") }
+        XCTAssertTrue(marker.isHittable, "`Demo timetable` is on screen: \(marker.frame)")
     }
 
     private func auditOnce(_ app: XCUIApplication, _ screen: String) -> [A11yRecord] {
@@ -302,10 +316,19 @@ enum A11yFindings {
         if r.type == "dynamicType", wordmarks.contains(r.label) {
             return "the masthead's wordmark lockup is a logotype, fixed by design (docs/design/tokens.md)"
         }
-        if r.type == "dynamicType" {
-            return "every flagged text (rows, form rows, footers, toolbar buttons) is drawn larger at AX5 in the screenshots"
+        if r.type == "dynamicType", r.issue.hasPrefix("Dynamic Type font sizes are partially unsupported") {
+            // Rows, notices and supporting text stop growing at AX3 by design
+            // (`AnswerText.supportingTextLimit`), and the system's toolbar buttons cap too.
+            return "partly scaling by design: capped at AX3 (rows, notices, supporting text) or the system's own cap (toolbar buttons)"
         }
-        if r.type == "contrast", ["Close", "Done"].contains(r.label), r.element == "9" {
+        if r.type == "dynamicType", r.label.isEmpty {
+            return "the audit names no element to triage (a form control's inner node); the screenshots show the form scaling at AX5"
+        }
+        if r.type == "dynamicType", !r.screen.contains("-ax5") {
+            // At AX5 a text that really stopped scaling fails: only the default size is let through.
+            return "said at the default size of text that the same screen's AX5 run, and its screenshots, show larger"
+        }
+        if r.type == "contrast", ["Close", "Done"].contains(r.label), r.element == "\(XCUIElement.ElementType.button.rawValue)" {
             return "the system's glass toolbar button: black on #F8F7FC, 19.7:1"
         }
         if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < 130 {
@@ -314,15 +337,17 @@ enum A11yFindings {
         if r.type == "elementDetection", r.label.isEmpty, r.page > 0 {
             return "the audit names no element; seen only after a scroll, with the route scrolled under the status bar's blur"
         }
-        if ["contrast", "textClipped"].contains(r.type), let frame = rect(r.frame), frame.minY < 54 || frame.maxY > 852 {
+        if ["contrast", "textClipped"].contains(r.type), let frame = rect(r.frame),
+            frame.minY < statusBarBottom || frame.maxY > homeIndicatorTop
+        {
             return "partly under the status bar or past the screen's edge at this scroll position"
         }
         if ["contrast", "textClipped"].contains(r.type), r.label.isEmpty, r.identifier.isEmpty {
             return
                 "the audit names no element to triage; the screen's text pairs were measured instead (every pair is a token pair, AA)"
         }
-        if r.type == "textClipped" {
-            return "drawn whole in the screenshot; the audit compares the element's label, which may be longer than its visible text"
+        if r.type == "textClipped", let reason = drawnWhole.first(where: { r.label.hasPrefix($0.key) })?.value {
+            return reason
         }
         if r.type == "contrast", r.screen.hasPrefix("ws-timetable@"), r.page == 0,
             r.label.range(of: #"^(TODAY · |TOMORROW · )?[A-Z]{3} [A-Z]{3} \d{1,2}$"#, options: .regularExpression) != nil
@@ -337,6 +362,30 @@ enum A11yFindings {
         }
         return nil
     }
+
+    /// Texts the textClipped check names that this run's screenshots show
+    /// drawn whole (2026-12-08, iPhone 17 Pro, iOS 27.2), by label prefix.
+    /// Any other named textClipped issue fails.
+    static let drawnWhole: [String: String] = [
+        "Location is off": "the trip picker's `Closest to me` subtitle, drawn whole",
+        "Arrive early at the": "the stepper's label is longer than its visible `Arrive early: 5 min`, drawn whole",
+        "Arrive early: ": "the stepper's visible text, drawn whole (wrapping at AX5)",
+        "San Francisco Ferry Building": "Settings' terminal row, drawn whole (wrapping at AX5)",
+        "WhenBoat is independent": "Settings' About footer line, drawn whole",
+        "WhenBoat asks for notification permission": "the reminder sheet's footer, drawn whole",
+        "Woodstock asks for notification permission": "the reminder sheet's footer, drawn whole",
+        "Timetable": "the timetable's title shrinks a little at AX5 rather than break (A11Y-IOS-06; `expectTimetableTitleOnOneLine`)",
+        "San Francisco → Alameda Seaplane": "the timetable's route line, wrapping whole at AX5",
+        "Alameda Landing → Jack London Square": "Woodstock's timetable route line, wrapping whole at AX5",
+        "Jack London Square → Alameda Landing": "Woodstock's timetable route line, wrapping whole at AX5",
+    ]
+
+    /// The screen these bounds are measured on: an iPhone 17 Pro in portrait
+    /// (`a11yLaunch` fails on any other), its status bar ending at 54 pt and
+    /// its home indicator's strip starting at 852 pt.
+    static let screen = CGSize(width: 402, height: 874)
+    static let statusBarBottom: CGFloat = 54
+    static let homeIndicatorTop: CGFloat = 852
 
     static func rect(_ s: String) -> CGRect? {
         let n = s.split(whereSeparator: { $0 == "," || $0 == " " || $0 == "x" }).compactMap { Double($0) }

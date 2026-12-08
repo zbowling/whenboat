@@ -38,9 +38,16 @@ and graphics):
 `control` against bg / panel (WCAG 1.4.11 asks 3:1): light 3.2 / 3.0, dark
 3.4 / 3.1, HC light 4.8 / 4.4, HC dark 5.3 / 4.4. `rule` (1.2:1 in light)
 stays the hairline between rows and sections and never outlines a control.
-Web: `--control` in `web/src/styles/tokens.css` (the board's sheets and
-whenboat.com). Apple and Android: not yet built (build 4 accessibility
-audit; their field and stepper borders still use `rule`).
+Built (build 4 accessibility audit):
+
+- **Web:** `--control` in `web/src/styles/tokens.css` (the board's sheets
+  and whenboat.com).
+- **Android:** `WB.colors.control` in `WhenBoatTheme.kt`, also Material's
+  `outline`: text and number fields, chips' borders, stepper circles, an off
+  switch's border, the reminder sheet's drag handle.
+- **Apple:** not needed. It outlines nothing with `rule` (only hairlines
+  between rows), and its fields, steppers, pickers and toggles are system
+  controls, drawn by the system at its own contrast.
 
 There are no other colors. Cancelled and skipped sailings use `ink2` plus a
 strike-through and the word itself, never red. The watch is always dark and

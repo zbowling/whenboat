@@ -191,7 +191,10 @@ final class AccessibilityAuditTests: XCTestCase {
             wait(row, "the 5:20's row")
             XCTAssertTrue(row.label.hasPrefix("5:20 PM ferry, leave by 5:00 PM"), row.label)
             expectTimetableTitleOnOneLine(app, v)
+            expectDemoMarkerPinned(app)
             audit(app, "timetable@\(v.rawValue)", pages: v.largest ? 8 : 4)
+            // Still on screen once the list has scrolled (invariant 6): pinned above the list at every size.
+            expectDemoMarkerPinned(app)
             app.terminate()
         }
     }

@@ -104,9 +104,18 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
   (`TODAY · MON DEC 7`) and is marked as a heading for accessibility.
 - Dates with no service or no verified timetable show one `ink2` line
   stating which.
+- Synthetic data shows `Demo timetable` under the route, always on screen.
+  Apple at accessibility text sizes (build 4 accessibility audit): the
+  title block scrolls away with the list, Done has its own line, and
+  `Demo timetable` is pinned on Done's line, so a list that opens scrolled
+  to a sailing never hides it. The pinned day header is opaque `bg` with
+  6 pt under its words, so the rows passing under it never touch them.
 
 ## Reminder sheet
-- Plain grouped list, with sections:
+- A grouped list on the page's own `bg` (not the system's grouped grey),
+  its rows on `panel`, as in the trip picker; so `blue` actions on it
+  (`Remove reminder`, `On my way`) read 5.0:1 (build 4 accessibility
+  audit). Sections:
   1. Route and ferry: From, To, and Ferry `5:20 PM · Mon Dec 7`.
   2. Your timing: steppers for travel and margin (values tabular), and a
      Sound picker (Boat horn / Quiet).
@@ -123,7 +132,9 @@ A sheet (iPhone) or the right-hand column (iPad, Mac, wide web).
 ## Notices (after a cancellation and similar)
 A 15 pt `ink` sentence with a leading ⓘ in `blue`, then up to two one-tap
 actions in `blue` (`Use the 6:05 PM ferry`). Placed under the answer
-panel. Dismiss ✕ in `ink2`.
+panel. Dismiss ✕ in `ink2`, a full target on every platform: 44 pt on
+Apple (it takes 32 pt in the layout and reaches 6 pt past it), 48 dp on
+Android, 44 px on the web.
 
 **Advisory banner** (the same component; rules in
 [domain/advisories.md](../domain/advisories.md#presentation)). One per
@@ -170,3 +181,21 @@ Platform-native grouped forms (SwiftUI `Form` / Material 3 lists / web
 5. Privacy
 6. About
 7. Reset
+
+Destructive actions (`Reset WhenBoat`, `Reset Woodstock`, `Forget my
+trips`) are in the tint (`blue`), never the system red: red on a light row
+fails contrast (3.57:1, build 4 accessibility audit A11Y-IOS-04), and the
+design has no red (studies/v2/spec.md). The confirmation dialog is the
+guard. Don't put `role: .destructive` (or Material's error color) back.
+
+## Links inside text
+A link inside a line of text (the footnote's `© OpenStreetMap
+contributors`) stays inline, in the footnote's size. On Apple its tap area
+reaches 14 pt above and below its words (`DotSeparatedText.linkReach`), so
+a finger has 44 pt without moving a line. With a link the footnote's
+element is at least 44 pt tall for VoiceOver and Voice Control, which offer
+the link as an action; the room that adds sits under the words, and the
+link's tap area reaches into it.
+Android and the web keep the link's own text bounds (WCAG 2.5.8's inline
+exception); Android offers it to TalkBack as an action, and on the web it
+is an ordinary link.

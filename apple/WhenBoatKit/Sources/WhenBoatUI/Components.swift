@@ -339,6 +339,7 @@ public struct WaveFoot: View {
     let showsBoat: Bool
     let height: CGFloat
     let accentable: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(showsBoat: Bool = true, height: CGFloat = 34, accentable: Bool = false) {
         self.showsBoat = showsBoat
@@ -347,8 +348,9 @@ public struct WaveFoot: View {
     }
 
     public var body: some View {
+        // Under Increase Contrast at 100 % (`sea`), as the track draws it (TrackDrawing).
         WaveShape()
-            .stroke(WB.wave, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .stroke(contrast == .increased ? WB.sea : WB.wave, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
