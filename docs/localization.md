@@ -15,7 +15,7 @@
 | `es` | Spanish (Latin American, informal `tú`) | Español | Apple `es`, Android `values-es` |
 | `zh-Hant` | Chinese, Traditional script | 繁體中文 | Apple `zh-Hant`, Android `values-zh-rTW` + `values-zh-rHK` (or `b+zh+Hant`) |
 | `zh-Hans` | Chinese, Simplified script | 简体中文 | Apple `zh-Hans`, Android `values-zh` / `values-zh-rCN` (or `b+zh+Hans`) |
-| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` if needed, Android `values-tl` + `values-fil` |
+| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` (same strings: iOS names the language Filipino, `fil`, and a `fil` preference doesn't match a `tl` bundle), Android `values-tl` + `values-fil` |
 | `vi` | Vietnamese | Tiếng Việt | Apple `vi`, Android `values-vi` |
 
 **Why both Chinese scripts.** Most of the Bay Area's Chinese-speaking
@@ -130,4 +130,4 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| (filled in as each lands) | | |
+| Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |

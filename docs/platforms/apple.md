@@ -2294,6 +2294,72 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   Activity). The privacy manifests are unchanged (on-device processing
   isn't collection). No third-party SDKs, no maps.
 
+## Language and localized chrome (built 2026-12-08, UNVERIFIED on a device)
+
+Languages, glossary and the engine plan: [../localization.md](../localization.md).
+Every translation is a machine translation, unreviewed by native speakers.
+
+- **What is translated here:** the apps' own chrome (labels, buttons,
+  titles, headers, footers, accessibility labels and hints, Mac menus,
+  notification action titles, widget names and descriptions, App Intent
+  titles, descriptions and parameters, App Shortcut phrases, the location
+  permission prompt). **Not here:** every answer, row, footnote, label,
+  confirmation and live word the engine (WhenBoatKit) returns; views show
+  those verbatim (invariant 2), and the engine localizes them from its own
+  catalog. Advisory bodies stay verbatim.
+- **Catalogs**, one `Localizable.xcstrings` per target that draws text,
+  holding only the keys its own sources use:
+  `WhenBoat/Resources/` (also `InfoPlist.xcstrings`, `AppShortcuts.xcstrings`),
+  `WhenBoatWidgets/`, `WhenBoatWatch/`, `WhenBoatWatchWidgets/`,
+  `Woodstock/Resources/` (also `InfoPlist`, `AppShortcuts`), `WoodstockWidgets/`,
+  and WhenBoatUI's `WhenBoatKit/Sources/WhenBoatUI/Resources/`
+  (`resources: [.process("Resources")]` in `Package.swift`). A string in a
+  file that several targets compile (`Shared/App`, `Shared/Widgets`, the
+  WhenBoat views Woodstock lists) is in each of those targets' catalogs.
+  Localizations: `es`, `zh-Hant`, `zh-Hans`, `tl`, `fil` (the same strings
+  as `tl`, so a device whose list says Filipino matches; iOS's Add Language
+  list names it Filipino, `fil`), `vi`. XcodeGen (2.49) reads the
+  catalogs' languages into the project's `knownRegions`.
+- **Adding or changing a string:** a literal in `Text`, `Button`,
+  `Toggle`, `Picker`, `Link`, `Label`, `Stepper`, `.navigationTitle`,
+  `.accessibilityLabel`/`Hint`, `.confirmationDialog` is already a key. A
+  `String` handed to a view (`WBValueRow`, `SettingsPageLink`, a helper
+  taking `String`, a ternary of literals) must be
+  `String(localized: "…")`; in WhenBoatUI always
+  `String(localized: "…", bundle: .module)` or `Text("…", bundle: .module)`,
+  or it looks in the app's bundle. Never glue English fragments
+  (`"at the \(place)"`): write each variant as its own sentence. Use
+  `Text(verbatim:)` for text that is never translated (`From → To` built
+  from names). Add the key with all six localizations to every catalog of
+  every target that compiles the file; Xcode adds new keys on build but
+  leaves them untranslated (they then show in English). Engine strings
+  never go in these catalogs.
+- **Language row** (Settings, WhenBoat and Woodstock, `LanguageSection.swift`):
+  the app keeps no language setting; the system's per-app language is the
+  only one. iPhone and iPad: `Language` with the language in use by its own
+  name (`Bundle.main.preferredLocalizations`), opening
+  `UIApplication.openSettingsURLString` (Settings → the app → Language).
+  Mac: the same row with `Change…`, which opens System Settings › General ›
+  Language & Region (`x-apple.systempreferences:com.apple.Localization-Settings.extension`;
+  the app is added under Applications there), and a footer saying so.
+  Watch: no row; the watch app follows the watch's own language (set in
+  the Watch app on iPhone › General › Language & Region), as every watch
+  app does; it doesn't follow the iPhone app's per-app choice.
+- **Siri:** App Shortcut phrases are translated in `AppShortcuts.xcstrings`,
+  each still with `${applicationName}`. Siri doesn't speak Tagalog or
+  Vietnamese, so there those phrases only show in Shortcuts and Spotlight;
+  `es` and Chinese phrases are for Siri too (UNVERIFIED).
+- **Fonts:** Helvetica Neue has no CJK glyphs; Chinese falls back to the
+  system's (PingFang). Check that Vietnamese stacked diacritics aren't
+  clipped by the tight line spacing of the headline and the widgets.
+- **Risky spots for longer text (Spanish, Tagalog, Vietnamese):** the
+  medium widget's fixed leave column (`WidgetColumns.leave`), the circular
+  complication's `LEAVE`, the watch corner's `widgetLabel`,
+  `TrackMotion.widestLabel` (`Likely boarding`, used to size the track's
+  label: the engine's translated label may be wider), and the Mac menu.
+- **UI tests** match English text: run them with
+  `-AppleLanguages (en) -AppleLocale en_US` (or a simulator in English).
+
 ## Platform differences
 
 - **Advisories on the Mac menu bar.** The popover is the compact screen

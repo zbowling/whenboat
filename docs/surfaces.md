@@ -90,7 +90,9 @@ Views render `ClockState` and `Answer`; they never compute.
 - **Code:** `apple/WhenBoat/App/WhenBoatApp.swift` (`RootView` picks
   `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`
   (`ClockScreen`, `WideClockScreen`, `ClockPanel`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
-  `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`;
+  `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`, `LanguageSection.swift`
+  (Settings → Language: the system's per-app language; chrome strings in each target's
+  `Localizable.xcstrings`, [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device));
   `AppModel+Trip.swift`, `+Location`, `+Notices`, `+Live`, `+Background`,
   `+Support` (`AnswerShape` / `easesPanel`); `UI/Components.swift`
   (`AnswerText`), `UI/Track*.swift`,
