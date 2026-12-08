@@ -93,6 +93,7 @@ make dev             # API :8787 + web board :4321
 make test-apple      # Swift fixtures (Xcode)
 make test-android    # Kotlin fixtures + unit tests
 make verify          # lint + tests + builds for everything changed vs origin/main
+                     # agents: CI=1 mise exec -- make verify VERIFY_ARGS=<product>, one at a time (whenboat-verify)
 make apple-project   # regenerate the Xcode project after any new Swift file or resource
 make assets          # brand assets from web/brand into every platform
 ```

@@ -118,34 +118,26 @@ and updates [testing.md](../testing.md). See the next section.
 ## Running verify
 
 `verify.sh` is the same set of checks CI runs, and the slow part of every
-session. The rules (also in the
-[verify skill](../../.agents/skills/whenboat-verify/SKILL.md#running-it-as-an-agent)):
+session. How an agent runs it (`CI=1`, foreground, one product at a time,
+the background-log fallback, the rerun-once rule) is in the
+[verify skill](../../.agents/skills/whenboat-verify/SKILL.md#running-it-as-an-agent):
 
 ```bash
 CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh <products>
 ```
 
-- `CI=1` makes Playwright start its own server instead of reusing one
-  already on the port (which may be another worktree's, serving other
-  code) and retry a failed test once, as CI does.
-- Run it in the **foreground**, one product at a time (`fixtures service
-  web`, then `apple`, then `android`). A sub-agent that ends its turn while
-  a background command runs kills that command.
-- If it must run in the background, log to the scratch directory and end
-  the log with the exit code, then wait for that line before reporting:
-  `(… verify.sh all > <log> 2>&1; echo "exit $?" >> <log>) &`.
 - While iterating use the targeted tests (`cd web && npm test`,
   `cd apple/WhenBoatKit && swift test --filter <Suite>`,
   `cd android && ./gradlew :core:test --tests '<Class>'`) or `FAST=1`.
   Run the full verify once, at the end.
-- A test that times out on a busy machine (several worktrees building at
-  once): rerun it once before debugging. If it fails again, it's real.
 - `SKIPPED` is not verified. Say so in your report.
 
 ## Integrating many branches
 
 When several branches are ready, one agent merges them into one
 integration branch, verifies the whole, and only then is `main` moved.
+With one branch, skip steps 1 to 5: verify it, scan it (step 6), then
+step 7 with the branch itself.
 
 1. `git worktree add -b <int> <scratch>/wt-<int> origin/main`.
 2. Merge in dependency order: the spec and fixtures branch, then the
@@ -171,6 +163,23 @@ integration branch, verifies the whole, and only then is `main` moved.
 | [state.md](../state.md), [testing.md](../testing.md), platform docs | Keep both entries; re-date; drop a line only if the other branch made it false |
 | `*.xcscheme` | Never staged (pitfalls below) |
 
+## Parity passes
+
+A parity pass brings Android's logic in line with Apple and web, because
+features often land on Apple first. Run one after each Apple beta upload
+([ship-a-build.md](../release/ship-a-build.md#8-afterwards)), covering
+everything merged since the last pass:
+
+1. List what changed since the last pass (`git log` on `apple/`, `web/`
+   and `service/fixtures/`), and check each item against
+   [surfaces.md](../surfaces.md) and the
+   [parity checklist](add-a-feature.md#parity-checklist-copy-into-your-pr-or-report).
+2. Fix each gap through the normal build, review, fix and verify stages.
+   A rule that only one engine follows needs a fixture case first.
+3. Record the pass in [testing.md](../testing.md) and
+   [state.md](../state.md#build-and-beta-history). Three passes so far,
+   the last after build 3 (2026-12-07).
+
 ## Recording owner decisions
 
 Decisions live in the docs, not in chat. When the owner decides or asks:
@@ -189,31 +198,22 @@ Decisions live in the docs, not in chat. When the owner decides or asks:
 
 ## Pitfalls
 
-The feature-level ones (Woodstock sources, flavors, the five widget lines,
-settings schemas) are in
-[add-a-feature.md](add-a-feature.md#pitfalls-we-have-hit). The process
+The feature and platform ones (XcodeGen for a new file, scheme churn,
+Woodstock sources, flavors, Roborazzi goldens, the five widget lines,
+settings schemas, your own simulators and emulators) are in
+[add-a-feature.md](add-a-feature.md#pitfalls-we-have-hit); formatters and
+the verify rules are in the
+[verify skill](../../.agents/skills/whenboat-verify/SKILL.md). The process
 ones:
 
-- **Scheme churn.** Xcode rewrites `WhenBoatWatch.xcscheme` (sometimes
-  `Woodstock.xcscheme`) locally. Never stage it:
-  `git restore apple/WhenBoat.xcodeproj/xcshareddata/xcschemes/`.
-- **New Swift file or resource:** `cd apple && mise exec -- xcodegen -q`
-  (or `make apple-project`) and stage the pbxproj.
-- **Formatting is the top CI failure.** `make format-apple`,
-  `cd android && ./gradlew spotlessApply`, `npm run format` in `web/` and
-  `service/`, before the last verify.
+- **The simulator panel tool is off limits to sub-agents**: each new
+  device there needs the owner's approval and stalls the run. Use
+  `xcodebuild` and `simctl` through the `apple/scripts/*.sh` recipes.
 - **SwiftLint is strict.** A file past 600 lines fails lint
   (`apple/.swiftlint.yml`); put new tests in a new file.
-- **Goldens are looked at, never blindly accepted.** Android Roborazzi
-  (`./gradlew :app:recordRoborazziWhenboatDebug` and `…WoodstockDebug`;
-  Woodstock has its own), web `npm run screenshots` /
-  `screenshots:site`, Apple `apple/scripts/*-screenshots.sh`. Open every
-  changed PNG.
-- **Simulators and emulators.** Sub-agents never use the simulator panel
-  tool: each new device there needs the owner's approval and stalls the run.
-  Use `xcodebuild` and `simctl` on simulators you create and delete (the
-  `apple/scripts/*.sh` recipes do). On Android, create your own AVD on an
-  unused port and delete it; never touch the owner's emulator.
+- **Goldens are looked at, never blindly accepted.** Besides Roborazzi:
+  web `npm run screenshots` / `screenshots:site` and Apple
+  `apple/scripts/*-screenshots.sh`. Open every changed PNG.
 - **Platform quirks go in `docs/platforms/`.** For example, a location call
   that can hand back a reading taken before you asked: code and tests must
   demand a reading newer than the ask. Write each one down where the next
