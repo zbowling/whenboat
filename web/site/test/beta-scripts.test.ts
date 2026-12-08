@@ -272,7 +272,7 @@ describe("beta-retry-welcomes.mjs", () => {
     const { sent, fetchImpl } = fakeFetch();
     const { lines, log } = quiet();
     const r = await retry([], { exec: w.exec, fetch: fetchImpl, env: {}, log });
-    expect(r).toEqual({ pending: 2, sent: 0, failed: 0 });
+    expect(r).toEqual({ pending: 2, sent: 0, failed: 0, unmarked: 0 });
     expect(sent).toEqual([]);
     expect(lines).toContain("  p***@example.com");
   });
@@ -288,7 +288,7 @@ describe("beta-retry-welcomes.mjs", () => {
       wait: () => Promise.resolve(),
       now: () => new Date("2026-12-08T09:00:00.000Z"),
     });
-    expect(r).toEqual({ pending: 2, sent: 1, failed: 1 });
+    expect(r).toEqual({ pending: 2, sent: 1, failed: 1, unmarked: 0 });
     const first = sent[0]!.body;
     expect(first.subject).toBe("Your WhenBoat beta links");
     expect(first.text).toContain(TESTFLIGHT.whenboat);
@@ -301,6 +301,27 @@ describe("beta-retry-welcomes.mjs", () => {
     expect(byEmail["pending@example.com"]).toBe("2026-12-08T09:00:00.000Z");
     expect(byEmail["pending-2@example.com"]).toBeNull();
     expect(byEmail["gone@example.com"]).toBeNull();
+  });
+
+  it("a failed mark (wrangler hiccup) or a network error doesn't end the run, and the totals still print", async () => {
+    const w = fakeWrangler();
+    const exec = (cmd: string, args: string[]) => {
+      const sql = args[args.indexOf("--command") + 1]!;
+      if (sql.startsWith("UPDATE") && sql.includes(T(4))) throw new Error("wrangler: network");
+      return w.exec(cmd, args);
+    };
+    const fetchImpl = ((_url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string) as { to: string[] };
+      if (body.to[0] === "pending-2@example.com") return Promise.reject(new TypeError("fetch failed"));
+      return Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    }) as unknown as typeof fetch;
+    const { lines, log } = quiet();
+    const r = await retry(["--send"], { exec, fetch: fetchImpl, env: ENV, log, wait: () => Promise.resolve() });
+    expect(r).toEqual({ pending: 2, sent: 1, failed: 1, unmarked: 1 });
+    expect(lines).toContain("sent to p***@example.com but not marked: set welcome_sent_at by hand before the next run");
+    expect(lines).toContain("not sent to p***@example.com: network error");
+    expect(lines.at(-1)).toBe("Sent 1, failed 1, 1 sent but not marked.");
+    expect(lines.join("\n")).not.toMatch(/pending(-2)?@example\.com/);
   });
 
   it("only ever puts a checked token and an ISO time into the update SQL", () => {

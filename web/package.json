@@ -13,7 +13,7 @@
     "build": "astro build && npm run build:site",
     "build:site": "astro build --config astro.site.config.mjs",
     "preview": "wrangler dev",
-    "preview:site": "wrangler dev -c wrangler.site.jsonc",
+    "preview:site": "wrangler d1 migrations apply whenboat-beta-local --local -c wrangler.site.jsonc && wrangler dev -c wrangler.site.jsonc",
     "check": "astro check && npm run check:site",
     "check:site": "astro check --config astro.site.config.mjs --tsconfig site/tsconfig.json && wrangler types -c wrangler.site.jsonc site/worker/worker-configuration.d.ts --check && tsc -p site/worker",
     "types:site": "wrangler types -c wrangler.site.jsonc site/worker/worker-configuration.d.ts",

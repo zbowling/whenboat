@@ -1189,6 +1189,13 @@
     height: 1px;
     overflow: hidden;
   }
+
+  /* The thanks paragraph takes focus from the script (tabindex=-1) so
+     keyboard and screen-reader users keep their place; like main, it is
+     not a control, so no focus ring. */
+  #beta-done [data-focus]:focus {
+    outline: none;
+  }
 }
 
 /* Before the timetable has loaded (and without JavaScript) the buttons and

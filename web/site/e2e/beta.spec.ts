@@ -105,9 +105,12 @@ test.describe("with JavaScript", () => {
     await form.getByRole("button", { name: "Send me the beta links" }).click();
     const status = page.locator("#beta-status");
     await expect(status).toHaveAttribute("role", "status");
-    await expect(status).toContainText("Thanks. You're on the list.");
-    await expect(status.getByRole("link", { name: "Join the WhenBoat beta" })).toBeVisible();
+    await expect(status).toHaveText("Thanks. You're on the list.");
+    const done = page.locator("#beta-done");
+    await expect(done.getByRole("link", { name: "Join the WhenBoat beta" })).toBeVisible();
     await expect(form).toBeHidden();
+    // Focus moves to the thanks, not back to the page (the button it was on is hidden).
+    await expect(done.locator("[data-focus]")).toBeFocused();
     await expect(page).toHaveURL(/\/$/);
     expect(body).toEqual({ email: "rider@example.com", platforms: ["iphone"], updates: true, website: "" });
     expect(await seriousViolations(page)).toEqual([]);

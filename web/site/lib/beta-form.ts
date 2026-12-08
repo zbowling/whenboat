@@ -1,9 +1,11 @@
 // The beta form's enhancement (index.astro, #beta). Without JavaScript the
 // form posts to /api/beta and the Worker answers with /beta/thanks; with it,
-// the same fields go as JSON with fetch, and the thanks (from the page's
-// <template id="beta-thanks">) or a problem appears in place, in the polite
-// live region #beta-status. Same origin only (connect-src 'self'); nothing is
-// stored in the browser.
+// the same fields go as JSON with fetch. A short thanks (or the problem)
+// goes in the polite live region #beta-status; on success the form is hidden,
+// the thanks and links (the page's <template id="beta-thanks">) appear in
+// #beta-done, and focus moves to them, so keyboard and screen-reader users
+// keep their place. Same origin only (connect-src 'self'); nothing is stored
+// in the browser.
 
 export interface BetaFields {
   email: string;
@@ -27,16 +29,24 @@ export function fieldsOf(form: HTMLFormElement): BetaFields {
   };
 }
 
+/** The live region's words on success (the same as /beta/thanks). */
+export const THANKS = "Thanks. You're on the list.";
 /** The same words as /beta/try-again. */
 export const PROBLEM = "That didn't go through. Check your email address and try again in a minute.";
 
-export function enhance(form: HTMLFormElement, status: HTMLElement, thanks: HTMLTemplateElement): void {
+export function enhance(
+  form: HTMLFormElement,
+  status: HTMLElement,
+  done: HTMLElement,
+  thanks: HTMLTemplateElement,
+): void {
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (button?.disabled) return;
     if (button) button.disabled = true;
     status.textContent = "";
+    status.classList.remove("font-bold", "text-ink");
     fetch(form.action, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -47,8 +57,11 @@ export function enhance(form: HTMLFormElement, status: HTMLElement, thanks: HTML
         const body: unknown = await res.json().catch(() => null);
         if (!res.ok || typeof body !== "object" || body === null || !("ok" in body) || body.ok !== true)
           throw new Error("not ok");
+        status.textContent = THANKS;
+        status.classList.add("font-bold", "text-ink");
+        done.replaceChildren(thanks.content.cloneNode(true));
         form.hidden = true;
-        status.replaceChildren(thanks.content.cloneNode(true));
+        done.querySelector<HTMLElement>("[data-focus]")?.focus();
       })
       .catch(() => {
         status.textContent = PROBLEM;
@@ -61,5 +74,7 @@ export function enhance(form: HTMLFormElement, status: HTMLElement, thanks: HTML
 
 const form = document.getElementById("beta-form");
 const status = document.getElementById("beta-status");
+const done = document.getElementById("beta-done");
 const thanks = document.getElementById("beta-thanks");
-if (form instanceof HTMLFormElement && status && thanks instanceof HTMLTemplateElement) enhance(form, status, thanks);
+if (form instanceof HTMLFormElement && status && done && thanks instanceof HTMLTemplateElement)
+  enhance(form, status, done, thanks);

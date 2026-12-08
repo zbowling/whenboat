@@ -21,12 +21,20 @@ export interface Stored {
   token: string;
   /** welcome_sent_at as it was before this sign-up (null: never sent). */
   welcomeSentAt: string | null;
+  /** The row's choices after this sign-up (what the welcome is written from). */
+  platforms: string;
+  updates: boolean;
+  /** Set if the person unsubscribed: nothing is sent to them again. */
+  unsubscribed: boolean;
 }
 
 /**
- * Adds the address, or updates its platforms and updates choice. A repeat
- * sign-up is the person asking again, so it also clears an earlier
- * unsubscribe. The token and created_at never change.
+ * Adds the address. For an address already on the list, the form proves
+ * nothing about who sent it, so a repeat sign-up never undoes a choice the
+ * person made: an unsubscribe stays (and so do the platforms), and the
+ * updates choice can only go from ticked to unticked, never back. While the
+ * address is still subscribed, the platforms follow the new choice. The
+ * token and created_at never change.
  */
 export async function upsertSignup(
   db: DB,
@@ -37,13 +45,38 @@ export async function upsertSignup(
       `INSERT INTO signups (email, created_at, platforms, updates, unsubscribe_token)
        VALUES (?1, ?2, ?3, ?4, ?5)
        ON CONFLICT (email) DO UPDATE SET
-         platforms = excluded.platforms, updates = excluded.updates, unsubscribed_at = NULL
-       RETURNING unsubscribe_token, welcome_sent_at`,
+         platforms = CASE WHEN signups.unsubscribed_at IS NULL THEN excluded.platforms ELSE signups.platforms END,
+         updates = MIN(signups.updates, excluded.updates)
+       RETURNING unsubscribe_token, welcome_sent_at, platforms, updates, unsubscribed_at`,
     )
     .bind(s.email, s.now, s.platforms.join(","), s.updates ? 1 : 0, s.token)
-    .first<{ unsubscribe_token: string; welcome_sent_at: string | null }>();
+    .first<{
+      unsubscribe_token: string;
+      welcome_sent_at: string | null;
+      platforms: string;
+      updates: number;
+      unsubscribed_at: string | null;
+    }>();
   if (!row) throw new Error("upsert returned no row");
-  return { token: row.unsubscribe_token, welcomeSentAt: row.welcome_sent_at };
+  return {
+    token: row.unsubscribe_token,
+    welcomeSentAt: row.welcome_sent_at,
+    platforms: row.platforms,
+    updates: row.updates === 1,
+    unsubscribed: row.unsubscribed_at !== null,
+  };
+}
+
+/**
+ * How many welcomes went out since `sinceIso` (welcome_sent_at is ISO 8601
+ * UTC, so text order is time order). The Worker's daily cap reads it.
+ */
+export async function welcomesSince(db: DB, sinceIso: string): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM signups WHERE welcome_sent_at > ?1")
+    .bind(sinceIso)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
 /** Whether a welcome is due: never sent, or the last one is at least a day old. */
