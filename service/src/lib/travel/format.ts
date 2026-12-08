@@ -67,8 +67,10 @@ export interface TravelTable {
  * The table key of another operator's gates at a shared terminal: the plain
  * slug holds the terminal's first operator's gates, and `slug@source` the
  * gates `source` boards at (San Francisco: Golden Gate Ferry's Gates B and C).
- * "@" never occurs in a terminal slug. Readers that don't know the key never
- * look it up, so it changes nothing for them.
+ * "@" never occurs in a terminal slug. `travelBand` looks terminals up by
+ * slug, so it never reads the key; the where-you-are rules, which list the
+ * keys, fold it into its slug (each client engine splits the key at its first
+ * "@", as `accessKeyTerminal` does) and never name it.
  */
 export const operatorAccessKey = (slug: string, source: string): string => `${slug}@${source}`;
 /** The terminal slug of a table key (itself, or the part before "@"). */

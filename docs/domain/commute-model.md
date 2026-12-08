@@ -389,6 +389,35 @@ otherwise                       → terminal null, off ambiguous,
 close   = the fix is inside the walk grids of two or more candidates
 ```
 
+- **A terminal is a slug.** A travel-table key `slug@source` (another
+  operator's gates at a shared terminal, as Golden Gate Ferry's at the
+  Ferry Building: [travel-time.md](travel-time.md#format)) is more gates of
+  `slug`, never a terminal of its own, so no rule here names it and
+  `nearerEnd` given one answers `noTable`. A terminal's entries merge:
+  `crowMm` is to the nearest walk point of any entry; a layer holds the fix
+  when any entry's does, and its own cell is water only when it is in every
+  entry that holds it; a disc has a value when any entry's has one, from
+  the entries that have one (an entry with none is skipped, as a 254 cell
+  inside one disc is), and takes the least `loMin` and `hiMin` and the
+  least `hiMax` (the quickest gate's worst case bounds the terminal's); a
+  drive disc is `own 254` only when every entry's is. A terminal with one
+  entry is unchanged. Pinned by near/cases.json `tables.shared` and
+  `tables.offset` (entries whose grids are offset, as the Ferry Building's
+  two are, so one entry often has a value, or holds the fix, where the
+  other doesn't).
+  - **Why any entry's value, not every entry's** (2026-12-08): the real
+    table's two Ferry Building entries have grids offset by about 200 m, so
+    near their edges, and wherever Golden Gate Ferry's entry has a 254
+    cell, only one has a value. Requiring both loses the Ferry Building
+    there: a fix in the Bayview whose plain drive cell is 5–21 min but
+    whose Golden Gate Ferry cell is 254 is "the Ferry Building, by bridge"
+    with this rule and, with that one, ambiguous among three Alameda
+    terminals (299 of about 112,000 sampled San Francisco fixes, the Ferry
+    Building not even a candidate in 39). Skipping the entry
+    with no value keeps the upper bound sound (the terminal is at least as
+    quick as any one of its entries); its lower bound can be a gate's few
+    minutes high, which is the same trade a single disc already makes when
+    it skips a 254 cell.
 - **Ambiguous is normal** between terminals a short way apart (the three
   around the Oakland estuary, Alameda Seaplane and Main Street Alameda from
   the middle of the island). The app still shows a trip then: see

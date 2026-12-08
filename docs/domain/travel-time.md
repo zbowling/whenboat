@@ -357,12 +357,22 @@ Everything here is UNVERIFIED and owner-pending like the rest of the table.
   platform stops; Gate C's `foot` snap is 17 m off, and its gate walk
   (51 m, by the private gangway) is added to `hi`. Its drive
   point is where `car` snaps the parent station `SFFT`, on The Embarcadero.
-  - **No reader looks the key up yet.** Readers find a terminal by its
-    slug, so the entry changes nothing for any shipped app. Until the
-    engines choose the entry by the pair's operator (fixtures first:
+  - **No estimate reads the key yet.** `travelBand` finds a terminal by
+    its slug, so the entry changes no answer. Until the engines choose the
+    entry by the pair's operator (fixtures first:
     [leave-time.md](leave-time.md#several-operators) rule 9,
     `locationApplies`), San Francisco → Larkspur, Sausalito, Tiburon and
     Angel Island still read `no estimate from here` near departure.
+  - **Where you are folds it into its slug.** `atTerminal`,
+    `nearerEnd` and `nearestTerminal` list the table's terminals, so they
+    read a `slug@source` key as more gates of `slug`, never as a terminal of
+    its own: a rider at Gate B is at `sf-ferry-building`, and no result
+    names `sf-ferry-building@goldengateferry`
+    ([commute-model.md](commute-model.md#closest-terminal-nearestterminal),
+    pinned by near/cases.json `tables.shared`). Before 2026-12-08 they
+    listed the keys, so near Golden Gate Ferry's gates they could name the
+    key (not a catalog terminal) or split the Ferry Building into two
+    candidates.
 - **Toll bridges** need no new box: a drive to a Marin terminal over the
   Golden Gate or the Richmond–San Rafael Bridge is 254, like every other
   toll-bridge drive in v1.
@@ -454,8 +464,12 @@ Inside the deflate:
 - Two things were added on 2026-12-07 without a format change, because
   every reader already reads them correctly:
   - a key in `terminals` may be `slug@source`: another operator's gates at
-    a shared terminal. Readers look terminals up by slug and never list the
-    keys, so an entry they don't know is never read;
+    a shared terminal. `travelBand` and the driver defaults look terminals
+    up by slug, so neither reads the entry (the driver defaults copy every
+    key, this one included, but are only ever asked for a slug). The
+    where-you-are rules are the one reader that names terminals from the
+    keys: they merge each `slug@source` entry into its slug's terminal (its
+    walk points, layers and discs), so they only ever name catalog slugs;
   - a walk-only terminal's `drive` layer is 254 in every cell.
 
 **Review:** the two reviews proposed opposite meanings for 254 and 255.
