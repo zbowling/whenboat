@@ -107,6 +107,7 @@ extension AppModel {
         // A Debug-injected location (`-WBFixedLocation`) turns `Use my location` on.
         if Self.debugFixedLocation != nil { s.useLocation = true }
         #if DEBUG
+        Diagnostics.applyGettingThereIfAsked(&s)
         // `-WBDemoLegacy YES`: the demo choices as an earlier build stored them (a saved
         // commute, schema 2), migrated here as at an update, for screenshots and UI tests.
         if UserDefaults.standard.bool(forKey: "WBDemoLegacy") {

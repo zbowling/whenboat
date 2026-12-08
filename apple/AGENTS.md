@@ -85,7 +85,8 @@ its flows).
   `settings/settings-privacy` at that page)
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed or
   remembered, `-WBSetup ask|fallback` shows the first run, `-WBSetup done` skips it for one launch,
-  `-WBDemoLegacy YES` migrates a schema 2 commute at launch).
+  `-WBDemoLegacy YES` migrates a schema 2 commute at launch,
+  `-WBGettingThere walk|bike|auto|drive|other` answers `Getting there` in demo mode).
 - Demo mode uses its own settings suite and cache directory (phone and
   watch), so it never touches real data, and never talks to the paired watch.
 - Saved terminal ids are read through the catalog's `retired[].replacedBy`
@@ -270,8 +271,9 @@ its flows).
   WhenBoat trip the rider started with On my way, owner decision 2026-12-06). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
-  screen shows, and only for a route with an estimate (walk or drive;
-  never a bike, transit or other commute window) and no usable band to it.
+  screen shows, and only for a route with an estimate (walk, bike or
+  drive from `Getting there`; never a saved commute window that bikes,
+  takes transit or says other, which keeps its typed minutes) and no usable band to it.
   `HereController` (WhenBoatKit) keeps the fix, bands and
   hold in memory only (with the commute model's `nearHold` and `PaceHold`,
   `HereController+Trip.swift`) and gives the main screen's state its

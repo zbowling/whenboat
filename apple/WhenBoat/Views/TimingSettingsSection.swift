@@ -65,9 +65,13 @@ struct TimingSettingsSection: View {
                         get: { model.settings.gettingThere }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
                 ) {
                     ForEach(Pace.gettingThere, id: \.id) { option in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(option.label)
-                            if let line = option.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(option.label)
+                                if let line = option.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
+                            }
+                        } icon: {
+                            Image(systemName: Self.symbol(option.id)).foregroundStyle(WB.ink2).accessibilityHidden(true)
                         }
                         .tag(option.id.rawValue)
                     }
@@ -142,6 +146,19 @@ struct TimingSettingsSection: View {
                     picker
                 }
             }
+        }
+    }
+
+    /// Each `Getting there` choice's glyph (a UI choice; the words are the
+    /// engine's): `bicycle` for Bike (travel-time.md "Bike" B4), and a quiet
+    /// glyph for each of the others so the list reads as one.
+    static func symbol(_ way: GettingThere) -> String {
+        switch way {
+        case .walk: "figure.walk"
+        case .bike: "bicycle"
+        case .auto: "arrow.triangle.branch"
+        case .drive: "car"
+        case .other: "bus"
         }
     }
 

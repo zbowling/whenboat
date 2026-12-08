@@ -110,11 +110,11 @@ struct TripAnswerTests {
 struct TripHereTests {
     /// The main screen's order: the fix, the terminal, the estimate to FROM, the answer.
     static func located(
-        _ screen: DemoScreen, _ settings: UserSettings, north metres: Int
+        _ screen: DemoScreen, _ settings: UserSettings, north metres: Int, table: TravelTable? = DemoTravel.table(.bay)
     ) async throws -> (typed: ClockState, here: ClockState, found: TripHere?) {
         let fake = FakeLocationProvider(.granted(precise: true))
         fake.fixes = [screen.fix(north: metres), screen.fix(north: metres), screen.fix(north: metres)]
-        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { table })
         c.findsTerminal = true
         c.setEnabled(true)
         c.show()
@@ -229,6 +229,56 @@ struct TripHereTests {
                 demo: TravelDemo(table: true, location: false))
             #expect(c.findOutcome == outcome, "\(off)")
         }
+    }
+
+    /// Bike (travel-time.md "Bike"): the ride from here, from the bike layer,
+    /// with its own words; never the walk's or the drive's figure.
+    @Test func aRideUsesTheBikeLayer() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var s = Self.settings
+        s.gettingThere = GettingThere.bike.rawValue
+        s.gettingThereAsked = true
+        let r = try await Self.located(screen, s, north: 1600)
+        #expect(r.found?.mode == .bike)
+        let band = try #require(r.found?.hereBand)
+        #expect(band.loMinutes >= 1, "the minute to wheel the bike aboard")
+        let words = r.here.answer.footnote.compactMap(\.text)
+        #expect(words.contains { $0.contains("bike ride from here") }, "\(words)")
+        #expect(!words.contains { $0.contains("walk from here") || $0.contains("drive from here") }, "\(words)")
+        #expect(r.found?.askMode == false, "no `Not walking?` for a rider who bikes")
+        // A ride is never longer than the same walk from the same place.
+        var w = Self.settings
+        w.gettingThereAsked = true
+        let walk = try #require(try await Self.located(screen, w, north: 1600).found?.hereBand)
+        #expect(band.hiMinutes < walk.hiMinutes)
+    }
+
+    /// A table built before bike (no bike layer): Bike keeps the usual time,
+    /// never the walk's or the drive's estimate.
+    @Test func aTableWithoutBikeKeepsTheUsualTime() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var s = Self.settings
+        s.gettingThere = GettingThere.bike.rawValue
+        s.gettingThereAsked = true
+        var old = try #require(DemoTravel.table(.bay))
+        for id in old.terminals.keys {
+            old.terminals[id]?.bike = nil
+            old.terminals[id]?.bikeBoardingMinutes = nil
+        }
+        let r = try await Self.located(screen, s, north: 1600, table: old)
+        #expect(r.found?.hereBand == nil)
+        #expect(r.here.answer.primary?.leaveBy == r.typed.answer.primary?.leaveBy)
+    }
+
+    /// `Trips WhenBoat remembers`: a look kept by bike says so in the
+    /// engine's words (`12 min bike ride away`), as on Android and the web.
+    @Test func theMemoryListSaysBikeRide() {
+        let entry = TripEntry(
+            date: "2026-12-07", near: TripWiring.home, from: TripWiring.home, to: TripWiring.work, firstAt: 405, lastAt: 405,
+            boatAt: nil, picked: false, guessed: false, est: TripEstimate(mode: .bike, hi: 9, floor: 9), seeded: false)
+        let row = TripMemoryText.row(entry, index: 0, name: { $0 }, appName: "WhenBoat", timeZone: TripWiring.zone, style: .h12)
+        #expect(row.detail.hasSuffix("9 min bike ride away"), "\(row.detail)")
+        #expect(row.spoken.contains("9 minute bike ride away"), "\(row.spoken)")
     }
 
     /// A terminal the rider reaches their own way never takes an estimate.

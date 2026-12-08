@@ -5,8 +5,9 @@ import WhenBoatKit
 
 /// CoreLocation behind `LocationProvider` (docs/domain/travel-time.md, the
 /// Apple row of "Opt-in and permissions"), iPhone and iPad only: When In Use
-/// only; one `requestLocation()` per fix for the main screen; walk asks ten
-/// metres, drive a hundred, and the one retry after a `rough` fix the best.
+/// only; one `requestLocation()` per fix for the main screen; walk and bike
+/// ask ten metres, drive a hundred, and the one retry after a `rough` fix the
+/// best.
 /// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
 /// under Approximate Location there is no estimate.
 ///
@@ -121,8 +122,9 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
 // MARK: A trip (TripLocationSource), WhenBoat only: Woodstock has no trips (decision 13b).
 
 extension CoreLocationProvider: TripLocationSource {
-    /// Navigation-grade updates for a drive; `.fitness` for a walk (whether
-    /// `.otherNavigation` paces better is probe P1, UNVERIFIED).
+    /// Navigation-grade updates for a drive; `.fitness` for a walk and a ride
+    /// (travel-time.md "The commute model and On my way (bike)"; whether
+    /// `.otherNavigation` paces either better is probe P1, UNVERIFIED).
     func startTrip(mode: TravelMode, onFix: @escaping @MainActor (HereFix) -> Void) {
         stopTrip()
         tripSession = CLBackgroundActivitySession()
