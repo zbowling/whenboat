@@ -32,7 +32,7 @@ export interface PaceStep {
 
 /** Owner question 1: label set A, plain (recommended), three steps. */
 export const PACES: readonly PaceStep[] = [
-  { id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", default: false },
+  { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
   {
     id: "unhurried",
@@ -573,8 +573,9 @@ export function atFrom(args: {
   const byBand =
     band !== null &&
     firm(band) &&
-    // A bike's lo holds the minute to wheel it aboard, so its test is reach 0, as a drive's.
-    ((mode === "walk" && band.loMinutes === 0) || ((mode === "drive" || mode === "bike") && band.reachMinutes === 0));
+    // A bike's band never says "at the gate": its reach 0 is anything within about 500 m and may
+    // come from a cell across the water. A bike is at the terminal only through atTerminal.
+    ((mode === "walk" && band.loMinutes === 0) || (mode === "drive" && band.reachMinutes === 0));
   return { atFrom: byBand || atTerminal === from, suppressReach: atTerminal !== null && atTerminal !== from };
 }
 

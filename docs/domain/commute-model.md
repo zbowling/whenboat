@@ -28,9 +28,11 @@
 > `Bike`, estimated from the travel table's bike layer like walk and drive,
 > and `Bike, bus or another way` becomes `Bus or another way`. The rules are
 > in [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6, owner
-> questions B1 to B11); this page is amended where it lists modes, and
+> questions B1 to B15); this page is amended where it lists modes, and
 > `pace/`, `near/`, `trip/` and `migration/cases.json` carry the bike cases,
-> which the three engines pass. The apps' screens are not built for it yet.
+> which the three engines pass. **Built** in the apps (WhenBoat and
+> Woodstock on Apple and Android) and on the web board, on the bike table
+> (travel-time.md "Bike").
 >
 > The study the owner picks from is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
@@ -235,7 +237,7 @@ labels, owner copy:
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
 | `Arrive early` | `bufferMinutes`, 0…30 | **0** | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` |
-| `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Bike` (specced 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
+| `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
 | `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
@@ -260,7 +262,7 @@ settings (backed up like today's settings)
   useLocation        = boolean                             the rider's wish; the OS grant is never stored
   pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
   bufferMinutes      = 0…30
-  gettingThere       = "walk" | "bike" | "auto" | "drive" | "other"     bike: specced 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk
+  gettingThere       = "walk" | "bike" | "auto" | "drive" | "other"     bike: built 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk
   gettingThereAsked  = boolean                             the rider has answered `Not walking?` once
   terminals          = { [terminalId]: { typedMinutes, ownTime, drove } }
                        typedMinutes: a time the rider chose, or one carried over by migration
@@ -955,7 +957,7 @@ never in the background), with these changes:
   band the answer uses expires (beyond the walk table, the drive band whose
   floor it uses), and 75 s after a gate fix when the gate cell has no band,
   so `You're at the terminal` holds while the rider stands there. With
-  `Bus or another way` only the gate is refreshed. A bike band (specced
+  `Bus or another way` only the gate is refreshed. A bike band (built
   2026-12-07) is refreshed 45 s after its fix, as a drive's (maxAge 90 s).
 - **The first frame.** When the switch is on and nothing is held, rule 4's
   trip and its answer are drawn at once, without a caption, so a quick
@@ -994,7 +996,7 @@ recommended as shown; the labels are the choice.**
 
 | Step id | Label | Line under it | Percent |
 |---|---|---|---|
-| `quick` | `I'm quick` | `I walk fast and don't hang about.` | 80% |
+| `quick` | `I'm quick` | `I get going and don't hang about.` | 80% |
 | `usual` | `About right` | `WhenBoat's estimate suits me.` | 100% (default) |
 | `unhurried` | `I need a few more minutes` | `Stairs, bags, kids or a slow elevator.` | 125% |
 
@@ -1089,7 +1091,7 @@ gettingThere = walk (the default) | bike | auto | drive | other
 
 mode(setting, walkBand, driveBand, bikeBand):
   walk   → walk when the walk band is usable; else none
-  bike   → bike when the bike band is usable; else none             (specced 2026-12-07, travel-time.md "Bike"; never the walk or drive figure)
+  bike   → bike when the bike band is usable; else none             (built 2026-12-07, travel-time.md "Bike"; never the walk or drive figure)
   auto   → walk when the walk band is usable and its hi ≤ 25 min        (AUTO_WALK_MAX, UNVERIFIED tuning)
            else drive when the drive band is usable
            else walk when the walk band is usable
@@ -1108,7 +1110,7 @@ askMode = setting = walk AND NOT gettingThereAsked AND a drive band is usable
 | `walk` | `Walk` | none |
 | `auto` | `Walk or drive` | `Walk when it's close, drive when it's far.` |
 | `drive` | `Drive` | none |
-| `bike` | `Bike` (SF Symbol `bicycle`, Material `directions_bike`) | none |
+| `bike` | `Bike` (SF Symbol `bicycle`; Android draws the same bicycle in its own line-icon set, as it does a glyph for each choice) | none |
 | `other` | `Bus or another way` (was `Bike, bus or another way`; the id is unchanged) | `You choose the time.` |
 
 - **WhenBoat never assumes a car.** Every new rider starts at `Walk`. The
@@ -1266,9 +1268,11 @@ fromBand     = near AND held AND held.source = band AND (held.minutes ≥ T OR n
 
 ```
 atFrom  = (here.band usable AND here.band.precise AND here.band.agrees
-           AND ((mode = walk AND here.band.lo = 0) OR (mode is drive or bike AND here.band.reach = 0)))
-                                                         (a bike's lo holds the minute to wheel it aboard)
+           AND ((mode = walk AND here.band.lo = 0) OR (mode = drive AND here.band.reach = 0)))
           OR here.atTerminal = FROM
+                                  (a bike's band never counts: its reach 0 is anything within about
+                                   500 m and may come from a cell across the water; a rider on a bike
+                                   is at the terminal through atTerminal, the walk gates, only)
 ```
 
 **Pinned:** the band must be firm (`precise` AND `agrees`), which is
@@ -1363,7 +1367,7 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 | the floor won | `at least 14 min walk from here` | `at least 14 minutes' walk from here` |
 | a held estimate | `21 min walk from where you were at 4:40` (h24 `16:40`) | `… from where you were at 4:40 PM` |
 | drive | `18 min drive from here`, `at least 13 min drive from here` | the same pattern |
-| bike (specced 2026-12-07) | `9 min bike ride from here`, `8 min bike ride from here at your pace`, `at least 7 min bike ride from here` | `9 minutes' bike ride from here` |
+| bike (built 2026-12-07) | `9 min bike ride from here`, `8 min bike ride from here at your pace`, `at least 7 min bike ride from here` | `9 minutes' bike ride from here` |
 | the usual time, when it is learned from estimates | `Your usual 21 min walk` (bike: `Your usual 10 min bike ride`) | `Your usual 21 minutes' walk` |
 | beyond the walk table, the drive figure as a floor | `at least 18 min to the terminal` | `at least 18 minutes to the terminal` |
 | a typed time | `15 min to the terminal` (Woodstock `to the dock`) | `15 minutes to the terminal` |

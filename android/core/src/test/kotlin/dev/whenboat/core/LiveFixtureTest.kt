@@ -332,7 +332,7 @@ class LiveFixtureTest {
                 n++
             }
         }
-        assertEquals(109, n)
+        assertEquals(110, n)
     }
 
     /** liveContent replaces liveCountdownText, whose glance/cases.json `live` line and route it reproduces exactly. */

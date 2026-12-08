@@ -204,7 +204,7 @@ struct LiveFixtureTests {
         #expect(LiveConstants.hereHorizonMinutes == c["hereHorizonMinutes"] as! Int)
         #expect(LiveConstants.goneDismissMinutes == c["goneDismissMinutes"] as! Int)
         #expect(LiveConstants.estimateFreshSeconds == c["estimateFreshSeconds"] as! Int)
-        #expect(LiveCase.all.count == 218)
+        #expect(LiveCase.all.count == 220)
     }
 
     @Test(arguments: LiveCase.all)
