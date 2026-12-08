@@ -78,4 +78,19 @@ struct TripParityTests {
             headsUp: false, locationOn: false)
         #expect(TripSetup.migrate(legacy).pending.dropped.contains("commute oakland ⇄ sf-ferry-building"))
     }
+
+    /// Third pass (2026-12-07): every decision leg, typed or learned, takes the
+    /// longer of its minutes and the usual time now (as Android's `tripSide`),
+    /// so a typed time lowered since the decision never makes a widget's
+    /// leave-by later until the app writes the decision again.
+    @Test func aTypedLegKeepsTheLongerMinutes() {
+        var s = DemoData.tripSettings(UserSettings())
+        let decision = TripDecision(
+            madeAt: TripWiring.morning,
+            timeline: [TripLeg(at: TripWiring.morning, from: TripWiring.home, to: TripWiring.work, minutes: 12, mode: nil)])
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 5)
+        #expect(TripSurface.leg(settings: s, decision: decision, now: TripWiring.morning).minutes == 12)
+        s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 20)
+        #expect(TripSurface.leg(settings: s, decision: decision, now: TripWiring.morning).minutes == 20)
+    }
 }

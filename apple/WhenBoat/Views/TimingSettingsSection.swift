@@ -93,7 +93,13 @@ struct TimingSettingsSection: View {
                 #endif
                 memoryLink
             } footer: {
-                Text(Self.locationFooter(app: app, place: place, companion: companion)).font(.wbZone)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(Self.locationFooter(app: app, place: place, companion: companion))
+                    // The travel table's attribution beside the feature that uses it, as on Android.
+                    Text(Self.travelDataLine)
+                    Link("About this data", destination: Self.travelDataURL(model.config))
+                }
+                .font(.wbZone)
             }
         } else {
             Section { memoryLink }
@@ -217,12 +223,20 @@ struct TimingSettingsSection: View {
     }
     #endif
 
+    /// The data source line under the privacy copy (Android's `trip_privacy_data`).
+    static let travelDataLine = "Travel times come from OpenStreetMap data."
+
+    /// `About this data`: the travel section of Licenses & data sources (Android's `TRAVEL_DATA_URL`).
+    static func travelDataURL(_ config: AppConfig) -> URL {
+        URL(string: config.site("licenses").absoluteString + "#travel") ?? config.site("licenses")
+    }
+
     /// The privacy copy under `Use my location` (owner copy; commute-model.md
     /// "Trip memory"). It never says the location isn't saved: the memory
     /// keeps which terminal was nearest and how many minutes away.
     static func locationFooter(app: String, place: String, companion: Bool) -> String {
         let closest = companion ? "tell which dock you're closer to" : "find your closest terminal"
-        let between = companion ? "which way you travel" : "which terminals you travel between"
+        let between = companion ? "which docks you travel between" : "which terminals you travel between"
         let nearest = companion ? "which dock you were nearest" : "which terminal you were nearest"
         let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
         // WhenBoat only: a trip the rider starts with On my way (owner decision 2026-12-06; draft copy for the owner).

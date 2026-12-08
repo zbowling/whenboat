@@ -53,3 +53,15 @@ public extension AnswerText {
     /// The headline cut for layout, when it is a countdown or a leave-at time.
     var headlineParts: HeadlineParts? { HeadlineParts(headline: headline) }
 }
+
+extension Answer {
+    /// Whether the main screen's panel offers `Remind me to leave` for the
+    /// primary: whenever there is one (on `No more boats today` and `No boats
+    /// today` it is the next day's boat, so a rider can plan ahead), never at
+    /// FROM's gate, and never on Woodstock's quiet `noServiceToday` (`quiet`,
+    /// docs/design/woodstock.md "States"). The same rule as Android's
+    /// `MainUiState.remindable()`.
+    public func offersReminder(quiet: Bool) -> Bool {
+        primary != nil && state != .atTerminal && !(quiet && state == .noServiceToday)
+    }
+}
