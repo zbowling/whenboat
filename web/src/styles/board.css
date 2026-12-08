@@ -557,8 +557,9 @@
   stroke-width: 4;
 }
 
-/* `5:20 likely boarding`: at the berth, under the wave, ending at the docked
-   boat's bow (72 − 19 from the trailing edge); it wraps rather than truncate. */
+/* `Likely boarding` after a warning glyph: at the berth, under the wave,
+   ending at the docked boat's bow (72 − 19 from the trailing edge); it wraps
+   rather than truncate. */
 .track-label,
 .track-measure {
   position: absolute;
@@ -568,9 +569,26 @@
   color: var(--ink2);
   font-size: var(--t-track);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
   line-height: 1.25;
   text-align: end;
+}
+
+/* The engine's warning glyph (aria-hidden): the caption's own color and size,
+   a little over its cap height, sitting on the baseline. */
+.t-glyph {
+  width: 1.1em;
+  height: 1.1em;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.17em;
+  fill: currentColor;
+}
+
+.t-glyph-edge {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .track-label {
