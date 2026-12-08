@@ -9,7 +9,15 @@
 // Never stored, logged, sent or put into a URL (the results are in memory
 // only, like the fix itself).
 
-import { decodeLayer, type Fix, isqrt, TRAVEL_API_VERSION, type TravelMode, type TravelTable } from "./travel";
+import {
+  decodeLayer,
+  type Fix,
+  isqrt,
+  TRAVEL_API_VERSION,
+  type TravelMode,
+  type TravelTable,
+  type TravelTerminal,
+} from "./travel";
 
 // ─── Constants (pinned by the fixtures' `constants`; all UNVERIFIED tuning) ───
 
@@ -101,6 +109,24 @@ const CROW_AXIS_LIMIT_MM = 60_000_000;
 const readable = (table: TravelTable | null): table is TravelTable =>
   table !== null && table.apiVersion === TRAVEL_API_VERSION;
 
+/**
+ * The table's terminals by slug, each with every entry for it. A key
+ * `slug@source` is another operator's gates at the terminal `slug`
+ * (travel-time.md), never a terminal of its own, so no result names it.
+ */
+function terminalsOf(table: TravelTable): Map<string, TravelTerminal[]> {
+  const out = new Map<string, TravelTerminal[]>();
+  for (const [key, t] of Object.entries(table.terminals)) {
+    const at = key.indexOf("@");
+    const slug = at < 0 ? key : key.slice(0, at);
+    if (slug === "") continue;
+    const entries = out.get(slug);
+    if (entries) entries.push(t);
+    else out.set(slug, [t]);
+  }
+  return out;
+}
+
 /** The gates every rule shares, in order, after the table and the grant: `noFix`, `future`, `stale`, `moving`. */
 function fixGate(fix: Fix, now: number): { off: NearOff; obs: number | null } | { off: null; obs: number } {
   if (!(fix.accuracyMeters > 0)) return { off: "noFix", obs: null };
@@ -140,11 +166,9 @@ interface View {
   drive: LayerView;
 }
 
-/** Direction reads the walk and drive layers only, never a bike layer (near/cases.json `tables.directionWithBike`). */
-function layerView(table: TravelTable, id: string, mode: Exclude<TravelMode, "bike">, fix: Fix, r: number): LayerView {
-  const t = table.terminals[id];
+/** One table entry's layer. Direction reads the walk and drive layers only, never a bike layer (near/cases.json `tables.directionWithBike`). */
+function entryLayerView(t: TravelTerminal, mode: Exclude<TravelMode, "bike">, fix: Fix, r: number): LayerView {
   const none: LayerView = { inside: false, ownWater: false, own254: false, disc: null };
-  if (!t) return none;
   const layer = t[mode];
   const grid = decodeLayer(layer);
   const [originLat, originLon] = layer.originE6;
@@ -193,21 +217,45 @@ function layerView(table: TravelTable, id: string, mode: Exclude<TravelMode, "bi
 }
 
 /**
- * The straight line to the terminal's nearest WALK point, as travelBand
- * measures it, in whole mm (Infinity past the axis limit or for a terminal
- * the table doesn't list).
+ * A terminal's layer across its entries: it holds the fix when any entry's
+ * does, its own cell is water when it is in every entry that holds it, and it
+ * is "own 254" only when every entry is. The disc has a value when any
+ * entry's has one, from the entries that have one (an entry with none is
+ * skipped, as a 254 cell inside one disc is): the least loMin and hiMin, and
+ * the least hiMax (the quickest gate's worst case bounds the terminal's). One
+ * entry is unchanged.
  */
-function crowMm(table: TravelTable, id: string, fix: Fix): number {
-  const t = table.terminals[id];
-  if (!t) return Infinity;
-  const [perKmLat, perKmLon] = t.e6PerKm;
+function layerView(entries: TravelTerminal[], mode: Exclude<TravelMode, "bike">, fix: Fix, r: number): LayerView {
+  const views = entries.map((t) => entryLayerView(t, mode, fix, r));
+  const holding = views.filter((v) => v.inside);
+  const discs = views.flatMap((v) => (v.disc ? [v.disc] : []));
+  return {
+    inside: holding.length > 0,
+    ownWater: holding.length > 0 && holding.every((v) => v.ownWater),
+    own254: views.every((v) => v.own254),
+    disc:
+      discs.length > 0
+        ? {
+            loMin: Math.min(...discs.map((d) => d.loMin)),
+            hiMin: Math.min(...discs.map((d) => d.hiMin)),
+            hiMax: Math.min(...discs.map((d) => d.hiMax)),
+          }
+        : null,
+  };
+}
+
+/** The straight line to the terminal's nearest WALK point over all its entries, as travelBand measures it. */
+function crowMm(entries: TravelTerminal[], fix: Fix): number {
   let best = Infinity;
-  for (const [pLat, pLon] of t.walk.pointsE6) {
-    const dyMm = floorDiv(Math.abs(fix.latE6 - pLat) * 1_000_000, perKmLat);
-    const dxMm = floorDiv(Math.abs(fix.lonE6 - pLon) * 1_000_000, perKmLon);
-    // Skipped before squaring: a fix on another continent must not lose precision.
-    if (dyMm >= CROW_AXIS_LIMIT_MM || dxMm >= CROW_AXIS_LIMIT_MM) continue;
-    best = Math.min(best, isqrt(dxMm * dxMm + dyMm * dyMm));
+  for (const t of entries) {
+    const [perKmLat, perKmLon] = t.e6PerKm;
+    for (const [pLat, pLon] of t.walk.pointsE6) {
+      const dyMm = floorDiv(Math.abs(fix.latE6 - pLat) * 1_000_000, perKmLat);
+      const dxMm = floorDiv(Math.abs(fix.lonE6 - pLon) * 1_000_000, perKmLon);
+      // Skipped before squaring: a fix on another continent must not lose precision.
+      if (dyMm >= CROW_AXIS_LIMIT_MM || dxMm >= CROW_AXIS_LIMIT_MM) continue;
+      best = Math.min(best, isqrt(dxMm * dxMm + dyMm * dyMm));
+    }
   }
   return best;
 }
@@ -215,33 +263,34 @@ function crowMm(table: TravelTable, id: string, fix: Fix): number {
 /**
  * The journey line's distance (near/cases.json `crow`; journey.ts
  * `hereDistance` takes it): the straight line from the fix the leave time
- * used to `id`'s nearest walk point, in whole mm. Null with no readable
- * table, a terminal it doesn't list, or every walk point 60 km or more away
- * on either axis, so the line is hidden there. In memory only.
+ * used to `id`'s nearest walk point over all its entries (`slug@source`
+ * included), in whole mm. Null with no readable table, a terminal it doesn't
+ * list, or every walk point 60 km or more away on either axis, so the line is
+ * hidden there. In memory only.
  */
 export function journeyCrowMm(table: TravelTable | null, id: string, fix: Fix): number | null {
   if (!readable(table)) return null;
-  const crow = crowMm(table, id, fix);
+  const crow = crowMm(terminalsOf(table).get(id) ?? [], fix);
   return Number.isFinite(crow) ? crow : null;
 }
 
-const viewOf = (table: TravelTable, id: string, fix: Fix, r: number): View => ({
+const viewOf = (id: string, entries: TravelTerminal[], fix: Fix, r: number): View => ({
   id,
-  crowMm: crowMm(table, id, fix),
-  walk: layerView(table, id, "walk", fix, r),
-  drive: layerView(table, id, "drive", fix, r),
+  crowMm: crowMm(entries, fix),
+  walk: layerView(entries, "walk", fix, r),
+  drive: layerView(entries, "drive", fix, r),
 });
 
 const radius = (fix: Fix) => Math.ceil(2 * fix.accuracyMeters);
 
 /** atTerminal after its gates: the one terminal with the smallest `m ≤ 100`, a tie for the smallest being none. */
-function atAmong(table: TravelTable, fix: Fix, crow: (id: string) => number): string | null {
+function atAmong(terminals: Map<string, TravelTerminal[]>, fix: Fix, crow: (id: string) => number): string | null {
   if (fix.accuracyMeters > NEAR.atTerminal.maxAccuracyMeters) return null;
   const r = radius(fix);
   let best: string | null = null;
   let bestM = Infinity;
   let tie = false;
-  for (const id of Object.keys(table.terminals)) {
+  for (const id of terminals.keys()) {
     const c = crow(id);
     if (c === Infinity) continue;
     const m = Math.max(0, floorDiv(c, 1000) - r);
@@ -269,7 +318,8 @@ export function atTerminal(args: { table: TravelTable | null; fix: Fix; grant: G
   if (!readable(table)) return null;
   if (grantGate(grant) !== null) return null;
   if (fixGate(fix, now).off !== null) return null;
-  return atAmong(table, fix, (id) => crowMm(table, id, fix));
+  const terminals = terminalsOf(table);
+  return atAmong(terminals, fix, (id) => crowMm(terminals.get(id) ?? [], fix));
 }
 
 type PairResult = Pick<NearerEnd, "end" | "via" | "off">;
@@ -336,20 +386,23 @@ export function nearerEnd(args: {
   const { table, a, b, fix, grant, now } = args;
   const demo: NearDemo = { table: readable(table) && table.synthetic, location: fix.injected };
   const gated = (off: NearOff): NearerEnd => ({ end: null, via: null, off, close: false, precise: false, demo });
-  if (!readable(table) || !table.terminals[a] || !table.terminals[b]) return gated("noTable");
+  const terminals = readable(table) ? terminalsOf(table) : null;
+  const ea = terminals?.get(a);
+  const eb = terminals?.get(b);
+  if (!terminals || !ea || !eb) return gated("noTable");
   const noGrant = grantGate(grant);
   if (noGrant) return gated(noGrant);
   const gate = fixGate(fix, now);
   if (gate.off !== null) return gated(gate.off);
 
   const r = radius(fix);
-  const va = viewOf(table, a, fix, r);
-  const vb = viewOf(table, b, fix, r);
+  const va = viewOf(a, ea, fix, r);
+  const vb = viewOf(b, eb, fix, r);
   const close = va.walk.inside && vb.walk.inside;
   const precise = fix.accuracyMeters <= NEAR.atTerminal.maxAccuracyMeters;
   const out = (p: PairResult): NearerEnd => ({ ...p, close, precise, demo });
 
-  const at = atAmong(table, fix, (id) => crowMm(table, id, fix));
+  const at = atAmong(terminals, fix, (id) => crowMm(terminals.get(id) ?? [], fix));
   if (at === a || at === b) return out({ end: at, via: "at", off: null });
   if (at !== null) return out({ end: null, via: null, off: "atOther" });
   if (r > NEAR.maxRadiusMeters) return out({ end: null, via: null, off: "rough" });
@@ -383,12 +436,13 @@ export function nearestTerminal(args: { table: TravelTable | null; fix: Fix; gra
   const obs = gate.obs;
 
   const r = radius(fix);
-  const views = Object.keys(table.terminals).map((id) => viewOf(table, id, fix, r));
+  const terminals = terminalsOf(table);
+  const views = [...terminals].map(([id, entries]) => viewOf(id, entries, fix, r));
   const byId = new Map(views.map((v) => [v.id, v]));
   const close = views.filter((v) => v.walk.inside).length >= 2;
   const precise = fix.accuracyMeters <= NEAR.atTerminal.maxAccuracyMeters;
 
-  const at = atAmong(table, fix, (id) => byId.get(id)?.crowMm ?? Infinity);
+  const at = atAmong(terminals, fix, (id) => byId.get(id)?.crowMm ?? Infinity);
   if (at !== null)
     return { terminal: at, candidates: [at], via: "at", off: null, close, precise, observedAt: obs, demo };
   if (r > NEAR.maxRadiusMeters) return nowhere("rough", obs, close, precise);

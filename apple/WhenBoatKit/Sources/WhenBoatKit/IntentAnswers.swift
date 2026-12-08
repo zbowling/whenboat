@@ -39,7 +39,8 @@ public enum IntentAnswers {
             let usual = TripSurface.usual(settings: settings, decision: decision, from: from, catalog: store.terminals)
             return ClockState.make(
                 settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
-                leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode), accessTo: accessTo)
+                leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
+                accessTo: accessTo)
         }
     }
 

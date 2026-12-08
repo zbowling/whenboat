@@ -72,7 +72,13 @@ const sameKey = (held: PaceHeld, from: string, mode: TravelMode, T: number, pace
 export function commutePlan(now: CommuteNow): Plan {
   const { from, usual, pace, mode } = now;
   const T = usual.minutes;
-  const usualFootnote: PlanFootnote = { kind: "usual", minutes: T, source: usual.source, mode: usual.mode };
+  const usualFootnote: PlanFootnote = {
+    kind: "usual",
+    minutes: T,
+    source: usual.source,
+    mode: usual.mode,
+    pastDate: usual.pastDate,
+  };
   // pace/cases.json `usualLine`: a learned time by its own mode; a typed or default one as the caller's `drives` says (prefs.ts `terminalSide`).
   const usualDrives =
     usual.source === "learned" ? usualTakesLine({ usual, gettingThere: "walk", terminal: null }) : now.drives === true;

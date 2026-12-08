@@ -226,7 +226,7 @@ class WoodstockSurfacesTest {
         runMainUntil { coldStart.main.value?.route != null && coldStart.settings.value.browse.from == elsewhere.from }
         assertEquals(ShuttleDirection.TowardsOakland.route, coldStart.shown())
         val snap = p().timetable.snapshot.value
-        val ui = woodstockUiState(coldStart.main.value, coldStart.settings.value, snap)
+        val ui = woodstockUiState(coldStart.main.value, coldStart.settings.value, snap, p().now())
         assertEquals(ShuttleDirection.TowardsOakland, ui.direction)
         assertEquals(
             "From Alameda Landing, Alameda Bohol Circle Dock, to Jack London Square, Jack London Square Water Shuttle Dock.",

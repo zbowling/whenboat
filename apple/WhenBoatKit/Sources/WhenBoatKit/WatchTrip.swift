@@ -63,7 +63,8 @@ public enum WatchTrip {
         guard let choice, let pair = live(choice, catalog: catalog) else { return phone }
         let usual = TripSurface.usual(settings: settings.following(catalog), decision: phone, from: pair.from, catalog: catalog)
         let leg = TripLeg(
-            at: choice.setAt, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.source == .learned ? usual.mode : nil)
+            at: choice.setAt, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.source == .learned ? usual.mode : nil,
+            pastDate: usual.pastDate)
         // Once the phone's own timeline reaches the chosen trip, the phone has
         // caught up: from that leg on the watch follows the phone again (the
         // complications' later entries too, not only the app after `ended`).

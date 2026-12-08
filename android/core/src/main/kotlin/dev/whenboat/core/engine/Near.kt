@@ -158,23 +158,26 @@ private fun crowToWalkPoints(
 /**
  * The journey line's `crowMm` (near/cases.json `crow`; commute-model.md "The
  * journey line"): the straight line from [fix] to [terminal]'s nearest walk
- * point, in whole millimetres, by the same integer rule the nearest-terminal
- * tests use. Null with no readable table, no such terminal, or no walk point
- * under 60 km on both axes, so the line is hidden past that. Computed on the
- * device and kept in memory only.
+ * point over all its entries (its plain key and its `slug@source` keys), in
+ * whole millimetres, by the same integer rule the nearest-terminal tests use.
+ * Null with no readable table, no such terminal (a `slug@source` key is never
+ * one), or no walk point under 60 km on both axes, so the line is hidden past
+ * that. Computed on the device and kept in memory only.
  */
 fun crowMm(
     table: TravelTable?,
     terminal: String,
     fix: Fix,
-): Long? =
-    table
-        ?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }
-        ?.terminals
-        ?.get(terminal)
-        ?.takeIf { t -> t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
-        ?.let { crowToWalkPoints(it, fix, JOURNEY_CROW_AXIS_MM) }
+): Long? {
+    val terminals = table?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }?.terminals ?: return null
+    if (terminal.isEmpty() || '@' in terminal) return null
+    return terminals
+        .filterKeys { it.substringBefore('@') == terminal }
+        .values
+        .filter { t -> t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
+        .minOfOrNull { crowToWalkPoints(it, fix, JOURNEY_CROW_AXIS_MM) }
         ?.takeIf { it < CROW_BEYOND_MM }
+}
 
 private enum class CellKind { Data, NoEstimate, Water }
 
@@ -197,12 +200,25 @@ private class NearLayer(
     }
 }
 
-private class NearSite(
-    val id: String,
+/** One table entry: its decoded layers. */
+private class NearGate(
     val terminal: TravelTerminal,
     val walk: NearLayer,
     val drive: NearLayer,
 )
+
+/**
+ * A terminal of the table: its slug and every entry for it. A key
+ * `slug@source` is another operator's gates at the terminal `slug`
+ * (travel-time.md), never a terminal of its own, so no result names it.
+ */
+private class NearSite(
+    val id: String,
+    val gates: List<NearGate>,
+) {
+    val walks get() = gates.map { it.walk }
+    val drives get() = gates.map { it.drive }
+}
 
 /** A disc's data cells in raw table units: the least lower bound, and the least and greatest upper bounds. */
 private class DiscValue(
@@ -233,30 +249,58 @@ private class NearScene(
     val precise = fix.accuracyMeters <= NearTuning.PRECISE_ACCURACY_METERS
     val sites: Map<String, NearSite> =
         table.terminals
-            .mapNotNull { (id, t) ->
+            .mapNotNull { (key, t) ->
                 val walk = TravelGrid.of(t.walk)?.let { NearLayer(t.walk, it) }
                 val drive = TravelGrid.of(t.drive)?.let { NearLayer(t.drive, it) }
                 val shaped = t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 }
-                if (walk != null && drive != null && shaped) id to NearSite(id, t, walk, drive) else null
-            }.toMap()
+                val slug = key.substringBefore('@').takeIf { it.isNotEmpty() && shaped }
+                if (walk != null && drive != null && slug != null) slug to NearGate(t, walk, drive) else null
+            }.groupBy({ it.first }, { it.second })
+            .mapValues { (slug, gates) -> NearSite(slug, gates) }
 
     private val discs = HashMap<Pair<String, Boolean>, Disc>()
     private val crows = HashMap<String, Long>()
 
-    fun walkDisc(site: NearSite): Disc = discs.getOrPut(site.id to false) { disc(site, site.walk, NearTuning.WALK_NO_NET_PAD_UNITS) }
+    fun walkDisc(site: NearSite): Disc =
+        discs.getOrPut(site.id to false) { merged(site.gates.map { disc(it.terminal, it.walk, NearTuning.WALK_NO_NET_PAD_UNITS) }) }
 
-    fun driveDisc(site: NearSite): Disc = discs.getOrPut(site.id to true) { disc(site, site.drive, NearTuning.DRIVE_NO_NET_PAD_MINUTES) }
+    fun driveDisc(site: NearSite): Disc =
+        discs.getOrPut(site.id to true) { merged(site.gates.map { disc(it.terminal, it.drive, NearTuning.DRIVE_NO_NET_PAD_MINUTES) }) }
 
-    /** travelBand's disc, except that 254 cells other than the fix's own are skipped rather than refused. */
+    /**
+     * A terminal's disc across its entries: a value when any entry has one,
+     * from the entries that have one (an entry with none is skipped, as a 254
+     * cell inside one disc is): the least `loMin` and `hiMin`, and the least
+     * `hiMax` (the quickest gate's worst case bounds the terminal's).
+     * [Disc.own254] only when every entry is. One entry is unchanged.
+     */
+    private fun merged(discs: List<Disc>): Disc {
+        val values = discs.mapNotNull { it.value }
+        return when {
+            discs.all { it.own254 } -> {
+                Disc(null, own254 = true)
+            }
+
+            values.isEmpty() -> {
+                Disc(null)
+            }
+
+            else -> {
+                Disc(DiscValue(values.minOf { it.loMin }, values.minOf { it.hiMin }, values.minOf { it.hiMax }))
+            }
+        }
+    }
+
+    /** travelBand's disc for one entry, except that 254 cells other than the fix's own are skipped rather than refused. */
     private fun disc(
-        site: NearSite,
+        terminal: TravelTerminal,
         l: NearLayer,
         noNetPad: Long,
     ): Disc {
         val (originLat, originLon) = l.layer.originE6
         val (stepLat, stepLon) = l.layer.stepE6
-        val dLat = ceilDiv(r * site.terminal.e6PerKm[0], MM_PER_M)
-        val dLon = ceilDiv(r * site.terminal.e6PerKm[1], MM_PER_M)
+        val dLat = ceilDiv(r * terminal.e6PerKm[0], MM_PER_M)
+        val dLon = ceilDiv(r * terminal.e6PerKm[1], MM_PER_M)
         val rows = floorDiv(fix.latE6 - dLat - originLat, stepLat)..floorDiv(fix.latE6 + dLat - originLat, stepLat)
         val cols = floorDiv(fix.lonE6 - dLon - originLon, stepLon)..floorDiv(fix.lonE6 + dLon - originLon, stepLon)
         val inside = rows.first >= 0 && rows.last < l.grid.rows && cols.first >= 0 && cols.last < l.grid.cols
@@ -281,8 +325,9 @@ private class NearScene(
         }
     }
 
-    /** travelBand's integer straight line to the terminal's nearest walk point, in millimetres, before `− r`. */
-    fun crowMm(site: NearSite): Long = crows.getOrPut(site.id) { crowToWalkPoints(site.terminal, fix) }
+    /** travelBand's integer straight line to the nearest walk point of any of the terminal's entries, in millimetres, before `− r`. */
+    fun crowMm(site: NearSite): Long =
+        crows.getOrPut(site.id) { site.gates.minOfOrNull { crowToWalkPoints(it.terminal, fix) } ?: CROW_BEYOND_MM }
 
     fun crowCeilMeters(site: NearSite): Long = ceilDiv(crowMm(site), MM_PER_M)
 
@@ -299,7 +344,7 @@ private class NearScene(
 
     /** `rough`, `outOfArea` or `onWater` over [among]'s layers, or null when the fix is on usable ground. */
     fun groundOff(among: Collection<NearSite>): NearOff? {
-        val covering = covering(among.flatMap { listOf(it.walk, it.drive) })
+        val covering = covering(among.flatMap { it.walks + it.drives })
         return when {
             r > NearTuning.MAX_RADIUS_METERS -> NearOff.Rough
             covering.isEmpty() -> NearOff.OutOfArea
@@ -388,7 +433,7 @@ private class NearScene(
         val worst = crowCeilMeters(e) + r
         val floorO = walkFloor(o)
         val best = maxOf(0L, maxOf(floorDiv(crowMm(o), MM_PER_M), floorO) - r)
-        val reachable = e.drive.own(fix) != null && crowCeilMeters(e) <= NearTuning.LINE_CAP_METERS
+        val reachable = holds(e.drives) && crowCeilMeters(e) <= NearTuning.LINE_CAP_METERS
         // A short line across water can't beat the path, and fenced land between close ends abstains.
         val plain = best >= NearTuning.LINE_RATIO * worst && best > walkFloor(e)
         return reachable && plain && !(close && floorO == 0L)
@@ -399,7 +444,7 @@ private class NearScene(
         b: NearSite,
         close: Boolean,
     ): Verdict {
-        val holding = listOf(a, b).filter { it.drive.own(fix) != null }
+        val holding = listOf(a, b).filter { holds(it.drives) }
         return when {
             holding.isEmpty() -> Verdict(off = NearOff.OutOfArea)
             lineWins(a, b, close) -> Verdict(a.id, NearVia.Line)
@@ -409,8 +454,11 @@ private class NearScene(
         }
     }
 
+    /** Any of these layers' grid boxes holds the fix. */
+    private fun holds(layers: List<NearLayer>): Boolean = layers.any { it.own(fix) != null }
+
     /** The fix is inside the walk grid's box of both, or of two or more of [among]. */
-    fun close(among: Collection<NearSite>): Boolean = among.count { it.walk.own(fix) != null } >= 2
+    fun close(among: Collection<NearSite>): Boolean = among.count { holds(it.walks) } >= 2
 
     /** Every (winner, loser) among the table's pairs, by [verdict] with no terminal step (the caller ran it). */
     private val beats: Set<Pair<String, String>> by lazy {

@@ -76,14 +76,22 @@ public struct TripLeg: Codable, Hashable, Sendable, LocationRedacted {
     public var minutes: Int
     /// The learned usual time's way of getting there, else nil.
     public var mode: TravelMode?
+    /// The learned usual time's `pastDate` as of the leg's start `at`. Nil in
+    /// a decision written before it existed: read as false until the app
+    /// writes the decision again. A leg still showing on a later day than
+    /// `at` keeps it too: the words lag until the next decision (the minutes
+    /// don't), where Android works it out again on each render.
+    public var pastDate: Bool?
 
-    public init(at: Date, from: String, to: String, minutes: Int, mode: TravelMode?) {
-        self.at = at; self.from = from; self.to = to; self.minutes = minutes; self.mode = mode
+    public init(at: Date, from: String, to: String, minutes: Int, mode: TravelMode?, pastDate: Bool = false) {
+        self.at = at; self.from = from; self.to = to; self.minutes = minutes; self.mode = mode; self.pastDate = pastDate
     }
 
     public var pair: TripPair { TripPair(from: from, to: to) }
-    /// The usual time this leg carries (the footnote reads `Your usual …` only with a mode).
-    public var usual: UsualTime { UsualTime(minutes: minutes, source: mode == nil ? .typed : .learned, mode: mode) }
+    /// The usual time this leg carries (the footnote reads `Your usual …` only with a mode and a date before today).
+    public var usual: UsualTime {
+        UsualTime(minutes: minutes, source: mode == nil ? .typed : .learned, mode: mode, pastDate: mode != nil && pastDate == true)
+    }
 }
 
 /// What the widgets, the watch and the intents follow.
@@ -236,12 +244,14 @@ extension TripChooser {
         public var pick: TripPick?
         public var memory: [TripEntry]
         public var seed: TripPair?
-        /// `usual(from)` for a terminal.
-        public var usual: @Sendable (String) -> UsualTime
+        /// `usual(from, at)`: the usual time to a terminal as of `at`, a leg's
+        /// start. A leg tomorrow morning dates the memory against tomorrow, so
+        /// today's looks are a date before its day (`pastDate`).
+        public var usual: @Sendable (String, Date) -> UsualTime
 
         public init(
             scene: TripScene, now: Date, pick: TripPick?, memory: [TripEntry], seed: TripPair?,
-            usual: @escaping @Sendable (String) -> UsualTime
+            usual: @escaping @Sendable (String, Date) -> UsualTime
         ) {
             self.scene = scene; self.now = now; self.pick = pick; self.memory = memory; self.seed = seed; self.usual = usual
         }
@@ -265,9 +275,11 @@ extension TripChooser {
                     catalog: input.scene.catalog, boards: input.scene.boards, timeZone: input.scene.timeZone, now: t, trip: nil,
                     pick: settle(input.pick, located: nil, now: t), located: nil, memory: input.memory, seed: input.seed))
             if let pair = choice.pair, legs.last?.pair != pair {
-                let usual = input.usual(pair.from)
+                let usual = input.usual(pair.from, t)
                 legs.append(
-                    TripLeg(at: t, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.source == .learned ? usual.mode : nil))
+                    TripLeg(
+                        at: t, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.source == .learned ? usual.mode : nil,
+                        pastDate: usual.pastDate))
             }
             at = choice.nextChange.flatMap { $0 > t ? $0 : nil }
         }

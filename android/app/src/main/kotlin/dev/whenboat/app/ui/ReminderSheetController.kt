@@ -95,7 +95,8 @@ class ReminderSheetController(
         s: AppSettings,
         fromId: String,
         toId: String,
-    ) = planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null } ?: planFor(s, fromId, toId, lineFrom(fromId), trips())
+    ) = planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null }
+        ?: profile.value.let { p -> planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips()) }
 
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()

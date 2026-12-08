@@ -44,6 +44,13 @@ object TripDemo {
     /** About 6 km west of the Ferry Building: beyond the walk table, inside the bike table. */
     val sixKmWest = DemoLocation(37_795_500, -122_462_000, 10.0)
 
+    /**
+     * About 7 km south of the Ferry Building: no terminal nearer by enough,
+     * so the engine names candidates (the Ferry Building, Seaplane Lagoon,
+     * Main Street), not a terminal.
+     */
+    val between = DemoLocation(37_730_000, -122_393_700, 10.0)
+
     /** Far from every terminal: outside the table, and past the journey line's 60 km on either axis. */
     val farAway = DemoLocation(38_500_000, -121_500_000, 10.0)
 

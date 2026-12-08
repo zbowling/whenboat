@@ -211,12 +211,14 @@ test("no request carries a position or changes with it, nothing keeps it, and a 
 
   // A reload is process death: no hold or band comes back. This visit's fix times out, so a
   // restored hold would show `from where you were at …` and a restored band `from here`; instead
-  // the footnote is the usual time's (here learned from the minutes the trip memory kept).
+  // the footnote is the usual time's (here learned from the minutes the trip memory kept today, so
+  // not yet `Your usual`: no date before today gives it).
   const page = distinct.page;
   await page.addInitScript(() => window.__geo.queue.push({ kind: "error", code: 3 }));
   await page.reload();
   await expect(page.locator("#board")).toHaveAttribute("data-state", "ready");
-  await expect(page.locator("#foot-shown")).toContainText("Your usual");
+  await expect(page.locator("#foot-shown")).toContainText("30 min to the terminal");
+  await expect(page.locator("#foot-shown")).not.toContainText("Your usual");
   await expect(page.locator("#foot-shown")).not.toContainText("from here");
   await expect(page.locator("#foot-shown")).not.toContainText("where you were");
   expect(JSON.stringify(await kept(page))).not.toMatch(DIGITS);

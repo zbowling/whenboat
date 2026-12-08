@@ -77,7 +77,10 @@ public enum Journey {
     /// or no walk point under 60 km on both axes, so the line is hidden
     /// past that. In memory only.
     public static func crowMm(table: TravelTable?, terminal: String, fix: HereFix) -> Int64? {
-        guard let table, table.apiVersion == TravelTable.supportedApiVersion, let t = table.terminals[terminal] else { return nil }
+        // Every entry of the terminal (its plain key and its `slug@source` keys); a `slug@source` key is never a terminal.
+        guard let table, table.apiVersion == TravelTable.supportedApiVersion,
+            let t = NearTerminal.all(table).first(where: { $0.id == terminal })
+        else { return nil }
         return NearGeometry(table: table, fix: fix).crowMm(t, skipBeyond: crowAxisMm)
     }
 

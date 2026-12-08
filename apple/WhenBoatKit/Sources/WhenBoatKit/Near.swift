@@ -126,6 +126,25 @@ public struct Nearest: Hashable, Sendable, LocationRedacted {
 
 // MARK: Geometry
 
+/// A terminal of the table: its slug and every entry for it. A key
+/// `slug@source` is another operator's gates at the terminal `slug`
+/// (travel-time.md), never a terminal of its own, so no result names it.
+struct NearTerminal {
+    let id: String
+    let entries: [TravelTerminal]
+
+    /// The table's terminals, in code-unit order of their slugs.
+    static func all(_ table: TravelTable) -> [Self] {
+        var bySlug: [String: [TravelTerminal]] = [:]
+        for key in table.terminals.keys.sorted(by: { $0.utf16.lexicographicallyPrecedes($1.utf16) }) {
+            let slug = String(key.prefix { $0 != "@" })
+            guard !slug.isEmpty, let t = table.terminals[key] else { continue }
+            bySlug[slug, default: []].append(t)
+        }
+        return bySlug.sorted { $0.key.utf16.lexicographicallyPrecedes($1.key.utf16) }.map { Self(id: $0.key, entries: $0.value) }
+    }
+}
+
 /// One fix against one table: the shared integer geometry.
 struct NearGeometry {
     /// What a terminal's disc gives for one mode.
@@ -134,6 +153,23 @@ struct NearGeometry {
         /// The fix's own cell is 254 (no estimate).
         case own254
         case none
+
+        /// A terminal's disc across its entries: a value when any entry has
+        /// one, from the entries that have one (an entry with none is
+        /// skipped, as a 254 cell inside one disc is): the least `loMin` and
+        /// `hiMin`, and the least `hiMax` (the quickest gate's worst case
+        /// bounds the terminal's). `own254` only when every entry is. One
+        /// entry is unchanged.
+        static func merged(_ discs: [Self]) -> Self {
+            if discs.allSatisfy({ $0 == .own254 }) { return .own254 }
+            var value: (loMin: Int, hiMin: Int, hiMax: Int)?
+            for case .value(let lo, let hiMin, let hiMax) in discs {
+                let v = value ?? (lo, hiMin, hiMax)
+                value = (min(v.loMin, lo), min(v.hiMin, hiMin), min(v.hiMax, hiMax))
+            }
+            guard let value else { return .none }
+            return .value(loMin: value.loMin, hiMin: value.hiMin, hiMax: value.hiMax)
+        }
 
         var hiMax: Int? {
             if case .value(_, _, let hiMax) = self { return hiMax }
@@ -154,6 +190,8 @@ struct NearGeometry {
     static let squareLimitMm: Int64 = 2_000_000_000
 
     let table: TravelTable
+    /// The table's terminals, by slug in code-unit order.
+    let terminals: [NearTerminal]
     let lat: Int64
     let lon: Int64
     let r: Int64
@@ -161,8 +199,10 @@ struct NearGeometry {
     /// Coordinates outside the earth are in no grid.
     let onEarth: Bool
 
-    init(table: TravelTable, fix: HereFix) {
+    /// `terminals`: `NearTerminal.all(table)`, when the caller already has it.
+    init(table: TravelTable, fix: HereFix, terminals: [NearTerminal]? = nil) {
         self.table = table
+        self.terminals = terminals ?? NearTerminal.all(table)
         lat = Int64(fix.latE6)
         lon = Int64(fix.lonE6)
         accuracyMeters = fix.accuracyMeters
@@ -171,9 +211,6 @@ struct NearGeometry {
     }
 
     var precise: Bool { accuracyMeters <= TravelConstants.preciseAccuracyMeters }
-
-    /// The table's terminal ids, in code-unit order.
-    var ids: [String] { table.terminals.keys.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) } }
 
     /// The fix's own cell, when the layer's grid holds it.
     func cell(_ layer: TravelLayer) -> Int? {
@@ -186,9 +223,22 @@ struct NearGeometry {
 
     func inside(_ layer: TravelLayer) -> Bool { cell(layer) != nil }
 
+    /// Any of the terminal's entries' layers holds the fix.
+    /// Direction reads the walk and drive layers only, never a bike layer (near `tables.directionWithBike`).
+    func inside(_ t: NearTerminal, _ mode: TravelMode) -> Bool {
+        guard mode != .bike else { return false }
+        return t.entries.contains { inside(mode == .drive ? $0.drive : $0.walk) }
+    }
+
     static func special(_ layer: TravelLayer, _ i: Int, _ byte: UInt8) -> Bool { layer.lo[i] == byte || layer.hi[i] == byte }
 
-    /// The straight line to each of the terminal's walk points, in
+    /// The straight line to the nearest walk point of any of the terminal's
+    /// entries, in millimetres, as `travelBand` measures it.
+    func crowMm(_ t: NearTerminal, skipBeyond: Int64? = nil) -> Int64? {
+        t.entries.compactMap { crowMm($0, skipBeyond: skipBeyond) }.min()
+    }
+
+    /// The straight line to each of the entry's walk points, in
     /// millimetres, as `travelBand` measures it. `skipBeyond`: a point whose
     /// north or east distance reaches it is left out before squaring.
     func crowMm(_ t: TravelTerminal, skipBeyond: Int64? = nil) -> Int64? {
@@ -208,10 +258,13 @@ struct NearGeometry {
     }
 
     /// `⌈crowMm / 1000⌉`, or more than any cap when there is no line.
-    func crowCeilMeters(_ t: TravelTerminal) -> Int64 { crowMm(t).map { Travel.ceilDiv($0, 1000) } ?? Int64.max / 4 }
-    func crowFloorMeters(_ t: TravelTerminal) -> Int64 { crowMm(t).map { Travel.floorDiv($0, 1000) } ?? Int64.max / 4 }
+    func crowCeilMeters(_ t: NearTerminal) -> Int64 { crowMm(t).map { Travel.ceilDiv($0, 1000) } ?? Int64.max / 4 }
+    func crowFloorMeters(_ t: NearTerminal) -> Int64 { crowMm(t).map { Travel.floorDiv($0, 1000) } ?? Int64.max / 4 }
 
-    /// `travelBand`'s disc for the terminal and mode, in raw table units.
+    /// The terminal's disc for the mode, merged across its entries.
+    func disc(_ t: NearTerminal, _ mode: TravelMode) -> Disc { .merged(t.entries.map { disc($0, mode) }) }
+
+    /// `travelBand`'s disc for one entry and mode, in raw table units.
     func disc(_ t: TravelTerminal, _ mode: TravelMode) -> Disc {
         // Direction reads the walk and drive layers only, never a bike layer (near `tables.directionWithBike`).
         guard mode != .bike else { return .none }
@@ -250,10 +303,10 @@ struct NearGeometry {
 
     /// `outOfArea` when no layer of these terminals holds the fix, `onWater`
     /// when every layer that holds it is 255 there.
-    func coverOff(_ terminals: [TravelTerminal]) -> NearOff? {
+    func coverOff(_ terminals: [NearTerminal]) -> NearOff? {
         var covered = false
         var land = false
-        for t in terminals {
+        for t in terminals.flatMap(\.entries) {
             for layer in [t.walk, t.drive] {
                 guard let i = cell(layer) else { continue }
                 covered = true
@@ -268,15 +321,15 @@ struct NearGeometry {
         guard accuracyMeters <= NearConstants.atTerminalMaxAccuracyMeters else { return nil }
         var best: (id: String, meters: Int64)?
         var tie = false
-        for id in ids {
-            guard let t = table.terminals[id], let crow = crowMm(t, skipBeyond: 1_000_000) else { continue }
+        for t in terminals {
+            guard let crow = crowMm(t, skipBeyond: 1_000_000) else { continue }
             let m = max(0, Travel.floorDiv(crow, 1000) - r)
             guard m <= Int64(NearConstants.atTerminalWithinMeters) else { continue }
             if let b = best, m >= b.meters {
                 if m == b.meters { tie = true }
                 continue
             }
-            best = (id, m)
+            best = (t.id, m)
             tie = false
         }
         return tie ? nil : best?.id
@@ -284,9 +337,8 @@ struct NearGeometry {
 
     /// The pair rule after the gates and the terminal step: rough, the
     /// covering cells, then walk, drive, bridge and line.
-    func pair(
-        _ a: String, _ ta: TravelTerminal, _ b: String, _ tb: TravelTerminal, close: Bool
-    ) -> (end: String?, via: NearVia?, off: NearOff?) {
+    func pair(_ ta: NearTerminal, _ tb: NearTerminal, close: Bool) -> (end: String?, via: NearVia?, off: NearOff?) {
+        let (a, b) = (ta.id, tb.id)
         if r > Int64(NearConstants.maxRadiusMeters) { return (nil, nil, .rough) }
         if let off = coverOff([ta, tb]) { return (nil, nil, off) }
 
@@ -316,17 +368,17 @@ struct NearGeometry {
     }
 
     private func line(
-        _ a: String, _ ta: TravelTerminal, _ walkA: Disc, _ b: String, _ tb: TravelTerminal, _ walkB: Disc, close: Bool
+        _ a: String, _ ta: NearTerminal, _ walkA: Disc, _ b: String, _ tb: NearTerminal, _ walkB: Disc, close: Bool
     ) -> (end: String?, via: NearVia?, off: NearOff?) {
-        let insideA = inside(ta.drive)
-        let insideB = inside(tb.drive)
+        let insideA = inside(ta, .drive)
+        let insideB = inside(tb, .drive)
         guard insideA || insideB else { return (nil, nil, .outOfArea) }
         let cap = Int64(NearConstants.lineCapMeters)
         let unit = Int64(NearConstants.walkUnitMeters)
         let floorA = unit * Int64(walkA.loMin ?? 0)
         let floorB = unit * Int64(walkB.loMin ?? 0)
 
-        func wins(_ e: TravelTerminal, _ insideE: Bool, _ floorE: Int64, over o: TravelTerminal, _ floorO: Int64) -> Bool {
+        func wins(_ e: NearTerminal, _ insideE: Bool, _ floorE: Int64, over o: NearTerminal, _ floorO: Int64) -> Bool {
             guard insideE, crowCeilMeters(e) <= cap else { return false }
             let worst = crowCeilMeters(e) + r
             let best = max(0, max(crowFloorMeters(o), floorO) - r)
@@ -376,18 +428,23 @@ extension Travel {
         let known = readable(table)
         let demo = TravelDemo(table: known?.synthetic ?? false, location: fix.injected)
         func gated(_ off: NearOff) -> NearerEnd { NearerEnd(end: nil, via: nil, off: off, close: false, precise: false, demo: demo) }
-        guard let known, let ta = known.terminals[a], let tb = known.terminals[b] else { return gated(.noTable) }
+        guard let known else { return gated(.noTable) }
+        let terminals = NearTerminal.all(known)
+        guard let ta = terminals.first(where: { $0.id == a }), let tb = terminals.first(where: { $0.id == b }) else {
+            return gated(.noTable)
+        }
         if grant == .denied { return gated(.denied) }
         if grant == .approximate { return gated(.approximate) }
         if let off = nearGate(fix, now: now) { return gated(off) }
+        // Only after the gates: the geometry needs a finite accuracy.
+        let g = NearGeometry(table: known, fix: fix, terminals: terminals)
 
-        let g = NearGeometry(table: known, fix: fix)
-        let close = g.inside(ta.walk) && g.inside(tb.walk)
+        let close = g.inside(ta, .walk) && g.inside(tb, .walk)
         func result(_ end: String?, _ via: NearVia?, _ off: NearOff?) -> NearerEnd {
             NearerEnd(end: end, via: via, off: off, close: close, precise: g.precise, demo: demo)
         }
         if let at = g.atTerminal() { return at == a || at == b ? result(at, .at, nil) : result(nil, nil, .atOther) }
-        let p = g.pair(a, ta, b, tb, close: close)
+        let p = g.pair(ta, tb, close: close)
         return result(p.end, p.via, p.off)
     }
 
@@ -407,9 +464,9 @@ extension Travel {
         if let off = nearGate(fix, now: now) { return nowhere(off, at: off == .noFix || off == .future ? nil : obs) }
 
         let g = NearGeometry(table: known, fix: fix)
-        let ids = g.ids
-        let terminals = ids.compactMap { known.terminals[$0] }
-        let close = terminals.filter { g.inside($0.walk) }.count >= 2
+        let terminals = g.terminals
+        let ids = terminals.map(\.id)
+        let close = terminals.filter { g.inside($0, .walk) }.count >= 2
         func found(_ id: String, _ via: NearVia?) -> Nearest {
             Nearest(terminal: id, candidates: [id], via: via, off: nil, close: close, precise: g.precise, observedAt: obs, demo: demo)
         }
@@ -418,7 +475,7 @@ extension Travel {
         if let off = g.coverOff(terminals) { return nowhere(off, close: close, precise: g.precise, at: obs) }
 
         func step(_ i: Int, _ j: Int) -> (end: String?, via: NearVia?, off: NearOff?) {
-            g.pair(ids[i], terminals[i], ids[j], terminals[j], close: g.inside(terminals[i].walk) && g.inside(terminals[j].walk))
+            g.pair(terminals[i], terminals[j], close: g.inside(terminals[i], .walk) && g.inside(terminals[j], .walk))
         }
         let far = terminals.map { g.crowCeilMeters($0) > Int64(NearConstants.lineCapMeters) }
         var beaten = [Bool](repeating: false, count: ids.count)
@@ -452,9 +509,9 @@ extension Travel {
 
 extension NearGeometry {
     /// The straight line in millimetres, for ordering rivals.
-    func crowCeilRank(_ t: TravelTerminal) -> Int64 { crowMm(t) ?? Int64.max }
+    func crowCeilRank(_ t: NearTerminal) -> Int64 { crowMm(t) ?? Int64.max }
 
     /// A candidate's order: the smaller walk `hiMax`, then the smaller drive
     /// `hiMax`; a terminal with no value sorts after every terminal with one.
-    func reachRank(_ t: TravelTerminal) -> [Int] { [disc(t, .walk).hiMax ?? Int.max, disc(t, .drive).hiMax ?? Int.max] }
+    func reachRank(_ t: NearTerminal) -> [Int] { [disc(t, .walk).hiMax ?? Int.max, disc(t, .drive).hiMax ?? Int.max] }
 }

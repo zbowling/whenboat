@@ -222,7 +222,7 @@ function harness(
     enabled: true,
     /** `Getting there`: walk, auto, drive, or `other` (a terminal reached another way). */
     mode: o.mode ?? "walk",
-    usual: { minutes: 10, source: "default", mode: null } as Usual,
+    usual: { minutes: 10, source: "default", mode: null, pastDate: false } as Usual,
     pace: "usual",
     bufferMinutes: 5,
     plan: BROWSE,

@@ -70,7 +70,7 @@ struct WatchTripTests {
         // Elsewhere: the default time, as the phone's decision would have it.
         let other = WatchChoice(from: Self.harborBay, to: Self.sf, setAt: now)
         let o = try #require(WatchTrip.decision(phone: phone, choice: other, settings: settings, catalog: store.terminals))
-        #expect(o.timeline[0].minutes == settings.usualTime(terminal: Self.harborBay, memory: [], locationOn: false).minutes)
+        #expect(o.timeline[0].minutes == settings.usualTime(terminal: Self.harborBay, locationOn: false).minutes)
     }
 
     @Test func theSwapReversesTheTripOnScreen() throws {

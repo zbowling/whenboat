@@ -194,6 +194,83 @@ const TWIN_B = [37700000, -122398862];
 const twin = (gate) => ({ ...BASE, walk: layer([gate], [37698000, -122403000], [4500, 5700], 50, [[0]], [[4]]), drive: layer([gate], [37690000, -122420000], [20000, 40000], 1, [[0]], [[3]]) });
 const TWINS = { ...TABLE_HEAD, version: "tt-261207-00twins0", terminals: { "t-a": twin(TWIN_A), "t-b": twin(TWIN_B) } };
 
+// tables.shared: one terminal served by two operators, as the Ferry Building
+// is (travel-time.md, `slug@source`). "g-dock" is its first operator's gate
+// and "g-dock@other" the second operator's, 1138 µ° (99,991 mm) east; both are
+// gates of the terminal g-dock, and "g-dock@other" is never a terminal id.
+// h-dock is another terminal 7,862 µ° east of the second gate. All gates are at
+// latitude 37701000. Walk layers are 1 × 6 cells of 2250 × 2850 µ°: g-dock's
+// two entries share the box from (37700000, −122410000); h-dock's box starts
+// one column east, at −122407150, so g-dock's column 0 is outside it. Columns
+// below are g-dock's (g0–g5); h-dock's h0–h5 are g1–g6.
+//   g-dock gate (−122405000): g1.  g-dock@other gate (−122403862): g2.
+//   h-dock gate (−122396000): g4 = h3.
+//   g-dock      hi  6  2 12 14 18 22   lo  3  0  8  9 12 15  (a fence between its gate and g2)
+//   g-dock@other hi 8  X  2  6 10 14   lo  5  X  0  3  6  9  (g1 is 254 in this layer only)
+//   h-dock (h0–h5) hi 14 10  6  2  6 10  lo  9  6  3  0  3  6
+// One drive cell each of 20000 × 40000 µ° from (37690000, −122420000), lo 0 hi 3:
+// the drive step never decides here.
+const SH_G = "g-dock";
+const SH_G_OTHER = "g-dock@other";
+const SH_H = "h-dock";
+const SH_G_GATE = [37701000, -122405000];
+const SH_G_OTHER_GATE = [37701000, -122403862];
+const SH_H_GATE = [37701000, -122396000];
+const shared = (gate, origin, lo, hi) => ({ ...BASE, walk: layer([gate], origin, WALK_STEP, 50, [lo], [hi]), drive: layer([gate], [37690000, -122420000], [20000, 40000], 1, [[0]], [[3]]) });
+const SHARED = {
+  ...TABLE_HEAD,
+  version: "tt-261207-0shared0",
+  terminals: {
+    [SH_G]: shared(SH_G_GATE, [37700000, -122410000], [3, 0, 8, 9, 12, 15], [6, 2, 12, 14, 18, 22]),
+    [SH_G_OTHER]: shared(SH_G_OTHER_GATE, [37700000, -122410000], [5, X, 0, 3, 6, 9], [8, X, 2, 6, 10, 14]),
+    [SH_H]: shared(SH_H_GATE, [37700000, -122407150], [9, 6, 3, 0, 3, 6], [14, 10, 6, 2, 6, 10]),
+  },
+};
+const SH_MID = [37701000, -122404431]; // midway between g-dock's two gates
+const SH_G0 = [37701000, -122408575]; // g0, west of h-dock's walk grid
+const SH_G1 = [37701000, -122406800]; // g1, where the second gate's layer is 254
+const SH_G3 = [37701000, -122400025]; // g3 = h2
+
+// tables.offset: a shared terminal whose two entries' grids are offset from
+// each other, as the Ferry Building's are (each entry's grids are laid out
+// around its own gates). Longitudes below are x µ° east of −122420000; every
+// gate and fix is at latitude 37701000, so every disc is one row.
+// Walk layers are 1 row of 2250 × 2850 µ° cells from latitude 37700000:
+//   k-dock       from x 10000, k0–k3: lo  2 0 2 W  hi  4 2 5 W   gate x 14000 (k1)
+//   k-dock@other from x 14275, o0–o3: lo  2 0 2 4  hi  5 2 4 7   gate x 18000 (o1)
+//   m-dock       from x 21400, m0–m2: lo  9 0 2    hi 14 2 4     gate x 26000 (m1)
+// So k3 (x 18550–21400) is water in k-dock's own grid while o2 (x 19975–22825)
+// has data, and east of x 21400 only k-dock@other's walk grid holds a fix.
+// m0 is behind m-dock's fence (the long way round).
+// Drive layers are 1 row of 20000 × 20000 µ° cells from latitude 37690000:
+//   k-dock       from x 0, two cells: 254 (reached only across a listed
+//                bridge), then 255
+//   k-dock@other from x 8000, one cell: 255
+//   m-dock       from x 0, two cells: lo 10 hi 20, then 255
+// East of x 20000 every drive layer is open water.
+const OF_K = "k-dock";
+const OF_K_OTHER = "k-dock@other";
+const OF_M = "m-dock";
+const ofLon = (x) => -122420000 + x;
+const OF_LAT = 37701000;
+const offset = (gateX, walkX, wlo, whi, driveX, dlo, dhi) => ({
+  ...BASE,
+  walk: layer([[OF_LAT, ofLon(gateX)]], [37700000, ofLon(walkX)], WALK_STEP, 50, [wlo], [whi]),
+  drive: layer([[OF_LAT, ofLon(gateX)]], [37690000, ofLon(driveX)], [20000, 20000], 1, [dlo], [dhi]),
+});
+const OFFSET = {
+  ...TABLE_HEAD,
+  version: "tt-261208-0offset0",
+  terminals: {
+    [OF_K]: offset(14000, 10000, [2, 0, 2, W], [4, 2, 5, W], 0, [X, W], [X, W]),
+    [OF_K_OTHER]: offset(18000, 14275, [2, 0, 2, 4], [5, 2, 4, 7], 8000, [W], [W]),
+    [OF_M]: offset(26000, 21400, [9, 0, 2], [14, 2, 4], 0, [10, W], [20, W]),
+  },
+};
+const OF_EAST = [OF_LAT, ofLon(23500)]; // o3 and m0; east of k-dock's own walk grid
+const OF_INLET = [OF_LAT, ofLon(20700)]; // k3 (water) and o2 (data); west of m-dock's walk grid
+const OF_WEST = [OF_LAT, ofLon(5000)]; // west of every walk grid and of k-dock@other's drive grid
+
 // ---------------------------------------------------------------------------
 const fix = (latE6, lonE6, accuracyMeters = 15, over = {}) => ({ latE6, lonE6, accuracyMeters, speedMps: null, observedAt: NOW, injected: false, ...over });
 const SYNTH = { table: true, location: false };
@@ -238,7 +315,7 @@ const seq = (id, note, start, steps) => ({ id, note, start, steps: steps.map(([c
 export function nearFixtures() {
   return {
     description:
-      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, and tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"). Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
+      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
     constants: {
       note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
       maxAgeSeconds: 120,
@@ -253,7 +330,7 @@ export function nearFixtures() {
       candidatesMax: 3,
       nearHold: { keepMinutes: 15, confirmSeconds: 20 },
     },
-    tables: { direction: DIRECTION, futureFormat: { ...DIRECTION, apiVersion: 2 }, twins: TWINS, directionWithBike: DIRECTION_WITH_BIKE },
+    tables: { direction: DIRECTION, futureFormat: { ...DIRECTION, apiVersion: 2 }, twins: TWINS, directionWithBike: DIRECTION_WITH_BIKE, shared: SHARED, offset: OFFSET },
     decode: {
       description: "The readable grids of tables.direction (row 0 the southernmost, col 0 the westernmost; 255 no network, 254 no estimate), so a reviewer can follow each case. Decoding is pinned by travel/cases.json `decode`; engines needn't run this.",
       "n-dock": { walk: { lo: N_WALK_LO, hi: N_WALK_HI }, drive: { lo: N_DRIVE_LO, hi: N_DRIVE_HI } },
@@ -289,6 +366,8 @@ export function nearFixtures() {
         atCase("at-the-north-gate-bike-table", "tables.directionWithBike: atTerminal reads each terminal's walk points only, never the bike layer.", fix(...N_GATE, 30), N, { table: "directionWithBike" }),
         atCase("twins-on-one-gate", "tables.twins, on t-a's gate at 30 m (r 60): m(t-a) = 0; t-b is ⌊1138 × 10⁶ / 11381⌋ = 99,991 mm away, m = 99 − 60 = 39. The smaller wins.", fix(...TWIN_A, 30), "t-a", { table: "twins" }),
         atCase("twins-between-is-a-tie", "Midway between the twin gates (569 µ° from each: 49,995 mm, 49 − 60 → 0 for both): a tie for the smallest is null, never the first in the table.", fix(37700000, -122399431, 30), null, { table: "twins" }),
+        atCase("shared-second-operators-gate", "tables.shared, on g-dock@other's gate at 15 m: m = 0 there, 99 − 30 = 69 to g-dock's own gate. Both are gates of g-dock, which is the answer; the key is never one.", fix(...SH_G_OTHER_GATE), SH_G, { table: "shared" }),
+        atCase("shared-between-one-terminals-gates", "Midway between g-dock's two gates at 30 m (49,995 mm from each: m = 0 for both entries). One terminal, so no tie: g-dock. h-dock is 740,796 mm away.", fix(...SH_MID, 30), SH_G, { table: "shared" }),
       ],
     },
 
@@ -381,6 +460,53 @@ export function nearFixtures() {
         ne("no-table-future-format", "apiVersion 2.", N, S, fix(...N_GATE), gated("noTable", NO_DEMO), { table: "futureFormat" }),
         ne("no-table", "No table loaded.", N, S, fix(...N_GATE), gated("noTable", NO_DEMO), { table: null }),
         ne("order-b-then-a", "The answer doesn't depend on which end is called a: on-the-estuary's neighbour south-inland, asked as (s, n).", S, N, fix(37781000, -122296000), picked(S, "walk", true, true)),
+        ne("shared-at-second-gate", "tables.shared, on g-dock@other's gate at 15 m: at g-dock (atTerminal names the slug, so it isn't atOther). Inside g-dock's and h-dock's walk grids: close.", SH_G, SH_H, fix(...SH_G_OTHER_GATE), picked(SH_G, "at", true, true), { table: "shared" }),
+        ne(
+          "shared-walk-quickest-gate",
+          "g-dock@other's gate at 40 m (r 80, ±911 µ° of longitude): g1–g2 and h0–h1. g-dock's entries: hiMin 2, hiMax 12 and (g1 skipped as 254, not its own cell) hiMin 2, hiMax 2; merged hiMin 2, hiMax min(12, 2) = 2. h-dock hiMin 10. 2 < 10. (g-dock's first entry alone, hiMax 12, would tie.)",
+          SH_G,
+          SH_H,
+          fix(...SH_G_OTHER_GATE, 40),
+          picked(SH_G, "walk", true, false),
+          { table: "shared" },
+        ),
+        ne(
+          "shared-gate-one-entry-without-value",
+          "In g1 at 15 m (±342 µ°: g1 only, and h0 only), 158,158 mm from g-dock's gate (158 − 30 = 128: not at). g-dock's second entry has no walk value there (its own cell is 254), so it is skipped and the first entry's value stands: hiMin 2, hiMax 2. h-dock (h0) hiMin 14. 2 < 14. (With a value only when every entry has one, g-dock would have no walk value and the line would decide.)",
+          SH_G,
+          SH_H,
+          fix(...SH_G1),
+          picked(SH_G, "walk", true, true),
+          { table: "shared" },
+        ),
+        ne("shared-key-is-not-a-terminal", "g-dock@other is a key of the table but not a terminal.", SH_G_OTHER, SH_H, fix(...SH_G_OTHER_GATE), gated("noTable"), { table: "shared" }),
+        ne(
+          "offset-only-second-grid-holds",
+          "tables.offset, x 23500 at 15 m (±342 µ°: o3 only, and m0 only). k-dock's own walk grid ends at x 21400, so only k-dock@other's holds the fix: k-dock holds it, so close, and its walk value is that entry's alone, hiMin 7, hiMax 7. m-dock (m0) hiMin 14. 7 < 14. Not at: 219 − 30 = 189 from m-dock's gate, 483 − 30 from k-dock@other's. (With a value only when every entry has one, k-dock would have none and the line wouldn't decide: lineClose.)",
+          OF_K,
+          OF_M,
+          fix(...OF_EAST),
+          picked(OF_K, "walk", true, true),
+          { table: "offset" },
+        ),
+        ne(
+          "offset-water-in-one-grid-only",
+          "x 20700 at 15 m (±342 µ°: k3 and o2), west of m-dock's walk grid. k-dock's own walk cell is 255 in its first entry but o2 (lo 2, hi 4) in its second, so its own cell isn't water: every drive layer that holds the fix is 255, but k-dock's walk layer isn't, so not onWater. Only k-dock has a walk value and no drive disc has one; no 254. Line: k-dock is 237,237 mm away (k-dock@other's gate) and m-dock 465,688. k-dock worst 238 + 30 = 268, m-dock best 465 − 30 = 435 < 536; m-dock worst 466 + 30 = 496, k-dock best max(237, 50 × 2) − 30 = 207. Neither: lineClose. Not close: only k-dock's walk grid holds the fix.",
+          OF_K,
+          OF_M,
+          fix(...OF_INLET),
+          undecided("lineClose", false, true),
+          { table: "offset" },
+        ),
+        ne(
+          "offset-254-in-one-entry-is-no-bridge",
+          "x 5000 at 15 m, west of every walk grid. Drive: k-dock's first entry's own cell is 254 (no value), and k-dock@other's drive grid (from x 8000) doesn't hold the fix, so k-dock isn't `own 254` and m-dock (lo 10, hi 20) gets no bridge. Line: k-dock 790,791 mm (its own gate), m-dock 1,845,180. k-dock worst 791 + 30 = 821, m-dock best 1845 − 30 = 1815 ≥ 1642 and > 0; m-dock worst 1846 + 30 = 1876, k-dock best 760. k-dock by line. (With `own 254` from any entry, m-dock would win by bridge.)",
+          OF_K,
+          OF_M,
+          fix(...OF_WEST),
+          picked(OF_K, "line", false, true),
+          { table: "offset" },
+        ),
       ],
     },
 
@@ -443,6 +569,37 @@ export function nearFixtures() {
         nt("nearest-demo", "An injected fix on the n gate.", fix(...N_GATE, 15, { injected: true }), nearest(N, "at", true, true, { demo: { table: true, location: true } })),
         nt("nearest-no-table-future-format", "apiVersion 2.", fix(...N_GATE), nowhere("noTable", { observedAt: null, demo: NO_DEMO }), { table: "futureFormat" }),
         nt("nearest-no-table", "No table loaded.", fix(...N_GATE), nowhere("noTable", { observedAt: null, demo: NO_DEMO }), { table: null }),
+        nt("shared-nearest-second-gate", "tables.shared, on g-dock@other's gate at 15 m: g-dock, at its second operator's gate. Two terminals' walk grids hold the fix (g-dock's two entries count once): close.", fix(...SH_G_OTHER_GATE), nearest(SH_G, "at", true, true), { table: "shared" }),
+        nt("shared-nearest-between-gates", "Midway between g-dock's gates at 30 m: g-dock, at, never a tie between its entries.", fix(...SH_MID, 30), nearest(SH_G, "at", true, true), { table: "shared" }),
+        nt("shared-nearest-walk", "shared-walk-quickest-gate's fix: g-dock beats h-dock by walk (2 < 10), the only rival. (With its keys as terminals, g-dock@other and g-dock would tie on the walk table and both be candidates.)", fix(...SH_G_OTHER_GATE, 40), nearest(SH_G, "walk", true, false), { table: "shared" }),
+        nt(
+          "shared-nearest-one-terminal-not-close",
+          "In g0 at 15 m (314,120 mm from g-dock's gate: not at), west of h-dock's walk grid: only g-dock's two entries hold the fix, one terminal, so not close. h-dock has no walk value; drive doesn't decide. Line: g-dock worst 315 + 30 = 345; h-dock best 1104 − 30 = 1074 ≥ 690 and > g-dock's floor 50 × min(3, 5) = 150.",
+          fix(...SH_G0),
+          nearest(SH_G, "line", false, true),
+          { table: "shared" },
+        ),
+        nt(
+          "shared-nearest-ambiguous-names-slugs",
+          "In g3 = h2 at 15 m (not at: 337 − 30 and 353 − 30). g-dock's entries: hi 14 and 6, merged hiMin 6, hiMax 6; h-dock 6. A walk tie. Candidates by walk hiMax (6, 6), drive hiMax (3, 3), then id. (With its keys as terminals, the second entry would beat the first and the candidates would be g-dock@other and h-dock.)",
+          fix(...SH_G3),
+          ambiguous([SH_G, SH_H], true, true),
+          { table: "shared" },
+        ),
+        nt(
+          "offset-nearest-only-second-grid-holds",
+          "offset-only-second-grid-holds's fix: k-dock beats m-dock by walk (7 < 14), its only rival. Close: k-dock@other's walk grid and m-dock's hold the fix.",
+          fix(...OF_EAST),
+          nearest(OF_K, "walk", true, true),
+          { table: "offset" },
+        ),
+        nt(
+          "offset-nearest-water-in-one-grid-only",
+          "offset-water-in-one-grid-only's fix: not onWater (k-dock's walk layer has data there), and neither beats the other (lineClose). Both unbeaten: k-dock first by walk hiMax (4), m-dock with no value after it. Not close.",
+          fix(...OF_INLET),
+          ambiguous([OF_K, OF_M], false, true),
+          { table: "offset" },
+        ),
       ],
     },
 
@@ -598,7 +755,7 @@ export function nearFixtures() {
     // The journey line's distance (commute-model.md "The journey line"; labels/cases.json `hereDistances`).
     crow: {
       description:
-        "crowMm(table, terminal, fix) → whole millimetres | null: the straight line from the fix to the terminal's nearest WALK point, the journey line's distance (labels/cases.json `hereDistances` takes it). For each walk point dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋ and dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋; a point with dyMm ≥ 60,000,000 or dxMm ≥ 60,000,000 (60 km north–south or east–west) is skipped before squaring; else isqrt(dxMm² + dyMm²); the smallest. Null with no table, an unknown apiVersion, a terminal the table doesn't list, or no walk point left, so the line is hidden past the limit on every platform (the largest distance it can show is about 85 km, 53 mi). Only the fix's latitude and longitude are read: whether the fix still counts is labels/cases.json `youLocations`. Computed on the device and never stored or sent.",
+        "crowMm(table, terminal, fix) → whole millimetres | null: the straight line from the fix to the terminal's nearest WALK point over all its entries (its plain key and its `slug@source` keys, as `nearestTerminal`'s crowMm; a `slug@source` key is never a terminal, so it gives null), the journey line's distance (labels/cases.json `hereDistances` takes it). For each walk point dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋ and dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋; a point with dyMm ≥ 60,000,000 or dxMm ≥ 60,000,000 (60 km north–south or east–west) is skipped before squaring; else isqrt(dxMm² + dyMm²); the smallest. Null with no table, an unknown apiVersion, a terminal the table doesn't list, or no walk point left, so the line is hidden past the limit on every platform (the largest distance it can show is about 85 km, 53 mi). Only the fix's latitude and longitude are read: whether the fix still counts is labels/cases.json `youLocations`. Computed on the device and never stored or sent.",
       cases: [
         { id: "on-the-gate", note: "n-dock's one walk point is its gate.", table: "direction", terminal: N, fix: fix(...N_GATE), expect: 0 },
         { id: "north", note: "Δlat 5,397 µ°: ⌊5,397 × 10⁶ / 8994⌋ = 600,066.", table: "direction", terminal: N, fix: fix(N_GATE[0] + 5397, N_GATE[1]), expect: 600_066 },
@@ -611,6 +768,9 @@ export function nearFixtures() {
         { id: "the-largest", note: "Just inside on both axes: isqrt(59,999,888² + 59,999,912²) = 84,852,672 (53 mi, 85 km).", table: "direction", terminal: N, fix: fix(N_GATE[0] + 539_639, N_GATE[1] + 682_859), expect: 84_852_672 },
         { id: "another-coast", note: "New York: dy 325,027,796, dx 4,242,773,042, both past the limit; never `2486 mi away`.", table: "direction", terminal: N, fix: fix(40_712_800, -74_006_000), expect: null },
         { id: "unknown-terminal", table: "direction", terminal: "nowhere", fix: fix(...N_GATE), expect: null },
+        { id: "shared-second-gate", note: "tables.shared, on g-dock@other's gate: 0 to g-dock, whose second operator's gate it is.", table: "shared", terminal: SH_G, fix: fix(...SH_G_OTHER_GATE), expect: 0 },
+        { id: "shared-nearest-entry", note: "On h-dock's gate: g-dock's own gate is Δlon 9,000 (790,791 mm), g-dock@other's 7,862: ⌊7,862 × 10⁶ / 11381⌋ = 690,800, the least.", table: "shared", terminal: SH_G, fix: fix(...SH_H_GATE), expect: 690_800 },
+        { id: "shared-key-is-not-a-terminal", note: "g-dock@other is a key of the table but not a terminal.", table: "shared", terminal: SH_G_OTHER, fix: fix(...SH_G_OTHER_GATE), expect: null },
         { id: "future-format", note: "apiVersion 2: a format this reader doesn't know.", table: "futureFormat", terminal: N, fix: fix(...N_GATE), expect: null },
         { id: "no-table", table: null, terminal: N, fix: fix(...N_GATE), expect: null },
       ],

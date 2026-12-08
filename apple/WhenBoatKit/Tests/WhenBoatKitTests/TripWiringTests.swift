@@ -57,7 +57,7 @@ enum TripWiring {
         return TripChooser.decision(
             .init(
                 scene: scene, now: now, pick: pick, memory: memory, seed: s.seed,
-                usual: { s.usualTime(terminal: $0, memory: memory, locationOn: false) }))
+                usual: { s.usualTime(terminal: $0, memory: memory, locationOn: false, now: $1, timeZone: scene.timeZone) }))
     }
 }
 
@@ -363,7 +363,7 @@ struct TripFileTests {
         let leg = TripLeg(at: TripWiring.morning, from: "a", to: "b", minutes: 1, mode: .walk)
         let fields = Set((try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(leg)) as? [String: Any])?.keys.map { $0 } ?? [])
         #expect(
-            fields == ["at", "from", "to", "minutes", "mode"], "a leg is a time, a pair and minutes: nothing about where the rider was")
+            fields == ["at", "from", "to", "minutes", "mode", "pastDate"], "a time, a pair and minutes: never where the rider was")
         // Never printed: a log line or a crash report shows the type's name only.
         let decision = TripDecision(madeAt: TripWiring.morning, timeline: [leg])
         #expect("\(decision)" == "TripDecision(redacted)" && "\(leg)" == "TripLeg(redacted)")
@@ -494,16 +494,16 @@ struct TripSurfaceTests {
         typed.terminals = ["alameda-point": TerminalTime(typedMinutes: 25)]
         typed.seed = TripPair(from: "alameda-point", to: TripWiring.work)
         let s = typed
-        #expect(s.usualTime(terminal: TripWiring.home, memory: [], locationOn: false).minutes == PaceConstants.defaultMinutes)
-        #expect(s.usualTime(terminal: TripWiring.home, memory: [], locationOn: false, catalog: catalog).minutes == 25)
-        #expect(s.usualTime(terminal: "alameda-point", memory: [], locationOn: false, catalog: catalog).minutes == 25)
+        #expect(s.usualTime(terminal: TripWiring.home, locationOn: false).minutes == PaceConstants.defaultMinutes)
+        #expect(s.usualTime(terminal: TripWiring.home, locationOn: false, catalog: catalog).minutes == 25)
+        #expect(s.usualTime(terminal: "alameda-point", locationOn: false, catalog: catalog).minutes == 25)
         // The decision the app writes, and a widget following it.
         let now = RenamedTerminalTests.now
         let scene = try #require(TripScene.make(store: store, now: now))
         let decision = TripChooser.decision(
             .init(
                 scene: scene, now: now, pick: nil, memory: [], seed: s.seed,
-                usual: { s.usualTime(terminal: $0, memory: [], locationOn: false, catalog: catalog) }))
+                usual: { from, _ in s.usualTime(terminal: from, locationOn: false, catalog: catalog) }))
         let leg = try #require(decision.timeline.first { $0.from == TripWiring.home })
         #expect(leg.minutes == 25)
         let widget = try #require(
@@ -521,8 +521,8 @@ struct TripSurfaceTests {
         var none = s
         none.terminals = [:]
         #expect(
-            none.usualTime(terminal: TripWiring.home, memory: [entry], locationOn: true, catalog: catalog)
-                == none.usualTime(terminal: TripWiring.home, memory: [renamed], locationOn: true))
+            none.usualTime(terminal: TripWiring.home, memory: [entry], locationOn: true, catalog: catalog, now: now, timeZone: "UTC")
+                == none.usualTime(terminal: TripWiring.home, memory: [renamed], locationOn: true, now: now, timeZone: "UTC"))
         // A commute migrated with the old id: the widget before the app first runs has the typed 12 too.
         let migrated = try TripWiring.migrated {
             TripWiring.commuter(&$0)

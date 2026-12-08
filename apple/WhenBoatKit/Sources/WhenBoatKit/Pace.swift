@@ -114,12 +114,18 @@ public struct UsualTime: Hashable, Sendable {
     }
 
     public var minutes: Int
-    /// The footnote reads `Your usual …` only for `learned`.
+    /// The footnote reads `Your usual …` only for `learned` with `pastDate`.
     public var source: Source
     /// The learned entry's mode, else nil.
     public var mode: TravelMode?
+    /// A learned time the dates before today alone give too. False for typed
+    /// and default, and for a number resting on today's looks alone (a first
+    /// run): still the number, but not yet the rider's usual.
+    public var pastDate: Bool
 
-    public init(minutes: Int, source: Source, mode: TravelMode?) { self.minutes = minutes; self.source = source; self.mode = mode }
+    public init(minutes: Int, source: Source, mode: TravelMode?, pastDate: Bool = false) {
+        self.minutes = minutes; self.source = source; self.mode = mode; self.pastDate = pastDate
+    }
 }
 
 /// What the usual time reads of the rider's settings.
@@ -247,8 +253,12 @@ public enum Pace {
     /// The time to a terminal when there is no estimate from here: typed, the
     /// default 10, or learned from the estimates of the last five dates, at
     /// the rider's pace. A learned time can only add time until five dates
-    /// exist.
-    public static func usualMinutes(terminal: String, settings: UsualSettings, memory: [TripEntry], pace: String) -> UsualTime {
+    /// exist. `now` in `timeZone` dates today as `TripMemory.record` dates a
+    /// look: a learned time is `pastDate` only when the dates before today
+    /// alone give it too.
+    public static func usualMinutes(
+        terminal: String, settings: UsualSettings, memory: [TripEntry], pace: String, now: Date, timeZone: String
+    ) -> UsualTime {
         let own = settings.terminals[terminal]
         let base =
             own?.typedMinutes.map { UsualTime(minutes: $0, source: .typed, mode: nil) }
@@ -267,15 +277,22 @@ public enum Pace {
         }
         let counted = memory.compactMap { e in e.from == terminal ? e.est.flatMap { gives($0.mode) ? (e.date, $0) : nil } : nil }
         let dates = Set(Set(counted.map(\.0)).sorted(by: >).prefix(PaceConstants.usualDates))
-        var longest: TripEstimate?
-        for (date, est) in counted where dates.contains(date) {
-            if let l = longest, !(est.hi > l.hi || (est.hi == l.hi && est.floor > l.floor)) { continue }
-            longest = est
+        // The longest of the dates `only` keeps (equal hi: the larger floor), at the rider's pace.
+        func longest(_ only: (String) -> Bool) -> (est: TripEstimate, minutes: Int)? {
+            var longest: TripEstimate?
+            for (date, est) in counted where dates.contains(date) && only(date) {
+                if let l = longest, !(est.hi > l.hi || (est.hi == l.hi && est.floor > l.floor)) { continue }
+                longest = est
+            }
+            return longest.map { ($0, pacedMinutes(PaceMinutes(hiMinutes: $0.hi, floorMinutes: $0.floor), pace: pace)) }
         }
-        guard let longest else { return base }
+        guard let all = longest({ _ in true }) else { return base }
+        // Today's looks count toward the number; `Your usual` needs the dates before today to give it too, in the same mode.
+        let today = WBTime.localDate(now, timeZone)
+        let past = longest({ $0 < today })
         let learned = UsualTime(
-            minutes: pacedMinutes(PaceMinutes(hiMinutes: longest.hi, floorMinutes: longest.floor), pace: pace), source: .learned,
-            mode: longest.mode)
+            minutes: all.minutes, source: .learned, mode: all.est.mode,
+            pastDate: past?.minutes == all.minutes && past?.est.mode == all.est.mode)
         // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
         if dates.count >= PaceConstants.usualDates { return learned }
         return learned.minutes > base.minutes ? learned : base
