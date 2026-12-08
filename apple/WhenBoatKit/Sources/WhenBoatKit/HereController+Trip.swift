@@ -42,7 +42,14 @@ public enum FindOutcome: Hashable, Sendable { case pending, found, denied, appro
 public enum FindingWait {
     /// The first fix's own limit, counted from the OS's answer.
     public static let firstFixSeconds = 15
-    /// A first fix (15 s), a confirming fix 20 s later (15 s more), and a little.
+    /// A first fix (15 s), a confirming fix 20 s later (15 s more), and a
+    /// little: one request per ask, as Android's walk request. An ask that
+    /// gets the retry at best (`requestFix`: a `rough` fix, or `wantsPrecise`)
+    /// can take 30 s, so with retries the confirming fix can land after this
+    /// (at worst 15 + 15 + 20 + 15 + 15 = 80 s); `Couldn't find you just now`
+    /// then shows first and a fix that lands later still moves to the main
+    /// screen (`AppModel.resolveFinding`). Whether Apple's cap should grow is
+    /// open (commute-model.md owner question F).
     public static let maxSeconds = 55
 
     /// Whether to stop waiting `elapsed` seconds after the OS answered.
@@ -124,20 +131,32 @@ extension HereController {
     /// Order on each fix: `nearestTerminal` → `nearHold` (then the model
     /// settles the pick, chooses the trip and asks `tripHere`).
     func locate(_ fix: HereFix) {
-        let table = currentTable()
-        let now = clock.now()
-        let nearest: Nearest
-        if let pair = onlyBetween {
-            let end = Travel.nearerEnd(table: table, a: pair.a, b: pair.b, fix: fix, grant: .precise, now: now)
-            nearest = Nearest(
-                terminal: end.end, candidates: end.end.map { [$0] } ?? [], via: end.via, off: end.off, close: end.close,
-                precise: end.precise, observedAt: min(fix.observedAt, now), demo: end.demo)
-        } else {
-            nearest = Travel.nearestTerminal(table: table, fix: fix, grant: .precise, now: now)
-        }
+        let nearest = nearest(fix)
         lastNearest = nearest
         nearHold = NearHold.next(nearHold, .fix(nearest))
-        atTerminalId = Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now)
+        atTerminalId = Travel.atTerminal(table: currentTable(), fix: fix, grant: .precise, now: clock.now())
+    }
+
+    /// `nearestTerminal`, or a single-route companion's `nearerEnd`, for `fix` now.
+    func nearest(_ fix: HereFix) -> Nearest {
+        let table = currentTable()
+        let now = clock.now()
+        guard let pair = onlyBetween else { return Travel.nearestTerminal(table: table, fix: fix, grant: .precise, now: now) }
+        let end = Travel.nearerEnd(table: table, a: pair.a, b: pair.b, fix: fix, grant: .precise, now: now)
+        return Nearest(
+            terminal: end.end, candidates: end.end.map { [$0] } ?? [], via: end.via, off: end.off, close: end.close,
+            precise: end.precise, observedAt: min(fix.observedAt, now), demo: end.demo)
+    }
+
+    /// Finding the terminal, a fix that `nearHold` would count for nothing:
+    /// near close terminals and over `precise` (`close && !precise`, 30 m). It
+    /// gets the `rough` fix's one retry at the best accuracy (parity with
+    /// Android's walk request, which waits for a precise reading). Far from
+    /// close terminals the first fix decides, so it never waits.
+    func wantsPrecise(_ fix: HereFix) -> Bool {
+        guard findsTerminal else { return false }
+        let n = nearest(fix)
+        return n.close && !n.precise
     }
 
     func paceBand(_ entry: LookupEntry, _ band: TravelBand, mode: TravelMode, terminal: TravelTerminal) -> PaceBand {

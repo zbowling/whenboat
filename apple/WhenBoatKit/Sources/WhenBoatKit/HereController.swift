@@ -384,7 +384,12 @@ public final class HereController {
     /// no band to work out, so no position is asked for (as on Android,
     /// `HereSession.attempt`; it used to ask at every show and pull to
     /// refresh; review 2026-12-06 b, finding 7). A `rough` fix gets one retry
-    /// at the best accuracy.
+    /// at the best accuracy, and so does, when finding the terminal, a fix
+    /// over 30 m near close terminals (`wantsPrecise`, which `nearHold` would
+    /// count for nothing). The more accurate of the two is kept (the retry on
+    /// a tie, the first when the retry is rougher or brings nothing). Each
+    /// request has its own `fixTimeout`, so an ask with its retry can take
+    /// twice that (`FindingWait.maxSeconds`).
     func requestFix() {
         guard let provider, enabled, visible, attempt == nil, permission == .granted(precise: true) else { return }
         if !findsTerminal {
@@ -397,8 +402,9 @@ public final class HereController {
         refix = nil
         attempt = Task { [weak self] in
             var got = await provider.fix(accuracy: .first(mode), timeout: Self.fixTimeout)
-            if let first = got, Self.rough(first, mode), !Task.isCancelled {
-                got = await provider.fix(accuracy: .best, timeout: Self.fixTimeout) ?? first
+            if let first = got, !Task.isCancelled, Self.rough(first, mode) || self?.wantsPrecise(first) == true {
+                let retried = await provider.fix(accuracy: .best, timeout: Self.fixTimeout)
+                got = retried.map { $0.accuracyMeters <= first.accuracyMeters ? $0 : first } ?? first
             }
             guard let self, !Task.isCancelled else { return }
             self.attempt = nil

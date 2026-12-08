@@ -1891,11 +1891,14 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   Near close terminals the near hold counts a fix over 30 m for nothing
   (`close && !precise`), so keeping the first reading, which indoors can be
   Wi-Fi at 40–70 m before GPS settles, still ended in `Couldn't find you`
-  (review of the versionCode 3 fix). This is stricter than Apple: Apple asks
-  10 m with `requestLocation()` and retries at best only after a `rough` fix
-  (a walk's over 150 m, `⌈2 × accuracy⌉ > 300`), so a 40–150 m answer there
-  is kept with no retry and may still hit the near hold (UNVERIFIED on a
-  phone; open for Apple). A new reading with no accuracy (`noFix`) ends
+  (review of the versionCode 3 fix). Apple asks 10 m with
+  `requestLocation()` and retries once at best after a `rough` fix (a walk's
+  over 150 m, `⌈2 × accuracy⌉ > 300`) and, finding the terminal, after a fix
+  over 30 m near close terminals (2026-12-07, `wantsPrecise`); far from close
+  terminals its first fix decides, where Android's walk request still waits.
+  Near close terminals, where the retry runs, Apple's ask can take 30 s (two
+  15 s requests) to Android's 15 s, so the two reach the same answer with
+  different waits. A new reading with no accuracy (`noFix`) ends
   either request, as Apple's, with the most accurate one kept so far or none;
   the most accurate new reading is kept before a precise one resumes the
   caller, so one arriving just as the timeout fires still answers. The trade-off: a walk that never gets

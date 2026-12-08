@@ -618,10 +618,19 @@ First match first:
   terminals ended `Couldn't find you just now`). Near close terminals a fix
   over 30 m counts for nothing. Android's walk request waits up to its 15 s
   for a new reading within 30 m and otherwise takes the most accurate new one
-  (real-phone timing UNVERIFIED). Apple is looser: it asks 10 m and retries
-  at best only after a `rough` fix (a walk's over 150 m), so a 40–150 m
-  answer is kept with no retry and may hit the same near hold (UNVERIFIED on
-  a phone; open: a retry at best over 30 m when finding the terminal).
+  (real-phone timing UNVERIFIED). Apple asks 10 m with one
+  `requestLocation()`; finding the terminal, a result over 30 m near close
+  terminals (`close && !precise`, the fix the near hold would ignore) gets
+  the same one retry at best that a `rough` fix gets, and the more accurate
+  of the two is the fix (2026-12-07). Far from close terminals the first
+  result decides, with no wait. Each request keeps its own 15 s, so an ask
+  with its retry can take up to 30 s; whether a real iPhone indoors gets
+  under 30 m within the retry is UNVERIFIED. `Finding your terminal…`'s
+  55 s cap was sized for one request per ask (15 s, 20 s, 15 s, as
+  Android's), so on Apple a first ask and a confirming ask that both retry
+  can run to 80 s and land the confirming fix after the cap:
+  `Couldn't find you just now` shows first, and that fix still moves to the
+  main screen (owner question F).
 - In memory only, with the travel hold's lifetime: dropped by a show more
   than 15 minutes after its last confirming fix, the switch going off,
   Reset and process death. Never restored. (What the rider looked at is
@@ -2940,6 +2949,9 @@ behavior or engine text):
 - **`Finding your terminal…`** waits at most 15 s with no fix and at most
   55 s in all (a fix in hand may wait for its confirming fix), then the
   list with `Couldn't find you just now`, on both apps (owner question F).
+  On Apple an ask that gets the retry at best can take 30 s, so the
+  confirming fix can land after the cap (it still moves to the main
+  screen); see "A confirming fix".
 
 **Made the same in a third pass (2026-12-07, after TestFlight build 3)**
 (platform tests, no shared fixture: none of it changes an engine rule or
@@ -3007,7 +3019,9 @@ both platforms"):
 - E. The re-fix at a gate with no band, and its cap. Also `Bike, bus or
   another way` at the gate.
 - F. Whether `Finding…` blocks a rider who already has a trip, and its cap
-  (built: 15 s with no fix, 55 s in all, on both apps). Also which pair a
+  (built: 15 s with no fix, 55 s in all, on both apps; on Apple an ask with
+  its retry at best can take 30 s, so the confirming fix can land after the
+  cap, up to 80 s: should Apple's cap grow?). Also which pair a
   no-trip visit shows (built: San Francisco Ferry Building to Alameda
   Seaplane Lagoon on all three, the web board included).
 - G. The widget with no decision (built: the seed or the migrated commute,
