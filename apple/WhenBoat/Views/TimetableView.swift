@@ -24,11 +24,16 @@ struct TimetableView: View {
             if scrollsTitle {
                 // At accessibility sizes Done has its own line, and the title
                 // block is the list's first row, so it scrolls away and leaves
-                // the screen to the rows (A11Y-IOS-06, A11Y-IOS-07).
-                if showsClose {
-                    HStack {
-                        Spacer()
-                        done
+                // the screen to the rows (A11Y-IOS-06, A11Y-IOS-07). `Demo
+                // timetable` stays on Done's line, pinned: the list opens
+                // scrolled to the focused sailing, past the title block, and
+                // synthetic data always shows its marker (invariant 6).
+                let synthetic = model.state?.synthetic == true
+                if showsClose || synthetic {
+                    HStack(alignment: .firstTextBaseline) {
+                        if synthetic { demoMarker }
+                        Spacer(minLength: 8)
+                        if showsClose { done }
                     }
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 8)
@@ -49,6 +54,14 @@ struct TimetableView: View {
         Button("Done") { dismiss() }
             .buttonStyle(WBLinkButtonStyle())
             .keyboardShortcut(.cancelAction)
+    }
+
+    /// `Demo timetable`, the visible marker for synthetic data.
+    private var demoMarker: some View {
+        Text("Demo timetable")
+            .font(.wbFootnote).foregroundStyle(WB.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("timetable-demo-marker")
     }
 
     /// `Timetable` (with Done beside it at the usual sizes), the route,
@@ -72,14 +85,12 @@ struct TimetableView: View {
                 .padding(.horizontal, WB.Metric.gutter)
                 .padding(.top, 2)
             // Synthetic data always shows the visible marker (the footnote's
-            // source of truth, `schedule.synthetic`), as on Android.
-            if s.synthetic {
-                Text("Demo timetable")
-                    .font(.wbFootnote).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+            // source of truth, `schedule.synthetic`), as on Android. At
+            // accessibility sizes it is pinned on Done's line instead.
+            if s.synthetic, !scrollsTitle {
+                demoMarker
                     .padding(.horizontal, WB.Metric.gutter)
                     .padding(.top, 4)
-                    .accessibilityIdentifier("timetable-demo-marker")
             }
             if showsAdvisory, let item = model.advisories.banner {
                 AdvisoryNotice(
@@ -193,12 +204,13 @@ struct TimetableView: View {
     }
 
     /// A day's header, pinned while its rows scroll under it: on the page's
-    /// own ground, edge to edge, so the rows never show through its words (A11Y-IOS-05).
+    /// own ground, edge to edge, so the rows never show through its words (A11Y-IOS-05),
+    /// with room under the words so a row's clipped glyphs never touch them.
     private func dayHeader(_ text: String) -> some View {
         Text(text)
             .wbLabelStyle()
-            .padding(.top, 18)
-            .padding(.bottom, 2)
+            .padding(.top, 14)
+            .padding(.bottom, 6)
             .padding(.horizontal, WB.Metric.gutter)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(WB.bg)

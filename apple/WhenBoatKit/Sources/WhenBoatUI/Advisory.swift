@@ -8,18 +8,26 @@ import WhenBoatKit
 // ✕ at the trailing edge. No surface, no red, no badges: a no-service notice
 // differs by the glyph's shape only.
 
-/// ✕ in `ink2` in a 32 pt target, labelled `Dismiss`.
+/// ✕ in `ink2`, labelled `Dismiss`: a 44 pt target (`WB.Metric.tapTarget`,
+/// as Android's 48 dp and the web's 44 px) that takes the 32 pt it always
+/// took in the layout, so the notices it closes keep their spacing. The
+/// target reaches 6 pt past that box on each side.
 public struct DismissButton: View {
     let action: () -> Void
     public init(action: @escaping () -> Void) { self.action = action }
 
+    /// The room the button takes in its row.
+    static let footprint: CGFloat = 32
+
     public var body: some View {
+        let reach = (WB.Metric.tapTarget - Self.footprint) / 2
         Button(action: action) {
             Image(systemName: "xmark").font(.system(size: 13, weight: .medium)).foregroundStyle(WB.ink2)
-                .frame(width: 32, height: 32).contentShape(Rectangle())
+                .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Advisories.dismiss)
+        .padding(-reach)
     }
 }
 

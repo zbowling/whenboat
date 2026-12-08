@@ -7,9 +7,14 @@ import SwiftUI
 /// when even one part is too wide, one part per line, wrapping. The text
 /// stays the engine's; `5:00 PM` and `15 min` never split across lines. A
 /// part listed in `links` is a link (the footnote's `© OpenStreetMap
-/// contributors`).
+/// contributors`), whose tap area reaches `linkReach` above and below its
+/// words: a finger's 44 pt without moving a line.
 public struct DotSeparatedText: View {
     nonisolated public static let separator = " · "
+    /// How far a link's tap area reaches past its words, above and below: a
+    /// footnote line (about 16 pt) and twice this make the 44 pt target.
+    nonisolated public static let linkReach: CGFloat = 14
+    @Environment(\.openURL) private var openURL
     let text: String
     let parts: [String]
     let dot: Color?
@@ -65,7 +70,7 @@ public struct DotSeparatedText: View {
 
     @ViewBuilder private var lines: some View {
         if parts.count < 2 {
-            piece(0).fixedSize(horizontal: false, vertical: true)
+            linkTarget(0, piece(0).fixedSize(horizontal: false, vertical: true))
         } else {
             // Engine strings have two or three parts, the footnote up to six (a band
             // label, the attribution and demo markers); past six, one line or stacked.
@@ -74,25 +79,79 @@ public struct DotSeparatedText: View {
                 ForEach(Array(options.dropLast().enumerated()), id: \.offset) { _, lines in
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(lines, id: \.lowerBound) { line in
-                            text(line).lineLimit(1).fixedSize()
+                            self.line(line).lineLimit(1).fixedSize()
                         }
                     }
                 }
                 // One part per line, each free to wrap.
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(parts.indices, id: \.self) { i in
-                        piece(i).fixedSize(horizontal: false, vertical: true)
+                        linkTarget(i, piece(i).fixedSize(horizontal: false, vertical: true))
                     }
                 }
             }
         }
     }
 
+    /// One line: a single `Text`, or, when it holds a link, its runs side by
+    /// side on one baseline so the link can take a larger tap area.
+    @ViewBuilder private func line(_ line: Range<Int>) -> some View {
+        if line.contains(where: isLink) {
+            let runs = runs(line)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                ForEach(Array(runs.enumerated()), id: \.offset) { n, run in
+                    if run.count == 1, isLink(run.lowerBound) {
+                        linkTarget(run.lowerBound, piece(run.lowerBound))
+                    } else {
+                        // The dots stay with the plain words beside a link, never a text of their own.
+                        let before = n > 0 ? Text(" \(dotMark) ") : Text("")
+                        let after = n < runs.count - 1 ? Text(" \(dotMark) ") : Text("")
+                        Text("\(before)\(text(run))\(after)")
+                    }
+                }
+            }
+        } else {
+            text(line)
+        }
+    }
+
+    private func isLink(_ i: Int) -> Bool { parts.indices.contains(i) && links[parts[i]] != nil }
+
+    /// `line` cut into runs: each link alone, the parts between it together.
+    /// (The engine never puts two links side by side: its one link is the
+    /// OpenStreetMap attribution.)
+    private func runs(_ line: Range<Int>) -> [Range<Int>] {
+        var out: [Range<Int>] = []
+        var start = line.lowerBound
+        for i in line where isLink(i) {
+            if start < i { out.append(start..<i) }
+            out.append(i..<(i + 1))
+            start = i + 1
+        }
+        if start < line.upperBound { out.append(start..<line.upperBound) }
+        return out
+    }
+
+    /// Part `i` as drawn by `view`; for a link, a tap `linkReach` above or
+    /// below its words opens it too (on the words, the link itself does).
+    @ViewBuilder private func linkTarget(_ i: Int, _ view: some View) -> some View {
+        if isLink(i), let url = links[parts[i]] {
+            view
+                .padding(.vertical, Self.linkReach)
+                .contentShape(Rectangle())
+                .onTapGesture { openURL(url) }
+                .padding(.vertical, -Self.linkReach)
+        } else {
+            view
+        }
+    }
+
+    private var dotMark: Text { dot.map { Text("·").foregroundStyle($0) } ?? Text("·") }
+
     private func text(_ line: Range<Int>) -> Text {
         var out = piece(line.lowerBound)
         for i in line.dropFirst() {
-            let mark = dot.map { Text("·").foregroundStyle($0) } ?? Text("·")
-            out = Text("\(out) \(mark) \(piece(i))")
+            out = Text("\(out) \(dotMark) \(piece(i))")
         }
         return out
     }
