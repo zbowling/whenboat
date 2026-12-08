@@ -291,6 +291,8 @@
     <string name="widget_set_up_commute">Thiết lập lộ trình đi làm</string>
     <string name="widget_set_up_commute_detail">Nhấn để chọn chuyến phà quen</string>
     <string name="widget_no_data_detail">Mở ứng dụng để tải về</string>
+    <string name="timetable_estimated_spoken">dự kiến %1$s</string>
+    <string name="advisory_operator">Nhà vận hành</string>
     <string name="widget_from">TỪ</string>
     <string name="widget_to">đến %1$s</string>
     <string name="tomorrow">Ngày mai</string>

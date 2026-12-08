@@ -208,7 +208,15 @@ class LiveTrips(
         now: Instant,
     ): Boolean {
         val s = p.settingsNow()
-        val settings = LiveUpdate.settings(session.accessMinutes, session.marginMinutes, mode, s, graph.clockFormat(s))
+        val settings =
+            LiveUpdate.settings(
+                session.accessMinutes,
+                session.marginMinutes,
+                mode,
+                s,
+                graph.clockFormat(s),
+                graph.engineLanguage(),
+            )
         val reminders = p.reminderStore.current().reminders
         val r = LiveUpdate.evaluate(session, session.liveFollow(trip = null), p.timetable.snapshot.value, reminders, now, settings)
         return r.status == LiveStatus.Show && r.content?.face?.onMyWay == true
@@ -476,7 +484,15 @@ class LiveTrips(
         val r = running ?: return
         val s = p.settingsNow()
         val snapshot = p.timetable.snapshot.value
-        val settings = LiveUpdate.settings(r.session.accessMinutes, r.session.marginMinutes, r.mode, s, graph.clockFormat(s))
+        val settings =
+            LiveUpdate.settings(
+                r.session.accessMinutes,
+                r.session.marginMinutes,
+                r.mode,
+                s,
+                graph.clockFormat(s),
+                graph.engineLanguage(),
+            )
         val board = LiveUpdate.board(snapshot, r.session.fromId, r.session.toId, r.follow.sailingId, now)
         val alert =
             p.reminderStore.current().reminders.firstOrNull { it.sailingId == r.follow.sailingId }?.let {

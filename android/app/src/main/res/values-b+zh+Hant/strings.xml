@@ -291,6 +291,8 @@
     <string name="widget_set_up_commute">設定你的通勤</string>
     <string name="widget_set_up_commute_detail">點選以選擇你常搭的渡輪</string>
     <string name="widget_no_data_detail">開啟 App 即可下載</string>
+    <string name="timetable_estimated_spoken">預計 %1$s</string>
+    <string name="advisory_operator">營運商</string>
     <string name="widget_from">出發</string>
     <string name="widget_to">前往 %1$s</string>
     <string name="tomorrow">明天</string>

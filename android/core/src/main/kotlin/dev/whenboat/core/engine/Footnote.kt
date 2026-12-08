@@ -3,6 +3,8 @@
 // location segment, the platform's own operator segment (a placeholder here),
 // the attribution and the demo markers. Each segment has its spoken form.
 // Pinned by labels `footnotePlans` and every scenario's footnoteSegments.
+@file:Suppress("TooManyFunctions") // One function per segment.
+
 package dev.whenboat.core.engine
 
 enum class FootnoteKind(
@@ -33,12 +35,30 @@ enum class AccessTo(
     Dock("dock"),
 }
 
-private fun minutes(n: Int) = if (n == 1) "$n minute" else "$n minutes"
+/** A footnote segment, shown and heard: `{n} min margin`, `{n} minutes' margin`. */
+internal fun segmentWords(
+    lang: String,
+    key: String,
+    n: Int,
+) = Spoken(tr(lang, "footnote.$key", "n" to n), tr(lang, "footnote.spoken.$key", "n" to n))
 
-private fun marginHeard(margin: Int) = "plus ${minutesPossessive(margin)} margin"
+/** ` + 5 min margin`, heard `, plus 5 minutes' margin`: one more part of the footnote's sum. */
+internal fun plusWords(
+    lang: String,
+    part: Spoken,
+) = Spoken(tr(lang, "footnote.plus") + part.text, tr(lang, "footnote.spoken.plus") + part.spoken)
 
 /** The line allowance, between the travel and the margin: ` + 8 min line`, heard `, plus 8 minutes for the line`; empty for 0. */
-internal fun lineWords(line: Int) = if (line > 0) Spoken(" + $line min line", ", plus ${minutes(line)} for the line") else Spoken("", "")
+internal fun lineWords(
+    line: Int,
+    lang: String = ENGLISH,
+) = if (line > 0) plusWords(lang, segmentWords(lang, "line", line)) else Spoken("", "")
+
+/** ` + 5 min margin`, heard `, plus 5 minutes' margin`. */
+internal fun marginWords(
+    margin: Int,
+    lang: String = ENGLISH,
+) = plusWords(lang, segmentWords(lang, "margin", margin))
 
 /**
  * The typed plan: a commute window `Walk 15 min + 5 min margin` (`Drive 10 min
@@ -51,28 +71,23 @@ internal fun lineWords(line: Int) = if (line > 0) Spoken(" + $line min line", ",
 fun footnotePlan(
     plan: Plan,
     line: Int = 0,
+    lang: String = ENGLISH,
 ): FootnoteSegment {
     val mode = plan.mode
-    val margin = plan.marginMinutes
-    val queue = lineWords(line)
-    val said =
+    val rest = mutableListOf(lineWords(line, lang), marginWords(plan.marginMinutes, lang))
+    val head =
         if (mode != null) {
-            val parking = plan.parkingMinutes?.takeIf { it > 0 }
-            val own = plan.accessMinutes - (parking ?: 0)
-            Spoken(
-                "${mode.label} $own min${parking?.let { " + $it min parking" }.orEmpty()}${queue.text} + $margin min margin",
-                "${mode.label} ${minutes(
-                    own,
-                )}${parking?.let { ", plus ${minutesPossessive(it)} parking" }.orEmpty()}${queue.spoken}, ${marginHeard(margin)}",
-            )
+            val parking = plan.parkingMinutes?.takeIf { it > 0 } ?: 0
+            if (parking > 0) rest.add(0, plusWords(lang, segmentWords(lang, "parking", parking)))
+            segmentWords(lang, "mode.${mode.wire}", plan.accessMinutes - parking)
         } else {
-            val to = plan.accessTo.wire
-            Spoken(
-                "${plan.accessMinutes} min to the $to${queue.text} + $margin min margin",
-                "${minutes(plan.accessMinutes)} to the $to${queue.spoken}, ${marginHeard(margin)}",
-            )
+            segmentWords(lang, if (plan.accessTo == AccessTo.Dock) "toDock" else "toTerminal", plan.accessMinutes)
         }
-    return FootnoteSegment(FootnoteKind.Plan, said.text, said.spoken)
+    return FootnoteSegment(
+        FootnoteKind.Plan,
+        head.text + rest.joinToString("") { it.text },
+        head.spoken + rest.joinToString("") { it.spoken },
+    )
 }
 
 /** The plan segment from a band: `11–21 min walk from here + 5 min margin` (` + 8 min line` before the margin for a drive's). */
@@ -80,29 +95,40 @@ internal fun bandPlanSegment(
     label: Spoken,
     margin: Int,
     line: Int = 0,
+    lang: String = ENGLISH,
 ): FootnoteSegment {
-    val queue = lineWords(line)
+    val queue = lineWords(line, lang)
+    val plus = marginWords(margin, lang)
     return FootnoteSegment(
         FootnoteKind.Plan,
-        "${label.text}${queue.text} + $margin min margin",
-        "${label.spoken}${queue.spoken}, ${marginHeard(margin)}",
+        label.text + queue.text + plus.text,
+        label.spoken + queue.spoken + plus.spoken,
     )
 }
 
 /** The platform's own segment, which each platform fills in as it always has. */
 fun operatorSegment(): FootnoteSegment = FootnoteSegment(FootnoteKind.Operator, null, null)
 
-fun attributionSegment(): FootnoteSegment =
-    FootnoteSegment(FootnoteKind.Attribution, TravelAttribution.TEXT, TravelAttribution.SPOKEN, TravelAttribution.URL)
+fun attributionSegment(lang: String = ENGLISH): FootnoteSegment =
+    FootnoteSegment(FootnoteKind.Attribution, tr(lang, "footnote.osm"), tr(lang, "footnote.spoken.osm"), TravelAttribution.URL)
 
-internal fun demoLocationSegment() = FootnoteSegment(FootnoteKind.Demo, "Demo location", "Demo location")
+private fun demoSegment(
+    lang: String,
+    key: String,
+): FootnoteSegment = tr(lang, key).let { FootnoteSegment(FootnoteKind.Demo, it, it) }
 
-internal fun demoTableSegment() = FootnoteSegment(FootnoteKind.Demo, "Demo travel times", "Demo travel times")
+internal fun demoLocationSegment(lang: String = ENGLISH) = demoSegment(lang, "footnote.demoLocation")
 
-internal fun noEstimateSegment() = FootnoteSegment(FootnoteKind.Here, "no estimate from here", "No estimate from here")
+internal fun demoTableSegment(lang: String = ENGLISH) = demoSegment(lang, "footnote.demoTravelTimes")
+
+internal fun noEstimateSegment(lang: String = ENGLISH) =
+    FootnoteSegment(FootnoteKind.Here, tr(lang, "footnote.noEstimate"), tr(lang, "footnote.spoken.noEstimate"))
 
 /** The footnote without location (surfaces that never take it): the typed plan and the operator placeholder. */
-fun typedFootnote(plan: Plan): List<FootnoteSegment> = listOf(footnotePlan(plan), operatorSegment())
+fun typedFootnote(
+    plan: Plan,
+    lang: String = ENGLISH,
+): List<FootnoteSegment> = listOf(footnotePlan(plan, lang = lang), operatorSegment())
 
 /**
  * The footnote as one line, `Walk 15 min + 5 min margin · Demo timetable`:

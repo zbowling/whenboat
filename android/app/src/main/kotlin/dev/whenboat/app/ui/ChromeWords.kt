@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.whenboat.app.R
+import dev.whenboat.app.locale.currentEngineLanguage
 
 /**
  * The app's own words that pure models (`*Model.kt`, `WidgetUiState.kt`)
@@ -37,10 +38,16 @@ data class ChromeWords(
     val routeSpoken: String = "From %1\$s to %2\$s",
     /** With the journey line's spoken FROM: `You are …, Ferry Building, to Alameda Seaplane`. */
     val routeSpokenFrom: String = "%1\$s, to %2\$s",
+    /** TalkBack's fresh estimate after a timetable row's words: `estimated 5:25 PM`. */
+    val estimatedSpoken: String = "estimated %1\$s",
+    /** An advisory's operator when the manifest doesn't name exactly one (web ui-string `advisory.operator`). */
+    val operator: String = "Operator",
     /** For a flavor's own words (Woodstock's direction labels); null in plain JVM tests. */
     val resources: Resources? = null,
 ) {
     fun to(destination: String): String = toDestination.format(destination)
+
+    fun estimated(time: String): String = estimatedSpoken.format(time)
 
     companion object {
         val English = ChromeWords()
@@ -65,9 +72,22 @@ data class ChromeWords(
                 reminderRestricted = res.getString(R.string.spoken_reminder_restricted),
                 routeSpoken = res.getString(R.string.route_spoken),
                 routeSpokenFrom = res.getString(R.string.route_spoken_from),
+                estimatedSpoken = res.getString(R.string.timetable_estimated_spoken),
+                operator = res.getString(R.string.advisory_operator),
                 resources = res,
             )
     }
+}
+
+/**
+ * The engine's language for the screen (`locale/AppLanguage.kt`
+ * [currentEngineLanguage]), again when the configuration changes.
+ */
+@Composable
+fun rememberEngineLanguage(): String {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(configuration) { currentEngineLanguage(context) }
 }
 
 /** [ChromeWords] in the screen's language, again when the configuration changes. */

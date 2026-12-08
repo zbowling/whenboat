@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
+import dev.whenboat.app.graph
 import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.reminders.AndroidNotificationGate
@@ -34,8 +35,7 @@ import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ReminderSound
-import dev.whenboat.core.engine.WAVE_MOTION_FOOTER
-import dev.whenboat.core.engine.WAVE_MOTION_LABEL
+import dev.whenboat.core.engine.waveMotionWords
 
 /**
  * Leave alerts: the sound (`Boat horn` / `Quiet alert`), what's undermining
@@ -131,7 +131,8 @@ internal fun WaveMotionToggle(
     settings: AppSettings,
     update: ((AppSettings) -> AppSettings) -> Unit,
 ) {
-    Toggle(WAVE_MOTION_LABEL, WAVE_MOTION_FOOTER, settings.waveMotion) { on -> update { it.copy(waveMotion = on) } }
+    val words = waveMotionWords(rememberEngineLanguage())
+    Toggle(words.label, words.footer, settings.waveMotion) { on -> update { it.copy(waveMotion = on) } }
 }
 
 /** What `Reset all data` removes; the route-count choice is named only in a build that offers it. */
@@ -181,7 +182,11 @@ internal fun LanguageSection() {
         AppLanguage.entries.forEach { language ->
             val label = language.nativeName ?: stringResource(R.string.language_automatic)
             Choice(label, language == chosen) {
-                if (language != chosen) AppLocales.set(context, language, context.findActivity())
+                if (language != chosen) {
+                    AppLocales.set(context, language, context.findActivity())
+                    // Widgets, the heads-up and the live notification follow the new language.
+                    context.graph.languageChanged()
+                }
             }
         }
     }

@@ -104,7 +104,7 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
 
   Each language's map holds its strings by key plus each form flattened as
   `@{form}.one` and `@{form}.other`. `--check` fails when any generated file
-  is stale. The TypeScript and Swift engines read them; Kotlin doesn't yet
+  is stale. The TypeScript, Swift and Kotlin engines read them
   (see Status).
 - Engines throw on a missing key, placeholder or form: the build's check
   makes that a bug, never a rider's text. Swift's `L10n.tr` asserts instead
@@ -236,9 +236,10 @@ natural; Vietnamese without pronouns where possible).
 | Engine catalog (`service/fixtures/strings/`, 351 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED. `L10nFixtureTests` runs `l10n/cases.json`; must pass with every English fixture on a Mac |
-| Kotlin engine | generated catalog data only | Not wired: it still builds English text in code. Next: read `engineCatalog`, take `lang`, pass `l10n/cases.json` |
+| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). One open difference from TS: `matchLanguage` lets an explicit `Hans` script win over a Traditional region (`zh-Hans-HK` → `zh-Hans`, as Android's own resource match picks), where TS gives `zh-Hant`; the rule above doesn't say, and no fixture pins it |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
 | whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |
-| Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run. Engine strings still English until the catalog lands |
+| Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
+| Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | Wired 2026-12-08, lint only: not compiled or run here (no Android SDK); Robolectric suites, screenshot goldens and the a11y baseline not re-run |
 | (others filled in as each lands) | | |

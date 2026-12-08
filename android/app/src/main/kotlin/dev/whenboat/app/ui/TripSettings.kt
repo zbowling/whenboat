@@ -55,6 +55,7 @@ import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceSteps
@@ -62,7 +63,9 @@ import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.modeWord
 import dev.whenboat.core.engine.paceEffect
+import dev.whenboat.core.engine.tr
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -95,6 +98,7 @@ private fun timeOfDay(
     minute: Int,
     timeZone: String,
     clock: ClockFormat,
+    lang: String,
 ): String =
     fullTime(
         LocalDate
@@ -105,18 +109,24 @@ private fun timeOfDay(
             .toInstant(),
         timeZone,
         clock,
+        lang,
     )
 
-/** `6:45 AM`, or `6:45 to 7:30 AM` when the looks span more than one quarter hour (a shared AM or PM is said once). */
+/**
+ * `6:45 AM`, or `6:45 to 7:30 AM` when the looks span more than one quarter
+ * hour (a shared AM or PM, the engine's `time.am` / `time.pm`, is said once
+ * when it follows the time).
+ */
 private fun TripEntry.whenLooked(
     timeZone: String,
     clock: ClockFormat,
     res: Resources,
+    lang: String,
 ): String {
-    val first = timeOfDay(date, firstAt, timeZone, clock)
-    val last = timeOfDay(date, lastAt, timeZone, clock)
+    val first = timeOfDay(date, firstAt, timeZone, clock, lang)
+    val last = timeOfDay(date, lastAt, timeZone, clock, lang)
     if (firstAt == lastAt) return first
-    val period = last.substringAfterLast(' ', "").takeIf { it.isNotEmpty() && first.endsWith(" $it") }
+    val period = listOf(tr(lang, "time.am"), tr(lang, "time.pm")).firstOrNull { last.endsWith(" $it") && first.endsWith(" $it") }
     return res.getString(R.string.trip_row_span, if (period != null) first.removeSuffix(" $period") else first, last)
 }
 
@@ -152,6 +162,7 @@ fun tripRows(
     clock: ClockFormat,
     res: Resources,
     today: LocalDate,
+    lang: String = ENGLISH,
 ): List<TripRowUi> {
     // Full names, as the spec's example and the other platforms print them.
     fun name(id: String) = snapshot.terminal(id)?.name ?: id
@@ -164,17 +175,17 @@ fun tripRows(
                 e.seeded -> res.getString(R.string.trip_row_seeded)
                 else -> null
             }
-        val looked = e.whenLooked(snapshot.timeZone, clock, res)
+        val looked = e.whenLooked(snapshot.timeZone, clock, res, lang)
         val common =
             listOfNotNull(
                 // `around 6:45 AM`, or `6:45 to 7:30 AM` for a span.
                 if (e.firstAt == e.lastAt) res.getString(R.string.trip_row_around, looked) else looked,
-                e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock)) },
+                e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock, lang)) },
                 e.near?.let { res.getString(R.string.trip_row_nearest, name(it)) },
             )
         // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`), as on Apple and the web.
-        val away = e.est?.let { res.getString(R.string.trip_row_away, it.hi, it.mode.word) }
-        val awaySpoken = e.est?.let { res.getString(R.string.trip_row_away_spoken, it.hi, it.mode.word) }
+        val away = e.est?.let { res.getString(R.string.trip_row_away, it.hi, modeWord(it.mode, lang)) }
+        val awaySpoken = e.est?.let { res.getString(R.string.trip_row_away_spoken, it.hi, modeWord(it.mode, lang)) }
         TripRowUi(
             title = "${name(e.from)} → ${name(e.to)}",
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),
@@ -200,11 +211,12 @@ fun pickRow(
     snapshot: TimetableSnapshot,
     clock: ClockFormat,
     res: Resources,
+    lang: String = ENGLISH,
 ): TripRowUi? {
     pick ?: return null
 
     fun name(id: String) = snapshot.terminal(id)?.name ?: id
-    val at = fullTime(pick.setAt, snapshot.timeZone, clock)
+    val at = fullTime(pick.setAt, snapshot.timeZone, clock, lang)
     val near = pick.at.takeIf { it.isNotEmpty() }?.joinToString(res.getString(R.string.trip_pick_or)) { name(it) }
     val parts =
         listOfNotNull(
@@ -401,6 +413,7 @@ internal fun TimingSection(
     LaunchedEffect(resumed) { onRefresh() }
     val getting = GettingThere.of(settings.gettingThere)
     val located = settings.useLocation && location.access == LocationAccess.Precise
+    val lang = rememberEngineLanguage()
 
     Section(stringResource(R.string.your_timing))
     // The rider's own time, only where there is no estimate: location off, their own way there, or a terminal
@@ -414,7 +427,7 @@ internal fun TimingSection(
     if (located) {
         Subheader(stringResource(R.string.trip_pace))
         Column(Modifier.selectableGroup()) {
-            PaceSteps.ALL.forEach { step ->
+            PaceSteps.inLanguage(lang).forEach { step ->
                 ChoiceWithLine(
                     step.label,
                     step.line,
@@ -424,7 +437,7 @@ internal fun TimingSection(
                 }
             }
         }
-        val effect = paceEffect(trips.effect, settings.pace)?.text ?: stringResource(R.string.trip_pace_scales)
+        val effect = paceEffect(trips.effect, settings.pace, lang)?.text ?: stringResource(R.string.trip_pace_scales)
         Footer(stringResource(R.string.trip_pace_footer, effect))
     }
 
@@ -439,7 +452,7 @@ internal fun TimingSection(
         Subheader(stringResource(R.string.trip_getting_there))
         Column(Modifier.selectableGroup()) {
             GettingThere.entries.forEach { g ->
-                ChoiceWithLine(g.label, g.line, getting == g, gettingThereGlyph(g)) {
+                ChoiceWithLine(g.label(lang), g.line(lang), getting == g, gettingThereGlyph(g)) {
                     update { it.copy(gettingThere = g.wire, gettingThereAsked = true) }
                 }
             }

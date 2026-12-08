@@ -16,43 +16,45 @@ private fun AnswerContext.rowWords(e: Evaluated): Pair<RowKind, String> {
     val s = e.sailing
     val reach = loc.reach(e)
     return when {
-        s.status == SailingStatus.Cancelled -> RowKind.Cancelled to "cancelled"
-        s.status == SailingStatus.Skipped -> RowKind.SkipsStop to "skips this stop"
-        s.boarding == StopAccess.None -> RowKind.NoBoarding to "no boarding here"
-        s.alighting == StopAccess.None -> RowKind.NoDropOff to "no drop-off at ${board.to.shortName}"
-        reach == Reach.Tight -> RowKind.MightMakeIt to "leave now · might make it"
-        reach == Reach.Cannot -> RowKind.CantMakeIt to "can't ${loc.modeWord} there in time"
-        e.leaveBy < now -> RowKind.PastLeaveTime to "past leave time"
-        else -> RowKind.Leave to "leave ${clockTime(e.leaveBy, tz, clock)}"
+        s.status == SailingStatus.Cancelled -> RowKind.Cancelled to tr(lang, "row.cancelled")
+        s.status == SailingStatus.Skipped -> RowKind.SkipsStop to tr(lang, "row.skips")
+        s.boarding == StopAccess.None -> RowKind.NoBoarding to tr(lang, "row.noBoarding")
+        s.alighting == StopAccess.None -> RowKind.NoDropOff to tr(lang, "row.noDropOff", "to" to board.to.shortName)
+        reach == Reach.Tight -> RowKind.MightMakeIt to tr(lang, "row.mightMake")
+        reach == Reach.Cannot -> RowKind.CantMakeIt to tr(lang, "row.cannot.${loc.modeWord}")
+        e.leaveBy < now -> RowKind.PastLeaveTime to tr(lang, "row.pastLeave")
+        else -> RowKind.Leave to tr(lang, "row.leave", "time" to clockTime(e.leaveBy, tz, clock))
     }
 }
 
 /** Rule 2's words for [m] (the missed sailing's note): also the reminder sheet's cannot line ([sheetCannotLine]). */
 internal fun AnswerContext.missedNote(m: Evaluated): String {
-    val est =
-        if (m.estimate == EstimateKind.Fresh && m.predicted != null &&
-            m.predicted != m.scheduled
-        ) {
-            " · est. ${t(m.predicted)}"
-        } else {
-            ""
-        }
-    val ferry = "${t(m.scheduled)} ferry"
-    val note =
+    val ferry = vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(m.scheduled))
+    val key =
         when (loc.reach(m)) {
-            Reach.Tight -> "Might make the $ferry if you leave now"
-            Reach.Cannot -> "Can't ${loc.modeWord} to the $ferry in time"
-            null -> if (loc.usesHere(m)) "Past your leave time for the $ferry" else "Past your usual leave time for the $ferry"
+            Reach.Tight -> "note.mightMake"
+            Reach.Cannot -> "note.cannot.${loc.modeWord}"
+            null -> if (loc.usesHere(m)) "note.pastLeave" else "note.pastUsualLeave"
         }
-    return note + est
+    val note = tr(lang, key, "ferry" to ferry)
+    return if (m.estimate == EstimateKind.Fresh && m.predicted != null && m.predicted != m.scheduled) {
+        tr(lang, "note.estimated", "note" to note, "time" to t(m.predicted))
+    } else {
+        note
+    }
 }
 
 /** Each sailing still in port, in board order, with its status as shown and as heard (`leave by 5:00 PM`). */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
         val (kind, text) = rowWords(e)
-        val spoken = if (kind == RowKind.Leave) "leave by ${fullTime(e.leaveBy, tz, clock)}" else text.replace(" · ", ", ")
-        val arrival = if (kind == RowKind.CantMakeIt) null else arrivalLabel(e.sailing, now, tz, clock)
+        val spoken =
+            if (kind == RowKind.Leave) {
+                tr(lang, "row.spoken.leave", "time" to fullTime(e.leaveBy, tz, clock, lang))
+            } else {
+                said(lang, text)
+            }
+        val arrival = if (kind == RowKind.CantMakeIt) null else arrivalLabel(e.sailing, now, tz, clock, lang = lang)
         RowStatus(e.sailing.id, kind, text, spoken, e.leaveBy, arrival?.text, arrival?.spoken)
     }
 
@@ -70,6 +72,7 @@ fun departedRow(
     board: DepartureBoard,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): RowStatus? {
     val bare = Plan(accessMinutes = 0, marginMinutes = 0)
     val (e, arrival) =
@@ -80,9 +83,10 @@ fun departedRow(
                 it.usable && it.retainUntil <= now && it.sailing.scheduledArrival
                     ?.let(::parseInstant)
                     ?.isAfter(now) == true
-            }.mapNotNull { e -> arrivalLabel(e.sailing, now, board.timeZone, clock)?.let { e to it } }
+            }.mapNotNull { e -> arrivalLabel(e.sailing, now, board.timeZone, clock, lang = lang)?.let { e to it } }
             .maxWithOrNull(compareBy(catchableOrder) { it.first }) ?: return null
-    return RowStatus(e.sailing.id, RowKind.Departed, "departed", "departed", e.effectiveDeparture, arrival.text, arrival.spoken)
+    val departed = tr(lang, "row.departed")
+    return RowStatus(e.sailing.id, RowKind.Departed, departed, departed, e.effectiveDeparture, arrival.text, arrival.spoken)
 }
 
 /** The footnote's segments, and whether the current band shows in the text (its expiry is then a text change). */
@@ -107,12 +111,12 @@ private fun AnswerContext.locationSegment(): FootnoteSegment? {
     val here = loc.here ?: return null
     return when {
         band != null -> {
-            val label = bandLabel(band.loMinutes, band.hiMinutes, here.mode, null, tz, clock)
+            val label = bandLabel(band.loMinutes, band.hiMinutes, here.mode, null, tz, clock, lang)
             FootnoteSegment(FootnoteKind.Here, label.text, label.spoken)
         }
 
         loc.near && here.status == HereStatus.Off && here.offReason?.saysNoEstimate == true && loc.held == null -> {
-            noEstimateSegment()
+            noEstimateSegment(lang)
         }
 
         else -> {
@@ -133,18 +137,19 @@ internal fun AnswerContext.footnote(): Footnote {
     val held = heldForPlan()
     // The answer's sailing's line allowance, as the plan segment names it.
     val line = primary?.lineMinutes ?: 0
-    val planSegment = held?.let { bandPlanSegment(loc.heldLabel(it, clock), plan.marginMinutes, line) } ?: footnotePlan(plan, line)
+    val planSegment =
+        held?.let { bandPlanSegment(loc.heldLabel(it, clock, lang), plan.marginMinutes, line, lang) } ?: footnotePlan(plan, line, lang)
     val location = locationSegment().takeIf { held == null }
-    val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment().text } == true
+    val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment(lang).text } == true
     val located = held != null || location != null
     val segments =
         listOfNotNull(
             planSegment,
             location,
             operatorSegment(),
-            attributionSegment().takeIf { bandLabelShown },
-            demoLocationSegment().takeIf { demo.location && located },
-            demoTableSegment().takeIf { demo.table && bandLabelShown },
+            attributionSegment(lang).takeIf { bandLabelShown },
+            demoLocationSegment(lang).takeIf { demo.location && located },
+            demoTableSegment(lang).takeIf { demo.table && bandLabelShown },
         )
     // The current band shows while a reach class does, or while the held label is its own (`from here`).
     val ownLabel = held != null && loc.band != null && held.band == loc.band
@@ -182,9 +187,9 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
     val demo = loc.here?.demo ?: TravelDemo()
     val p = primary
     val travel = if (p == null || loc.onBasis(p)) paced.travel else TravelBasis.Usual(paced.usual)
-    val words = travelWords(travel, plan.accessTo, tz, clock)
-    val queue = lineWords(p?.lineMinutes ?: 0)
-    val early = earlyWords(plan.marginMinutes)
+    val words = travelWords(travel, plan.accessTo, tz, clock, lang)
+    val queue = lineWords(p?.lineMinutes ?: 0, lang)
+    val early = earlyWords(plan.marginMinutes, lang)
     val planSegment =
         words?.let {
             FootnoteSegment(
@@ -198,9 +203,9 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
         listOfNotNull(
             planSegment,
             operatorSegment(),
-            attributionSegment().takeIf { tabled },
-            demoLocationSegment().takeIf { demo.location && tabled },
-            demoTableSegment().takeIf { demo.table && tabled },
+            attributionSegment(lang).takeIf { tabled },
+            demoLocationSegment(lang).takeIf { demo.location && tabled },
+            demoTableSegment(lang).takeIf { demo.table && tabled },
         )
     return Footnote(segments, bandShows = loc.band != null, basis = travel)
 }
@@ -220,9 +225,10 @@ internal fun gateAnswer(
     clock: ClockFormat,
     zoneNamer: ZoneNamer,
     here: Here?,
+    lang: String = ENGLISH,
 ): Answer? {
     val bare = plan.copy(accessMinutes = 0, marginMinutes = 0, line = null, paced = null)
-    val ctx = AnswerContext(board, now, bare, clock)
+    val ctx = AnswerContext(board, now, bare, clock, lang = lang)
     val p = ctx.primary?.takeIf { ctx.loc.departsToday(it) } ?: return null
     val then = ctx.second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
     val next =
@@ -234,13 +240,13 @@ internal fun gateAnswer(
                     ?.takeIf { it > n.scheduled },
             )
         }
-    val gate = atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, board.timeZone, clock)
+    val gate = atTerminalText(now, p.effectiveDeparture, p.scheduled, next, plan.accessTo, board.timeZone, clock, lang)
     val state = if (secondsUntil(p.leaveBy, now) < LEAVE_NOW_SECONDS) AnswerState.LeaveNow else AnswerState.Leave
-    val notes = ctx.leave(p).notes.filter { it.endsWith("ferry cancelled") || it.endsWith("ferry skips this stop") }
-    val zoneNote = if (deviceTimeZone != board.timeZone) "Times in ${zoneNamer.name(board.timeZone, now)}" else null
+    val notes = ctx.cancellationNotes(p)
+    val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
     val demo = here?.demo ?: TravelDemo()
     val band = here?.band?.takeIf { bandUsable(it, here.mode, now) }
-    val departed = departedRow(board, now, clock)
+    val departed = departedRow(board, now, clock, lang)
     val rows =
         ctx.rows().map { r ->
             // A boat the rider can take from the gate: the arrival is the row's whole status (`arrives 5:45`), no leave-by.
@@ -257,8 +263,10 @@ internal fun gateAnswer(
             }
         }
     val spoken =
-        (listOf(gate.spoken.removeSuffix(".")) + notes.map { it.replace(" · ", ", ") } + listOfNotNull(zoneNote))
-            .joinToString(separator = ". ", postfix = ".")
+        sentences(
+            lang,
+            listOf(gate.spoken.removeSuffix(tr(lang, "punct.sentenceEnd"))) + notes.map { said(lang, it) } + listOfNotNull(zoneNote),
+        )
     return Answer(
         timeZone = board.timeZone,
         state = state,
@@ -286,8 +294,8 @@ internal fun gateAnswer(
         footnote =
             listOfNotNull(
                 operatorSegment(),
-                demoLocationSegment().takeIf { demo.location },
-                demoTableSegment().takeIf { demo.table },
+                demoLocationSegment(lang).takeIf { demo.location },
+                demoTableSegment(lang).takeIf { demo.table },
             ),
         spoken = spoken,
         atTerminal = true,

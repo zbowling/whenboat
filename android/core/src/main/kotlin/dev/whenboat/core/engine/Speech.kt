@@ -25,15 +25,16 @@ internal fun heardAnswer(
     plan: Plan,
     clock: ClockFormat,
     here: Here? = null,
+    lang: String = ENGLISH,
 ): HeardAnswer {
-    val ctx = AnswerContext(board, now, plan, clock, here, ::fullTime)
+    val ctx = AnswerContext(board, now, plan, clock, here, heard = true, lang = lang)
     val state = ctx.state()
     val lines = ctx.lines(state)
     val p = ctx.primary?.takeIf { state == AnswerState.Leave || state == AnswerState.LeaveNow }
     return HeardAnswer(
         AnswerText(lines.headline, lines.detail, lines.next, lines.notes, zoneNote = null),
-        p?.let { "${ctx.who(it)} ${ctx.t(it.leaveBy)} for the ${ctx.t(it.scheduled)} ferry" },
-        p?.let { ctx.nextLine(it, at = "at ") },
+        p?.let { ctx.leaveLine(it, spoken = true) },
+        p?.let { ctx.nextLine(it, spoken = true) },
     )
 }
 
@@ -44,31 +45,16 @@ internal fun spokenLines(
     plan: Plan,
     clock: ClockFormat,
     here: Here? = null,
-): AnswerText = heardAnswer(board, now, plan, clock, here).text
-
-private fun plural(
-    n: Long,
-    unit: String,
-) = if (n == 1L) "$n $unit" else "$n ${unit}s"
+    lang: String = ENGLISH,
+): AnswerText = heardAnswer(board, now, plan, clock, here, lang).text
 
 /** `Leave in 12 minutes` / `Leave in 1 hour 15 minutes` / `Leave at 6:50 AM`. */
 private fun spokenHeadline(
     p: Primary,
     tz: String,
     clock: ClockFormat,
-): String {
-    val s = p.secondsRemaining
-    val minutes = s / SECONDS_PER_MINUTE
-    val h = minutes / MINUTES_PER_HOUR
-    val m = minutes % MINUTES_PER_HOUR
-    return when {
-        s < LEAVE_NOW_SECONDS -> "Leave now"
-        minutes < MINUTES_PER_HOUR -> "Leave in ${plural(minutes, "minute")}"
-        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> "Leave in ${plural(h, "hour")}"
-        minutes < COUNTDOWN_LIMIT_MINUTES -> "Leave in ${plural(h, "hour")} ${plural(m, "minute")}"
-        else -> "Leave at ${fullTime(p.leaveBy, tz, clock)}"
-    }
-}
+    lang: String,
+): String = headlineWords(p.secondsRemaining, p.leaveBy, tz, clock, lang, spoken = true)
 
 /**
  * One sentence for screen readers, e.g.
@@ -86,19 +72,20 @@ fun spokenAnswer(
     clock: ClockFormat,
     now: Instant,
     here: Here? = null,
+    lang: String = ENGLISH,
 ): String {
-    val heard = heardAnswer(board, now, plan, clock, here)
+    val heard = heardAnswer(board, now, plan, clock, here, lang)
     val p = answer.primary
-    val notes = heard.text.notes.map { it.replace(" · ", ", ") }
+    val notes = heard.text.notes.map { said(lang, it) }
     val leaveLine = heard.leaveLine
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     val parts =
         if (p != null && leaving && leaveLine != null) {
-            listOfNotNull(spokenHeadline(p, board.timeZone, clock), leaveLine, heard.nextLine) + notes
+            listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang), leaveLine, heard.nextLine) + notes
         } else {
-            listOfNotNull(answer.text.headline, heard.text.detail.replace(" · ", ", "), heard.text.next) + notes
+            listOfNotNull(answer.text.headline, said(lang, heard.text.detail), heard.text.next) + notes
         }
-    return (parts + listOfNotNull(answer.text.zoneNote)).joinToString(separator = ". ", postfix = ".")
+    return sentences(lang, parts + listOfNotNull(answer.text.zoneNote))
 }
 
 /**
@@ -123,14 +110,15 @@ fun spokenGlance(
     plan: Plan,
     clock: ClockFormat,
     now: Instant,
+    lang: String = ENGLISH,
 ): SpokenGlance {
     val tz = board.timeZone
-    val heard = spokenLines(board, now, plan, clock)
+    val heard = spokenLines(board, now, plan, clock, lang = lang)
     val p = answer.primary
     return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
-        val ferry = "${fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)} ferry"
-        SpokenGlance("Leave ${fullTime(p.leaveBy, tz, clock)}", ferry, heard.next)
+        val ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME, fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang))
+        SpokenGlance(glanceLeave(lang, fullTime(p.leaveBy, tz, clock, lang)), ferry, heard.next)
     } else {
-        SpokenGlance(answer.text.headline, heard.detail.replace(" · ", ", "), heard.next)
+        SpokenGlance(answer.text.headline, said(lang, heard.detail), heard.next)
     }
 }

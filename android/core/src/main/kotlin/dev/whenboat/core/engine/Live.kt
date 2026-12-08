@@ -71,6 +71,8 @@ data class LiveSettings(
     val deviceZone: String,
     val clock: ClockFormat,
     val zoneNamer: ZoneNamer = DefaultZoneNamer,
+    /** The language of every line (docs/localization.md). */
+    val lang: String = ENGLISH,
 )
 
 data class LiveRoll(
@@ -375,6 +377,10 @@ private class Live(
     val t = settings.accessMinutes
     val m = settings.marginMinutes
     val n = settings.noun
+
+    /** The vehicle the phrases are built on (`ferry`, Woodstock's `shuttle`). */
+    val noun = Noun.of(settings.noun)
+    val lang = settings.lang
     val clock = settings.clock
     val woodstock = settings.variant == LiveVariant.Woodstock
     val instants = mutableSetOf<Instant>()
@@ -453,20 +459,39 @@ private class Live(
 
     fun d(at: Instant) = clockTime(at, tz, clock)
 
-    fun s(at: Instant) = fullTime(at, tz, clock)
+    fun s(at: Instant) = fullTime(at, tz, clock, lang)
 
-    fun day(at: Instant) = dayLabel(localDate(at, tz), today)
+    /** A template in the post's language. */
+    fun w(
+        key: String,
+        vararg params: Pair<String, Any>,
+    ) = tr(lang, key, *params)
+
+    /** `5:20 ferry` (shown), `the 5:20 PM ferry`, `The 5:20 PM ferry` (heard). */
+    fun v(
+        form: VehicleForm,
+        time: String,
+    ) = vehicle(lang, noun, form, time)
+
+    /** `tomorrow 7:00 AM ferry`: a boat on a later date, named with its day. */
+    fun dayFerry(at: Instant) = dayVehicle(noun, s(at), localDate(at, tz), today, lang)
+
+    /** Which `Can't …` a mode says; a way the catalog doesn't word reads as the walk. */
+    fun way(mode: String) = if (mode == "drive" || mode == "bike") mode else "walk"
+
+    /** A line whose spoken form is its shown one with ` · ` as `, `. */
+    fun saidLine(text: String) = LiveLine(text, said(lang, text))
 
     fun ferry(b: Boat): LiveLine {
         val dep = b.scheduled
-        if (laterDate(b)) return LiveLine("${day(dep).cap()} ${s(dep)} $n")
+        if (laterDate(b)) return LiveLine(dayFerry(dep).cap())
         return plainFerry(b)
     }
 
-    fun plainFerry(b: Boat) = LiveLine("${d(b.scheduled)} $n", "The ${s(b.scheduled)} $n")
+    fun plainFerry(b: Boat) = LiveLine(v(VehicleForm.TIME, d(b.scheduled)), v(VehicleForm.THE_TIME_START, s(b.scheduled)))
 
     fun route(): LiveLine {
-        val r = routeLine(board.from, board.to)
+        val r = routeLine(board.from, board.to, lang)
         return LiveLine(r.text, r.spoken)
     }
 
@@ -477,23 +502,36 @@ private class Live(
         val l = b.leaveBy
         val dep = b.scheduled
         if (dayWords && laterDate(b)) {
-            val day = day(dep).cap()
-            return LiveLine("$day ${s(dep)} $n · leave by ${s(l)}", "$day ${s(dep)} $n, leave by ${s(l)}")
+            return saidLine(w("live.dayCaption", "ferry" to dayFerry(dep).cap(), "leave" to s(l)))
         }
-        // The live countdown's line (glance/cases.json `live`), which this reproduces exactly.
-        return LiveLine(liveUpdateText(l, dep, null, tz, clock, n).title, "Leave by ${s(l)} for the ${s(dep)} $n")
+        return LiveLine(
+            w("answer.detail.leaveBy", "leave" to d(l), "ferry" to v(VehicleForm.TIME, d(dep))),
+            w("answer.spoken.leaveBy", "leave" to s(l), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+        )
     }
 
     /** The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`. */
     fun beThere(b: Boat): LiveLine {
         val g = b.beThereBy
         val dep = b.scheduled
-        if (g == b.departure) return LiveLine("For the ${d(dep)} $n", "For the ${s(dep)} $n")
-        return LiveLine("Be there by ${d(g)} · ${d(dep)} $n", "Be there by ${s(g)} for the ${s(dep)} $n")
+        if (g == b.departure) {
+            return LiveLine(
+                w("live.for", "ferry" to v(VehicleForm.THE_TIME, d(dep))),
+                w("live.for", "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+            )
+        }
+        return LiveLine(
+            w("live.beThereByFerry", "time" to d(g), "ferry" to v(VehicleForm.TIME, d(dep))),
+            w("live.spoken.beThereByFerry", "time" to s(g), "ferry" to v(VehicleForm.THE_TIME, s(dep))),
+        )
     }
 
     fun beThereShort(b: Boat) =
-        if (b.beThereBy == b.departure) null else LiveLine("Be there by ${d(b.beThereBy)}", "Be there by ${s(b.beThereBy)}")
+        if (b.beThereBy == b.departure) {
+            null
+        } else {
+            LiveLine(w("live.beThereBy", "time" to d(b.beThereBy)), w("live.beThereBy", "time" to s(b.beThereBy)))
+        }
 
     fun thenLeave(
         b: Boat,
@@ -501,103 +539,155 @@ private class Live(
     ): LiveLine {
         val x: (Instant) -> String = if (dayPeriods) this::s else this::d
         return LiveLine(
-            "Then ${x(b.scheduled)} $n · leave by ${x(b.leaveBy)}",
-            "Then the ${s(b.scheduled)} $n, leave by ${s(b.leaveBy)}",
+            w("live.thenLeave", "ferry" to v(VehicleForm.TIME, x(b.scheduled)), "leave" to x(b.leaveBy)),
+            w("live.spoken.thenLeave", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)), "leave" to s(b.leaveBy)),
         )
     }
 
-    fun then(b: Boat) = LiveLine("Then ${d(b.scheduled)} $n", "Then the ${s(b.scheduled)} $n")
+    fun then(b: Boat) =
+        LiveLine(
+            w("gate.then", "ferry" to v(VehicleForm.TIME, d(b.scheduled))),
+            w("live.spoken.then", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))),
+        )
 
     fun thenArrives(
         b: Boat,
         a: Instant,
-    ) = LiveLine("Then ${d(b.scheduled)} $n · arrives ${d(a)}", "Then the ${s(b.scheduled)} $n arrives at ${s(a)}")
+    ) = LiveLine(
+        w("gate.thenArrives", "ferry" to v(VehicleForm.TIME, d(b.scheduled)), "time" to d(a)),
+        w("live.spoken.thenArrives", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)), "time" to s(a)),
+    )
 
     fun ifYouMiss(
         b: Boat,
         a: Instant,
-    ) = LiveLine("If you miss it: ${d(b.scheduled)} $n · arrives ${d(a)}", "If you miss it, the ${s(b.scheduled)} $n arrives at ${s(a)}")
+    ) = LiveLine(
+        w("live.ifYouMiss", "ferry" to v(VehicleForm.TIME, d(b.scheduled)), "time" to d(a)),
+        w("live.spoken.ifYouMiss", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)), "time" to s(a)),
+    )
 
     fun nextArrives(
         b: Boat,
         a: Instant,
-    ) = LiveLine("Next: ${d(b.scheduled)} $n · arrives ${d(a)}", "Next: the ${s(b.scheduled)} $n, arrives at ${s(a)}")
+    ) = LiveLine(
+        w("live.nextArrives", "ferry" to v(VehicleForm.TIME, d(b.scheduled)), "time" to d(a)),
+        w("live.spoken.nextArrives", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled)), "time" to s(a)),
+    )
 
     /** `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`: the next day's first boat. */
     fun nextDayLine(b: Boat): LiveLine? {
         val x = nextDay(b) ?: return null
         val depDay = localDate(x.scheduled, tz)
         val leaveDay = localDate(x.leaveBy, tz)
-        val prefix = if (leaveDay == depDay) "" else "${dayLabel(leaveDay, today)} "
-        val head = "Next: ${day(x.scheduled)} ${s(x.scheduled)} $n"
-        return LiveLine("$head · leave by $prefix${s(x.leaveBy)}", "$head, leave by $prefix${s(x.leaveBy)}")
+        return saidLine(
+            w(
+                "answer.nextDetail",
+                "ferry" to dayFerry(x.scheduled),
+                "leave" to dayTime(s(x.leaveBy), leaveDay.takeIf { it != depDay }, today, lang),
+            ),
+        )
     }
 
-    fun lastBoat() = LiveLine("Last boat of the day")
+    fun lastBoat() = LiveLine(w("answer.lastBoat"))
 
-    fun onTrack(b: Boat) = LiveLine("On track for the ${d(b.scheduled)} $n", "On track for the ${s(b.scheduled)} $n")
+    /** A line about one boat, `{ferry}` shown without and heard with day periods. */
+    fun about(
+        key: String,
+        b: Boat,
+    ) = LiveLine(
+        w(key, "ferry" to v(VehicleForm.THE_TIME, d(b.scheduled))),
+        w(key, "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))),
+    )
 
-    fun mightMake(b: Boat) = LiveLine("Might make the ${d(b.scheduled)} $n", "Might make the ${s(b.scheduled)} $n")
+    fun onTrack(b: Boat) = about("live.onTrackFor", b)
+
+    fun mightMake(b: Boat) = about("live.mightMake", b)
 
     fun cannot(
         b: Boat,
         mode: String,
-    ) = LiveLine("Can't $mode to the ${d(b.scheduled)} $n in time", "Can't $mode to the ${s(b.scheduled)} $n in time")
+    ) = about("note.cannot.${way(mode)}", b)
 
-    fun atTerminal(b: Boat) = LiveLine("You're at the terminal", "You're at the terminal for the ${s(b.scheduled)} $n")
+    fun atTerminal(b: Boat) =
+        LiveLine(w("live.atTerminal"), w("live.spoken.atTerminal", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))))
 
-    fun pastLeave(b: Boat) =
-        LiveLine("Past your leave time for the ${d(b.scheduled)} $n", "Past your leave time for the ${s(b.scheduled)} $n")
+    fun pastLeave(b: Boat) = about("note.pastLeave", b)
 
     fun oldBoat(
         b: Boat,
         plain: LiveLine,
-    ) = LiveLine("${d(b.scheduled)} $n departs in", "The ${s(b.scheduled)} $n departs in", timer = b.departure, plain = plain)
+    ) = LiveLine(
+        w("live.departsInFerry", "ferry" to v(VehicleForm.TIME, d(b.scheduled))),
+        w("live.departsInFerry", "ferry" to v(VehicleForm.THE_TIME_START, s(b.scheduled))),
+        timer = b.departure,
+        plain = plain,
+    )
 
     /** The note for a boat that won't sail from here to there. */
     fun note(b: Boat): LiveLine {
-        val x = "${d(b.scheduled)} $n"
-        val y = "${s(b.scheduled)} $n"
+        val x = d(b.scheduled)
+        val y = s(b.scheduled)
         val sl = b.sailing
+
+        fun both(
+            key: String,
+            vararg params: Pair<String, Any>,
+        ) = LiveLine(
+            w(key, "ferry" to v(VehicleForm.TIME, x), *params),
+            said(lang, w(key, "ferry" to v(VehicleForm.TIME, y), *params)),
+        )
         return when {
             sl.status == SailingStatus.Cancelled -> {
-                LiveLine("$x cancelled", "$y cancelled")
+                LiveLine(
+                    w("${noun.key}.cancelled", "time" to x),
+                    w("${noun.key}.cancelled", "time" to y),
+                )
             }
 
             sl.status == SailingStatus.Skipped -> {
-                LiveLine("$x skips this stop", "$y skips this stop")
+                both("note.skips")
             }
 
             sl.boarding == StopAccess.None -> {
-                LiveLine("$x · no boarding here", "$y, no boarding here")
+                both("live.noBoarding")
             }
 
             else -> {
-                val to = board.to.shortName
-                LiveLine("$x · no drop-off at $to", "$y, no drop-off at $to")
+                both("live.noDropOff", "to" to board.to.shortName)
             }
         }
     }
 
-    fun boardingLine(b: Boat) = LiveLine("Likely boarding", "The ${s(b.scheduled)} $n is likely boarding")
+    fun boardingLine(b: Boat) =
+        LiveLine(
+            w("track.likelyBoarding"),
+            w("track.spoken.likelyBoarding", "ferry" to v(VehicleForm.THE_TIME_START, s(b.scheduled))),
+        )
 
-    fun arrivalOf(b: Boat) = b.arrivalAt?.let { LiveArrival(LiveLine("Arrives ${d(it)}", "Arrives at ${s(it)}"), it) }
+    fun arrivalOf(b: Boat) =
+        b.arrivalAt?.let {
+            LiveArrival(LiveLine(w("arrival.line", "time" to d(it)), w("arrival.spoken.line", "time" to s(it))), it)
+        }
 
-    fun leaveNow(b: Boat) = LiveLine("Leave now", "Leave now for the ${s(b.scheduled)} $n")
+    fun leaveNow(b: Boat) = LiveLine(w("answer.leaveNow"), w("live.spoken.leaveNow", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))))
 
-    fun departingNow(b: Boat) = LiveLine("Departing now", "The ${s(b.scheduled)} $n is departing now")
+    fun departingNow(b: Boat) =
+        LiveLine(w("gate.departingNow"), w("live.spoken.departingNow", "ferry" to v(VehicleForm.THE_TIME_START, s(b.scheduled))))
 
     fun shortCannot(
         b: Boat,
         mode: String,
-    ) = LiveLine("Can't $mode to the ${d(b.scheduled)}", "Can't $mode to the ${s(b.scheduled)} $n in time")
+    ) = LiveLine(
+        w("live.shortCannot.${way(mode)}", "time" to d(b.scheduled)),
+        w("note.cannot.${way(mode)}", "ferry" to v(VehicleForm.THE_TIME, s(b.scheduled))),
+    )
 
     fun tags(claimShown: Boolean): List<LiveLine> =
         buildList {
-            if (board.schedule.synthetic) add(LiveLine("Demo timetable"))
-            if (claimShown && here?.demo?.location == true) add(LiveLine("Demo location"))
-            if (claimShown && here?.demo?.table == true) add(LiveLine("Demo travel times"))
-            if (settings.deviceZone != tz) add(LiveLine("Times in ${settings.zoneNamer.name(tz, now)}"))
+            if (board.schedule.synthetic) add(LiveLine(w("operator.demo")))
+            if (claimShown && here?.demo?.location == true) add(LiveLine(w("footnote.demoLocation")))
+            if (claimShown && here?.demo?.table == true) add(LiveLine(w("footnote.demoTravelTimes")))
+            if (settings.deviceZone != tz) add(LiveLine(w("answer.zoneNote", "zone" to zoneName(tz, now, lang, settings.zoneNamer))))
         }
 
     // ── Shared pieces ──
@@ -806,15 +896,15 @@ private class Live(
         val boarding = boarding(b)
         val big =
             when (phase) {
-                LivePhase.Leave -> LiveBig(lead = LiveLine("Leave in"), target = b.leaveBy)
+                LivePhase.Leave -> LiveBig(lead = LiveLine(w("live.leaveIn")), target = b.leaveBy)
                 LivePhase.LeaveNow -> LiveBig(headline = leaveNow(b))
-                LivePhase.PastLastCall -> LiveBig(headline = LiveLine("No more boats today"))
+                LivePhase.PastLastCall -> LiveBig(headline = LiveLine(w("answer.noMoreToday")))
                 else -> LiveBig(headline = departingNow(b))
             }
         val compact =
             when (phase) {
                 LivePhase.Leave -> LiveCompact(LiveGlyph.Mark, LiveTimer(now, b.leaveBy), null)
-                LivePhase.LeaveNow -> LiveCompact(LiveGlyph.Mark, null, LiveLine("Now", "Leave now"))
+                LivePhase.LeaveNow -> LiveCompact(LiveGlyph.Mark, null, LiveLine(w("live.now"), w("answer.leaveNow")))
                 LivePhase.PastLastCall -> LiveCompact(LiveGlyph.Dock, LiveTimer(now, b.departure), null)
                 else -> LiveCompact(LiveGlyph.Dock, null, null)
             }
@@ -836,7 +926,7 @@ private class Live(
                     LiveLayer.Countdown,
                     phase,
                     nx,
-                    LiveBig(lead = LiveLine("Departs in"), target = nx.departure),
+                    LiveBig(lead = LiveLine(w("live.departsIn")), target = nx.departure),
                     listOf(caption(nx, false), second),
                     countdownBar(nx),
                     onMyWay,
@@ -857,7 +947,7 @@ private class Live(
                     LiveLayer.Countdown,
                     phase,
                     b,
-                    LiveBig(lead = LiveLine("Departs in"), target = b.departure),
+                    LiveBig(lead = LiveLine(w("live.departsIn")), target = b.departure),
                     listOf(caption(b, false), second),
                     bar,
                     onMyWay,
@@ -904,7 +994,7 @@ private class Live(
         val lines = listOf(nd, note)
         val tags = tags(false)
         val layer = if (follow.trip != null) LiveLayer.Trip else LiveLayer.Countdown
-        val headline = LiveLine("No more boats today")
+        val headline = LiveLine(w("answer.noMoreToday"))
         record(b, null)
         val mark = LiveCompact(LiveGlyph.Mark, null, null)
         val face =
@@ -938,7 +1028,7 @@ private class Live(
         val nx = if (b.usable) next(b) else null
         val last = follow.trip?.stopped == TripStopped.LastBoat || nx == null
         val nd = if (last) nextDayLine(b) else null
-        val headline = if (last) LiveLine("No more boats today") else ferry(b)
+        val headline = if (last) LiveLine(w("answer.noMoreToday")) else ferry(b)
         val lines: List<LiveLine?> =
             if (nx == null || last) {
                 listOf(nd, null)
@@ -1094,12 +1184,12 @@ private class Live(
 
             claim == LiveClaim.OnTrack -> {
                 lines = listOf(onTrack(b), beThereShort(b))
-                short = LiveLine("On track")
+                short = LiveLine(w("live.onTrack"))
             }
 
             claim == LiveClaim.Close -> {
                 lines = listOf(mightMake(b), missLine(b))
-                short = LiveLine("Might make it")
+                short = LiveLine(w("live.mightMakeIt"))
             }
 
             claim == LiveClaim.Arrived -> {
@@ -1148,8 +1238,8 @@ private class Live(
         val big =
             when {
                 phase == LivePhase.Departing -> LiveBig(headline = departingNow(b))
-                youHave -> LiveBig(lead = LiveLine("You have"), target = b.beThereBy)
-                else -> LiveBig(lead = LiveLine("Departs in"), target = b.departure)
+                youHave -> LiveBig(lead = LiveLine(w("live.youHave")), target = b.beThereBy)
+                else -> LiveBig(lead = LiveLine(w("live.departsIn")), target = b.departure)
             }
         val compact =
             when {
@@ -1169,9 +1259,9 @@ private class Live(
         val rolled = rolledFrom()
         val fbBig =
             if (youHave && staleAt < b.beThereBy) {
-                LiveBig(lead = LiveLine("You have"), target = b.beThereBy)
+                LiveBig(lead = LiveLine(w("live.youHave")), target = b.beThereBy)
             } else {
-                LiveBig(lead = LiveLine("Departs in"), target = b.departure)
+                LiveBig(lead = LiveLine(w("live.departsIn")), target = b.departure)
             }
         val nx = next(b)
         val fbSecond =
@@ -1234,8 +1324,8 @@ private class Live(
         val departure = leaveBy.plusMinutes(planMinutes)
         val lead = boardingLeadMinutes("")
         val dismissAt = now.plusMinutes(LiveTuning.GONE_DISMISS_MINUTES)
-        val ferry = LiveLine("${d(scheduled)} $n", "The ${s(scheduled)} $n")
-        val lines = listOf(LiveLine("That sailing is no longer in the timetable"), null)
+        val ferry = LiveLine(v(VehicleForm.TIME, d(scheduled)), v(VehicleForm.THE_TIME_START, s(scheduled)))
+        val lines = listOf(LiveLine(w("live.sailingGone")), null)
         val tags = tags(false)
         val face =
             LiveFace(
@@ -1428,15 +1518,25 @@ private fun build(
                         val a = cur.arrivalAt
                         out =
                             LiveAlertText(
-                                "Can't $mode to the ${live.s(cannotFrom.scheduled)}",
-                                "Next: ${live.s(cur.scheduled)} ${live.n}" + (a?.let { " · arrives ${live.s(it)}" } ?: ""),
+                                live.w("live.shortCannot.${live.way(mode)}", "time" to live.s(cannotFrom.scheduled)),
+                                live.v(VehicleForm.TIME, live.s(cur.scheduled)).let { ferry ->
+                                    if (a != null) {
+                                        live.w("live.nextArrives", "ferry" to ferry, "time" to live.s(a))
+                                    } else {
+                                        live.w("live.next", "ferry" to ferry)
+                                    }
+                                },
                             )
                     }
                 } else {
                     trip = trip.copy(stopped = TripStopped.LastBoat)
                     follow.trip = trip
                     if (alertNow) {
-                        out = LiveAlertText("Can't $mode to the ${live.s(cur.scheduled)}", (live.nextDayLine(cur) ?: live.lastBoat()).text)
+                        out =
+                            LiveAlertText(
+                                live.w("live.shortCannot.${live.way(mode)}", "time" to live.s(cur.scheduled)),
+                                (live.nextDayLine(cur) ?: live.lastBoat()).text,
+                            )
                     }
                 }
                 if (alertNow) follow.alerted = true

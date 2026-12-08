@@ -91,6 +91,7 @@ import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberChromeWords
+import dev.whenboat.app.ui.rememberEngineLanguage
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.sheetZoneNote
@@ -411,6 +412,7 @@ private fun Root(vm: AppViewModel) {
                     driver = driver,
                     trips = tripsInputs,
                     words = rememberChromeWords(),
+                    lang = rememberEngineLanguage(),
                 )
             val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory
@@ -459,6 +461,7 @@ private fun Root(vm: AppViewModel) {
                 location =
                     if (settings.tripModel) {
                         val resources = LocalResources.current
+                        val lang = rememberEngineLanguage()
                         // The day `Today` heads: the injected clock's, in the terminals' zone, read again on each clock tick.
                         val today =
                             remember(profile, snapshot, clockTick) {
@@ -468,9 +471,9 @@ private fun Root(vm: AppViewModel) {
                             trips =
                                 TripSettingsUi(
                                     rows =
-                                        remember(tripMemory, snapshot, clock, today) {
-                                            listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources)) +
-                                                tripRows(tripMemory.memory, snapshot, clock, resources, today)
+                                        remember(tripMemory, snapshot, clock, today, lang) {
+                                            listOfNotNull(pickRow(tripMemory.pick, snapshot, clock, resources, lang)) +
+                                                tripRows(tripMemory.memory, snapshot, clock, resources, today, lang)
                                         },
                                     effect = main?.paceEffect,
                                     // One `Time to …` row, for the terminal on screen; Woodstock times each of its two docks.
@@ -510,6 +513,7 @@ private fun Root(vm: AppViewModel) {
     }
 
     sheet?.let { st ->
+        val lang = rememberEngineLanguage()
         val now = profile.now()
         val board = snapshot.dayBoard(st.fromId, st.toId, st.date, now)
         if (board == null) {
@@ -528,7 +532,7 @@ private fun Root(vm: AppViewModel) {
                             )
                     }.take(2)
                     // The engine's one wording for an offered sailing: `Use the 6:05 PM ferry`.
-                    .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock) }
+                    .map { it.sailing.id to alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }
             val existing = reminders.armed.firstOrNull { it.sailingId == st.sailingId }
             // Again on every recompute of the main screen (a tick, a fix): the row's words, live.
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
@@ -552,7 +556,16 @@ private fun Root(vm: AppViewModel) {
                         toLabel = variantStopLabel(board.to),
                         cannotLine = cannot,
                         live = live,
-                        zoneNote = sheetZoneNote(board, now, Plan(st.accessMinutes, st.marginMinutes), ZoneId.systemDefault().id, clock),
+                        zoneNote =
+                            sheetZoneNote(
+                                board,
+                                now,
+                                Plan(st.accessMinutes, st.marginMinutes),
+                                ZoneId.systemDefault().id,
+                                clock,
+                                lang,
+                            ),
+                        lang = lang,
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,

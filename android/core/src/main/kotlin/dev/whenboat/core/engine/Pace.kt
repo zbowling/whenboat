@@ -74,6 +74,10 @@ object PaceSteps {
 
     /** The step's percent; an id this build doesn't know is 100%. */
     fun percent(id: String?): Int = ALL.firstOrNull { it.id == id }?.percent ?: PaceTuning.FULL_PERCENT
+
+    /** [ALL] with labels and lines in [lang] (Settings → Your pace). */
+    fun inLanguage(lang: String = ENGLISH): List<PaceStep> =
+        ALL.map { it.copy(label = tr(lang, "pace.${it.id}.label"), line = tr(lang, "pace.${it.id}.line")) }
 }
 
 /**
@@ -94,6 +98,12 @@ enum class GettingThere(
     ;
 
     val isDefault: Boolean get() = this == DEFAULT
+
+    /** [label] in [lang]. */
+    fun label(lang: String = ENGLISH): String = tr(lang, "gettingThere.$wire.label")
+
+    /** [line] in [lang], or null. */
+    fun line(lang: String = ENGLISH): String? = line?.let { tr(lang, "gettingThere.$wire.line") }
 
     /** Whether an estimate in [mode] is one this setting can give. */
     fun gives(mode: TravelMode): Boolean =
@@ -205,8 +215,6 @@ fun pacedMinutes(
     pace: String?,
 ): Int = scaleMinutes(band, PaceSteps.percent(pace))
 
-internal fun minutesHeard(n: Int): String = if (n == 1) "$n minute" else "$n minutes"
-
 /**
  * What the pace does to the estimate in hand, for the footer under `Your
  * pace`: `From here now: 21 min → 17 min.`, or `→ at least 14 min.` when the
@@ -215,15 +223,14 @@ internal fun minutesHeard(n: Int): String = if (n == 1) "$n minute" else "$n min
 fun paceEffect(
     band: PaceEstimate?,
     pace: String?,
+    lang: String = ENGLISH,
 ): Spoken? {
     val percent = PaceSteps.percent(pace)
     if (band == null || percent == PaceTuning.FULL_PERCENT) return null
     val n = scaleMinutes(band, percent)
-    val atLeast = if (floorWon(band, percent)) "at least " else ""
-    return Spoken(
-        "From here now: ${band.hiMinutes} min → $atLeast$n min.",
-        "From here now: ${minutesHeard(band.hiMinutes)}, now $atLeast${minutesHeard(n)}.",
-    )
+    val which = if (floorWon(band, percent)) "effectAtLeast" else "effect"
+    val params = mapOf("hi" to band.hiMinutes, "n" to n)
+    return Spoken(trMap(lang, "pace.$which", params), trMap(lang, "pace.spoken.$which", params))
 }
 
 /** [chooseMode]'s answer: the estimate to use ([mode] null: none), and whether to offer `Not walking?`. */

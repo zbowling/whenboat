@@ -2199,13 +2199,34 @@ the CI build is the first). Machine translations, unreviewed.
 - **The engine's language.** `currentEngineLanguage(context)`
   (`locale/AppLanguage.kt`) returns `en`, `es`, `zh-Hant`, `zh-Hans`,
   `tl` or `vi`: the rider's pick, else the first supported system
-  language by localization.md's matching rule, else `en`. Not yet passed
-  to `:core`.
-- **Not yet localized.** Strings the app parses or measures from the
-  engine's English (`leaveParts`' `Leave`, `MainModel`'s countdown regex,
-  `TrackFoot`'s `Likely boarding` width) fall back to one line when the
-  engine speaks another language; `operatorName`'s `Operator` fallback;
-  the retired heads-up's text. Screenshot goldens and the a11y baseline
+  language by `:core matchLanguage` (localization.md's matching rule),
+  else `en`. Every `:core` call that words something passes it (built
+  2026-12-08; lint only, not compiled or run here): pure models through
+  `UiInputs.lang`, composables through `rememberEngineLanguage()`
+  (`ui/ChromeWords.kt`), and off-screen work through
+  `AppGraph.engineLanguage()` (reminders via `ReminderManager`'s `lang`,
+  the live countdown and On my way via `LiveUpdate.settings`, the trip
+  decision via `tripInput`, the heads-up, the sheet's lines). A language
+  change re-words everything: the activity recreates, `LanguageSection`
+  calls `AppGraph.languageChanged()` (`afterDataChange`: trip captions,
+  widgets, heads-up, live notification), and `SystemEventsReceiver`
+  handles `LOCALE_CHANGED` for the system language. The tile words itself
+  each time it is shown. An armed reminder keeps the words it was armed
+  with until the engine words it again (reconcile, delivery).
+- **Layout splits read the catalog.** `countdown` and `leaveParts` split
+  through `:core countdownLayout` / `glanceLeaveLayout`, which read the
+  catalog's own templates: `Sal en` / `12 min` splits, a language whose
+  countdown or glance title starts with the number (`12 分鐘後出發`,
+  `5:00 出發`) stays one line. `TrackFoot` measures
+  `track.likelyBoarding` in the engine's language; the widget's direction
+  label is `Direction.captionName(lang)`; `operatorName`'s fallback is
+  `advisory_operator`; a row's TalkBack sailing is `spokenSailing`
+  (English unchanged, other languages the engine's `ferry.*` keys); the
+  timetable's heard estimate is `timetable_estimated_spoken`.
+  `keepTimesTogether` and `DotSeparatedText` keep `p. m.`, `SA`, `CH` and
+  the other languages' units with their numbers.
+- **Not yet localized.** The advisory list's route for TalkBack still
+  swaps `→` for English `to`. Screenshot goldens and the a11y baseline
   are English and must be re-recorded for the new Language rows in
   Settings.
 

@@ -3,8 +3,10 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.glanceLeaveLayout
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
@@ -47,13 +49,15 @@ data class FerryParts(
     val destination: String,
 )
 
-/** `Leave 5:00` → `Leave` + `5:00`; anything else stays one line. Rejoining gives the engine's text. */
-fun leaveParts(headline: String): LeaveParts? {
-    val i = headline.indexOf(' ')
-    if (i <= 0 || headline.substring(0, i) != "Leave") return null
-    val time = headline.substring(i + 1)
-    return if (time.isNotEmpty() && time.first().isDigit() && ' ' !in time) LeaveParts("Leave", time) else null
-}
+/**
+ * `Leave 5:00` → `Leave` + `5:00` (`Sal a las` + `5:00`, :core glanceLeaveLayout);
+ * anything else stays one line, as does a language that puts the time first
+ * (`5:00 出發`). Rejoining with a space gives the engine's text.
+ */
+fun leaveParts(
+    headline: String,
+    lang: String = ENGLISH,
+): LeaveParts? = glanceLeaveLayout(headline, lang)?.let { (lead, time) -> LeaveParts(lead, time) }
 
 /**
  * The commute model has a trip for a widget: the decision's leg for now, else
@@ -108,8 +112,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
         }
 
         else -> {
-            val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock)
-            val g = glanceText(answer, inputs.clock)
+            val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
+            val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending the
             // owner's decision); outside leave states the engine's own detail.
@@ -126,9 +130,9 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             WidgetUiState(
                 headline = g.title,
                 detail = detail,
-                leave = if (leaving) leaveParts(g.title) else null,
+                leave = if (leaving) leaveParts(g.title, inputs.lang) else null,
                 ferry = g.ferry?.let { FerryParts(it, inputs.words.to(route.to.shortName)) },
-                fromLabel = listOfNotNull(directionLabel(route.choice), inputs.words.widgetFrom).joinToString(" · "),
+                fromLabel = listOfNotNull(directionLabel(route.choice, inputs.lang), inputs.words.widgetFrom).joinToString(" · "),
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
                 // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
@@ -138,7 +142,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
                 spoken = spoken(answer, board, route, inputs),
-                spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, route.plan, inputs.clock, now).next,
+                spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, route.plan, inputs.clock, now, lang = inputs.lang).next,
             )
         }
     }
@@ -159,9 +163,9 @@ private fun spoken(
     route: RouteContext,
     inputs: UiInputs,
 ): String {
-    val heard = spokenGlance(answer, board, route.plan, inputs.clock, inputs.now)
+    val heard = spokenGlance(answer, board, route.plan, inputs.clock, inputs.now, lang = inputs.lang)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    return "${heard.title}. ${heard.detail}${if (leaving) " to ${route.to.shortName}" else ""}"
+    return "${heard.title}. ${heard.detail}${if (leaving) " ${inputs.words.to(route.to.shortName)}" else ""}"
 }
 
 /**
@@ -206,7 +210,7 @@ fun tileUiState(inputs: UiInputs): TileUiState {
         sailingId = w.sailingId,
         // Synthetic data is always marked, also to TalkBack.
         description = listOfNotNull(w.spoken, inputs.words.demoMarker.takeIf { w.demo }).joinToString(". "),
-        reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock) },
+        reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock, inputs.lang) },
         demo = w.demo,
         reminderDelivery =
             armed?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,

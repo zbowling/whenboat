@@ -1,8 +1,8 @@
 package dev.whenboat.app.ui
 
-import dev.whenboat.core.engine.CONNECTIONS_NOTE
 import dev.whenboat.core.engine.ConnectionKind
 import dev.whenboat.core.engine.ConnectionRow
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Evaluated
 import dev.whenboat.core.engine.Plan
@@ -13,6 +13,7 @@ import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.connections
+import dev.whenboat.core.engine.connectionsNote
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.departedRow
@@ -22,6 +23,7 @@ import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextMidnight
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DateStatus
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
@@ -98,7 +100,7 @@ data class TimetableUiState(
     val nextChange: Instant? = null,
     /** The advisory banner above the list (never part of the rows). */
     val advisory: AdvisoryUi? = null,
-    /** `:core CONNECTIONS_NOTE`, once at the top of the list, when any listed row has a connection. */
+    /** :core [connectionsNote] in the engine's language, once at the top of the list, when any listed row has a connection. */
     val connectionsNote: String? = null,
 )
 
@@ -120,7 +122,8 @@ fun sectionHeader(
     date: String,
     today: String,
     words: ChromeWords = ChromeWords.English,
-): String = relativeDay(date, today, words)?.let { "$it · ${absoluteDate(date)}" } ?: absoluteDate(date)
+    lang: String = ENGLISH,
+): String = relativeDay(date, today, words)?.let { "$it · ${absoluteDate(date, lang)}" } ?: absoluteDate(date, lang)
 
 /** `5:00 PM` and how it will arrive, when a reminder is armed for this sailing. */
 private fun armedFor(
@@ -165,19 +168,20 @@ private fun row(
 ): TimetableRowUi {
     val (e, words, link) = listed
     val shown = { at: Instant -> clockTime(at, board.timeZone, inputs.clock) }
-    val heard = { at: Instant -> fullTime(at, board.timeZone, inputs.clock) }
+    val heard = { at: Instant -> fullTime(at, board.timeZone, inputs.clock, inputs.lang) }
     val st = rowState(words.kind)
     // A fresh estimate that differs from the timetable is named after a catchable row's leave time.
     val predicted = e.predicted?.takeIf { st == RowState.Catchable && e.estimate == EstimateKind.Fresh && it != e.scheduled }
-    val middle = words.text + predicted?.let { " · est. ${shown(it)}" }.orEmpty()
+    val middle = predicted?.let { tr(inputs.lang, "note.estimated", "note" to words.text, "time" to shown(it)) } ?: words.text
     val (reminderAt, delivery) = armedFor(e, inputs, heard)
     // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
     val departs = localDate(e.scheduled, board.timeZone)
-    val day = if (departs == date) null else dayLabel(departs, localDate(inputs.now, board.timeZone))
+    val today = localDate(inputs.now, board.timeZone)
+    val day = if (departs == date) null else dayLabel(departs, today, inputs.lang)
     val said =
         listOfNotNull(
-            "${heard(e.scheduled)} ferry${spokenDay(day)}",
-            words.spoken + predicted?.let { ", estimated ${heard(it)}" }.orEmpty(),
+            spokenSailing(heard(e.scheduled), departs, today, day, inputs.lang),
+            words.spoken + predicted?.let { ", ${inputs.words.estimated(heard(it))}" }.orEmpty(),
             words.arrivalSpoken.takeIf { inputs.arrivals },
         ).joinToString(", ")
     val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) })
@@ -224,10 +228,11 @@ private fun departedRowUi(
     val sailing = board.sailings.first { it.id == row.sailingId }
     val scheduled = parseInstant(sailing.scheduledDeparture)
     val departs = localDate(scheduled, board.timeZone)
-    val day = if (departs == date) null else dayLabel(departs, localDate(inputs.now, board.timeZone))
+    val today = localDate(inputs.now, board.timeZone)
+    val day = if (departs == date) null else dayLabel(departs, today, inputs.lang)
     val said =
         listOfNotNull(
-            "${fullTime(scheduled, board.timeZone, inputs.clock)} ferry${spokenDay(day)}",
+            spokenSailing(fullTime(scheduled, board.timeZone, inputs.clock, inputs.lang), departs, today, day, inputs.lang),
             row.spoken,
             row.arrivalSpoken.takeIf { inputs.arrivals },
         ).joinToString(", ")
@@ -264,7 +269,7 @@ private fun boatYoureOn(
 ): OnBoard? =
     dates
         .mapNotNull { d -> inputs.snapshot.dayBoard(route.from, route.to, d, inputs.now) }
-        .mapNotNull { b -> departedRow(b, inputs.now, inputs.clock)?.let { b to it } }
+        .mapNotNull { b -> departedRow(b, inputs.now, inputs.clock, inputs.lang)?.let { b to it } }
         .maxWithOrNull(
             compareBy<OnBoard>(
                 // A departed row's leaveBy is its effective departure.
@@ -315,7 +320,7 @@ private fun connectionsOn(
                 ConnectionKind.FromFerry -> snapshot.dayBoard(t, rule.hub, date, inputs.now)
             }
         }
-    return connections(shown, ferries, rule, inputs.clock).filter { it.label != null }.associateBy { it.sailingId }
+    return connections(shown, ferries, rule, inputs.clock, inputs.lang).filter { it.label != null }.associateBy { it.sailingId }
 }
 
 private fun section(
@@ -331,7 +336,7 @@ private fun section(
     // The engine's row words for this day's board (typed plan, no location): one per sailing still in port.
     val words =
         board
-            ?.let { computeAnswer(it, inputs.now, plan, inputs.deviceZone, inputs.clock).rows }
+            ?.let { computeAnswer(it, inputs.now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang).rows }
             .orEmpty()
             .associateBy { it.sailingId }
     // Like the main list: a boat stays listed until it has really left (a fresh delay keeps it).
@@ -350,11 +355,11 @@ private fun section(
                 }.orEmpty()
     // The engine's one line for a date with nothing to list, from the pair's own status:
     // `No boats today`, `No boats on Sat`, `No verified timetable for tomorrow yet`.
-    val message = dateLine(date, board?.dates?.firstOrNull { it.date == date }?.status ?: DateStatus.Unknown, today)
+    val message = dateLine(date, board?.dates?.firstOrNull { it.date == date }?.status ?: DateStatus.Unknown, today, inputs.lang)
     val upcoming = rows.isNotEmpty()
     return TimetableSection(
         date,
-        sectionHeader(date, today, inputs.words),
+        sectionHeader(date, today, inputs.words, inputs.lang),
         message,
         rows,
         upcoming,
@@ -417,7 +422,7 @@ fun timetableUiState(
     val from = snapshot.terminal(fromId)
     val to = snapshot.terminal(toId)
     val focus = focusDate?.takeIf { d -> sections.any { it.date == d } } ?: sections.firstOrNull { it.date >= today }?.date ?: today
-    val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock)
+    val advisory = advisoryPick(snapshot, inputs.advisories, route, inputs.now, inputs.clock, inputs.words, inputs.lang)
     return TimetableUiState(
         fromName = from?.name.orEmpty(),
         toName = to?.name.orEmpty(),
@@ -448,6 +453,6 @@ fun timetableUiState(
             ).filter { it > inputs.now }
                 .minOrNull(),
         advisory = advisory.ui,
-        connectionsNote = CONNECTIONS_NOTE.takeIf { sections.any { s -> s.rows.any { it.connection != null } } },
+        connectionsNote = connectionsNote(inputs.lang).takeIf { sections.any { s -> s.rows.any { it.connection != null } } },
     )
 }

@@ -291,6 +291,8 @@
     <string name="widget_set_up_commute">设置你的通勤</string>
     <string name="widget_set_up_commute_detail">点按以选择你常坐的渡轮</string>
     <string name="widget_no_data_detail">打开应用即可下载</string>
+    <string name="timetable_estimated_spoken">预计 %1$s</string>
+    <string name="advisory_operator">运营商</string>
     <string name="widget_from">出发</string>
     <string name="widget_to">前往 %1$s</string>
     <string name="tomorrow">明天</string>

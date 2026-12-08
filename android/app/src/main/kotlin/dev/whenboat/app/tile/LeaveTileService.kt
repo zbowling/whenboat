@@ -21,6 +21,7 @@ import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
 import dev.whenboat.app.locale.AppLocales
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.TileUiState
@@ -129,6 +130,7 @@ class LeaveTileService : TileService() {
                                 driver = driver,
                                 trips = g.tripsInputs(p, s),
                                 words = ChromeWords.from(resources),
+                                lang = currentEngineLanguage(this@LeaveTileService),
                             ),
                         )
                     }

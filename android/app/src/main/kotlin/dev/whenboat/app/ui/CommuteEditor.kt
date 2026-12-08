@@ -79,6 +79,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BRISK_KMH
 import dev.whenboat.core.engine.COMFORTABLE_KMH
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.WalkEstimateKind
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.suggestedMinutes
@@ -214,7 +215,7 @@ fun CommuteEditor(
                 colors = fieldColors(),
             )
             Toggle(stringResource(R.string.make_default), null, makeDefault) { makeDefault = it }
-            val problems = draft.problems()
+            val problems = draft.problems(rememberEngineLanguage())
             // Always there, empty when valid: TalkBack announces a live region's changes, not its arrival.
             Problems(problems)
             PrimaryButton(
@@ -304,9 +305,10 @@ private fun AccessMode.label(): String =
 fun windowTime(
     value: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String {
     val t = LocalTime.parse(value)
-    return fullTime(zonedInstant("2026-01-05", t.hour, t.minute, "UTC"), "UTC", clock)
+    return fullTime(zonedInstant("2026-01-05", t.hour, t.minute, "UTC"), "UTC", clock, lang)
 }
 
 /** The engine's `validateCommute` messages; saving stays blocked until there are none. */
@@ -536,7 +538,7 @@ private fun TimeButton(
     onPick: (String) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val time = windowTime(value, clock)
+    val time = windowTime(value, clock, rememberEngineLanguage())
     TextLink(
         time.keepTimesTogether(),
         { open = true },
@@ -601,7 +603,7 @@ private fun WalkEstimator(
             }
         }
     }
-    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh)
+    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh, rememberEngineLanguage())
     Text(est.text, Modifier.padding(vertical = 6.dp), style = WB.type.body, color = WB.colors.ink)
     if (est.kind != WalkEstimateKind.AskMinutes) {
         listOfNotNull(est.minMinutes, est.maxMinutes).distinct().forEach { m ->

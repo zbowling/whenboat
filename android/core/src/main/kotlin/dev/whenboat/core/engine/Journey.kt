@@ -48,23 +48,36 @@ fun distanceUnits(region: String?): DistanceUnits =
 private fun tenthsText(tenths: Long) =
     if (tenths % TENTHS_PER_UNIT == 0L) "${tenths / TENTHS_PER_UNIT}" else "${tenths / TENTHS_PER_UNIT}.${tenths % TENTHS_PER_UNIT}"
 
-private const val AWAY = " away in a straight line"
-
-private fun miles(mm: Long): Spoken {
-    if (mm * TENTH_MM_PER_MM < MILE_MM) return Spoken("under 0.1 mi away", "under 0.1 miles$AWAY")
-    val tenths = (mm * TENTH_MM_PER_MM + HALF_MILE_MM) / MILE_MM
-    val d = if (tenths < WHOLE_FROM_TENTHS) tenthsText(tenths) else "${(mm + HALF_MILE_MM) / MILE_MM}"
-    return Spoken("$d mi away", "$d ${if (d == "1") "mile" else "miles"}$AWAY")
+private fun distanceWords(
+    lang: String,
+    key: String,
+    d: String? = null,
+): Spoken {
+    val params = listOfNotNull(d?.let { "d" to it }).toMap()
+    return Spoken(trMap(lang, "distance.$key", params), trMap(lang, "distance.spoken.$key", params))
 }
 
-private fun kilometres(mm: Long): Spoken {
+private fun miles(
+    mm: Long,
+    lang: String,
+): Spoken {
+    if (mm * TENTH_MM_PER_MM < MILE_MM) return distanceWords(lang, "underTenthMile")
+    val tenths = (mm * TENTH_MM_PER_MM + HALF_MILE_MM) / MILE_MM
+    val d = if (tenths < WHOLE_FROM_TENTHS) tenthsText(tenths) else "${(mm + HALF_MILE_MM) / MILE_MM}"
+    return distanceWords(lang, "miles", d)
+}
+
+private fun kilometres(
+    mm: Long,
+    lang: String,
+): Spoken {
     val hundreds = (mm + HALF_HUNDRED_M_MM) / HUNDRED_M_MM
     val metres = hundreds * METRES_PER_HUNDRED
     val d = if (hundreds < WHOLE_FROM_TENTHS) tenthsText(hundreds) else "${(mm + HALF_KM_MM) / KM_MM}"
     return when {
-        mm < HUNDRED_M_MM -> Spoken("under 100 m away", "under 100 metres$AWAY")
-        hundreds < TENTHS_PER_UNIT -> Spoken("$metres m away", "$metres metres$AWAY")
-        else -> Spoken("$d km away", "$d ${if (d == "1") "kilometre" else "kilometres"}$AWAY")
+        mm < HUNDRED_M_MM -> distanceWords(lang, "underHundredMetres")
+        hundreds < TENTHS_PER_UNIT -> distanceWords(lang, "metres", "$metres")
+        else -> distanceWords(lang, "kilometres", d)
     }
 }
 
@@ -76,7 +89,19 @@ private fun kilometres(mm: Long): Spoken {
 fun hereDistance(
     crowMm: Long,
     units: DistanceUnits,
-): Spoken = if (units == DistanceUnits.Miles) miles(maxOf(0L, crowMm)) else kilometres(maxOf(0L, crowMm))
+    lang: String = ENGLISH,
+): Spoken = if (units == DistanceUnits.Miles) miles(maxOf(0L, crowMm), lang) else kilometres(maxOf(0L, crowMm), lang)
+
+private fun legWords(
+    lang: String,
+    group: String,
+    key: String,
+    n: Int,
+    mode: TravelMode? = null,
+): Spoken {
+    val params = listOfNotNull("n" to n, mode?.let { "mode" to modeWord(it, lang) }).toMap()
+    return Spoken(trMap(lang, "$group.$key", params), trMap(lang, "$group.spoken.$key", params))
+}
 
 /**
  * The journey line's minutes: the one number the leave time used, without
@@ -92,44 +117,34 @@ fun legLabel(
     ownWay: Boolean,
     hereBand: Boolean,
     accessTo: AccessTo,
-): Spoken? =
-    when (basis) {
+    lang: String = ENGLISH,
+): Spoken? {
+    val to = if (accessTo == AccessTo.Dock) "Dock" else "Terminal"
+    return when (basis) {
         is TravelBasis.Estimate -> {
             if (basis.from != null) {
                 null
             } else {
                 val percent = PaceSteps.percent(basis.pace)
                 val n = scaleMinutes(basis.band, percent)
-                val least = if (floorWon(basis.band, percent)) "at least " else ""
-                val how = basis.mode.word
-                Spoken("$least$n min $how", "$least${minutesPossessive(n)} $how")
+                legWords(lang, "leg", if (floorWon(basis.band, percent)) "bandAtLeast" else "band", n, basis.mode)
             }
         }
 
         is TravelBasis.DriveFloor -> {
-            Spoken(
-                "at least ${basis.minutes} min to the ${accessTo.wire}",
-                "at least ${minutesHeard(basis.minutes)} to the ${accessTo.wire}",
-            )
+            legWords(lang, "footnote", "atLeastTo$to", basis.minutes)
         }
 
         is TravelBasis.Usual -> {
             val n = basis.time.minutes
             val learnedMode = basis.time.mode.takeIf { !ownWay && basis.time.source == UsualSource.Learned && basis.time.pastDate }
             when {
-                !ownWay && !hereBand -> {
-                    null
-                }
+                !ownWay && !hereBand -> null
 
                 // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
-                learnedMode != null -> {
-                    val how = learnedMode.word
-                    Spoken("$n min $how", "${minutesPossessive(n)} $how")
-                }
+                learnedMode != null -> legWords(lang, "leg", "band", n, learnedMode)
 
-                else -> {
-                    Spoken("$n min to the ${accessTo.wire}", "${minutesHeard(n)} to the ${accessTo.wire}")
-                }
+                else -> legWords(lang, "footnote", "to$to", n)
             }
         }
 
@@ -137,6 +152,7 @@ fun legLabel(
             null
         }
     }
+}
 
 /** What the app knows about the fix the leave time used. */
 enum class YouLocation(
@@ -229,16 +245,32 @@ data class YouLineResult(
  * hears on the FROM stop (`From San Francisco Ferry Building, 0.6 miles away
  * in a straight line, 15 minutes' walk`).
  */
-fun youLine(input: YouLineInput): YouLineResult {
+fun youLine(
+    input: YouLineInput,
+    lang: String = ENGLISH,
+): YouLineResult {
     val basis = input.basis
     val crowMm = input.crowMm
     val atAnEnd = input.atFrom || input.atTo || basis == TravelBasis.AtTerminal
     val held = basis is TravelBasis.Estimate && basis.from != null
     val shown = input.location == YouLocation.Fresh && !atAnEnd && !held
-    if (!shown || crowMm == null) return YouLineResult(null, "From ${input.from}")
-    val distance = hereDistance(crowMm, input.units)
-    val leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo)
-    val spoken = if (leg != null) "${distance.spoken}, ${leg.spoken}" else distance.spoken
-    val text = if (leg != null) "You · ${distance.text} · ${leg.text}" else "You · ${distance.text}"
-    return YouLineResult(YouLine(text, distance.text, leg?.text, spoken), "From ${input.from}, $spoken")
+    if (!shown || crowMm == null) return YouLineResult(null, tr(lang, "you.from", "from" to input.from))
+    val distance = hereDistance(crowMm, input.units, lang)
+    val leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo, lang)
+    val spoken = if (leg != null) tr(lang, "you.spoken", "distance" to distance.spoken, "leg" to leg.spoken) else distance.spoken
+    val text =
+        if (leg != null) {
+            tr(lang, "you.lineLeg", "distance" to distance.text, "leg" to leg.text)
+        } else {
+            tr(lang, "you.line", "distance" to distance.text)
+        }
+    return YouLineResult(
+        YouLine(text, distance.text, leg?.text, spoken),
+        tr(
+            lang,
+            "you.fromSpoken",
+            "from" to input.from,
+            "spoken" to spoken,
+        ),
+    )
 }
