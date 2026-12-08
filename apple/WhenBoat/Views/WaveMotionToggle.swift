@@ -14,5 +14,5 @@ struct WaveMotionToggle: View {
         Toggle(TrackConstants.waveMotionLabel, isOn: $model.settings.waveMotion)
     }
 
-    static var footer: some View { Text(TrackConstants.waveMotionFooter).font(.wbZone) }
+    static var footer: some View { Text(TrackConstants.waveMotionFooter).font(.wbZone).wbFormNote() }
 }

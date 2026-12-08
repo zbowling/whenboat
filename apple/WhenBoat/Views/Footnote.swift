@@ -1,0 +1,80 @@
+import SwiftUI
+import WhenBoatKit
+import WhenBoatUI
+
+/// The engine's footnote (`Walk 15 min + 5 min margin`, …) with this
+/// platform's own segments where the engine leaves its `operator`
+/// placeholder: the engine's operator words (`San Francisco Bay Ferry
+/// timetable`, `Golden Gate Ferry usual schedule`, or `Demo timetable`, the
+/// visible synthetic marker), and the realtime word.
+/// Broken only at a dot; heard as the engine's spoken segments. A segment
+/// with a link (`© OpenStreetMap contributors` with any band label) opens
+/// it, and VoiceOver offers it as an action.
+struct Footnote: View {
+    struct Content: Hashable {
+        var text: String
+        var spoken: String
+        /// Each linked segment's text and where it goes.
+        var links: [String: URL] = [:]
+    }
+
+    let content: Content
+    @Environment(\.openURL) private var openURL
+
+    init(_ content: Content) { self.content = content }
+
+    /// Without a link it is plain text, with no actions for VoiceOver or Voice Control
+    /// to offer; with one, the element is a tap target tall, the room below its words (A11Y-IOS-01).
+    var body: some View {
+        let linked = !content.links.isEmpty
+        let text = DotSeparatedText(content.text, links: content.links)
+            .font(.wbFootnote).foregroundStyle(WB.ink2)
+            .lineSpacing(2.4)
+            .frame(maxWidth: linked ? .infinity : nil, minHeight: linked ? WB.Metric.tapTarget : nil, alignment: .topLeading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(content.spoken)
+        if linked {
+            text.accessibilityActions {
+                ForEach(content.links.keys.sorted(), id: \.self) { text in
+                    Button(text) { if let url = content.links[text] { openURL(url) } }
+                }
+            }
+        } else {
+            // Text, not a control: without the trait the combined element reads as one to the audit.
+            text.accessibilityAddTraits(.isStaticText)
+        }
+    }
+
+    /// The links of `segments` (the footnote's, or the reminder sheet's caption).
+    nonisolated static func links(_ segments: [FootnoteSegment]) -> [String: URL] {
+        var links: [String: URL] = [:]
+        for s in segments {
+            if let text = s.text, let url = s.url.flatMap(URL.init(string:)) { links[text] = url }
+        }
+        return links
+    }
+
+    /// WhenBoat's: the operator's timetable (or `Demo timetable`) and the realtime word.
+    nonisolated static func content(_ state: ClockState) -> Content {
+        content(state, operatorWords: [state.operatorLine, realtime(state)])
+    }
+
+    /// The engine's segments, `operatorWords` at its placeholder: shown
+    /// joined with ` · `, heard as sentences.
+    nonisolated static func content(_ state: ClockState, operatorWords: [String?]) -> Content {
+        let words = operatorWords.compactMap { $0 }
+        return Content(
+            text: state.footnote(operatorWords: words).joined(separator: " · "),
+            spoken: state.footnoteSpoken(operatorWords: words).joined(separator: ". "),
+            links: links(state.answer.footnote))
+    }
+
+    /// `live estimates` or `estimates delayed` while the overlay is on.
+    nonisolated static func realtime(_ state: ClockState) -> String? {
+        switch state.board.realtime.status {
+        case .fresh: "live estimates"
+        case .stale: "estimates delayed"
+        default: nil
+        }
+    }
+}

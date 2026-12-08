@@ -241,17 +241,24 @@ struct TripPickerSheet: View {
                     .listRowBackground(WB.panel)
                 }
                 if stop == .from, !near.isEmpty {
-                    Section("Near you") { ForEach(near) { row($0, current: from) } }
-                        .listRowBackground(WB.panel)
-                }
-                Section("All terminals") { ForEach(listed) { row($0, current: stop == .from ? from : to) } }
+                    Section {
+                        ForEach(near) { row($0, current: from) }
+                    } header: {
+                        Text("Near you").wbFormNote()
+                    }
                     .listRowBackground(WB.panel)
+                }
+                Section {
+                    ForEach(listed) { row($0, current: stop == .from ? from : to) }
+                } header: {
+                    Text("All terminals").wbFormNote()
+                }
+                .listRowBackground(WB.panel)
             }
-            .formStyle(.grouped)
+            .wbForm()
             // The app's own ground, as on the main screen it opens from.
             .scrollContentBackground(.hidden)
             .background(WB.bg.ignoresSafeArea())
-            .font(.wbBody)
             .tint(WB.accent)
             .navigationTitle(stop == .from ? "Leaving from" : "Going to")
             #if os(iOS)

@@ -133,19 +133,13 @@ extension XCTestCase {
         return first.filter { $0.type != "contrast" || again.contains(Self.json($0)) }
     }
 
-    /// The full timetable's title stays one word on one line (A11Y-IOS-06
-    /// at AX5: `Timetabl` / `e`). A line of the 28 pt title is about 34 pt,
+    /// The full timetable's title stays one word on one line (A11Y-IOS-06,
+    /// fixed: it broke as `Timetabl` / `e` at AX5). A line of the 28 pt title is about 34 pt,
     /// about 72 pt at AX5.
     func expectTimetableTitleOnOneLine(_ app: XCUIApplication, _ variant: A11yVariant) {
         let title = app.staticTexts["Timetable"]
         guard title.waitForExistence(timeout: 5) else { return XCTFail("the timetable's title") }
-        if variant.largest {
-            XCTExpectFailure("A11Y-IOS-06: the title breaks mid-word at AX5", options: .nonStrict()) {
-                XCTAssertLessThan(title.frame.height, 110, "one line, not `Timetabl` / `e`: \(title.frame)")
-            }
-        } else {
-            XCTAssertLessThan(title.frame.height, 60, "one line: \(title.frame)")
-        }
+        XCTAssertLessThan(title.frame.height, variant.largest ? 110 : 60, "one line, not `Timetabl` / `e`: \(title.frame)")
     }
 
     private func auditOnce(_ app: XCUIApplication, _ screen: String) -> [A11yRecord] {
@@ -292,44 +286,13 @@ extension XCTestCase {
 /// issue comes back. Contrast figures were measured from the run's
 /// screenshots (WCAG relative luminance), not taken from the audit.
 enum A11yFindings {
-    static let known: [A11yFinding] = [
-        A11yFinding(
-            id: "A11Y-IOS-01", type: "hitRegion", screen: "",
-            element: { $0.element == "1" && ($0.label.contains("minutes to the") || $0.label.contains("Demo timetable")) },
-            summary:
-                "The footnote under the rows is one 14 pt tall element that VoiceOver and Voice Control treat as actionable "
-                + "(`Footnote` adds `.accessibilityActions` even when it has no link), and with real data its "
-                + "`© OpenStreetMap contributors` link is a 14 pt target"),
-        A11yFinding(
-            id: "A11Y-IOS-02", type: "hitRegion", screen: "", element: { $0.label == "About this data" },
-            summary: "Settings' `About this data` link in the location footer is a 15 pt tall target"),
-        A11yFinding(
-            id: "A11Y-IOS-03", type: "contrast", screen: "",
-            element: { r in
-                r.issue.hasPrefix("Contrast nearly passed") && r.element == "48" && !r.label.contains("DEC")
-                    && !r.screen.contains("@dark")
-            },
-            summary:
-                "Form section headers and footers (Settings, its pages, the reminder sheet, the trip picker) are the system's "
-                + "secondary label: #85858B on #F2F2F7, 3.29:1, under AA's 4.5:1 in light mode (5.94:1 in dark)"),
-        A11yFinding(
-            id: "A11Y-IOS-04", type: "contrast", screen: "",
-            element: { ["Forget my trips", "Reset WhenBoat", "Reset Woodstock"].contains($0.label) },
-            summary: "`Forget my trips` (and `Reset WhenBoat`) use the system destructive red: 3.57:1 light, 4.06:1 dark"),
-        A11yFinding(
-            id: "A11Y-IOS-05", type: "contrast", screen: "",
-            element: { r in
-                (r.screen.hasPrefix("timetable") || r.screen.hasPrefix("ws-timetable"))
-                    && (r.label.contains("DEC") || (r.page > 0 && r.issue.hasPrefix("Contrast failed")))
-            },
-            summary:
-                "The full timetable's pinned header (and at AX5 its title block) has a see-through background: the rows "
-                + "scrolling under it show through the header's words, and the rows under it fail too"),
-        A11yFinding(
-            id: "A11Y-IOS-06", type: "textClipped", screen: "",
-            element: { r in r.label.isEmpty && r.screen.contains("timetable@") && r.screen.contains("-ax5") },
-            summary: "At AX5 the full timetable's title breaks mid-word (`Timetabl` / `e`) beside `Done`, in both apps"),
-    ]
+    /// Empty: A11Y-IOS-01 to 06 are fixed (the footnote is plain text unless
+    /// it has a link, and then a tap target tall; `About this data` is a tap
+    /// target tall; form headers, footers and values are `ink2`; `Forget my
+    /// trips` and Reset are in the tint; the timetable's pinned day header is
+    /// opaque `bg`, and at accessibility sizes its title block scrolls away
+    /// with Done on its own line). Each now fails the run if it comes back.
+    static let known: [A11yFinding] = []
 
     /// Issues the audit reports that are not WhenBoat's to fix, or that the
     /// screenshots show are not there, with why. Checked by eye on this run's
@@ -345,9 +308,6 @@ enum A11yFindings {
         if r.type == "contrast", ["Close", "Done"].contains(r.label), r.element == "9" {
             return "the system's glass toolbar button: black on #F8F7FC, 19.7:1"
         }
-        if r.type == "contrast", r.issue.hasPrefix("Contrast nearly passed"), ["9", "42"].contains(r.element) {
-            return "a blue button or link: #1B6CD8 on #F2F2F7 measures 4.50:1 (AA)"
-        }
         if ["contrast", "textClipped", "elementDetection"].contains(r.type), r.page > 0, let frame = rect(r.frame), frame.minY < 130 {
             return "scrolled under the sheet's bar or the status bar, behind the scroll edge's blur"
         }
@@ -359,10 +319,18 @@ enum A11yFindings {
         }
         if ["contrast", "textClipped"].contains(r.type), r.label.isEmpty, r.identifier.isEmpty {
             return
-                "the audit names no element to triage; the screen's text pairs were measured instead (A11Y-IOS-03 to 05 are the ones that fail)"
+                "the audit names no element to triage; the screen's text pairs were measured instead (every pair is a token pair, AA)"
         }
         if r.type == "textClipped" {
             return "drawn whole in the screenshot; the audit compares the element's label, which may be longer than its visible text"
+        }
+        if r.type == "contrast", r.screen.hasPrefix("ws-timetable@"), r.page == 0,
+            r.label.range(of: #"^(TODAY · |TOMORROW · )?[A-Z]{3} [A-Z]{3} \d{1,2}$"#, options: .regularExpression) != nil
+        {
+            // Measured from the run's own screenshots (2026-12-08, iPhone 17 Pro, iOS 27.2): the
+            // header's frame holds only its words and the page, opaque since A11Y-IOS-05; WhenBoat's
+            // identical header is not flagged.
+            return "Woodstock's day header at rest: #525C6C on #FFFFFF, 6.76:1 light; #9DAABD on #0B1626, 7.7:1 dark"
         }
         if r.type == "contrast", r.label == "Your location stays on this phone." {
             return "Harbor ink2 #9DAABD on the panel #13243B measures 6.64:1"
