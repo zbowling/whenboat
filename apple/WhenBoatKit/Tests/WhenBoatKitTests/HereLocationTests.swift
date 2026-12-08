@@ -72,6 +72,17 @@ extension HereController {
         }
         for _ in 0..<20 { await Task.yield() }
     }
+
+    /// Settles, then keeps waiting (up to `limit`) until `done` holds: a busy CI
+    /// runner can take far longer than `settle()` to deliver the request.
+    func settle(until done: () -> Bool, limit: Duration = .seconds(5)) async {
+        await settle()
+        let clock = ContinuousClock()
+        let deadline = clock.now + limit
+        while !done(), clock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
 }
 
 /// The demo bay at the screenshot instant (Mon 4:48 PM): browsing SF →
@@ -280,7 +291,7 @@ struct HereLocationTests {
         c.setEnabled(true)
         _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
-        await c.settle()
+        await c.settle(until: { fake.requested.count >= 2 })
         #expect(fake.requested == [.nearestTenMeters, .best])
         let here = try #require(c.here(for: screen.typed, settings: screen.settings, now: screen.now))
         #expect(here.offReason == .rough)
@@ -297,7 +308,7 @@ struct HereLocationTests {
         c.setEnabled(true)
         _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
-        await c.settle()
+        await c.settle(until: { !fake.requested.isEmpty })
         #expect(fake.requested == [.hundredMeters])
         #expect(c.parkAndWalkDefault(terminal: "sf-ferry-building") == 8)
     }
