@@ -99,6 +99,7 @@ export JAVA_HOME=$(mise where java) ANDROID_HOME=~/Library/Android/sdk
 ./gradlew :app:testWoodstockDebugUnitTest :app:verifyRoborazziWoodstockDebug   # Woodstock
 ./gradlew :app:recordRoborazziWhenboatDebug             # re-record goldens (review the PNGs); …WoodstockDebug
 ./gradlew :app:assembleDebug                            # both debug APKs
+./gradlew :app:testWhenboatDebugUnitTest --tests '*AccessibilityAuditTest'  # a11y audit (ATF); baseline src/test/a11y, WHENBOAT_A11Y_RECORD=1 re-records
 ./gradlew :app:installWhenboatDebug :app:installWoodstockDebug
 # testDebugUnitTest, installDebug, record/verify/compareRoborazziDebug: aliases that run both flavors
 ./gradlew resolveAndLockAll --write-locks               # after any dependency change

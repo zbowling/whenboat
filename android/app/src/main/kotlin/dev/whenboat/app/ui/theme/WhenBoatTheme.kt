@@ -84,7 +84,33 @@ data class Tokens(
     val boat: Color = ink,
     /** The boat's outline, where the boat alone would not hold on the panel; Unspecified: none. */
     val boatEdge: Color = Color.Unspecified,
-)
+) {
+    /**
+     * Derived, not a new colour (tokens.md, "Derived roles"): [ink2] mixed toward
+     * [bg] in sRGB, 75 % in light and 60 % in dark, as the web's `--control`.
+     * The outline of a control whose boundary is its only cue (a text field,
+     * a stepper's circle, an off switch, an unselected chip): at least 3:1 on
+     * bg and panel in every set (WCAG 1.4.11), where [rule] (1.2:1 in light)
+     * stays the hairline between rows and never outlines a control.
+     */
+    val control: Color get() = mixSrgb(ink2, bg, if (dark) CONTROL_DARK else CONTROL_LIGHT)
+}
+
+private const val CONTROL_LIGHT = 0.75f
+private const val CONTROL_DARK = 0.6f
+
+/** CSS `color-mix(in srgb, [a] [p], [b])`: each gamma-encoded channel mixed, rounded to 8 bits as the web's. */
+internal fun mixSrgb(
+    a: Color,
+    b: Color,
+    p: Float,
+): Color {
+    fun ch(
+        x: Float,
+        y: Float,
+    ) = Math.round((x * p + y * (1 - p)) * 255f) / 255f
+    return Color(ch(a.red, b.red), ch(a.green, b.green), ch(a.blue, b.blue))
+}
 
 val LightTokens =
     Tokens(
@@ -500,7 +526,9 @@ private fun scheme(t: Tokens): ColorScheme {
         inverseSurface = t.ink,
         inverseOnSurface = t.bg,
         inversePrimary = t.blue,
-        outline = t.rule,
+        // Material's outline is a control's edge (a field, a switch, a chip, the time picker's): `control`.
+        // Its variant is the decorative hairline.
+        outline = t.control,
         outlineVariant = t.rule,
         // Status is never shown by colour alone and there is no red: errors use ink + words.
         error = t.ink,

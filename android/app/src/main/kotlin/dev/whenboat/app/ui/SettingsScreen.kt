@@ -437,7 +437,7 @@ fun Toggle(
                     checkedBorderColor = WB.colors.blue,
                     uncheckedTrackColor = WB.colors.panel,
                     uncheckedThumbColor = WB.colors.ink2,
-                    uncheckedBorderColor = WB.colors.rule,
+                    uncheckedBorderColor = WB.colors.control,
                 ),
         )
     }

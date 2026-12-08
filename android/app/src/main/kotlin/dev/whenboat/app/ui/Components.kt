@@ -352,7 +352,7 @@ fun TextLink(
 
 /**
  * A 44 dp circle with a `blue` icon, inside a 48 dp target: filled with `panel`
- * for the flip button, or a quiet `rule` outline for steppers. TalkBack says
+ * for the flip button, or a `control` outline for steppers (3:1, the circle is its only edge). TalkBack says
  * [description], the hint "Double-tap to [clickLabel]" (null: "to activate"),
  * and [state] (a stepper's value), which it speaks again whenever it changes.
  */
@@ -382,7 +382,7 @@ fun CircleButton(
             if (filled) {
                 Modifier.background(WB.colors.panel, WB.shapes.circle)
             } else {
-                Modifier.border(WB.shapes.hairline, WB.colors.rule, WB.shapes.circle)
+                Modifier.border(WB.shapes.hairline, WB.colors.control, WB.shapes.circle)
             }
         Box(Modifier.size(Space.flip).then(face), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, tint = if (enabled) WB.colors.blue else WB.colors.ink2, modifier = Modifier.size(22.dp))
@@ -434,6 +434,8 @@ fun Stepper(
     modifier: Modifier = Modifier,
     min: Int = 0,
     max: Int = 180,
+    /** What TalkBack calls it, when [label] alone repeats another stepper's on the screen (`Boarding margin, evening`). */
+    spokenLabel: String = label,
 ) {
     val style = WB.type.rowTime
     val measurer = rememberTextMeasurer()
@@ -451,7 +453,7 @@ fun Stepper(
         val spokenValue = pluralStringResource(R.plurals.minutes_spoken, value, value)
         CircleButton(
             WhenBoatIcons.Minus,
-            "Less: $label",
+            "Less: $spokenLabel",
             { onChange((value - 1).coerceAtLeast(min)) },
             enabled = value > min,
             filled = false,
@@ -459,7 +461,7 @@ fun Stepper(
         )
         Text(
             "$value $unit",
-            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$label: $spokenValue" },
+            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$spokenLabel: $spokenValue" },
             style = style,
             color = WB.colors.ink,
             textAlign = TextAlign.Center,
@@ -467,7 +469,7 @@ fun Stepper(
         )
         CircleButton(
             WhenBoatIcons.Plus,
-            "More: $label",
+            "More: $spokenLabel",
             { onChange((value + 1).coerceAtMost(max)) },
             enabled = value < max,
             filled = false,
