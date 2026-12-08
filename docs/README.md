@@ -68,6 +68,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      owner can resolve, for WhenBoat and Woodstock.
    - [TestFlight beta](release/testflight.md): the public sign-up links to
      share, how the tester groups work and how a build ships.
+   - [Store releases from CI](release/ci-release.md): the manual release
+     workflow for App Store Connect and Google Play, and the signing
+     secrets it needs.
    - [Private beta sign-up](marketing/beta-signup.md): whenboat.com's
      early-access form, the D1 list, the welcome and update emails
      (Cloudflare Email Service), and the owner's steps.

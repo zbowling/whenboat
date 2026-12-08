@@ -26,6 +26,10 @@ build to Public beta.
 
 ## Shipping a build
 
+From CI: run the `release` workflow by hand
+([ci-release.md](ci-release.md)); it does steps 1 to 3 for all three
+products, then do step 4. By hand:
+
 1. Bump `CURRENT_PROJECT_VERSION` in `apple/project.yml` and regenerate the
    project.
 2. Archive the three products from a clean checkout of `main` with green

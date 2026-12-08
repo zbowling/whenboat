@@ -224,7 +224,9 @@ or production also need the owner's Cloudflare login.
   [../platforms/apple.md](../platforms/apple.md#capabilities-the-owner-must-enable-release-checklist).
 - [ ] **Distribution signing**: an App Store Connect API key (or Xcode
   Cloud) for upload, and a Developer ID certificate if the Mac app is also
-  distributed outside the store. Kept out of git.
+  distributed outside the store. Kept out of git. For uploads from CI, the
+  key and an Apple Distribution `.p12` go in the `release` environment's
+  secrets ([ci-release.md](ci-release.md)).
 
 ## Android: signing and Play
 
@@ -540,5 +542,5 @@ Not owner inputs, but they block a release:
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
-| Apple signing / App Store Connect API key | Xcode Cloud or GitHub secrets at release time |
-| Android upload keystore + passwords | GitHub secrets at release time |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`, `APPLE_DIST_CERT_P12_BASE64`, `APPLE_DIST_CERT_PASSWORD` | GitHub environment `release`, for the store release workflow (not set yet; [ci-release.md](ci-release.md#the-secrets)) |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` | GitHub environment `release`, for the store release workflow (not set yet; [ci-release.md](ci-release.md#the-secrets)) |

@@ -28,7 +28,9 @@ android {
         applicationId = prop("whenboat.applicationId")
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
+        // CI release builds pass -Pwhenboat.versionCode=N (.github/workflows/release.yml);
+        // local builds keep the checked-in value.
+        versionCode = providers.gradleProperty("whenboat.versionCode").orNull?.toInt() ?: 2
         versionName = "1.0.0"
 
         val web = prop("whenboat.webHost")
