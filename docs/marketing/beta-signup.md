@@ -17,7 +17,7 @@ is no third-party email provider and no third-party list: D1 is the list.
 | Piece | Where |
 |---|---|
 | "iPhone, iPad and Mac: private beta. Get early access" next to the hero's button; the "Get early access." section with the form; the FAQ line; Woodstock's "In private beta on iPhone and iPad." | `web/site/pages/index.astro` (`#beta`), styles in `web/site/styles/site.css` (`.beta-form`) |
-| The form's enhancement: JSON with `fetch`, thanks in place in the polite live region `#beta-status` | `web/site/lib/beta-form.ts` (bundled, never inline) |
+| The form's enhancement: JSON with `fetch`; a short thanks (or the problem) in the polite live region `#beta-status`, the links in `#beta-done`, and focus moved to them | `web/site/lib/beta-form.ts` (bundled, never inline) |
 | `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribe` (the confirm page's shell), `/beta/unsubscribed` | `web/site/pages/beta/*.astro` (all `noindex`, no canonical) |
 | The Worker, only for `/api/*` (`assets.run_worker_first`) | `web/site/worker/` (`index.ts` wiring, `beta.ts` routes and rules, `store.ts` D1, `email.ts` the only sender, `message.ts` the emails, `clock.ts` the clock) |
 | The table | `web/migrations/0001_beta_signups.sql` |
@@ -32,7 +32,8 @@ is no third-party email provider and no third-party list: D1 is the list.
   `iphone,mac,android`), `updates` (the box starts unticked), a random
   128-bit `unsubscribe_token`, `welcome_sent_at`, `unsubscribed_at`. No IP,
   user agent, referrer or location. The visitor's IP is only the rate
-  limiter's key (5 sign-ups a minute in production), never stored or
+  limiter's key (5 sign-ups a minute in production; an IPv6 address is
+  keyed on its /64, so one network can't rotate past it), never stored or
   logged. Workers observability stays off.
 - **The API:** `POST /api/beta` takes the plain form
   (`application/x-www-form-urlencoded`: answered with a 303 to
@@ -43,26 +44,41 @@ is no third-party email provider and no third-party list: D1 is the list.
   the browser's `Sec-Fetch-Site: same-origin`. Bodies over 4 KB are
   refused. A filled honeypot (`website`) is answered like a success and
   nothing is kept.
-- **Idempotent:** signing up again with the same address updates the
-  platforms and the updates choice, clears an earlier unsubscribe (they
-  asked again), keeps the token and `created_at`, and sends the welcome
-  again only if the last one is at least 24 hours old. The answer is the
-  same whether or not the address was already listed.
+- **Idempotent, and never undoes a choice:** the form proves nothing about
+  who typed the address, so signing up again with an address already on
+  the list never clears an unsubscribe and never turns updates on
+  (`updates` can only go from 1 to 0). While the address is subscribed,
+  the platforms follow the new choice. The token and `created_at` never
+  change, and the welcome goes again only if the last one is at least 24
+  hours old and the address hasn't unsubscribed. The answer is the same
+  whether or not the address was already listed. To rejoin after
+  unsubscribing, or to start updates, a person emails `hello@` (owner
+  steps 8 and 9).
 - **The welcome** goes out after the row is stored (`ctx.waitUntil`), from
   `WhenBoat <beta@whenboat.com>`, reply-to `hello@whenboat.com`: thanks,
   both public TestFlight links ([release/testflight.md](../release/testflight.md)),
   the TestFlight app line, the Android line only for someone who chose
   Android and asked for updates, and their unsubscribe link, with
   `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`
-  (RFC 8058). The send is claimed first, so two quick sign-ups send one.
+  (RFC 8058). The welcome is written from the stored row, and the send is
+  claimed first, so two quick sign-ups send one.
+- **A daily cap:** at most 200 welcomes in any 24 hours
+  (`WELCOME_DAILY_CAP` in `web/site/worker/beta.ts`). Past it, sign-ups are
+  still stored and thanked the same way (so the answer reveals nothing),
+  and `welcome_sent_at` stays empty: look at the list (step 4) before
+  sending those with `beta-retry-welcomes.mjs` (step 5). Single opt-in plus
+  a per-network limit can't stop a large proxy pool from typing strangers'
+  addresses; the cap bounds what that can cost the domain and the quota.
   **If the binding is missing or the send fails, the sign-up is still
   stored**, `welcome_sent_at` stays empty and the visitor still sees the
   thanks; `beta-retry-welcomes.mjs` sends it later. The thanks page shows
   the two public links too, so nobody waits on the email.
 - **Unsubscribe:** the link opens `GET /api/beta/unsubscribe?token=…`, a
   confirm page (a GET never unsubscribes, so link scanners can't); its
-  button posts; a mail app's one-click POST to the same address is
-  answered 200. It sets `unsubscribed_at`, after which nothing is sent.
+  button posts the token in the form body and lands on
+  `/beta/unsubscribed`. A POST with the token in the query is a mail app's
+  one-click (RFC 8058, urlencoded or multipart) and is answered 200
+  `Unsubscribed.`. It sets `unsubscribed_at`, after which nothing is sent.
   Unknown tokens look the same as known ones.
 
 ## Owner steps
@@ -118,24 +134,32 @@ Run from `web/` with your own wrangler login. None of these have been run.
      --command "SELECT * FROM signups ORDER BY created_at" > ~/whenboat-beta.json
    ```
 5. **Resend pending welcomes** (rows with no `welcome_sent_at`, not
-   unsubscribed). It goes through the Email Sending REST API with an API
-   token that has the **Email Sending Write** permission, from your
-   environment only:
+   unsubscribed: a failed send, or past the daily cap). It goes through the
+   Email Sending REST API with an API token that has the **Email Sending
+   Write** permission, from your environment only. Set the token without
+   echoing it, so it stays out of your shell history and the process list
+   (or load it from a password-manager CLI, or a gitignored file under
+   `.private/`; never a file in git):
 
    ```bash
+   export CLOUDFLARE_ACCOUNT_ID=<your account id>
+   read -rs CLOUDFLARE_EMAIL_TOKEN && export CLOUDFLARE_EMAIL_TOKEN   # paste, then Return
    node site/scripts/beta-retry-welcomes.mjs                     # dry run: who's waiting (masked)
-   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_EMAIL_TOKEN=… \
-     node site/scripts/beta-retry-welcomes.mjs --send            # sends, sets welcome_sent_at
+   node site/scripts/beta-retry-welcomes.mjs --send              # sends, sets welcome_sent_at
+   unset CLOUDFLARE_EMAIL_TOKEN                                  # when done
    ```
 
-   Both runs read the list with `wrangler d1 execute --remote`.
+   Both runs read the list with `wrangler d1 execute --remote`. If a send
+   works but marking it fails, the run goes on and prints `sent to … but
+   not marked`; set that person's `welcome_sent_at` by hand (look them up
+   as in step 7) before the next run, or they get it twice.
 6. **Send an update** (rare, and only to people who ticked the box):
 
    ```bash
    node site/scripts/beta-send-update.mjs --subject "WhenBoat for Android is in the beta" \
      --text update.txt [--html update.html]                       # dry run: count + the first message
-   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_EMAIL_TOKEN=… \
-     node site/scripts/beta-send-update.mjs --subject "…" --text update.txt --send
+   # With the account id and token set as in step 5:
+   node site/scripts/beta-send-update.mjs --subject "…" --text update.txt --send
    ```
 
    One message per person (never a shared To or BCC), each with that
@@ -145,20 +169,47 @@ Run from `web/` with your own wrangler login. None of these have been run.
    Service as transactional email**, so keep updates rare, opt-in and only
    to people who asked; for anything like a newsletter, a marketing
    provider would be the right tool.
-7. **Delete someone** (on request to `hello@`):
+7. **Delete someone** (on request to `hello@`). Never paste a requester's
+   text into SQL as it is. Look the row up first, with the address typed by
+   you in lowercase and **every `'` doubled** (`o'brien@example.com` is
+   written `'o''brien@example.com'`; an address can contain an
+   apostrophe), then delete by the row's 32-hex `unsubscribe_token`:
 
    ```bash
    npx wrangler d1 execute whenboat-beta --remote -c wrangler.site.jsonc --env production \
-     --command "DELETE FROM signups WHERE email = 'person@example.com'"
+     --command "SELECT email, unsubscribe_token FROM signups WHERE email = 'person@example.com'"
+   npx wrangler d1 execute whenboat-beta --remote -c wrangler.site.jsonc --env production \
+     --command "DELETE FROM signups WHERE unsubscribe_token = '0123456789abcdef0123456789abcdef'"
    ```
 
-   Type the address in lowercase. To end the beta list, delete every row
-   (`DELETE FROM signups`) or the database, and remove the section from
-   the page and the privacy policy.
+   To end the beta list, delete every row (`DELETE FROM signups`) or the
+   database, and remove the section from the page and the privacy policy.
+8. **Rejoin someone who unsubscribed** (only when they ask, from that
+   address, at `hello@`): the form never does this. Find the token as in
+   step 7, then clear it (they get no welcome automatically; send the
+   links by hand or with step 5 after also clearing `welcome_sent_at`):
+
+   ```bash
+   npx wrangler d1 execute whenboat-beta --remote -c wrangler.site.jsonc --env production \
+     --command "UPDATE signups SET unsubscribed_at = NULL WHERE unsubscribe_token = '0123456789abcdef0123456789abcdef'"
+   ```
+9. **Turn updates on for someone** (only when they ask, from that address):
+   the same, with `SET updates = 1`.
 
 ## Changing it
 
 - Change a binding in `wrangler.site.jsonc`, then `npm run types:site`.
+- **The sender address is in two places that change together:** the
+  `BETA_FROM` var and `send_email`'s `allowed_sender_addresses` in
+  `wrangler.site.jsonc` (and the `BETA_FROM` you export for the owner
+  scripts, if you set one). If only `BETA_FROM` changes, every welcome
+  fails quietly (`E_SENDER_NOT_VERIFIED`; visitors still see thanks).
+  `site/test/beta.test.ts` checks the config.
+- Try the form locally with `npm run preview:site` (it applies
+  `web/migrations/` to the local D1 first, then runs `wrangler dev` with the
+  Worker; the email binding is simulated and sends nothing). `npm run
+  dev:site` is Astro's dev server only: it has no `/api`, so the form posts
+  to a 404 there.
 - The words of the emails are in `web/site/worker/message.ts`, the links in
   `TESTFLIGHT` there (also used by the thanks page). The page copy is in
   `index.astro` and `site/pages/beta/`.

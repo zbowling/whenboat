@@ -490,8 +490,9 @@ owner wording change, listed below).
     and full license text served, `/licenses` naming exactly what ships,
     and no script on the server that no page loads.
   - **The private beta** (`beta.spec.ts`): the form without JavaScript
-    (urlencoded, lands on `/beta/thanks`) and with it (JSON, thanks in the
-    live region, a refusal kept in place), both against a routed API and
+    (urlencoded, lands on `/beta/thanks`) and with it (JSON, a short thanks
+    in the live region, the links below it with focus moved there, a
+    refusal kept in place), both against a routed API and
     against the real Worker on a local D1 (`test:site` applies
     `web/migrations/` first; the email binding is simulated and sends
     nothing), the origin check, the unsubscribe confirm page and one-click

@@ -76,7 +76,7 @@ invariant 5). Runbook: [../marketing/beta-signup.md](../marketing/beta-signup.md
 
 | Data | Where | Kept until |
 |---|---|---|
-| `email` (trimmed, lowercased), `created_at`, `platforms` (a subset of `iphone,mac,android`), `updates` (0 or 1, unticked by default), `unsubscribe_token` (128 random bits), `welcome_sent_at`, `unsubscribed_at`. No IP, user agent, referrer or location. | Cloudflare D1 `whenboat-beta`, table `signups` (`web/migrations/`), binding `BETA_DB` of the `whenboat-site` Worker | Deleted on request (`hello@whenboat.com`), and the whole list when the beta no longer needs it. An unsubscribe keeps the row (so nothing more is sent) with `unsubscribed_at` set. |
+| `email` (trimmed, lowercased), `created_at`, `platforms` (a subset of `iphone,mac,android`), `updates` (0 or 1, unticked by default), `unsubscribe_token` (128 random bits), `welcome_sent_at`, `unsubscribed_at`. No IP, user agent, referrer or location. | Cloudflare D1 `whenboat-beta`, table `signups` (`web/migrations/`), binding `BETA_DB` of the `whenboat-site` Worker | Deleted on request (`hello@whenboat.com`), and the whole list when the beta no longer needs it. An unsubscribe keeps the row (so nothing more is sent) with `unsubscribed_at` set. A repeat sign-up never clears `unsubscribed_at` and never turns `updates` on (the form proves nothing about who typed the address). |
 
 Emails to the list go through **Cloudflare Email Service** (Email
 Sending): the welcome from the Worker's `send_email` binding, and the

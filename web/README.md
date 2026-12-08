@@ -69,9 +69,9 @@ shadcn/ui are used there only. Details: [`../docs/marketing/site.md`](../docs/ma
 
 | Command                    | What it does                                                                                            |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `npm run dev:site`         | Astro dev server for the site (http://localhost:4322)                                                   |
+| `npm run dev:site`         | Astro dev server for the site (http://localhost:4322); no Worker, so the beta form has no `/api` here   |
 | `npm run build:site`       | Static build into `dist-site/` (also run by `npm run build`)                                            |
-| `npm run preview:site`     | Serve `dist-site/` with `wrangler dev -c wrangler.site.jsonc` (real `_headers`, 404)                    |
+| `npm run preview:site`     | Apply `migrations/` to the local D1, then serve `dist-site/` and the beta Worker with `wrangler dev`    |
 | `npm run check:site`       | `astro check` for the site (also run by `npm run check`)                                                |
 | `npm run test:site`        | Playwright: the clock against the engine, the screenshots, CSP, pages, accessibility                    |
 | `npm run screenshots:site` | Regenerate `docs/screenshots/site/` (build clock and browser clock at 16:48 PT, Mon 2026-12-07)         |
