@@ -72,7 +72,7 @@ class TwoOperatorScreenshotTest {
     fun lapsedOperator() = main("two_operators_expired_w320", "${TwoOperators.JAN11}T08:00:00-08:00")
 
     /** Settings: About credits both operators and lists each one's last date. */
-    @Config(qualifiers = "w320dp-h2600dp-xxhdpi")
+    @Config(qualifiers = "w320dp-h3000dp-xxhdpi")
     @Test
     fun settingsAbout() {
         val now = parseInstant("${TwoOperators.MON}T16:51:00-08:00")

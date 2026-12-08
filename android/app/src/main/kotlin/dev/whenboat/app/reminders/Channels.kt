@@ -93,6 +93,31 @@ object Channels {
     }
 
     /**
+     * The app's language changed (or the app started): give the channels that
+     * exist their names and descriptions in it. Only the words change; the
+     * rider's sound, vibration and importance stay (Android keeps them when
+     * an existing channel is created again).
+     */
+    fun relabel(context: Context) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        listOf(
+            LEAVE_HORN to (R.string.channel_leave to R.string.channel_leave_desc),
+            LEAVE_QUIET to (R.string.channel_leave_quiet to R.string.channel_leave_quiet_desc),
+            COUNTDOWN to (R.string.channel_countdown to R.string.channel_countdown_desc),
+            ON_MY_WAY to (R.string.channel_on_my_way to R.string.channel_on_my_way_desc),
+            HEADS_UP to (R.string.channel_heads_up to R.string.channel_heads_up_desc),
+        ).forEach { (id, words) ->
+            val channel = nm.getNotificationChannel(id) ?: return@forEach
+            val name = context.getString(words.first)
+            val description = context.getString(words.second)
+            if (channel.name == name && channel.description == description) return@forEach
+            channel.name = name
+            channel.description = description
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    /**
      * Silent and not a heads-up; DEFAULT (not LOW or MIN) so the countdown keeps
      * its status-bar icon and stays eligible for promotion to a Live Update.
      * Both products: Woodstock's `Show on Lock Screen` (decision 13a) uses it too.

@@ -8,9 +8,21 @@
 // reference the fixtures are checked against first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
+import { type Lang, nounOf, type Noun, said as saidIn, tr, vehicle } from "./i18n";
 import { routeLine } from "./labels";
 import { pacedMinutes } from "./pace";
-import { addDays, clockTime, dayLabel, fullTime, localDate, parseInstant, zonedInstant, zoneName } from "./time";
+import {
+  addDays,
+  clockTime,
+  dayLabel,
+  dayTime,
+  dayVehicle,
+  fullTime,
+  localDate,
+  parseInstant,
+  zonedInstant,
+  zoneName,
+} from "./time";
 import { boardingLeadMinutes, trackWindowMinutes } from "./track";
 import {
   bandUsable,
@@ -60,6 +72,8 @@ export interface LiveSettings {
   noun: string;
   deviceZone: string;
   clock: Clock;
+  /** The language of every line (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }
 
 export interface LiveRoll {
@@ -211,6 +225,9 @@ class Live {
   readonly T: number;
   readonly M: number;
   readonly n: string;
+  /** The vehicle the phrases are built on (`ferry`, Woodstock's `shuttle`). */
+  readonly noun: Noun;
+  readonly lang: Lang;
   readonly clock: Clock;
   readonly woodstock: boolean;
   /** Every instant at which a field could change, collected while building. */
@@ -232,6 +249,8 @@ class Live {
     this.T = settings.plan.accessMinutes;
     this.M = settings.plan.marginMinutes;
     this.n = settings.noun;
+    this.noun = nounOf(settings.noun);
+    this.lang = settings.lang ?? "en";
     this.clock = settings.clock;
     this.woodstock = settings.variant === "woodstock";
     this.ordered = board.sailings
@@ -309,67 +328,91 @@ class Live {
   // ── Words (live-activity.md "Text") ──
 
   d = (ms: number) => clockTime(ms, this.tz, this.clock);
-  s = (ms: number) => fullTime(ms, this.tz, this.clock);
-  day = (ms: number) => dayLabel(localDate(ms, this.tz), this.today);
+  s = (ms: number) => fullTime(ms, this.tz, this.clock, this.lang);
+  day = (ms: number) => dayLabel(localDate(ms, this.tz), this.today, this.lang);
   line = (text: string, spoken: string = text): LiveLine => ({ text, spoken });
+  /** A template in the post's language. */
+  t = (key: string, params: Record<string, string | number | undefined> = {}) => tr(this.lang, key, params);
+  /** `5:20 ferry` (shown), `the 5:20 PM ferry`, `The 5:20 PM ferry` (heard). */
+  v = (form: "time" | "theTime" | "theTimeStart", time: string) => vehicle(this.lang, this.noun, form, time);
+  /** A line whose spoken form is its shown one with day periods and ` · ` as `, `. */
+  said = (text: string) => saidIn(this.lang, text);
+  /** `tomorrow 7:00 AM ferry`: a boat on a later date, named with its day. */
+  dayFerry = (ms: number) => dayVehicle(this.noun, this.s(ms), localDate(ms, this.tz), this.today, this.lang);
+  /** Which `Can't …` a mode says; a way the catalog doesn't word reads as the walk. */
+  way = (mode: string) => (mode === "drive" || mode === "bike" ? mode : "walk");
 
   ferry(b: Boat): LiveLine {
     const D = b.scheduled;
     if (this.laterDate(b)) {
-      const t = `${cap(this.day(D))} ${this.s(D)} ${this.n}`;
+      const t = cap(this.dayFerry(D));
       return this.line(t, t);
     }
-    return this.line(`${this.d(D)} ${this.n}`, `The ${this.s(D)} ${this.n}`);
+    return this.line(this.v("time", this.d(D)), this.v("theTimeStart", this.s(D)));
   }
-  plainFerry = (b: Boat) => this.line(`${this.d(b.scheduled)} ${this.n}`, `The ${this.s(b.scheduled)} ${this.n}`);
+  plainFerry = (b: Boat) => this.line(this.v("time", this.d(b.scheduled)), this.v("theTimeStart", this.s(b.scheduled)));
   route = () => {
-    const r = routeLine(this.board.from, this.board.to);
+    const r = routeLine(this.board.from, this.board.to, this.lang);
     return this.line(r.text, r.spoken);
   };
   caption(b: Boat, dayWords: boolean): LiveLine {
-    const [L, D, n] = [b.leaveBy, b.scheduled, this.n];
+    const [L, D] = [b.leaveBy, b.scheduled];
     if (dayWords && this.laterDate(b)) {
-      const day = cap(this.day(D));
-      return this.line(
-        `${day} ${this.s(D)} ${n} · leave by ${this.s(L)}`,
-        `${day} ${this.s(D)} ${n}, leave by ${this.s(L)}`,
-      );
+      const text = this.t("live.dayCaption", { ferry: cap(this.dayFerry(D)), leave: this.s(L) });
+      return this.line(text, this.said(text));
     }
-    return this.line(`Leave by ${this.d(L)} · ${this.d(D)} ${n}`, `Leave by ${this.s(L)} for the ${this.s(D)} ${n}`);
+    return this.line(
+      this.t("answer.detail.leaveBy", { leave: this.d(L), ferry: this.v("time", this.d(D)) }),
+      this.t("answer.spoken.leaveBy", { leave: this.s(L), ferry: this.v("theTime", this.s(D)) }),
+    );
   }
   /** The trip's caption: `Be there by 5:15 · 5:20 ferry`, or with no buffer `For the 5:20 ferry`. */
   beThere(b: Boat): LiveLine {
-    const [G, D, n] = [b.beThereBy, b.scheduled, this.n];
-    if (G === b.departure) return this.line(`For the ${this.d(D)} ${n}`, `For the ${this.s(D)} ${n}`);
+    const [G, D] = [b.beThereBy, b.scheduled];
+    if (G === b.departure)
+      return this.line(
+        this.t("live.for", { ferry: this.v("theTime", this.d(D)) }),
+        this.t("live.for", { ferry: this.v("theTime", this.s(D)) }),
+      );
     return this.line(
-      `Be there by ${this.d(G)} · ${this.d(D)} ${n}`,
-      `Be there by ${this.s(G)} for the ${this.s(D)} ${n}`,
+      this.t("live.beThereByFerry", { time: this.d(G), ferry: this.v("time", this.d(D)) }),
+      this.t("live.spoken.beThereByFerry", { time: this.s(G), ferry: this.v("theTime", this.s(D)) }),
     );
   }
   beThereShort = (b: Boat) =>
     b.beThereBy === b.departure
       ? null
-      : this.line(`Be there by ${this.d(b.beThereBy)}`, `Be there by ${this.s(b.beThereBy)}`);
+      : this.line(
+          this.t("live.beThereBy", { time: this.d(b.beThereBy) }),
+          this.t("live.beThereBy", { time: this.s(b.beThereBy) }),
+        );
   thenLeave(b: Boat, dayPeriods: boolean): LiveLine {
     const x = dayPeriods ? this.s : this.d;
-    const [D, L, n] = [b.scheduled, b.leaveBy, this.n];
-    return this.line(`Then ${x(D)} ${n} · leave by ${x(L)}`, `Then the ${this.s(D)} ${n}, leave by ${this.s(L)}`);
+    const [D, L] = [b.scheduled, b.leaveBy];
+    return this.line(
+      this.t("live.thenLeave", { ferry: this.v("time", x(D)), leave: x(L) }),
+      this.t("live.spoken.thenLeave", { ferry: this.v("theTime", this.s(D)), leave: this.s(L) }),
+    );
   }
-  then = (b: Boat) => this.line(`Then ${this.d(b.scheduled)} ${this.n}`, `Then the ${this.s(b.scheduled)} ${this.n}`);
+  then = (b: Boat) =>
+    this.line(
+      this.t("gate.then", { ferry: this.v("time", this.d(b.scheduled)) }),
+      this.t("live.spoken.then", { ferry: this.v("theTime", this.s(b.scheduled)) }),
+    );
   thenArrives = (b: Boat, A: number) =>
     this.line(
-      `Then ${this.d(b.scheduled)} ${this.n} · arrives ${this.d(A)}`,
-      `Then the ${this.s(b.scheduled)} ${this.n} arrives at ${this.s(A)}`,
+      this.t("gate.thenArrives", { ferry: this.v("time", this.d(b.scheduled)), time: this.d(A) }),
+      this.t("live.spoken.thenArrives", { ferry: this.v("theTime", this.s(b.scheduled)), time: this.s(A) }),
     );
   ifYouMiss = (b: Boat, A: number) =>
     this.line(
-      `If you miss it: ${this.d(b.scheduled)} ${this.n} · arrives ${this.d(A)}`,
-      `If you miss it, the ${this.s(b.scheduled)} ${this.n} arrives at ${this.s(A)}`,
+      this.t("live.ifYouMiss", { ferry: this.v("time", this.d(b.scheduled)), time: this.d(A) }),
+      this.t("live.spoken.ifYouMiss", { ferry: this.v("theTime", this.s(b.scheduled)), time: this.s(A) }),
     );
   nextArrives = (b: Boat, A: number) =>
     this.line(
-      `Next: ${this.d(b.scheduled)} ${this.n} · arrives ${this.d(A)}`,
-      `Next: the ${this.s(b.scheduled)} ${this.n}, arrives at ${this.s(A)}`,
+      this.t("live.nextArrives", { ferry: this.v("time", this.d(b.scheduled)), time: this.d(A) }),
+      this.t("live.spoken.nextArrives", { ferry: this.v("theTime", this.s(b.scheduled)), time: this.s(A) }),
     );
   /** `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`: the next day's first boat. */
   nextDayLine(b: Boat): LiveLine | null {
@@ -377,64 +420,88 @@ class Live {
     if (!x) return null;
     const depDay = localDate(x.scheduled, this.tz);
     const leaveDay = localDate(x.leaveBy, this.tz);
-    const prefix = leaveDay === depDay ? "" : `${dayLabel(leaveDay, this.today)} `;
-    const head = `Next: ${this.day(x.scheduled)} ${this.s(x.scheduled)} ${this.n}`;
-    return this.line(
-      `${head} · leave by ${prefix}${this.s(x.leaveBy)}`,
-      `${head}, leave by ${prefix}${this.s(x.leaveBy)}`,
-    );
+    const text = this.t("answer.nextDetail", {
+      ferry: this.dayFerry(x.scheduled),
+      leave: dayTime(this.s(x.leaveBy), leaveDay === depDay ? null : leaveDay, this.today, this.lang),
+    });
+    return this.line(text, this.said(text));
   }
-  lastBoat = () => this.line("Last boat of the day");
-  onTrack = (b: Boat) =>
-    this.line(`On track for the ${this.d(b.scheduled)} ${this.n}`, `On track for the ${this.s(b.scheduled)} ${this.n}`);
-  mightMake = (b: Boat) =>
-    this.line(`Might make the ${this.d(b.scheduled)} ${this.n}`, `Might make the ${this.s(b.scheduled)} ${this.n}`);
-  cannot = (b: Boat, mode: string) =>
+  lastBoat = () => this.line(this.t("answer.lastBoat"));
+  /** A line about one boat, `{ferry}` shown without and heard with day periods. */
+  about = (key: string, b: Boat) =>
     this.line(
-      `Can't ${mode} to the ${this.d(b.scheduled)} ${this.n} in time`,
-      `Can't ${mode} to the ${this.s(b.scheduled)} ${this.n} in time`,
+      this.t(key, { ferry: this.v("theTime", this.d(b.scheduled)) }),
+      this.t(key, { ferry: this.v("theTime", this.s(b.scheduled)) }),
     );
+  onTrack = (b: Boat) => this.about("live.onTrackFor", b);
+  mightMake = (b: Boat) => this.about("live.mightMake", b);
+  cannot = (b: Boat, mode: string) => this.about(`note.cannot.${this.way(mode)}`, b);
   atTerminal = (b: Boat) =>
-    this.line("You're at the terminal", `You're at the terminal for the ${this.s(b.scheduled)} ${this.n}`);
-  pastLeave = (b: Boat) =>
     this.line(
-      `Past your leave time for the ${this.d(b.scheduled)} ${this.n}`,
-      `Past your leave time for the ${this.s(b.scheduled)} ${this.n}`,
+      this.t("live.atTerminal"),
+      this.t("live.spoken.atTerminal", { ferry: this.v("theTime", this.s(b.scheduled)) }),
     );
+  pastLeave = (b: Boat) => this.about("note.pastLeave", b);
   oldBoat = (b: Boat, plain: LiveLine): LiveLine => ({
-    ...this.line(`${this.d(b.scheduled)} ${this.n} departs in`, `The ${this.s(b.scheduled)} ${this.n} departs in`),
+    ...this.line(
+      this.t("live.departsInFerry", { ferry: this.v("time", this.d(b.scheduled)) }),
+      this.t("live.departsInFerry", { ferry: this.v("theTimeStart", this.s(b.scheduled)) }),
+    ),
     timer: { target: b.departure },
     plain,
   });
   /** The note for a boat that won't sail from here to there. */
   note(b: Boat): LiveLine {
     const s = b.sailing;
-    const [x, y] = [`${this.d(b.scheduled)} ${this.n}`, `${this.s(b.scheduled)} ${this.n}`];
-    if (s.status === "cancelled") return this.line(`${x} cancelled`, `${y} cancelled`);
-    if (s.status === "skipped") return this.line(`${x} skips this stop`, `${y} skips this stop`);
-    if (s.boarding === "none") return this.line(`${x} · no boarding here`, `${y}, no boarding here`);
-    const to = this.board.to.shortName;
-    return this.line(`${x} · no drop-off at ${to}`, `${y}, no drop-off at ${to}`);
+    const [x, y] = [this.d(b.scheduled), this.s(b.scheduled)];
+    if (s.status === "cancelled")
+      return this.line(this.t(`${this.noun}.cancelled`, { time: x }), this.t(`${this.noun}.cancelled`, { time: y }));
+    const both = (key: string, params: Record<string, string> = {}) => {
+      const text = this.t(key, { ferry: this.v("time", x), ...params });
+      return this.line(text, this.said(this.t(key, { ferry: this.v("time", y), ...params })));
+    };
+    if (s.status === "skipped") return both("note.skips");
+    if (s.boarding === "none") return both("live.noBoarding");
+    return both("live.noDropOff", { to: this.board.to.shortName });
   }
-  boardingLine = (b: Boat) => this.line("Likely boarding", `The ${this.s(b.scheduled)} ${this.n} is likely boarding`);
+  boardingLine = (b: Boat) =>
+    this.line(
+      this.t("track.likelyBoarding"),
+      this.t("track.spoken.likelyBoarding", { ferry: this.v("theTimeStart", this.s(b.scheduled)) }),
+    );
   arrivalOf = (b: Boat) =>
     b.arrivalAt === null
       ? null
-      : { line: this.line(`Arrives ${this.d(b.arrivalAt)}`, `Arrives at ${this.s(b.arrivalAt)}`), at: b.arrivalAt };
-  leaveNow = (b: Boat) => this.line("Leave now", `Leave now for the ${this.s(b.scheduled)} ${this.n}`);
-  departingNow = (b: Boat) => this.line("Departing now", `The ${this.s(b.scheduled)} ${this.n} is departing now`);
+      : {
+          line: this.line(
+            this.t("arrival.line", { time: this.d(b.arrivalAt) }),
+            this.t("arrival.spoken.line", { time: this.s(b.arrivalAt) }),
+          ),
+          at: b.arrivalAt,
+        };
+  leaveNow = (b: Boat) =>
+    this.line(
+      this.t("answer.leaveNow"),
+      this.t("live.spoken.leaveNow", { ferry: this.v("theTime", this.s(b.scheduled)) }),
+    );
+  departingNow = (b: Boat) =>
+    this.line(
+      this.t("gate.departingNow"),
+      this.t("live.spoken.departingNow", { ferry: this.v("theTimeStart", this.s(b.scheduled)) }),
+    );
   shortCannot = (b: Boat, mode: string) =>
     this.line(
-      `Can't ${mode} to the ${this.d(b.scheduled)}`,
-      `Can't ${mode} to the ${this.s(b.scheduled)} ${this.n} in time`,
+      this.t(`live.shortCannot.${this.way(mode)}`, { time: this.d(b.scheduled) }),
+      this.t(`note.cannot.${this.way(mode)}`, { ferry: this.v("theTime", this.s(b.scheduled)) }),
     );
 
   tags(claimShown: boolean): LiveLine[] {
     const out: LiveLine[] = [];
-    if (this.board.schedule.synthetic) out.push(this.line("Demo timetable"));
-    if (claimShown && this.here?.demo.location) out.push(this.line("Demo location"));
-    if (claimShown && this.here?.demo.table) out.push(this.line("Demo travel times"));
-    if (this.settings.deviceZone !== this.tz) out.push(this.line(`Times in ${zoneName(this.tz, this.now)}`));
+    if (this.board.schedule.synthetic) out.push(this.line(this.t("operator.demo")));
+    if (claimShown && this.here?.demo.location) out.push(this.line(this.t("footnote.demoLocation")));
+    if (claimShown && this.here?.demo.table) out.push(this.line(this.t("footnote.demoTravelTimes")));
+    if (this.settings.deviceZone !== this.tz)
+      out.push(this.line(this.t("answer.zoneNote", { zone: zoneName(this.tz, this.now, this.lang) })));
     return out;
   }
 
@@ -627,17 +694,17 @@ class Live {
     const boarding = this.boarding(b);
     const big: LiveFallback["big"] =
       phase === "leave"
-        ? { lead: this.line("Leave in"), target: b.leaveBy }
+        ? { lead: this.line(this.t("live.leaveIn")), target: b.leaveBy }
         : phase === "leaveNow"
           ? { headline: this.leaveNow(b) }
           : phase === "pastLastCall"
-            ? { headline: this.line("No more boats today") }
+            ? { headline: this.line(this.t("answer.noMoreToday")) }
             : { headline: this.departingNow(b) };
     const compact: LiveFallback["compact"] =
       phase === "leave"
         ? { glyph: "mark", timer: { start: now, target: b.leaveBy }, text: null }
         : phase === "leaveNow"
-          ? { glyph: "mark", timer: null, text: this.line("Now", "Leave now") }
+          ? { glyph: "mark", timer: null, text: this.line(this.t("live.now"), this.t("answer.leaveNow")) }
           : phase === "pastLastCall"
             ? { glyph: "dock", timer: { start: now, target: b.departure }, text: null }
             : { glyph: "dock", timer: null, text: null };
@@ -655,7 +722,7 @@ class Live {
         layer: "countdown",
         phase,
         boat: next,
-        big: { lead: this.line("Departs in"), target: next.departure },
+        big: { lead: this.line(this.t("live.departsIn")), target: next.departure },
         lines: [
           this.caption(next, false),
           this.woodstock ? (after ? this.then(after) : this.lastBoat()) : this.oldBoat(b, this.pastLeave(b)),
@@ -678,7 +745,7 @@ class Live {
         layer: "countdown",
         phase,
         boat: b,
-        big: { lead: this.line("Departs in"), target: b.departure },
+        big: { lead: this.line(this.t("live.departsIn")), target: b.departure },
         lines: [this.caption(b, false), second],
         progress: bar,
         onMyWay,
@@ -733,7 +800,7 @@ class Live {
     const lines: [LiveLine | null, LiveLine | null] = [nd, note];
     const tags = this.tags(false);
     const layer = this.follow.trip ? "trip" : "countdown";
-    const big = { headline: this.line("No more boats today") };
+    const big = { headline: this.line(this.t("answer.noMoreToday")) };
     this.record(b, null);
     return {
       status: "show",
@@ -786,7 +853,7 @@ class Live {
     const next = b.usable ? this.next(b) : null;
     const last = this.follow.trip?.stopped === "lastBoat" || !next;
     const nd = last ? this.nextDayLine(b) : null;
-    const headline = last ? this.line("No more boats today") : this.ferry(b);
+    const headline = last ? this.line(this.t("answer.noMoreToday")) : this.ferry(b);
     const nextArrival = next?.arrivalAt ?? null;
     const lines: [LiveLine | null, LiveLine | null] = last
       ? [nd, null]
@@ -926,10 +993,10 @@ class Live {
       short = this.shortCannot(b, mode);
     } else if (claim === "onTrack") {
       lines = [this.onTrack(b), this.beThereShort(b)];
-      short = this.line("On track");
+      short = this.line(this.t("live.onTrack"));
     } else if (claim === "close") {
       lines = [this.mightMake(b), this.missLine(b)];
-      short = this.line("Might make it");
+      short = this.line(this.t("live.mightMakeIt"));
     } else if (claim === "arrived") {
       lines = [this.atTerminal(b), this.missLine(b)];
     } else if (phase === "atTerminal") {
@@ -966,8 +1033,8 @@ class Live {
       phase === "departing"
         ? { headline: this.departingNow(b) }
         : youHave
-          ? { lead: this.line("You have"), target: b.beThereBy }
-          : { lead: this.line("Departs in"), target: b.departure };
+          ? { lead: this.line(this.t("live.youHave")), target: b.beThereBy }
+          : { lead: this.line(this.t("live.departsIn")), target: b.departure };
     const compact: LiveFallback["compact"] =
       phase === "departing"
         ? { glyph: "dock", timer: null, text: null }
@@ -984,8 +1051,8 @@ class Live {
     const rolled = this.rolledFrom();
     const fbBig: LiveFallback["big"] =
       youHave && staleAt < b.beThereBy
-        ? { lead: this.line("You have"), target: b.beThereBy }
-        : { lead: this.line("Departs in"), target: b.departure };
+        ? { lead: this.line(this.t("live.youHave")), target: b.beThereBy }
+        : { lead: this.line(this.t("live.departsIn")), target: b.departure };
     const n = this.next(b);
     const fbSecond =
       rolled?.reason === "cannot"
@@ -1061,8 +1128,8 @@ class Live {
     const departure = leaveBy + plan;
     const lead = boardingLeadMinutes("");
     const dismissAt = this.now + LIVE.goneDismissMinutes * MINUTE;
-    const ferry = this.line(`${this.d(scheduled)} ${this.n}`, `The ${this.s(scheduled)} ${this.n}`);
-    const lines: [LiveLine | null, LiveLine | null] = [this.line("That sailing is no longer in the timetable"), null];
+    const ferry = this.line(this.v("time", this.d(scheduled)), this.v("theTimeStart", this.s(scheduled)));
+    const lines: [LiveLine | null, LiveLine | null] = [this.line(this.t("live.sailingGone")), null];
     const tags = this.tags(false);
     return {
       status: "end",
@@ -1256,16 +1323,18 @@ function build(
           under = c2.claim;
           if (alertNow) {
             const A = cur.arrivalAt;
+            const ferry = live.v("time", live.s(cur.scheduled));
             out = {
-              title: `Can't ${mode} to the ${live.s(cannotFrom.scheduled)}`,
-              body: `Next: ${live.s(cur.scheduled)} ${live.n}${A !== null ? ` · arrives ${live.s(A)}` : ""}`,
+              title: live.t(`live.shortCannot.${live.way(mode)}`, { time: live.s(cannotFrom.scheduled) }),
+              body:
+                A !== null ? live.t("live.nextArrives", { ferry, time: live.s(A) }) : live.t("live.next", { ferry }),
             };
           }
         } else {
           trip.stopped = "lastBoat";
           if (alertNow) {
             out = {
-              title: `Can't ${mode} to the ${live.s(cur.scheduled)}`,
+              title: live.t(`live.shortCannot.${live.way(mode)}`, { time: live.s(cur.scheduled) }),
               body: live.nextDayLine(cur)?.text ?? live.lastBoat().text,
             };
           }

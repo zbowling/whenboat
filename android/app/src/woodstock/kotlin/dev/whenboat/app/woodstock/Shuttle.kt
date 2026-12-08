@@ -4,18 +4,23 @@
 // Every answer string still comes from :core through those shared models.
 package dev.whenboat.app.woodstock
 
+import androidx.annotation.StringRes
+import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.FootnoteLink
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.footnoteLinks
 import dev.whenboat.app.ui.footnoteSpoken
 import dev.whenboat.app.ui.planFor
 import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.footnoteLine
+import dev.whenboat.core.engine.operatorWords
 import dev.whenboat.core.engine.typedFootnote
 import java.time.Instant
 
@@ -54,13 +59,18 @@ object Docks {
 
 /** The direction switch's two halves, leading first. */
 enum class ShuttleDirection(
+    /** English, for plain JVM tests; screens and the widget use [labelRes] ([label] with words). */
     val label: String,
+    @StringRes val labelRes: Int,
     val from: String,
     val to: String,
 ) {
-    TowardsOakland("Towards Oakland", Docks.ALAMEDA, Docks.JACK_LONDON),
-    TowardsAlameda("Towards Alameda", Docks.JACK_LONDON, Docks.ALAMEDA),
+    TowardsOakland("Towards Oakland", R.string.towards_oakland, Docks.ALAMEDA, Docks.JACK_LONDON),
+    TowardsAlameda("Towards Alameda", R.string.towards_alameda, Docks.JACK_LONDON, Docks.ALAMEDA),
     ;
+
+    /** The label in the app's language, from [words]' resources (English without them). */
+    fun label(words: ChromeWords): String = words.resources?.getString(labelRes) ?: label
 
     val route: BrowseRoute get() = BrowseRoute(from, to)
 
@@ -93,10 +103,11 @@ fun dockFooter(
     plan: Plan,
     synthetic: Boolean,
     segments: List<FootnoteSegment>? = null,
+    lang: String = ENGLISH,
 ): String =
     footnoteLine(
-        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock)),
-        operator = "Demo timetable".takeIf { synthetic },
+        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock), lang),
+        operator = operatorWords(emptyList(), synthetic = true, carriedForward = false, lang = lang).takeIf { synthetic },
     )
 
 /** The footer as TalkBack reads it: [dockFooter]'s segments in the engine's spoken forms. */
@@ -104,10 +115,11 @@ fun dockFooterSpoken(
     plan: Plan,
     synthetic: Boolean,
     segments: List<FootnoteSegment>? = null,
+    lang: String = ENGLISH,
 ): String =
     footnoteSpoken(
-        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock)),
-        operator = "Demo timetable".takeIf { synthetic },
+        segments ?: typedFootnote(plan.copy(accessTo = AccessTo.Dock), lang),
+        operator = operatorWords(emptyList(), synthetic = true, carriedForward = false, lang = lang).takeIf { synthetic },
     )
 
 /** What Woodstock's main screen shows on top of WhenBoat's shared [MainUiState]. */
@@ -141,6 +153,8 @@ fun woodstockUiState(
     settings: AppSettings,
     snapshot: TimetableSnapshot,
     now: Instant,
+    words: ChromeWords = ChromeWords.English,
+    lang: String = ENGLISH,
 ): WoodstockUiState {
     val shown = main?.takeIf { m -> m.route == null || ShuttleDirection.of(m.route.from.id, m.route.to.id) != null }
     val route = shown?.route
@@ -156,10 +170,10 @@ fun woodstockUiState(
         // With the journey line, FROM is the engine's spokenFrom given the same dock words.
         spokenRoute =
             shown?.journey?.takeIf { it.line != null }?.spokenFrom(Docks.spoken(direction.from, fromName))?.let {
-                "$it, to ${Docks.spoken(direction.to, toName)}."
-            } ?: "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
-        footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote),
-        footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote),
+                "${words.routeSpokenFrom.format(it, Docks.spoken(direction.to, toName))}."
+            } ?: "${words.dockRouteSpoken.format(Docks.spoken(direction.from, fromName), Docks.spoken(direction.to, toName))}.",
+        footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
+        footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
         footerLinks = footnoteLinks(shown?.answer?.footnote.orEmpty()),
     )
 }

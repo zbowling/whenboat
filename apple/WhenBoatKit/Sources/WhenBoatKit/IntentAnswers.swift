@@ -18,20 +18,23 @@ public enum IntentAnswers {
         /// A single-route companion's pair (Woodstock), else nil.
         public var only: FixedPair?
         public var deviceTimeZone: String
+        /// The engine language every reply is in (`EngineLanguage.current` on a device).
+        public var lang: String
 
         public init(
             settings: UserSettings, store: SnapshotStore, decision: TripDecision?, now: Date, appName: String, only: FixedPair? = nil,
-            deviceTimeZone: String = TimeZone.current.identifier
+            deviceTimeZone: String = TimeZone.current.identifier, lang: String = "en"
         ) {
             self.settings = settings; self.store = store; self.decision = decision; self.now = now; self.appName = appName
-            self.only = only; self.deviceTimeZone = deviceTimeZone
+            self.only = only; self.deviceTimeZone = deviceTimeZone; self.lang = lang
         }
 
         var accessTo: AccessTarget { only == nil ? .terminal : .dock }
 
         /// The trip the app would show, without location (`TripSurface.state`).
         public var shown: ClockState? {
-            TripSurface.state(settings: settings, store: store, decision: decision, now: now, deviceTimeZone: deviceTimeZone, only: only)
+            TripSurface.state(
+                settings: settings, store: store, decision: decision, now: now, deviceTimeZone: deviceTimeZone, only: only, lang: lang)
         }
 
         /// The state for a pair that may not be the one shown, with the rider's usual time to its FROM.
@@ -40,7 +43,7 @@ public enum IntentAnswers {
             return ClockState.make(
                 settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
                 leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
-                accessTo: accessTo)
+                accessTo: accessTo, lang: lang)
         }
     }
 
@@ -63,13 +66,13 @@ public enum IntentAnswers {
 
     /// "When should I leave for my ferry?": the answer dialog for the trip the app would show.
     public static func whenToLeave(_ i: Inputs) -> Reply {
-        guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName)) }
+        guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName, lang: i.lang)) }
         return Reply(dialog: answer(s), shown: .answer(s))
     }
 
-    /// The answer dialog for a state.
+    /// The answer dialog for a state, in the state's language.
     public static func answer(_ s: ClockState, also: String? = nil) -> VoiceDialog {
-        Voice.answer(s.answer, from: s.from, to: s.to, demo: s.synthetic, also: also)
+        Voice.answer(s.answer, from: s.from, to: s.to, demo: s.synthetic, also: also, lang: s.lang)
     }
 
     // MARK: Next ferries
@@ -80,21 +83,24 @@ public enum IntentAnswers {
     /// same terminal twice, a pair the catalog doesn't join or a terminal it
     /// no longer lists is said so, never answered with the rider's own trip.
     public static func nextFerries(_ i: Inputs, from: String?, to: String?) -> Reply {
+        let lang = i.lang
         guard let catalog = i.store.terminals, i.store.manifest != nil else {
-            return .message(Voice.needsTimetable(appName: i.appName))
+            return .message(Voice.needsTimetable(appName: i.appName, lang: lang))
         }
         let from = from.map { catalog.resolved($0) ?? $0 }
         let to = to.map { catalog.resolved($0) ?? $0 }
         switch (from, to) {
         case (nil, nil):
-            guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName)) }
+            guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName, lang: lang)) }
             return rows(s, i)
         case (let a?, let b?):
             // A terminal the timetable no longer lists (renamed or removed since the Shortcut was made).
-            guard let ta = i.store.terminal(a), let tb = i.store.terminal(b) else { return .message(Voice.terminalGone) }
-            if a == b { return .message(Voice.sameTerminal(ta.ref)) }
-            guard ta.destinations.contains(b) else { return .message(Voice.noRoute(from: ta.ref, to: tb.ref)) }
-            guard let s = i.state(from: a, to: b) else { return .message(Voice.needsTimetable(appName: i.appName)) }
+            guard let ta = i.store.terminal(a), let tb = i.store.terminal(b) else {
+                return .message(Voice.sentences(lang).terminalGone)
+            }
+            if a == b { return .message(Voice.sameTerminal(ta.ref, lang: lang)) }
+            guard ta.destinations.contains(b) else { return .message(Voice.noRoute(from: ta.ref, to: tb.ref, lang: lang)) }
+            guard let s = i.state(from: a, to: b) else { return .message(Voice.needsTimetable(appName: i.appName, lang: lang)) }
             return rows(s, i)
         case (let a?, nil):
             return oneTerminal(a, end: .from, i)
@@ -104,18 +110,19 @@ public enum IntentAnswers {
     }
 
     static func rows(_ s: ClockState, _ i: Inputs) -> Reply {
-        let rows = Engine.rows(board: s.board, now: i.now, plan: s.plan, style: s.style)
-        let dialog = Voice.nextFerries(answer: s.answer, rows: rows, board: s.board, now: i.now, style: s.style, demo: s.synthetic)
+        let rows = Engine.rows(board: s.board, now: i.now, plan: s.plan, style: s.style, lang: s.lang)
+        let dialog = Voice.nextFerries(
+            answer: s.answer, rows: rows, board: s.board, now: i.now, style: s.style, demo: s.synthetic, lang: s.lang)
         return Reply(dialog: dialog, shown: .rows(s))
     }
 
     /// One terminal named: the engine picks the other end, then answers for the pair.
     static func oneTerminal(_ fixed: String, end: Voice.End, _ i: Inputs) -> Reply {
-        guard let t = i.store.terminal(fixed) else { return .message(Voice.terminalGone) }
+        guard let t = i.store.terminal(fixed) else { return .message(Voice.sentences(i.lang).terminalGone) }
         let choice = pick(fixed: t, end: end, i)
-        guard let other = choice.pick else { return .message(choice.message ?? Voice.noTimetable(t.ref, end: end)) }
+        guard let other = choice.pick else { return .message(choice.message ?? Voice.noTimetable(t.ref, end: end, lang: i.lang)) }
         let (a, b) = end == .from ? (t.id, other.id) : (other.id, t.id)
-        guard let s = i.state(from: a, to: b) else { return .message(Voice.needsTimetable(appName: i.appName)) }
+        guard let s = i.state(from: a, to: b) else { return .message(Voice.needsTimetable(appName: i.appName, lang: i.lang)) }
         return Reply(dialog: answer(s, also: choice.also), shown: .answer(s))
     }
 
@@ -123,7 +130,8 @@ public enum IntentAnswers {
     public static func pick(fixed: Terminal, end: Voice.End, _ i: Inputs) -> Voice.TerminalPick {
         Voice.terminalChoice(
             fixed: fixed.ref, end: end, options: options(fixed: fixed.id, end: end, store: i.store, now: i.now),
-            remembered: remembered(fixed: fixed.id, end: end, settings: i.settings, decision: i.decision, catalog: i.store.terminals))
+            remembered: remembered(fixed: fixed.id, end: end, settings: i.settings, decision: i.decision, catalog: i.store.terminals),
+            lang: i.lang)
     }
 
     /// The pair "open on this terminal" shows (Spotlight): from it to the engine's pick; nil with no options.
@@ -202,11 +210,11 @@ public enum IntentAnswers {
     /// first. `at` is the dock the rider is at when known; intents pass nil
     /// (they read no location).
     public static func shuttle(_ i: Inputs, at: String? = nil) -> Reply {
-        guard let shown = i.shown else { return .message(Voice.needsTimetable(appName: i.appName)) }
+        guard let shown = i.shown else { return .message(Voice.needsTimetable(appName: i.appName, lang: i.lang)) }
         var directions = [Voice.ShuttleDirection(answer: shown.answer, from: shown.from, to: shown.to)]
         if let back = i.state(from: shown.to.id, to: shown.from.id) {
             directions.append(Voice.ShuttleDirection(answer: back.answer, from: back.from, to: back.to))
         }
-        return Reply(dialog: Voice.shuttle(directions, at: at, demo: shown.synthetic), shown: .answer(shown))
+        return Reply(dialog: Voice.shuttle(directions, at: at, demo: shown.synthetic, lang: i.lang), shown: .answer(shown))
     }
 }

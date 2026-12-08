@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../../src/lib/engine/answer";
 import { addDays, fullTime, isoWeekday, localDate, localParts } from "../../src/lib/engine/time";
 import { headlineLayout, headlineParts } from "../../src/lib/client/model";
+import { tr } from "../../src/lib/engine/i18n";
 import {
   DEFAULT_STATE,
+  EN_WORDS,
   LIMITS,
   boardAt,
   boardHref,
@@ -91,6 +93,24 @@ describe("pinned weekday", () => {
     expect(props.pin).toBe(pin);
     expect(props.pinLabel).toBe(`Show a weekday at ${fullTime(pin, tz, "h12")}`);
     expect(props.view.clock).toMatch(/^(Mon|Tue|Wed|Thu|Fri) \d{1,2}:\d{2} PM$/);
+  });
+  it("speaks the page's language: the same pin, the engine's words in it", () => {
+    const words = { ...EN_WORDS, pinLabel: "顯示平日 {time}" };
+    const props = serverProps(tt, firstDay, "zh-Hant", words);
+    expect(props.pin).toBe(pin);
+    expect(props.lang).toBe("zh-Hant");
+    expect(props.words).toBe(words);
+    expect(props.pinLabel).toBe(`顯示平日 ${fullTime(pin, tz, "h12", "zh-Hant")}`);
+    const twelve = tr("zh-Hant", "answer.leaveInMin", { n: 12 });
+    // A headline that starts with its number is one line (headlineLayout).
+    expect(props.view.headline).toEqual({ kind: "line", text: twelve });
+    expect(props.view.clock).toMatch(/^週[一二三四五] 下午\d{1,2}:\d{2}$/);
+    expect(props.view.time).toMatch(/^\d{1,2}:\d{2}$/);
+    expect(props.view.spoken.startsWith(`${twelve}。`)).toBe(true);
+    expect(props.view.spoken.endsWith("。")).toBe(true);
+    const es = clockView(tt, DEFAULT_STATE, pin, tz, "es");
+    expect(es.headline).toMatchObject({ kind: "figure", lead: "Sal en" });
+    expect(es.foot).toContain(tr("es", "footnote.toTerminal", { n: DEFAULT_STATE.access }));
   });
 });
 

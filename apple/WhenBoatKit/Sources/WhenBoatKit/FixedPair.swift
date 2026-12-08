@@ -110,13 +110,16 @@ extension ClockState {
     /// never a leave alert for that other boat.
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier,
-        routeOverride: UserSettings.Route? = nil, only pair: FixedPair?
+        routeOverride: UserSettings.Route? = nil, only pair: FixedPair?, lang: String = "en"
     ) -> Self? {
         guard let pair else {
-            return make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride)
+            return make(
+                settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, lang: lang)
         }
         // The companion's minutes are the rider's own time to the FROM dock.
         return pair.only(
-            make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .dock))
+            make(
+                settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .dock,
+                lang: lang))
     }
 }

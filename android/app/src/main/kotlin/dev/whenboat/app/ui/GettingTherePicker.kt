@@ -46,6 +46,7 @@ internal fun GettingTherePicker(
 ) {
     val selectedState = stringResource(R.string.state_selected)
     val notSelectedState = stringResource(R.string.state_not_selected)
+    val lang = rememberEngineLanguage()
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = WB.colors.bg,
@@ -68,7 +69,7 @@ internal fun GettingTherePicker(
                             colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
                         )
                         Text(
-                            g.label,
+                            g.label(lang),
                             Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                             style = WB.type.body,
                             color = WB.colors.ink,

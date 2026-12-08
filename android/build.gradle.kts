@@ -17,6 +17,8 @@ plugins {
 spotless {
     kotlin {
         target("core/src/**/*.kt", "app/src/**/*.kt")
+        // Generated from service/fixtures/strings (make fixtures); --check keeps it in sync.
+        targetExclude("core/src/main/kotlin/dev/whenboat/core/engine/EngineCatalog.kt")
         ktlint(libs.versions.ktlint.get())
     }
     kotlinGradle {

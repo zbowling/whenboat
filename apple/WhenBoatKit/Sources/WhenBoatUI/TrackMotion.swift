@@ -284,6 +284,8 @@ public enum TrackLane {
     public static let inset = 22.0
     /// The label's words: the engine's `Likely boarding`, the same in both clocks (no time since 2026-12-07).
     public static let widestLabel = "Likely boarding"
+    /// The label in `lang` (`track.likelyBoarding`): what the foot makes room for on a device.
+    public static func label(_ lang: String) -> String { L10n.tr(lang, "track.likelyBoarding") }
     /// The warning glyph before the words and the space after it, in ems of
     /// the label's size, with a little to spare: rendered, they add about
     /// 1.5 em to the words (a render test pins it).
@@ -291,10 +293,10 @@ public enum TrackLane {
 
     /// 2 when the glyph and the label can't fit between the text inset and
     /// the berth's bow at this width, else 1. `labelWidth` measures a string
-    /// at `size`, the label's font size.
-    public static func lines(width: Double, size: Double, labelWidth: (String) -> Double) -> Int {
+    /// at `size`, the label's font size; `label` is the localized label (`label(_:)`).
+    public static func lines(width: Double, size: Double, label: String = widestLabel, labelWidth: (String) -> Double) -> Int {
         let room = width - TrackConstants.dockInset + 19 - inset
-        return (labelWidth(widestLabel) + glyphEms * size) * 1.03 > room ? 2 : 1
+        return (labelWidth(label) + glyphEms * size) * 1.03 > room ? 2 : 1
     }
 
     /// The foot's height: `28 + lines × line height + 5` (48 pt at the default size).

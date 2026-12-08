@@ -43,13 +43,13 @@ extension LiveEngine {
         let compact: LiveCompact
         switch phase {
         case .leave:
-            big = .lead(LiveLine("Leave in"), target: liveDate(b.leaveBy))
+            big = .lead(LiveLine(tr("live.leaveIn")), target: liveDate(b.leaveBy))
             compact = LiveCompact(glyph: .mark, timer: LiveTimer(start: liveDate(now), target: liveDate(b.leaveBy)), text: nil)
         case .leaveNow:
             big = .headline(leaveNow(b))
-            compact = LiveCompact(glyph: .mark, timer: nil, text: LiveLine("Now", "Leave now"))
+            compact = LiveCompact(glyph: .mark, timer: nil, text: LiveLine(tr("live.now"), tr("answer.leaveNow")))
         case .pastLastCall:
-            big = .headline(LiveLine("No more boats today"))
+            big = .headline(LiveLine(tr("answer.noMoreToday")))
             compact = LiveCompact(glyph: .dock, timer: LiveTimer(start: liveDate(now), target: liveDate(b.departure)), text: nil)
         default:
             big = .headline(departingNow(b))
@@ -66,7 +66,7 @@ extension LiveEngine {
         if staleAt == b.lastCall, phase != .pastLastCall, let nx {
             let second = woodstock ? (next(nx).map(then) ?? lastBoat()) : oldBoat(b, plain: pastLeave(b))
             fb = fallback(
-                .countdown, phase, nx, big: .lead(LiveLine("Departs in"), target: liveDate(nx.departure)),
+                .countdown, phase, nx, big: .lead(LiveLine(tr("live.departsIn")), target: liveDate(nx.departure)),
                 lines: [caption(nx, dayWords: false), second], progress: countdownBar(nx), onMyWay: onMyWay)
             record(nx, nx.leaveBy)
         } else {
@@ -82,7 +82,7 @@ extension LiveEngine {
             }
             record(b, b.leaveBy)
             fb = fallback(
-                .countdown, phase, b, big: .lead(LiveLine("Departs in"), target: liveDate(b.departure)),
+                .countdown, phase, b, big: .lead(LiveLine(tr("live.departsIn")), target: liveDate(b.departure)),
                 lines: [caption(b, dayWords: false), second], progress: bar, onMyWay: onMyWay)
         }
 
@@ -105,7 +105,7 @@ extension LiveEngine {
         let lines: [LiveLine?] = [nd, note]
         let tags = tags(claimShown: false)
         let layer: LiveLayer = follow.trip != nil ? .trip : .countdown
-        let headline = LiveLine("No more boats today")
+        let headline = LiveLine(tr("answer.noMoreToday"))
         record(b, nil)
         let mark = LiveCompact(glyph: .mark, timer: nil, text: nil)
         let f = face(
@@ -123,7 +123,7 @@ extension LiveEngine {
         let nx = b.usable ? next(b) : nil
         let last = follow.trip?.stopped == .lastBoat || nx == nil
         let nd = last ? nextDayLine(b) : nil
-        let headline = last ? LiveLine("No more boats today") : ferry(b)
+        let headline = last ? LiveLine(tr("answer.noMoreToday")) : ferry(b)
         var lines: [LiveLine?] = [nd, nil]
         if let nx, !last { lines = [nx.arrivalAt.map { thenArrives(nx, $0) } ?? then(nx), nil] }
         let shownArrival = last ? nil : arrival

@@ -57,7 +57,8 @@ struct RemindNextShuttleIntent: AppIntent {
         {
             way = w
         } else {
-            way = try await $direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(Voice.whichWay)))
+            let whichWay = Voice.sentences(ctx.lang).whichWay
+            way = try await $direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(whichWay)))
         }
         return .result(dialog: IntentDialog(await ReminderActions.remind(sailingId: nil, pair: way.pair)))
     }
@@ -82,7 +83,7 @@ struct ShuttleDirectionEntity: AppEntity {
 
     init(from: TerminalRef, to: TerminalRef) {
         id = "\(from.id)|\(to.id)"
-        title = Labels.routeLine(from: from, to: to).spoken
+        title = Labels.routeLine(from: from, to: to, lang: EngineLanguage.current).spoken
     }
 
     /// Both ways, the one the app shows first; none before there is a timetable.

@@ -113,6 +113,7 @@ import dev.whenboat.core.engine.TRACK_DOCK_INSET
 import dev.whenboat.core.engine.TRACK_MIN_WIDTH
 import dev.whenboat.core.engine.TrackBoardingGlyph
 import dev.whenboat.core.engine.TrackVariant
+import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -147,9 +148,10 @@ private const val OFF_STAGE = 24f
 
 /**
  * The widest label the engine can give, `Likely boarding` in both clocks (owner, 2026-12-07: no time),
- * measured with its glyph before it: it decides whether the lane holds one line or two.
+ * in the engine's language (`track.likelyBoarding`), measured with its glyph before it: it decides
+ * whether the lane holds one line or two.
  */
-private const val WIDEST_LABEL = "Likely boarding"
+private const val WIDEST_LABEL_KEY = "track.likelyBoarding"
 
 /** The boarding glyph's side and its gap before the words, in ems of the label's (capped) size. */
 private const val GLYPH_EM = 1.05f
@@ -339,9 +341,10 @@ private fun TrackCanvas(
     val room = (bow - TEXT_INSET).dp
     // One line, or two when the widest label can't fit between the text inset and the bow at this width and
     // text size. It never depends on whether a label is showing, so nothing below ever moves.
+    val widest = tr(rememberEngineLanguage(), WIDEST_LABEL_KEY)
     val lines =
-        remember(labelStyle, room, density) {
-            val words = measurer.measure(WIDEST_LABEL, labelStyle, softWrap = false).size.width
+        remember(labelStyle, room, density, widest) {
+            val words = measurer.measure(widest, labelStyle, softWrap = false).size.width
             val glyph = with(density) { labelStyle.fontSize.toPx() } * (GLYPH_EM + GLYPH_GAP_EM)
             if (words + glyph > with(density) { room.toPx() }) 2 else 1
         }

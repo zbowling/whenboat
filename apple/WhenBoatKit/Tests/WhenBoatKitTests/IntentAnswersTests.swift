@@ -120,8 +120,9 @@ struct IntentAnswersTests {
         #expect(s.from.id == Self.sf && s.to.id == "alameda-seaplane")
         let also = "Boats from San Francisco also go to Main Street Alameda, Oakland and 1 more."
         #expect(r.dialog.full == "San Francisco to Alameda Seaplane. \(s.answer.spoken) \(also) Demo timetable.")
+        let first = L10n.firstSentence("en", s.answer.spoken)
         #expect(
-            r.dialog.supporting == "San Francisco to Alameda Seaplane. \(Voice.firstSentence(s.answer.spoken)). \(also) Demo timetable.",
+            r.dialog.supporting == "San Francisco to Alameda Seaplane. \(first). \(also) Demo timetable.",
             "beside the snippet the rider still hears the others")
     }
 

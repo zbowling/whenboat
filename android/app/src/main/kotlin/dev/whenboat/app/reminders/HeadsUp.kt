@@ -25,7 +25,9 @@ import dev.whenboat.app.R
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.graph
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.plan
 import dev.whenboat.core.engine.AnswerState
@@ -33,6 +35,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.addDays
 import dev.whenboat.core.engine.catchable
@@ -156,6 +159,8 @@ object HeadsUp {
         now: Instant,
         armedSailingIds: Set<String>,
         clock: ClockFormat,
+        lang: String = ENGLISH,
+        words: ChromeWords = ChromeWords.English,
         plans: (Direction) -> Plan = typedPlans(commute),
     ): Message? {
         val choice = chooseDirection(commute, now, null)
@@ -165,17 +170,17 @@ object HeadsUp {
         // The zone note isn't part of a heads-up, so the terminal's zone stands in for the device's.
         val a =
             board
-                ?.let { computeAnswer(it, now, plan, commute.timeZone, clock) }
+                ?.let { computeAnswer(it, now, plan, commute.timeZone, clock, lang = lang) }
                 ?.takeIf { it.state == AnswerState.Leave || it.state == AnswerState.LeaveNow }
                 // A one-off reminder for this sailing already covers it.
                 ?.takeIf { it.primary?.sailingId !in armedSailingIds }
         val p = a?.primary ?: return null
-        val g = glanceText(a, clock)
+        val g = glanceText(a, clock, lang)
         return Message(
             p.sailingId,
             g.title,
             // The engine's `5:20 ferry`, joined with the destination as the widget shows it.
-            board?.let { b -> g.ferry?.let { "$it to ${b.to.shortName}" } } ?: a.text.detail,
+            board?.let { b -> g.ferry?.let { "$it ${words.to(b.to.shortName)}" } } ?: a.text.detail,
             evaluate(p.sailing, now, plan).retainUntil,
         )
     }
@@ -197,7 +202,9 @@ object HeadsUp {
                     .map { it.sailingId }
                     .toSet()
             val now = profile.now()
-            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, now, armed, g.clockFormat(s)) {
+            val lang = currentEngineLanguage(context)
+            val words = ChromeWords.from(context.resources)
+            message(commuteSettings.toCommute(snapshot.timeZone), snapshot, now, armed, g.clockFormat(s), lang, words) {
                 commuteSettings.plan(it, driver, snapshot.timeZone)
             }?.let { post(context, it, now) }
         }

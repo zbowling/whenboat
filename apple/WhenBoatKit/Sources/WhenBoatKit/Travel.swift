@@ -27,7 +27,10 @@ public enum TravelMode: String, Codable, Hashable, Sendable, CaseIterable {
 
     /// The noun after the minutes: `14 min walk`, `18 min drive`, `9 min
     /// bike ride` (owner question B6).
-    public var word: String { self == .bike ? "bike ride" : rawValue }
+    public var word: String { noun("en") }
+
+    /// The noun in `lang` (`mode.walk`, …).
+    public func noun(_ lang: String) -> String { L10n.tr(lang, "mode.\(rawValue)") }
 }
 
 /// The pinned tuning (`travel/cases.json` `constants`; all UNVERIFIED).
@@ -528,25 +531,31 @@ public enum Travel {
     /// Heard: `11 to 21 minutes' walk from here`, `14 minutes' …`, `1 minute's
     /// …`, `up to 6 minutes' …`, `… from where you were at 4:40 PM`.
     public static func label(
-        loMinutes lo: Int, hiMinutes hi: Int, mode: TravelMode, from: Date?, timeZone: String, style: ClockStyle
+        loMinutes lo: Int, hiMinutes hi: Int, mode: TravelMode, from: Date?, timeZone: String, style: ClockStyle,
+        lang: String = "en"
     ) -> (text: String, spoken: String) {
-        let way = mode.word
-        let text = lo == hi ? "\(hi) min" : lo == 0 ? "up to \(hi) min" : "\(lo)–\(hi) min"
-        let heard = lo == hi ? Words.possessive(hi) : lo == 0 ? "up to \(Words.possessive(hi))" : "\(lo) to \(Words.possessive(hi))"
-        guard let from else { return ("\(text) \(way) from here", "\(heard) \(way) from here") }
+        let kind = lo == hi ? "exact" : lo == 0 ? "upTo" : "range"
+        let bounds = ["lo": "\(lo)", "hi": "\(hi)"]
+        func place(_ minutes: String, _ time: String?) -> String {
+            let way = mode.noun(lang)
+            guard let time else { return L10n.tr(lang, "band.fromHere", ["minutes": minutes, "mode": way]) }
+            return L10n.tr(lang, "band.fromWhere", ["minutes": minutes, "mode": way, "time": time])
+        }
         return (
-            "\(text) \(way) from where you were at \(WBTime.clock(from, timeZone, style))",
-            "\(heard) \(way) from where you were at \(WBTime.full(from, timeZone, style))"
+            place(L10n.tr(lang, "band.\(kind)", bounds), from.map { WBTime.clock($0, timeZone, style) }),
+            place(L10n.tr(lang, "band.spoken.\(kind)", bounds), from.map { WBTime.full($0, timeZone, style, lang: lang) })
         )
     }
 
     /// The held band's label: `from here` while it is the current usable
     /// band, else `from where you were at {its fix time}`.
-    static func heldLabel(_ held: HereHold, here: Here, now: Date, timeZone: String, style: ClockStyle) -> (text: String, spoken: String) {
+    static func heldLabel(
+        _ held: HereHold, here: Here, now: Date, timeZone: String, style: ClockStyle, lang: String = "en"
+    ) -> (text: String, spoken: String) {
         let current = here.usableBand(now: now) == held.band
         return label(
             loMinutes: held.band.loMinutes, hiMinutes: held.band.hiMinutes, mode: held.key.mode,
-            from: current ? nil : held.band.observedAt, timeZone: timeZone, style: style)
+            from: current ? nil : held.band.observedAt, timeZone: timeZone, style: style, lang: lang)
     }
 
     public enum HoldEvent: String, Sendable { case lookup, show }
@@ -579,11 +588,4 @@ public enum Travel {
             return HereHold(key: key, basisMinutes: c, band: band)
         }
     }
-}
-
-/// Minutes in words: `1 minute`, `5 minutes`; `1 minute's`, `5 minutes'`.
-enum Words {
-    static func minutes(_ n: Int) -> String { n == 1 ? "1 minute" : "\(n) minutes" }
-    static func possessive(_ n: Int) -> String { n == 1 ? "1 minute's" : "\(n) minutes'" }
-    static func hours(_ n: Int) -> String { n == 1 ? "1 hour" : "\(n) hours" }
 }

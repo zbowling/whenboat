@@ -1,0 +1,23 @@
+---
+// The site's 404 in each language. Static Assets serves the nearest 404.html
+// (not_found_handling "404-page"), so /es/no-such-page gets es/404.html.
+import { STRINGS, rich } from "../i18n";
+import { pathIn, type Lang } from "../i18n/locales";
+import Site from "../layouts/Site.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = STRINGS[lang].notFound;
+---
+
+<Site title={t.title} description={t.description} lang={lang} notFound>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="nf-h">
+    <h1 id="nf-h" class="section-h">
+      {t.h}
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2" set:html={rich(t.html, pathIn(lang, "/"))} />
+  </section>
+</Site>

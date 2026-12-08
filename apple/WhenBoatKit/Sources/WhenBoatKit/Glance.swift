@@ -95,17 +95,20 @@ public extension Answer {
     /// countdown) in `leave` **and** `leaveNow`; otherwise the engine headline
     /// (`No more boats today`, `Timetable expired`, …). Pinned by
     /// service/fixtures/glance `answers`.
-    func absoluteTitle(style: ClockStyle) -> String {
+    func absoluteTitle(style: ClockStyle, lang: String = "en") -> String {
         guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
-        return "Leave \(WBTime.clock(p.leaveBy, timeZone, style))"
+        let time = WBTime.clock(p.leaveBy, timeZone, style)
+        // English keeps the pinned `Leave 5:00`; the catalog has no short form
+        // yet, so another language says the whole `Leave at` sentence (`Sal a las 5:00`).
+        return lang == "en" ? "Leave \(time)" : L10n.tr(lang, "answer.leaveAt", ["time": time])
     }
 
     /// `5:20 ferry`: the primary's timetable departure (never the estimate),
     /// in `leave` and `leaveNow` only. Otherwise nil: a time with no day label
     /// must not describe another day's boat.
-    func ferry(style: ClockStyle) -> String? {
+    func ferry(style: ClockStyle, lang: String = "en") -> String? {
         guard let p = primary, state == .leave || state == .leaveNow else { return nil }
-        return "\(WBTime.clock(p.departure, timeZone, style)) ferry"
+        return L10n.vehicle(lang, .ferry, .time, time: WBTime.clock(p.departure, timeZone, style))
     }
 }
 
@@ -172,23 +175,6 @@ public extension UserSettings {
         let current = DirectionChooser.choose(c, now: now, override: s.directionOverride)
         s.directionOverride = DirectionOverride(direction: current.direction.flipped, setAt: now)
         return s
-    }
-}
-
-public extension SailingRowData {
-    /// `5:20 PM ferry, leave by 5:00 PM` (or the engine's heard status): one row as
-    /// a sentence, for VoiceOver and spoken intent answers. A boat on another
-    /// day says which, as an alternative does: `7:10 AM ferry tomorrow, …`,
-    /// `… ferry on Mon, …`.
-    var spoken: String { "\(spokenDeparture) ferry\(spokenDay), \(spokenStatus)" }
-
-    /// ` tomorrow`, ` on Mon`, ` on Mon Dec 14`, or nothing today.
-    var spokenDay: String {
-        switch day {
-        case nil: ""
-        case "tomorrow"?: " tomorrow"
-        case let d?: " on \(d)"
-        }
     }
 }
 

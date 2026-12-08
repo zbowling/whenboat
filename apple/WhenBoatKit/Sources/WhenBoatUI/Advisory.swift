@@ -8,6 +8,10 @@ import WhenBoatKit
 // ✕ at the trailing edge. No surface, no red, no badges: a no-service notice
 // differs by the glyph's shape only.
 
+/// `More`, `Dismiss`, `Notices for this route` and `No service` in the
+/// engine's language on this device (`EngineLanguage.current`).
+let advisoryWords = Advisories.labels(EngineLanguage.current)
+
 /// ✕ in `ink2`, labelled `Dismiss`: a 44 pt target (`WB.Metric.tapTarget`,
 /// as Android's 48 dp and the web's 44 px) that takes the 32 pt it always
 /// took in the layout, so the notices it closes keep their spacing. The
@@ -26,7 +30,7 @@ public struct DismissButton: View {
                 .frame(width: WB.Metric.tapTarget, height: WB.Metric.tapTarget).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Advisories.dismiss)
+        .accessibilityLabel(advisoryWords.dismiss)
         .padding(-reach)
     }
 }
@@ -118,7 +122,7 @@ public struct AdvisoryNotice: View {
         if let onOpenList {
             Button(action: onOpenList) { line }
                 .buttonStyle(.plain)
-                .accessibilityHint(Advisories.listTitle)
+                .accessibilityHint(advisoryWords.listTitle)
         } else {
             line
         }
@@ -126,7 +130,7 @@ public struct AdvisoryNotice: View {
 
     /// `No service, WhenBoat advisory · updated 9:12 AM`.
     private var spokenDescription: String {
-        [item.glyph == .noService ? Advisories.noServiceGlyph : nil, item.attribution].compactMap { $0 }.joined(separator: ", ")
+        [item.glyph == .noService ? advisoryWords.noServiceGlyph : nil, item.attribution].compactMap { $0 }.joined(separator: ", ")
     }
 
     private var hasLinks: Bool { item.url != nil || moreLabel != nil }
@@ -143,7 +147,7 @@ public struct AdvisoryNotice: View {
 
     @ViewBuilder private var linkButtons: some View {
         if let raw = item.url, let url = URL(string: raw) {
-            Button(Advisories.moreLink) { openURL(url) }
+            Button(advisoryWords.moreLink) { openURL(url) }
                 .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                 .fixedSize()
         }
@@ -151,7 +155,7 @@ public struct AdvisoryNotice: View {
             Button(moreLabel, action: onOpenList)
                 .buttonStyle(WBLinkButtonStyle(font: .wbAction))
                 .fixedSize()
-                .accessibilityHint(Advisories.listTitle)
+                .accessibilityHint(advisoryWords.listTitle)
         }
     }
 }

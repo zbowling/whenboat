@@ -14,7 +14,7 @@ struct ArrivalRowTests {
     static func model(_ r: SailingRowData) -> SailingRowModel {
         SailingRowModel(
             id: r.id, departure: r.departure, day: r.day, leaveBy: r.leaveBy, status: r.status, statusText: r.statusText,
-            spokenStatus: r.spokenStatus, selected: r.selected, armed: r.armed, spokenDeparture: r.spokenDeparture, spokenDay: r.spokenDay,
+            spokenStatus: r.spokenStatus, selected: r.selected, armed: r.armed, spokenDeparture: r.spokenDeparture, spokenRow: r.spoken,
             spokenLeaveBy: r.spokenLeaveBy, armedAt: nil, arrival: r.arrival, spokenArrival: r.spokenArrival)
     }
 

@@ -61,6 +61,15 @@ data class SailingEntityText(
     val subtitle: String,
 )
 
+/** [Voice.fixedSentences]: the fixed sentences in one language. */
+data class VoiceSentences(
+    val demo: String,
+    val sailingGone: String,
+    val noAlert: String,
+    val terminalGone: String,
+    val whichWay: String,
+)
+
 /** One direction of the Woodstock shuttle: its answer and its ends. */
 data class ShuttleDirection(
     val answer: Answer,
@@ -83,29 +92,54 @@ object Voice {
     /** Rows read aloud: the main screen's first three. */
     const val SPOKEN_ROWS = 3
 
-    fun needsTimetable(appName: String) = "Open $appName once to download the timetable."
+    /** [DEMO], [SAILING_GONE], [NO_ALERT], [TERMINAL_GONE] and [WHICH_WAY] in [lang]. */
+    fun fixedSentences(lang: String = ENGLISH): VoiceSentences =
+        VoiceSentences(
+            demo = tr(lang, "voice.demo"),
+            sailingGone = tr(lang, "voice.sailingGone"),
+            noAlert = tr(lang, "voice.noAlert"),
+            terminalGone = tr(lang, "voice.terminalGone"),
+            whichWay = tr(lang, "voice.whichWay"),
+        )
 
-    fun notificationsOff(appName: String) = "Notifications are off for $appName, so no alert was set."
+    fun needsTimetable(
+        appName: String,
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.needsTimetable", "app" to appName)
 
-    fun sameTerminal(t: TerminalRef) = "From and To are both ${t.shortName}. Choose two different terminals."
+    fun notificationsOff(
+        appName: String,
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.notificationsOff", "app" to appName)
+
+    fun sameTerminal(
+        t: TerminalRef,
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.sameTerminal", "terminal" to t.shortName)
 
     fun noRoute(
         from: TerminalRef,
         to: TerminalRef,
-    ) = "The timetable on this device has no boats from ${from.shortName} to ${to.shortName}."
+        lang: String = ENGLISH,
+    ) = tr(lang, "voice.noRoute", "from" to from.shortName, "to" to to.shortName)
 
     fun noTimetable(
         t: TerminalRef,
         end: VoiceEnd,
-    ) = "There's no timetable for boats ${end.word} ${t.shortName} on this device."
+        lang: String = ENGLISH,
+    ) = tr(lang, if (end == VoiceEnd.From) "voice.noTimetableFrom" else "voice.noTimetableTo", "terminal" to t.shortName)
 
-    /** The spoken answer's first sentence: the headline in words. */
-    private fun firstSentence(spoken: String): String {
-        val i = spoken.indexOf(". ")
-        return if (i >= 0) spoken.substring(0, i) else spoken.removeSuffix(".")
+    /** What goes between two whole sentences: a space, or nothing after `。`. */
+    private fun space(lang: String) = if (tr(lang, "punct.sentenceJoin").endsWith(" ")) " " else ""
+
+    private fun VoiceDialog.withDemo(
+        demo: Boolean,
+        lang: String,
+    ): VoiceDialog {
+        if (!demo) return this
+        val tail = space(lang) + tr(lang, "voice.demo")
+        return VoiceDialog(full + tail, supporting + tail)
     }
-
-    private fun VoiceDialog.withDemo(demo: Boolean) = if (demo) VoiceDialog("$full $DEMO", "$supporting $DEMO") else this
 
     /**
      * full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
@@ -117,49 +151,58 @@ object Voice {
         to: TerminalRef,
         demo: Boolean,
         also: String? = null,
+        lang: String = ENGLISH,
     ): VoiceDialog {
-        val route = routeLine(from, to).spoken
-        val tail = also?.let { " $it" } ?: ""
-        return VoiceDialog("$route. ${answer.spoken}$tail", "$route. ${firstSentence(answer.spoken)}.$tail").withDemo(demo)
+        val route = routeLine(from, to, lang).spoken
+        val tail = also?.let { space(lang) + it } ?: ""
+        return VoiceDialog(
+            sentences(lang, listOf(route, answer.spoken)) + tail,
+            sentences(lang, listOf(route, firstSentence(lang, answer.spoken))) + tail,
+        ).withDemo(demo, lang)
     }
 
     /** One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry tomorrow, …`, `7:00 AM ferry on Mon, …`. */
+    @Suppress("LongParameterList") // The fixture's inputs, and the language.
     fun rowSentence(
         departure: Instant,
         now: Instant,
         timeZone: String,
         clock: ClockFormat,
         spokenStatus: String,
+        lang: String = ENGLISH,
     ): String {
-        val day =
-            when (val d = rowDay(departure, now, timeZone)) {
-                null -> ""
-                "tomorrow" -> " tomorrow"
-                else -> " on $d"
-            }
-        return "${fullTime(departure, timeZone, clock)} ferry$day, $spokenStatus"
+        val date = localDate(departure, timeZone)
+        val today = localDate(now, timeZone)
+        val time = fullTime(departure, timeZone, clock, lang)
+        return when (dayKind(date, today)) {
+            DayKind.TODAY -> tr(lang, "voice.row", "time" to time, "status" to spokenStatus)
+            DayKind.TOMORROW -> tr(lang, "voice.rowTomorrow", "time" to time, "status" to spokenStatus)
+            else -> tr(lang, "voice.rowOn", "time" to time, "day" to dayLabel(date, today, lang), "status" to spokenStatus)
+        }
     }
 
     /**
      * Next ferries from the answer's rows: full `{route}. {three rows}.`,
      * supporting `{route}. {first row}.`; no rows: the answer dialog.
      */
+    @Suppress("LongParameterList") // The fixture's inputs, and the language.
     fun nextFerriesDialog(
         answer: Answer,
         board: DepartureBoard,
         now: Instant,
         clock: ClockFormat,
         demo: Boolean,
+        lang: String = ENGLISH,
     ): VoiceDialog {
-        val sentences =
+        val said =
             answer.rows.take(SPOKEN_ROWS).mapNotNull { r ->
                 board.sailings.firstOrNull { it.id == r.sailingId }?.let {
-                    rowSentence(parseInstant(it.scheduledDeparture), now, board.timeZone, clock, r.spoken)
+                    rowSentence(parseInstant(it.scheduledDeparture), now, board.timeZone, clock, r.spoken, lang)
                 }
             }
-        if (sentences.isEmpty()) return answerDialog(answer, board.from, board.to, demo)
-        val route = routeLine(board.from, board.to).spoken
-        return VoiceDialog("$route. ${sentences.joinToString(". ")}.", "$route. ${sentences.first()}.").withDemo(demo)
+        if (said.isEmpty()) return answerDialog(answer, board.from, board.to, demo, lang = lang)
+        val route = routeLine(board.from, board.to, lang).spoken
+        return VoiceDialog(sentences(lang, listOf(route) + said), sentences(lang, listOf(route, said.first()))).withDemo(demo, lang)
     }
 
     /**
@@ -172,31 +215,31 @@ object Voice {
         end: VoiceEnd,
         options: List<TerminalOption>,
         remembered: String?,
+        lang: String = ENGLISH,
     ): TerminalPick {
-        if (options.isEmpty()) return TerminalPick(null, emptyList(), null, noTimetable(fixed, end))
+        if (options.isEmpty()) return TerminalPick(null, emptyList(), null, noTimetable(fixed, end, lang))
         val ranked = options.sortedWith(compareByDescending<TerminalOption> { it.sailings }.thenBy { it.terminal.name })
         val pick = ranked.firstOrNull { it.terminal.id == remembered } ?: ranked.first()
         val others = ranked.filter { it !== pick && it.sailings > 0 }.map { it.terminal }
-        return TerminalPick(pick.terminal, others, alsoSentence(fixed, end, others), null)
+        return TerminalPick(pick.terminal, others, alsoSentence(fixed, end, others, lang), null)
     }
 
     private fun alsoSentence(
         fixed: TerminalRef,
         end: VoiceEnd,
         others: List<TerminalRef>,
+        lang: String,
     ): String? {
         if (others.isEmpty()) return null
         val names = others.map { it.shortName }
         val list =
-            when (names.size) {
-                1 -> names[0]
-                2 -> "${names[0]} and ${names[1]}"
-                else -> "${names[0]}, ${names[1]} and ${names.size - 2} more"
+            if (names.size <= 2) {
+                listOfWords(lang, names)
+            } else {
+                tr(lang, "list.andMore", "first" to names[0], "second" to names[1], "n" to names.size - 2)
             }
-        return when (end) {
-            VoiceEnd.From -> "Boats from ${fixed.shortName} also go to $list."
-            VoiceEnd.To -> "Boats to ${fixed.shortName} also come from $list."
-        }
+        val key = if (end == VoiceEnd.From) "voice.alsoGoTo" else "voice.alsoComeFrom"
+        return tr(lang, key, "terminal" to fixed.shortName, "list" to list)
     }
 
     /** `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes. */
@@ -204,33 +247,38 @@ object Voice {
         from: TerminalRef,
         to: TerminalRef,
         text: String,
-    ): String = "${routeLine(from, to).spoken}. $text" + if (text.endsWith(".")) "" else "."
+        lang: String = ENGLISH,
+    ): String = sentences(lang, listOf(routeLine(from, to, lang).spoken, text))
 
     /** Which armed alert "Cancel my boat alert" removes, what to ask first, and what to say once it is removed. */
     fun cancelChoice(
         alerts: List<VoiceAlert>,
         now: Instant,
         clock: ClockFormat,
+        lang: String = ENGLISH,
     ): CancelChoice {
         val eligible =
             alerts
                 .filter { it.scheduledDeparture.isAfter(now) }
                 .sortedWith(compareBy<VoiceAlert> { it.scheduledDeparture }.thenBy { it.key })
-        val a = eligible.firstOrNull() ?: return CancelChoice(null, null, NO_ALERT)
-        val dayWords =
-            when (val day = dayLabel(localDate(a.scheduledDeparture, a.timeZone), localDate(now, a.timeZone))) {
-                "today" -> ""
-                "tomorrow" -> " tomorrow"
-                else -> " on $day"
+        val a = eligible.firstOrNull() ?: return CancelChoice(null, null, tr(lang, "voice.noAlert"))
+        val date = localDate(a.scheduledDeparture, a.timeZone)
+        val today = localDate(now, a.timeZone)
+        val rest = eligible.size - 1
+        val more = if (rest == 0) "" else space(lang) + tr(lang, "voice.moreAlerts", "n" to rest)
+        val params =
+            mapOf(
+                "time" to fullTime(a.scheduledDeparture, a.timeZone, clock, lang),
+                "from" to a.from.shortName,
+                "to" to a.to.shortName,
+            )
+        val alert =
+            when (dayKind(date, today)) {
+                DayKind.TODAY -> trMap(lang, "voice.alert", params)
+                DayKind.TOMORROW -> trMap(lang, "voice.alertTomorrow", params)
+                else -> trMap(lang, "voice.alertOn", params + ("day" to dayLabel(date, today, lang)))
             }
-        val more =
-            when (val rest = eligible.size - 1) {
-                0 -> ""
-                1 -> " 1 more leave alert is still set."
-                else -> " $rest more leave alerts are still set."
-            }
-        val alert = "${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry$dayWords from ${a.from.shortName} to ${a.to.shortName}"
-        return CancelChoice(a.key, "Remove the leave alert for the $alert?", "Leave alert removed for the $alert.$more")
+        return CancelChoice(a.key, tr(lang, "voice.removeAsk", "alert" to alert), tr(lang, "voice.removed", "alert" to alert) + more)
     }
 
     /** `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`. */
@@ -243,16 +291,21 @@ object Voice {
         from: TerminalRef,
         to: TerminalRef,
         clock: ClockFormat,
+        lang: String = ENGLISH,
     ): SailingEntityText {
         val today = localDate(now, timeZone)
         val depDate = localDate(departure, timeZone)
         val leaveDate = localDate(leaveBy, timeZone)
-        val leaveDay = if (leaveDate == depDate) "" else "${dayLabel(leaveDate, today)} "
         return SailingEntityText(
-            title = "${fullTime(departure, timeZone, clock)} ferry",
+            title = tr(lang, "voice.entityTitle", "time" to fullTime(departure, timeZone, clock, lang)),
             subtitle =
-                "${dayLabel(depDate, today)} · ${routeLine(from, to).text} · " +
-                    "leave by $leaveDay${fullTime(leaveBy, timeZone, clock)}",
+                tr(
+                    lang,
+                    "voice.entitySubtitle",
+                    "day" to dayLabel(depDate, today, lang),
+                    "route" to routeLine(from, to, lang).text,
+                    "leave" to dayTime(fullTime(leaveBy, timeZone, clock, lang), leaveDate.takeIf { it != depDate }, today, lang),
+                ),
         )
     }
 
@@ -261,9 +314,11 @@ object Voice {
         directions: List<ShuttleDirection>,
         at: String?,
         demo: Boolean,
+        lang: String = ENGLISH,
     ): VoiceDialog {
         val from = directions.firstOrNull { it.from.id == at }
-        val said = (from?.let { listOf(it) } ?: directions).map { answerDialog(it.answer, it.from, it.to, demo = false) }
-        return VoiceDialog(said.joinToString(" ") { it.full }, said.joinToString(" ") { it.supporting }).withDemo(demo)
+        val said = (from?.let { listOf(it) } ?: directions).map { answerDialog(it.answer, it.from, it.to, demo = false, lang = lang) }
+        val sp = space(lang)
+        return VoiceDialog(said.joinToString(sp) { it.full }, said.joinToString(sp) { it.supporting }).withDemo(demo, lang)
     }
 }

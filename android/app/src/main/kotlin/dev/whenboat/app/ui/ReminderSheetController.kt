@@ -22,6 +22,7 @@ import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.sheetAccessMinutes
 import dev.whenboat.core.engine.sheetCannotLine
+import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -161,7 +162,7 @@ class ReminderSheetController(
                     .mainBoard(st.fromId, st.toId, now)
             }
         return if (here != null && board != null) {
-            sheetCannotLine(board, st.sailingId, plan(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s))
+            sheetCannotLine(board, st.sailingId, plan(s, st.fromId, st.toId).first, here, now, graph.clockFormat(s), graph.engineLanguage())
         } else {
             null
         }
@@ -198,7 +199,7 @@ class ReminderSheetController(
         val board = snap.mainBoard(fromId, toId, now)
         val sailing = snap.dayBoard(fromId, toId, date, now)?.sailings?.firstOrNull { it.id == sailingId }
         return if (board != null && sailing != null) {
-            sheetAccessMinutes(board, sailing, plan, here, armed, now, graph.clockFormat(loadedSettings))
+            sheetAccessMinutes(board, sailing, plan, here, armed, now, graph.clockFormat(loadedSettings), graph.engineLanguage())
         } else {
             null
         }
@@ -235,7 +236,7 @@ class ReminderSheetController(
                 val request = ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound)
                 val outcome =
                     board?.let { p.reminders.arm(it, request, graph.clockFormat(settings.value)) }
-                        ?: ArmOutcome.Unknown("That sailing is no longer in the timetable")
+                        ?: ArmOutcome.Unknown(tr(graph.engineLanguage(), "reminder.gone"))
                 sheet.value = sheet.value?.copy(outcome = outcome)
                 if (outcome is ArmOutcome.Armed) {
                     graph.reminderArmed(st.sailingId)
@@ -319,7 +320,14 @@ class ReminderSheetController(
                 board,
                 LiveFollow(st.sailingId),
                 now,
-                LiveUpdate.settings(st.accessMinutes, st.marginMinutes, liveMode(st, s, chosen(st)), s, graph.clockFormat(s)),
+                LiveUpdate.settings(
+                    st.accessMinutes,
+                    st.marginMinutes,
+                    liveMode(st, s, chosen(st)),
+                    s,
+                    graph.clockFormat(s),
+                    graph.engineLanguage(),
+                ),
             ).content?.face
         return LiveOffer(
             showing = onLockScreen.value == st.sailingId,

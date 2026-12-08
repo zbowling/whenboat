@@ -7,6 +7,7 @@
 
 import type { Grant } from "./near";
 import { type FootnoteBasis, floorWon, pacePercent, type Said, scaleMinutes } from "./pace";
+import { type Lang, tr } from "./i18n";
 import { type Fix, modeWord, TRAVEL_LIMITS, type TravelMode } from "./travel";
 
 export type DistanceUnits = "mi" | "km";
@@ -28,30 +29,27 @@ export function distanceUnits(region: string | null): DistanceUnits {
 const tenthsText = (tenths: number) =>
   tenths % 10 === 0 ? `${tenths / 10}` : `${Math.floor(tenths / 10)}.${tenths % 10}`;
 
-const AWAY = " away in a straight line";
-
 /**
  * How far FROM is in a straight line from the fix the leave time used
  * (`crowMm`, whole millimetres): `0.6 mi away`, `under 0.1 mi away`, `41 mi
  * away`, `900 m away`, `1 km away`, `under 100 m away`. Nearest, half up.
  */
-export function hereDistance(crowMm: number, units: DistanceUnits): Said {
+export function hereDistance(crowMm: number, units: DistanceUnits, lang: Lang = "en"): Said {
   const mm = Math.max(0, Math.floor(crowMm));
+  const said = (key: string, d?: string): Said => ({
+    text: tr(lang, `distance.${key}`, { d }),
+    spoken: tr(lang, `distance.spoken.${key}`, { d }),
+  });
   if (units === "mi") {
-    if (mm * 10 < MILE_MM) return { text: "under 0.1 mi away", spoken: `under 0.1 miles${AWAY}` };
+    if (mm * 10 < MILE_MM) return said("underTenthMile");
     const tenths = Math.floor((mm * 10 + HALF_MILE_MM) / MILE_MM);
-    const d = tenths < 100 ? tenthsText(tenths) : `${Math.floor((mm + HALF_MILE_MM) / MILE_MM)}`;
-    return { text: `${d} mi away`, spoken: `${d} ${d === "1" ? "mile" : "miles"}${AWAY}` };
+    return said("miles", tenths < 100 ? tenthsText(tenths) : `${Math.floor((mm + HALF_MILE_MM) / MILE_MM)}`);
   }
-  if (mm < 100_000) return { text: "under 100 m away", spoken: `under 100 metres${AWAY}` };
+  if (mm < 100_000) return said("underHundredMetres");
   const hundreds = Math.floor((mm + 50_000) / 100_000);
-  if (hundreds < 10) return { text: `${hundreds * 100} m away`, spoken: `${hundreds * 100} metres${AWAY}` };
-  const d = hundreds < 100 ? tenthsText(hundreds) : `${Math.floor((mm + 500_000) / 1_000_000)}`;
-  return { text: `${d} km away`, spoken: `${d} ${d === "1" ? "kilometre" : "kilometres"}${AWAY}` };
+  if (hundreds < 10) return said("metres", `${hundreds * 100}`);
+  return said("kilometres", hundreds < 100 ? tenthsText(hundreds) : `${Math.floor((mm + 500_000) / 1_000_000)}`);
 }
-
-const possessive = (n: number) => (n === 1 ? "1 minute's" : `${n} minutes'`);
-const minutes = (n: number) => (n === 1 ? "1 minute" : `${n} minutes`);
 
 /**
  * The journey line's minutes: the one number the leave time used, without
@@ -67,31 +65,30 @@ export function legLabel(
   ownWay: boolean,
   hereBand: boolean,
   accessTo: "terminal" | "dock",
+  lang: Lang = "en",
 ): Said | null {
+  const words = (group: string, key: string, n: number, mode?: TravelMode): Said => {
+    const params = { n, mode: mode === undefined ? undefined : modeWord(mode, lang) };
+    return { text: tr(lang, `${group}.${key}`, params), spoken: tr(lang, `${group}.spoken.${key}`, params) };
+  };
+  const to = accessTo === "dock" ? "Dock" : "Terminal";
   switch (basis.kind) {
     case "band": {
       if (basis.from !== null) return null;
       const percent = pacePercent(basis.pace);
       const n = scaleMinutes(basis.band, percent);
-      const least = floorWon(basis.band, percent) ? "at least " : "";
-      return {
-        text: `${least}${n} min ${modeWord(basis.mode)}`,
-        spoken: `${least}${possessive(n)} ${modeWord(basis.mode)}`,
-      };
+      return words("leg", floorWon(basis.band, percent) ? "bandAtLeast" : "band", n, basis.mode);
     }
     case "driveFloor":
-      return {
-        text: `at least ${basis.minutes} min to the ${accessTo}`,
-        spoken: `at least ${minutes(basis.minutes)} to the ${accessTo}`,
-      };
+      return words("footnote", `atLeastTo${to}`, basis.minutes);
     case "usual": {
       if (!ownWay && !hereBand) return null;
       const n = basis.minutes;
       // The footnote's own words without `Your usual`: a learned time with a date before today names its way there;
       // one from today's looks alone, a typed or a default one doesn't.
       if (!ownWay && basis.source === "learned" && basis.pastDate && basis.mode !== null)
-        return { text: `${n} min ${modeWord(basis.mode)}`, spoken: `${possessive(n)} ${modeWord(basis.mode)}` };
-      return { text: `${n} min to the ${accessTo}`, spoken: `${minutes(n)} to the ${accessTo}` };
+        return words("leg", "band", n, basis.mode);
+      return words("footnote", `to${to}`, n);
     }
     case "atTerminal":
       return null;
@@ -156,22 +153,24 @@ export interface YouLine {
  * hears on the FROM stop (`From San Francisco Ferry Building, 0.6 miles away
  * in a straight line, 15 minutes' walk`).
  */
-export function youLine(input: YouLineInput): { line: YouLine | null; spokenFrom: string } {
-  const hidden = { line: null, spokenFrom: `From ${input.from}` };
+export function youLine(input: YouLineInput, lang: Lang = "en"): { line: YouLine | null; spokenFrom: string } {
+  const hidden = { line: null, spokenFrom: tr(lang, "you.from", { from: input.from }) };
   const { basis } = input;
   if (input.location !== "fresh" || input.atFrom || input.atTo || input.crowMm === null) return hidden;
   if (!Number.isFinite(input.crowMm)) return hidden;
   if (basis.kind === "atTerminal" || (basis.kind === "band" && basis.from !== null)) return hidden;
-  const distance = hereDistance(input.crowMm, input.units);
-  const leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo);
-  const spoken = leg ? `${distance.spoken}, ${leg.spoken}` : distance.spoken;
+  const distance = hereDistance(input.crowMm, input.units, lang);
+  const leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo, lang);
+  const spoken = leg ? tr(lang, "you.spoken", { distance: distance.spoken, leg: leg.spoken }) : distance.spoken;
   return {
     line: {
-      text: leg ? `You · ${distance.text} · ${leg.text}` : `You · ${distance.text}`,
+      text: leg
+        ? tr(lang, "you.lineLeg", { distance: distance.text, leg: leg.text })
+        : tr(lang, "you.line", { distance: distance.text }),
       distance: distance.text,
       leg: leg?.text ?? null,
       spoken,
     },
-    spokenFrom: `From ${input.from}, ${spoken}`,
+    spokenFrom: tr(lang, "you.fromSpoken", { from: input.from, spoken }),
   };
 }

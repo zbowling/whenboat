@@ -317,7 +317,8 @@ class AccessibilityAuditTest {
 
     // ---- Settings and its subpages -----------------------------------------------------------------
 
-    @Config(qualifiers = "w393dp-h3200dp-xxhdpi")
+    // Tall enough for every section, Language included, down to About.
+    @Config(qualifiers = "w393dp-h3600dp-xxhdpi")
     @Test
     fun settings() =
         baseline.check(

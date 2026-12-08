@@ -58,4 +58,8 @@
     <string name="trip_memory_footer">Kept on this device for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip Woodstock picks from these is shown on your widgets.</string>
     <string name="trip_guess">Woodstock\'s guess</string>
     <string name="trip_note_body">Woodstock now picks your side for you, and your times are kept as your usual time to each dock.</string>
+
+    <!-- The direction switch's two halves and the widget's line under `5:26 ferry`. -->
+    <string name="towards_oakland">Towards Oakland</string>
+    <string name="towards_alameda">Towards Alameda</string>
 </resources>

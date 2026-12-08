@@ -10,6 +10,7 @@ import {
   MAX_BODY,
   PAGE_CSP,
   TOKEN_SLOT,
+  LOCALIZED,
   limiterKey,
   normalizeEmail,
   parseSignup,
@@ -64,9 +65,9 @@ function world(opts: { email?: "ok" | "missing" | "throws"; cap?: number } = {})
         return Promise.resolve({ success: !limited.has(key) });
       },
     },
-    confirmPage: () =>
+    confirmPage: (path) =>
       Promise.resolve(
-        `<form method="post" action="/api/beta/unsubscribe"><input type="hidden" name="token" value="${TOKEN_SLOT}"></form>`,
+        `<!-- ${path} --><form method="post" action="/api/beta/unsubscribe"><input type="hidden" name="token" value="${TOKEN_SLOT}"></form><a href="/api/beta/unsubscribe?token=${TOKEN_SLOT}&lang=es">Español</a>`,
       ),
     sender: { from: "beta@whenboat.com", fromName: "WhenBoat", replyTo: "hello@whenboat.com" },
     siteUrl: ORIGIN,
@@ -461,6 +462,8 @@ describe("unsubscribe", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const html = await res.text();
     expect(html).toContain(`value="${TOKEN}"`);
+    // The language menu goes back through the Worker with the same token.
+    expect(html).toContain(`?token=${TOKEN}&lang=es`);
     expect(html).not.toContain(TOKEN_SLOT);
     expect(w.db.rows()[0]!.unsubscribed_at).toBeNull();
   });
@@ -640,7 +643,78 @@ describe("tokens and the confirm page", () => {
   });
 
   it("the built confirm page carries the token slot the Worker fills", () => {
-    const src = readFileSync(new URL("../pages/beta/unsubscribe.astro", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../views/beta/Unsubscribe.astro", import.meta.url), "utf8");
     expect(src).toContain("TOKEN_SLOT");
+  });
+});
+
+// docs/localization.md: a translated page's forms carry ?lang= in their
+// action; the Worker only uses it to pick that language's page, never stores it.
+describe("languages", () => {
+  let w: World;
+  const TOKEN = "00000000000000000000000000000001";
+  beforeEach(() => {
+    w = world();
+  });
+  const withLang = (req: Request, lang: string) => {
+    const url = new URL(req.url);
+    url.searchParams.set("lang", lang);
+    return new Request(url, req);
+  };
+
+  it("the plain form goes to its own language's thanks and try-again pages", async () => {
+    for (const lang of LOCALIZED) {
+      const ok = await route(withLang(form([["email", `${lang}@example.com`]]), lang), w.deps);
+      expect(ok.headers.get("Location")).toBe(`${ORIGIN}/${lang}/beta/thanks`);
+      const bad = await route(withLang(form([["email", "not an address"]]), lang), w.deps);
+      expect(bad.headers.get("Location")).toBe(`${ORIGIN}/${lang}/beta/try-again`);
+    }
+    w.limited.add("203.0.113.7");
+    const limited = await route(withLang(form([["email", "late@example.com"]]), "vi"), w.deps);
+    expect(limited.headers.get("Location")).toBe(`${ORIGIN}/vi/beta/try-again`);
+  });
+
+  it("an unknown or missing language means English, never a path built from the query", async () => {
+    for (const lang of ["", "en", "fr", "../evil", "ES", "//evil.example"]) {
+      const res = await route(withLang(form([["email", "rider@example.com"]]), lang), w.deps);
+      expect(res.headers.get("Location")).toBe(`${ORIGIN}/beta/thanks`);
+    }
+  });
+
+  it("stores nothing about the language: the row is the same as an English sign-up's", async () => {
+    await route(withLang(form([["email", "rider@example.com"]]), "zh-hant"), w.deps);
+    await w.settle();
+    const row = w.db.rows()[0]!;
+    expect(Object.keys(row).sort()).toEqual(
+      ["created_at", "email", "platforms", "unsubscribe_token", "unsubscribed_at", "updates", "welcome_sent_at"].sort(),
+    );
+    expect(JSON.stringify(row)).not.toContain("zh");
+    // The welcome is English in every language (site/worker/message.ts).
+    expect(w.sent).toHaveLength(1);
+  });
+
+  it("the JSON answer is the same with a language", async () => {
+    const res = await route(withLang(json({ email: "rider@example.com" }), "tl"), w.deps);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
+  it("unsubscribe: the confirm page and the landing page follow ?lang=", async () => {
+    await route(json({ email: "rider@example.com" }), w.deps);
+    await w.settle();
+    const en = await route(new Request(`${ORIGIN}/api/beta/unsubscribe?token=${TOKEN}`), w.deps);
+    expect(await en.text()).toContain("<!-- /beta/unsubscribe -->");
+    const es = await route(new Request(`${ORIGIN}/api/beta/unsubscribe?token=${TOKEN}&lang=es`), w.deps);
+    expect(await es.text()).toContain("<!-- /es/beta/unsubscribe -->");
+    const res = await route(
+      new Request(`${ORIGIN}/api/beta/unsubscribe?lang=zh-hans`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", Origin: ORIGIN },
+        body: `token=${TOKEN}`,
+      }),
+      w.deps,
+    );
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/zh-hans/beta/unsubscribed`);
+    expect(w.db.rows()[0]!.unsubscribed_at).not.toBeNull();
   });
 });

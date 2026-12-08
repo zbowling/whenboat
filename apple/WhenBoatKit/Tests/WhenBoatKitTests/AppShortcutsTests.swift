@@ -60,7 +60,8 @@ struct AppShortcutsTests {
         #expect(woodstock.phrases.contains(#"Remind me for the next shuttle in \(.applicationName)"#))
         // The remind phrase has no direction: the intent asks which way (never the way last shown).
         let remind = Source.code(try Source.read(woodstock.file))
-        #expect(remind.contains("$direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(Voice.whichWay)))"))
+        #expect(remind.contains("let whichWay = Voice.sentences(ctx.lang).whichWay"))
+        #expect(remind.contains("$direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(whichWay)))"))
         // Cancel asks before it removes anything (Apple: confirm destructive actions).
         let cancel = Source.code(try Source.read("WhenBoat/Intents/WhenToLeaveIntent.swift"))
         #expect(cancel.contains("requestConfirmation(actionName: .turnOff, dialog: IntentDialog(VoiceDialog.said(ask)))"))
@@ -135,7 +136,10 @@ struct AppShortcutsTests {
             }
         }
         let support = Source.code(try Source.read("Shared/App/IntentSupport.swift"))
-        for word in ["Voice.reminded(", "Voice.notificationsOff(", "Voice.sailingGone", "Voice.cancelChoice(", "Voice.needsTimetable("] {
+        for word in [
+            "Voice.reminded(", "Voice.notificationsOff(", "Voice.sentences(ctx.lang).sailingGone", "Voice.cancelChoice(",
+            "Voice.needsTimetable(",
+        ] {
             #expect(support.contains(word), "\(word)")
         }
         let shared = Source.code(try Source.read("Shared/App/SharedIntents.swift"))

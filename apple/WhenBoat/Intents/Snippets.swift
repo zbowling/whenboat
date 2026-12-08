@@ -41,7 +41,7 @@ private struct RouteText: View {
     let state: ClockState
 
     var body: some View {
-        let line = Labels.routeLine(from: state.from, to: state.to)
+        let line = Labels.routeLine(from: state.from, to: state.to, lang: state.lang)
         Text(line.text).accessibilityLabel(line.spoken)
     }
 }
@@ -58,7 +58,8 @@ struct AnswerSnippet: View {
                         .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                     Spacer(minLength: 8)
                     if state.synthetic {
-                        Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+                        Text(verbatim: L10n.tr(state.lang, "operator.demo"))
+                            .font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
                     }
                 }
                 AnswerText(answer: state.answer, style: state.style, numberSize: 64, compact: true).padding(.top, 8)
@@ -90,7 +91,7 @@ struct FerriesSnippet: View {
                 ForEach(rows) { SailingRow($0.model(arrivals: false)) }
             }
             if state.synthetic {
-                Text("Demo timetable").font(.wbFootnote).foregroundStyle(WB.ink2).padding(.top, 8)
+                Text(verbatim: L10n.tr(state.lang, "operator.demo")).font(.wbFootnote).foregroundStyle(WB.ink2).padding(.top, 8)
             }
         }
         .padding(.horizontal, WB.Metric.panelPaddingSide)

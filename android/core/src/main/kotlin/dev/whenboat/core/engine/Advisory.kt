@@ -42,6 +42,23 @@ object AdvisoryLabels {
     const val NO_SERVICE_GLYPH = "No service"
 }
 
+/** [AdvisoryLabels]' words in [lang]. */
+data class AdvisoryWords(
+    val moreLink: String,
+    val dismiss: String,
+    val listTitle: String,
+    val noServiceGlyph: String,
+)
+
+/** The banner's and list's fixed words in [lang] (`en` equals [AdvisoryLabels]). */
+fun advisoryLabels(lang: String = ENGLISH): AdvisoryWords =
+    AdvisoryWords(
+        moreLink = tr(lang, "advisory.more"),
+        dismiss = tr(lang, "advisory.dismiss"),
+        listTitle = tr(lang, "advisory.listTitle"),
+        noServiceGlyph = tr(lang, "advisory.noService"),
+    )
+
 private const val MAX_AGE_HOURS = 48L
 
 /** A list nobody has confirmed for this long is not shown at all. */
@@ -75,6 +92,8 @@ data class AdvisoryInput(
     val alerts: List<JsonElement>,
     /** This device's dismissal keys. */
     val dismissed: Collection<String>,
+    /** The language of the attribution and count (docs/localization.md). */
+    val lang: String = ENGLISH,
 )
 
 data class AdvisoryItem(
@@ -331,14 +350,20 @@ private fun updated(
     input: AdvisoryInput,
 ): String {
     val day = localDate(at, input.timeZone)
-    return if (day == localDate(input.now, input.timeZone)) fullTime(at, input.timeZone, input.clock) else absoluteDate(day)
+    return if (day ==
+        localDate(input.now, input.timeZone)
+    ) {
+        fullTime(at, input.timeZone, input.clock, input.lang)
+    } else {
+        absoluteDate(day, input.lang)
+    }
 }
 
 private fun Valid.attribution(input: AdvisoryInput): String =
     when {
-        source == AdvisorySource.Operator -> "${input.operatorName} alert"
-        text.updatedAt == null -> "WhenBoat advisory"
-        else -> "WhenBoat advisory · updated ${updated(text.updatedAt, input)}"
+        source == AdvisorySource.Operator -> tr(input.lang, "advisory.operatorAlert", "operator" to input.operatorName)
+        text.updatedAt == null -> tr(input.lang, "advisory.whenboat")
+        else -> tr(input.lang, "advisory.whenboatUpdated", "when" to updated(text.updatedAt, input))
     }
 
 private val visibleOrder =
@@ -403,5 +428,17 @@ fun selectAdvisories(input: AdvisoryInput): AdvisorySelection {
             )
         }
     val more = maxOf(0, list.size - 1)
-    return AdvisorySelection(list, list.firstOrNull(), more, if (more > 0) "+$more more" else null, next)
+    return AdvisorySelection(
+        list,
+        list.firstOrNull(),
+        more,
+        if (more >
+            0
+        ) {
+            tr(input.lang, "advisory.moreCount", "n" to more)
+        } else {
+            null
+        },
+        next,
+    )
 }

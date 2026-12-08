@@ -1,0 +1,38 @@
+---
+// The unsubscribe confirm page. The Worker serves it at
+// GET /api/beta/unsubscribe?token=… (with &lang=… for a translated copy) with
+// the token put in place of TOKEN_SLOT (site/worker/beta.ts), so the button
+// works without JavaScript and a link scanner's GET never unsubscribes
+// anyone. Opened directly, the slot isn't a token and the Worker says the
+// link is incomplete. The emails are English, so their links open the English
+// page; a translated copy's button carries its language to /<lang>/beta/unsubscribed.
+import Site from "../../layouts/Site.astro";
+import { buttonVariants } from "../../components/ui/button";
+import { STRINGS, rich } from "../../i18n";
+import type { Lang } from "../../i18n/locales";
+import { TOKEN_SLOT } from "../../worker/beta";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const b = STRINGS[lang].beta;
+const action = lang === "en" ? "/api/beta/unsubscribe" : `/api/beta/unsubscribe?lang=${lang}`;
+---
+
+<Site title={b.unsubscribeTitle} description={b.unsubscribeDescription} lang={lang} page="/beta/unsubscribe" noindex>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
+    <h1 id="beta-h" class="section-h">
+      {b.unsubscribeH}
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">{b.unsubscribeBody}</p>
+    <form class="mt-8" method="post" action={action}>
+      <input type="hidden" name="token" value={TOKEN_SLOT} />
+      <button type="submit" class={buttonVariants({ size: "lg" })}>
+        {b.unsubscribeButton}
+      </button>
+    </form>
+    <p class="mt-8 max-w-[34rem] text-[16px] leading-[1.55] text-ink2" set:html={rich(b.deleteHtml)} />
+  </section>
+</Site>

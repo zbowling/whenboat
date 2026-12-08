@@ -2151,6 +2151,85 @@ rider's tap), no Play services, no maps and no third-party SDKs
 (`HerePrivacyTest` checks the manifests and the build file). The Play
 precise-location declaration: [store-worksheet.md](../release/store-worksheet.md).
 
+## Languages (app chrome)
+
+Started 2026-12-08 ([localization.md](../localization.md)). Built,
+Robolectric only (no device or emulator run yet; not yet built locally:
+the CI build is the first). Machine translations, unreviewed.
+
+- **Resources.** `res/values/strings.xml` is English and the spec for the
+  others: `values-es`, `values-b+zh+Hant` (Traditional: Android resolves
+  `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant*` to it by script),
+  `values-zh` (Simplified: every other Chinese, plain `zh` included),
+  `values-tl` and `values-fil` (identical; devices report Filipino as
+  `fil`), `values-vi`. The Woodstock flavor has the same folders under
+  `src/woodstock/res` for its own strings and the ones it rewords.
+  `translatable="false"` strings are never copied.
+- **Adding a string.** Add it to `values/strings.xml` (main, or the
+  Woodstock flavor's) and to every translated folder with the same name
+  and placeholders (`values-tl` and `values-fil` byte for byte), using the
+  glossary in localization.md. `LocalizationTest` fails on a missing or
+  extra name, different placeholders, or tl ≠ fil; lint's
+  `MissingTranslation` fails the build too. Plurals: `one`/`many`/`other`
+  in Spanish, `one`/`other` in Tagalog, only `other` in Chinese and
+  Vietnamese.
+- **Engine strings stay verbatim.** Answers, row words, notifications'
+  text, the footnote, `Wave motion` and every other `:core` string are
+  never in strings.xml; the engine's own catalog localizes them (a
+  separate change). Timetable data (terminal, route and operator names,
+  the operators' attribution) and the dock labels are never translated.
+- **Pure models.** `*Model.kt` and `WidgetUiState.kt` have no Context, so
+  the app's own words they need travel in `UiInputs.words`
+  (`ui/ChromeWords.kt`: English defaults for plain JVM tests,
+  `ChromeWords.from(resources)` on every surface; `LocalizationTest`
+  keeps the defaults equal to strings.xml).
+- **Language picker.** Settings → Display → `Language` in both flavors
+  (`LanguageSection`): `Automatic` and each language in its own name.
+  Android 13+ uses `LocaleManager` (the same setting as system Settings →
+  Apps → Language, listed from `res/xml/locales_config.xml` through
+  `android:localeConfig`). Android 10–12 keep the pick in one device-local
+  preference (`app_language`, not backed up) applied in
+  `attachBaseContext` of the application, `MainActivity`, the tile and
+  the trip service (`AppLocales.wrap`), so widgets, the tile and
+  notifications follow it too. No AppCompat: `MainActivity` is a
+  `ComponentActivity`, and AppCompat's own pre-13 path only localizes
+  activities. Reset leaves the language alone (it is not an app setting).
+  Notification channel names follow the language (`Channels.relabel`:
+  only name and description, the rider's sound and importance stay).
+- **The engine's language.** `currentEngineLanguage(context)`
+  (`locale/AppLanguage.kt`) returns `en`, `es`, `zh-Hant`, `zh-Hans`,
+  `tl` or `vi`: the rider's pick, else the first supported system
+  language by `:core matchLanguage` (localization.md's matching rule),
+  else `en`. Every `:core` call that words something passes it (built
+  2026-12-08; lint only, not compiled or run here): pure models through
+  `UiInputs.lang`, composables through `rememberEngineLanguage()`
+  (`ui/ChromeWords.kt`), and off-screen work through
+  `AppGraph.engineLanguage()` (reminders via `ReminderManager`'s `lang`,
+  the live countdown and On my way via `LiveUpdate.settings`, the trip
+  decision via `tripInput`, the heads-up, the sheet's lines). A language
+  change re-words everything: the activity recreates, `LanguageSection`
+  calls `AppGraph.languageChanged()` (`afterDataChange`: trip captions,
+  widgets, heads-up, live notification), and `SystemEventsReceiver`
+  handles `LOCALE_CHANGED` for the system language. The tile words itself
+  each time it is shown. An armed reminder keeps the words it was armed
+  with until the engine words it again (reconcile, delivery).
+- **Layout splits read the catalog.** `countdown` and `leaveParts` split
+  through `:core countdownLayout` / `glanceLeaveLayout`, which read the
+  catalog's own templates: `Sal en` / `12 min` splits, a language whose
+  countdown or glance title starts with the number (`12 分鐘後出發`,
+  `5:00 出發`) stays one line. `TrackFoot` measures
+  `track.likelyBoarding` in the engine's language; the widget's direction
+  label is `Direction.captionName(lang)`; `operatorName`'s fallback is
+  `advisory_operator`; a row's TalkBack sailing is `spokenSailing`
+  (English unchanged, other languages the engine's `ferry.*` keys); the
+  timetable's heard estimate is `timetable_estimated_spoken`.
+  `keepTimesTogether` and `DotSeparatedText` keep `p. m.`, `SA`, `CH` and
+  the other languages' units with their numbers.
+- **Not yet localized.** The advisory list's route for TalkBack still
+  swaps `→` for English `to`. Screenshot goldens and the a11y baseline
+  are English and must be re-recorded for the new Language rows in
+  Settings.
+
 ## Platform differences
 
 - **Widget font.** The Pixel Launcher (API 36 emulator) renders RemoteViews

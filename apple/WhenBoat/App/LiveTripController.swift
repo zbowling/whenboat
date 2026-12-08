@@ -42,7 +42,7 @@ final class LiveTripController {
         let m = model.liveMoment
         let settings = LiveActivityRun.settings(
             accessMinutes: access, marginMinutes: margin, mode: model.liveMode, pace: model.settings.pace, variant: .whenboat,
-            deviceZone: TimeZone.current.identifier, style: m.style)
+            deviceZone: TimeZone.current.identifier, style: m.style, lang: model.lang)
         let r = LiveContent.make(board: board, follow: LiveFollow(picked: sailingId), now: m.now, settings: settings)
         return r.status == .show && r.content?.face.onMyWay == true && LiveActivities.available
     }

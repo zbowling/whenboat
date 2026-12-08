@@ -24,6 +24,7 @@ import { type ArmedAlert, alertFromPlan, primeAudio } from "./alert";
 import { $, bellIcon, h, pieces, setText, show } from "./dom";
 import { keepDots, keepTimes } from "./model";
 import { LIMITS } from "./prefs";
+import { ui, uiLang } from "./i18n";
 
 export interface SheetDeps {
   board(from: TerminalRef, to: TerminalRef, now: number): DepartureBoard;
@@ -106,7 +107,15 @@ export function createReminderSheet(deps: SheetDeps) {
     }
     const board = deps.board(ctx.from, ctx.to, now);
     follow(ctx, board);
-    const plan = planReminder({ board, sailingId: ctx.sailingId, now, plan: minutesNow(), sound, clock: deps.clock() });
+    const plan = planReminder({
+      board,
+      sailingId: ctx.sailingId,
+      now,
+      plan: minutesNow(),
+      sound,
+      clock: deps.clock(),
+      lang: uiLang(),
+    });
     return { board, plan };
   }
 
@@ -173,7 +182,10 @@ export function createReminderSheet(deps: SheetDeps) {
     if (c.scheduled !== null) {
       // `5:20 PM · Mon Dec 7` (components.md, "Reminder sheet"): the date, never "today".
       const dep = c.scheduled;
-      setText($("r-sailing"), `${fullTime(dep, board.timeZone, ck)} · ${absoluteDate(localDate(dep, board.timeZone))}`);
+      setText(
+        $("r-sailing"),
+        `${fullTime(dep, board.timeZone, ck, uiLang())} · ${absoluteDate(localDate(dep, board.timeZone), uiLang())}`,
+      );
     } else setText($("r-sailing"), "—");
 
     // The message area (a status region with the offered boats' buttons) is
@@ -189,6 +201,7 @@ export function createReminderSheet(deps: SheetDeps) {
       here: deps.here(c.from.id, c.to.id),
       now,
       clock: ck,
+      lang: uiLang(),
     });
     const fireAt = plan.result === "armed" ? plan.fireAt : null;
     // One timeout, at the instant the words change (never a ticking timer).
@@ -196,7 +209,7 @@ export function createReminderSheet(deps: SheetDeps) {
       wake = window.setTimeout(update, Math.min(fireAt - now, 2_000_000_000));
     show(block, fireAt !== null);
     if (fireAt !== null) {
-      setText($("r-fire-time"), fullTime(fireAt, board.timeZone, ck));
+      setText($("r-fire-time"), fullTime(fireAt, board.timeZone, ck, uiLang()));
       // The engine's summary, word for word; no wrapped line starts with "·"
       // or with a lone "PM".
       setText($("r-summary"), keepTimes(keepDots(plan.text.summary ?? "")));
@@ -222,7 +235,7 @@ export function createReminderSheet(deps: SheetDeps) {
           const alt = board.sailings.find((x) => x.id === id);
           if (!alt) continue;
           // The engine's label (`Use the 6:05 PM ferry`, `… tomorrow`): it opens that sailing here.
-          const label = alternativeLabel(Date.parse(alt.scheduledDeparture), now, board.timeZone, ck);
+          const label = alternativeLabel(Date.parse(alt.scheduledDeparture), now, board.timeZone, ck, uiLang());
           const b = h("button", { type: "button", class: "textbtn", "data-alt": id }, label);
           ul.append(h("li", {}, b));
         }
@@ -245,7 +258,7 @@ export function createReminderSheet(deps: SheetDeps) {
     armBtn.disabled = plan.result !== "armed";
     if (focused && armBtn.disabled)
       (message.querySelector<HTMLElement>("[data-alt]") ?? dlg.querySelector<HTMLElement>("[data-close]"))?.focus();
-    setText(armBtn, here ? "Update leave alert" : "Set leave alert");
+    setText(armBtn, here ? ui("reminder.update") : ui("reminder.arm"));
     show(cancelBtn, here !== null);
   }
 
@@ -277,9 +290,7 @@ export function createReminderSheet(deps: SheetDeps) {
     deps.arm(a);
     // Confirm only after the timer is actually armed.
     setConfirm(
-      wanted === "quiet" || primed
-        ? a.confirmation
-        : `${a.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
+      wanted === "quiet" || primed ? a.confirmation : ui("alert.noSound", { confirmation: a.confirmation }),
       true,
     );
     update();
@@ -288,7 +299,7 @@ export function createReminderSheet(deps: SheetDeps) {
   armBtn.addEventListener("click", () => void arm());
   cancelBtn.addEventListener("click", () => {
     deps.cancel();
-    setConfirm("Reminder removed.");
+    setConfirm(ui("reminder.removed"));
     update();
   });
   for (const el of [access, margin, ...soundInputs()]) {
@@ -339,6 +350,7 @@ export function createReminderSheet(deps: SheetDeps) {
           armed: same ? { accessMinutes: same.accessMinutes } : null,
           now,
           clock: deps.clock(),
+          lang: uiLang(),
         })
       : { minutes: same?.accessMinutes ?? p.accessMinutes, caption: [] };
     access.value = String(start.minutes);

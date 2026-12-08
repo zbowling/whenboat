@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.ui.SettingsActions
 import dev.whenboat.app.ui.SettingsScreen
@@ -56,7 +57,7 @@ class RouteCountsOffTest {
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
             .assertCountEquals(4)
         compose.onNodeWithText("Estimate from my location").assertExists()
-        compose.onNodeWithText("Reset all data").performClick()
+        compose.onNodeWithText("Reset all data").performScrollTo().performClick()
         compose.onNodeWithText("Cancel").assertExists()
         compose.onAllNodes(routeCounts, useUnmergedTree = true).assertCountEquals(0)
     }

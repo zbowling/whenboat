@@ -66,17 +66,22 @@ extension Engine {
     /// (`leave now · might make it`, `can't walk there in time`); `past leave
     /// time`; else `leave 5:00` (heard `leave by 5:00 PM`). Today's boats use
     /// the from-here basis while near; other days the typed minutes.
-    public static func rows(board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, style: ClockStyle) -> [RowStatus] {
-        rowItems(board: board, now: now, plan: plan, here: here, style: style).map(\.1)
+    public static func rows(
+        board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, style: ClockStyle, lang: String = "en"
+    ) -> [RowStatus] {
+        rowItems(board: board, now: now, plan: plan, here: here, style: style, lang: lang).map(\.1)
     }
 
     /// `rows`, each with its sailing as evaluated for the answer.
-    static func rowItems(board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle) -> [(Evaluated, RowStatus)] {
-        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style)
+    static func rowItems(
+        board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle, lang: String = "en"
+    ) -> [(Evaluated, RowStatus)] {
+        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         let tz = board.timeZone
+        func words(_ key: String, _ params: [String: String] = [:]) -> String { L10n.tr(lang, "row.\(key)", params) }
         return ctx.all.filter { $0.retainUntil > now }.map { e in
             func row(_ kind: RowStatus.Kind, _ text: String, _ spoken: String? = nil) -> (Evaluated, RowStatus) {
-                let arrival = kind == .cannot ? nil : Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style)
+                let arrival = kind == .cannot ? nil : Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
                 return (
                     e,
                     RowStatus(
@@ -85,20 +90,22 @@ extension Engine {
                 )
             }
             switch e.sailing.status {
-            case .cancelled: return row(.cancelled, "cancelled")
-            case .skipped: return row(.skipsStop, "skips this stop")
+            case .cancelled: return row(.cancelled, words("cancelled"))
+            case .skipped: return row(.skipsStop, words("skips"))
             case .scheduled: break
             }
-            if e.sailing.boarding == .none { return row(.noBoarding, "no boarding here") }
-            if e.sailing.alighting == .none { return row(.noDropOff, "no drop-off at \(board.to.shortName)") }
+            if e.sailing.boarding == .none { return row(.noBoarding, words("noBoarding")) }
+            if e.sailing.alighting == .none { return row(.noDropOff, words("noDropOff", ["to": board.to.shortName])) }
             switch ctx.reach(e) {
-            case .tight?: return row(.mightMakeIt, "leave now · might make it", "leave now, might make it")
-            case .cannot?: return row(.cannot, "can't \(ctx.here!.mode.rawValue) there in time")
+            case .tight?:
+                let status = words("mightMake")
+                return row(.mightMakeIt, status, L10n.said(lang, status))
+            case .cannot?: return row(.cannot, words("cannot.\(ctx.here!.mode.rawValue)"))
             case nil: break
             }
             if ctx.atFrom, ctx.departsToday(e), e.leaveBy >= now {
                 // At the terminal a row is its arrival only.
-                let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style)
+                let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
                 return (
                     e,
                     RowStatus(
@@ -106,8 +113,10 @@ extension Engine {
                         leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
                 )
             }
-            if e.leaveBy < now { return row(.pastLeaveTime, "past leave time") }
-            return row(.leave, "leave \(WBTime.clock(e.leaveBy, tz, style))", "leave by \(WBTime.full(e.leaveBy, tz, style))")
+            if e.leaveBy < now { return row(.pastLeaveTime, words("pastLeave")) }
+            return row(
+                .leave, words("leave", ["time": WBTime.clock(e.leaveBy, tz, style)]),
+                words("spoken.leave", ["time": WBTime.full(e.leaveBy, tz, style, lang: lang)]))
         }
     }
 
@@ -119,14 +128,14 @@ extension Engine {
     /// keeps it there) has its own row instead, never both. No leave-by,
     /// reach class or reminder; it never changes the answer. Pinned by labels
     /// `departedRows` and every scenario's `departed`.
-    public static func departedRow(board: DepartureBoard, now: Date, style: ClockStyle) -> RowStatus? {
+    public static func departedRow(board: DepartureBoard, now: Date, style: ClockStyle, lang: String = "en") -> RowStatus? {
         let tz = board.timeZone
         let bare = Plan(accessMinutes: 0, marginMinutes: 0, placeLabel: nil)
         let onTheWater = board.sailings.map { evaluate($0, now: now, plan: bare) }
             .filter { e in
                 e.usable && e.retainUntil <= now && (e.sailing.scheduledArrival.flatMap(WBTime.parse).map { $0 > now } ?? false)
             }
-            .compactMap { e in Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style).map { (e, $0) } }
+            .compactMap { e in Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang).map { (e, $0) } }
         guard
             let (e, arrival) = onTheWater.max(by: { a, b in
                 if a.0.effectiveDeparture != b.0.effectiveDeparture { return a.0.effectiveDeparture < b.0.effectiveDeparture }
@@ -134,8 +143,9 @@ extension Engine {
                 return a.0.sailing.id < b.0.sailing.id
             })
         else { return nil }
+        let departed = L10n.tr(lang, "row.departed")
         return RowStatus(
-            sailingId: e.sailing.id, kind: .departed, text: "departed", spoken: "departed", leaveBy: e.effectiveDeparture,
+            sailingId: e.sailing.id, kind: .departed, text: departed, spoken: departed, leaveBy: e.effectiveDeparture,
             arrival: arrival.text, arrivalSpoken: arrival.spoken)
     }
 
@@ -149,30 +159,39 @@ extension Engine {
     /// labels `footnotePlans`. With the answer's sailing's line allowance
     /// (`line` minutes), ` + 8 min line` comes just before the margin, heard
     /// `, plus 8 minutes for the line`.
-    public static func planSegment(_ plan: Plan, line: Int = 0) -> FootnoteSegment {
-        let margin = plan.marginMinutes
-        let queue = lineWords(line)
-        guard let mode = plan.mode else {
-            let place = plan.accessTo.rawValue
-            return FootnoteSegment(
-                kind: .plan, text: "\(plan.accessMinutes) min to the \(place)\(queue.text) + \(margin) min margin",
-                spoken: "\(Words.minutes(plan.accessMinutes)) to the \(place)\(queue.spoken), plus \(Words.possessive(margin)) margin")
+    public static func planSegment(_ plan: Plan, line: Int = 0, lang: String = "en") -> FootnoteSegment {
+        var rest = [lineWords(line, lang: lang), marginWords(plan.marginMinutes, lang: lang)]
+        let head: (text: String, spoken: String)
+        if let mode = plan.mode {
+            let parking = plan.parkingMinutes.flatMap { $0 > 0 ? $0 : nil } ?? 0
+            head = segmentWords(lang, "mode.\(mode.rawValue)", plan.accessMinutes - parking)
+            if parking > 0 { rest.insert(plusWords(lang, segmentWords(lang, "parking", parking)), at: 0) }
+        } else {
+            head = segmentWords(lang, plan.accessTo == .dock ? "toDock" : "toTerminal", plan.accessMinutes)
         }
-        let name = mode.rawValue.prefix(1).uppercased() + mode.rawValue.dropFirst()
-        let parking = plan.parkingMinutes.flatMap { $0 > 0 ? $0 : nil }
-        let minutes = plan.accessMinutes - (parking ?? 0)
-        let text =
-            "\(name) \(minutes) min" + (parking.map { " + \($0) min parking" } ?? "") + queue.text + " + \(margin) min margin"
-        let spoken =
-            "\(name) \(Words.minutes(minutes))" + (parking.map { ", plus \(Words.possessive($0)) parking" } ?? "") + queue.spoken
-            + ", plus \(Words.possessive(margin)) margin"
-        return FootnoteSegment(kind: .plan, text: text, spoken: spoken)
+        return FootnoteSegment(
+            kind: .plan, text: head.text + rest.map { $0.text }.joined(), spoken: head.spoken + rest.map { $0.spoken }.joined())
+    }
+
+    /// A footnote segment, shown and heard: `{n} min margin`, `{n} minutes' margin`.
+    static func segmentWords(_ lang: String, _ key: String, _ n: Int) -> (text: String, spoken: String) {
+        (L10n.tr(lang, "footnote.\(key)", ["n": "\(n)"]), L10n.tr(lang, "footnote.spoken.\(key)", ["n": "\(n)"]))
+    }
+
+    /// ` + 5 min margin`, heard `, plus 5 minutes' margin`: one more part of the footnote's sum.
+    static func plusWords(_ lang: String, _ part: (text: String, spoken: String)) -> (text: String, spoken: String) {
+        (L10n.tr(lang, "footnote.plus") + part.text, L10n.tr(lang, "footnote.spoken.plus") + part.spoken)
     }
 
     /// The line allowance, between the travel and the margin: ` + 8 min line`,
     /// heard `, plus 8 minutes for the line`; empty for 0.
-    static func lineWords(_ line: Int) -> (text: String, spoken: String) {
-        line > 0 ? (" + \(line) min line", ", plus \(Words.minutes(line)) for the line") : ("", "")
+    static func lineWords(_ line: Int, lang: String = "en") -> (text: String, spoken: String) {
+        line > 0 ? plusWords(lang, segmentWords(lang, "line", line)) : ("", "")
+    }
+
+    /// ` + 5 min margin`, heard `, plus 5 minutes' margin`.
+    static func marginWords(_ margin: Int, lang: String = "en") -> (text: String, spoken: String) {
+        plusWords(lang, segmentWords(lang, "margin", margin))
     }
 
     /// The footnote (travel-time.md "The footnote"), whether the current
@@ -181,7 +200,8 @@ extension Engine {
     /// the journey line's leg reads (`Journey.legLabel`).
     /// `line` is the answer's sailing's line allowance, which the plan segment names.
     static func footnoteSegments(_ ctx: Context, fromHere: Bool, line: Int = 0) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
-        let queue = lineWords(line)
+        let lang = ctx.lang
+        let queue = lineWords(line, lang: lang)
         let tz = ctx.board.timeZone
         let margin = ctx.plan.marginMinutes
         var segments: [FootnoteSegment] = []
@@ -208,21 +228,22 @@ extension Engine {
             }
             travelBasis = about
             if let said = Pace.travelFootnote(
-                basis: about, bufferMinutes: margin, line: line, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style)
+                basis: about, bufferMinutes: margin, line: line, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style,
+                lang: lang)
             {
                 segments.append(FootnoteSegment(kind: .plan, text: said.text, spoken: said.spoken))
             }
         } else if fromHere, let held = ctx.held, let here = ctx.here {
-            let l = Travel.heldLabel(held, here: here, now: ctx.now, timeZone: tz, style: ctx.style)
+            let l = Travel.heldLabel(held, here: here, now: ctx.now, timeZone: tz, style: ctx.style, lang: lang)
+            let plus = marginWords(margin, lang: lang)
             segments.append(
                 FootnoteSegment(
-                    kind: .plan, text: "\(l.text)\(queue.text) + \(margin) min margin",
-                    spoken: "\(l.spoken)\(queue.spoken), plus \(Words.possessive(margin)) margin"))
+                    kind: .plan, text: "\(l.text)\(queue.text)\(plus.text)", spoken: "\(l.spoken)\(queue.spoken)\(plus.spoken)"))
             bandLabel = true
             location = true
             bandInText = ctx.band == held.band
         } else {
-            segments.append(planSegment(ctx.plan, line: line))
+            segments.append(planSegment(ctx.plan, line: line, lang: lang))
         }
         let reachShown = ctx.all.contains { ctx.reach($0) != nil }
         if reachShown { bandInText = true }
@@ -231,14 +252,17 @@ extension Engine {
         if !fromHere, ctx.plan.trip == nil, let here = ctx.here {
             if reachShown, let band = ctx.band {
                 let l = Travel.label(
-                    loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, mode: here.mode, from: nil, timeZone: tz, style: ctx.style)
+                    loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, mode: here.mode, from: nil, timeZone: tz, style: ctx.style,
+                    lang: lang)
                 segments.append(FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken))
                 bandLabel = true
                 location = true
             } else if ctx.near, here.status == .off, here.offReason?.saysNoEstimate == true, ctx.held == nil, ctx.plan.trip?.held == nil,
                 ctx.tripBasis?.driveFloor != true, !ctx.atFrom
             {
-                segments.append(FootnoteSegment(kind: .here, text: "no estimate from here", spoken: "No estimate from here"))
+                segments.append(
+                    FootnoteSegment(
+                        kind: .here, text: L10n.tr(lang, "footnote.noEstimate"), spoken: L10n.tr(lang, "footnote.spoken.noEstimate")))
                 location = true
             }
         }
@@ -246,14 +270,16 @@ extension Engine {
         if bandLabel {
             segments.append(
                 FootnoteSegment(
-                    kind: .attribution, text: TravelConstants.attributionText, spoken: TravelConstants.attributionSpoken,
+                    kind: .attribution, text: L10n.tr(lang, "footnote.osm"), spoken: L10n.tr(lang, "footnote.spoken.osm"),
                     url: TravelConstants.attributionUrl))
         }
         if let demo = ctx.here?.demo {
-            if demo.location, location { segments.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
-            if demo.table, bandLabel {
-                segments.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times"))
+            func marker(_ key: String) -> FootnoteSegment {
+                let words = L10n.tr(lang, key)
+                return FootnoteSegment(kind: .demo, text: words, spoken: words)
             }
+            if demo.location, location { segments.append(marker("footnote.demoLocation")) }
+            if demo.table, bandLabel { segments.append(marker("footnote.demoTravelTimes")) }
         }
         return (segments, bandInText, travelBasis)
     }

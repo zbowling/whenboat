@@ -11,13 +11,13 @@ public enum Labels {
     /// names sorted by code unit, `{A} timetable`, `{A} and {B} timetables`;
     /// `usual schedule(s)` for a carried-forward date. Pinned by
     /// service/fixtures/operators `operatorWords`.
-    public static func operatorWords(names: [String], synthetic: Bool, carriedForward: Bool) -> String {
-        if synthetic { return "Demo timetable" }
+    public static func operatorWords(names: [String], synthetic: Bool, carriedForward: Bool, lang: String = "en") -> String {
+        if synthetic { return L10n.tr(lang, "operator.demo") }
         let sorted = names.sorted { $0.utf16.lexicographicallyPrecedes($1.utf16) }
-        let what = carriedForward ? "usual schedule" : "timetable"
-        guard let last = sorted.last else { return carriedForward ? "Usual schedule" : "Timetable" }
-        if sorted.count == 1 { return "\(last) \(what)" }
-        return "\(sorted.dropLast().joined(separator: ", ")) and \(last) \(what)s"
+        let what = carriedForward ? "operator.usual" : "operator.timetable"
+        guard let only = sorted.first else { return L10n.tr(lang, what) }
+        if sorted.count == 1 { return L10n.tr(lang, "\(what)One", ["name": only]) }
+        return L10n.tr(lang, "\(what)Many", ["names": L10n.listOf(lang, sorted)])
     }
 
     /// Settings → About's line per operator, in the schedule's order: `Golden
@@ -25,18 +25,22 @@ public enum Labels {
     /// unless the schedule is real data listing more than one operator: About
     /// then keeps its single `Verified through` row. Pinned by
     /// `operators/cases.json` `operatorRanges`.
-    public static func operatorRanges(operators: [ScheduleOperator]?, synthetic: Bool) -> [String] {
+    public static func operatorRanges(operators: [ScheduleOperator]?, synthetic: Bool, lang: String = "en") -> [String] {
         guard !synthetic, let operators, operators.count > 1 else { return [] }
-        return operators.map { "\($0.name) through \(WBTime.absoluteDate(WBTime.addDays($0.coverage.end, -1)))" }
+        return operators.map {
+            L10n.tr(
+                lang, "operator.through",
+                ["name": $0.name, "date": WBTime.absoluteDate(WBTime.addDays($0.coverage.end, -1), lang: lang)])
+        }
     }
 
     /// The footnote's operator segment for a board: its operators' names (the
     /// source's when it lists none), and `usual schedule` when `date` (the
     /// answer's primary sailing's service date, or today) is carried forward.
-    public static func operatorLine(board: DepartureBoard, date: String) -> String {
+    public static func operatorLine(board: DepartureBoard, date: String, lang: String = "en") -> String {
         let names = board.schedule.operators?.map(\.name) ?? [board.schedule.source.name]
         let carried = board.dates.contains { $0.date == date && $0.carriedForward == true }
-        return operatorWords(names: names, synthetic: board.schedule.synthetic, carriedForward: carried)
+        return operatorWords(names: names, synthetic: board.schedule.synthetic, carriedForward: carried, lang: lang)
     }
 
     /// The line under a timetable date that has nothing to list, from the
@@ -44,34 +48,41 @@ public enum Labels {
     /// today|tomorrow|on Sat|on Mon Dec 14` for `noService`, and `No verified
     /// timetable for today|tomorrow|Thu|Fri Dec 25 yet` otherwise. `today` is
     /// the terminal-local date of now.
-    public static func dateLine(date: String, status: DateStatus, today: String) -> String? {
-        let day = WBTime.dayLabel(date, today: today)
+    public static func dateLine(date: String, status: DateStatus, today: String, lang: String = "en") -> String? {
+        let what: String
         switch status {
         case .service: return nil
-        case .noService: return day == "today" || day == "tomorrow" ? "No boats \(day)" : "No boats on \(day)"
-        case .notCovered, .unknown: return "No verified timetable for \(day) yet"
+        case .noService: what = "noBoats"
+        case .notCovered, .unknown: what = "unverified"
+        }
+        switch WBTime.dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "dateLine.\(what)Today")
+        case .tomorrow: return L10n.tr(lang, "dateLine.\(what)Tomorrow")
+        case .weekday, .date: return L10n.tr(lang, "dateLine.\(what)On", ["day": WBTime.dayLabel(date, today: today, lang: lang)])
         }
     }
 
     /// The route by the terminals' short names: `San Francisco → Alameda
     /// Seaplane`, heard `San Francisco to Alameda Seaplane`. The Live
     /// Activity's route and Siri's (docs/domain/siri.md "The route").
-    public static func routeLine(from: TerminalRef, to: TerminalRef) -> RouteLine {
-        RouteLine(text: "\(from.shortName) → \(to.shortName)", spoken: "\(from.shortName) to \(to.shortName)")
+    public static func routeLine(from: TerminalRef, to: TerminalRef, lang: String = "en") -> RouteLine {
+        let names = ["from": from.shortName, "to": to.shortName]
+        return RouteLine(text: L10n.tr(lang, "route.text", names), spoken: L10n.tr(lang, "route.spoken", names))
     }
 
     /// `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry tomorrow`, `… on Mon`,
     /// `… on Mon Dec 14`: a sailing offered instead of one that was cancelled,
     /// skipped, gone or too late. The day is the terminal-local date the boat
     /// departs (a GTFS 24:30 trip is `tomorrow`), relative to the date of now.
-    public static func alternative(departure: Date, now: Date, timeZone: String, style: ClockStyle) -> String {
-        let time = WBTime.full(departure, timeZone, style)
+    public static func alternative(departure: Date, now: Date, timeZone: String, style: ClockStyle, lang: String = "en") -> String {
+        let time = WBTime.full(departure, timeZone, style, lang: lang)
         let date = WBTime.localDate(departure, timeZone)
-        let day = WBTime.dayLabel(date, today: WBTime.localDate(now, timeZone))
-        switch day {
-        case "today": return "Use the \(time) ferry"
-        case "tomorrow": return "Use the \(time) ferry tomorrow"
-        default: return "Use the \(time) ferry on \(day)"
+        let today = WBTime.localDate(now, timeZone)
+        switch WBTime.dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "alternative.today", ["time": time])
+        case .tomorrow: return L10n.tr(lang, "alternative.tomorrow", ["time": time])
+        case .weekday, .date:
+            return L10n.tr(lang, "alternative.on", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang)])
         }
     }
 
@@ -81,10 +92,10 @@ public enum Labels {
     /// scheduled departure in `timeZone`, the board's zone), never its service
     /// date, so a GTFS 24:30 trip seen at 11:50 PM is `tomorrow` and seen at
     /// 12:10 AM is today. Identical in 12 and 24 hour time.
-    public static func rowDay(departure: Date, now: Date, timeZone: String) -> String? {
+    public static func rowDay(departure: Date, now: Date, timeZone: String, lang: String = "en") -> String? {
         let date = WBTime.localDate(departure, timeZone)
         let today = WBTime.localDate(now, timeZone)
-        return date == today ? nil : WBTime.dayLabel(date, today: today)
+        return date == today ? nil : WBTime.dayLabel(date, today: today, lang: lang)
     }
 
     /// `arrives 5:45` (a row, the timetable) or `Arrives 5:45` (a line of its own).
@@ -109,7 +120,7 @@ public enum Labels {
     /// instants: a fall-back night's 01:50 PDT → 01:15 PST counts). Estimates
     /// never move it. Pinned by service/fixtures/labels `arrivals`.
     public static func arrival(
-        _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, style: ArrivalStyle = .row
+        _ sailing: Sailing, now: Date, timeZone: String, clock: ClockStyle, style: ArrivalStyle = .row, lang: String = "en"
     ) -> Arrival? {
         guard sailing.status == .scheduled, sailing.boarding != .none, sailing.alighting != .none,
             let t = sailing.scheduledArrival.flatMap(WBTime.parse),
@@ -117,10 +128,12 @@ public enum Labels {
         else { return nil }
         let date = WBTime.localDate(t, timeZone)
         let today = WBTime.localDate(now, timeZone)
-        let day = date != WBTime.localDate(departure, timeZone) && date != today ? " \(WBTime.dayLabel(date, today: today))" : ""
-        let word = style == .row ? "arrives" : "Arrives"
-        return Arrival(
-            text: "\(word) \(WBTime.clock(t, timeZone, clock))\(day)", spoken: "\(word) at \(WBTime.full(t, timeZone, clock))\(day)")
+        let day = date != WBTime.localDate(departure, timeZone) && date != today ? WBTime.dayLabel(date, today: today, lang: lang) : nil
+        let key = style.rawValue + (day == nil ? "" : "Day")
+        var shown = ["time": WBTime.clock(t, timeZone, clock)]
+        var heard = ["time": WBTime.full(t, timeZone, clock, lang: lang)]
+        if let day { shown["day"] = day; heard["day"] = day }
+        return Arrival(text: L10n.tr(lang, "arrival.\(key)", shown), spoken: L10n.tr(lang, "arrival.spoken.\(key)", heard))
     }
 }
 

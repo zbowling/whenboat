@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine translation, unreviewed by native speakers (docs/localization.md).
+     Same names, order and placeholders as values/strings.xml. -->
+<resources>
+    <string name="no_data_body">Woodstock tải lịch phà một lần, sau đó dùng được khi không có mạng. Ứng dụng không bao giờ hiện giờ mà nó không xác minh được.</string>
+    <string name="armed_inexact">Đã đặt lời nhắc khoảng %1$s. Woodstock không được phép đặt báo thức chính xác, nên Android có thể nhắc sớm tối đa 10 phút, hoặc trễ khi điện thoại ở chế độ chờ.</string>
+    <string name="armed_restricted">Đã đặt lời nhắc lúc %1$s, nhưng pin của Woodstock bị hạn chế, nên Android giữ lời nhắc cho đến khi bạn mở ứng dụng.</string>
+    <string name="notifications_off">Thông báo của Woodstock đang tắt, nên chưa đặt lời nhắc nào.</string>
+    <string name="status_notifications_off">Thông báo của Woodstock đang tắt.</string>
+    <string name="status_restricted">Pin của Woodstock bị hạn chế, nên lời nhắc không thể kêu cho đến khi bạn mở ứng dụng.</string>
+    <string name="notification_settings_explain">Âm thanh và rung cho lời nhắc đi</string>
+    <string name="reset_explain">Xóa lời nhắc, cài đặt và các chuyến đi Woodstock ghi nhớ khỏi thiết bị này, kể cả thời gian đến từng bến, và khôi phục lịch phà đi kèm Woodstock.</string>
+    <string name="widget_label">Đi cho kịp phà</string>
+    <string name="widget_description">Khi nào đi cho kịp phà, theo lịch phà trên thiết bị này.</string>
+    <string name="woodstock_by">by WhenBoat</string>
+    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+    <string name="time_to_dock">Thời gian đến %1$s</string>
+    <string name="margin">Dự phòng</string>
+    <string name="not_affiliated">Không liên kết với San Francisco Bay Ferry.</string>
+    <string name="here_mode">Cách đến</string>
+    <string name="here_location_off">Vị trí đang tắt cho Woodstock</string>
+    <string name="here_footer">Woodstock dùng vị trí của bạn trên thiết bị này, chỉ khi ứng dụng đang mở, để ước tính bạn mất bao lâu để đến bến. Woodstock không bao giờ gửi hay lưu vị trí của bạn. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.</string>
+    <string name="trip_ask_headline">Bạn đang ở bờ nào?</string>
+    <string name="trip_ask_reason">Woodstock có thể biết bạn gần bến nào hơn và khi nào bạn cần đi.</string>
+    <string name="trip_ask_pick">Tôi tự chọn</string>
+    <string name="trip_finding">Đang tìm bến của bạn…</string>
+    <string name="trip_pick_title">Bạn đang ở bờ nào?</string>
+    <string name="trip_pick_approximate">Vị trí của bạn đang đặt ở mức gần đúng, nên Woodstock không biết bến nào gần hơn.</string>
+    <string name="trip_pick_no_fix">Hiện chưa tìm được vị trí của bạn. Hãy chọn một bến, Woodstock sẽ thử lại lần sau.</string>
+    <string name="trip_pick_far">Hiện bạn đang ở xa tàu đưa đón. Hãy chọn bến bạn sẽ dùng.</string>
+    <string name="trip_pick_footer">Bạn có thể đổi bất cứ lúc nào bằng nút chuyển.</string>
+    <string name="trip_all_terminals">Các bến</string>
+    <string name="trip_pace_footer">Bạn đến bến nhanh cỡ nào. %1$s</string>
+    <string name="trip_pace_scales">Woodstock điều chỉnh ước tính theo vị trí của bạn.</string>
+    <string name="trip_buffer_spoken">Đến bến sớm</string>
+    <string name="trip_buffer_footer">Thêm vài phút ở bến, phòng khi hàng chờ dài.</string>
+    <string name="trip_time_to_terminal">Thời gian đến bến</string>
+    <string name="trip_privacy_footer">Woodstock dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở, để biết bạn gần bến nào hơn và tính khi nào bạn cần đi. Để đoán chuyến đi tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, vào khoảng lúc nào, bến nào gần bạn nhất và bạn cách đó khoảng bao nhiêu phút. Ứng dụng không giữ tọa độ nào và không gửi vị trí của bạn đi đâu cả. Chuyến được chọn sẽ hiện trên các tiện ích của bạn.</string>
+    <string name="trip_memory">Các chuyến Woodstock ghi nhớ</string>
+    <string name="trip_memory_footer">Lưu trên thiết bị này trong 8 tuần. Không có trong bản sao lưu. Không bao giờ gửi cho WhenBoat hay bất kỳ ai. Chuyến tiếp theo Woodstock chọn từ đây sẽ hiện trên các tiện ích của bạn.</string>
+    <string name="trip_guess">Phỏng đoán của Woodstock</string>
+    <string name="trip_note_body">Giờ Woodstock tự chọn bờ cho bạn, và thời gian của bạn được giữ làm thời gian quen thuộc đến từng bến.</string>
+    <string name="towards_oakland">Hướng Oakland</string>
+    <string name="towards_alameda">Hướng Alameda</string>
+</resources>

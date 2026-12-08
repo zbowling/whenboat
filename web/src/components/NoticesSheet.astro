@@ -2,13 +2,21 @@
 // "Notices for this route": every visible advisory and operator alert for
 // the route, in the engine's order (docs/domain/advisories.md). Opened from
 // the banner above the answer panel; filled by src/lib/client/main.ts.
+import { advisoryLabels } from "../lib/engine/advisory";
+import { enText } from "../lib/client/ui-strings";
 ---
 
 <dialog id="notices" class="sheet" aria-labelledby="notices-title">
   <div class="sheet-body">
     <div class="sheet-head">
-      <h2 id="notices-title">Notices for this route</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Close notices">
+      <h2 id="notices-title">{advisoryLabels("en").listTitle}</h2>
+      <button
+        type="button"
+        class="icon-btn"
+        data-close
+        aria-label={enText("notices.close")}
+        data-i18n-aria-label="notices.close"
+      >
         <svg
           width="20"
           height="20"

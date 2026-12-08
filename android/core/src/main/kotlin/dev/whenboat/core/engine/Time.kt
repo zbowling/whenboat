@@ -76,3 +76,17 @@ fun interface ZoneNamer {
 }
 
 val DefaultZoneNamer = ZoneNamer { timeZone, _ -> zone(timeZone).getDisplayName(TextStyle.FULL, Locale.US) }
+
+/**
+ * The zone's name in [lang]: the catalog's (`zone.America/Los_Angeles`) when it
+ * has one, else [namer]'s generic long name.
+ */
+fun zoneName(
+    timeZone: String,
+    at: Instant,
+    lang: String = ENGLISH,
+    namer: ZoneNamer = DefaultZoneNamer,
+): String {
+    val key = "zone.$timeZone"
+    return if (engineCatalog.getValue(ENGLISH).containsKey(key)) tr(lang, key) else namer.name(timeZone, at)
+}

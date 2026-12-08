@@ -42,22 +42,32 @@ fun walkEstimate(
     pathMeters: Double?,
     paceKmh: Double?,
     straightLineMeters: Double? = null,
+    lang: String = ENGLISH,
 ): WalkEstimate =
     when {
         pathMeters == null || !(pathMeters > 0) || pathMeters > MAX_WALK_METERS -> {
-            WalkEstimate(WalkEstimateKind.AskMinutes, null, null, "Enter your usual minutes")
+            WalkEstimate(WalkEstimateKind.AskMinutes, null, null, tr(lang, "estimate.askMinutes"))
         }
 
         paceKmh != null && paceKmh > 0 -> {
             val m = ceilMinutes(pathMeters, paceKmh)
-            val text = "Roughly $m min (${km(pathMeters)} km at ${formatPace(paceKmh)} km/h) before your boarding margin"
+            val text = tr(lang, "estimate.single", "n" to m, "km" to km(pathMeters), "kmh" to formatPace(paceKmh))
             WalkEstimate(WalkEstimateKind.Single, m, m, text)
         }
 
         else -> {
             val lo = ceilMinutes(pathMeters, BRISK_KMH.toDouble())
             val hi = ceilMinutes(pathMeters, COMFORTABLE_KMH.toDouble())
-            val text = "Roughly $lo–$hi min (${km(pathMeters)} km at $COMFORTABLE_KMH–$BRISK_KMH km/h) before your boarding margin"
+            val text =
+                tr(
+                    lang,
+                    "estimate.range",
+                    "lo" to lo,
+                    "hi" to hi,
+                    "km" to km(pathMeters),
+                    "slow" to COMFORTABLE_KMH,
+                    "fast" to BRISK_KMH,
+                )
             WalkEstimate(WalkEstimateKind.Range, lo, hi, text)
         }
     }

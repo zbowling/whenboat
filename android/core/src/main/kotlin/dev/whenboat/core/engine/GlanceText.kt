@@ -26,13 +26,14 @@ data class GlanceText(
 fun glanceText(
     answer: Answer,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): GlanceText {
     val p = answer.primary
     return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
         val tz = answer.timeZone
         GlanceText(
-            title = "Leave ${clockTime(p.leaveBy, tz, clock)}",
-            ferry = "${clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)} ferry",
+            title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)),
+            ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME, clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
         )
     } else {
         GlanceText(answer.text.headline, ferry = null)

@@ -23,72 +23,94 @@ public enum Voice {
     /// Rows read aloud: the main screen's first three.
     public static let spokenRows = 3
 
-    public static func needsTimetable(appName: String) -> String { "Open \(appName) once to download the timetable." }
-
-    public static func notificationsOff(appName: String) -> String {
-        "Notifications are off for \(appName), so no alert was set."
+    /// The fixed sentences (`demo`, `sailingGone`, `noAlert`, `terminalGone`, `whichWay`) in `lang`.
+    public struct Sentences: Hashable, Sendable {
+        public var demo, sailingGone, noAlert, terminalGone, whichWay: String
     }
 
-    public static func sameTerminal(_ t: TerminalRef) -> String {
-        "From and To are both \(t.shortName). Choose two different terminals."
+    public static func sentences(_ lang: String) -> Sentences {
+        Sentences(
+            demo: L10n.tr(lang, "voice.demo"), sailingGone: L10n.tr(lang, "voice.sailingGone"),
+            noAlert: L10n.tr(lang, "voice.noAlert"), terminalGone: L10n.tr(lang, "voice.terminalGone"),
+            whichWay: L10n.tr(lang, "voice.whichWay"))
     }
 
-    public static func noRoute(from: TerminalRef, to: TerminalRef) -> String {
-        "The timetable on this device has no boats from \(from.shortName) to \(to.shortName)."
+    public static func needsTimetable(appName: String, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.needsTimetable", ["app": appName])
     }
 
-    public static func noTimetable(_ t: TerminalRef, end: End) -> String {
-        "There's no timetable for boats \(end.rawValue) \(t.shortName) on this device."
+    public static func notificationsOff(appName: String, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.notificationsOff", ["app": appName])
     }
 
-    /// The spoken answer's first sentence: the headline in words.
-    static func firstSentence(_ spoken: String) -> String {
-        if let r = spoken.range(of: ". ") { return String(spoken[..<r.lowerBound]) }
-        return spoken.hasSuffix(".") ? String(spoken.dropLast()) : spoken
+    public static func sameTerminal(_ t: TerminalRef, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.sameTerminal", ["terminal": t.shortName])
     }
 
-    static func withDemo(_ d: VoiceDialog, _ demo: Bool) -> VoiceDialog {
-        demo ? VoiceDialog(full: "\(d.full) \(Self.demo)", supporting: "\(d.supporting) \(Self.demo)") : d
+    public static func noRoute(from: TerminalRef, to: TerminalRef, lang: String = "en") -> String {
+        L10n.tr(lang, "voice.noRoute", ["from": from.shortName, "to": to.shortName])
+    }
+
+    public static func noTimetable(_ t: TerminalRef, end: End, lang: String = "en") -> String {
+        L10n.tr(lang, end == .from ? "voice.noTimetableFrom" : "voice.noTimetableTo", ["terminal": t.shortName])
+    }
+
+    /// What goes between two whole sentences: a space, or nothing after `。`.
+    static func space(_ lang: String) -> String { L10n.tr(lang, "punct.sentenceJoin").hasSuffix(" ") ? " " : "" }
+
+    static func withDemo(_ d: VoiceDialog, _ demo: Bool, _ lang: String) -> VoiceDialog {
+        guard demo else { return d }
+        let sp = space(lang), sentence = L10n.tr(lang, "voice.demo")
+        return VoiceDialog(full: d.full + sp + sentence, supporting: d.supporting + sp + sentence)
     }
 
     // MARK: Answers
 
     /// full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
     /// `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
-    public static func answer(_ answer: Answer, from: TerminalRef, to: TerminalRef, demo: Bool, also: String? = nil) -> VoiceDialog {
-        let route = Labels.routeLine(from: from, to: to).spoken
-        let tail = also.map { " \($0)" } ?? ""
+    public static func answer(
+        _ answer: Answer, from: TerminalRef, to: TerminalRef, demo: Bool, also: String? = nil, lang: String = "en"
+    ) -> VoiceDialog {
+        let route = Labels.routeLine(from: from, to: to, lang: lang).spoken
+        let tail = also.map { space(lang) + $0 } ?? ""
         return withDemo(
-            VoiceDialog(full: "\(route). \(answer.spoken)\(tail)", supporting: "\(route). \(firstSentence(answer.spoken)).\(tail)"), demo)
+            VoiceDialog(
+                full: L10n.sentences(lang, [route, answer.spoken]) + tail,
+                supporting: L10n.sentences(lang, [route, L10n.firstSentence(lang, answer.spoken)]) + tail), demo, lang)
     }
 
     /// One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry
     /// tomorrow, …`, `7:00 AM ferry on Mon, …`.
-    public static func rowSentence(departure: Date, now: Date, timeZone: String, style: ClockStyle, spokenStatus: String) -> String {
-        let day: String
-        switch Labels.rowDay(departure: departure, now: now, timeZone: timeZone) {
-        case nil: day = ""
-        case "tomorrow"?: day = " tomorrow"
-        case let d?: day = " on \(d)"
+    public static func rowSentence(
+        departure: Date, now: Date, timeZone: String, style: ClockStyle, spokenStatus: String, lang: String = "en"
+    ) -> String {
+        let date = WBTime.localDate(departure, timeZone)
+        let today = WBTime.localDate(now, timeZone)
+        let time = WBTime.full(departure, timeZone, style, lang: lang)
+        switch WBTime.dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "voice.row", ["time": time, "status": spokenStatus])
+        case .tomorrow: return L10n.tr(lang, "voice.rowTomorrow", ["time": time, "status": spokenStatus])
+        case .weekday, .date:
+            return L10n.tr(
+                lang, "voice.rowOn", ["time": time, "day": WBTime.dayLabel(date, today: today, lang: lang), "status": spokenStatus])
         }
-        return "\(WBTime.full(departure, timeZone, style)) ferry\(day), \(spokenStatus)"
     }
 
     /// Next ferries: full `{route}. {three rows}.`, supporting `{route}.
     /// {first row}.`; with no rows, the answer dialog. `rows` are the main
     /// screen's (`Engine.rows`, every sailing still in port).
     public static func nextFerries(
-        answer: Answer, rows: [RowStatus], board: DepartureBoard, now: Date, style: ClockStyle, demo: Bool
+        answer: Answer, rows: [RowStatus], board: DepartureBoard, now: Date, style: ClockStyle, demo: Bool, lang: String = "en"
     ) -> VoiceDialog {
-        let sentences = rows.prefix(spokenRows).compactMap { r -> String? in
+        let said = rows.prefix(spokenRows).compactMap { r -> String? in
             guard let s = board.sailings.first(where: { $0.id == r.sailingId }), let dep = WBTime.parse(s.scheduledDeparture)
             else { return nil }
-            return rowSentence(departure: dep, now: now, timeZone: board.timeZone, style: style, spokenStatus: r.spoken)
+            return rowSentence(departure: dep, now: now, timeZone: board.timeZone, style: style, spokenStatus: r.spoken, lang: lang)
         }
-        guard let first = sentences.first else { return Self.answer(answer, from: board.from, to: board.to, demo: demo) }
-        let route = Labels.routeLine(from: board.from, to: board.to).spoken
+        guard let first = said.first else { return Self.answer(answer, from: board.from, to: board.to, demo: demo, lang: lang) }
+        let route = Labels.routeLine(from: board.from, to: board.to, lang: lang).spoken
         return withDemo(
-            VoiceDialog(full: "\(route). \(sentences.joined(separator: ". ")).", supporting: "\(route). \(first)."), demo)
+            VoiceDialog(full: L10n.sentences(lang, [route] + said), supporting: L10n.sentences(lang, [route, first])), demo, lang)
     }
 
     // MARK: One terminal named
@@ -117,37 +139,36 @@ public enum Voice {
     /// One terminal named: the rider's usual other end (`remembered`) when it
     /// is an option, else the most served (ties by name, code-unit order);
     /// the others with sailings, most first, named in `also`.
-    public static func terminalChoice(fixed: TerminalRef, end: End, options: [Option], remembered: String?) -> TerminalPick {
-        guard !options.isEmpty else { return TerminalPick(pick: nil, others: [], also: nil, message: noTimetable(fixed, end: end)) }
+    public static func terminalChoice(
+        fixed: TerminalRef, end: End, options: [Option], remembered: String?, lang: String = "en"
+    ) -> TerminalPick {
+        guard !options.isEmpty else {
+            return TerminalPick(pick: nil, others: [], also: nil, message: noTimetable(fixed, end: end, lang: lang))
+        }
         let ranked = options.enumerated().sorted { a, b in
             if a.element.sailings != b.element.sailings { return a.element.sailings > b.element.sailings }
             return a.element.terminal.name.utf16.lexicographicallyPrecedes(b.element.terminal.name.utf16)
         }
         let pick = ranked.first { $0.element.terminal.id == remembered } ?? ranked[0]
         let others = ranked.filter { $0.offset != pick.offset && $0.element.sailings > 0 }.map(\.element.terminal)
-        return TerminalPick(pick: pick.element.terminal, others: others, also: also(fixed, end, others), message: nil)
+        return TerminalPick(pick: pick.element.terminal, others: others, also: also(fixed, end, others, lang), message: nil)
     }
 
-    static func also(_ fixed: TerminalRef, _ end: End, _ others: [TerminalRef]) -> String? {
+    static func also(_ fixed: TerminalRef, _ end: End, _ others: [TerminalRef], _ lang: String = "en") -> String? {
         let names = others.map(\.shortName)
-        let list: String
-        switch names.count {
-        case 0: return nil
-        case 1: list = names[0]
-        case 2: list = "\(names[0]) and \(names[1])"
-        default: list = "\(names[0]), \(names[1]) and \(names.count - 2) more"
-        }
-        switch end {
-        case .from: return "Boats from \(fixed.shortName) also go to \(list)."
-        case .to: return "Boats to \(fixed.shortName) also come from \(list)."
-        }
+        guard !names.isEmpty else { return nil }
+        let list =
+            names.count <= 2
+            ? L10n.listOf(lang, names)
+            : L10n.tr(lang, "list.andMore", ["first": names[0], "second": names[1], "n": "\(names.count - 2)"])
+        return L10n.tr(lang, end == .from ? "voice.alsoGoTo" : "voice.alsoComeFrom", ["terminal": fixed.shortName, "list": list])
     }
 
     // MARK: Reminders
 
     /// `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes.
-    public static func reminded(from: TerminalRef, to: TerminalRef, text: String) -> String {
-        "\(Labels.routeLine(from: from, to: to).spoken). \(text)\(text.hasSuffix(".") ? "" : ".")"
+    public static func reminded(from: TerminalRef, to: TerminalRef, text: String, lang: String = "en") -> String {
+        L10n.sentences(lang, [Labels.routeLine(from: from, to: to, lang: lang).spoken, text])
     }
 
     /// An armed alert as `cancelChoice` reads it.
@@ -167,22 +188,31 @@ public enum Voice {
 
     /// Which armed alert "Cancel my boat alert" removes (nil: none), what Siri
     /// asks before removing it (nil: none), and what it says once it is removed.
-    public static func cancelChoice(_ alerts: [ArmedAlert], now: Date, style: ClockStyle) -> (key: String?, ask: String?, text: String) {
+    public static func cancelChoice(
+        _ alerts: [ArmedAlert], now: Date, style: ClockStyle, lang: String = "en"
+    ) -> (key: String?, ask: String?, text: String) {
         let eligible = alerts.filter { $0.scheduledDeparture > now }.sorted {
             $0.scheduledDeparture != $1.scheduledDeparture
                 ? $0.scheduledDeparture < $1.scheduledDeparture : $0.key.utf16.lexicographicallyPrecedes($1.key.utf16)
         }
-        guard let a = eligible.first else { return (nil, nil, noAlert) }
-        let day: String
-        switch WBTime.dayLabel(WBTime.localDate(a.scheduledDeparture, a.timeZone), today: WBTime.localDate(now, a.timeZone)) {
-        case "today": day = ""
-        case "tomorrow": day = " tomorrow"
-        case let d: day = " on \(d)"
-        }
+        guard let a = eligible.first else { return (nil, nil, L10n.tr(lang, "voice.noAlert")) }
+        let date = WBTime.localDate(a.scheduledDeparture, a.timeZone)
+        let today = WBTime.localDate(now, a.timeZone)
         let rest = eligible.count - 1
-        let more = rest == 0 ? "" : rest == 1 ? " 1 more leave alert is still set." : " \(rest) more leave alerts are still set."
-        let alert = "\(WBTime.full(a.scheduledDeparture, a.timeZone, style)) ferry\(day) from \(a.from.shortName) to \(a.to.shortName)"
-        return (a.key, "Remove the leave alert for the \(alert)?", "Leave alert removed for the \(alert).\(more)")
+        let more = rest == 0 ? "" : space(lang) + L10n.tr(lang, "voice.moreAlerts", ["n": "\(rest)"])
+        var params = [
+            "time": WBTime.full(a.scheduledDeparture, a.timeZone, style, lang: lang), "from": a.from.shortName, "to": a.to.shortName,
+        ]
+        let which: String
+        switch WBTime.dayKind(date, today: today) {
+        case .today: which = "voice.alert"
+        case .tomorrow: which = "voice.alertTomorrow"
+        case .weekday, .date:
+            which = "voice.alertOn"
+            params["day"] = WBTime.dayLabel(date, today: today, lang: lang)
+        }
+        let alert = L10n.tr(lang, which, params)
+        return (a.key, L10n.tr(lang, "voice.removeAsk", ["alert": alert]), L10n.tr(lang, "voice.removed", ["alert": alert]) + more)
     }
 
     // MARK: Sailing entity
@@ -190,16 +220,22 @@ public enum Voice {
     /// `SailingEntity`'s display: `5:20 PM ferry` over `today · San Francisco
     /// → Alameda Seaplane · leave by 5:00 PM`.
     public static func sailingEntity(
-        departure: Date, leaveBy: Date, now: Date, timeZone tz: String, from: TerminalRef, to: TerminalRef, style: ClockStyle
+        departure: Date, leaveBy: Date, now: Date, timeZone tz: String, from: TerminalRef, to: TerminalRef, style: ClockStyle,
+        lang: String = "en"
     ) -> (title: String, subtitle: String) {
         let today = WBTime.localDate(now, tz)
         let depDate = WBTime.localDate(departure, tz)
         let leaveDate = WBTime.localDate(leaveBy, tz)
-        let leaveDay = leaveDate == depDate ? "" : "\(WBTime.dayLabel(leaveDate, today: today)) "
-        let route = Labels.routeLine(from: from, to: to).text
+        let leave = WBTime.full(leaveBy, tz, style, lang: lang)
         return (
-            "\(WBTime.full(departure, tz, style)) ferry",
-            "\(WBTime.dayLabel(depDate, today: today)) · \(route) · leave by \(leaveDay)\(WBTime.full(leaveBy, tz, style))"
+            L10n.tr(lang, "voice.entityTitle", ["time": WBTime.full(departure, tz, style, lang: lang)]),
+            L10n.tr(
+                lang, "voice.entitySubtitle",
+                [
+                    "day": WBTime.dayLabel(depDate, today: today, lang: lang),
+                    "route": Labels.routeLine(from: from, to: to, lang: lang).text,
+                    "leave": WBTime.dayTime(leave, date: leaveDate == depDate ? nil : leaveDate, today: today, lang: lang),
+                ])
         )
     }
 
@@ -215,11 +251,12 @@ public enum Voice {
 
     /// Woodstock's "When's the next shuttle?": the direction from the dock the
     /// rider is `at` when known, else both in the order the app shows them.
-    public static func shuttle(_ directions: [ShuttleDirection], at: String?, demo: Bool) -> VoiceDialog {
+    public static func shuttle(_ directions: [ShuttleDirection], at: String?, demo: Bool, lang: String = "en") -> VoiceDialog {
         let chosen = directions.first { $0.from.id == at }.map { [$0] } ?? directions
-        let said = chosen.map { answer($0.answer, from: $0.from, to: $0.to, demo: false) }
+        let said = chosen.map { answer($0.answer, from: $0.from, to: $0.to, demo: false, lang: lang) }
+        let sp = space(lang)
         return withDemo(
-            VoiceDialog(full: said.map(\.full).joined(separator: " "), supporting: said.map(\.supporting).joined(separator: " ")),
-            demo)
+            VoiceDialog(full: said.map(\.full).joined(separator: sp), supporting: said.map(\.supporting).joined(separator: sp)),
+            demo, lang)
     }
 }

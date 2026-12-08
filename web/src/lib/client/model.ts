@@ -7,6 +7,8 @@ import { estimateExpiry, evaluate, evaluateBoard, footnotePlan, nextTextChange, 
 import { type ConnectionRule, connections } from "../engine/connections";
 import { arrivalLabel, operatorRanges, rowDay } from "../engine/labels";
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, zonedInstant } from "../engine/time";
+import { type Lang, tr } from "../engine/i18n";
+import { uiIn } from "./i18n";
 import type { Here } from "../engine/travel";
 import type { Answer, Clock, DateStatus, DepartureBoard, FootnoteSegment, Plan } from "../engine/types";
 import type { Mode } from "./prefs";
@@ -83,6 +85,7 @@ export function rowsFor(
   clock: Clock,
   answer: Answer | null,
   here: Here | null = null,
+  lang: Lang = "en",
 ) {
   const tz = board.timeZone;
   const t = (ms: number) => clockTime(ms, tz, clock);
@@ -100,7 +103,8 @@ export function rowsFor(
     else if (s.boarding === "none") kind = "noBoarding";
     else if (s.alighting === "none") kind = "noAlighting";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
-    const said = kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock), reach: null });
+    const said =
+      kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock, null, lang), reach: null });
     // The answer's own rows carry the engine's arrival (none on a `cannot` row);
     // a row without one (another day) asks the engine. A departed boat has one
     // only when it is the boat you're on (the answer's `departed`); the
@@ -117,22 +121,24 @@ export function rowsFor(
           ? answered.arrival === null || answered.arrivalSpoken === null
             ? null
             : { text: answered.arrival, spoken: answered.arrivalSpoken }
-          : arrivalLabel(s, now, tz, clock, "row");
+          : arrivalLabel(s, now, tz, clock, "row", lang);
     return {
       sailingId: s.id,
       serviceDate: s.serviceDate,
       dep: t(e.scheduled),
       arrival: arrival?.text ?? null,
-      day: rowDay(e.scheduled, now, tz),
+      day: rowDay(e.scheduled, now, tz, lang),
       depDate: localDate(e.scheduled, tz),
-      label: said?.status ?? "departed",
+      label: said?.status ?? tr(lang, "row.departed"),
       spoken: {
-        dep: fullTime(e.scheduled, tz, clock),
-        label: said?.spoken ?? "departed",
+        dep: fullTime(e.scheduled, tz, clock, lang),
+        label: said?.spoken ?? tr(lang, "row.departed"),
         arrival: arrival?.spoken ?? null,
       },
       estimate:
-        e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled ? `est. ${t(e.predicted)}` : null,
+        e.estimate === "fresh" && e.predicted !== null && e.predicted !== e.scheduled
+          ? uiIn(lang, "row.estimate", { time: t(e.predicted) })
+          : null,
       kind,
       isAnswer: answer?.primary?.sailingId === s.id && (answer.state === "leave" || answer.state === "leaveNow"),
       // The engine gives a reach class only to today's sailings still in port.
@@ -209,6 +215,7 @@ export function timetableConnections(
   rules: readonly ConnectionRule[],
   boardFor: (from: string, to: string) => DepartureBoard | null,
   clock: Clock,
+  lang: Lang = "en",
 ): Map<string, ConnectionLine> {
   const out = new Map<string, ConnectionLine>();
   for (const rule of rules) {
@@ -217,14 +224,14 @@ export function timetableConnections(
       const b = rule.kind === "toFerry" ? boardFor(rule.hub, t) : boardFor(t, rule.hub);
       return b ? [b] : [];
     });
-    for (const row of connections(shown, ferries, rule, clock))
+    for (const row of connections(shown, ferries, rule, clock, lang))
       if (row.label !== null && row.spoken !== null && !out.has(row.sailingId))
         out.set(row.sailingId, { label: row.label, spoken: row.spoken });
   }
   return out;
 }
 
-export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
+export function dateOptions(board: DepartureBoard, now: number, lang: Lang = "en"): DateOption[] {
   const today = localDate(now, board.timeZone);
   return board.dates
     .filter((d) => d.date >= today)
@@ -234,10 +241,10 @@ export function dateOptions(board: DepartureBoard, now: number): DateOption[] {
       status: d.status,
       label:
         i === 0
-          ? `Today · ${absoluteDate(d.date)}`
+          ? uiIn(lang, "tt.today", { date: absoluteDate(d.date, lang) })
           : i === 1
-            ? `Tomorrow · ${absoluteDate(d.date)}`
-            : absoluteDate(d.date),
+            ? uiIn(lang, "tt.tomorrow", { date: absoluteDate(d.date, lang) })
+            : absoluteDate(d.date, lang),
     }));
 }
 
@@ -276,6 +283,8 @@ export function assumptions(args: {
   parkingMinutes?: number | null;
   /** The answer's sailing's boarding-line allowance (the engine's `lineMinutes`); 0 or absent: none. */
   lineMinutes?: number;
+  /** The engine's language; `en` when absent. */
+  lang?: Lang;
 }): string {
   const { mode, plan, operator } = args;
   const planned = footnotePlan(
@@ -287,6 +296,7 @@ export function assumptions(args: {
       accessTo: "terminal",
     },
     args.lineMinutes ?? 0,
+    args.lang ?? "en",
   );
   return [planned.text, operator].filter(Boolean).join(" · ");
 }
@@ -315,6 +325,7 @@ export interface FootPart {
 export function footnoteParts(
   footnote: readonly FootnoteSegment[],
   operator: string | null,
+  lang: Lang = "en",
 ): { lead: string; leadSpoken: string; after: FootPart[] } {
   const at = footnote.findIndex((f) => f.kind === "operator");
   const before = (at < 0 ? footnote : footnote.slice(0, at)).filter((f) => f.text);
@@ -327,7 +338,7 @@ export function footnoteParts(
   const op = operator ? [operator] : [];
   return {
     lead: [...before.map((f) => f.text), ...op].join(" · "),
-    leadSpoken: [...before.map((f) => f.spoken ?? f.text), ...op].join(". "),
+    leadSpoken: [...before.map((f) => f.spoken ?? f.text), ...op].join(tr(lang, "punct.sentenceJoin")),
     after,
   };
 }
@@ -338,19 +349,19 @@ export function footnoteParts(
  * none: the footnote already names the timetable ("San Francisco Bay Ferry
  * timetable"), and a missing live update is never shown as "on time".
  */
-export function realtimeLine(board: DepartureBoard, clock: Clock): string | null {
+export function realtimeLine(board: DepartureBoard, clock: Clock, lang: Lang = "en"): string | null {
   // A cached document can be days old (it's kept at any age); say which day.
   const today = localDate(Date.parse(board.generatedAt), board.timeZone);
   const t = (iso: string) => {
     const ms = Date.parse(iso);
     const day = localDate(ms, board.timeZone);
     const time = clockTime(ms, board.timeZone, clock);
-    return day === today ? time : `${absoluteDate(day)} ${time}`;
+    return day === today ? time : `${absoluteDate(day, lang)} ${time}`;
   };
   const { status, observedAt } = board.realtime;
   if (status === "none" || status === "fresh") return null;
-  if (status === "stale" && observedAt) return `Live updates are delayed (last ${t(observedAt)}). Using the timetable.`;
-  return "Live updates are unavailable right now. Using the timetable.";
+  if (status === "stale" && observedAt) return uiIn(lang, "status.liveDelayed", { time: t(observedAt) });
+  return uiIn(lang, "status.liveDown");
 }
 
 /** The schedule block a manifest carries (the bundled snapshot's included). */
@@ -368,14 +379,16 @@ export interface ScheduleInfo {
  * sailing" on /support. As in the apps' About (Apple: Timetable, Verified
  * through, Version; Android: one summary line). Never on the board itself.
  */
-export function timetableAbout(schedule: ScheduleInfo | null): string {
-  if (!schedule) return "Timetable: none saved in this browser yet.";
+export function timetableAbout(schedule: ScheduleInfo | null, lang: Lang = "en"): string {
+  if (!schedule) return uiIn(lang, "about.none");
   // Each operator's own last date (the engine's words): one can run out before another.
-  const each = operatorRanges(schedule);
-  if (each.length) return `Timetable: ${each.join(" · ")} · version ${schedule.version}`;
-  const name = schedule.synthetic ? "Demo (synthetic)" : schedule.source.name;
-  const through = schedule.coverage ? ` · verified through ${absoluteDate(addDays(schedule.coverage.end, -1))}` : "";
-  return `Timetable: ${name} · version ${schedule.version}${through}`;
+  const each = operatorRanges(schedule, lang);
+  const version = schedule.version;
+  if (each.length) return uiIn(lang, "about.ranges", { ranges: each.join(" · "), version });
+  const name = schedule.synthetic ? uiIn(lang, "about.demo") : schedule.source.name;
+  return schedule.coverage
+    ? uiIn(lang, "about.oneThrough", { name, version, date: absoluteDate(addDays(schedule.coverage.end, -1), lang) })
+    : uiIn(lang, "about.one", { name, version });
 }
 
 /**
@@ -384,10 +397,13 @@ export function timetableAbout(schedule: ScheduleInfo | null): string {
  * line (`Alert at 5:00 PM for the 5:20 PM ferry …`). Offered alternatives use
  * the engine's alternativeLabel instead (`Use the 6:05 PM ferry`).
  */
-export function sailingName(departure: number, now: number, timeZone: string, clock: Clock): string {
-  const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
-  const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
-  return `the ${fullTime(departure, timeZone, clock)} ferry${when}`;
+export function sailingName(departure: number, now: number, timeZone: string, clock: Clock, lang: Lang = "en"): string {
+  const date = localDate(departure, timeZone);
+  const today = localDate(now, timeZone);
+  const time = fullTime(departure, timeZone, clock, lang);
+  const day = dayLabel(date, today, lang);
+  const kind = date === today ? "today" : day === tr(lang, "day.tomorrow") ? "tomorrow" : "on";
+  return uiIn(lang, `sailing.${kind}`, { time, day });
 }
 
 /** Splits engine detail text at the accent middle dot for rendering. */
@@ -401,7 +417,8 @@ export const splitDot = (s: string): string[] => s.split(" · ");
 export const keepDots = (s: string): string => splitDot(s).join("\u00a0· ");
 
 /** Keeps a 12-hour time whole ("5:00 PM" never wraps to "5:00 / PM"). Layout only, like keepDots. */
-export const keepTimes = (s: string): string => s.replace(/(\d) (AM|PM)\b/g, "$1\u00a0$2");
+export const keepTimes = (s: string): string =>
+  s.replace(/(\d) (AM|PM|SA|CH)\b/g, "$1\u00a0$2").replace(/(\d) ([ap])\. m\./g, "$1\u00a0$2.\u00a0m.");
 
 /** What the board knows about where its timetable came from. */
 export interface SyncState {
@@ -429,25 +446,39 @@ export interface SyncState {
  * is well, including a region without live updates. Never an internal
  * version id: riders get times and days, not `sb-2026-12-04-…`.
  */
-export function statusLine(board: DepartureBoard, s: SyncState, now: number, clock: Clock): string | null {
+export function statusLine(
+  board: DepartureBoard,
+  s: SyncState,
+  now: number,
+  clock: Clock,
+  lang: Lang = "en",
+): string | null {
   const tz = board.timeZone;
   const when = (ms: number) =>
-    localDate(ms, tz) === localDate(now, tz) ? clockTime(ms, tz, clock) : absoluteDate(localDate(ms, tz));
+    localDate(ms, tz) === localDate(now, tz) ? clockTime(ms, tz, clock) : absoluteDate(localDate(ms, tz), lang);
   const head =
     s.net === "offline"
-      ? "Offline. "
+      ? uiIn(lang, "status.offline")
       : s.net === "error"
         ? s.incomplete
-          ? "WhenBoat’s timetable is incomplete. "
-          : "Can’t reach WhenBoat. "
+          ? uiIn(lang, "status.incomplete")
+          : uiIn(lang, "status.unreachable")
         : "";
-  if (s.bundledAt !== null)
-    return `${head}Using the timetable built into this site on ${absoluteDate(localDate(s.bundledAt, tz))}.`;
-  if (head && s.nothingSaved) return head.trimEnd();
-  if (head) return `${head}Using the timetable saved ${s.savedAt !== null ? when(s.savedAt) : "earlier"}.`;
+  // Two sentences: a space between them, or none after `。`.
+  const join = (a: string, b: string) => (a.endsWith("。") ? `${a}${b}` : `${a} ${b}`);
+  if (s.bundledAt !== null) {
+    const line = uiIn(lang, "status.bundled", { date: absoluteDate(localDate(s.bundledAt, tz), lang) });
+    return head ? join(head, line) : line;
+  }
+  if (head && s.nothingSaved) return head;
+  if (head)
+    return join(
+      head,
+      s.savedAt !== null ? uiIn(lang, "status.saved", { when: when(s.savedAt) }) : uiIn(lang, "status.savedEarlier"),
+    );
   // Live updates: a line only when they're delayed or down, not while fresh
   // or before the first document arrives.
-  return s.realtimeSupported ? realtimeLine(board, clock) : null;
+  return s.realtimeSupported ? realtimeLine(board, clock, lang) : null;
 }
 
 /**
@@ -457,8 +488,14 @@ export function statusLine(board: DepartureBoard, s: SyncState, now: number, clo
  * rest the big figure ("12 min", "1 hr 15 min", "6:50"); any other headline
  * ("Leave now", "No more boats today", "Timetable expired") is one line.
  */
-export function headlineLayout(s: string): { lead: string | null; figure: string | null; line: string | null } {
-  const m = /^((?:Leave|Departs) (?:in|at)) (\S.*)$/.exec(s);
+export function headlineLayout(
+  s: string,
+  lang: Lang = "en",
+): { lead: string | null; figure: string | null; line: string | null } {
+  // English names its leads; another language's lead is the words before the
+  // first number (`Sal en` / `12 min`), and a headline that starts with its
+  // number (`12 分鐘後出發`) is one line.
+  const m = lang === "en" ? /^((?:Leave|Departs) (?:in|at)) (\S.*)$/.exec(s) : /^(\D*\D) (\d.*)$/.exec(s);
   return m ? { lead: m[1] ?? null, figure: m[2] ?? null, line: null } : { lead: null, figure: null, line: s };
 }
 

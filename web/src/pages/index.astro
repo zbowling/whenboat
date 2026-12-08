@@ -7,24 +7,28 @@ import { loadTerminals } from "../lib/build/terminals";
 import { bundledOperators } from "../lib/build/operators";
 import "../styles/board.css";
 import "../styles/sheet.css";
+import { enText } from "../lib/client/ui-strings";
+import { advisoryLabels } from "../lib/engine/advisory";
 
 const { terminals } = await loadTerminals();
 // Before a manifest is known: the operators of the timetable built into this site.
 const operators = bundledOperators();
-const choose = "Choose a terminal";
+const choose = enText("board.chooseTerminal");
 ---
 
 <Base
-  title="WhenBoat · When to leave for the ferry"
-  description="A pocket ferry clock for San Francisco Bay: when to leave for your boat, from the official timetable. Works offline once loaded."
+  title={enText("page.title")}
+  description={enText("page.description")}
   noscriptCss
+  i18n={{ title: "page.title", description: "page.description" }}
 >
   <button
     slot="header-actions"
     type="button"
     class="icon-btn"
     id="open-settings"
-    aria-label="Settings"
+    aria-label={enText("board.settings")}
+    data-i18n-aria-label="board.settings"
     aria-haspopup="dialog"
     data-needs-js
   >
@@ -49,7 +53,7 @@ const choose = "Choose a terminal";
   <div class="board" id="board" data-state="loading">
     <div class="clock-col">
       <div class="route-block" data-needs-js>
-        <div class="route" role="group" aria-label="Route">
+        <div class="route" role="group" aria-label={enText("board.route")} data-i18n-aria-label="board.route">
           <!-- The journey line (docs/domain/commute-model.md "The journey
                line"): the engine's `You · 0.6 mi away · 15 min walk` above
                FROM, with a dimmed You dot and a dotted leg into the FROM dot
@@ -85,7 +89,9 @@ const choose = "Choose a terminal";
                 <span class="sep" aria-hidden="true">
                   {"\u00a0· "}
                 </span>
-                <label for="from">From</label>
+                <label for="from" data-i18n="board.from">
+                  {enText("board.from")}
+                </label>
               </p>
               <!-- The last word and the chevron never part (main.ts splits the name). -->
               <span class="name placeholder" id="from-name" aria-hidden="true">
@@ -112,7 +118,9 @@ const choose = "Choose a terminal";
             </div>
             <div class="stop">
               <p class="lbl">
-                <label for="to">To</label>
+                <label for="to" data-i18n="board.to">
+                  {enText("board.to")}
+                </label>
               </p>
               <!-- The last word and the chevron never part (main.ts splits the name). -->
               <span class="name placeholder" id="to-name" aria-hidden="true">
@@ -138,7 +146,14 @@ const choose = "Choose a terminal";
               </select>
             </div>
           </div>
-          <button type="button" class="swap" id="flip" aria-label="Switch direction" disabled>
+          <button
+            type="button"
+            class="swap"
+            id="flip"
+            aria-label={enText("board.flip")}
+            data-i18n-aria-label="board.flip"
+            disabled
+          >
             <svg
               width="22"
               height="22"
@@ -160,19 +175,23 @@ const choose = "Choose a terminal";
              focus on load and nothing is announced on load. Either button
              closes it for good. Shown by main.ts, never without the
              Geolocation API. -->
-        <section class="ask" id="ask" aria-label="Use your location" hidden>
-          <h2 class="ask-h">Where are you leaving from?</h2>
-          <p>WhenBoat can find your closest terminal and work out when you need to leave, from wherever you are.</p>
-          <p class="ask-promise">Your location stays in this browser.</p>
+        <section class="ask" id="ask" aria-label={enText("ask.label")} data-i18n-aria-label="ask.label" hidden>
+          <h2 class="ask-h" data-i18n="ask.title">
+            {enText("ask.title")}
+          </h2>
+          <p data-i18n="ask.body">{enText("ask.body")}</p>
+          <p class="ask-promise" data-i18n="ask.promise">
+            {enText("ask.promise")}
+          </p>
           <div class="ask-actions">
-            <button type="button" class="btn-primary" id="ask-use" aria-describedby="ask-use-hint">
-              Use my location
+            <button type="button" class="btn-primary" id="ask-use" aria-describedby="ask-use-hint" data-i18n="ask.use">
+              {enText("ask.use")}
             </button>
-            <button type="button" class="textbtn quiet" id="ask-not-now">
-              Not now
+            <button type="button" class="textbtn quiet" id="ask-not-now" data-i18n="ask.notNow">
+              {enText("ask.notNow")}
             </button>
-            <span class="vh" id="ask-use-hint">
-              Asks for your location.
+            <span class="vh" id="ask-use-hint" data-i18n="ask.useHint">
+              {enText("ask.useHint")}
             </span>
           </div>
         </section>
@@ -180,28 +199,41 @@ const choose = "Choose a terminal";
              ask. And what came of a tap, in a polite status line that is
              never `hidden` (an empty live region stays in the accessibility
              tree). -->
-        <button type="button" class="textbtn quiet route-action" id="use-location" hidden>
-          Use my location
+        <button type="button" class="textbtn quiet route-action" id="use-location" hidden data-i18n="ask.use">
+          {enText("ask.use")}
         </button>
         <!-- Under a trip the board picked itself, a few times: the stops are
              the one-tap way to change it. Hidden from assistive tech: the
              stops' own names already say it. -->
-        <p class="route-note" id="trip-hint" aria-hidden="true" hidden>
-          Not your trip? Tap to change.
+        <p class="route-note" id="trip-hint" aria-hidden="true" hidden data-i18n="board.tripHint">
+          {enText("board.tripHint")}
         </p>
         <p class="route-note" id="loc-note" role="status"></p>
         <!-- Once, for a rider whose saved commutes moved (Settings says what changed). -->
         <p class="route-note moved-note" id="moved-note" hidden>
-          Your saved commutes have moved: WhenBoat now picks your trip.{" "}
-          <button type="button" class="textbtn inline" id="moved-open" aria-haspopup="dialog">
-            See what changed
+          <span data-i18n="board.movedNote">{enText("board.movedNote")}</span>{" "}
+          <button
+            type="button"
+            class="textbtn inline"
+            id="moved-open"
+            aria-haspopup="dialog"
+            data-i18n="board.movedOpen"
+          >
+            {enText("board.movedOpen")}
           </button>
         </p>
       </div>
 
       <!-- One advisory banner (WhenBoat advisory or operator alert) for the
            viewed route, directly above the answer panel. Filled by main.ts. -->
-      <section class="advisory" id="advisory" aria-label="Notices for this route" hidden data-needs-js></section>
+      <section
+        class="advisory"
+        id="advisory"
+        aria-label={advisoryLabels("en").listTitle}
+        data-i18n-aria-label="engine:advisory.listTitle"
+        hidden
+        data-needs-js
+      ></section>
 
       <section class="answer" id="answer" aria-labelledby="headline" data-needs-js>
         <div class="answer-text">
@@ -213,8 +245,8 @@ const choose = "Choose a terminal";
           <ul class="notes" id="notes"></ul>
           <div class="status" id="status" hidden>
             <p id="status-text"></p>
-            <button type="button" class="textbtn" id="retry">
-              Try again
+            <button type="button" class="textbtn" id="retry" data-i18n="answer.retry">
+              {enText("answer.retry")}
             </button>
           </div>
           <div class="answer-actions">
@@ -257,7 +289,13 @@ const choose = "Choose a terminal";
           <p id="alert-sound" hidden></p>
           <ul class="alert-alts" id="alert-alts"></ul>
         </div>
-        <button type="button" class="icon-btn dismiss" id="alert-dismiss" aria-label="Dismiss">
+        <button
+          type="button"
+          class="icon-btn dismiss"
+          id="alert-dismiss"
+          aria-label={enText("alert.dismiss")}
+          data-i18n-aria-label="alert.dismiss"
+        >
           <svg
             width="16"
             height="16"
@@ -274,14 +312,14 @@ const choose = "Choose a terminal";
       </div>
 
       <section class="upcoming" aria-labelledby="upcoming-title" data-needs-js>
-        <h2 class="vh" id="upcoming-title">
-          Upcoming boats
+        <h2 class="vh" id="upcoming-title" data-i18n="upcoming.title">
+          {enText("upcoming.title")}
         </h2>
         <table class="rows" id="rows">
           <tbody id="rows-body"></tbody>
         </table>
-        <a class="more" href="#timetable" id="more">
-          Full timetable
+        <a class="more" href="#timetable" id="more" data-i18n="upcoming.more">
+          {enText("upcoming.more")}
         </a>
       </section>
 
@@ -311,17 +349,19 @@ const choose = "Choose a terminal";
             type="button"
             class="textbtn inline"
             id="not-walking"
-            aria-label="Not walking? Change how you get there."
+            aria-label={enText("foot.notWalkingLabel")}
+            data-i18n-aria-label="foot.notWalkingLabel"
+            data-i18n="foot.notWalking"
             aria-haspopup="dialog"
             hidden
           >
-            Not walking?
+            {enText("foot.notWalking")}
           </button>
         </p>
         <p class="status-line" id="net" role="status" data-needs-js></p>
         <p data-needs-js>
-          <button type="button" class="textbtn" id="share" disabled>
-            Copy link to this route
+          <button type="button" class="textbtn" id="share" disabled data-i18n="foot.share">
+            {enText("foot.share")}
           </button>{" "}
           <span id="share-status" role="status"></span>
         </p>
@@ -329,7 +369,9 @@ const choose = "Choose a terminal";
     </div>
 
     <section class="table-col" id="timetable" aria-labelledby="tt-title" tabindex="-1" data-needs-js>
-      <h2 id="tt-title">Timetable</h2>
+      <h2 id="tt-title" data-i18n="tt.title">
+        {enText("tt.title")}
+      </h2>
       <p class="tt-sub" id="tt-sub"></p>
       <!-- The same advisory banner, above the list, where the timetable sits
            below the answer (under 720 px). Filled by main.ts. -->
@@ -362,7 +404,7 @@ const choose = "Choose a terminal";
         {". "}
       </>
     ))}
-    Always check the operator for service notices.
+    <span data-i18n="site.checkOperator">{enText("site.checkOperator")}</span>
   </p>
 
   <SettingsDialog />

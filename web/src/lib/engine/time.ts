@@ -1,8 +1,8 @@
 // Time helpers. Everything works on epoch milliseconds (instants). Local wall
 // clock values are derived only for display, always in the terminal's zone.
 
-const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+import { CATALOG } from "./catalog";
+import { type Lang, tr } from "./i18n";
 
 export const parseInstant = (iso: string): number => {
   const ms = Date.parse(iso);
@@ -119,29 +119,70 @@ export function clockTime(ms: number, timeZone: string, clock: "h12" | "h24"): s
   return `${p.hour % 12 === 0 ? 12 : p.hour % 12}:${pad2(p.minute)}`;
 }
 
-/** "5:20 PM" / "17:20" — with day period (notifications, confirmations). */
-export function fullTime(ms: number, timeZone: string, clock: "h12" | "h24"): string {
+/** "5:20 PM" / "17:20" — with day period (notifications, confirmations); `下午5:20`, `5:20 p. m.` from the catalog. */
+export function fullTime(ms: number, timeZone: string, clock: "h12" | "h24", lang: Lang = "en"): string {
   const p = localParts(ms, timeZone);
   if (clock === "h24") return `${pad2(p.hour)}:${pad2(p.minute)}`;
-  return `${p.hour % 12 === 0 ? 12 : p.hour % 12}:${pad2(p.minute)} ${p.hour < 12 ? "AM" : "PM"}`;
+  return tr(lang, "time.withPeriod", {
+    time: `${p.hour % 12 === 0 ? 12 : p.hour % 12}:${pad2(p.minute)}`,
+    period: tr(lang, p.hour < 12 ? "time.am" : "time.pm"),
+  });
 }
 
-/** "today" / "tomorrow" / "Mon" (within a week) / "Mon Dec 14". */
-export function dayLabel(date: string, today: string): string {
+/** Which kind of day label a date gets, relative to `today`. */
+export type DayKind = "today" | "tomorrow" | "weekday" | "date";
+
+export function dayKind(date: string, today: string): DayKind {
   const diff = daysBetween(today, date);
   if (diff === 0) return "today";
   if (diff === 1) return "tomorrow";
-  if (diff >= 2 && diff <= 6) return WEEKDAYS[isoWeekday(date) - 1]!;
-  return absoluteDate(date);
+  if (diff >= 2 && diff <= 6) return "weekday";
+  return "date";
+}
+
+/** "today" / "tomorrow" / "Mon" (within a week) / "Mon Dec 14". */
+export function dayLabel(date: string, today: string, lang: Lang = "en"): string {
+  const kind = dayKind(date, today);
+  if (kind === "today") return tr(lang, "day.today");
+  if (kind === "tomorrow") return tr(lang, "day.tomorrow");
+  if (kind === "weekday") return tr(lang, `weekday.${isoWeekday(date)}`);
+  return absoluteDate(date, lang);
 }
 
 /** "Sun Dec 6". */
-export function absoluteDate(date: string): string {
-  return `${WEEKDAYS[isoWeekday(date) - 1]} ${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
+export function absoluteDate(date: string, lang: Lang = "en"): string {
+  return tr(lang, "date.absolute", {
+    weekday: tr(lang, `weekday.${isoWeekday(date)}`),
+    month: tr(lang, `month.${Number(date.slice(5, 7))}`),
+    day: Number(date.slice(8, 10)),
+  });
 }
 
-/** "Pacific Time" — the generic long zone name. */
-export function zoneName(timeZone: string, at: number): string {
+/**
+ * A time with the day it falls on, when that isn't the day already named:
+ * `5:20` (`same`), `tomorrow 5:20`, `Mon 5:20`; Spanish carries its
+ * `a las` here. `day` is a dayLabel's date, or null for the same day.
+ */
+export function dayTime(time: string, date: string | null, today: string, lang: Lang = "en"): string {
+  if (date === null) return tr(lang, "dayTime.same", { time });
+  const kind = dayKind(date, today);
+  if (kind === "today") return tr(lang, "dayTime.today", { time });
+  if (kind === "tomorrow") return tr(lang, "dayTime.tomorrow", { time });
+  return tr(lang, "dayTime.on", { day: dayLabel(date, today, lang), time });
+}
+
+/** `tomorrow 7:00 AM ferry`, `Mon 7:00 AM shuttle`: a boat named with its day. */
+export function dayVehicle(noun: "ferry" | "shuttle", time: string, date: string, today: string, lang: Lang = "en") {
+  const kind = dayKind(date, today);
+  if (kind === "today") return tr(lang, `${noun}.dayToday`, { time });
+  if (kind === "tomorrow") return tr(lang, `${noun}.dayTomorrow`, { time });
+  return tr(lang, `${noun}.dayOn`, { day: dayLabel(date, today, lang), time });
+}
+
+/** "Pacific Time" — the catalog's name for the zone, else the generic long English name. */
+export function zoneName(timeZone: string, at: number, lang: Lang = "en"): string {
+  const key = `zone.${timeZone}`;
+  if (key in CATALOG.en) return tr(lang, key);
   const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longGeneric" }).formatToParts(new Date(at));
   return parts.find((p) => p.type === "timeZoneName")?.value ?? timeZone;
 }

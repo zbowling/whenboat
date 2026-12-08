@@ -33,6 +33,13 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 
 ## Rules
 
+- Language (`../docs/localization.md`, "App and page chrome"): every engine call
+  passes `uiLang()` (`src/lib/client/i18n.ts`), and the board's own words
+  come from `src/lib/client/ui-strings.ts` through `ui()` (static HTML:
+  English plus a `data-i18n`/`data-i18n-{attr}` key; `engine:` keys name
+  an engine string). A new word goes into every language's table
+  (`test/ui-strings.test.ts` checks keys and placeholders). The choice is
+  `wb:lang` in localStorage only. Legal pages stay English.
 - Rider-facing answer strings come only from `src/lib/engine`. Don't
   rephrase them in UI code. The one exception is advisory text (header,
   description): the owner's words, shown verbatim and always attributed
@@ -300,6 +307,16 @@ site/worker` in `check:site`). `test:site` applies `web/migrations/` to a
   local D1 and runs the real Worker (the email binding is simulated
   locally and sends nothing). The privacy policy's "Beta sign-up" section
   and `../docs/privacy/inventory.md` change with it.
+- Languages (`../docs/localization.md`): the home page, the beta pages and
+  the 404 exist in English at the root and under `/es`, `/zh-hant`,
+  `/zh-hans`, `/tl`, `/vi`. Each page is a view in `site/views/` taking
+  `lang`; `site/pages/` holds a thin English page and its
+  `site/pages/[lang]/` twin. Words live only in `site/i18n/strings/<lang>.ts`
+  (English is the source; add a key there first, then in every language;
+  `site/test/i18n.test.ts` checks the keys, links and untranslated names).
+  The language list is `LOCALIZED` in `site/worker/beta.ts`. Legal pages
+  stay English. The beta forms carry `?lang=` in their action (never
+  stored); the emails stay English.
 - The clock's buttons and switch are inert but undimmed until the timetable
   is in; the route `<select>`s are invisible overlays on the names and must
   stay `opacity: 0` in every state (`clock.spec.ts` checks no-JS, loading,

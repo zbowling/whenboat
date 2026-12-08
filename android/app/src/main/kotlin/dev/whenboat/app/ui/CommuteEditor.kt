@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -78,6 +79,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.BRISK_KMH
 import dev.whenboat.core.engine.COMFORTABLE_KMH
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.WalkEstimateKind
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.suggestedMinutes
@@ -85,8 +87,6 @@ import dev.whenboat.core.engine.walkEstimate
 import dev.whenboat.core.engine.zonedInstant
 import kotlinx.coroutines.delay
 import java.time.LocalTime
-
-private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -163,7 +163,8 @@ fun CommuteEditor(
 
             Group(stringResource(R.string.days))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DAY_NAMES.forEachIndexed { i, name ->
+                // Monday first, ISO numbering (res/values/strings.xml `weekdays_short`).
+                stringArrayResource(R.array.weekdays_short).forEachIndexed { i, name ->
                     val iso = i + 1
                     QuietChip(name, iso in draft.days) {
                         onChange(draft.copy(days = if (iso in draft.days) draft.days - iso else (draft.days + iso).sorted()))
@@ -214,7 +215,7 @@ fun CommuteEditor(
                 colors = fieldColors(),
             )
             Toggle(stringResource(R.string.make_default), null, makeDefault) { makeDefault = it }
-            val problems = draft.problems()
+            val problems = draft.problems(rememberEngineLanguage())
             // Always there, empty when valid: TalkBack announces a live region's changes, not its arrival.
             Problems(problems)
             PrimaryButton(
@@ -304,9 +305,10 @@ private fun AccessMode.label(): String =
 fun windowTime(
     value: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String {
     val t = LocalTime.parse(value)
-    return fullTime(zonedInstant("2026-01-05", t.hour, t.minute, "UTC"), "UTC", clock)
+    return fullTime(zonedInstant("2026-01-05", t.hour, t.minute, "UTC"), "UTC", clock, lang)
 }
 
 /** The engine's `validateCommute` messages; saving stays blocked until there are none. */
@@ -536,7 +538,7 @@ private fun TimeButton(
     onPick: (String) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val time = windowTime(value, clock)
+    val time = windowTime(value, clock, rememberEngineLanguage())
     TextLink(
         time.keepTimesTogether(),
         { open = true },
@@ -601,7 +603,7 @@ private fun WalkEstimator(
             }
         }
     }
-    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh)
+    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh, lang = rememberEngineLanguage())
     Text(est.text, Modifier.padding(vertical = 6.dp), style = WB.type.body, color = WB.colors.ink)
     if (est.kind != WalkEstimateKind.AskMinutes) {
         listOfNotNull(est.minMinutes, est.maxMinutes).distinct().forEach { m ->
@@ -633,7 +635,9 @@ private fun WalkTimer(
     }
     Label(stringResource(R.string.time_my_walk), Modifier.padding(top = 12.dp))
 
-    fun fmt(s: Long) = "%d min %02d s".format(s / 60, s % 60)
+    val timerFormat = stringResource(R.string.walk_timer)
+
+    fun fmt(s: Long) = timerFormat.format(s / 60, s % 60)
     when {
         startedAt != null -> {
             Text(fmt(elapsed), style = WB.type.detail, color = WB.colors.ink)

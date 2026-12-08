@@ -229,6 +229,9 @@ targets:
       - path: WhenBoat/Views/TimingSettingsSection.swift
       - path: WhenBoat/Views/TripSetupView.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
+      # Settings → Language (docs/platforms/apple.md "Language"). Woodstock's own strings
+      # are in Woodstock/Resources (Localizable, InfoPlist, AppShortcuts .xcstrings), not WhenBoat's.
+      - path: WhenBoat/Views/LanguageSection.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
       # What its two App Shortcuts read and do (Woodstock/Intents; owner, build 4):

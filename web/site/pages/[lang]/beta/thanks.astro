@@ -1,0 +1,9 @@
+---
+// /<lang>/beta/thanks: views/beta/Thanks.astro in each language but English.
+import { localizedPaths, type Lang } from "../../../i18n/locales";
+import Thanks from "../../../views/beta/Thanks.astro";
+
+export const getStaticPaths = localizedPaths;
+---
+
+<Thanks lang={Astro.params.lang as Lang} />

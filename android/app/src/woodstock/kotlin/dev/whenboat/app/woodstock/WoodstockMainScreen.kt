@@ -361,7 +361,7 @@ private fun Half(
         horizontalArrangement = Arrangement.Center,
     ) {
         Text(
-            direction.label,
+            stringResource(direction.labelRes),
             style = WB.type.body.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
             color = if (selected) WB.colors.ink else WB.colors.ink2,
             textAlign = TextAlign.Center,

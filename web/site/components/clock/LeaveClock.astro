@@ -8,10 +8,23 @@ import { addDays, localDate } from "../../../src/lib/engine/time";
 import { coverageEnd, serverProps, timetable } from "../../lib/clock";
 import { buildNow, readSnapshot } from "../../lib/snapshot-node";
 import { LeaveClock } from "./LeaveClock";
+import { STRINGS } from "../../i18n";
+import { engineLang, type Lang } from "../../i18n/locales";
+
+interface Props {
+  /**
+   * The page's language: the clock's words are the engine's in it
+   * (docs/localization.md), and the demo's own labels are the page's
+   * (STRINGS[lang].clock) or the board's.
+   */
+  lang?: Lang;
+}
+
+const { lang = "en" } = Astro.props;
 
 const tt = timetable(readSnapshot());
 const today = localDate(buildNow(), tt.timeZone);
-const props = serverProps(tt, today);
+const props = serverProps(tt, today, engineLang(lang), STRINGS[lang].clock);
 
 // The clock runs on the visitor's real time, so the bundled timetable's last
 // day is the day the hero starts reading "Timetable expired" for everyone.

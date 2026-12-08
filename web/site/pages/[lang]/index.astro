@@ -1,0 +1,10 @@
+---
+// whenboat.com's home page in each language but English (/es, /zh-hant, …).
+import { localizedPaths, type Lang } from "../../i18n/locales";
+import Home from "../../views/Home.astro";
+
+export const getStaticPaths = localizedPaths;
+const lang = Astro.params.lang as Lang;
+---
+
+<Home lang={lang} />

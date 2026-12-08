@@ -125,6 +125,17 @@ public enum Advisories {
     public static let listTitle = "Notices for this route"
     public static let noServiceGlyph = "No service"
 
+    /// The fixed words in `lang` (`moreLink`, `dismiss`, `listTitle`, `noServiceGlyph`).
+    public struct FixedWords: Equatable, Sendable {
+        public var moreLink, dismiss, listTitle, noServiceGlyph: String
+    }
+
+    public static func labels(_ lang: String = "en") -> FixedWords {
+        FixedWords(
+            moreLink: L10n.tr(lang, "advisory.more"), dismiss: L10n.tr(lang, "advisory.dismiss"),
+            listTitle: L10n.tr(lang, "advisory.listTitle"), noServiceGlyph: L10n.tr(lang, "advisory.noService"))
+    }
+
     /// A list nobody has confirmed for this long is not shown at all.
     public static let maxAge: TimeInterval = 48 * 3600
 
@@ -352,13 +363,15 @@ public enum Advisories {
         public var alerts: [JSONValue]
         /// This device's dismissal keys.
         public var dismissed: [String]
+        /// The language of the attribution and count (docs/localization.md).
+        public var lang: String
 
         public init(
             now: Date, timeZone: String, style: ClockStyle, operatorName: String, view: AdvisoryView, fetchedAt: Date?,
-            alerts: [JSONValue], dismissed: [String]
+            alerts: [JSONValue], dismissed: [String], lang: String = "en"
         ) {
             self.now = now; self.timeZone = timeZone; self.style = style; self.operatorName = operatorName; self.view = view
-            self.fetchedAt = fetchedAt; self.alerts = alerts; self.dismissed = dismissed
+            self.fetchedAt = fetchedAt; self.alerts = alerts; self.dismissed = dismissed; self.lang = lang
         }
     }
 
@@ -417,11 +430,14 @@ public enum Advisories {
         let list = visible.map { v, key in
             AdvisoryItem(
                 source: v.source, id: v.id, glyph: v.rank == 0 ? .noService : .info, header: v.header, description: v.description,
-                url: v.url, attribution: attribution(v, today: today, timeZone: timeZone, style: style, operatorName: input.operatorName),
+                url: v.url,
+                attribution: attribution(
+                    v, today: today, timeZone: timeZone, style: style, operatorName: input.operatorName, lang: input.lang),
                 dismissKey: key)
         }
         let more = max(0, list.count - 1)
-        return AdvisorySelection(list: list, more: more, moreLabel: more > 0 ? "+\(more) more" : nil, nextChange: next)
+        let moreLabel = more > 0 ? L10n.tr(input.lang, "advisory.moreCount", ["n": "\(more)"]) : nil
+        return AdvisorySelection(list: list, more: more, moreLabel: moreLabel, nextChange: next)
     }
 
     static func ended(_ v: Valid, _ now: Date) -> Bool {
@@ -436,11 +452,13 @@ public enum Advisories {
         v.periods.filter { $0.contains(now) }.compactMap(\.start).max()
     }
 
-    static func attribution(_ v: Valid, today: String, timeZone: String, style: ClockStyle, operatorName: String) -> String {
-        guard v.source == .whenboat else { return "\(operatorName) alert" }
-        guard let updated = v.updatedAt else { return "WhenBoat advisory" }
+    static func attribution(
+        _ v: Valid, today: String, timeZone: String, style: ClockStyle, operatorName: String, lang: String = "en"
+    ) -> String {
+        guard v.source == .whenboat else { return L10n.tr(lang, "advisory.operatorAlert", ["operator": operatorName]) }
+        guard let updated = v.updatedAt else { return L10n.tr(lang, "advisory.whenboat") }
         let day = WBTime.localDate(updated, timeZone)
-        let when = day == today ? WBTime.full(updated, timeZone, style) : WBTime.absoluteDate(day)
-        return "WhenBoat advisory · updated \(when)"
+        let when = day == today ? WBTime.full(updated, timeZone, style, lang: lang) : WBTime.absoluteDate(day, lang: lang)
+        return L10n.tr(lang, "advisory.whenboatUpdated", ["when": when])
     }
 }

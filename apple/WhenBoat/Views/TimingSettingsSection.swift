@@ -18,7 +18,6 @@ struct TimingSettingsSection: View {
     /// Woodstock's wording: the dock.
     var companion = false
 
-    private var place: String { companion ? "dock" : "terminal" }
     private var app: String { model.config.appName }
 
     var body: some View {
@@ -32,7 +31,7 @@ struct TimingSettingsSection: View {
         if on {
             Section {
                 Picker("Your pace", selection: $model.settings.pace) {
-                    ForEach(Pace.steps, id: \.id) { step in
+                    ForEach(Pace.paceSteps(model.lang), id: \.id) { step in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(step.label)
                             if let line = step.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
@@ -54,7 +53,12 @@ struct TimingSettingsSection: View {
         Section {
             bufferStepper
         } footer: {
-            Text("Extra minutes at the \(place), in case the line gets long.").font(.wbZone).wbFormNote()
+            Text(
+                companion
+                    ? String(localized: "Extra minutes at the dock, in case the line gets long.")
+                    : String(localized: "Extra minutes at the terminal, in case the line gets long.")
+            )
+            .font(.wbZone).wbFormNote()
         }
         if on {
             Section {
@@ -64,7 +68,7 @@ struct TimingSettingsSection: View {
                     selection: Binding(
                         get: { model.settings.gettingThere }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
                 ) {
-                    ForEach(Pace.gettingThere, id: \.id) { option in
+                    ForEach(Pace.gettingThereChoices(model.lang), id: \.id) { option in
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(option.label)
@@ -89,8 +93,8 @@ struct TimingSettingsSection: View {
                 #if os(iOS)
                 if model.settings.useLocation {
                     switch model.location.statusRow {
-                    case .locationOff: statusRow("Location is off for \(app)")
-                    case .preciseOff: statusRow("Precise Location is off")
+                    case .locationOff: statusRow(String(localized: "Location is off for \(app)"))
+                    case .preciseOff: statusRow(String(localized: "Precise Location is off"))
                     case .none: EmptyView()
                     }
                 }
@@ -101,7 +105,7 @@ struct TimingSettingsSection: View {
                 Link("About this data", destination: Self.travelDataURL(model.config))
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.locationFooter(app: app, place: place, companion: companion)).wbFormNote()
+                    Text(Self.locationFooter(app: app, companion: companion)).wbFormNote()
                     // The travel table's attribution beside the feature that uses it, as on Android.
                     Text(Self.travelDataLine).wbFormNote()
                 }
@@ -125,7 +129,7 @@ struct TimingSettingsSection: View {
                 Button("Use \(app)'s estimate") { model.settings.terminals[from.id]?.ownTime = false }
             }
         } header: {
-            Text("Time to the \(place)").wbFormNote()
+            Text(companion ? String(localized: "Time to the dock") : String(localized: "Time to the terminal")).wbFormNote()
         }
     }
 
@@ -140,7 +144,7 @@ struct TimingSettingsSection: View {
         .labelsHidden()
         .fixedSize()
         .accessibilityLabel("Time to \(name)")
-        .accessibilityValue(minutes == 1 ? "1 minute" : "\(minutes) minutes")
+        .accessibilityValue(minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes"))
         let label = Text(name).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
         return Group {
             if typeSize.isAccessibilitySize {
@@ -171,16 +175,17 @@ struct TimingSettingsSection: View {
     }
 
     private var memoryLink: some View {
-        SettingsPageLink(title: "Trips \(app) remembers", identifier: "timing-memory") { TripMemoryView() }
+        SettingsPageLink(title: String(localized: "Trips \(app) remembers"), identifier: "timing-memory") { TripMemoryView() }
     }
 
     /// `How fast you get to the terminal. From here now: 21 min → 17 min.`
     private var paceFooter: (text: String, spoken: String?) {
-        let lead = "How fast you get to the \(place)."
-        if let effect = Pace.paceEffect(band: model.tripHere?.hereBand?.minutes, pace: model.settings.pace) {
+        let lead =
+            companion ? String(localized: "How fast you get to the dock.") : String(localized: "How fast you get to the terminal.")
+        if let effect = Pace.paceEffect(band: model.tripHere?.hereBand?.minutes, pace: model.settings.pace, lang: model.lang) {
             return ("\(lead) \(effect.text)", effect.spoken)
         }
-        return ("\(lead) \(app) scales its estimate from where you are.", nil)
+        return (lead + " " + String(localized: "\(app) scales its estimate from where you are."), nil)
     }
 
     /// The footer is re-announced, politely, when a choice changes it: `From here now: 21 minutes, now 17 minutes.`
@@ -199,13 +204,19 @@ struct TimingSettingsSection: View {
     /// the stepper reaches it.
     private var bufferStepper: some View {
         let minutes = model.settings.bufferMinutes
-        let label = "Arrive early: \(minutes) min"
+        let label = String(localized: "Arrive early: \(minutes) min")
         let value = Binding(get: { model.settings.bufferMinutes }, set: { model.settings.bufferMinutes = $0 })
         let range = PaceConstants.bufferMinMinutes...max(PaceConstants.bufferMaxMinutes, minutes)
         // The name goes on the label itself: on the Stepper SwiftUI would append it to the visible words.
-        let stepper = Stepper(value: value, in: range) { Text(label).accessibilityLabel("Arrive early at the \(place)") }
-            .accessibilityValue(minutes == 0 ? "None" : minutes == 1 ? "1 minute" : "\(minutes) minutes")
-            .accessibilityIdentifier("timing-buffer")
+        let stepper = Stepper(value: value, in: range) {
+            Text(label).accessibilityLabel(
+                companion ? String(localized: "Arrive early at the dock") : String(localized: "Arrive early at the terminal"))
+        }
+        .accessibilityValue(
+            minutes == 0
+                ? String(localized: "None") : minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes")
+        )
+        .accessibilityIdentifier("timing-buffer")
         return Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {
@@ -243,7 +254,7 @@ struct TimingSettingsSection: View {
     #endif
 
     /// The data source line under the privacy copy (Android's `trip_privacy_data`).
-    static let travelDataLine = "Travel times come from OpenStreetMap data."
+    static var travelDataLine: String { String(localized: "Travel times come from OpenStreetMap data.") }
 
     /// `About this data`: the travel section of Licenses & data sources (Android's `TRAVEL_DATA_URL`).
     static func travelDataURL(_ config: AppConfig) -> URL {
@@ -253,15 +264,18 @@ struct TimingSettingsSection: View {
     /// The privacy copy under `Use my location` (owner copy; commute-model.md
     /// "Trip memory"). It never says the location isn't saved: the memory
     /// keeps which terminal was nearest and how many minutes away.
-    static func locationFooter(app: String, place: String, companion: Bool) -> String {
-        let closest = companion ? "tell which dock you're closer to" : "find your closest terminal"
-        let between = companion ? "which docks you travel between" : "which terminals you travel between"
-        let nearest = companion ? "which dock you were nearest" : "which terminal you were nearest"
-        let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
+    static func locationFooter(app: String, companion: Bool) -> String {
         // WhenBoat only: a trip the rider starts with On my way (owner decision 2026-12-06; draft copy for the owner).
-        let open = companion ? "while it's open" : "while it's open and during a trip you start with On my way"
-        return
-            "\(app) uses your location on this device \(open), to \(closest) and work out when you need to leave. To guess your next trip it remembers \(between), roughly when, \(nearest) and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown \(surfaces)."
+        // Whole sentences per app (docs/localization.md): no English fragments glued together.
+        companion
+            ? String(
+                localized:
+                    "\(app) uses your location on this device while it's open, to tell which dock you're closer to and work out when you need to leave. To guess your next trip it remembers which docks you travel between, roughly when, which dock you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets."
+            )
+            : String(
+                localized:
+                    "\(app) uses your location on this device while it's open and during a trip you start with On my way, to find your closest terminal and work out when you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when, which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends your location nowhere. The trip it picks is shown on your widgets and your Apple Watch."
+            )
     }
 }
 
@@ -342,9 +356,16 @@ struct TripMemoryView: View {
 
     /// The memory list's footer (owner copy).
     static func footer(app: String, companion: Bool) -> String {
-        let surfaces = companion ? "on your widgets" : "on your widgets and your Apple Watch"
-        return
-            "Kept on this \(TripSetupView.device) for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip \(app) picks from these is shown \(surfaces)."
+        let device = TripSetupView.device
+        return companion
+            ? String(
+                localized:
+                    "Kept on this \(device) for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip \(app) picks from these is shown on your widgets."
+            )
+            : String(
+                localized:
+                    "Kept on this \(device) for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else. The next trip \(app) picks from these is shown on your widgets and your Apple Watch."
+            )
     }
 }
 

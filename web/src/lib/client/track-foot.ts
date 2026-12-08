@@ -12,6 +12,8 @@
 // sentence (`The 5:20 PM ferry is likely boarding`) in the notes, and the track never carries progress semantics. No inline styles
 // (the CSP is `'self'`): only SVG attributes, classes and data attributes.
 
+import { tr } from "../engine/i18n";
+import { uiLang } from "./i18n";
 import markSvg from "../../../public/mark.svg?raw";
 import { TRACK_DOCK_INSET, type Track, type TrackBoardingGlyph } from "../engine/track";
 import {
@@ -190,7 +192,10 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
   label.className = "track-label";
   const measure = document.createElement("span");
   measure.className = "track-measure";
-  measure.append(glyphEl("warning"), LANE_WIDEST_LABEL);
+  // The engine's boarding label in the page's language (English: LANE_WIDEST_LABEL).
+  const widest = () => (uiLang() === "en" ? LANE_WIDEST_LABEL : tr(uiLang(), "track.likelyBoarding"));
+  const measureText = document.createTextNode(widest());
+  measure.append(glyphEl("warning"), measureText);
   sea.replaceChildren(svg, label, measure);
 
   const boatEls = new Map<string, SVGGElement>();
@@ -394,6 +399,7 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
   function apply() {
     const width = sea.clientWidth;
     if (width <= 0) return; // not shown (loading, no data): nothing to draw yet
+    if (measureText.data !== widest()) measureText.data = widest();
     sea.dataset.lines = String(laneLines(width, measure.getBoundingClientRect().width));
     const t = frameNow();
     const shownInput: TrackFootInput = input ?? { track: REST, now: deps.now(), routeKey: "", variant: "whenboat" };

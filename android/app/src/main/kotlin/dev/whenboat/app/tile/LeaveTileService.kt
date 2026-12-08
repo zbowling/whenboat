@@ -9,6 +9,7 @@ package dev.whenboat.app.tile
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.net.Uri
@@ -19,7 +20,10 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.locale.AppLocales
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidNotificationGate
+import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.TileUiState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.tileUiState
@@ -40,6 +44,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 
 class LeaveTileService : TileService() {
+    // Below Android 13, the rider's language pick (locale/AppLanguage.kt).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
+
     private var scope: CoroutineScope? = null
     private var shown: TileUiState? = null
 
@@ -120,6 +129,8 @@ class LeaveTileService : TileService() {
                                 backgroundRestricted = gate.backgroundRestricted(),
                                 driver = driver,
                                 trips = g.tripsInputs(p, s),
+                                words = ChromeWords.from(resources),
+                                lang = currentEngineLanguage(this@LeaveTileService),
                             ),
                         )
                     }

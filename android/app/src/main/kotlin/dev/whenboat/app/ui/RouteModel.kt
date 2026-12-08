@@ -19,17 +19,18 @@ import dev.whenboat.app.settings.WindowSettings
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.Answer
-import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripChoice
+import dev.whenboat.core.engine.browsingCaption
 import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.engine.directionCaption
@@ -79,6 +80,14 @@ data class UiInputs(
     val trips: TripsInputs = TripsInputs(),
     /** The journey line's distance units, from the phone's region (the main screen only; [deviceDistanceUnits]). */
     val units: DistanceUnits = DistanceUnits.Miles,
+    /** The app's own words in its language, for pure models (never the engine's; [ChromeWords]). */
+    val words: ChromeWords = ChromeWords.English,
+    /**
+     * The engine's language (docs/localization.md): `locale/AppLanguage.kt`
+     * `currentEngineLanguage`, the same language [words] are in. Every
+     * `:core` call that words something passes it.
+     */
+    val lang: String = ENGLISH,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
@@ -308,12 +317,13 @@ fun caption(
     route: RouteContext,
     clock: ClockFormat,
     timeZone: String,
+    lang: String = ENGLISH,
 ): String =
     when {
         // The commute model: the engine's caption for the trip it chose, or none.
         route.trip != null -> route.tripChoice?.caption.orEmpty()
 
-        else -> route.choice?.let { directionCaption(it, timeZone, clock) } ?: BROWSING_CAPTION
+        else -> route.choice?.let { directionCaption(it, timeZone, clock, lang) } ?: browsingCaption(lang)
     }
 
 /**
@@ -328,10 +338,11 @@ fun operatorFootnote(
     board: DepartureBoard,
     answer: Answer,
     now: Instant,
+    lang: String = ENGLISH,
 ): String {
-    if (snapshot.synthetic) return operatorWords(emptyList(), synthetic = true, carriedForward = false)
+    if (snapshot.synthetic) return operatorWords(emptyList(), synthetic = true, carriedForward = false, lang = lang)
     val sailing = answer.primary?.let { p -> board.sailings.firstOrNull { it.id == p.sailingId } }
-    return operatorLine(board, sailing?.serviceDate ?: localDate(now, board.timeZone))
+    return operatorLine(board, sailing?.serviceDate ?: localDate(now, board.timeZone), lang)
 }
 
 /**
@@ -344,15 +355,19 @@ fun spokenRoute(
     from: String,
     to: String,
     spokenFrom: String? = null,
+    words: ChromeWords = ChromeWords.English,
 ): String {
-    val route = if (spokenFrom != null) "$spokenFrom, to $to" else "From $from to $to"
+    val route = if (spokenFrom != null) words.routeSpokenFrom.format(spokenFrom, to) else words.routeSpoken.format(from, to)
     if (caption.isEmpty()) return route
     val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
     return "$said. $route"
 }
 
-/** A direction's label for widgets: `EVENING`. */
-fun directionLabel(choice: DirectionChoice?): String? = choice?.direction?.captionName
+/** A direction's label for widgets: `EVENING` (in [lang], from the engine's captions). */
+fun directionLabel(
+    choice: DirectionChoice?,
+    lang: String = ENGLISH,
+): String? = choice?.direction?.captionName(lang)
 
 /**
  * Settings after the rider asked for [direction] of the default commute (the

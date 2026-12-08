@@ -345,4 +345,74 @@
     <string name="trip_note_walks">timed walks</string>
     <string name="trip_note_other">your commute between %1$s and %2$s</string>
     <string name="trip_note_ok">OK</string>
+
+    <!-- Settings → Display → Language (docs/localization.md). The languages themselves are
+         always shown in their own names (locale/AppLanguage.kt), never translated. -->
+    <string name="language">Language</string>
+    <string name="language_automatic">Automatic</string>
+
+    <!-- Words the pure models need (ui/ChromeWords.kt keeps an English copy; ChromeWordsTest compares). -->
+    <string name="widget_pick_terminal">Pick your terminal</string>
+    <string name="widget_pick_terminal_detail">Tap to choose where you catch the boat</string>
+    <string name="widget_set_up_commute">Set up your commute</string>
+    <string name="widget_set_up_commute_detail">Tap to pick your usual ferry</string>
+    <string name="widget_no_data_detail">Open the app to download it</string>
+    <!-- The medium widget's label over the terminal it leaves from. -->
+    <!-- TalkBack: a timetable row's fresh estimate, after its words (`leave by 5:00 PM, estimated 5:25 PM`). -->
+    <string name="timetable_estimated_spoken">estimated %1$s</string>
+    <!-- An advisory's operator when the timetable doesn't name exactly one (web ui-string advisory.operator). -->
+    <string name="advisory_operator">Operator</string>
+    <string name="widget_from">FROM</string>
+    <!-- The widget's line under the engine's `5:20 ferry`: `to Alameda Seaplane`. -->
+    <string name="widget_to">to %1$s</string>
+    <string name="tomorrow">Tomorrow</string>
+    <!-- TalkBack, after a row's departure and leave time. -->
+    <string name="spoken_reminder_on_time">reminder set for %1$s</string>
+    <string name="spoken_reminder_about">reminder set for about %1$s</string>
+    <string name="spoken_reminder_notifications_off">reminder set for %1$s, but notifications are off</string>
+    <string name="spoken_reminder_restricted">reminder set for %1$s, but battery use is restricted</string>
+    <!-- TalkBack: the route as one element. %1$s and %2$s are terminal names; in route_spoken_from
+         %1$s is the engine's spoken FROM (with the journey line). -->
+    <string name="route_spoken">From %1$s to %2$s</string>
+    <string name="route_spoken_from">%1$s, to %2$s</string>
+    <!-- TalkBack: Woodstock's dock route; the dock names hold commas, so a comma ends FROM. -->
+    <string name="dock_route_spoken">From %1$s, to %2$s</string>
+
+    <!-- Settings → About: the timetable line. Dates and the operators' ranges are the engine's. -->
+    <string name="summary_none">No timetable downloaded yet.</string>
+    <string name="summary_coverage_unknown">coverage unknown</string>
+    <string name="summary_no_days">no days saved</string>
+    <plurals name="summary_days_saved">
+        <item quantity="one">%1$d day saved offline (%2$s – %3$s)</item>
+        <item quantity="other">%1$d days saved offline (%2$s – %3$s)</item>
+    </plurals>
+    <string name="summary_demo">Demo timetable (synthetic)</string>
+    <!-- %1$s: each operator's range; %2$s: the timetable version; %3$s: the days saved. -->
+    <string name="summary_ranges">%1$s · version %2$s · %3$s</string>
+    <!-- %1$s: the source; %2$s: the version; %3$s: the dates it covers; %4$s: the days saved. -->
+    <string name="summary_verified">%1$s · version %2$s · verified %3$s · %4$s</string>
+    <!-- After the operators' own credits, which stay as the timetable words them. -->
+    <string name="independent_one">WhenBoat is an independent app and is not affiliated with or endorsed by the operator.</string>
+    <string name="independent_many">WhenBoat is an independent app and is not affiliated with or endorsed by any ferry operator.</string>
+
+    <!-- The commute editor's day chips, Monday first. -->
+    <string-array name="weekdays_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <!-- The walk timer while it runs: minutes and seconds. -->
+    <string name="walk_timer">%1$d min %2$02d s</string>
+    <!-- TalkBack names of a stepper's buttons and its value: `Less: Boarding margin`. -->
+    <string name="stepper_less">Less: %1$s</string>
+    <string name="stepper_more">More: %1$s</string>
+    <string name="stepper_value">%1$s: %2$s</string>
+    <!-- A typed number of minutes on screen: `12 min`. -->
+    <string name="minutes_short">%1$d min</string>
+    <!-- A remembered trip's day: a java.time DateTimeFormatter pattern (`Monday, December 7`). -->
+    <string name="trip_row_date_pattern">EEEE, MMMM d</string>
 </resources>

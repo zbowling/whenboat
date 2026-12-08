@@ -1,5 +1,6 @@
 // Which way is the rider going right now? Pure; pinned by service/fixtures/direction/cases.json.
 
+import { type Lang, tr } from "./i18n";
 import { addDays, clockTime, isoWeekday, localDate, localParts, zonedInstant } from "./time";
 
 export type Direction = "morning" | "evening";
@@ -96,34 +97,41 @@ export function chooseDirection(c: Commute, now: number, override: Override | nu
   };
 }
 
-const NAMES: Record<Direction, string> = { morning: "MORNING", evening: "EVENING" };
-
 /**
  * The caption above the route for a commute: `EVENING · AUTOMATIC` in window,
  * `MORNING · UNTIL 7:30` after a manual flip, `EVENING · OUTSIDE COMMUTE HOURS`
  * otherwise. A route the rider picked without a commute is captioned `BROWSING`
  * by the UI. Pinned by service/fixtures/direction/cases.json.
  */
-export function directionCaption(choice: DirectionChoice, timeZone: string, clock: "h12" | "h24"): string {
-  const name = NAMES[choice.direction];
+export function directionCaption(
+  choice: DirectionChoice,
+  timeZone: string,
+  clock: "h12" | "h24",
+  lang: Lang = "en",
+): string {
+  const d = choice.direction;
   if (choice.overrideExpiresAt !== null)
-    return `${name} · UNTIL ${clockTime(choice.overrideExpiresAt, timeZone, clock)}`;
-  return choice.inWindow ? `${name} · AUTOMATIC` : `${name} · OUTSIDE COMMUTE HOURS`;
+    return tr(lang, `direction.${d}.until`, { time: clockTime(choice.overrideExpiresAt, timeZone, clock) });
+  return tr(lang, `direction.${d}.${choice.inWindow ? "automatic" : "outside"}`);
 }
 
 export const BROWSING_CAPTION = "BROWSING";
+export const browsingCaption = (lang: Lang = "en") => tr(lang, "direction.browsing");
 
 /** Problems that block saving a commute, in display order (empty = valid). */
-export function validateCommute(c: Pick<Commute, "days" | "home" | "work" | "morning" | "evening">): string[] {
+export function validateCommute(
+  c: Pick<Commute, "days" | "home" | "work" | "morning" | "evening">,
+  lang: Lang = "en",
+): string[] {
   const errors: string[] = [];
-  if (c.days.length === 0) errors.push("Pick at least one day");
-  if (c.home === c.work) errors.push("Home and work need different terminals");
+  if (c.days.length === 0) errors.push(tr(lang, "commute.error.noDays"));
+  if (c.home === c.work) errors.push(tr(lang, "commute.error.sameTerminal"));
   const morningOk = minutesOf(c.morning.start) < minutesOf(c.morning.end);
   const eveningOk = minutesOf(c.evening.start) < minutesOf(c.evening.end);
-  if (!morningOk) errors.push("The morning window must end after it starts, on the same day");
-  if (!eveningOk) errors.push("The evening window must end after it starts, on the same day");
+  if (!morningOk) errors.push(tr(lang, "commute.error.morningWindow"));
+  if (!eveningOk) errors.push(tr(lang, "commute.error.eveningWindow"));
   if (morningOk && eveningOk && minutesOf(c.evening.start) < minutesOf(c.morning.end)) {
-    errors.push("The evening window must start after the morning window ends");
+    errors.push(tr(lang, "commute.error.order"));
   }
   return errors;
 }

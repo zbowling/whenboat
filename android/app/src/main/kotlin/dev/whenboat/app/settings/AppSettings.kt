@@ -6,6 +6,7 @@ import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.CommuteWindow
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
@@ -127,7 +128,8 @@ data class CommuteSettings(
         )
 
     /** The engine's reasons this commute can't be saved, in display order; empty when it can. */
-    fun problems(): List<String> = validateCommute(days, home, work, morning.toWindow("home"), evening.toWindow("work"))
+    fun problems(lang: String = ENGLISH): List<String> =
+        validateCommute(days, home, work, morning.toWindow("home"), evening.toWindow("work"), lang)
 }
 
 @Serializable

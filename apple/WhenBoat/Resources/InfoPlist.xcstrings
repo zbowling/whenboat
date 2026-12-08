@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Location permission prompt (When In Use only).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat usa tu ubicación en este dispositivo para encontrar tu terminal más cercana, calcular cuándo tienes que salir y, después de tocar Voy en camino, si llegarás a tu barco. Tu ubicación nunca sale de este dispositivo."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginagamit ng WhenBoat ang lokasyon mo sa device na ito para mahanap ang pinakamalapit mong terminal, makalkula kung kailan ka dapat umalis at, pagkatapos mong i-tap ang Papunta na ako, kung aabot ka sa barko mo. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat dùng vị trí của bạn trên thiết bị này để tìm bến phà gần nhất, tính khi nào bạn cần đi và, sau khi bạn chạm Đang đến, xem bạn có kịp chuyến phà không. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat 会在这台设备上使用你的位置，找出最近的码头、算出你该何时出发，并在你点一下“我在路上”后判断你是否赶得上船。你的位置绝不会离开这台设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WhenBoat 會在這部裝置上使用你的位置，找出最近的碼頭、算出你該何時出發，並在你點一下「我在路上」後判斷你是否趕得上船。你的位置絕不會離開這部裝置。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

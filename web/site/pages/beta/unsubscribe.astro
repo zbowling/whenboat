@@ -1,34 +1,6 @@
 ---
-// The unsubscribe confirm page. The Worker serves it at
-// GET /api/beta/unsubscribe?token=… with the token put in place of
-// TOKEN_SLOT (site/worker/beta.ts), so the button works without JavaScript
-// and a link scanner's GET never unsubscribes anyone. Opened directly, the
-// slot isn't a token and the Worker says the link is incomplete.
-import Site from "../../layouts/Site.astro";
-import { buttonVariants } from "../../components/ui/button";
-import { TOKEN_SLOT } from "../../worker/beta";
+// /beta/unsubscribe in English; views/beta/Unsubscribe.astro is the page, pages/[lang]/beta/unsubscribe.astro the other languages.
+import Unsubscribe from "../../views/beta/Unsubscribe.astro";
 ---
 
-<Site title="Unsubscribe · WhenBoat" description="Stop WhenBoat beta emails." noindex>
-  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
-    <h1 id="beta-h" class="section-h">
-      Stop WhenBoat beta emails?
-    </h1>
-    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
-      We won't email this address about the beta again, updates included.
-    </p>
-    <form class="mt-8" method="post" action="/api/beta/unsubscribe">
-      <input type="hidden" name="token" value={TOKEN_SLOT} />
-      <button type="submit" class={buttonVariants({ size: "lg" })}>
-        Unsubscribe
-      </button>
-    </form>
-    <p class="mt-8 max-w-[34rem] text-[16px] leading-[1.55] text-ink2">
-      To have your address deleted from the list too, email{" "}
-      <a class="link" href="mailto:hello@whenboat.com">
-        hello@whenboat.com
-      </a>
-      .
-    </p>
-  </section>
-</Site>
+<Unsubscribe lang="en" />

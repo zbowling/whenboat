@@ -110,7 +110,9 @@ fun ReminderSheetContent(
     val board = view.board
     val tz = board.timeZone
     val sailing = board.sailings.firstOrNull { it.id == st.sailingId }
-    val plan = planReminder(board, ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound), view.now, view.clock)
+    val lang = view.lang
+    val plan =
+        planReminder(board, ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound), view.now, view.clock, lang)
     val armed = plan.result == ReminderResult.Armed
     // "Boat horn set for …" describes an alarm that still exists: once it has fired, or the
     // sailing is cancelled or past its leave time, the sheet says that instead.
@@ -136,7 +138,7 @@ fun ReminderSheetContent(
                 val dep = parseInstant(it.scheduledDeparture)
                 Field(
                     stringResource(R.string.ferry),
-                    "${fullTime(dep, tz, view.clock)} · ${absoluteDate(it.serviceDate)}".forWrapping(),
+                    "${fullTime(dep, tz, view.clock, lang)} · ${absoluteDate(it.serviceDate, lang)}".forWrapping(),
                     last = true,
                 )
             }
@@ -177,14 +179,14 @@ fun ReminderSheetContent(
         // Past its leave time, a boat the main screen says can't be reached keeps saying so, never `Time to leave now`.
         val cannot = view.cannotLine?.takeIf { plan.result == ReminderResult.TooLate }
         AlertBlock(
-            time = if (armed) fullTime(plan.fireAt!!, tz, view.clock) else null,
+            time = if (armed) fullTime(plan.fireAt!!, tz, view.clock, lang) else null,
             summary = if (armed) plan.text.summary else cannot ?: plan.text.message,
             // The rider's own minutes (a taxi) arm it; the explanation stays.
             note = view.cannotLine?.takeIf { armed },
             zoneNote = view.zoneNote?.takeIf { armed },
         )
         view.existing?.let { r ->
-            if (outcome == null) ExistingReminder(fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock), view.delivery, context)
+            if (outcome == null) ExistingReminder(fullTime(Instant.ofEpochMilli(r.fireAt), tz, view.clock, lang), view.delivery, context)
         }
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             OutcomeBlock(outcome, context)

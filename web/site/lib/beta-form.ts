@@ -29,7 +29,11 @@ export function fieldsOf(form: HTMLFormElement): BetaFields {
   };
 }
 
-/** The live region's words on success (the same as /beta/thanks). */
+/**
+ * The live region's words on success (the same as /beta/thanks), in English.
+ * A page in another language gives its own on the form (data-thanks,
+ * data-problem; site/i18n/strings).
+ */
 export const THANKS = "Thanks. You're on the list.";
 /** The same words as /beta/try-again. */
 export const PROBLEM = "That didn't go through. Check your email address and try again in a minute.";
@@ -41,6 +45,8 @@ export function enhance(
   thanks: HTMLTemplateElement,
 ): void {
   const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+  const thanksWords = form.dataset.thanks ?? THANKS;
+  const problemWords = form.dataset.problem ?? PROBLEM;
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (button?.disabled) return;
@@ -57,14 +63,14 @@ export function enhance(
         const body: unknown = await res.json().catch(() => null);
         if (!res.ok || typeof body !== "object" || body === null || !("ok" in body) || body.ok !== true)
           throw new Error("not ok");
-        status.textContent = THANKS;
+        status.textContent = thanksWords;
         status.classList.add("font-bold", "text-ink");
         done.replaceChildren(thanks.content.cloneNode(true));
         form.hidden = true;
         done.querySelector<HTMLElement>("[data-focus]")?.focus();
       })
       .catch(() => {
-        status.textContent = PROBLEM;
+        status.textContent = problemWords;
       })
       .finally(() => {
         if (button) button.disabled = false;

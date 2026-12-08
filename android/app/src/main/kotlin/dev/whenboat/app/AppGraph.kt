@@ -36,6 +36,8 @@ import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
+import dev.whenboat.app.locale.AppLocales
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -337,7 +339,7 @@ class AppGraph(
         if (!s.tripModel || !snapshot.hasData) return
         val device = p.trips.load()
         val memory = snapshot.currentTrips(device.memory)
-        val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s))
+        val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s), lang = engineLanguage())
         val on = s.useLocation && here.access.value == LocationAccess.Precise
         p.trips.setDecision(tripDecision(input, s.timing(on, snapshot.terminals.map { it.id }), s.pace).takeIf { it.timeline.isNotEmpty() })
     }
@@ -446,6 +448,7 @@ class AppGraph(
                 AndroidNotificationGate(app),
                 AndroidReminderPoster(app, splashGate::alertSounded, kind.key),
                 clock,
+                { currentEngineLanguage(app) },
             ),
         clock = clock,
         advisories = advisories,
@@ -521,6 +524,26 @@ class AppGraph(
             ProfileKind.Demo.key -> if (current.kind == ProfileKind.Demo) current else demoConfig()?.let(::demoProfile)
             else -> live
         }
+
+    /** The engine's language for words made off-screen (reminders, the sheet's lines, notifications). */
+    fun engineLanguage(): String = currentEngineLanguage(app)
+
+    /** Bumped on every language change, so the main screen words itself again at once. */
+    val languageVersion = MutableStateFlow(0)
+
+    /**
+     * The app's language changed (the rider's pick in Settings, or the
+     * system's): the trip decision's captions, the widgets, the heads-up and
+     * the live notification word themselves again. An armed reminder keeps
+     * the words it was armed with until the engine words it again (reconcile,
+     * delivery). The tile words itself each time it is shown.
+     */
+    fun languageChanged() {
+        languageVersion.value += 1
+        // Android 10–12 get no configuration change for an in-app pick: relabel here.
+        Channels.relabel(app)
+        scope.launch { afterDataChange() }
+    }
 
     fun clockFormat(s: AppSettings): ClockFormat =
         when (s.clock) {
@@ -711,9 +734,24 @@ open class WhenBoatApplication :
                 .setSchedulingExceptionHandler { e -> Log.w(TAG, "background refresh unavailable: WorkManager can't schedule", e) }
                 .build()
 
+    // Below Android 13 the rider's language pick (Settings → Display → Language) applies to the
+    // application's own context, which receivers, workers and widgets use (locale/AppLanguage.kt).
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocales.wrap(base))
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // A system language change resets the application's resources below Android 13: put the pick back.
+        AppLocales.reapply(this)
+        // Channel names follow the app's language (only their names and descriptions change).
+        Channels.relabel(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         Channels.ensure(this)
+        Channels.relabel(this)
         // Off the main thread: read the cache, answer from the bundled timetable
         // before the first sync (no network needed), and re-arm stored alarms.
         graph.scope.launch { graph.start() }

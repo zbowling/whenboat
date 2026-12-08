@@ -51,6 +51,9 @@ final class LiveEngine {
     let t: Int
     let m: Int
     let n: String
+    /// The vehicle the phrases are built on (`ferry`, Woodstock's `shuttle`).
+    let noun: L10n.Noun
+    let lang: String
     let style: ClockStyle
     let woodstock: Bool
     var instants = Set<LiveMillis>()
@@ -71,6 +74,8 @@ final class LiveEngine {
         t = settings.accessMinutes
         m = settings.marginMinutes
         n = settings.noun
+        noun = L10n.noun(settings.noun)
+        lang = settings.lang
         style = settings.style
         woodstock = settings.variant == .woodstock
         let plan = Plan(accessMinutes: t, marginMinutes: m, placeLabel: nil)
@@ -206,7 +211,8 @@ final class LiveEngine {
     ) -> LiveFace {
         LiveFace(
             layer: layer, phase: phase, claim: claim, sailingId: b.id, ferry: ferry, route: route(), big: big, arrival: arrival,
-            lines: lines, boarding: boarding, compact: compact, short: short, tags: tags, onMyWay: onMyWay, spoken: spoken,
+            lines: lines, boarding: boarding, compact: compact, short: short, tags: tags, demo: marksDemo(tags), onMyWay: onMyWay,
+            spoken: spoken,
             leaveBy: liveDate(b.leaveBy), lastCall: liveDate(b.lastCall), boardingFrom: b.boardingFrom.map(liveDate),
             beThereBy: liveDate(b.beThereBy), departure: liveDate(b.departure), endAt: liveDate(b.endAt),
             arrivalAt: b.arrivalAt.map(liveDate),

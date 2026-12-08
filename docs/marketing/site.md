@@ -15,13 +15,13 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the private-beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the private-beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
 | 404 | `web/site/pages/404.astro` | Served via `not_found_handling: "404-page"`. It has no canonical link and asks not to be indexed (`noindex`). |
-| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribed` | `web/site/pages/beta/*.astro` | Where the private-beta form and the unsubscribe button land without JavaScript. `noindex`, no canonical, `Cache-Control: no-store`. The thanks page shows the two public TestFlight links too. |
-| `/api/beta`, `/api/beta/unsubscribe` | `web/site/worker/` | The site's one Worker script, for `/api/*` only (`assets.run_worker_first`): the beta sign-up into D1, the welcome through Cloudflare Email Service, and unsubscribing (its confirm page is `web/site/pages/beta/unsubscribe.astro` with the token filled in). See [beta-signup.md](beta-signup.md). |
+| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribed` (and under each language's prefix) | `web/site/views/beta/*.astro` | Where the private-beta form and the unsubscribe button land without JavaScript. `noindex`, no canonical, `Cache-Control: no-store`. The thanks page shows the two public TestFlight links too. |
+| `/api/beta`, `/api/beta/unsubscribe` | `web/site/worker/` | The site's one Worker script, for `/api/*` only (`assets.run_worker_first`): the beta sign-up into D1, the welcome through Cloudflare Email Service, and unsubscribing (its confirm page is `web/site/views/beta/Unsubscribe.astro` with the token filled in). See [beta-signup.md](beta-signup.md). |
 
 Every page's footer credits the operator in the board's own words,
 `OPERATOR_ATTRIBUTION` from `web/src/lib/config.ts` ("Timetable data from
@@ -225,13 +225,13 @@ exact values (`Leave in 11:46`, `Boat horn set for 5:00 PM`, `Leave by
 5:16 · 5:26 ferry`, the Mac's `No more boats today` and its rows) and
 the crops are fixed rectangles. A recapture makes
 that test fail until someone has looked at the new picture, re-checked
-its alt text and caption in `index.astro` and its rectangle in
+its alt text and caption in `site/i18n/strings/*.ts` (every language) and its rectangle in
 `crops.mjs`, and updated the hash. CI's web workflow and `verify.sh` run
 the site's checks when any of the ten changes.
 `docs/screenshots/woodstock/` and `docs/screenshots/mac/` must be committed
 with the site, since the build imports `woodstock/ios/main-dark.png` and
 `mac/menu-bar-popover.png`. A new Mac capture keeps the bar's clock
-honest only if the `clock` on its `Device` in `index.astro` is changed to
+honest only if the `macClock` in `site/i18n/strings/*.ts` is changed to
 the new capture's time, alongside its alt text.
 
 **Drawn devices** (`web/site/styles/site.css`, `components/Device.astro`):

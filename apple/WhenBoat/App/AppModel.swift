@@ -18,6 +18,10 @@ import UIKit
 @Observable
 final class AppModel {
     let config: AppConfig
+    /// The engine language for every answer, row, reminder and countdown this
+    /// app makes (`EngineLanguage.current`, resolved once: iOS restarts the
+    /// app when the rider changes its language).
+    let lang = EngineLanguage.current
     let settingsStore: SettingsStore
     let store: SnapshotStore
     let sync: SyncEngine
@@ -224,7 +228,7 @@ final class AppModel {
         store.invalidate()
         let next = mainState()
         withAnimation(Self.panelEase(from: state, to: next)) { state = next }
-        let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now) } ?? [:]
+        let lines = state.map { Connections.timetable(shown: $0.board, store: store, style: $0.style, now: now, lang: $0.lang) } ?? [:]
         if lines != connections { connections = lines }
         advisoryModel.update(state: state, now: now)
         confirmationsEnd = endStaleConfirmations()
@@ -389,7 +393,8 @@ final class AppModel {
         defer { syncing = false }
         let outcome = await sync.refresh(now: config.clock.now())
         if case .failed = outcome, store.isEmpty {
-            notice = "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one."
+            notice = String(
+                localized: "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one.")
         }
         // The manifest may have just advertised realtime (or a new interval).
         if case .failed = outcome {} else { startRealtimePolling() }
@@ -473,12 +478,12 @@ final class AppModel {
 
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
         guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
-            return .failed(Voice.sailingGone)
+            return .failed(Voice.sentences(lang).sailingGone)
         }
         let now = config.clock.now()
         let plan = ReminderPlanner.plan(
             board: s.board, sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin, sound: sound,
-            style: settings.clockStyle)
+            style: settings.clockStyle, lang: s.lang)
         let outcome = await scheduler.arm(
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
         if case .armed(let text) = outcome { showArmedConfirmation(text, key: plan.key) }

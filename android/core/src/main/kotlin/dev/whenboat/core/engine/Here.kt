@@ -142,9 +142,10 @@ fun sheetAccessMinutes(
     armedMinutes: Int?,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): SheetAccess {
     val location = HereContext(board, now, plan, here)
-    plan.paced?.let { return pacedSheetAccess(location, sailing, it, armedMinutes, clock) }
+    plan.paced?.let { return pacedSheetAccess(location, sailing, it, armedMinutes, clock, lang) }
     val e = evaluate(sailing, now, plan)
     // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
     val base = armedMinutes ?: (plan.accessMinutes + e.lineMinutes)
@@ -159,13 +160,13 @@ fun sheetAccessMinutes(
                     e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
             }?.let { it + lineMinutes(plan, e.scheduled, location.fromDriveBand) }
     if (held == null || b == null || b <= base) return SheetAccess(base, emptyList())
-    val label = location.heldLabel(held, clock)
+    val label = location.heldLabel(held, clock, lang)
     val caption =
         listOfNotNull(
             FootnoteSegment(FootnoteKind.Here, label.text, label.spoken),
-            attributionSegment(),
-            demoLocationSegment().takeIf { here?.demo?.location == true },
-            demoTableSegment().takeIf { here?.demo?.table == true },
+            attributionSegment(lang),
+            demoLocationSegment(lang).takeIf { here?.demo?.location == true },
+            demoTableSegment(lang).takeIf { here?.demo?.table == true },
         )
     return SheetAccess(b, caption)
 }
@@ -179,12 +180,14 @@ fun sheetAccessMinutes(
  * (pace/cases.json `rowTravel`), so an alert set here fires at the row's
  * leave-by. A basis below `T` never lowers it.
  */
+@Suppress("LongParameterList") // sheetAccessMinutes' inputs, with the commute model's plan.
 private fun pacedSheetAccess(
     location: HereContext,
     sailing: Sailing,
     paced: PacedPlan,
     armedMinutes: Int?,
     clock: ClockFormat,
+    lang: String,
 ): SheetAccess {
     val plan = location.plan
     val now = location.now
@@ -195,16 +198,16 @@ private fun pacedSheetAccess(
             e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
     val floor = paced.travel is TravelBasis.DriveFloor && !paced.atFrom && location.departsToday(e)
     val b = (paced.basis + lineMinutes(plan, e.scheduled, paced.drive)).takeIf { fromBand || floor }
-    val label = travelWords(paced.travel, plan.accessTo, location.tz, clock)
+    val label = travelWords(paced.travel, plan.accessTo, location.tz, clock, lang)
     if (b == null || b <= base || label == null) return SheetAccess(base, emptyList())
     val demo = location.here?.demo
     return SheetAccess(
         b,
         listOfNotNull(
             FootnoteSegment(FootnoteKind.Here, label.text, label.spoken),
-            attributionSegment(),
-            demoLocationSegment().takeIf { demo?.location == true },
-            demoTableSegment().takeIf { demo?.table == true },
+            attributionSegment(lang),
+            demoLocationSegment(lang).takeIf { demo?.location == true },
+            demoTableSegment(lang).takeIf { demo?.table == true },
         ),
     )
 }
@@ -228,8 +231,9 @@ fun sheetCannotLine(
     here: Here?,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String? {
-    val ctx = here?.let { AnswerContext(board, now, plan, clock, it, ::fullTime) } ?: return null
+    val ctx = here?.let { AnswerContext(board, now, plan, clock, it, heard = true, lang = lang) } ?: return null
     val cannot = ctx.rows().any { it.sailingId == sailingId && it.kind == RowKind.CantMakeIt }
     return ctx.all
         .firstOrNull { it.sailing.id == sailingId }

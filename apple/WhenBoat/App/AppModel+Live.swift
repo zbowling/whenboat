@@ -193,7 +193,8 @@ enum LeaveAlertCategory {
 
     static var category: UNNotificationCategory {
         UNNotificationCategory(
-            identifier: identifier, actions: [UNNotificationAction(identifier: onMyWay, title: "On my way", options: [.foreground])],
+            identifier: identifier,
+            actions: [UNNotificationAction(identifier: onMyWay, title: String(localized: "On my way"), options: [.foreground])],
             intentIdentifiers: [])
     }
 }

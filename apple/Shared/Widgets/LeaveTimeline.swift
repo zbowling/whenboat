@@ -93,12 +93,15 @@ struct LeaveProvider: TimelineProvider {
         {
             return Plan(entries: [LeaveEntry(date: now, state: nil, message: Self.pickMessage, detail: Self.pickDetail)], resume: nil)
         }
+        // The words of every entry are made now, in the language of this moment.
+        let lang = EngineLanguage.current
         var out: [LeaveEntry] = []
         var t = now
         var lastKey: String?
         while out.count < limit {
             // Woodstock: only the shuttle, never the catalog's first route when it lacks a dock (`only`).
-            guard let s = TripSurface.state(settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair) else {
+            guard let s = TripSurface.state(settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair, lang: lang)
+            else {
                 if out.isEmpty {
                     // When the timetable can't be read (or, in Woodstock, lacks the
                     // shuttle): the app's own empty state.
@@ -141,10 +144,10 @@ struct LeaveProvider: TimelineProvider {
 
     static let screenshotDemoKey = "WBWidgetDemo"
     /// The app's empty state, word for word (no app name in the widget).
-    static let emptyMessage = "Getting the timetable…"
+    static var emptyMessage: String { String(localized: "Getting the timetable…") }
     /// No trip known yet: the same words as Android's widget.
-    static let pickMessage = "Pick your terminal"
-    static let pickDetail = "Tap to choose where you catch the boat"
+    static var pickMessage: String { String(localized: "Pick your terminal") }
+    static var pickDetail: String { String(localized: "Tap to choose where you catch the boat") }
 
     static func demoEntry() -> LeaveEntry {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatWidgetPreview"))
@@ -153,12 +156,17 @@ struct LeaveProvider: TimelineProvider {
             let now = DemoData.waterShuttleInstant
             DemoData.install(into: store, now: now, network: .waterShuttle)
             let s = DemoData.waterShuttleSettings(UserSettings())
-            return LeaveEntry(date: now, state: TripSurface.demoState(settings: s, store: store, now: now, only: fixedPair), message: nil)
+            return LeaveEntry(
+                date: now,
+                state: TripSurface.demoState(settings: s, store: store, now: now, only: fixedPair, lang: EngineLanguage.current),
+                message: nil)
         }
         DemoData.install(into: store, now: DemoData.screenshotInstant)
         let s = DemoData.tripSettings(UserSettings())
         return LeaveEntry(
-            date: DemoData.screenshotInstant, state: TripSurface.demoState(settings: s, store: store, now: DemoData.screenshotInstant),
+            date: DemoData.screenshotInstant,
+            state: TripSurface.demoState(
+                settings: s, store: store, now: DemoData.screenshotInstant, lang: EngineLanguage.current),
             message: nil)
     }
 }

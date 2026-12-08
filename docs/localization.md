@@ -1,0 +1,246 @@
+# Localization
+
+> Started 2026-12-08 at the owner's ask: "translate the whole app. Chinese,
+> Spanish, Tagalog, and Vietnamese (the most popular languages in the Bay
+> Area) ... Same with the marketing page. Language selector too."
+> Every translation here is a **machine translation** (written by an agent)
+> and is **unreviewed by native speakers**. Get a native-speaker pass per
+> language before calling it final; until then each language is "beta".
+
+## Languages
+
+| Id (catalog, web) | Language | Shown in the selector as | Platform folders |
+|---|---|---|---|
+| `en` | English (base, the spec) | English | Apple `en`, Android `values` |
+| `es` | Spanish (Latin American, informal `tú`) | Español | Apple `es`, Android `values-es` |
+| `zh-Hant` | Chinese, Traditional script | 繁體中文 | Apple `zh-Hant`, Android `values-zh-rTW` + `values-zh-rHK` (or `b+zh+Hant`) |
+| `zh-Hans` | Chinese, Simplified script | 简体中文 | Apple `zh-Hans`, Android `values-zh` / `values-zh-rCN` (or `b+zh+Hans`) |
+| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` (same strings: iOS names the language Filipino, `fil`, and a `fil` preference doesn't match a `tl` bundle), Android `values-tl` + `values-fil` |
+| `vi` | Vietnamese | Tiếng Việt | Apple `vi`, Android `values-vi` |
+
+**Why both Chinese scripts.** Most of the Bay Area's Chinese-speaking
+riders read Traditional (San Francisco's Language Access Ordinance, BART
+and SFMTA publish Traditional), and a growing share reads Simplified.
+Both are cheap once one exists: the wording is the same, only script and a
+few words differ. Traditional is listed first.
+
+**Matching.** A rider's preferred languages pick the first supported one:
+`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant*` → `zh-Hant` unless the tag names
+the `Hans` script (`zh-Hans-HK` → `zh-Hans`, as Android's resources pick); any other `zh*` →
+`zh-Hans`; `fil*`, `tl*` → `tl`; `es*` → `es`; `vi*` → `vi`; else `en`.
+
+## What is never translated
+
+- Product names: **WhenBoat**, **Woodstock by WhenBoat**, **Woodstock**.
+- Data from the timetable: operator, route, terminal and stop names.
+- Owner-written advisory text (shown verbatim; only its label
+  "WhenBoat advisory" is translated, [advisories.md](domain/advisories.md)).
+- Legal pages (privacy, terms) stay English, with a one-line note in each
+  language that the English text governs.
+- Numbers use ASCII digits everywhere.
+
+## Engine strings: one catalog, three engines
+
+Invariant 2 still holds: the engine produces every rider-facing answer
+string and UI code renders it verbatim. The engine's English templates
+move into one catalog per language, `service/fixtures/strings/<id>.json`
+(English is the spec; the others must have exactly the same keys and
+placeholders). `make fixtures` generates each engine's copy (TypeScript,
+Swift, Kotlin), checked in, and `--check` fails if any is out of date.
+Engines take the language as an input next to `clock`; `en` is the default
+so every existing English fixture is unchanged. Localized fixture cases pin
+a sample of answers per language, written by hand from the catalog.
+
+Dates and times come from the catalog too, never from the platform's
+locale data, so the three engines stay identical:
+
+| | en | es | zh-Hant | zh-Hans | tl | vi |
+|---|---|---|---|---|---|---|
+| main-screen time, h12 | `5:20` | `5:20` | `5:20` | `5:20` | `5:20` | `5:20` |
+| with day period, h12 | `5:20 PM` | `5:20 p. m.` | `下午5:20` | `下午5:20` | `5:20 PM` | `5:20 CH` (`SA` for AM) |
+| h24 | `17:20` | `17:20` | `17:20` | `17:20` | `17:20` | `17:20` |
+| today / tomorrow | `today` / `tomorrow` | `hoy` / `mañana` | `今天` / `明天` | `今天` / `明天` | `ngayon` / `bukas` | `hôm nay` / `ngày mai` |
+| weekday | `Mon` | `lun` | `週一` | `周一` | `Lun` | `T2` (`CN` Sunday) |
+| date | `Mon Dec 14` | `lun 14 dic` | `12月14日 週一` | `12月14日 周一` | `Lun, Dis 14` | `T2, 14/12` |
+
+Templates are whole sentences per variant (no gluing English fragments
+like `" tomorrow"` or `" on Mon"`), because word order differs per
+language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
+
+### Catalog format
+
+`service/fixtures/strings/<id>.json` (built 2026-12-08; 351 keys):
+
+```json
+{
+  "language": "es",
+  "name": "Español",
+  "strings": { "answer.leaveAt": "Sal a {time|art} {time}", "...": "..." },
+  "forms": { "art": { "one": "la", "other": "las" }, "minuto": { "one": "minuto", "other": "minutos" } }
+}
+```
+
+- Keys are stable dotted names (`answer.leaveInMin`, `row.spoken.leave`,
+  `ferry.dayTomorrow`). A `spoken.` segment is the heard form of the key
+  without it. `ferry.*` and `shuttle.*` (Woodstock) are separate because
+  Spanish gender differs (`el ferry`, `la lancha`).
+- `{name}` is replaced by the value given; `{name|form}` by the word
+  `forms[form].one` when the value's first run of ASCII digits is exactly
+  `1` and is not followed by `.digit` (`1`, `1:20`, `01:20`, `下午1:20`),
+  else `forms[form].other` (`0`, `2`, `1.5`, `13:20`, no digits). Forms
+  belong to their language (English has `minute`, `minutePossessive`,
+  `hour`, ...; Spanish `art`, `minuto`, ...; Chinese, Tagalog and
+  Vietnamese need none).
+- The build (`node service/fixtures/build.mjs`, `make fixtures`) refuses a
+  catalog whose keys differ from `en`'s, whose placeholder names differ per
+  key, which uses a form it doesn't define, or a form without exactly
+  `one` and `other`. It then writes, from the catalogs:
+  - `web/src/lib/engine/catalog.ts`: `LANGUAGES`, `LANGUAGE_NAMES`, `CATALOG`;
+  - `apple/WhenBoatKit/Sources/WhenBoatKit/EngineCatalog.swift`:
+    `engineLanguages: [String]`, `engineLanguageNames: [String: String]`,
+    `engineCatalog: [String: [String: String]]`;
+  - `android/core/src/main/kotlin/dev/whenboat/core/engine/EngineCatalog.kt`:
+    `engineLanguages: List<String>`, `engineLanguageNames: Map<String, String>`,
+    `engineCatalog: Map<String, Map<String, String>>`.
+
+  Each language's map holds its strings by key plus each form flattened as
+  `@{form}.one` and `@{form}.other`. `--check` fails when any generated file
+  is stale. The TypeScript, Swift and Kotlin engines read them
+  (see Status).
+- Engines throw on a missing key, placeholder or form: the build's check
+  makes that a bug, never a rider's text. Swift's `L10n.tr` asserts instead
+  (`assertionFailure`: tests and Debug builds stop) and in Release falls
+  back to the `en` template, then to the key, so a rider never sees a
+  crash; `L10n.lookup` throws like TypeScript's `tr`, for tests.
+
+### What an engine does with `lang` (the TypeScript reference)
+
+`web/src/lib/engine/i18n.ts`: `tr(lang, key, params)` fills a template;
+`fill(lang, template, params)` fills one kept outside the catalog with the
+same forms (the web board's own words); `matchLanguage(preferred)`
+implements "Matching" above; `vehicle(lang, noun, form, time)` builds
+`ferry.time` / `ferry.theTime` / `ferry.theTimeStart` and the shuttle's;
+`said(lang, s)` turns a shown ` · ` into `punct.spokenSeparator`;
+`sentences(lang, parts)` joins with `punct.sentenceJoin` and ends with
+`punct.sentenceEnd` unless the last part already ends with it;
+`firstSentence(lang, spoken)` splits at the first join that is not inside a
+day period (`p. m.`); `listOf(lang, items)` uses `list.separator` and
+`list.and`. `time.ts` adds `dayKind`, `dayTime` (`dayTime.same`, `.today`,
+`.tomorrow`, `.on`: the Spanish `a las` lives there) and `dayVehicle`.
+Every function that words something takes a trailing `lang` (or `lang` in
+its argument object) defaulting to `en`. English constants kept for old
+callers (`ADVISORY_LABELS`, `CONNECTIONS_NOTE`, `PACES`, `GETTING_THERE`,
+`TRIP_CAPTIONS`, `WAVE_MOTION_*`, the voice sentences) equal the `en`
+catalog (`web/test/l10n.test.ts`).
+
+## App and page chrome
+
+- **Web board** (whenboat.app; built 2026-12-08): its own words are a
+  string table per language, `web/src/lib/client/ui-strings.ts` (pages,
+  components, Settings, the reminder sheet, notices, 404, Get the apps,
+  aria-labels, titles and meta descriptions). The language is the first
+  supported one in `navigator.languages` ("Matching"), overridable in
+  Settings → Display → Language (`Automatic (…)`, then each language named
+  in itself). The pick is kept in `localStorage` `wb:lang` only (Automatic
+  removes the key; Reset clears it with every `wb:` key), never in a URL or
+  a request, and applies at once without a reload: `<html lang>`, the
+  title, every `data-i18n` element (`client/i18n.ts` `applyStatic`) and a
+  redraw that passes the language to every engine call. Another tab's pick
+  and a `languagechange` (while Automatic) follow too. Static HTML is
+  English until the script runs; `<noscript>` text stays English. The
+  legal pages (privacy, terms, licenses, support) stay English and keep
+  `lang="en"`. whenboat.com's hero clock imports the same view model and
+  passes its page's language (`en` is every default).
+- **whenboat.com** (built 2026-12-08): static pages per language at `/`
+  (English), `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` (no trailing
+  slash, like the rest of the site), each with `/<lang>/beta/{thanks,
+  try-again,unsubscribe,unsubscribed}` and a `/<lang>/404.html` that Static
+  Assets serves for unknown paths under the prefix. `hreflang` alternates
+  plus `x-default` on the indexed home pages; the language menu (header,
+  each language in its own name) links to the same page in each language.
+  No automatic redirect. The words are `web/site/i18n/strings/<lang>.ts`
+  (English is the source; `site/test/i18n.test.ts` checks keys, links and
+  names). The beta form posts to `/api/beta?lang=<lang>` so the Worker's
+  303 lands on that language's page; the language is never stored, and the
+  emails stay English (each translated page says so). The legal and support
+  pages stay English (the footer says the English text governs). The hero
+  clock (built 2026-12-08) speaks the page's language: `LeaveClock.astro`
+  passes `engineLang(lang)` (`zh-hant` → `zh-Hant`) and the page's
+  `clock` words (`site/i18n/strings/<lang>.ts`) into `serverProps`, which
+  ride in `data-props`, so the server render and hydration use the same
+  language. The answer, rows, footnote, clock label and spoken answer are
+  the engine's (`computeAnswer`, `rowsFor`, `headlineLayout`, `operatorLine`
+  and `footnotePlan` with `lang`), labels the board also shows (From, To,
+  Switch direction, Full timetable, the steppers) are the board's
+  `ui-strings.ts`, and the minutes said after a step are the engine's
+  footnote words. The pinned weekday is still picked by its English
+  `Leave in 12 min`, the same instant in every language. Quoted app words
+  in the copy follow the engine catalog (answer words) and Apple's chrome
+  (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
+  (each language's first paint and running clock against the engine).
+- **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
+  and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
+  `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
+  "Language" row in Settings that opens the system's per-app language page
+  (iOS/iPadOS Settings → WhenBoat → Language), Apple's recommended way;
+  on the Mac the row explains the system setting.
+- **Android**: translated `strings.xml` per language, `locales_config.xml`
+  for Android 13+'s per-app language, and a "Language" picker in Settings
+  (Display): `LocaleManager` on Android 13+ (stored by the system), and on
+  Android 10–12 one device-local preference applied to every context the
+  app creates, so widgets and notifications follow it (no AppCompat in the
+  app). Detail: [platforms/android.md](platforms/android.md#languages-app-chrome).
+
+## Glossary (use these words on every surface)
+
+| English | es | zh-Hant | zh-Hans | tl | vi |
+|---|---|---|---|---|---|
+| ferry | ferry (el) | 渡輪 | 渡轮 | ferry | phà |
+| boat | barco | 船 | 船 | barko | phà / chuyến |
+| sailing (one departure) | salida | 班次 | 班次 | biyahe | chuyến |
+| Leave in 12 min | Sal en 12 min | 12 分鐘後出發 | 12 分钟后出发 | Umalis sa loob ng 12 min | Đi sau 12 phút |
+| Leave now | Sal ahora | 現在出發 | 现在出发 | Umalis na ngayon | Đi ngay |
+| leave by 5:20 | sal a más tardar a las 5:20 | 5:20 前出發 | 5:20 前出发 | umalis bago mag-5:20 | đi trước 5:20 |
+| terminal | terminal (la) | 碼頭 | 码头 | terminal | bến phà |
+| dock (Woodstock) | muelle | 碼頭 | 码头 | daungan | bến |
+| timetable | horario | 時刻表 | 时刻表 | iskedyul | lịch phà |
+| verified timetable | horario verificado | 已核實的時刻表 | 已核实的时刻表 | beripikadong iskedyul | lịch phà đã xác minh |
+| reminder | recordatorio | 提醒 | 提醒 | paalala | lời nhắc |
+| commute | trayecto | 通勤 | 通勤 | commute | đi làm |
+| work / home | trabajo / casa | 公司 / 家 | 公司 / 家 | trabaho / bahay | chỗ làm / nhà |
+| min / hr | min / h | 分鐘 / 小時 | 分钟 / 小时 | min / oras | phút / giờ |
+| est. 5:28 | est. 5:28 | 預計 5:28 | 预计 5:28 | tantiya 5:28 | dự kiến 5:28 |
+| arrives 5:45 | llega 5:45 | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
+| cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
+| walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
+| parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |
+| boarding line | fila para abordar | 登船排隊 | 登船排队 | pila sa pagsakay | hàng chờ lên phà |
+| N min early (margin) | N min antes | 提前 N 分鐘 | 提前 N 分钟 | N min na mas maaga | sớm N phút |
+| location / from here | ubicación / desde aquí | 位置 / 從這裡 | 位置 / 从这里 | lokasyon / mula rito | vị trí / từ đây |
+| Settings | Ajustes | 設定 | 设置 | Mga Setting | Cài đặt |
+| Language | Idioma | 語言 | 语言 | Wika | Ngôn ngữ |
+| Demo (synthetic data) | Demo | 示範 | 演示 | Demo | Demo |
+| WhenBoat advisory | Aviso de WhenBoat | WhenBoat 公告 | WhenBoat 公告 | Abiso ng WhenBoat | Thông báo của WhenBoat |
+| water shuttle | lancha | 水上接駁船 | 水上接驳船 | water shuttle | tàu đưa đón |
+| live countdown | cuenta regresiva en vivo | 即時倒數 | 实时倒计时 | live na countdown | đếm ngược trực tiếp |
+| widget | widget | 小工具 | 小组件 | widget | tiện ích |
+| private beta | beta privada | 私人測試版 | 私人测试版 | private beta | bản thử nghiệm riêng |
+
+Tone: short, calm and friendly, like the English. Imperatives to the rider
+(`tú` in Spanish; no honorific particles in Tagalog beyond what reads
+natural; Vietnamese without pronouns where possible).
+
+## Status
+
+| Surface | Languages | Review |
+|---|---|---|
+| Engine catalog (`service/fixtures/strings/`, 351 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
+| TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
+| Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED. `L10nFixtureTests` runs `l10n/cases.json`; must pass with every English fixture on a Mac |
+| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
+| Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
+| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
+| Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |
+| Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
+| Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | Wired 2026-12-08, lint only: not compiled or run here (no Android SDK); Robolectric suites, screenshot goldens and the a11y baseline not re-run |
+| (others filled in as each lands) | | |

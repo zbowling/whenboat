@@ -45,7 +45,7 @@ struct WoodstockSettingsView: View {
                         HStack {
                             Image(systemName: "bell.fill").foregroundStyle(WB.accent).accessibilityHidden(true)
                             Text(
-                                "\(r.from.label(labels, short: true)) → \(r.to.label(labels, short: true)), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle))"
+                                "\(r.from.label(labels, short: true)) → \(r.to.label(labels, short: true)), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle, lang: model.lang)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle, lang: model.lang))"
                             )
                             .font(.wbNote)
                         }
@@ -65,6 +65,7 @@ struct WoodstockSettingsView: View {
                 } footer: {
                     WaveMotionToggle.footer
                 }
+                LanguageSection()
                 Section {
                     // Route counts are off in v1 (`Telemetry.available`); a later build may offer them, opt-in.
                     if Telemetry.available {
@@ -83,8 +84,11 @@ struct WoodstockSettingsView: View {
                 Section {
                     WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
-                    Text(([attribution] + ["Not affiliated with San Francisco Bay Ferry."]).compactMap { $0 }.joined(separator: " "))
-                        .font(.wbZone).foregroundStyle(WB.ink2)
+                    Text(
+                        [attribution, String(localized: "Not affiliated with San Francisco Bay Ferry.")].compactMap { $0 }
+                            .joined(separator: " ")
+                    )
+                    .font(.wbZone).foregroundStyle(WB.ink2)
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
@@ -128,6 +132,6 @@ struct WoodstockSettingsView: View {
         let served = Set(docks.flatMap { $0.operators ?? [$0.operator] })
         let credited = m.operators.filter { served.isEmpty || served.contains($0.id) }
         let words = credited.map(\.attribution).joined(separator: " ")
-        return m.schedule.synthetic ? "Demo timetable (synthetic, not a real timetable)." : words
+        return m.schedule.synthetic ? String(localized: "Demo timetable (synthetic, not a real timetable).") : words
     }
 }

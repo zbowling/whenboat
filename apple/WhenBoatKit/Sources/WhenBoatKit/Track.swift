@@ -111,6 +111,10 @@ public enum TrackConstants {
     /// The Wave motion setting's footer: the one sentence that says what the boat is.
     public static let waveMotionFooter =
         "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked."
+    /// The Wave motion setting's label and footer in `lang`.
+    public static func waveMotionWords(_ lang: String) -> (label: String, footer: String) {
+        (L10n.tr(lang, "track.waveMotion"), L10n.tr(lang, "track.waveMotionFooter"))
+    }
     /// The resting boat's center is this far from the panel's trailing edge, on every platform.
     public static let dockInset = 72.0
     /// The parked boat's center: its leading edge on the panel's 22 pt text inset.
@@ -220,7 +224,7 @@ extension Engine {
     /// minutes each is from the pier, which is likely boarding, and when it
     /// next changes. `here` is the same location state the answer was computed with.
     public static func track(
-        answer: Answer, board: DepartureBoard, plan: Plan, here: Here? = nil, now: Date, style: ClockStyle
+        answer: Answer, board: DepartureBoard, plan: Plan, here: Here? = nil, now: Date, style: ClockStyle, lang: String = "en"
     ) -> Track {
         let window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
         let leaving = answer.state == .leave || answer.state == .leaveNow
@@ -275,7 +279,7 @@ extension Engine {
                     sailingId: $0.sailing.id, departedAt: $0.retainUntil, lingerUntil: instant(WBTime.millis($0.retainUntil) + linger))
             }
 
-        let boarding = trackBoarding(boats, leaving: leaving, find: find, zone: board.timeZone, style: style)
+        let boarding = trackBoarding(boats, leaving: leaving, find: find, zone: board.timeZone, style: style, lang: lang)
         let candidates =
             boats.flatMap { [grid.stepAt($0.dockAt), $0.dockAt, $0.boardingEnd, $0.departsAt].compactMap { $0 } }
             + [nextEntry].compactMap { $0 } + departing.map(\.lingerUntil)
@@ -283,7 +287,7 @@ extension Engine {
             mode: .countdown, windowMinutes: window, leaveMarkMinutes: leaveMarkMinutes,
             leaveMark: leaveMarkMinutes.map { 1 - Double($0) / Double(window) }, boats: boats, departing: departing,
             boarding: boarding,
-            panelSpoken: boarding.map { withSentence(answer, $0.spoken) } ?? answer.spoken,
+            panelSpoken: boarding.map { withSentence(answer, $0.spoken, lang: lang) } ?? answer.spoken,
             nextChange: candidates.filter { WBTime.millis($0) > WBTime.millis(now) }.min())
     }
 
@@ -298,7 +302,7 @@ extension Engine {
     /// (latest first), the next. Under No more boats today and No boats today,
     /// only a boat with a reach class gets it.
     private static func trackBoarding(
-        _ boats: [TrackBoat], leaving: Bool, find: (String) -> Evaluated?, zone: String, style: ClockStyle
+        _ boats: [TrackBoat], leaving: Bool, find: (String) -> Evaluated?, zone: String, style: ClockStyle, lang: String
     ) -> TrackBoarding? {
         let order =
             boats.filter { $0.role == .primary } + boats.filter(\.noted)
@@ -307,15 +311,20 @@ extension Engine {
             let dep = find(b.sailingId)?.scheduled
         else { return nil }
         return TrackBoarding(
-            sailingId: b.sailingId, glyph: .warning, label: "Likely boarding",
-            spoken: "The \(WBTime.full(dep, zone, style)) ferry is likely boarding")
+            sailingId: b.sailingId, glyph: .warning, label: L10n.tr(lang, "track.likelyBoarding"),
+            spoken: L10n.tr(
+                lang, "track.spoken.likelyBoarding",
+                ["ferry": L10n.vehicle(lang, .ferry, .theTimeStart, time: WBTime.full(dep, zone, style, lang: lang))]))
     }
 
     /// `answer.spoken` with `sentence` after the notes and before the zone note.
-    private static func withSentence(_ answer: Answer, _ sentence: String) -> String {
-        let tail = answer.text.zoneNote.map { " \($0)." } ?? ""
-        let head = !tail.isEmpty && answer.spoken.hasSuffix(tail) ? String(answer.spoken.dropLast(tail.count)) : answer.spoken
-        return "\(head) \(sentence).\(tail)"
+    private static func withSentence(_ answer: Answer, _ sentence: String, lang: String) -> String {
+        let join = L10n.tr(lang, "punct.sentenceJoin")
+        let end = L10n.tr(lang, "punct.sentenceEnd")
+        let tail = answer.text.zoneNote.map { "\(join)\($0)\(end)" } ?? ""
+        let body = !tail.isEmpty && U16.ends(answer.spoken, tail) ? U16.dropLast(answer.spoken, tail) : answer.spoken
+        let head = U16.ends(body, end) ? U16.dropLast(body, end) : body
+        return "\(head)\(join)\(sentence)\(tail.isEmpty ? end : tail)"
     }
 
     /// Positions at a panel width (points). Without a buoy, x = xDock −

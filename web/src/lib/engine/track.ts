@@ -6,6 +6,7 @@
 // service/fixtures/track/cases.json. Swift and Kotlin implement the same rules.
 
 import { type Evaluated, evaluate, evaluateBoard } from "./answer";
+import { type Lang, tr, vehicle } from "./i18n";
 import { fullTime } from "./time";
 import type { Here } from "./travel";
 import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
@@ -33,6 +34,11 @@ export const TRACK_LINGER_MINUTES = 2;
 export const WAVE_MOTION_LABEL = "Wave motion";
 export const WAVE_MOTION_FOOTER =
   "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked.";
+/** The Wave motion setting's label and footer in `lang`. */
+export const waveMotionWords = (lang: Lang = "en") => ({
+  label: tr(lang, "track.waveMotion"),
+  footer: tr(lang, "track.waveMotionFooter"),
+});
 
 export type TrackMode = "countdown" | "rest";
 export type BoatRole = "pastLeave" | "primary" | "next";
@@ -154,11 +160,14 @@ const byDeparture = (a: Evaluated, b: Evaluated) =>
   a.effectiveDeparture - b.effectiveDeparture || a.scheduled - b.scheduled || (a.sailing.id < b.sailing.id ? -1 : 1);
 
 /** answer.spoken with `sentence` after the notes and before the zone note. */
-function withSentence(answer: Answer, sentence: string): string {
+function withSentence(answer: Answer, sentence: string, lang: Lang): string {
   const zone = answer.text.zoneNote;
-  const tail = zone ? ` ${zone}.` : "";
-  const head = tail && answer.spoken.endsWith(tail) ? answer.spoken.slice(0, -tail.length) : answer.spoken;
-  return `${head} ${sentence}.${tail}`;
+  const join = tr(lang, "punct.sentenceJoin");
+  const end = tr(lang, "punct.sentenceEnd");
+  const tail = zone ? `${join}${zone}${end}` : "";
+  const body = tail && answer.spoken.endsWith(tail) ? answer.spoken.slice(0, -tail.length) : answer.spoken;
+  const head = body.endsWith(end) ? body.slice(0, -end.length) : body;
+  return `${head}${join}${sentence}${tail || end}`;
 }
 
 export function track(args: {
@@ -169,8 +178,11 @@ export function track(args: {
   clock: Clock;
   /** The same location state the answer was computed with; null or absent without location. */
   here?: Here | null;
+  /** The language the answer was computed in; `en` when absent. */
+  lang?: Lang;
 }): Track {
   const { answer, board, plan, now, clock } = args;
+  const lang = args.lang ?? "en";
   const W = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes);
   const leaving = answer.state === "leave" || answer.state === "leaveNow";
   const rest =
@@ -264,8 +276,10 @@ export function track(args: {
     boarding = {
       sailingId: labelled.sailingId,
       glyph: "warning",
-      label: "Likely boarding",
-      spoken: `The ${fullTime(dep, board.timeZone, clock)} ferry is likely boarding`,
+      label: tr(lang, "track.likelyBoarding"),
+      spoken: tr(lang, "track.spoken.likelyBoarding", {
+        ferry: vehicle(lang, "ferry", "theTimeStart", fullTime(dep, board.timeZone, clock, lang)),
+      }),
     };
   }
 
@@ -297,7 +311,7 @@ export function track(args: {
     boats,
     departing,
     boarding,
-    panelSpoken: boarding ? withSentence(answer, boarding.spoken) : answer.spoken,
+    panelSpoken: boarding ? withSentence(answer, boarding.spoken, lang) : answer.spoken,
     nextChange: ahead.length ? Math.min(...ahead) : null,
   };
 }

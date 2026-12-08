@@ -86,6 +86,9 @@ data class ConnectionPlace(
 /** Shown once at the top of a timetable list that has any connection. */
 const val CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed."
 
+/** [CONNECTIONS_NOTE] in [lang]. */
+fun connectionsNote(lang: String = ENGLISH): String = tr(lang, "connections.note")
+
 private class Timed(
     val sailing: Sailing,
     val dep: Instant,
@@ -274,6 +277,7 @@ fun connections(
     ferries: List<DepartureBoard>,
     rule: ConnectionRule,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): List<ConnectionRow> {
     val tz = shown.timeZone
     val shownPair = shown.from.id == rule.shown.from && shown.to.id == rule.shown.to
@@ -296,6 +300,7 @@ fun connections(
                 },
                 tz,
                 clock,
+                lang,
             )
         ConnectionRow(
             sailingId = s.id,
@@ -317,17 +322,21 @@ fun connectionText(
     ferries: List<ConnectionPlace>,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): ConnectionText {
     if (ferries.isEmpty()) return ConnectionText(null, null)
-    val (lead, prep) = if (kind == ConnectionKind.ToFerry) "For" to "to" else "After" to "from"
+    val key = if (kind == ConnectionKind.ToFerry) "connections.toFerry" else "connections.fromFerry"
 
     fun say(time: (Instant) -> String) =
-        ferries
-            .mapIndexed { i, f ->
-                if (i == 0) "$lead the ${time(f.departure)} ferry $prep ${f.place}" else " and the ${time(f.departure)} $prep ${f.place}"
-            }.joinToString("")
+        ferries.foldIndexed("") { i, list, f ->
+            if (i == 0) {
+                tr(lang, key, "time" to time(f.departure), "place" to f.place)
+            } else {
+                tr(lang, "${key}More", "list" to list, "time" to time(f.departure), "place" to f.place)
+            }
+        }
     return ConnectionText(
         label = say { clockTime(it, timeZone, clock) },
-        spoken = say { fullTime(it, timeZone, clock) },
+        spoken = say { fullTime(it, timeZone, clock, lang) },
     )
 }

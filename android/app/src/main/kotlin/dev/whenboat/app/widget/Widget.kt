@@ -25,8 +25,10 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.async
+import dev.whenboat.app.ui.ChromeWords
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.variant.variantWidgetUiState
@@ -144,6 +146,8 @@ object WidgetUpdater {
                     // The same plan as the app's, line allowance included: never a later answer on the widget.
                     driver = g.loadDriverDefaults(p),
                     trips = g.tripsInputs(p, s),
+                    words = ChromeWords.from(context.resources),
+                    lang = currentEngineLanguage(context),
                 ),
             )
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))

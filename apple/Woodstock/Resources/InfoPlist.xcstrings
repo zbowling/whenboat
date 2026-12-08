@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Location permission prompt (When In Use only).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woodstock usa tu ubicación en este dispositivo para saber a qué muelle estás más cerca y cuándo tienes que salir. Tu ubicación nunca sale de este dispositivo."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+          }
+        },
+        "tl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ginagamit ng Woodstock ang lokasyon mo sa device na ito para malaman kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis. Hindi kailanman umaalis sa device na ito ang lokasyon mo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woodstock dùng vị trí của bạn trên thiết bị này để biết bạn gần bến nào hơn và khi nào bạn cần đi. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woodstock 会在这台设备上使用你的位置，判断你离哪个码头比较近，以及你该何时出发。你的位置绝不会离开这台设备。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woodstock 會在這部裝置上使用你的位置，判斷你離哪個碼頭比較近，以及你該何時出發。你的位置絕不會離開這部裝置。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

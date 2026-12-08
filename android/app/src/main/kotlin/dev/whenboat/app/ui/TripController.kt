@@ -331,7 +331,7 @@ class TripController(
         also: Set<String> = emptySet(),
     ): TripInput =
         p.timetable.snapshot.value
-            .let { snap -> snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also) }
+            .let { snap -> snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also, g.engineLanguage()) }
 
     @Suppress("CyclomaticComplexMethod") // The first frame's wait, the settle, the announcement and the visit's first choice.
     private suspend fun choose(
@@ -357,7 +357,7 @@ class TripController(
         // never for the rider's own pick or flip, a new visit, a clock rule or a new timetable.
         val from = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)
         if (shownVisit == v && announcedVisit != v && from == chosenFrom) {
-            tripAnnouncement(previous, next, input.catalog)?.let {
+            tripAnnouncement(previous, next, input.catalog, input.lang)?.let {
                 announcedVisit = v
                 said.value = SaidTrip(it, next.from.orEmpty(), next.to.orEmpty())
             }

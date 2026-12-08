@@ -104,7 +104,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
             choiceStore?.remove()
             if !demo { WidgetCenter.shared.reloadAllTimelines() }
         }
-        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now)
+        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now, lang: EngineLanguage.current)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
@@ -328,7 +328,7 @@ struct WatchClockView: View {
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 if let caption = s.caption { Text(caption).wbLabelStyle() }
-                Text("\(s.from.shortName) → \(s.to.shortName)")
+                Text(verbatim: "\(s.from.shortName) → \(s.to.shortName)")
                     .font(.helvetica(14, .medium, relativeTo: .footnote))
                     .foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -338,7 +338,9 @@ struct WatchClockView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(s.spokenCaption.map { "\($0). " } ?? "")From \(s.from.shortName) to \(s.to.shortName)")
+        .accessibilityLabel(
+            (s.spokenCaption.map { "\($0). " } ?? "") + String(localized: "From \(s.from.shortName) to \(s.to.shortName)")
+        )
         .accessibilityHint("Choose terminals")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("watch-route")

@@ -9,6 +9,7 @@
 // every other string comes from this file.
 
 import type { DayFile } from "./board";
+import { type Lang, tr } from "./i18n";
 import { absoluteDate, fullTime, localDate } from "./time";
 import type { Clock } from "./types";
 
@@ -22,6 +23,14 @@ export const ADVISORY_LABELS = {
   listTitle: "Notices for this route",
   noServiceGlyph: "No service",
 } as const;
+
+/** ADVISORY_LABELS in `lang`. */
+export const advisoryLabels = (lang: Lang = "en"): Record<keyof typeof ADVISORY_LABELS, string> => ({
+  moreLink: tr(lang, "advisory.more"),
+  dismiss: tr(lang, "advisory.dismiss"),
+  listTitle: tr(lang, "advisory.listTitle"),
+  noServiceGlyph: tr(lang, "advisory.noService"),
+});
 
 /** A list nobody has confirmed for this long is not shown at all. */
 export const ADVISORY_MAX_AGE_MS = 48 * 3_600_000;
@@ -45,6 +54,8 @@ export interface AdvisoryInput {
   /** The board's zone: attribution times and dates are rendered in it. */
   timeZone: string;
   clock: Clock;
+  /** The language of the attribution and count (docs/localization.md); `en` when absent. */
+  lang?: Lang;
   /** The manifest's operator name when it lists exactly one operator, else "Operator". */
   operatorName: string;
   view: AdvisoryView;
@@ -242,11 +253,13 @@ function activeStart(v: Valid, now: number): number {
 }
 
 function attribution(v: Valid, i: AdvisoryInput): string {
-  if (v.source === "operator") return `${i.operatorName} alert`;
-  if (v.updatedAt === null) return "WhenBoat advisory";
+  const lang = i.lang ?? "en";
+  if (v.source === "operator") return tr(lang, "advisory.operatorAlert", { operator: i.operatorName });
+  if (v.updatedAt === null) return tr(lang, "advisory.whenboat");
   const day = localDate(v.updatedAt, i.timeZone);
-  const when = day === localDate(i.now, i.timeZone) ? fullTime(v.updatedAt, i.timeZone, i.clock) : absoluteDate(day);
-  return `WhenBoat advisory · updated ${when}`;
+  const when =
+    day === localDate(i.now, i.timeZone) ? fullTime(v.updatedAt, i.timeZone, i.clock, lang) : absoluteDate(day, lang);
+  return tr(lang, "advisory.whenboatUpdated", { when });
 }
 
 const NOTHING: AdvisorySelection = { list: [], banner: null, more: 0, moreLabel: null, nextChange: null };
@@ -314,7 +327,7 @@ export function selectAdvisories(i: AdvisoryInput): AdvisorySelection {
     list,
     banner: list[0] ?? null,
     more,
-    moreLabel: more > 0 ? `+${more} more` : null,
+    moreLabel: more > 0 ? tr(i.lang ?? "en", "advisory.moreCount", { n: more }) : null,
     nextChange: Number.isFinite(next) ? next : null,
   };
 }

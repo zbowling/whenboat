@@ -13,6 +13,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
 import dev.whenboat.app.live.LiveFeatures
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
@@ -150,7 +151,7 @@ class AppViewModel(
 
     val main: StateFlow<MainUiState?> =
         combine(
-            combine(profile, snapshot, settings) { p, snap, s -> Triple(p, snap, s) },
+            combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
             clockTick,
@@ -174,6 +175,9 @@ class AppViewModel(
                     trips = t,
                     // Read each time: a region change in Settings applies at the next recompute.
                     units = deviceDistanceUnits(),
+                    // Read each time too: the app's language can change while the model lives.
+                    words = ChromeWords.from(getApplication<Application>().resources),
+                    lang = currentEngineLanguage(getApplication()),
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -448,6 +452,7 @@ class AppViewModel(
                 ZoneId.systemDefault().id,
                 g.clockFormat(s),
                 driver = g.loadDriverDefaults(p),
+                lang = currentEngineLanguage(getApplication()),
                 // The tile and the shortcut read the decision, as the tile itself shows it; the main screen's own
                 // choice only while it is on screen.
                 trips =

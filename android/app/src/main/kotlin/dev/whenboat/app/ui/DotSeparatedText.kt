@@ -21,7 +21,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 
 private const val DOT = " · "
 private const val NBSP = " "
-private val NUMBER_AND_UNIT = Regex("""(\d) (AM|PM|min|hr)\b""")
+
+/** A number and its unit or period, in the engine's languages (`5:00 PM`, `12 min`, `2 giờ`, `5:00 p. m.`). */
+private val NUMBER_AND_UNIT = Regex("""(\d) (AM|PM|SA|CH|[ap]\. m\.|min|hr|h|oras|phút|giờ)(?!\w)""")
 
 @Composable
 fun DotSeparatedText(
@@ -55,7 +57,7 @@ fun DotSeparatedText(
 }
 
 /** `8 min` and `5:00 PM` with a no-break space, so they never split. */
-private fun glued(part: String) = part.replace(NUMBER_AND_UNIT, "$1$NBSP$2")
+private fun glued(part: String) = part.replace(NUMBER_AND_UNIT) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
 
 /**
  * [parts] on lines in order: each line takes the next part, with its dot,

@@ -6,6 +6,7 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.model.DepartureBoard
@@ -78,6 +79,8 @@ data class SheetView(
     val live: LiveOffer? = null,
     /** The engine's `Times in Pacific Time` when the device's zone isn't the timetable's (as on Apple), else null. */
     val zoneNote: String? = null,
+    /** The engine's language for the sheet's engine words. */
+    val lang: String = ENGLISH,
 )
 
 /** The engine's zone note for a sheet on [board] (`AnswerText.zoneNote`): the same words as the main screen's. */
@@ -87,7 +90,8 @@ fun sheetZoneNote(
     plan: Plan,
     deviceZone: String,
     clock: ClockFormat,
-): String? = if (deviceZone == board.timeZone) null else computeAnswer(board, now, plan, deviceZone, clock).text.zoneNote
+    lang: String = ENGLISH,
+): String? = if (deviceZone == board.timeZone) null else computeAnswer(board, now, plan, deviceZone, clock, lang = lang).text.zoneNote
 
 /** The sheet's live actions: the countdown with no alert, and On my way (WhenBoat). */
 data class LiveSheetActions(

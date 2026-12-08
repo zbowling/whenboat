@@ -70,6 +70,26 @@ shuttle on a Monday says `No boats today`, never `No more boats today`.
 
 ## Text (English, identical on every platform)
 
+**Language.** Every engine function that returns words takes `lang`
+(default `en`): one of `en`, `es`, `zh-Hant`, `zh-Hans`, `tl`, `vi`. The
+English below is the spec. Each string is a template in
+`service/fixtures/strings/<lang>.json` under a stable key, filled by the
+same rules on every engine ([localization.md](../localization.md),
+"Catalog format"): `{name}` is a value, and `{name|form}` is a word from that
+language's `forms`, `one` when the value's first number is exactly 1, else
+`other` (English `1 minute` / `2 minutes`; Spanish `a la 1:20` / `a las
+5:20`). Day periods (`time.am`, `time.pm`, `time.withPeriod`), weekdays,
+months, `today`/`tomorrow`, the date (`date.absolute`), the zone's name
+(`zone.<IANA id>`), the list words and the sentence punctuation
+(`punct.sentenceJoin`, `punct.sentenceEnd`, `punct.spokenSeparator`) come
+from the catalog, never from the platform's locale data. A spoken answer
+joins its sentences with `punct.sentenceJoin` and ends with
+`punct.sentenceEnd` unless the last sentence already ends with it (Spanish
+`p. m.`). Times, states and sailings never depend on `lang`; only words
+do. `service/fixtures/l10n/cases.json` pins answers, labels, a reminder,
+Live Activity lines and a pace line per language, written by hand from the
+catalogs.
+
 Times in `h12` are `5:20`, with no day period on the main screen. In `h24`
 they are `17:20`. Notifications and confirmations add the day period:
 `5:20 PM`.
