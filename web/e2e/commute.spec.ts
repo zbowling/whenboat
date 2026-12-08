@@ -106,31 +106,19 @@ test("Use my location at a terminal: the closest terminal and its likely destina
   await demo(page, "2-granted-at-a-terminal");
 });
 
-test("location already on, a long walk away: the walk estimate, and Not walking? once", async ({ page }) => {
+test("location already on, a long walk away: the walk estimate, and the mode row chooses", async ({ page }) => {
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
   await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
   await openBoard(page);
   await answerFix(page, FAR_SHORE);
   await expect(foot(page)).toContainText("walk from here");
-  const notWalking = page.getByRole("button", { name: "Not walking? Change how you get there." });
-  await expect(notWalking).toBeVisible();
-  await expect(notWalking).toHaveText("Not walking?");
-  // A full 44 px target that doesn't stretch the footnote's line: the line box stays the text's own.
-  const nw = await notWalking.evaluate((el) => ({
-    height: el.getBoundingClientRect().height,
-    margin: getComputedStyle(el).marginTop,
-  }));
-  expect(nw.height).toBeGreaterThanOrEqual(44);
-  expect(nw.margin).toBe("-12px");
+  // `Not walking?` is gone: the row under the route (docs/design/mode-picker.md) answers it.
+  await expect(page.getByRole("button", { name: /Not walking/ })).toHaveCount(0);
+  const modes = page.getByRole("toolbar", { name: "Getting there" });
+  await expect(modes.getByRole("button", { name: "Walk", exact: true })).toHaveAttribute("aria-pressed", "true");
   await demo(page, "3-granted-far-away");
-  // It opens the five choices; any choice answers it for good.
-  await notWalking.click();
-  const settings = page.locator("#settings");
-  await expect(settings.getByRole("radio", { name: "Walk", exact: true })).toBeFocused();
-  await settings.getByRole("radio", { name: "Walk or drive" }).check();
-  await settings.getByRole("button", { name: "Done" }).click();
-  await expect(notWalking).toBeHidden();
+  await modes.getByRole("button", { name: "Walk or drive" }).click();
   await expect(foot(page)).toContainText("drive from here");
   const prefs = (await stored(page, "wb:prefs")) as { gettingThere: string; gettingThereAsked: boolean };
   expect(prefs.gettingThere).toBe("auto");

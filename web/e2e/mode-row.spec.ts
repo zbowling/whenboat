@@ -1,0 +1,272 @@
+// The mode row under the route (docs/design/mode-picker.md): Settings'
+// `Getting there` as five glyphs on the board, shown exactly when Settings
+// shows it. The browser's location is the stub (support/geo.ts) and the
+// travel table the fixtures' synthetic one, at the mock's 16:48 Monday, San
+// Francisco → Alameda Seaplane (5:20, 6:05, 7:00), Arrive early 0. FAR_SHORE
+// is a long walk (29–59 min) and a drive (the fixture's drive band), so a tap
+// on `Drive` visibly changes the footnote.
+import { expect, type Page, test } from "@playwright/test";
+import { GETTING_THERE, gettingThereChoices } from "../src/lib/engine/pace";
+import { LANGUAGES } from "../src/lib/engine/i18n";
+import { UI_STRINGS } from "../src/lib/client/ui-strings";
+import { openBoard } from "./support/board";
+import { answerFix, FAR_SHORE, seedStorage, serveTravelTable, stubGeolocation, tripStorage } from "./support/geo";
+
+const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
+const LINK = "/?from=sf-ferry-building&to=alameda-seaplane";
+const LABELS = GETTING_THERE.map((g) => g.label);
+
+const row = (page: Page) => page.getByRole("toolbar", { name: "Getting there" });
+const seg = (page: Page, name: string) => row(page).getByRole("button", { name, exact: true });
+/** The footnote as shown (screen readers hear #foot-heard). */
+const foot = (page: Page) => page.locator("#assume");
+const settings = (page: Page) => page.locator("#settings");
+const storedPrefs = (page: Page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("wb:prefs") ?? "null") as Record<string, unknown>);
+const pressed = (page: Page) =>
+  row(page)
+    .getByRole("button")
+    .evaluateAll((bs) => bs.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent?.trim()));
+const tabStops = (page: Page) =>
+  row(page)
+    .getByRole("button")
+    .evaluateAll((bs) => bs.filter((b) => b.getAttribute("tabindex") === "0").map((b) => b.textContent?.trim()));
+
+/** A rider with location on and granted, far across the water from San Francisco. */
+async function openOn(page: Page, prefs: object = {}) {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: ROUTE, prefs }));
+  await openBoard(page);
+  await answerFix(page, FAR_SHORE);
+}
+
+/** As openOn, walking: the fix's walk estimate is on screen. */
+async function walking(page: Page, prefs: object = {}) {
+  await openOn(page, prefs);
+  await expect(foot(page)).toContainText("walk from here");
+}
+
+test("hidden with location off, denied or not yet granted; shown with it in use", async ({ page }) => {
+  await stubGeolocation(page, { state: "prompt" });
+  await openBoard(page, { path: LINK });
+  await expect(page.locator("#modes")).toBeHidden();
+  await expect(row(page)).toHaveCount(0);
+});
+
+test("hidden when the browser refuses location", async ({ page }) => {
+  await stubGeolocation(page, { state: "denied" });
+  await seedStorage(page, tripStorage({ route: ROUTE }));
+  await openBoard(page);
+  await expect(page.locator("#modes")).toBeHidden();
+  // Settings agrees: no Getting there either.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-getting")).toBeHidden();
+});
+
+test("five segments named by the engine, Walk pressed, under the route and above the panel", async ({ page }) => {
+  await walking(page);
+  await expect(row(page)).toBeVisible();
+  await expect(row(page).getByRole("button")).toHaveText(LABELS);
+  for (const name of LABELS) await expect(seg(page, name)).toHaveAccessibleName(name);
+  expect(await pressed(page)).toEqual(["Walk"]);
+  expect(await tabStops(page)).toEqual(["Walk"]);
+  // The glyphs are hidden; the segments are 44 px tall and span the panel's width.
+  await expect(row(page).locator("svg[aria-hidden='true']")).toHaveCount(5);
+  const box = await page.evaluate(() => {
+    const r = document.getElementById("modes")!.getBoundingClientRect();
+    const a = document.getElementById("answer")!.getBoundingClientRect();
+    const route = document.querySelector(".route")!.getBoundingClientRect();
+    const heights = [...document.querySelectorAll("#modes button")].map((b) => b.getBoundingClientRect().height);
+    return { r, a, route, heights };
+  });
+  expect(box.heights).toEqual([44, 44, 44, 44, 44]);
+  expect(box.r.left).toBeCloseTo(box.a.left, 0);
+  expect(box.r.right).toBeCloseTo(box.a.right, 0);
+  expect(box.r.top).toBeGreaterThan(box.route.bottom);
+  // Row → panel 24.
+  expect(Math.round(box.a.top - box.r.bottom)).toBe(24);
+  // `Not walking?` is gone: the row answers it.
+  await expect(page.locator("#not-walking")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Not walking/ })).toHaveCount(0);
+});
+
+test("a tap writes Settings' choice and the answer follows at once; Settings shows it", async ({ page }) => {
+  await walking(page);
+  const before = await page.locator("#detail").textContent();
+  await seg(page, "Drive").click();
+  await expect(foot(page)).toContainText("drive from here");
+  await expect(page.locator("#detail")).not.toHaveText(before ?? "");
+  expect(await pressed(page)).toEqual(["Drive"]);
+  expect(await storedPrefs(page)).toMatchObject({ gettingThere: "drive", gettingThereAsked: true });
+  // Tapping the chosen one does nothing.
+  await seg(page, "Drive").click();
+  await expect(settings(page)).toBeHidden();
+  expect(await pressed(page)).toEqual(["Drive"]);
+  // Settings shows the same choice, and a change there shows in the row.
+  await page.locator("#open-settings").click();
+  await expect(settings(page).getByRole("radio", { name: "Drive", exact: true })).toBeChecked();
+  await settings(page).getByRole("radio", { name: "Walk", exact: true }).check();
+  await page.locator("#s-done").click();
+  expect(await pressed(page)).toEqual(["Walk"]);
+  await expect(foot(page)).toContainText("walk from here");
+});
+
+test("Bus or another way with no time of its own opens Settings on Time to the terminal", async ({ page }) => {
+  await walking(page);
+  await seg(page, "Bus or another way").click();
+  await expect(settings(page)).toBeVisible();
+  const time = settings(page).getByLabel("Time to San Francisco Ferry Building");
+  await expect(time).toBeFocused();
+  await time.selectOption("20");
+  await page.locator("#s-done").click();
+  await expect(foot(page)).toHaveText("20 min to the terminal · Demo timetable");
+  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "other",
+    terminals: { "sf-ferry-building": { typedMinutes: 20, ownTime: false } },
+  });
+  // Tapping it again opens the same choice, to change the time.
+  await seg(page, "Bus or another way").click();
+  await expect(time).toBeFocused();
+  await expect(time).toHaveValue("20");
+});
+
+test("Bus or another way, dismissed: the mode stays with the default 10", async ({ page }) => {
+  await walking(page);
+  await seg(page, "Bus or another way").click();
+  await expect(settings(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings(page)).toBeHidden();
+  await expect(foot(page)).toHaveText("10 min to the terminal · Demo timetable");
+  expect(await pressed(page)).toEqual(["Bus or another way"]);
+});
+
+test("Bus or another way with a time already typed for FROM: no dialog", async ({ page }) => {
+  await walking(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } } });
+  await seg(page, "Bus or another way").click();
+  await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
+  await expect(settings(page)).toBeHidden();
+});
+
+test("a terminal the rider reaches their own way shows Bus; Walk clears it and estimates", async ({ page }) => {
+  await openOn(page, { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: true } } });
+  await expect(foot(page)).toHaveText("15 min to the terminal · Demo timetable");
+  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  await seg(page, "Walk").click();
+  await expect(foot(page)).toContainText("walk from here");
+  expect(await pressed(page)).toEqual(["Walk"]);
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "walk",
+    gettingThereAsked: true,
+    terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } },
+  });
+});
+
+test("keyboard: one tab stop; arrows, Home and End move focus and never choose; Enter and Space choose", async ({
+  page,
+}) => {
+  await walking(page);
+  // From the flip, Tab lands on the chosen segment.
+  await page.locator("#flip").focus();
+  await page.keyboard.press("Tab");
+  await expect(seg(page, "Walk")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(seg(page, "Bike")).toBeFocused();
+  expect(await tabStops(page)).toEqual(["Bike"]);
+  await page.keyboard.press("End");
+  await expect(seg(page, "Bus or another way")).toBeFocused();
+  await page.keyboard.press("ArrowRight"); // stays at the end
+  await expect(seg(page, "Bus or another way")).toBeFocused();
+  // Passing over Bus never opens Settings, and nothing was chosen.
+  await expect(settings(page)).toBeHidden();
+  expect(await pressed(page)).toEqual(["Walk"]);
+  expect((await storedPrefs(page)).gettingThere).toBe("walk");
+  await page.keyboard.press("Home");
+  await expect(seg(page, "Walk")).toBeFocused();
+  await page.keyboard.press("ArrowLeft"); // stays at the start
+  await expect(seg(page, "Walk")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(seg(page, "Drive")).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await pressed(page)).toEqual(["Drive"]);
+  await expect(foot(page)).toContainText("drive from here");
+  // Focus stays on the segment through the redraw, and it is the one tab stop.
+  await expect(seg(page, "Drive")).toBeFocused();
+  expect(await tabStops(page)).toEqual(["Drive"]);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Space");
+  expect(await pressed(page)).toEqual(["Walk or drive"]);
+  // Tab leaves the row in one step.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#modes button:focus")).toHaveCount(0);
+});
+
+test("320 px: five 44 px segments across the panel, no horizontal scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await walking(page);
+  const m = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    sizes: [...document.querySelectorAll("#modes button")].map((b) => {
+      const r = b.getBoundingClientRect();
+      return { w: r.width, h: r.height, right: r.right };
+    }),
+  }));
+  expect(m.scroll).toBe(true);
+  expect(m.sizes).toHaveLength(5);
+  for (const s of m.sizes) {
+    expect(s.h).toBe(44);
+    expect(s.w).toBeGreaterThanOrEqual(44);
+    expect(s.right).toBeLessThanOrEqual(320);
+  }
+});
+
+test("largest text: the row follows the route below the answer, whole", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  await walking(page);
+  const m = await page.evaluate(() => {
+    const top = (id: string) => document.getElementById(id)!.getBoundingClientRect().top;
+    return {
+      answer: top("answer"),
+      route: document.querySelector(".route")!.getBoundingClientRect().bottom,
+      row: top("modes"),
+      scroll: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    };
+  });
+  expect(m.answer).toBeLessThan(m.route);
+  expect(m.row).toBeGreaterThan(m.route);
+  expect(m.scroll).toBe(true);
+});
+
+// Every language: the row is named by Settings' own `Getting there` and each
+// segment by the engine catalog's label (`engine:gettingThere.{id}.label`),
+// never English beside a translated Settings; the Time to select it opens is
+// Settings' own, in the same language.
+for (const lang of LANGUAGES) {
+  test(`in ${lang}: the row and its segments in the board's language`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem("wb:lang", l), lang);
+    await openOn(page);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    const named = page.getByRole("toolbar", { name: UI_STRINGS[lang]["settings.gettingThere"], exact: true });
+    await expect(named).toBeVisible();
+    const labels = gettingThereChoices(lang).map((g) => g.label);
+    await expect(named.getByRole("button")).toHaveText(labels);
+    for (const name of labels) await expect(named.getByRole("button", { name, exact: true })).toHaveCount(1);
+    await named.getByRole("button", { name: labels[4], exact: true }).click();
+    const time = page.locator("#s-time-select");
+    await expect(time).toBeFocused();
+  });
+}
+
+test("a language chosen while the row is on screen renames it at once", async ({ page }) => {
+  await walking(page);
+  await page.locator("#open-settings").click();
+  await page.locator("#s-lang").selectOption("zh-Hant");
+  await page.keyboard.press("Escape");
+  const named = page.getByRole("toolbar", { name: "前往方式", exact: true });
+  await expect(named.getByRole("button")).toHaveText(gettingThereChoices("zh-Hant").map((g) => g.label));
+  await expect(named.getByRole("button", { name: "步行", exact: true })).toHaveAttribute("aria-pressed", "true");
+});

@@ -31,7 +31,7 @@ import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
 import type { Located } from "../engine/near";
-import { PACE, paceEffect, type Usual, usualMinutes } from "../engine/pace";
+import { GETTING_THERE, type GettingThere, PACE, paceEffect, type Usual, usualMinutes } from "../engine/pace";
 import {
   chooseTrip,
   type ChooseTripInput,
@@ -145,7 +145,7 @@ import {
   shareUrl,
 } from "./route";
 import { createTrackFoot } from "./track-foot";
-import { createSettings } from "./settings-ui";
+import { createSettings, locationInUse, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
@@ -1642,8 +1642,9 @@ export function boot() {
       shownHere = null;
       shownTrip = null;
       here.forRoute(null);
-      drawLocation(null);
+      drawLocation();
       drawJourney(null);
+      drawModes(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -1660,8 +1661,9 @@ export function boot() {
       shownHere = null;
       shownTrip = null;
       here.forRoute(null);
-      drawLocation(null);
+      drawLocation();
       drawJourney(null);
+      drawModes(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -1691,6 +1693,7 @@ export function boot() {
       applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
     });
     if (!trip) return;
+    drawModes(route.from);
     const pc = { plan: trip.plan };
     const located = trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
@@ -1736,7 +1739,7 @@ export function boot() {
     );
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
-    drawLocation(trip);
+    drawLocation();
     drawJourney({ trip, answer, from, settingFor: settingFor(route.from) });
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
@@ -1865,7 +1868,6 @@ export function boot() {
   const useAction = $("use-location", HTMLButtonElement);
   const locNote = $("loc-note");
   const movedNote = $("moved-note");
-  const notWalking = $("not-walking", HTMLButtonElement);
   /** The rider tapped `Use my location` this visit: only then may a line say what came of it. */
   let tapped = false;
   /** The rider chose `Closest to me` and hasn't picked a terminal since: a browser's no gets one line. */
@@ -1878,7 +1880,7 @@ export function boot() {
    * said yes and the browser hasn't a grant to show for it. After `Not now`,
    * or the browser's no, nothing asks again: Settings keeps the switch.
    */
-  function drawLocation(trip: TripHere | null) {
+  function drawLocation() {
     const st = here.status();
     const denied = st.access === "denied" || st.refused;
     const card = here.supported && askedAt === null && !viaLink;
@@ -1902,7 +1904,53 @@ export function boot() {
     }
     setText(locNote, note);
     show(movedNote, prefs.moved !== null && !card);
-    show(notWalking, trip?.askMode === true);
+  }
+
+  const modesEl = $("modes");
+  const modeBtns = [...modesEl.querySelectorAll<HTMLButtonElement>("button[data-mode]")];
+  /**
+   * The mode row under the route (docs/design/mode-picker.md): shown exactly
+   * when Settings shows `Getting there` (`locationInUse`), with a trip on
+   * screen. The pressed segment is the setting FROM uses: `other` where the
+   * rider reaches FROM their own way, as the journey line and footnote say.
+   * One tab stop: the focused segment while focus is in the row, else the
+   * pressed one.
+   */
+  function drawModes(from: string | null) {
+    const on = from !== null && locationInUse(settingsLocation);
+    show(modesEl, on);
+    if (!on) return;
+    const chosen = settingFor(from);
+    const focused = modeBtns.find((b) => b === document.activeElement);
+    for (const b of modeBtns) {
+      const pressed = b.dataset.mode === chosen;
+      b.setAttribute("aria-pressed", String(pressed));
+      b.tabIndex = (focused ?? (pressed ? b : null)) === b ? 0 : -1;
+    }
+  }
+
+  /**
+   * A tap on the row: Settings' own writes, saved at once (`setPrefs`). Away
+   * from a terminal the rider reaches their own way it also clears that, as
+   * Settings' `Use WhenBoat's estimate` does. `Bus or another way` with no
+   * time of the rider's own for FROM opens Settings on `Time to {FROM}`, so a
+   * long bus ride never quietly becomes the default 10; tapping it again
+   * opens the same choice to change the time.
+   */
+  function chooseMode(way: GettingThere) {
+    const r = current(Date.now()).route;
+    if (!r) return;
+    const own = timeFor(r.from);
+    const shown = settingFor(r.from);
+    const askTime = way === "other" && (shown === "other" || own?.typedMinutes == null);
+    if (way !== shown) {
+      const patch: Partial<Prefs> = { gettingThere: way, gettingThereAsked: true };
+      // The time stays the usual time; only "my own way" is cleared.
+      if (way !== "other" && own?.ownTime)
+        patch.terminals = terminalsWith(r.from, { typedMinutes: own.typedMinutes, ownTime: false });
+      setPrefs(patch);
+    }
+    if (askTime) settings.open("time");
   }
 
   /**
@@ -2045,6 +2093,17 @@ export function boot() {
     horn,
   });
 
+  /** Every terminal's own time with `id`'s replaced by `time` (none when it holds nothing), for Settings and the mode row. */
+  function terminalsWith(id: string, time: TerminalTime): Prefs["terminals"] {
+    const clear = time.typedMinutes === null && !time.ownTime;
+    // A migrated drive keeps its boarding line when the rider picks another time (as on Android).
+    const drove = terminalTimes()[id]?.drove === true;
+    return Object.fromEntries([
+      ...Object.entries(terminalTimes()).filter(([t]) => t !== id),
+      ...(clear ? [] : [[id, drove ? { ...time, drove: true } : time] as const]),
+    ]);
+  }
+
   /** Saved at once, as every control in Settings is; the board follows. */
   function setPrefs(patch: Partial<Prefs>) {
     prefs = { ...prefs, ...patch };
@@ -2074,6 +2133,29 @@ export function boot() {
   addEventListener("languagechange", () => {
     if (langChoice === "auto") applyLanguage();
   });
+
+  /** The in-memory location session, as Settings and the mode row read it. */
+  const settingsLocation: SettingsDeps["location"] = {
+    supported: here.supported,
+    // The switch reads on only with the rider's wish, the ask answered here and no refusal from the browser.
+    on: () => prefs.useLocation && askedAt !== null,
+    // The switch acts at once: on asks inside this tap; off forgets what is in memory at once (the trip memory stays).
+    toggle: (on) => {
+      if (on) {
+        useLocationTap();
+        return;
+      }
+      tapped = false;
+      here.toggle(false);
+      prefs = { ...prefs, useLocation: false };
+      savePrefs(kv, prefs);
+      tapSeq++;
+      render();
+    },
+    useMyLocation: useLocationTap,
+    status: () => here.status(),
+    granted: () => here.granted(),
+  };
 
   const settings = createSettings({
     prefs: () => prefs,
@@ -2111,14 +2193,7 @@ export function boot() {
     },
     name: shortName,
     setTerminal: (id, time) => {
-      const clear = time.typedMinutes === null && !time.ownTime;
-      // A migrated drive keeps its boarding line when the rider picks another time (as on Android).
-      const drove = terminalTimes()[id]?.drove === true;
-      const terminals = Object.fromEntries([
-        ...Object.entries(terminalTimes()).filter(([t]) => t !== id),
-        ...(clear ? [] : [[id, drove ? { ...time, drove: true } : time] as const]),
-      ]);
-      setPrefs({ terminals });
+      setPrefs({ terminals: terminalsWith(id, time) });
     },
     // What a pace does to the estimate in hand (the engine's words), or null with none.
     paceEffect: (pace) => {
@@ -2148,27 +2223,7 @@ export function boot() {
       tapSeq++;
       render();
     },
-    location: {
-      supported: here.supported,
-      // The switch reads on only with the rider's wish, the ask answered here and no refusal from the browser.
-      on: () => prefs.useLocation && askedAt !== null,
-      // The switch acts at once: on asks inside this tap; off forgets what is in memory at once (the trip memory stays).
-      toggle: (on) => {
-        if (on) {
-          useLocationTap();
-          return;
-        }
-        tapped = false;
-        here.toggle(false);
-        prefs = { ...prefs, useLocation: false };
-        savePrefs(kv, prefs);
-        tapSeq++;
-        render();
-      },
-      useMyLocation: useLocationTap,
-      status: () => here.status(),
-      granted: () => here.granted(),
-    },
+    location: settingsLocation,
   });
 
   // ---------- events ----------
@@ -2240,8 +2295,35 @@ export function boot() {
     useLocationTap();
     fromSel.focus();
   });
-  notWalking.addEventListener("click", () => {
-    settings.open("getting-there");
+  modesEl.addEventListener("click", (e) => {
+    const way = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mode]")?.dataset.mode;
+    const g = GETTING_THERE.find((x) => x.id === way);
+    if (g) chooseMode(g.id);
+  });
+  // A toolbar: Left/Right (and Home/End) move focus along the row, in the
+  // layout's direction, and never choose; Enter or Space (the button's own) chooses.
+  modesEl.addEventListener("keydown", (e) => {
+    const i = modeBtns.findIndex((b) => b === document.activeElement);
+    if (i < 0) return;
+    const back = getComputedStyle(modesEl).direction === "rtl" ? "ArrowRight" : "ArrowLeft";
+    const last = modeBtns.length - 1;
+    const to =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? last
+          : e.key === back
+            ? Math.max(0, i - 1)
+            : e.key === "ArrowLeft" || e.key === "ArrowRight"
+              ? Math.min(last, i + 1)
+              : null;
+    if (to === null) return;
+    e.preventDefault();
+    for (const b of modeBtns) b.tabIndex = -1;
+    const target = modeBtns[to];
+    if (!target) return;
+    target.tabIndex = 0;
+    target.focus();
   });
   $("moved-open").addEventListener("click", () => {
     settings.open("moved");

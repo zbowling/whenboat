@@ -264,8 +264,10 @@ test("by bike: the bike estimate from here, the bike's own words, and never a wa
   ]);
   await expect(foot(page)).toHaveText(`16 min bike ride from here · ${OP} · ${OSM}`);
   await expect(page.locator("#foot-heard")).toHaveText("16 minutes' bike ride from here. Demo timetable");
-  // `Not walking?` is answered: the rider chose Bike.
-  await expect(page.locator("#not-walking")).toBeHidden();
+  // The mode row under the route shows the rider's choice.
+  await expect(
+    page.getByRole("toolbar", { name: "Getting there" }).getByRole("button", { name: "Bike", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   // The reminder sheet starts at the bike minutes, with the engine's caption.
   await page.locator("#remind-answer").click();
   const sheet = page.locator("#reminder");

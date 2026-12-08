@@ -363,25 +363,83 @@
   margin-bottom: -10px;
 }
 
-/* `Not walking?` follows the footnote on its line, with the footnote's dot. */
-/* A 44 px target from its padding, with negative margins so a wrapped
-   footnote keeps its own line height (no tall gap before it). */
-#not-walking {
-  display: inline-block;
-  min-height: 0;
-  padding-block: 12px;
-  margin-block: -12px;
-  margin-inline-start: 2px;
-  font-size: var(--t-foot);
-  line-height: 20px;
+/* ---------- the mode row: Getting there, under the route ----------
+   docs/design/mode-picker.md. Five equal 44 px segments across the answer
+   panel's width (its inset, not the gutter), no track and no dividers. The
+   chosen one is the Woodstock direction switch's selected half at icon size:
+   a capsule in `panel` with a 1.5 px inside ring and the glyph in the accent.
+   No motion: the capsule moves at once. */
+/* Route → row 20, not the spec's 16: the three fading dots after TO spill
+   about 17 px below the route, and at 16 the last one touched the chosen
+   capsule's ring under Walk. */
+.modes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 20px calc(var(--panel-inset) - var(--gutter)) 0;
 }
 
-#not-walking::before {
-  content: "·";
+.mode {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink2);
-  font-weight: 400;
-  /* The gap the inline-flex button had (8 px): dot, space, words. */
-  margin-inline-end: 8px;
+}
+
+/* The capsule: 2 px in from the segment's sides, the full 44 px tall. */
+.mode::before {
+  content: "";
+  position: absolute;
+  inset: 0 2px;
+  border-radius: 22px;
+}
+
+.mode[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.mode[aria-pressed="true"]::before {
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.mode svg {
+  position: relative; /* over the capsule */
+  width: 22px;
+  height: 22px;
+}
+
+.mode:hover:not([aria-pressed="true"]) {
+  color: var(--ink);
+}
+
+.mode:focus-visible {
+  border-radius: 22px;
+}
+
+@media (forced-colors: active) {
+  .mode {
+    color: ButtonText;
+  }
+
+  .mode[aria-pressed="true"] {
+    color: Highlight;
+  }
+
+  .mode[aria-pressed="true"]::before {
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+}
+
+/* Row → panel 24 (route → panel stays 34 without it); a banner between
+   them keeps its own spacing. */
+.route-block:has(> .modes:not([hidden])) + .advisory[hidden] + .answer {
+  margin-top: 24px;
 }
 
 /* ---------- the answer panel: the one surface ---------- */

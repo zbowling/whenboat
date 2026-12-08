@@ -153,6 +153,8 @@ for (const scheme of ["light", "dark"] as const) {
     await page.locator("#s-done").click();
     // One fix isn't firm: max(the default 10, 30) = 30 before the 5:20, and no buffer.
     await expect(page.locator("#detail")).toHaveText("Leave here by 4:50 · 5:20 ferry");
+    // The mode row under the route (docs/design/mode-picker.md) is in this pass.
+    await expect(page.getByRole("toolbar", { name: "Getting there" })).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
     // Heard as the apps say it: the engine's spoken footnote (no "·", no "+", no "©"), the
     // attribution link by its spoken name, and each row's spoken words in its button.

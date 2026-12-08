@@ -108,6 +108,13 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `hereBand`, `atTo`, and the last instant it counts).
   Never compute a distance or a leg in UI code. `#you` and the dots fading
   out after TO are `aria-hidden`; FROM is described by `#you-heard`.
+- The mode row (`#modes`, `../docs/design/mode-picker.md`; web.md "The
+  mode row"): Settings' `Getting there` as five glyphs under the route,
+  shown exactly when `locationInUse` (`settings-ui.ts`) says Settings shows
+  it. A tap is Settings' own write (`chooseMode` → `setPrefs`); never a
+  separate setting, never words of its own (the engine's labels, visually
+  hidden). A new `GETTING_THERE` choice needs a glyph in `index.astro`'s
+  `GLYPHS`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`

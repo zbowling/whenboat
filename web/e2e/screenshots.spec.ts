@@ -644,3 +644,48 @@ test.describe("journey: a metric region", () => {
     await shot(page, "journey-metric");
   });
 });
+
+// ---------- The mode row (docs/design/mode-picker.md) ----------
+// `Getting there` under the route, with the journey line's fix (`26 min
+// walk`): light with Walk, dark after a tap on Bike, 320 px, the largest
+// text (the row follows the route below the answer) and the desktop board.
+const modes = (page: Page) => page.getByRole("toolbar", { name: "Getting there" });
+
+test("getting there: light and dark", async ({ page }) => {
+  await journey(page);
+  await expect(modes(page)).toBeVisible();
+  await expect(modes(page).getByRole("button", { name: "Walk", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await shot(page, "getting-there-light");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await modes(page).getByRole("button", { name: "Bike", exact: true }).click();
+  await expect(page.locator("#assume")).toContainText("bike ride from here");
+  await page.mouse.move(0, 0);
+  await shot(page, "getting-there-dark");
+});
+
+test("getting there: 320 px", async ({ page }) => {
+  await journey(page, { size: { width: 320, height: 700 } });
+  await expect(modes(page)).toBeVisible();
+  await shot(page, "getting-there-320");
+});
+
+test("getting there: largest text", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+  await journey(page);
+  await expect(modes(page)).toBeVisible();
+  // The answer comes first at this size: the route block alone, the row under the route.
+  // The row overhangs the block by the panel's inset: clip around both.
+  const b = (await page.locator(".route-block").boundingBox())!;
+  await page.screenshot({
+    path: `${OUT}getting-there-large-text.png`,
+    fullPage: true,
+    clip: { x: 0, y: b.y - 8, width: MOBILE.width, height: b.height + 24 },
+  });
+});
+
+test("getting there: desktop", async ({ page }) => {
+  await journey(page, { size: DESKTOP });
+  await expect(modes(page)).toBeVisible();
+  await shot(page, "getting-there-desktop");
+});

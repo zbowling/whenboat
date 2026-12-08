@@ -65,8 +65,23 @@ export interface SettingsDeps {
   };
 }
 
-/** Where `open` puts focus: the note about moved commutes, or the `Getting there` choices (`Not walking?`). */
-export type SettingsFocus = "moved" | "getting-there";
+/**
+ * Where `open` puts focus: the note about moved commutes, the `Getting there`
+ * choices, or the `Time to {terminal}` select (the mode row's `Bus or another
+ * way` with no time of the rider's own: docs/design/mode-picker.md).
+ */
+export type SettingsFocus = "moved" | "getting-there" | "time";
+
+/**
+ * Location is in use: the rider's wish, no refusal and the browser's grant.
+ * The one test for `Your timing`'s location rows (`Getting there`, the pace)
+ * and the board's mode row, so the two never disagree.
+ */
+export function locationInUse(loc: Pick<SettingsDeps["location"], "supported" | "on" | "status" | "granted">): boolean {
+  const on = loc.supported && loc.on();
+  const st = loc.status();
+  return on && !(st.access === "denied" || st.refused) && loc.granted();
+}
 
 /**
  * What the move from saved commutes kept and didn't (UI label, owner copy;
@@ -152,7 +167,7 @@ export function createSettings(deps: SettingsDeps) {
     // The switch reads on only with the wish AND the grant (trip/cases.json `setup`'s locationOn): while the
     // browser hasn't granted yet (Safari's prompt, a lapsed "Allow this time") the board uses the usual time,
     // so the rows that need an estimate stay hidden and the Time row stays changeable.
-    const using = on && !denied && deps.location.granted();
+    const using = locationInUse(deps.location);
 
     show(movedBox, p.moved !== null);
     if (p.moved) setText($("s-moved-text"), movedText(p.moved, name));
@@ -408,6 +423,7 @@ export function createSettings(deps: SettingsDeps) {
     if (focus === "moved" && !movedBox.hidden) movedBox.focus();
     else if (focus === "getting-there" && !gettingBox.hidden)
       (radios("s-getting").find((r) => r.checked) ?? gettingBox).focus();
+    else if (focus === "time" && !timeBox.hidden) timeSelect.focus();
   }
 
   /** The location session changed (a fix, a no, the grant): the open dialog follows. */
