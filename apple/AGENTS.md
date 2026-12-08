@@ -76,7 +76,8 @@ its flows).
   fix, and lapses with it (`TripPlan.gateUntil`). The line allowance on a
   typed time follows `TerminalTime.drove` (migration) or `Drive`
   (`ClockState.takesLine`).
-  Settings are schema 3; add a `SettingsCodec.steps` entry for every new
+  Settings are schema 4 (3 plus the one-time `Arrive early` reset of a
+  stored 0, `SettingsCodec.toV4`); add a `SettingsCodec.steps` entry for every new
   schema, and never rewrite the legacy keys' meaning (migration reads
   them for one release). `Commute`, `HeadsUpPlanner` and
   `ClockState.make(settings:store:now:routeOverride:only:)` stay for that

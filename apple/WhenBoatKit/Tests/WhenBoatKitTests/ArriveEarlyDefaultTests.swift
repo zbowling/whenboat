@@ -5,8 +5,9 @@ import Testing
 
 // `Arrive early` defaults to 5 (owner decision 2026-12-07; commute-model.md
 // "Arrive early defaults to 5"). A new install, Reset or a blob without the
-// key takes the default; a stored value, 0 included, is the rider's and is
-// kept, because a saved blob can't tell an untouched 0 from a chosen one.
+// key takes the default. A 0 that build 3 stored (schema 3, default 0)
+// becomes the default once (owner decision 2026-12-08); any other stored
+// value, and a 0 chosen since, is the rider's and is kept.
 // Woodstock has its own 2 (owner decision 2026-12-07), chosen by the
 // bundle's `WBVariant` (the test bundle has none, so it reads as WhenBoat).
 
@@ -35,13 +36,61 @@ struct ArriveEarlyDefaultTests {
         #expect(UserSettings.newInstallBufferMinutes(variant: "Woodstock") == 5, "the key is matched exactly, as WhenBoatUI reads it")
     }
 
-    @Test func aStoredBufferIsKeptEvenZero() throws {
-        for stored in [0, 3, 45] {
-            let raw: [String: Any] = ["schemaVersion": 3, "bufferMinutes": stored]
-            #expect(SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw)).bufferMinutes == stored)
+    /// Build 3's 0 becomes the default; every other stored value is kept.
+    @Test func aBuild3ZeroBecomesTheDefaultAndOtherValuesAreKept() throws {
+        func decode(_ raw: [String: Any]) throws -> UserSettings { SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw)) }
+        #expect(try decode(["schemaVersion": 3, "bufferMinutes": 0]).bufferMinutes == 5)
+        for stored in [1, 3, 45] {
+            #expect(try decode(["schemaVersion": 3, "bufferMinutes": stored]).bufferMinutes == stored)
         }
-        let without: [String: Any] = ["schemaVersion": 3, "pace": "quick"]
-        #expect(SettingsCodec.decode(try JSONSerialization.data(withJSONObject: without)).bufferMinutes == 5)
+        #expect(try decode(["schemaVersion": 3, "pace": "quick"]).bufferMinutes == 5, "no key: the default")
+        // Woodstock's default is its own 2, never WhenBoat's 5.
+        #expect(
+            SettingsCodec.toV4(["bufferMinutes": 0], defaultBuffer: UserSettings.newInstallBufferMinutes(variant: "woodstock"))[
+                "bufferMinutes"] as? Int == 2)
+        #expect(
+            SettingsCodec.toV4(["bufferMinutes": 0], defaultBuffer: UserSettings.newInstallBufferMinutes(variant: nil))["bufferMinutes"]
+                as? Int == 5)
+        #expect(SettingsCodec.toV4(["bufferMinutes": 3], defaultBuffer: 2)["bufferMinutes"] as? Int == 3)
+    }
+
+    /// The reset runs once: the marker is the schema version, written in the
+    /// same blob as the value, so a 0 chosen afterwards stays 0. Until the
+    /// next save, every reader of the schema 3 blob reads the same default.
+    @Test func theResetRunsOnceAndAChosenZeroStays() throws {
+        let defaults = UserDefaults(suiteName: "arrive-early-\(UUID().uuidString)")!
+        let store = SettingsStore(defaults: defaults)
+        defaults.set(
+            try JSONSerialization.data(withJSONObject: ["schemaVersion": 3, "bufferMinutes": 0, "pace": "quick"]),
+            forKey: "whenboat.settings")
+        let first = store.load()
+        #expect(first.bufferMinutes == 5 && first.pace == "quick" && first.schemaVersion == 4)
+        #expect(store.load().bufferMinutes == 5, "a second reader before any save reads the same")
+        store.save(first)
+        var s = store.load()
+        #expect(s.bufferMinutes == 5)
+        s.bufferMinutes = 0
+        store.save(s)
+        #expect(store.load().bufferMinutes == 0, "a 0 chosen after the reset is kept")
+        #expect(store.load().bufferMinutes == 0, "and never reset again")
+        // What the phone sends the watch is this encoding: it carries schema 4, so the watch keeps the 0.
+        #expect(SettingsCodec.decode(SettingsCodec.encode(store.load())).bufferMinutes == 0)
+    }
+
+    /// A rider on schema 1 or 2 (saved commutes) migrates with today's rule
+    /// and skips the reset: a 0 there is a margin the rider chose.
+    @Test func aMarginMigratedFromCommutesIsNotReset() throws {
+        var old = UserSettings()
+        old.browseMarginMinutes = 0
+        var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(old)) as? [String: Any])
+        raw["schemaVersion"] = 2
+        for key in [
+            "useLocation", "pace", "bufferMinutes", "gettingThere", "gettingThereAsked", "terminals", "seed", "pendingTripMigration",
+        ] {
+            raw[key] = nil
+        }
+        let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
+        #expect(s.schemaVersion == 4 && s.bufferMinutes == 0)
     }
 
     /// A rider migrated from saved commutes keeps their largest margin, 0

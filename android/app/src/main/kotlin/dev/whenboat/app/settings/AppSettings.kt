@@ -16,7 +16,7 @@ import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 
-const val SETTINGS_SCHEMA_VERSION = 7
+const val SETTINGS_SCHEMA_VERSION = 8
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -208,8 +208,9 @@ data class AppSettings(
     /**
      * `Arrive early`: minutes added to every leave-by, 0…30. A new install
      * ([fresh]) starts at the variant's default (WhenBoat 5, Woodstock 2). A
-     * stored value, 0 included, is the rider's and is kept: a saved file can't
-     * tell an untouched 0 from a chosen one.
+     * 0 stored at v7 (when the default was 0) becomes that default once
+     * (`SettingsMigrations` v7 to v8); any other stored value, and a 0 chosen
+     * since, is the rider's and is kept.
      */
     val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
     /** `Getting there`: `walk`, `auto`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. */

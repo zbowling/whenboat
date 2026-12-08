@@ -442,6 +442,8 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
    default is **2** in Woodstock while WhenBoat's is 5 (owner decisions
    2026-12-07: "2 minutes is fine"; `constants.buffer.woodstockDefault`;
    commute-model.md "Arrive early defaults to 5" and owner question 21).
+   A 0 stored before that change becomes Woodstock's 2 once (owner
+   decision 2026-12-08, question 20); any other stored value is kept.
 2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
    the notification permission state, worded as in WhenBoat.
 3. **Privacy:** the anonymous daily count toggle and the privacy policy

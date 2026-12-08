@@ -30,7 +30,10 @@ object PaceTuning {
     /** The usual time is the longest of this many dates, and replaces a typed time only once they exist. */
     const val USUAL_DATES = 5
 
-    /** `Arrive early` on a new install or Reset (WhenBoat); a stored value, 0 included, is kept. */
+    /**
+     * `Arrive early` on a new install or Reset (WhenBoat). A 0 stored at settings v7 becomes the
+     * default once (`SettingsMigrations.v7ToV8`); any other stored value is kept.
+     */
     const val BUFFER_DEFAULT_MINUTES = 5
 
     /** Woodstock's own: its short shuttle needs little, so 2 (owner decision 2026-12-07). */

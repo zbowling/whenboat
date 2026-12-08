@@ -7,7 +7,10 @@
 // shape" and section 8): the pace, the buffer, `Getting there`, the switch
 // and a time per terminal. Saved commutes and the browse minutes stay as a
 // legacy passthrough for one release, so a rolled-back build still reads
-// them; nothing on the board reads them any more.
+// them; nothing on the board reads them any more. Schema 7 (owner decision
+// 2026-12-08, "reset 0 to 5 for beta 3 users"): schema 6 started `Arrive
+// early` at 0, so a stored 0 becomes the default 5 once; the schema written
+// with it is the marker, so a 0 the rider chooses afterwards is kept.
 
 import { type LegacyCommuteSettings, type MigratedTrip, tripFromCommutes } from "../engine/commute";
 import type { Direction } from "../engine/direction";
@@ -17,9 +20,11 @@ import type { Clock } from "../engine/types";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 6;
+export const PREFS_SCHEMA = 7;
 /** The last schema with saved commutes: what a rider of the build before the commute model has. */
 export const LEGACY_SCHEMA = 5;
+/** The commute model's first schema, whose `Arrive early` default was 0. */
+const BUFFER_ZERO_SCHEMA = 6;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -172,10 +177,11 @@ const DEFAULT_PACE = PACES.find((p) => p.default)?.id ?? "usual";
 
 /**
  * A new rider: location off until they answer the ask, the middle pace,
- * `Arrive early` at 5 (the engine's default), a walk. A stored buffer, 0
- * included, is the rider's and is kept: only a visitor with nothing stored,
- * Reset (`resetPrefs`), or a stored value that isn't a number takes this
- * default. `Forget my trips` erases the trip memory, never `wb:prefs`.
+ * `Arrive early` at 5 (the engine's default), a walk. A stored buffer is the
+ * rider's and is kept, except schema 6's 0 (its untouched default), which
+ * becomes 5 once (`migrate`). A visitor with nothing stored, Reset
+ * (`resetPrefs`), or a stored value that isn't a number takes this default.
+ * `Forget my trips` erases the trip memory, never `wb:prefs`.
  */
 export function defaultPrefs(): Prefs {
   return {
@@ -278,7 +284,9 @@ const NO_CONTEXT: MigrationContext = { lastRoute: null, replacedBy: {}, today: "
  * Every step from the stored schema to this one. Steps 0 to 4 are the old
  * chain, unchanged. Step 5 → 6 is the commute model's: the engine's
  * `tripFromCommutes` over the saved commutes, the browse minutes and the
- * switch (commute-model.md section 8).
+ * switch (commute-model.md section 8); it writes this schema directly, as its
+ * buffer follows today's rule (a 0 there is a margin the rider chose). Step
+ * 6 → 7: schema 6's stored 0 becomes the default 5, once.
  */
 export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Migrated {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { prefs: defaultPrefs(), trip: null };
@@ -290,6 +298,7 @@ export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Mig
     raw = step(raw);
     v += 1;
   }
+  if (v === BUFFER_ZERO_SCHEMA && raw.bufferMinutes === 0) raw = { ...raw, bufferMinutes: PACE.buffer.default };
   // A newer schema (written by a later release, then rolled back) is read
   // best-effort through the sanitizer; recognizable fields survive.
   if (v > LEGACY_SCHEMA) return { prefs: sanitize(raw), trip: null };

@@ -1242,7 +1242,8 @@ announcement, the real location provider, widgets on a launcher and an
 upgrade over an installed build are all unverified.
 
 **Two models side by side.** `AppSettings.tripModel` decides. Every stored
-file is the commute model (schema v7; a new install is
+file is the commute model (schema v8, v7 plus the one-time `Arrive early`
+reset; a new install is
 `AppSettings.fresh()`), so that is what riders run. `AppSettings()` built in
 code is still the commute-era shape: the commute editor, `chooseDirection`,
 the heads-up planner and their tests remain until the cleanup step the spec
@@ -1262,7 +1263,7 @@ the same, so a new option reaches it through `TimingSection`.
 | Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |
 | One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
 | The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
-| Migration v6 → v7 | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
+| Migration v6 → v8 (commutes to trips; skips the v7 → v8 `Arrive early` reset) | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
 | The line, each row's travel, the next fix | `:core` `engine/CommuteRules.kt` (`usualTakesLine`, `rowTravel`, `refixAt`, pinned by pace/cases.json) |
 | The ask, `Finding your terminal…`, the terminal list | `ui/TripSetup.kt` |
 | `Your timing`, the location switch, `Trips WhenBoat remembers` | `ui/TripSettings.kt` (both products) |
@@ -1366,15 +1367,23 @@ commute-era keys. `bufferMinutes` starts at the variant's default
 Reset, an unreadable file (a non-number `bufferMinutes` makes the whole
 file unreadable, so `AppSettings.fresh()` replaces every setting, unlike
 Apple and the web, which keep the rest) or a file without the key
-(`SettingsSerializer.withBufferDefault`); a stored value, 0 included, is
-kept, since a saved file can't tell an untouched 0 from a chosen one. Device file (never backed up, never sent):
+(`SettingsSerializer.withBufferDefault`). A 0 stored at v7 (whose default
+was 0) becomes the variant's default once (`SettingsMigrations.v7ToV8`,
+owner decision 2026-12-08); the v8 written with it is the marker, so any
+other stored value, or a 0 chosen since, is kept. A v6 or earlier file
+migrates from its commutes straight to v8 and skips the reset. A v7 build
+saves any file it reads as v7, so a downgrade to one (only by a
+side-load, `adb install -d`; Play can't install an older build without an
+uninstall, which wipes the data) that is then upgraded again resets a
+chosen 0 once more; that is accepted. Device file (never backed up, never sent):
 when setup was shown, the trip memory, the pick, the hint's visit count; and
 the decision in its own file. Neither holds a coordinate, an accuracy, a
 distance or a fix time (`TripStoreTest`). `Forget my trips` empties the
 memory, the pick and the decision; Reset removes both files.
 
-**Migration.** A v6 file becomes v7 with the new keys added and nothing
-removed, so a downgrade keeps working and upgrading again migrates again.
+**Migration.** A v6 file becomes v8 (skipping the v7 → v8 `Arrive early`
+reset) with the new keys added and nothing removed, so a downgrade keeps
+working and upgrading again migrates again.
 The default commute becomes the seed and two seeded trips (written to the
 device file at the next start, dated the day before); each leg's minutes
 become that terminal's usual time, the longest when several commutes leave
