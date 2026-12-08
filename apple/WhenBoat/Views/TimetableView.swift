@@ -9,14 +9,25 @@ import WhenBoatUI
 /// the pair is the shuttle), a row that connects with a ferry carries the
 /// engine's line (`For the 8:40 ferry to San Francisco`), and the engine's
 /// note is the list's first row (docs/domain/connections.md).
+///
+/// The list is its own scroll area under the heading, so days of rows never
+/// lengthen the screen (beside the answer it's as tall as the window). It
+/// opens with the answer's boat centered, and centers again only when the
+/// trip changes (`TimetableCentering`): a tick or new data never moves it,
+/// and neither does anything once the rider has scrolled. Day headers stay
+/// pinned while their rows pass under them; a short fade at an edge says
+/// there's more that way. Under Reduce Motion every move is a jump.
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.terminalLabels) private var labels
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let showsClose: Bool
     /// The advisory banner above the list. Off in the right-hand column, where
     /// the banner above the answer beside it serves both.
     var showsAdvisory = true
+    @State private var centering = TimetableCentering()
+    @State private var edges = ScrollEdges()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -62,6 +73,9 @@ struct TimetableView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
+        // Beside the answer, the column is one labelled region whose reading
+        // order starts at its heading. The sheet is already its own screen.
+        .modifier(TimetableRegion(isColumn: !showsClose))
     }
 
     private func list(_ s: ClockState) -> some View {
@@ -86,6 +100,10 @@ struct TimetableView: View {
             }, uniquingKeysWith: { a, _ in a })
         let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
+        let center = CenterInput(
+            key: .init(from: s.from.id, to: s.to.id, focused: model.focusedSailingId),
+            target: TimetableCentering.target(
+                ids: rows.map(\.sailing.id), selected: rows.first(where: \.selected)?.sailing.id, focused: model.focusedSailingId))
         return ScrollViewReader { proxy in
             List {
                 // The engine's note, once at the top of the list (under the
@@ -142,23 +160,52 @@ struct TimetableView: View {
                             .listRowBackground(r.sailing.id == model.focusedSailingId ? WB.panel : WB.bg)
                             .listRowSeparator(.hidden)
                             .accessibilityHint("Remind me to leave for this ferry")
+                            .accessibilityIdentifier("timetable-row-\(r.sailing.id)")
                         }
                     } header: {
-                        Text(header(date, s))
-                            .wbLabelStyle()
-                            .padding(.top, 18)
-                            .padding(.bottom, 2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .listRowInsets(inset)
-                            .accessibilityAddTraits(.isHeader)
+                        dayHeader(date, s)
                     }
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 0)
-            .onAppear { if let f = model.focusedSailingId { proxy.scrollTo(f, anchor: .center) } }
+            .accessibilityIdentifier("timetable-list")
+            .modifier(scrolling(proxy, center))
         }
+    }
+
+    /// The list's own scroll area: the centering, the rider's scroll that
+    /// ends it, and the edge fades.
+    private func scrolling(_ proxy: ScrollViewProxy, _ center: CenterInput) -> TimetableScrolling {
+        TimetableScrolling(
+            edges: edges,
+            onEdges: { edges = $0 },
+            onRiderScroll: { centering.riderScrolled() },
+            onCenter: {
+                guard let move = centering.update(key: center.key, target: center.target) else { return }
+                // One pass for the list to lay out its new rows before the scroll.
+                await Task.yield()
+                if move.animated, !reduceMotion {
+                    withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(move.id, anchor: .center) }
+                } else {
+                    proxy.scrollTo(move.id, anchor: .center)
+                }
+            },
+            center: center)
+    }
+
+    /// A day's header, pinned at the top while its rows pass under it: opaque, edge to edge.
+    private func dayHeader(_ date: String, _ s: ClockState) -> some View {
+        Text(header(date, s))
+            .wbLabelStyle()
+            .padding(.top, 18)
+            .padding(.bottom, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, WB.Metric.gutter)
+            .background(WB.bg)
+            .listRowInsets(EdgeInsets())
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// `today · Mon Dec 7` (shown uppercase), or just the date further out.
@@ -166,5 +213,74 @@ struct TimetableView: View {
         let today = WBTime.localDate(model.now, s.board.timeZone)
         let label = WBTime.dayLabel(date, today: today)
         return label == "today" || label == "tomorrow" ? "\(label) · \(WBTime.absoluteDate(date))" : WBTime.absoluteDate(date)
+    }
+}
+
+/// What the list centers (`TimetableCentering`), as one value for `.task(id:)`.
+private struct CenterInput: Equatable {
+    var key: TimetableCentering.Key
+    var target: String?
+}
+
+/// See `TimetableView.scrolling`: a drag, a flick, the wheel or the trackpad
+/// is the rider's place from then on; `.task(id:)` runs the centering on
+/// open and whenever its input changes.
+private struct TimetableScrolling: ViewModifier {
+    let edges: ScrollEdges
+    let onEdges: (ScrollEdges) -> Void
+    let onRiderScroll: () -> Void
+    let onCenter: () async -> Void
+    let center: CenterInput
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting || phase == .tracking { onRiderScroll() }
+            }
+            .onScrollGeometryChange(for: ScrollEdges.self, of: ScrollEdges.init) { _, new in onEdges(new) }
+            .overlay(alignment: .top) { EdgeFade(edge: .top).opacity(edges.above ? 1 : 0) }
+            .overlay(alignment: .bottom) { EdgeFade(edge: .bottom).opacity(edges.below ? 1 : 0) }
+            .task(id: center) { await onCenter() }
+    }
+}
+
+/// Whether the list has rows out of sight above or below.
+private struct ScrollEdges: Equatable {
+    var above = false
+    var below = false
+
+    init() {}
+
+    init(_ g: ScrollGeometry) {
+        above = g.visibleRect.minY > 1
+        below = g.visibleRect.maxY < g.contentSize.height - 1
+    }
+}
+
+/// A short fade into the background at the list's edge: there's more this
+/// way. Decorative: never hit-tested, never read.
+private struct EdgeFade: View {
+    let edge: VerticalEdge
+
+    var body: some View {
+        LinearGradient(
+            colors: [WB.bg, WB.bg.opacity(0)], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top
+        )
+        .frame(height: edge == .top ? 14 : 28)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The right-hand column as a region named `Timetable` (its heading leads it).
+private struct TimetableRegion: ViewModifier {
+    let isColumn: Bool
+
+    func body(content: Content) -> some View {
+        if isColumn {
+            content.accessibilityElement(children: .contain).accessibilityLabel("Timetable")
+        } else {
+            content
+        }
     }
 }
