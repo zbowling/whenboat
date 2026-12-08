@@ -7,7 +7,15 @@ import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
-import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
+import {
+  answerFix,
+  locationPrefs,
+  NEAR_GATE,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  tripStorage,
+} from "./support/geo";
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 import { JAN11, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
@@ -456,6 +464,46 @@ test("location: can't walk to the 5:20 in time", async ({ page }) => {
   await expect(page.locator("#notes li:not(.vh)")).toHaveText(["Can't walk to the 5:20 ferry in time"]);
   await expect(page.locator("#notes li.vh")).toHaveText(["The 5:20 PM ferry is likely boarding"]);
   await shot(page, "mobile-location-cant-make-it");
+});
+
+// By bike (travel-time.md "Bike"): the synthetic dock's bike layer, NEAR_GATE 3–16 min.
+async function biking(page: Page, o: { at?: string; scheme?: "light" | "dark" } = {}) {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(
+    page,
+    tripStorage({
+      route: { from: "sf-ferry-building", to: "alameda-seaplane" },
+      prefs: { gettingThere: "bike", gettingThereAsked: true },
+    }),
+  );
+  await openBoard(page, { at: o.at });
+  await answerFix(page, NEAR_GATE);
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`location: by bike (${scheme})`, async ({ page }) => {
+    await biking(page, { scheme });
+    await expect(page.locator("#detail")).toHaveText("Leave here by 5:04 · 5:20 ferry");
+    await expect(page.locator("#foot-shown")).toContainText("16 min bike ride from here");
+    await shot(page, `mobile-location-bike${scheme === "dark" ? "-dark" : ""}`);
+  });
+}
+
+test("location: can't bike to the 5:20 in time", async ({ page }) => {
+  await biking(page, { at: "2026-12-07T17:19:00-08:00" });
+  await expect(page.locator("#notes li:not(.vh)")).toHaveText(["Can't bike to the 5:20 ferry in time"]);
+  await shot(page, "mobile-location-cant-bike");
+});
+
+test("location: settings, Getting there by bike", async ({ page }) => {
+  await biking(page);
+  await page.locator("#open-settings").click();
+  await expect(page.getByRole("radio", { name: "Bike", exact: true })).toBeChecked();
+  await page.locator("#s-getting").scrollIntoViewIfNeeded();
+  await shot(page, "mobile-location-settings-bike");
 });
 
 test("location: the reminder sheet's from-here default and caption", async ({ page }) => {
