@@ -22,8 +22,10 @@ import kotlin.math.hypot
 
 /**
  * A smooth synthetic field around each demo terminal: path length a fixed
- * factor of the straight line, walk out to ±4 km at about 125 m a cell and
- * drive out to ±20 km at about 500 m, in the shipped format. Terminal
+ * factor of the straight line, walk out to ±4 km at about 125 m a cell,
+ * drive out to ±20 km at about 500 m and bike out to ±8 km at about 250 m
+ * (and, like the shipped table, a minute to wheel the bike aboard), in the
+ * shipped format. Terminal
  * positions are approximate and the minutes are made up: every band from it
  * says `Demo travel times`.
  */
@@ -64,6 +66,12 @@ object DemoTravel {
     private val DRIVE_STEP = e6("4497,5691")
     private const val DRIVE_LO_MIN_PER_KM = 1.6
     private const val DRIVE_HI_MIN_PER_KM = 2.6
+
+    private const val BIKE_CELLS = 64
+    private val BIKE_STEP = e6("2249,2846")
+    private const val BIKE_LO_MIN_PER_KM = 2.4
+    private const val BIKE_HI_MIN_PER_KM = 5.5
+    private const val BIKE_BOARDING_MINUTES = 1
 
     private const val MAX_DATA = 253
     private const val METERS_PER_KM = 1000.0
@@ -130,6 +138,12 @@ object DemoTravel {
             layer(lat, lon, DRIVE_CELLS, DRIVE_STEP) { m ->
                 val km = m / METERS_PER_KM
                 floor(km * DRIVE_LO_MIN_PER_KM).toInt() to ceil(km * DRIVE_HI_MIN_PER_KM).toInt() + 1
+            },
+        bikeBoardingMinutes = BIKE_BOARDING_MINUTES,
+        bike =
+            layer(lat, lon, BIKE_CELLS, BIKE_STEP) { m ->
+                val km = m / METERS_PER_KM
+                floor(km * BIKE_LO_MIN_PER_KM).toInt() to ceil(km * BIKE_HI_MIN_PER_KM).toInt() + 1
             },
     )
 

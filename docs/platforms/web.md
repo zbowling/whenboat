@@ -661,8 +661,11 @@ validate). `Your timing`:
   typed number (0–30; an empty box changes nothing, a larger number is held
   at 30; heard `None` at 0). A migrated buffer above 30 is shown and kept
   until the rider changes it; − steps down by one from it, + stops at 30;
-- `Getting there` (Walk, Walk or drive, Drive, Bike, bus or another way),
-  only with location on. WhenBoat never assumes a car: a new rider walks;
+- `Getting there` (Walk, Bike, Walk or drive, Drive, Bus or another way:
+  the engine's `GETTING_THERE`), only with location on. WhenBoat never
+  assumes a car: a new rider walks. Like Walk and Drive, the choices are
+  words only, no icons (the apps draw a quiet glyph beside each choice in
+  Settings; the board has none: owner question B14 in travel-time.md);
 - `Use my location` and its status rows ([below](#from-where-you-are-location)),
   with one line under it while location is off (`Your location stays in
   this browser.`) and the whole of what location does once it is in use;
@@ -689,7 +692,7 @@ estimates, else 10 minutes), the pace, the buffer, the terminal's boarding
 line and the location state. The footnote is the engine's
 (`10 min to the terminal + 5 min early`, `30 min walk from here`, `38 min
 walk from here at your pace + 5 min early`, `23 min drive from here + 8 min
-line`). An estimate only ever moves a leave-by earlier than the usual time
+line`, `16 min bike ride from here`). An estimate only ever moves a leave-by earlier than the usual time
 would for a boat near departure; a rider standing at the gate gets the
 boat's own time with the engine's at-the-terminal words.
 
@@ -928,7 +931,7 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   estimate and no comment: the usual time and its footnote. `Not walking?`
   (heard as `Not walking? Change how you get there.`) shows once beside a
   long walk estimate for a rider who has never chosen a way of getting
-  there; it opens Settings on the four choices.
+  there; it opens Settings on the five choices.
 - **Reminder sheet.** The travel minutes start at the engine's
   `sheetAccessMinutes` for the plan on screen (the estimate and the line
   when one is in use), with the estimate's caption under them while they
@@ -949,6 +952,25 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   shows: the trip, the terminal the rider was nearest (`near`, the pick's
   `at`) and the estimate's minutes and mode (`est`). A reload or a closed
   tab is process death.
+- **By bike** (built 2026-12-07; [travel-time.md "Bike"](../domain/travel-time.md#bike),
+  every number UNVERIFIED and `bikeBoardingMinutes` PROVISIONAL). `Bike` in
+  `Getting there` reads the table's bike layer through the engine, like
+  walk and drive: `HereState` looks up all three modes for the
+  from-terminal, `chooseMode` takes the bike band or none (the usual time,
+  never a walk or drive figure; a terminal whose table has no bike layer,
+  Angel Island in the shipped table, is the usual time), the re-fix comes
+  45 s after the bike band's fix (maxAge 90 s), and a bike never takes the
+  boarding line. The words are all the engine's: `16 min bike ride from
+  here` in the footnote and the sheet's caption, `Can't bike to the 5:20
+  ferry in time` in the notes, `can't bike there in time` on the row and
+  `Can't bike to the 5:20 PM ferry in time` on the sheet. The trip memory
+  keeps a bike look as `est.mode` `bike` (`trips.ts` reads it; a mode this
+  build doesn't know drops only the estimate), and the memory list says
+  `16 min bike ride away` with the engine's `modeWord`. A terminal a
+  migrated bike commute left `ownTime` keeps its minutes until `Use
+  WhenBoat's estimate`; choosing Bike doesn't clear it (owner question
+  B4b). No new request, store or permission: the same table file, fetched
+  as before.
 - **Typed-only surfaces on the web:** the alert's notification and banner,
   the tab title, share links and the whenboat.com clock. `reconcile` and
   `deliver` never see location.
@@ -1221,7 +1243,8 @@ of it runs in headless Chromium and Node only (not on a real device).
   situation (`CM_DEMO_VIEW`, `CM_DEMO_SCHEME`).
 - `e2e/settings.spec.ts`: every control acts and is saved at once; `Arrive
 early`'s limits; `Your timing` with location off and on; a terminal the
-  rider reached by bike keeps its own time until `Use WhenBoat's estimate`.
+  rider reached by bike keeps its own time until `Use WhenBoat's estimate`,
+  and choosing Bike after it keeps the minutes.
 - `e2e/location.spec.ts`: the switch (off until asked, the tap's one call
   and its options, denied, `prompt` after a reload, no Permissions API, a
   device block), one number from a fix, farther away and at another
@@ -1230,7 +1253,16 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   fixes and a missing table (the usual time, no comment), a hidden page,
   the confirming fix and the hold's release, the sheet's default and
   caption, off/on/Reset, and the real Geolocation API (granted, blocked).
-- `npm run screenshots`: `mobile-ask`, `mobile-settings-timing` and
+  By bike (2026-12-07): the bike estimate from the synthetic dock's bike
+  layer (`16 min bike ride from here`, the rows, the sheet's default and
+  caption, Bike checked), `can't bike there in time` with its note, row
+  name and sheet line, and a table with no bike layer giving the usual
+  time while the same fix walking gives the walk estimate.
+  `test/trips.test.ts`: a bike `est` survives the round trip and reads
+  `16 min bike ride away`.
+- `npm run screenshots`: `mobile-location-bike` (light and dark),
+  `mobile-location-cant-bike` and `mobile-location-settings-bike` are new
+  (2026-12-07); `mobile-ask`, `mobile-settings-timing` and
   `mobile-settings-trips` are new; `mobile-settings-errors` and
   `mobile-settings-drive` are gone with the commute editor.
 
@@ -1719,6 +1751,11 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   Seaplane Lagoon, as on the apps), with no caption, never a look; the
   caption waits on a show's first frame (`FIRST_FRAME_MS`), and `Remind me
   to leave` never shows at the gate.
+- **Bike on the board (built 2026-12-07) is UNVERIFIED beyond headless
+  Chromium and the synthetic table:** no real ride timed against the
+  shipped table's bike layer, no phone browser. The pace's lines (`I walk
+  fast and don't hang about.`) are the engine's and speak of walking under
+  Bike too (an owner question for the engine's words, not a web change).
 - `docs/privacy/inventory.md` doesn't list `wb:trips`, `wb:pick`,
   `wb:asked` and `wb:hint` yet, and the privacy page's new text
   (`web/src/pages/privacy.md`, "Trips WhenBoat remembers") is a draft from

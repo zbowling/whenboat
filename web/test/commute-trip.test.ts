@@ -131,6 +131,6 @@ describe("trip fixtures: every case ran", () => {
       "tripAnnouncement",
       "setup",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 122, 17, 10, 27, 12, 15, 10, 7]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 122, 17, 10, 29, 12, 15, 10, 7]);
   });
 });

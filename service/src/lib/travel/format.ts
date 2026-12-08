@@ -4,6 +4,8 @@
 // APIs): the CLI does the deflating.
 
 import {
+  BIKE,
+  BIKE_GRID,
   DRIVE,
   DRIVE_GRID,
   MAX_DATA,
@@ -17,13 +19,13 @@ import {
 import type { E6 } from "./grid.ts";
 
 export interface TravelLayer {
-  /** The layer's access points (walk: every gate; drive: one), only for the straight-line floor. */
+  /** The layer's access points (walk: every gate; drive: one; bike: every bike point), only for the straight-line floor. */
   pointsE6: E6[];
   originE6: E6;
   stepE6: E6;
   rows: number;
   cols: number;
-  /** Walk: path metres per unit (50). Drive: minutes per unit (1). */
+  /** Walk: path metres per unit (50). Drive and bike: minutes per unit (1). */
   unit: number;
   /** Base64 of `rows × cols` bytes, index = row × cols + col. */
   lo: string;
@@ -39,8 +41,15 @@ export interface TravelTerminal {
   crossingDelayMinutes: number;
   /** The boarding-line allowance, by window; left out when the terminal has none. */
   line?: LineWindow[];
+  /**
+   * Bike: dismount and wheel the bike to where it boards, added to both
+   * bounds. Present exactly when `bike` is (TRAVEL_VERSION 5 and later).
+   */
+  bikeBoardingMinutes?: number;
   walk: TravelLayer;
   drive: TravelLayer;
+  /** Bike, in minutes on BIKE_GRID. Absent in tables built before bike: a reader gives no bike estimate there. */
+  bike?: TravelLayer;
 }
 
 /** `minutes` for sailings scheduled on one of `days` (ISO, Monday = 1) from `from` to `to` (terminal-local HH:MM, inclusive). */
@@ -166,8 +175,10 @@ export function canonicalTable(t: TravelTable): TravelTable {
       ...(x.line && x.line.length > 0
         ? { line: x.line.map((w) => ({ minutes: w.minutes, days: [...w.days], from: w.from, to: w.to })) }
         : {}),
+      ...(x.bikeBoardingMinutes !== undefined ? { bikeBoardingMinutes: x.bikeBoardingMinutes } : {}),
       walk: layer(x.walk),
       drive: layer(x.drive),
+      ...(x.bike ? { bike: layer(x.bike) } : {}),
     };
   }
   return {
@@ -204,6 +215,15 @@ export function checkTable(t: TravelTable): string[] {
       if (!Number.isSafeInteger(term[k]) || term[k] < 0) problems.push(`${slug}: ${k} ${String(term[k])}`);
     for (const [i, w] of (term.line ?? []).entries()) problems.push(...checkLineWindow(`${slug}: line[${i}]`, w));
     for (const mode of ["walk", "drive"] as const) problems.push(...checkLayer(`${slug}.${mode}`, mode, term[mode]));
+    // Bike is optional, but `bike` and `bikeBoardingMinutes` come together or not at all.
+    const hasBoarding = term.bikeBoardingMinutes !== undefined;
+    if (hasBoarding !== (term.bike !== undefined))
+      problems.push(
+        `${slug}: ${hasBoarding ? "bikeBoardingMinutes without a bike layer" : "a bike layer without bikeBoardingMinutes"}`,
+      );
+    if (hasBoarding && (!Number.isSafeInteger(term.bikeBoardingMinutes) || (term.bikeBoardingMinutes ?? 0) < 0))
+      problems.push(`${slug}: bikeBoardingMinutes ${String(term.bikeBoardingMinutes)}`);
+    if (term.bike !== undefined) problems.push(...checkLayer(`${slug}.bike`, "bike", term.bike));
   }
   return problems;
 }
@@ -228,14 +248,15 @@ export function checkLineWindow(name: string, w: LineWindow): string[] {
 
 function checkLayer(name: string, mode: TravelMode, layer: TravelLayer): string[] {
   const out: string[] = [];
-  const spec = mode === "walk" ? WALK_GRID : DRIVE_GRID;
+  const spec = mode === "walk" ? WALK_GRID : mode === "drive" ? DRIVE_GRID : BIKE_GRID;
   if (layer.rows !== spec.rows || layer.cols !== spec.cols) out.push(`${name}: ${layer.rows}×${layer.cols}`);
-  const unit = mode === "walk" ? WALK.unitM : DRIVE.unitMin;
+  const unit = mode === "walk" ? WALK.unitM : mode === "drive" ? DRIVE.unitMin : BIKE.unitMin;
   if (layer.unit !== unit) out.push(`${name}: unit ${layer.unit}`);
   if (!isE6(layer.originE6) || !isE6(layer.stepE6) || layer.stepE6[0] <= 0 || layer.stepE6[1] <= 0)
     out.push(`${name}: origin or step`);
-  if (layer.pointsE6.length === 0 || !layer.pointsE6.every(isE6)) out.push(`${name}: pointsE6`);
-  if (mode === "drive" && layer.pointsE6.length !== 1) out.push(`${name}: drive has ${layer.pointsE6.length} points`);
+  const points = Array.isArray(layer.pointsE6) ? layer.pointsE6 : [];
+  if (points.length === 0 || !points.every(isE6)) out.push(`${name}: pointsE6`);
+  if (mode === "drive" && points.length !== 1) out.push(`${name}: drive has ${points.length} points`);
   let lo: Uint8Array;
   let hi: Uint8Array;
   try {

@@ -205,7 +205,7 @@ describe("pace fixtures: every case ran", () => {
       "atFrom",
       "atTerminalText",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([10, 9, 8, 7, 17, 4, 37, 7, 8, 27, 9, 6, 12, 34, 14, 15]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 22, 4, 45, 9, 8, 27, 9, 6, 12, 41, 19, 15]);
   });
 });
 
@@ -225,7 +225,13 @@ describe("pace fixtures: refixAt", () => {
   const b = (x: Json) => (x === null ? null : { ...x, observedAt: parseInstant(x.observedAt) });
   it.each(each("refixAt"))("%s", (_id, c: Json) =>
     expect(
-      refixAt({ setting: c.setting, walkBand: b(c.walkBand), driveBand: b(c.driveBand), gateFixAt: inst(c.gateFixAt) }),
+      refixAt({
+        setting: c.setting,
+        walkBand: b(c.walkBand),
+        driveBand: b(c.driveBand),
+        bikeBand: b(c.bikeBand ?? null),
+        gateFixAt: inst(c.gateFixAt),
+      }),
     ).toBe(inst(c.expect)),
   );
 });

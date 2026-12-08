@@ -101,7 +101,7 @@ describe("near fixtures: every case ran", () => {
   it("has the counts the fixtures were written with", () => {
     const count = (g: string) => doc[g].cases.length;
     expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located"].map(count)).toEqual([
-      20, 47, 23, 40, 7,
+      21, 49, 24, 40, 7,
     ]);
   });
 });

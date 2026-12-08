@@ -92,7 +92,7 @@ extension AppModel {
     }
 
     /// The way of getting there the activity starts with (a trip may choose again).
-    var liveMode: TravelMode { GettingThere(setting: settings.gettingThere) == .drive ? .drive : .walk }
+    var liveMode: TravelMode { GettingThere(setting: settings.gettingThere).liveMode }
 
     /// Woodstock's route row: `Towards Oakland` / `Towards Alameda` (UI labels, as its widgets show). Nil in WhenBoat.
     func liveRouteLabel(from: String, to: String) -> String? {

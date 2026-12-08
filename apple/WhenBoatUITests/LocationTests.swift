@@ -50,6 +50,35 @@ final class LocationTests: XCTestCase {
         attach(app, "location-reminder-sheet")
     }
 
+    /// Bike (travel-time.md "Bike"), from the same spot 1.7 km away: the ride
+    /// from the demo table's bike layer, in the engine's words, never the
+    /// walk's; no `Not walking?` for a rider who said Bike; and Settings lists
+    /// Bike second in `Getting there`, with `Bus or another way` last.
+    func testBikeFromHere() throws {
+        let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation, "-WBGettingThere", "bike"])
+        expect(app, "Leave here by")
+        XCTAssertFalse(app.buttons["not-walking"].exists, "the rider already said how they get there")
+        attach(app, "bike-main")
+        app.swipeUp()
+        expect(app, "bike ride from here")
+        XCTAssertFalse(element(app, "walk from here").exists, "never the walk's figure for a ride")
+        attach(app, "bike-footnote")
+        app.swipeDown()
+        app.buttons["Settings"].tap()
+        let list = app.descendants(matching: .any)
+        let bike = scrollTo(app, list.matching(NSPredicate(format: "label == 'Bike'")).firstMatch)
+        let walk = list.matching(NSPredicate(format: "label == 'Walk'")).firstMatch
+        XCTAssertTrue(walk.exists, "Walk is listed")
+        XCTAssertLessThan(walk.frame.minY, bike.frame.minY, "Bike comes second, after Walk")
+        attach(app, "bike-settings")
+        // The last choice, below the fold: `Bus or another way`, after Drive.
+        let other = scrollTo(app, list.matching(NSPredicate(format: "label BEGINSWITH 'Bus or another way'")).firstMatch)
+        let drive = list.matching(NSPredicate(format: "label == 'Drive'")).firstMatch
+        XCTAssertTrue(drive.exists && drive.frame.minY < other.frame.minY, "Bus or another way comes last")
+        XCTAssertFalse(element(app, "Bike, bus or another way").exists, "the old label is gone")
+        attach(app, "bike-settings-last")
+    }
+
     /// 5:12 PM from the same spot: the 5:20 is still in port, but a confident
     /// fix 10 minutes' run away can't make it.
     func testCantMakeIt() throws {

@@ -62,6 +62,10 @@ struct HereDemoTests {
             let t = try #require(DemoTravel.table(network))
             #expect(t.synthetic)
             #expect(Set(t.terminals.keys) == Set(DemoData.catalog(network).map(\.id)))
+            // Every demo terminal has a ride too, in minutes, with its minute to wheel the bike aboard.
+            for (id, terminal) in t.terminals {
+                #expect(terminal.bike?.unit == 1 && terminal.bikeBoardingMinutes == 1, "\(id)")
+            }
         }
     }
 

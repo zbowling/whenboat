@@ -45,7 +45,7 @@ struct CommuteRulesFixtureTests {
         }
         let got = Pace.refixAt(
             setting: c["setting"] as! String, walkBand: band(c["walkBand"]), driveBand: band(c["driveBand"]),
-            gateFixAt: Fixtures.date(c["gateFixAt"]))
+            bikeBand: band(c["bikeBand"]), gateFixAt: Fixtures.date(c["gateFixAt"]))
         #expect(got == Fixtures.date(c["expect"]))
     }
 }

@@ -332,6 +332,10 @@ advisory banner").
   table is `assets/travel/sfbay-travel.deflate` (the pipeline's ship step
   writes it; never hand-edited); without it, or without the route's
   from-terminal in it, the estimate is `noTable` and no fix is asked for.
+  Bike reads the table's optional bike layer (none: `noTable`, the usual
+  time, never a walk or drive figure); a terminal with `ownTime` is `Bus or
+  another way` to the location side (`tripSide`); `Not walking?` opens the
+  `Getting there` choices (`GettingTherePicker`), never a drive at once.
 - No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means

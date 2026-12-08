@@ -42,7 +42,10 @@ fun decodeTravelTable(deflated: InputStream): TravelTable? =
         val padded = SequenceInputStream(deflated, ByteArrayInputStream(byteArrayOf(0)))
         val text = InflaterInputStream(padded, Inflater(true)).use { it.readBytes().decodeToString() }
         WireJson.decodeFromString(TravelTable.serializer(), text)
-    }.getOrNull()?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }
+    }.getOrNull()?.takeIf { t ->
+        // A malformed bike layer refuses the whole table, as on the web and Apple.
+        t.apiVersion == TRAVEL_TABLE_API_VERSION && t.terminals.values.all { it.bikeWellFormed }
+    }
 
 /** What the sidecar (`{region}-travel.json`) says about the `.deflate` beside it: its version, SHA-256 and size. */
 private class TravelSidecar(

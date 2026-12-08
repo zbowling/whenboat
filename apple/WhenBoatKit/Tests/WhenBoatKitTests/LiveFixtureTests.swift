@@ -197,13 +197,14 @@ struct LiveFixtureTests {
         let age = c["maxAgeSeconds"] as! [String: Any]
         #expect(TravelConstants.layer(.walk).maxAgeSeconds == age["walk"] as! Int)
         #expect(TravelConstants.layer(.drive).maxAgeSeconds == age["drive"] as! Int)
+        #expect(TravelConstants.layer(.bike).maxAgeSeconds == age["bike"] as! Int)
         #expect(LiveConstants.lastBoatSlackMinutes == c["lastBoatSlackMinutes"] as! Int)
         #expect(LiveConstants.cannotSpacingSeconds == c["cannotSpacingSeconds"] as! Int)
         #expect(LiveConstants.tripCapMinutes == c["tripCapMinutes"] as! Int)
         #expect(LiveConstants.hereHorizonMinutes == c["hereHorizonMinutes"] as! Int)
         #expect(LiveConstants.goneDismissMinutes == c["goneDismissMinutes"] as! Int)
         #expect(LiveConstants.estimateFreshSeconds == c["estimateFreshSeconds"] as! Int)
-        #expect(LiveCase.all.count == 208)
+        #expect(LiveCase.all.count == 220)
     }
 
     @Test(arguments: LiveCase.all)

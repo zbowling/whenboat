@@ -73,27 +73,36 @@ data class RefixBand(
 private const val REFIX_LEAD_SECONDS = 45L
 private val REFIX_LEAD: Duration = Duration.ofSeconds(REFIX_LEAD_SECONDS)
 
-private fun maxAge(mode: TravelMode): Duration =
-    Duration.ofSeconds(if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_AGE_SECONDS else TravelTuning.WALK_MAX_AGE_SECONDS)
+private fun maxAge(mode: TravelMode): Duration = TravelTuning.maxAge(mode)
 
 /**
  * When the next one-shot fix is due while the screen stays visible: before the
  * band the answer uses expires (beyond the walk table, the drive band whose
- * floor it uses), and before a gate fix with no band goes stale. `Bike, bus or
- * another way` refreshes only the gate. Null: none is due.
+ * floor it uses), and before a gate fix with no band goes stale. `Bus or
+ * another way` refreshes only the gate; Bike only its own band. Null: none is
+ * due.
  */
 fun refixAt(
     setting: GettingThere,
     walkBand: RefixBand?,
     driveBand: RefixBand?,
     gateFixAt: Instant?,
+    bikeBand: RefixBand? = null,
 ): Instant? {
     val dues = mutableListOf<Instant>()
     if (setting != GettingThere.Other) {
-        val mode = chooseMode(setting, walkBand?.hiMinutes, driveBand?.hiMinutes, gettingThereAsked = true).mode
+        val mode =
+            chooseMode(
+                setting,
+                walkBand?.hiMinutes,
+                driveBand?.hiMinutes,
+                gettingThereAsked = true,
+                bikeHiMinutes = bikeBand?.hiMinutes,
+            ).mode
         val used =
             when {
                 mode == TravelMode.Walk && walkBand != null -> walkBand to TravelMode.Walk
+                mode == TravelMode.Bike && bikeBand != null -> bikeBand to TravelMode.Bike
                 mode == TravelMode.Drive && driveBand != null -> driveBand to TravelMode.Drive
                 mode == null && setting == GettingThere.Walk && driveBand != null -> driveBand to TravelMode.Drive
                 else -> null

@@ -50,14 +50,14 @@ test("the public provenance files say what is known in plain words, and keep wha
   for (const body of [await snapshot.text(), text])
     expect(body).not.toMatch(/owner to verify|pending the owner|npm run/i);
   const t = JSON.parse(text) as {
-    validation: { passed: boolean; groundTruth: { walks: number; drives: number; passed: boolean } };
-    ownerPending?: { note: string; groundTruth: { needWalks: number; needDrives: number } };
+    validation: { passed: boolean; groundTruth: { walks: number; drives: number; rides: number; passed: boolean } };
+    ownerPending?: { note: string; groundTruth: { needWalks: number; needDrives: number; needRides: number } };
   };
-  // Not falsified: the timed walks and drives haven't been done, and the file says so.
+  // Not falsified: the timed walks, drives and rides haven't been done, and the file says so.
   expect(t.validation.passed).toBe(false);
-  expect(t.validation.groundTruth).toMatchObject({ walks: 0, drives: 0, passed: false });
-  expect(t.ownerPending?.groundTruth).toMatchObject({ needWalks: 30, needDrives: 10 });
+  expect(t.validation.groundTruth).toMatchObject({ walks: 0, drives: 0, rides: 0, passed: false });
+  expect(t.ownerPending?.groundTruth).toMatchObject({ needWalks: 30, needDrives: 10, needRides: 10 });
   expect(t.ownerPending?.note).toBe(
-    "Beta. Every automated check passed. The field checks are not complete: the timed walks and drives (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
+    "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
   );
 });

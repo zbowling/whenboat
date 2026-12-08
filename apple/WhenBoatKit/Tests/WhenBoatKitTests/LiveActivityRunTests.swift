@@ -454,9 +454,10 @@ struct LiveActivityRunTests {
 
     // MARK: Demo trips
 
-    /// Each scripted trip gives its claim on the fixture board, tagged as a demo.
-    @Test(arguments: LiveDemoTrip.allCases)
-    func scriptedTripsGiveTheirClaim(_ demo: LiveDemoTrip) throws {
+    /// Each scripted trip gives its claim on the fixture board, tagged as a
+    /// demo, on foot and by bike (a ride's words are the engine's `Can't bike …`).
+    @Test(arguments: LiveDemoTrip.allCases, [TravelMode.walk, .bike])
+    func scriptedTripsGiveTheirClaim(_ demo: LiveDemoTrip, _ mode: TravelMode) throws {
         let c = LiveFixture.cases("trip").first { $0["id"] as? String == "trip-no-location" }!
         let i = c["input"] as! [String: Any]
         let board = Fixtures.decode(DepartureBoard.self, (LiveFixture.doc["boards"] as! [String: Any])[i["board"] as! String]!)
@@ -464,16 +465,25 @@ struct LiveActivityRunTests {
         follow.trip?.located = true
         let now = Fixtures.date(i["now"])!.addingTimeInterval(120)
         let settings = LiveSettings(
-            accessMinutes: 15, marginMinutes: 5, mode: .walk, pace: "usual", variant: .whenboat, noun: "ferry",
+            accessMinutes: 15, marginMinutes: 5, mode: mode, pace: "usual", variant: .whenboat, noun: "ferry",
             deviceZone: board.timeZone, style: .h12)
         let plain = try #require(LiveContent.make(board: board, follow: follow, now: now, settings: settings).content)
-        let (here, memory) = demo.scripted(face: plain.face, now: now)
+        let (here, memory) = demo.scripted(face: plain.face, now: now, mode: mode)
+        #expect(here.mode == mode)
+        if mode == .bike { #expect((here.band?.loMinutes ?? 0) >= 1, "a ride's lo keeps the minute to wheel the bike aboard") }
         let r = LiveContent.make(board: board, follow: follow, now: now, settings: settings, here: here, memory: memory)
         let face = try #require(r.content?.face)
-        let want: [LiveDemoTrip: LiveClaim] = [.onTrack: .onTrack, .close: .close, .cannot: .cannot, .arrived: .arrived]
+        // A bike never arrives from its band (its reach 0 is anything within about 500 m): On track.
+        let want: [LiveDemoTrip: LiveClaim] = [
+            .onTrack: .onTrack, .close: .close, .cannot: .cannot, .arrived: mode == .bike ? .onTrack : .arrived,
+        ]
         #expect(face.claim == want[demo])
         #expect(face.tags.map(\.text).contains("Demo location"))
-        if demo == .cannot { #expect(r.follow.rolls.last?.reason == .cannot && r.content?.alert != nil) }
+        if demo == .cannot {
+            #expect(r.follow.rolls.last?.reason == .cannot && r.content?.alert != nil)
+            let words = face.lines.compactMap { $0?.text }.joined(separator: " | ")
+            #expect(words.contains(mode == .bike ? "Can't bike to" : "Can't walk to"), "\(words)")
+        }
     }
 }
 

@@ -62,8 +62,11 @@ extension Pace {
     /// When the next one-shot fix is due while the screen stays visible:
     /// before the band the answer uses expires (beyond the walk table, the
     /// drive band whose floor it uses), and before a gate fix with no band
-    /// goes stale. `Bike, bus or another way` refreshes only the gate.
-    public static func refixAt(setting: String, walkBand: RefixBand?, driveBand: RefixBand?, gateFixAt: Date?) -> Date? {
+    /// goes stale. `Bus or another way` refreshes only the gate; Bike only
+    /// its own band.
+    public static func refixAt(
+        setting: String, walkBand: RefixBand?, driveBand: RefixBand?, bikeBand: RefixBand? = nil, gateFixAt: Date?
+    ) -> Date? {
         var dues: [Date] = []
         func due(_ at: Date, _ mode: TravelMode) -> Date {
             at.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds - refixLeadSeconds))
@@ -71,10 +74,13 @@ extension Pace {
         let known = GettingThere(setting: setting)
         if known != .other {
             let mode = chooseMode(
-                setting: setting, walkHiMinutes: walkBand?.hiMinutes, driveHiMinutes: driveBand?.hiMinutes, gettingThereAsked: true
+                setting: setting, walkHiMinutes: walkBand?.hiMinutes, driveHiMinutes: driveBand?.hiMinutes,
+                bikeHiMinutes: bikeBand?.hiMinutes, gettingThereAsked: true
             ).mode
             if mode == .walk, let w = walkBand {
                 dues.append(due(w.observedAt, .walk))
+            } else if mode == .bike, let b = bikeBand {
+                dues.append(due(b.observedAt, .bike))
             } else if mode == .drive, let d = driveBand {
                 dues.append(due(d.observedAt, .drive))
             } else if mode == nil, known == .walk, let d = driveBand {

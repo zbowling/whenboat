@@ -12,8 +12,15 @@
  *    (San Francisco's platforms past the gate entrances; elsewhere the stop itself).
  * 4: a terminal no road reaches (`drive: null`) is walk-only: its drive layer is 254 in every cell.
  *    Output for terminals with a drive point is unchanged.
+ * 5: every terminal gains a bike layer (`bike`, minutes, BIKE_GRID) and `bikeBoardingMinutes`
+ *    (docs/domain/travel-time.md "Bike"), from the `bike` and `bike_lo` profiles in a fresh graph
+ *    (graph-travel-v5). The walk and drive rules are unchanged: their presence still asks only the
+ *    walk and drive profiles, so a way only bikes may use never turns a walk or drive 255 into 254.
+ * 6: a bike cell whose own realistic rides differ by more than BIKE.straddleS is 254 (a cell holding
+ *    both shores of the Oakland estuary). Walk and drive output is unchanged; the graph is the same
+ *    graph-travel-v5.
  */
-export const TRAVEL_VERSION = 4;
+export const TRAVEL_VERSION = 6;
 
 /** The table format. Readers refuse any other value (no estimate); a format change bumps it. */
 export const TRAVEL_API_VERSION = 1;
@@ -25,7 +32,10 @@ export const NO_ESTIMATE = 254;
 /** Nothing of the graph is in the cell (water or unmapped land). Lookup ignores it. */
 export const NO_NETWORK = 255;
 
-export type TravelMode = "walk" | "drive";
+export type TravelMode = "walk" | "drive" | "bike";
+
+/** Every mode with a layer, in the table's key order. */
+export const TRAVEL_MODES: readonly TravelMode[] = ["walk", "drive", "bike"];
 
 /** A layer's grid: `rows × cols` cells of about `cellM` metres, centred on its access point. */
 export interface GridSpec {
@@ -38,6 +48,11 @@ export interface GridSpec {
 export const WALK_GRID: GridSpec = { cellM: 125, rows: 64, cols: 64 };
 /** Drive: about 500 m cells over a 40 km square (±20 km), 6,400 cells. */
 export const DRIVE_GRID: GridSpec = { cellM: 500, rows: 80, cols: 80 };
+/** Bike: about 250 m cells over a 16 km square (±8 km), 4,096 cells (UNVERIFIED coverage, owner question B9). */
+export const BIKE_GRID: GridSpec = { cellM: 250, rows: 64, cols: 64 };
+
+/** Each mode's grid. */
+export const GRIDS: Readonly<Record<TravelMode, GridSpec>> = { walk: WALK_GRID, drive: DRIVE_GRID, bike: BIKE_GRID };
 
 export const WALK = {
   /** Path metres per table unit. */
@@ -71,6 +86,37 @@ export const DRIVE = {
   hiSlackMin: 1,
 } as const;
 
+/** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). All UNVERIFIED tuning (owner question B7). */
+export const BIKE = {
+  /** Minutes per table unit. */
+  unitMin: 1,
+  /** `/spt` time_limit, seconds (an hour at 25 km/h is far beyond ±8 km). */
+  timeLimitS: 3_600,
+  /** A sample this close to the time limit makes the cell 254. */
+  nearLimitS: 300,
+  /**
+   * `hi`: the realistic ride × 1.2, in tenths. No elevation in the graph, and a ride to a terminal at
+   * sea level is mostly downhill, so this covers a rider a little slower than GraphHopper's flat
+   * speeds rather than a climb (owner questions B2b and B7; 1.5 on the first build read as walking pace).
+   */
+  hillFactorTenths: 12,
+  /** `hi`: half a 250 m cell's diagonal (177 m) at about 8.5 km/h, a rider wheeling to the street. */
+  hiPadS: 75,
+  /**
+   * A cell whose own `bike` rides differ by more than this is 254: it holds two pieces of network a
+   * short ride apart only by a long way round, such as both shores of the Oakland estuary. A 250 m
+   * cell with its 40 m margin is under 0.5 km across, about 2 min at GraphHopper's bike speeds and
+   * 6 min wheeled (UNVERIFIED; owner question B7).
+   */
+  straddleS: 480,
+  /** `lo = max(0, floor(min t_lo / 60 s) − 1)`: the minute covering the ride from anywhere in the cell. */
+  loSlackMin: 1,
+  /** `bike_lo`'s constant speed (service/travel/bike_lo.json), recorded here so the sidecar names it. */
+  loKmh: 25,
+  /** `bikeBoardingMinutes` where the region config leaves it out (PROVISIONAL, owner question B1a). */
+  defaultBoardingMinutes: 1,
+} as const;
+
 /** Tree edges are sampled at most this far apart (pillar points are missing from `/spt`). */
 export const SAMPLE_STEP_M = 25;
 /** The build fails if an access point's snap moves more than this. */
@@ -96,9 +142,10 @@ export const CELL_MARGIN_M = FILL_SNAP_MAX_M;
  * junctions, so a curving street, an edge no tree uses and a piece of the
  * graph cut off from the rest are otherwise unseen; `/route` snaps to the real
  * geometry of every edge and says when a point can't reach the access point.
- * Drive uses a coarser lattice (16 points per 500 m cell).
+ * Drive uses a coarser lattice (16 points per 500 m cell), bike one between
+ * the two (25 points per 250 m cell; UNVERIFIED).
  */
-export const FILL_SAMPLED_LATTICE_M = { walk: 25, drive: 125 } as const;
+export const FILL_SAMPLED_LATTICE_M = { walk: 25, drive: 125, bike: 50 } as const;
 
 /** CI fails a table above this many deflated bytes (the spec's "200 KB", read as 200,000 bytes). */
 export const SIZE_BUDGET_BYTES = 200_000;
@@ -118,6 +165,8 @@ export const VALIDATION = {
   /** Owner ground truth needed before a table may ship. */
   groundTruthWalks: 30,
   groundTruthDrives: 10,
+  /** Owner-timed rides, climbs and both Woodstock docks among them (UNVERIFIED count). */
+  groundTruthRides: 10,
   /** Landmarks are looked up at this accuracy and age 0. */
   landmarkAccuracyM: 10,
 } as const;
@@ -130,7 +179,11 @@ export const VALIDATION = {
 export const LOOKUP = {
   walk: { maxRadiusM: 300, maxSpread: 40, noNetPad: 4 },
   drive: { maxRadiusM: 1_500, maxSpread: 45, noNetPad: 2 },
+  bike: { maxRadiusM: 600, maxSpread: 30, noNetPad: 2 },
 } as const;
+
+/** Bike's straight-line reach: metres per minute (30 km/h), `crowReach = floorDiv(crowM, 500)`. */
+export const BIKE_CROW_M_PER_MIN = 500;
 
 /** ODbL: the table is treated as a Derivative Database of OpenStreetMap. */
 export const TRAVEL_LICENSE = { name: "ODbL-1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" } as const;
@@ -178,8 +231,11 @@ export const PIPELINE_CONSTANTS = {
   TRAVEL_API_VERSION,
   WALK_GRID,
   DRIVE_GRID,
+  BIKE_GRID,
   WALK,
   DRIVE,
+  BIKE,
+  BIKE_CROW_M_PER_MIN,
   SAMPLE_STEP_M,
   SNAP_MAX_M,
   FILL_LATTICE_M,

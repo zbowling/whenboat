@@ -855,12 +855,14 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   never a URL). It starts or reuses the activity and sets
   `follow.trip`; the engine undoes a next-boat switch the rider hadn't seen.
   The trip reads location only with `Use my location` on, a precise grant,
-  a walk or drive (`LiveTripMode`) and an iPhone (`LiveTripGate.canLocate`;
+  a walk, bike or drive (`LiveTripMode`) and an iPhone (`LiveTripGate.canLocate`;
   never iPad, owner decision 14); otherwise it is `You have` with no
   claims. With location: `CoreLocationProvider` (the only CoreLocation
   file, `#if !WOODSTOCK`) runs a `CLBackgroundActivitySession` and
-  `CLLocationUpdate.liveUpdates` (`.fitness` walking,
-  `.automotiveNavigation` driving; which suits a walk best is probe P1).
+  `CLLocationUpdate.liveUpdates` (`.fitness` walking and riding,
+  `.automotiveNavigation` driving; which suits a walk or a ride best is
+  probe P1, UNVERIFIED). A ride's claims use the bike band (maxAge 90 s,
+  `Can't bike to the 5:20 ferry in time`; never arrived from the bike band, as a drive).
   Each fix passes `LiveTripGate.check` first (the activity running, a
   located trip not stopped, before `P`, within 90 minutes, the switch, a
   precise grant, Live Activities on; any failure stops location and the trip
@@ -1024,7 +1026,7 @@ a simulator.
   `nearHold` can settle between two close terminals). The refresh follows
   `Pace.refixAt` (pace/cases.json): the band the answer uses, the drive
   floor's beyond the walk table, and a gate fix with no band, so the
-  at-the-terminal answer holds; `Bike, bus or another way` refreshes only
+  at-the-terminal answer holds; `Bus or another way` refreshes only
   the gate.
 - **At the terminal.** `Departs in 31 min`, `You're at the terminal · 5:20
   ferry`, `Then 6:05 ferry · arrives 6:30` (`Pace.atTerminalText`,
@@ -1038,8 +1040,12 @@ a simulator.
 - **Your timing** (`TimingSettingsSection`, both apps): `Your pace` (three
   steps, with the engine's `From here now: 21 min → 17 min` when there is
   an estimate), `Arrive early` (0 to 30, default 0; a migrated margin above
-  30 is kept and the stepper reaches it), `Getting there` (Walk, Walk or
-  drive, Drive, another way), `Time to the terminal` (only when no estimate
+  30 is kept and the stepper reaches it), `Getting there` (Walk, Bike, Walk or
+  drive, Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
+  `figure.walk`, `bicycle`, `arrow.triangle.branch`, `car`, `bus`; a UI
+  choice, the words are the engine's `Pace.gettingThere`; Android draws the
+  same five in its own line-icon set, the web board none: owner question
+  B14 in travel-time.md), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches
   their own way; Woodstock lists both docks) and `Use my location`. `Your
   pace` and `Getting there` show only while an estimate can be made (the
@@ -1064,7 +1070,37 @@ a simulator.
   the walk table applies to every one of today's boats at any hour, and the
   reminder sheet defaults to it too. Any `Getting there` choice in Settings
   sets `gettingThereAsked`. `Not walking?` follows the footnote while the engine's `askMode`
-  holds and opens the four `Getting there` choices; any choice ends it.
+  holds and opens the `Getting there` choices (Bike among them); any choice ends it.
+- **Bike** (travel-time.md "Bike", both apps). `Getting there` → `Bike`
+  estimates the ride from the travel table's bike layer exactly as walk
+  and drive: the band (`9 min bike ride from here`, its pace and hold),
+  the closest terminal (found on the walk table, as for every mode;
+  direction never reads a bike layer), the usual time learned from bike looks only, the
+  re-fix 45 s after the band's fix, `Can't bike to the 5:20 ferry in
+  time`, the row's `can't bike there in time`, the reminder sheet's cannot
+  line, On my way's location (`LiveTripMode` `.bike`) and the trip memory
+  (`12 min bike ride away`). A bike never takes a drive's boarding line or
+  a walk's or drive's figure: a table without a bike layer (or a terminal
+  with no ride in it, Angel Island) keeps the usual time. A rider whose migrated
+  commute biked keeps their own minutes (`ownTime`) until they tap `Use
+  WhenBoat's estimate`; a saved commute window that bikes keeps its typed
+  minutes. Woodstock gets Bike through the same `TimingSettingsSection`.
+  The one-shot fix asks ten metres for a ride, as for a walk. Widgets, the
+  watch, the Mac, intents and the Live Activity before a trip show the
+  usual time (`Your usual 10 min bike ride`). Demo mode's synthetic table
+  has a bike layer (`DemoTravel`, the pipeline's cell rule on a made-up
+  16 km/h ride, one minute to wheel the bike aboard); Debug
+  `-WBGettingThere walk|bike|auto|drive|other` sets the answer in demo
+  mode, and the scripted `-WBDemoTrip` follows the trip's mode. Seen on a
+  new iPhone 17 simulator (iOS 27.2), 2026-12-07, demo mode: WhenBoat at
+  4:48 PM 1.7 km from the Ferry Building, `Leave here by 4:56 · 5:20
+  ferry` with `19 min bike ride from here + 5 min early` (the walk from the
+  same spot is `Leave here by 5:21 · 6:05 ferry`), Settings' list, the
+  Lock Screen's `Can't bike to the 5:20 ferry in time` (scripted trip), and
+  Woodstock's `15 min bike ride from here + 2 min early` and its list
+  (`LocationTests.testBikeFromHere`). UNVERIFIED: a real ride with
+  CoreLocation, `.fitness` for a ride on a device, and the real table's
+  bands (wide until timed rides tune them).
 - **The line allowance.** Pinned by pace/cases.json `usualLine` and
   `rowTravel` (`Pace.usualTakesLine`, `Pace.rowTravel`, shared with Android
   and the web). The usual time takes the from-terminal's boarding line when
@@ -1642,7 +1678,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   screen shows: when it appears with the switch on, a precise grant and no
   usable band; on pull to refresh; when the screen turns to a new route
   (from-terminal, mode or parking) with no usable band; and before the band
-  expires (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive), only while
+  expires (`observedAt + maxAge − 45 s`: 75 s walk, 45 s drive and bike), only while
   there is one. A usable band is one the route on screen gets from the fix:
   a fresh reading that is rough, stale, from the future or out of the
   table's area is none, so the next show asks again. A commute window that
@@ -1654,7 +1690,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   background refresh, reminders, reconcile, intents or widgets. Without a
   table no fix is taken.
 - **The reminder sheet's cannot line.** For a sailing whose row says
-  `can't walk there in time` (or drive), the sheet says the engine's
+  `can't walk there in time` (or bike, or drive), the sheet says the engine's
   `ReminderPlanner.sheetCannotLine` (`Can't walk to the 5:20 PM ferry in
   time`) in place of `Time to leave now`, and keeps it under the summary
   when the rider's own minutes arm the alert. It is worked out on each
@@ -1875,7 +1911,7 @@ skips its entrances, so screenshots of the track are exact. Live Activity
 (Debug, demo mode only): `-WBDemoLive show|trip` starts the answer's boat on
 the Lock Screen at launch (`trip`: then On my way, WhenBoat only),
 `-WBDemoTrip onTrack|close|cannot|arrived` scripts a trip's band in place of
-OS location, and `-WBDemoLiveAt <instant>` evaluates every activity at a
+OS location (for the trip's mode; `-WBGettingThere bike` makes it a ride), and `-WBDemoLiveAt <instant>` evaluates every activity at a
 later instant (`Diagnostics.startLiveDemoIfAsked`).
 
 ## Privacy and backups

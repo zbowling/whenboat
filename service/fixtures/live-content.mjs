@@ -1144,6 +1144,25 @@ export function liveFixtures(h) {
       ...over,
     });
   const B520 = W.boarding("17:20");
+  // At the gate at 17:12 (walk lo 0; never a bike or a drive band): You're at the terminal; location stops.
+  const arrived520 = (staleAt) =>
+    content({
+      layer: "trip",
+      phase: "atTerminal",
+      claim: "arrived",
+      boat: b520,
+      big: lead(W.departsIn, b520.departure),
+      arrival: ARR545,
+      lines: [W.atTerminal("17:20"), MISS],
+      boarding: B520,
+      compact: cmp("dock", at("17:12"), b520.departure),
+      spoken: say(W.atTerminal("17:20"), ARR545.line, MISS, B520, DEMO),
+      progress: TRIP_BAR,
+      staleAt,
+      nextChangeAt: staleAt,
+      fallback: fb({ layer: "trip", phase: "atTerminal", boat: b520, big: lead(W.departsIn, b520.departure), lines: [W.ferry("17:20"), W.then("18:05")], compact: cmp("dock", at("17:12"), b520.departure), spoken: say(W.ferry("17:20"), W.then("18:05"), DEMO), progress: TRIP_BAR }),
+      stopLocation: true,
+    });
   // The trip rolled to the 6:05 after a confirmed "can't" for the 5:20.
   const ROLLED_CANNOT = (alerted = true) => tripFollow(at("17:00"), true, { sailingId: b605.sid, rolls: [[b520, b605, "cannot"]], alerted });
   const CANNOT_BAND = band(11, 21, 6, 14, at("17:14:00.001"));
@@ -1466,26 +1485,44 @@ export function liveFixtures(h) {
       "trip-arrived",
       "Walk, band 0–3 r0 @17:12, precise and agreeing: You're at the terminal; location stops (stopped arrived); Departs in to P; If you miss it stays (arriving doesn't prove boarding).",
       { follow: TL, now: at("17:12"), here: here(band(0, 3, 0, 3, at("17:12"))) },
-      {
-        content: content({
-          layer: "trip",
-          phase: "atTerminal",
-          claim: "arrived",
-          boat: b520,
-          big: lead(W.departsIn, b520.departure),
-          arrival: ARR545,
-          lines: [W.atTerminal("17:20"), MISS],
-          boarding: B520,
-          compact: cmp("dock", at("17:12"), b520.departure),
-          spoken: say(W.atTerminal("17:20"), ARR545.line, MISS, B520, DEMO),
-          progress: TRIP_BAR,
-          staleAt: at("17:14:00.001"),
-          nextChangeAt: at("17:14:00.001"),
-          fallback: fb({ layer: "trip", phase: "atTerminal", boat: b520, big: lead(W.departsIn, b520.departure), lines: [W.ferry("17:20"), W.then("18:05")], compact: cmp("dock", at("17:12"), b520.departure), spoken: say(W.ferry("17:20"), W.then("18:05"), DEMO), progress: TRIP_BAR }),
-          stopLocation: true,
-        }),
-        follow: tripFollow(at("17:00"), true, { trip: trip(at("17:00"), true, "arrived") }),
-      },
+      { content: arrived520(at("17:14:00.001")), follow: tripFollow(at("17:00"), true, { trip: trip(at("17:00"), true, "arrived") }) },
+    ),
+    // Bike (travel-time.md "Bike"): maxAge 90 s like drive, `Can't bike to …`, and never arrival from the band (as drive).
+    cs(
+      "trip-bike-close",
+      "Bike, band 11–21 r9 confident by agreement @17:00:30: 17:21:30 is after 17:15 and not can't, so Might make; bike maxAge is 90 s (as drive), so the claim lasts until 17:02:00.001.",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:01"), here: here(band(11, 21, 9, 12, at("17:00:30"), "conf"), { mode: "bike" }) },
+      { content: close520(at("17:01"), at("17:02:00.001")), follow: TL },
+    ),
+    cs(
+      "trip-bike-cannot",
+      "Bike, band 25–40 r22 @17:00:30, confirmed by a precise fix at 17:00:00: 17:22:30 > 17:20, so the move to the 6:05 with Can't bike to … (line, short and alert title); stale at 17:02:00.001 (90 s).",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:01"), here: here(band(25, 40, 22, 25, at("17:00:30")), { mode: "bike" }), memory: MEM(b520, at("17:00")) },
+      { content: cannot605(at("17:01"), true, "bike"), follow: ROLLED_CANNOT(true) },
+    ),
+    cs(
+      "trip-bike-not-quite-arrived",
+      "Bike, band 2–4 r1 @17:11, precise and agreeing: reach 1 is not at the gate; On track (17:11 + 4 = 17:15); stale at 17:12:30.001 (90 s).",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:11"), here: here(band(2, 4, 1, 4, at("17:11")), { mode: "bike" }) },
+      { content: onTrack520(at("17:11"), at("17:12:30.001"), { boarding: B520, spoken: say(W.onTrack("17:20"), ARR545.line, W.beThereShort("17:15"), B520, DEMO) }), follow: TL },
+    ),
+    cs(
+      "trip-bike-reach-0-not-arrived",
+      "Bike, band 1–3 r0 @17:12, precise and agreeing: a bike never latches arrival from its band (as drive). Reach 0 is anything within about 500 m in a straight line, and a 250 m bike cell can hold both shores of the Oakland estuary, so a rider still riding along the far waterfront must not lose the trip. On track (17:12 + 3 = 17:15 ≤ 17:15), location keeps running; stale at 17:13:30.001 (90 s).",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:12"), here: here(band(1, 3, 0, 3, at("17:12")), { mode: "bike" }) },
+      { content: onTrack520(at("17:12"), at("17:13:30.001"), { boarding: B520, spoken: say(W.onTrack("17:20"), ARR545.line, W.beThereShort("17:15"), B520, DEMO) }), follow: TL },
+    ),
+    cs(
+      "trip-bike-reach-0-across-the-water",
+      "Bike, band 1–24 r0 @17:12, precise and agreeing, from a bike cell that straddles the estuary (lo 0 from the near shore, hi from the far one): not arrived; 17:12 + 24 = 17:36 is after 17:15 and the reach 0 can't be can't, so Might make, and location keeps running.",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:12"), here: here(band(1, 24, 0, 3, at("17:12")), { mode: "bike" }) },
+      { content: close520(at("17:12"), at("17:13:30.001"), { boarding: B520, spoken: say(W.mightMake("17:20"), ARR545.line, MISS, B520, DEMO) }), follow: TL },
+    ),
+    cs(
+      "trip-bike-arrived-imprecise-agrees",
+      "Bike at reach 0, agreeing but not precise (a 150 m fix): not at the gate; On track (17:12 + 3 = 17:15 ≤ 17:15).",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:12"), here: here(band(1, 3, 0, 3, at("17:12"), "conf"), { mode: "bike" }) },
+      { content: onTrack520(at("17:12"), at("17:13:30.001"), { boarding: B520, spoken: say(W.onTrack("17:20"), ARR545.line, W.beThereShort("17:15"), B520, DEMO) }), follow: TL },
     ),
     ...[
       ["trip-arrived-imprecise-agrees", "conf", "Agreeing but not precise (a 150 m fix) can't place the rider at the gate: On track (17:15 ≤ 17:15), location on."],
@@ -1966,7 +2003,7 @@ export function liveFixtures(h) {
       lastCallMinutes: 1,
       boardingLeadMinutes: { default: 10, "77075": null },
       windowMinutes: "max(60, ceil10(accessMinutes + marginMinutes + 20))",
-      maxAgeSeconds: { walk: 120, drive: 90 },
+      maxAgeSeconds: { walk: 120, drive: 90, bike: 90 },
       lastBoatSlackMinutes: 5,
       cannotSpacingSeconds: 20,
       tripCapMinutes: 90,
@@ -1987,7 +2024,7 @@ export function liveFixtures(h) {
     },
     trip: {
       description:
-        "On my way (live-activity.md \"Layer 2\"): You have to be-there-by then Departs in; the claims On track for / Might make / Can't walk (drive) to … in time with their staleAt; two precise, agreeing fixes before a move; the move back; expiry; arrival at the terminal (walk only); the last boat; the pace; the cap; a delay; demo tags; buffer 0.",
+        "On my way (live-activity.md \"Layer 2\"): You have to be-there-by then Departs in; the claims On track for / Might make / Can't walk (drive, bike) to … in time with their staleAt; two precise, agreeing fixes before a move; the move back; expiry; arrival at the terminal (walk at lo 0 only; never a bike, whose reach 0 is anything within about 500 m and may be across the water, and never a drive); the last boat; the pace; the cap; a delay; demo tags; buffer 0.",
       cases: trips,
     },
     woodstock: {

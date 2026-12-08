@@ -25,7 +25,7 @@ import {
   VALIDATION,
 } from "../../src/lib/travel/constants.ts";
 import { checkTable, isNoEstimateLayer, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
-import type { ValidationReport } from "./travel-validate.ts";
+import { bikeShoreProblems, type ValidationReport } from "./travel-validate.ts";
 
 /** Repo-relative folders that receive the table; only the websites get the plain inflated copy. */
 export const TRAVEL_DESTINATIONS = [
@@ -125,9 +125,11 @@ export interface OwnerPending {
   groundTruth: {
     walks: number;
     drives: number;
+    rides: number;
     drivesAtPeak: number;
     needWalks: number;
     needDrives: number;
+    needRides: number;
     uncoveredTerminals: string[];
   };
   landmarks: {
@@ -139,7 +141,7 @@ export interface OwnerPending {
 }
 
 export const OWNER_PENDING_NOTE =
-  "Beta. Every automated check passed. The field checks are not complete: the timed walks and drives (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.";
+  "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.";
 
 export interface TravelSidecar {
   apiVersion: number;
@@ -272,6 +274,7 @@ export function checkTravelDir(dir: string, region: string, opts: { plainTable: 
   if (!sidecar.checks.ok || sidecar.checks.snaps.some((s) => !s.ok) || sidecar.checks.maxSnapM > SNAP_MAX_M)
     problems.push(`${dir}: a snap moved more than ${SNAP_MAX_M} m`);
   problems.push(...gateWalkProblems(sidecar.checks.gateWalks ?? [], table).map((p) => `${dir}: ${p}`));
+  problems.push(...bikeShoreProblems(table).map((p) => `${dir}: ${p}`));
   problems.push(...validationProblems(sidecar, table).map((p) => `${dir}: ${p}`));
   if (opts.plainTable) {
     const plainPath = at(travelTableName(region));
@@ -333,7 +336,10 @@ interface RecordedPoint {
   feed?: string;
   board?: RecordedPoint;
 }
-type RecordedAccess = Record<string, { walk?: RecordedPoint[]; drive?: RecordedPoint | null } | null>;
+type RecordedAccess = Record<
+  string,
+  { walk?: RecordedPoint[]; drive?: RecordedPoint | null; bike?: RecordedPoint[] | null } | null
+>;
 
 /** The access points the build recorded in its provenance, by table key. */
 const recordedAccess = (sidecar: TravelSidecar): RecordedAccess =>
@@ -343,7 +349,7 @@ const recordedAccess = (sidecar: TravelSidecar): RecordedAccess =>
 function gtfsCreditsOf(access: RecordedAccess): string[] {
   const out = new Set<string>();
   for (const a of Object.values(access)) {
-    const points = [...(a?.walk ?? []), ...(a?.drive ? [a.drive] : [])];
+    const points = [...(a?.walk ?? []), ...(a?.drive ? [a.drive] : []), ...(a?.bike ?? [])];
     for (const p of [...points, ...points.flatMap((x) => (x.board ? [x.board] : []))])
       if (p.source === "gtfs")
         out.add(p.feed === undefined ? GTFS_CREDIT : (FEED_CREDITS[p.feed] ?? `a credit for feed ${p.feed}`));
@@ -375,18 +381,42 @@ export function gateWalkProblems(walks: readonly GateWalk[], table?: TravelTable
 }
 
 /**
- * Graph consistency ran and passed for every terminal and mode in the table.
- * The one exception is the drive layer of a walk-only terminal: the build
- * recorded `drive: null` for it (no road reaches it) and the layer is 254 in
- * every cell, so there is no estimate to compare. A layer that is all 254
- * without that record, or a recorded walk-only terminal with drive data, fails.
+ * Graph consistency ran and passed for every terminal and mode in the table
+ * (bike wherever the terminal has a bike layer). The one exception is the
+ * drive layer of a walk-only terminal: the build recorded `drive: null` for
+ * it (no road reaches it) and the layer is 254 in every cell, so there is no
+ * estimate to compare. A layer that is all 254 without that record, or a
+ * recorded walk-only terminal with drive data, fails.
  */
 function graphProblems(v: ValidationReport, table: TravelTable, access: RecordedAccess): string[] {
   const out: string[] = [];
   for (const slug of Object.keys(table.terminals).sort())
-    for (const mode of ["walk", "drive"] as const) {
+    for (const mode of ["walk", "drive", "bike"] as const) {
       const g = v.graph.find((x) => x.terminal === slug && x.mode === mode);
       const term = table.terminals[slug];
+      if (mode === "bike" && !term?.bike) {
+        if (g) out.push(`${slug}: a bike graph-consistency check, but no bike layer`);
+        continue;
+      }
+      // As walk-only's drive: a terminal recorded with no bike points (`bike: []`) has a bike
+      // layer of 254 in every cell and nothing to compare; anything else is checked.
+      if (mode === "bike" && term?.bike) {
+        const recorded = access[slug]?.bike;
+        const noBike = Array.isArray(recorded) && recorded.length === 0;
+        const empty = isNoEstimateLayer(term.bike);
+        if (noBike !== empty) {
+          out.push(
+            noBike
+              ? `${slug}: recorded with no bike points, but its bike layer has estimates`
+              : `${slug}: its bike layer gives no estimate anywhere, and the build doesn't record it as having no bike points`,
+          );
+          continue;
+        }
+        if (noBike) {
+          if (g) out.push(`${slug}: a bike graph-consistency check for a terminal no bike reaches`);
+          continue;
+        }
+      }
       if (mode === "drive" && term) {
         const walkOnly = access[slug]?.drive === null;
         const empty = isNoEstimateLayer(term.drive);
@@ -420,9 +450,11 @@ export function ownerPendingRecord(v: ValidationReport): OwnerPending {
     groundTruth: {
       walks: v.groundTruth.walks,
       drives: v.groundTruth.drives,
+      rides: v.groundTruth.rides,
       drivesAtPeak: v.groundTruth.drivesAtPeak,
       needWalks: VALIDATION.groundTruthWalks,
       needDrives: VALIDATION.groundTruthDrives,
+      needRides: VALIDATION.groundTruthRides,
       uncoveredTerminals: [...v.groundTruth.uncoveredTerminals].sort(),
     },
     landmarks: {

@@ -80,7 +80,12 @@ class TravelFixtureTest(
 
     private fun decode() {
         val terminal = table(c["table"].str)!!.terminals[c["terminal"].str]!!
-        val layer = if (c["mode"].str == "drive") terminal.drive else terminal.walk
+        val layer =
+            when (c["mode"].str) {
+                "drive" -> terminal.drive
+                "bike" -> assertNotNull(terminal.bike)
+                else -> terminal.walk
+            }
         val grid = assertNotNull(TravelGrid.of(layer))
         val e = c["expect"]!!.jsonObject
         assertEquals(e["rows"]!!.jsonPrimitive.int, grid.rows, "rows")

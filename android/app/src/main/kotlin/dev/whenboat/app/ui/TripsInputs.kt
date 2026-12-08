@@ -62,15 +62,19 @@ fun tripSide(
     minutes: Int? = null,
 ): TripSide {
     val usual = usualMinutes(fromId, settings.timing(trips.locationOn, listOf(fromId)), trips.memory, settings.pace)
+    val own = settings.typedTime(fromId)?.ownTime == true
     return TripSide(
-        setting = GettingThere.of(settings.gettingThere),
+        // A terminal the rider reaches their own way (a migrated bike or bus leg) never uses an estimate until they
+        // tap `Use WhenBoat's estimate` (commute-model.md section 3; travel-time.md "Bike" B4): to the location side it
+        // is `Bus or another way`, as on Apple and the web board. The settings keep the rider's own choice.
+        setting = if (own) GettingThere.Other else GettingThere.of(settings.gettingThere),
         asked = settings.gettingThereAsked,
         // A decision leg's minutes are the usual time as the app last worked it out. It is only as fresh as the
         // last decision, so it may add time and never remove any: the longer of it and the usual time now.
         usual = if (minutes != null && minutes > usual.minutes) usual.copy(minutes = minutes) else usual,
         pace = settings.pace,
         typedDrive = settings.typedTime(fromId)?.drove == true,
-        ownTime = settings.typedTime(fromId)?.ownTime == true,
+        ownTime = own,
     )
 }
 

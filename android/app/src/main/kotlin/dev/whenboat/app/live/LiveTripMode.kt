@@ -11,7 +11,7 @@ import dev.whenboat.core.engine.TravelMode
 
 /**
  * The mode a trip reads location for, from the settings at the rider's tap:
- * `walk` and `drive` as set; `auto` the mode the main screen chose for that
+ * `walk`, `bike` and `drive` as set; `auto` the mode the main screen chose for that
  * pair (only while it shows it); `other`, or a terminal with its own time, no
  * location ([TravelMode.Other]: a trip without location, never a guess).
  */
@@ -28,6 +28,7 @@ fun liveTripMode(
         else -> {
             when (GettingThere.of(gettingThere)) {
                 GettingThere.Walk -> TravelMode.Walk
+                GettingThere.Bike -> TravelMode.Bike
                 GettingThere.Drive -> TravelMode.Drive
                 GettingThere.Auto -> chosen?.takeIf { it.estimated } ?: TravelMode.Other
                 GettingThere.Other -> TravelMode.Other

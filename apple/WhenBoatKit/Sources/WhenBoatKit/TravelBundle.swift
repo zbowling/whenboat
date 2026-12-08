@@ -97,10 +97,15 @@ public enum DemoTravel {
     }
 
     /// One terminal: walk 64 × 64 cells of about 125 m, drive 80 × 80 of about
-    /// 500 m, centred on the point. Walk: `lo` the straight line less half a
-    /// cell's diagonal, `hi` a quarter longer plus a full diagonal (units of
-    /// 50 m). Drive: about 40 km/h at 0.7 for the reach, about 20 km/h with
-    /// the straight line a third longer for `hi` (minutes).
+    /// 500 m, bike 64 × 64 of about 250 m, centred on the point. Walk: `lo`
+    /// the straight line less half a cell's diagonal, `hi` a quarter longer
+    /// plus a full diagonal (units of 50 m). Drive: about 40 km/h at 0.7 for
+    /// the reach, about 20 km/h with the straight line a third longer for `hi`
+    /// (minutes). Bike, the pipeline's cell rule on a made-up ride
+    /// (travel-time.md "Format (bike)"): `lo` 25 km/h on the straight line
+    /// less a minute, `hi` about 16 km/h with the straight line 30 % longer,
+    /// times the hill factor 1.5, plus 150 s (minutes), and one minute to
+    /// wheel the bike aboard.
     static func terminal(_ p: [Int]) -> [String: Any] {
         func layer(step: [Int], size: Int, value: (Double) -> (lo: Int, hi: Int)) -> [String: Any] {
             let origin = [p[0] - size / 2 * step[0], p[1] - size / 2 * step[1]]
@@ -129,11 +134,16 @@ public enum DemoTravel {
             let km = d / 1000
             return (max(0, Int((km * 1.05).rounded(.down)) - 1), Int((km * 4).rounded(.up)) + 1)
         }
+        let bike = layer(step: bikeStep, size: 64) { d in
+            let ride = d * 1.3 / (16_000.0 / 60)
+            return (max(0, Int((d / (25_000.0 / 60)).rounded(.down)) - 1), Int((1.5 * ride + 2.5).rounded(.up)))
+        }
         return [
             "e6PerKm": e6PerKm, "dropOffMinutes": 2, "parkAndWalkMinutes": 8, "approachDelayMinutes": 0, "crossingDelayMinutes": 0,
-            "walk": walk, "drive": drive,
+            "bikeBoardingMinutes": 1, "walk": walk, "drive": drive, "bike": bike,
         ]
     }
 
     static let walkStep = [1125, 1423]
+    static let bikeStep = [2249, 2845]
 }

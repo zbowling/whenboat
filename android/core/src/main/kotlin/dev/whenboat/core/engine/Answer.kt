@@ -395,8 +395,8 @@ internal class HereContext(
     /** Whether any sailing in port shows a reach class. */
     val reachShown: Boolean by lazy { all.any { it.retainUntil > now && reach(it) != null } }
 
-    /** The walk or drive the cannot wording names. */
-    val modeWord: String get() = if (here?.mode == TravelMode.Drive) "drive" else "walk"
+    /** The walk, drive or bike the cannot wording names (`Can't bike to …`, `can't bike there in time`). */
+    val modeWord: String get() = if (here?.mode == TravelMode.Drive || here?.mode == TravelMode.Bike) here.mode.wire else "walk"
 }
 
 /**

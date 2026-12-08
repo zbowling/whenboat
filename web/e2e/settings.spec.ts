@@ -131,17 +131,18 @@ test("with location on: the pace and Getting there; another way of getting there
   await expect(getting.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();
   expect(await getting.locator(".choice-label").allTextContents()).toEqual([
     "Walk",
+    "Bike",
     "Walk or drive",
     "Drive",
-    "Bike, bus or another way",
+    "Bus or another way",
   ]);
   await expect(getting.getByRole("radio", { name: "Walk or drive" })).toHaveAccessibleDescription(
     "Walk when it's close, drive when it's far.",
   );
   // An estimate is in use, so there is no typed time to show.
   await expect(settings.locator("#s-time")).toBeHidden();
-  await getting.getByRole("radio", { name: "Bike, bus or another way" }).check();
-  await expect(getting.getByRole("radio", { name: "Bike, bus or another way" })).toHaveAccessibleDescription(
+  await getting.getByRole("radio", { name: "Bus or another way" }).check();
+  await expect(getting.getByRole("radio", { name: "Bus or another way" })).toHaveAccessibleDescription(
     "You choose the time.",
   );
   await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("10");
@@ -176,6 +177,14 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
   await expect(settings.getByRole("group", { name: "Getting there" })).toBeFocused();
   // The minutes stay as the usual time; only "my own way" is cleared.
   expect((await storedPrefs(page))?.terminals["alameda-seaplane"]).toEqual({ typedMinutes: 12, ownTime: false });
+  // Choosing Bike is the rider's own step (travel-time.md B4): it keeps the minutes, and the time row stays hidden.
+  await settings.getByRole("radio", { name: "Bike", exact: true }).check();
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "bike",
+    gettingThereAsked: true,
+    terminals: { "alameda-seaplane": { typedMinutes: 12, ownTime: false } },
+  });
+  await expect(settings.locator("#s-time")).toBeHidden();
 });
 
 // "Driver defaults" (travel-time.md): a drive's parking and the boarding line.

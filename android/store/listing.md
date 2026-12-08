@@ -25,7 +25,7 @@ morning and evening windows.
 can estimate a walk from the path distance you enter, or you can time your
 real walk with the built-in stopwatch. You always confirm the minutes.
 • Optional: turn on "Estimate from my location" and, while WhenBoat is open, it
-estimates your walk or drive to the terminal from where you are. Your location
+estimates your walk, bike ride or drive to the terminal from where you are. Your location
 stays on your phone. WhenBoat never sends or saves it.
 
 **Catch this boat**

@@ -426,8 +426,8 @@ extension SailingRowData {
     }
 }
 
-/// `Not walking?` (a UI label, never part of the engine's footnote): opens
-/// the four `Getting there` choices. Any choice answers it for good.
+/// `Not walking?` (a UI label, never in the engine's footnote): the five
+/// `Getting there` labels alone, as on Android. Any choice answers it for good.
 struct NotWalkingAction: View {
     @Environment(AppModel.self) private var model
     @State private var choosing = false
