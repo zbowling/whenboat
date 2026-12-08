@@ -19,8 +19,8 @@ export default {
       db: env.BETA_DB,
       email: bindings.EMAIL,
       limiter: bindings.BETA_LIMIT,
-      confirmPage: async () => {
-        const page = await env.ASSETS.fetch(new URL("/beta/unsubscribe", request.url));
+      confirmPage: async (path) => {
+        const page = await env.ASSETS.fetch(new URL(path, request.url));
         return page.ok ? page.text() : "";
       },
       sender: { from: vars.BETA_FROM ?? DEFAULT_FROM, fromName: FROM_NAME, replyTo: vars.BETA_REPLY_TO },

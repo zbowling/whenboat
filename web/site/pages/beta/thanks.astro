@@ -1,26 +1,6 @@
 ---
-// Where the beta form lands without JavaScript (POST /api/beta → 303). The
-// same words as the inline thanks on the home page (index.astro, #beta-done).
-import BetaLinks from "../../components/BetaLinks.astro";
-import Site from "../../layouts/Site.astro";
+// /beta/thanks in English; views/beta/Thanks.astro is the page, pages/[lang]/beta/thanks.astro the other languages.
+import Thanks from "../../views/beta/Thanks.astro";
 ---
 
-<Site title="Thanks · WhenBoat" description="You're on the WhenBoat beta list." noindex>
-  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
-    <h1 id="beta-h" class="section-h">
-      Thanks. You're on the list.
-    </h1>
-    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
-      We're emailing you the TestFlight links. Here they are now, too. Open one on your iPhone, iPad or Mac; you'll need
-      Apple's free TestFlight app.
-    </p>
-    <div class="mt-8 max-w-[34rem]">
-      <BetaLinks />
-    </div>
-    <p class="mt-10 text-[17px]">
-      <a class="link" href="/">
-        Back to WhenBoat
-      </a>
-    </p>
-  </section>
-</Site>
+<Thanks lang="en" />

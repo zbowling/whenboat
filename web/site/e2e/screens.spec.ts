@@ -17,7 +17,7 @@ const SHOTS = new URL("../../../docs/screenshots/", import.meta.url);
 
 /**
  * The screenshots the page is built from, pinned. Each alt text and caption
- * on the page (site/pages/index.astro) states what its picture shows, and
+ * on the page (site/i18n/strings/*.ts) states what its picture shows, and
  * crops.mjs cuts some of them at fixed rectangles. A recapture changes the
  * file under them, so this fails until someone has looked at the new
  * picture, re-checked its alt text, caption and crop, and updated the hash.
@@ -44,7 +44,7 @@ test("the screenshots under the page are the ones its words describe", () => {
     expect(
       got,
       `docs/screenshots/${path} changed: check the new picture against its alt text and caption in ` +
-        "site/pages/index.astro (and its rectangle in site/scripts/crops.mjs), then update its hash here",
+        "site/i18n/strings/*.ts (and its rectangle in site/scripts/crops.mjs), then update its hash here",
     ).toBe(sha);
   }
 });

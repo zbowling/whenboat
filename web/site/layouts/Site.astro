@@ -6,6 +6,9 @@ import { bundledOperators } from "../../src/lib/build/operators";
 import "../styles/site.css";
 import { BOARD_URL } from "../lib/clock";
 import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
+import LangMenu from "../components/LangMenu.astro";
+import { STRINGS } from "../i18n";
+import { LANGS, LOCALES, pathIn, type Lang } from "../i18n/locales";
 
 interface Props {
   title: string;
@@ -14,18 +17,35 @@ interface Props {
   notFound?: boolean;
   /** The private beta's thanks and unsubscribe pages: reached from the form or an email, never indexed. */
   noindex?: boolean;
+  /** The page's language (docs/localization.md). Default English. */
+  lang?: Lang;
+  /**
+   * The page's English path, for a page that exists in every language ("/",
+   * "/beta/thanks"): the language menu links to its copies and an indexed
+   * page lists them as hreflang alternates. Left out on English-only pages
+   * (legal, support) and the 404s, whose menu goes to each language's home.
+   */
+  page?: string;
 }
 
-const { title, description, notFound = false, noindex = false } = Astro.props;
-const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+const { title, description, notFound = false, noindex = false, lang = "en", page } = Astro.props;
+const t = STRINGS[lang].site;
+const locale = LOCALES[lang];
+const path = page ? pathIn(lang, page) : Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
 const canonical = notFound || noindex ? null : new URL(path, Astro.site);
+// Every language's copy of this page, for hreflang (indexed pages only) and the menu.
+const copies = LANGS.map((l) => ({ lang: l, href: pathIn(l, page ?? "/") }));
+const alternates = canonical && page ? copies : [];
+const home = pathIn(lang, "/");
+// The legal and support pages are English only; on a translated page their links say so (hreflang).
+const legal = lang === "en" ? undefined : "en";
 const footer = [
-  { href: BOARD_URL, label: "Open WhenBoat on the web" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/licenses", label: "Licenses" },
-  { href: "/support", label: "Support" },
-  ...(SHOW_OSS && SOURCE_URL ? [{ href: SOURCE_URL, label: "Source code" }] : []),
+  { href: BOARD_URL, label: t.openOnWeb },
+  { href: "/privacy", label: t.privacy, hreflang: legal },
+  { href: "/terms", label: t.terms, hreflang: legal },
+  { href: "/licenses", label: t.licenses, hreflang: legal },
+  { href: "/support", label: t.support, hreflang: legal },
+  ...(SHOW_OSS && SOURCE_URL ? [{ href: SOURCE_URL, label: t.sourceCode }] : []),
 ];
 // The operator credits are the board's own words (the manifest's), one per
 // operator of the timetable built into this site, each linked to its operator
@@ -34,7 +54,7 @@ const operators = bundledOperators();
 ---
 
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang={locale.tag} dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,16 +69,20 @@ const operators = bundledOperators();
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
     {canonical && <link rel="canonical" href={canonical} />}
+    {alternates.map((a) => (
+      <link rel="alternate" hreflang={LOCALES[a.lang].tag} href={new URL(a.href, Astro.site)} />
+    ))}
+    {alternates.length > 0 && <link rel="alternate" hreflang="x-default" href={new URL(page ?? "/", Astro.site)} />}
     {(notFound || noindex) && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body class="font-sans">
     <a class="skip" href="#main">
-      Skip to content
+      {t.skip}
     </a>
     <header class="site mx-auto flex h-[72px] max-w-[1200px] items-center justify-between px-4 sm:px-8">
-      <a href="/" class="flex items-center gap-2.5 text-ink no-underline" aria-label="WhenBoat home">
+      <a href={home} class="flex items-center gap-2.5 text-ink no-underline" aria-label={t.home}>
         <span class="mark block h-[17px] w-[34px]">
           <Mark />
         </span>
@@ -66,10 +90,13 @@ const operators = bundledOperators();
           WhenBoat
         </span>
       </a>
-      <!-- On a phone the hero's button is above the fold, so the header keeps only the name. -->
-      <a href={BOARD_URL} class="link hidden text-[15px] sm:inline">
-        Open the web board
-      </a>
+      <div class="flex items-center gap-6">
+        <!-- On a phone the hero's button is above the fold, so the header keeps only the name and the language menu. -->
+        <a href={BOARD_URL} class="link hidden text-[15px] sm:inline">
+          {t.openBoard}
+        </a>
+        <LangMenu lang={lang} copies={copies} label={t.language} />
+      </div>
     </header>
 
     <main id="main" tabindex="-1">
@@ -79,7 +106,7 @@ const operators = bundledOperators();
     <footer class="border-t border-rule">
       <div class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-6 px-4 py-12 sm:px-8 lg:grid-cols-12">
         <div class="lg:col-span-5">
-          <a href="/" class="inline-flex items-center gap-2.5 text-ink no-underline" aria-label="WhenBoat home">
+          <a href={home} class="inline-flex items-center gap-2.5 text-ink no-underline" aria-label={t.home}>
             <span class="mark block h-[15px] w-[30px]">
               <Mark />
             </span>
@@ -91,24 +118,30 @@ const operators = bundledOperators();
         </div>
         <div class="lg:col-span-6 lg:col-start-7">
           <p class="max-w-[40rem] text-[14px] leading-[1.55] text-ink2">
-            WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate
-            Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511.
+            {t.independent}
             {operators.map((op) => (
               <>
                 {" "}
-                <a class="link" href={op.url} rel="noreferrer">
+                {/* The manifest's own words: English on every page. */}
+                <a class="link" href={op.url} rel="noreferrer" lang={legal}>
                   {op.credit}
                 </a>
                 .
               </>
             ))}{" "}
-            Check operator notices before you travel.
+            {t.checkNotices}
           </p>
-          <nav aria-label="Footer" class="mt-5">
+          {t.legalNote && <p class="mt-4 max-w-[40rem] text-[14px] leading-[1.55] text-ink2">{t.legalNote}</p>}
+          <nav aria-label={t.footer} class="mt-5">
             <ul class="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[14px]">
               {footer.map((n) => (
                 <li>
-                  <a class="link" href={n.href} aria-current={path === n.href ? "page" : undefined}>
+                  <a
+                    class="link"
+                    href={n.href}
+                    hreflang={n.hreflang}
+                    aria-current={path === n.href ? "page" : undefined}
+                  >
                     {n.label}
                   </a>
                 </li>
@@ -120,3 +153,7 @@ const operators = bundledOperators();
     </footer>
   </body>
 </html>
+
+<script>
+  import "../lib/lang-menu";
+</script>

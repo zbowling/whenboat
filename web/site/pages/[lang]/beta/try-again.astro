@@ -1,0 +1,9 @@
+---
+// /<lang>/beta/try-again: views/beta/TryAgain.astro in each language but English.
+import { localizedPaths, type Lang } from "../../../i18n/locales";
+import TryAgain from "../../../views/beta/TryAgain.astro";
+
+export const getStaticPaths = localizedPaths;
+---
+
+<TryAgain lang={Astro.params.lang as Lang} />

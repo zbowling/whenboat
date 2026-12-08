@@ -146,9 +146,21 @@ catalog (`web/test/l10n.test.ts`).
   legal pages (privacy, terms, licenses, support) stay English and keep
   `lang="en"`. whenboat.com's hero clock imports the same view model and
   stays English (`en` is every default).
-- **whenboat.com**: static pages per language at `/` (English), `/es/`,
-  `/zh-hant/`, `/zh-hans/`, `/tl/`, `/vi/`, with `hreflang` links and a
-  language menu. No automatic redirect.
+- **whenboat.com** (built 2026-12-08): static pages per language at `/`
+  (English), `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` (no trailing
+  slash, like the rest of the site), each with `/<lang>/beta/{thanks,
+  try-again,unsubscribe,unsubscribed}` and a `/<lang>/404.html` that Static
+  Assets serves for unknown paths under the prefix. `hreflang` alternates
+  plus `x-default` on the indexed home pages; the language menu (header,
+  each language in its own name) links to the same page in each language.
+  No automatic redirect. The words are `web/site/i18n/strings/<lang>.ts`
+  (English is the source; `site/test/i18n.test.ts` checks keys, links and
+  names). The beta form posts to `/api/beta?lang=<lang>` so the Worker's
+  303 lands on that language's page; the language is never stored, and the
+  emails stay English (each translated page says so). The legal and support
+  pages stay English (the footer says the English text governs). The hero
+  clock's words stay English, marked `lang="en"`, until the engine catalog
+  lands; `LeaveClock` already takes the page's `lang`.
 - **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
   and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
   `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
@@ -207,3 +219,4 @@ natural; Vietnamese without pronouns where possible).
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift and Kotlin engines | generated catalog data only | Not wired: they still build English text in code. Next: read `engineCatalog`, take `lang`, pass `l10n/cases.json` |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
+| whenboat.com (`web/site`): home, beta pages, 404 | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock still English. |

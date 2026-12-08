@@ -307,6 +307,16 @@ site/worker` in `check:site`). `test:site` applies `web/migrations/` to a
   local D1 and runs the real Worker (the email binding is simulated
   locally and sends nothing). The privacy policy's "Beta sign-up" section
   and `../docs/privacy/inventory.md` change with it.
+- Languages (`../docs/localization.md`): the home page, the beta pages and
+  the 404 exist in English at the root and under `/es`, `/zh-hant`,
+  `/zh-hans`, `/tl`, `/vi`. Each page is a view in `site/views/` taking
+  `lang`; `site/pages/` holds a thin English page and its
+  `site/pages/[lang]/` twin. Words live only in `site/i18n/strings/<lang>.ts`
+  (English is the source; add a key there first, then in every language;
+  `site/test/i18n.test.ts` checks the keys, links and untranslated names).
+  The language list is `LOCALIZED` in `site/worker/beta.ts`. Legal pages
+  stay English. The beta forms carry `?lang=` in their action (never
+  stored); the emails stay English.
 - The clock's buttons and switch are inert but undimmed until the timetable
   is in; the route `<select>`s are invisible overlays on the names and must
   stay `opacity: 0` in every state (`clock.spec.ts` checks no-JS, loading,

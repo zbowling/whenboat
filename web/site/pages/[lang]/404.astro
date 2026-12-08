@@ -1,0 +1,9 @@
+---
+// /<lang>/404.html: the 404 Static Assets serves under each language's folder.
+import { localizedPaths, type Lang } from "../../i18n/locales";
+import NotFound from "../../views/NotFound.astro";
+
+export const getStaticPaths = localizedPaths;
+---
+
+<NotFound lang={Astro.params.lang as Lang} />

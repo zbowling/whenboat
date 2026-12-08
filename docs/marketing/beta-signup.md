@@ -18,7 +18,7 @@ is no third-party email provider and no third-party list: D1 is the list.
 |---|---|
 | "iPhone, iPad and Mac: private beta. Get early access" next to the hero's button; the "Get early access." section with the form; the FAQ line; Woodstock's "In private beta on iPhone and iPad." | `web/site/pages/index.astro` (`#beta`), styles in `web/site/styles/site.css` (`.beta-form`) |
 | The form's enhancement: JSON with `fetch`; a short thanks (or the problem) in the polite live region `#beta-status`, the links in `#beta-done`, and focus moved to them | `web/site/lib/beta-form.ts` (bundled, never inline) |
-| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribe` (the confirm page's shell), `/beta/unsubscribed` | `web/site/pages/beta/*.astro` (all `noindex`, no canonical) |
+| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribe` (the confirm page's shell), `/beta/unsubscribed`, and each under `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` | `web/site/views/beta/*.astro`, routed by `web/site/pages/beta/` and `web/site/pages/[lang]/beta/` (all `noindex`, no canonical) |
 | The Worker, only for `/api/*` (`assets.run_worker_first`) | `web/site/worker/` (`index.ts` wiring, `beta.ts` routes and rules, `store.ts` D1, `email.ts` the only sender, `message.ts` the emails, `clock.ts` the clock) |
 | The table | `web/migrations/0001_beta_signups.sql` |
 | Bindings | `web/wrangler.site.jsonc`: `BETA_DB` (D1), `EMAIL` (`send_email`), `BETA_LIMIT` (rate limiting), `ASSETS`, vars `SITE_URL`, `BETA_FROM`, `BETA_REPLY_TO`. Types: `npm run types:site` writes `web/site/worker/worker-configuration.d.ts` |
@@ -211,8 +211,14 @@ Run from `web/` with your own wrangler login. None of these have been run.
   dev:site` is Astro's dev server only: it has no `/api`, so the form posts
   to a 404 there.
 - The words of the emails are in `web/site/worker/message.ts`, the links in
-  `TESTFLIGHT` there (also used by the thanks page). The page copy is in
-  `index.astro` and `site/pages/beta/`.
+  `TESTFLIGHT` there (also used by the thanks page). The emails are English
+  in every language. The page copy is in `web/site/i18n/strings/<lang>.ts`
+  (one file per language, [localization.md](../localization.md)).
+- **Languages:** a translated page's forms post to `/api/beta?lang=<lang>`
+  and `/api/beta/unsubscribe?lang=<lang>`; the Worker reads `lang` from the
+  URL only to send the 303 (and serve the confirm page) in that language
+  (`langOf`, `pageIn` in `beta.ts`). It is never stored or logged, and
+  anything not in `LOCALIZED` means English.
 - The privacy policy's "Beta sign-up (whenboat.com)" section
   (`web/src/pages/privacy.md`) and [privacy/inventory.md](../privacy/inventory.md)
   change in the same commit as anything that changes what is stored or

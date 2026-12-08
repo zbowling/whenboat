@@ -34,6 +34,12 @@ import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 
 export interface LeaveClockProps extends ClockProps {
+  /**
+   * The page's language (site/i18n/locales.ts). Not used yet: the clock shows
+   * the engine's English words on every page until the engine is localized
+   * (docs/localization.md); then it is the engine's language input.
+   */
+  lang?: string;
   /** Browser only: loads the bundled timetable (null if it can't). */
   load?: () => Promise<Timetable | null>;
   /** Browser only: the system clock (clock-provider.ts). */

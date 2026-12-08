@@ -1,0 +1,27 @@
+---
+// Where the unsubscribe button lands (POST /api/beta/unsubscribe → 303).
+import { STRINGS, rich } from "../../i18n";
+import { pathIn, type Lang } from "../../i18n/locales";
+import Site from "../../layouts/Site.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const b = STRINGS[lang].beta;
+---
+
+<Site title={b.unsubscribedTitle} description={b.unsubscribedDescription} lang={lang} page="/beta/unsubscribed" noindex>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
+    <h1 id="beta-h" class="section-h">
+      {b.unsubscribedH}
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2" set:html={rich(b.unsubscribedHtml)} />
+    <p class="mt-8 text-[17px]">
+      <a class="link" href={pathIn(lang, "/")}>
+        {b.backHome}
+      </a>
+    </p>
+  </section>
+</Site>

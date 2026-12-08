@@ -154,6 +154,102 @@
     text-decoration-thickness: 1px;
   }
 
+  /* The header's language menu (components/LangMenu.astro): a native
+     <details> whose button reads like the header's link, and a small panel
+     of languages, each in its own name. */
+  .lang-menu {
+    position: relative;
+  }
+
+  .lang-menu summary {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .lang-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .lang-menu summary:hover {
+    color: var(--blue);
+  }
+
+  .lang-menu .globe {
+    color: var(--ink2);
+  }
+
+  .lang-menu .chev {
+    transition: transform 150ms ease;
+  }
+
+  .lang-menu[open] .chev {
+    transform: rotate(180deg);
+  }
+
+  .lang-list {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 20;
+    min-width: 180px;
+    padding: 6px;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--bg);
+  }
+
+  .lang-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lang-list a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0 12px;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 16px;
+    text-decoration: none;
+  }
+
+  .lang-list a:hover {
+    background: var(--panel);
+  }
+
+  .lang-list a[aria-current] {
+    color: var(--blue);
+    font-weight: 700;
+  }
+
+  /* A translated headline is longer than the English one the billboard
+     sizes are measured on, so it may wrap; Chinese drops the tight Latin
+     tracking. */
+  html:not(:lang(en)) .hero-h span {
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  /* Translated app words run longer than a phone is wide ("Sal del trabajo a
+     más tardar a las 5:00 · ferry de las 5:20"): let them wrap. */
+  html:not(:lang(en)) .str {
+    white-space: normal;
+  }
+
+  :lang(zh) .hero-h,
+  :lang(zh) .section-h {
+    letter-spacing: 0;
+  }
+
   /* The billboard line. Each sentence holds one line at every width: 11.9 is
      the line's width in ems (measured 11.6, plus a little air). */
   .hero-h {
@@ -1212,4 +1308,15 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* The beta form's button: some languages' words are wider than a phone, so
+   it may wrap to two lines (unlayered, to win over the button's
+   whitespace-nowrap and h-12 utilities); one line looks as before. */
+.beta-form button[type="submit"] {
+  height: auto;
+  min-height: 48px;
+  padding-block: 10px;
+  white-space: normal;
+  text-align: center;
 }

@@ -1,0 +1,9 @@
+---
+// /<lang>/beta/unsubscribe: views/beta/Unsubscribe.astro in each language but English.
+import { localizedPaths, type Lang } from "../../../i18n/locales";
+import Unsubscribe from "../../../views/beta/Unsubscribe.astro";
+
+export const getStaticPaths = localizedPaths;
+---
+
+<Unsubscribe lang={Astro.params.lang as Lang} />

@@ -1,0 +1,455 @@
+---
+// whenboat.com: study A, "Quiet billboard" (docs/design/studies/marketing/),
+// copy from docs/marketing/pitch.md. Static except for the hero clock (one
+// React island, LeaveClock, drawn as the app inside a phone) and the horn
+// button (a few lines of bundled JS). The other pictures are real
+// screenshots of the built apps in the chosen design (calm v3, and
+// Woodstock's study D), imported from docs/screenshots/ (a few cut at build
+// time by site/scripts/crops.mjs) and drawn inside generic devices
+// (components/Device.astro), the Mac's window hanging from a drawn menu bar;
+// the widgets and the Live Activity sit on the page as themselves.
+// docs/marketing/site.md lists them and why each one.
+//
+// One page in every language (docs/localization.md): pages/index.astro is
+// English, pages/[lang]/index.astro the others. The words are
+// site/i18n/strings/<lang>.ts; the screenshots stay English pictures.
+import LeaveClock from "../components/clock/LeaveClock.astro";
+import Device from "../components/Device.astro";
+import Shot from "../components/Shot.astro";
+import { buttonVariants } from "../components/ui/button";
+import { Separator } from "../components/ui/separator";
+import Site from "../layouts/Site.astro";
+import { BOARD_URL } from "../lib/clock";
+import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
+import Chevron from "../components/Chevron.astro";
+import BetaLinks from "../components/BetaLinks.astro";
+import { STRINGS, rich } from "../i18n";
+import type { Lang } from "../i18n/locales";
+import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
+import widgetDark from "../../../docs/screenshots/ios/widget-small-dark-render.png";
+import android from "../../../docs/screenshots/android/main-dark.png";
+import reminder from "../../../docs/screenshots/ios/reminder-3-armed.png";
+import woodstock from "../../../docs/screenshots/woodstock/ios/main-dark.png";
+import mac from "../../../docs/screenshots/mac/menu-bar-popover.png";
+// Cut from docs/screenshots/ at build time (site/scripts/crops.mjs).
+import liveActivity from "../assets/crops/live-activity.png";
+import ipadLight from "../assets/crops/ipad-light.png";
+import ipadDark from "../assets/crops/ipad-dark.png";
+import watch from "../assets/crops/watch.png";
+
+/** How wide each picture in "Wherever you glance" is drawn (site.css, .widgets and .glance). */
+const SIZES = {
+  widget: "(min-width: 640px) 192px, calc(50vw - 24px)",
+  activity: "(min-width: 640px) 400px, calc(100vw - 32px)",
+  phone: "(min-width: 1024px) 237px, (min-width: 640px) 25vw, calc(54vw - 28px)",
+  tablet: "(min-width: 1024px) 414px, (min-width: 640px) 43vw, calc(74vw - 22px)",
+  watch: "(min-width: 1024px) 140px, (min-width: 640px) 14vw, calc(31vw - 16px)",
+  /** The Mac's window: 64 % of its menu bar, which is at most 440 px (site.css, .g-mac and .menubar). */
+  mac: "(min-width: 640px) 282px, calc(64vw - 21px)",
+};
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = STRINGS[lang].home;
+const b = STRINGS[lang].beta;
+// The legal pages are English only: a translated page's links to them say so.
+const legal = lang === "en" ? undefined : "en";
+// The beta form's language goes in its action's query, never in the stored
+// row: the Worker only uses it to pick the thanks or try-again page.
+const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
+---
+
+<Site title={t.title} description={t.description} lang={lang} page="/">
+  <!-- ───────── Hero ───────── -->
+  <section id="hero" class="hero" aria-labelledby="hero-h">
+    <div class="mx-auto grid max-w-[1200px] gap-x-8 px-4 pt-8 pb-6 sm:px-8 lg:grid-cols-12 lg:pt-6 lg:pb-8">
+      <div class="hero-text pb-12 lg:col-span-7 lg:row-start-1 lg:self-start lg:pb-0">
+        <h1 id="hero-h" class="hero-h text-ink">
+          {t.hero.map((line) => (
+            <span>{line}</span>
+          ))}
+        </h1>
+        <p class="mt-6 max-w-[33rem] text-[19px] leading-[1.45] text-ink2 lg:text-[21px]">{t.lede}</p>
+        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
+          <a href={BOARD_URL} class={buttonVariants({ size: "lg" })}>
+            {STRINGS[lang].site.openBoard}
+          </a>
+          <p class="text-[16px] text-ink2">
+            {t.betaTeaser}{" "}
+            <a class="link" href="#beta">
+              {t.getEarlyAccess}
+            </a>
+          </p>
+        </div>
+      </div>
+
+      <!-- The working clock: the app's screen in a drawn phone, then the demo controls. -->
+      <div class="hero-clock justify-self-center lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end">
+        <LeaveClock lang={lang} />
+        <p class="mx-1 mt-4 text-[14px] text-ink2">
+          {t.clockNote}
+          {t.clockLangNote && ` ${t.clockLangNote}`}
+        </p>
+        <noscript>
+          <p class="mx-1 mt-2 text-[14px] text-ink2" set:html={rich(t.noscriptHtml)} />
+        </noscript>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── How it works ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-12 px-4 pt-24 pb-16 sm:px-8 lg:grid-cols-12 lg:pt-32 lg:pb-24"
+    aria-labelledby="how-h"
+  >
+    <div class="lg:col-span-5">
+      <h2 id="how-h" class="section-h">
+        {t.howH}
+      </h2>
+      <div class="mt-10">
+        <p class="sr-only">{t.sumSpoken}</p>
+        <div class="sum" aria-hidden="true">
+          <span class="op"></span>
+          <span class="v">5:20</span>
+          <span class="l">{t.sum.ferry}</span>
+          <span class="op">−</span>
+          <span class="v">{t.sum.walk}</span>
+          <span class="l">{t.sum.toTerminal}</span>
+          <span class="op">−</span>
+          <span class="v">{t.sum.margin}</span>
+          <span class="l">{t.sum.marginLabel}</span>
+          <span class="total"></span>
+          <span class="op"></span>
+          <span class="v">5:00</span>
+          <span class="l">{t.sum.youLeave}</span>
+        </div>
+      </div>
+    </div>
+    <div class="lg:col-span-6 lg:col-start-7 lg:pt-2">
+      <ol class="m-0 list-none space-y-8 p-0">
+        {t.steps.map((step, n) => (
+          <li>
+            <h3 class="text-[20px] font-bold">
+              <span class="text-blue">{n + 1}.</span> {step.h}
+            </h3>
+            <p class="mt-2 text-[17px] leading-[1.55] text-ink2" set:html={step.html} />
+          </li>
+        ))}
+      </ol>
+      <Separator className="mt-10" />
+      <div class="mt-8 space-y-3 text-[17px] leading-[1.55] text-ink2">
+        <p>{t.remembers}</p>
+        <p class="font-medium text-ink">{t.roundsDown}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── Wherever you glance ───────── -->
+  <section class="mx-auto max-w-[1200px] px-4 py-16 sm:px-8 lg:py-24" aria-labelledby="where-h">
+    <div class="grid gap-x-8 gap-y-12 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-5">
+        <h2 id="where-h" class="section-h">
+          {t.whereH}
+        </h2>
+        <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2" set:html={t.whereHtml} />
+      </div>
+
+      <!-- The app's own renders of a small widget (light and dark) and its Live Activity, as themselves. -->
+      <figure class="widgets lg:col-span-6 lg:col-start-7 lg:justify-self-end" data-testid="widgets">
+        <div class="tiles">
+          <Shot src={widgetLight} width={192} sizes={SIZES.widget} alt={t.alt.widgetLight} />
+          <Shot src={widgetDark} width={192} sizes={SIZES.widget} alt={t.alt.widgetDark} />
+          <div class="la">
+            <Shot src={liveActivity} width={400} sizes={SIZES.activity} alt={t.alt.liveActivity} />
+          </div>
+        </div>
+        <figcaption set:html={t.captions.widgetsHtml} />
+      </figure>
+    </div>
+
+    <!-- Real screenshots of the built apps, each in a drawn device. -->
+    <div class="glance mt-16 lg:mt-24" data-testid="screens">
+      <figure class="g-phone">
+        <Device kind="phone" src={android} width={237} sizes={SIZES.phone} alt={t.alt.android} />
+        <figcaption set:html={t.captions.androidHtml} />
+      </figure>
+      <figure class="g-tablet">
+        <Device kind="tablet" src={ipadLight} srcDark={ipadDark} width={414} sizes={SIZES.tablet} alt={t.alt.ipad} />
+        <figcaption set:html={t.captions.ipadHtml} />
+      </figure>
+      <figure class="g-watch">
+        <Device kind="watch" src={watch} width={140} sizes={SIZES.watch} alt={t.alt.watch} />
+        <figcaption set:html={t.captions.watchHtml} />
+      </figure>
+    </div>
+
+    <!-- The owner's capture of the Mac's menu bar window (real bundled timetable), hanging from a drawn menu bar;
+         from 1024 px the words for the Mac and the web sit on the left, as the section's opening does. -->
+    <div class="mt-16 grid gap-x-8 gap-y-12 lg:mt-24 lg:grid-cols-12 lg:items-center">
+      <figure class="g-mac lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end" data-testid="mac">
+        <Device kind="menubar" clock={t.macClock} src={mac} width={282} sizes={SIZES.mac} alt={t.alt.mac} />
+        <figcaption>{t.captions.mac}</figcaption>
+      </figure>
+      <dl class="m-0 grid max-w-[52rem] gap-x-10 gap-y-6 sm:grid-cols-2 lg:col-span-5 lg:row-start-1 lg:grid-cols-1">
+        <div>
+          <dt class="text-[17px] font-bold">{t.mac}</dt>
+          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={t.macHtml} />
+        </div>
+        <div>
+          <dt class="text-[17px] font-bold">{t.web}</dt>
+          <dd class="m-0 mt-1 text-[16px] leading-[1.55] text-ink2" set:html={rich(t.webHtml)} />
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ───────── Leave alerts ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] items-center gap-x-8 gap-y-12 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    aria-labelledby="horn-h"
+  >
+    <div class="lg:col-span-6">
+      <h2 id="horn-h" class="section-h">
+        {t.hornH}
+      </h2>
+      <div class="mt-5 max-w-[30rem] space-y-4 text-[17px] leading-[1.55] text-ink2">
+        {t.hornHtml.map((html) => (
+          <p set:html={html} />
+        ))}
+      </div>
+      <button
+        type="button"
+        id="horn"
+        hidden
+        class="link mt-5 inline-flex min-h-11 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-[16px]"
+      >
+        <svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">
+          <path
+            d="M3 1.8v10.4a.6.6 0 0 0 .9.5l8.3-5.2a.6.6 0 0 0 0-1L3.9 1.3a.6.6 0 0 0-.9.5z"
+            fill="currentColor"
+          ></path>
+        </svg>
+        <span>{t.playHorn}</span>
+      </button>
+      <audio id="horn-audio" preload="none">
+        <source src="/sounds/horn.m4a" type="audio/mp4" />
+        <source src="/sounds/horn.wav" type="audio/wav" />
+        <track kind="captions" src="/captions/horn.vtt" srclang="en" label={t.hornCaptions} />
+      </audio>
+    </div>
+    <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
+      <Device kind="phone" src={reminder} width={284} sizes="(min-width: 1024px) 284px, 246px" alt={t.alt.reminder} />
+      <figcaption>{t.captions.reminder}</figcaption>
+    </figure>
+  </section>
+
+  <!-- ───────── Private by design ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-8 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    aria-labelledby="priv-h"
+  >
+    <h2 id="priv-h" class="section-h lg:col-span-5">
+      {t.privH}
+    </h2>
+    <div class="lg:col-span-6 lg:col-start-7">
+      <ul class="m-0 grid list-none gap-x-10 gap-y-6 p-0 text-[17px] leading-[1.5] text-ink2 sm:grid-cols-2">
+        {/* "Location stays on your device": draft from docs/marketing/pitch.md B1 (owner copy to confirm; not
+             deployed: awaiting the owner's OK, see docs/marketing/site.md), made true for the web board too (owner
+             decision 2026-12-06): location is optional on whenboat.app, never on this site. Follows
+             commute-model.md's Settings footer. */}
+        {t.priv.map((item) => (
+          <li>
+            <span class="block font-bold text-ink">{item.b}</span>
+            {item.rest}
+          </li>
+        ))}
+      </ul>
+      <p class="mt-8 max-w-[40rem] text-[17px] leading-[1.55] text-ink2">{t.privCount}</p>
+      <a href="/privacy" hreflang={legal} class="link mt-5 inline-block text-[16px]">
+        {t.privLink}
+      </a>
+    </div>
+  </section>
+
+  <!-- ───────── Free ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-4 px-4 pt-16 pb-10 sm:px-8 lg:grid-cols-12 lg:pt-24"
+    aria-labelledby="free-h"
+  >
+    <h2 id="free-h" class="section-h lg:col-span-5">
+      {t.freeH}
+    </h2>
+    <p class="max-w-[34rem] text-[19px] leading-[1.5] text-ink2 lg:col-span-6 lg:col-start-7 lg:pt-2">{t.free}</p>
+  </section>
+
+  <!-- ───────── Woodstock aside ───────── -->
+  <aside
+    class="mx-auto grid max-w-[1200px] items-center gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-20"
+    aria-labelledby="wood-h"
+  >
+    <div class="lg:col-span-5">
+      <h2 id="wood-h" class="section-h">
+        {t.woodH}
+      </h2>
+      <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">{t.wood}</p>
+    </div>
+    <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
+      <Device kind="phone" src={woodstock} width={284} sizes="(min-width: 1024px) 284px, 246px" alt={t.alt.woodstock} />
+      <figcaption>{t.captions.woodstock}</figcaption>
+    </figure>
+  </aside>
+
+  {SHOW_OSS && (
+    <section
+      class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-6 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+      aria-labelledby="oss-h"
+      data-testid="oss"
+    >
+      <h2 id="oss-h" class="section-h lg:col-span-5">
+        {t.ossH}
+      </h2>
+      <div class="space-y-4 text-[17px] leading-[1.55] text-ink2 lg:col-span-6 lg:col-start-7">
+        {t.ossHtml.map((html) => (
+          <p set:html={html} />
+        ))}
+        <a href={SOURCE_URL} class="link inline-block text-[16px]">
+          {t.ossLink}
+        </a>
+      </div>
+    </section>
+  )}
+
+  <!-- ───────── Private beta ───────── -->
+  <!-- A plain form that works without JavaScript (POST /api/beta, the site's
+       Worker; docs/marketing/beta-signup.md). site/lib/beta-form.ts sends the
+       same fields with fetch and shows the thanks in place. -->
+  <section
+    id="beta"
+    class="mx-auto grid max-w-[1200px] scroll-mt-6 gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    aria-labelledby="beta-h"
+  >
+    <div class="lg:col-span-5">
+      <h2 id="beta-h" class="section-h">
+        {b.h}
+      </h2>
+      <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">
+        {b.intro}
+        {b.emailLangNote && ` ${b.emailLangNote}`}
+      </p>
+    </div>
+    <div class="lg:col-span-6 lg:col-start-7">
+      <form
+        id="beta-form"
+        class="beta-form max-w-[34rem]"
+        method="post"
+        action={betaAction}
+        data-thanks={b.thanks}
+        data-problem={`${b.problemH} ${b.problemBody}`}
+      >
+        <label for="beta-email" class="block text-[17px] font-bold">
+          {b.email}
+        </label>
+        <input
+          id="beta-email"
+          name="email"
+          type="email"
+          required
+          maxlength="254"
+          autocomplete="email"
+          inputmode="email"
+          spellcheck="false"
+          class="field mt-2"
+        />
+        <fieldset class="mt-6">
+          <legend class="text-[17px] font-bold">{b.useOn}</legend>
+          <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+            <label class="check">
+              <input type="checkbox" name="platform" value="iphone" /> {b.iphone}
+            </label>
+            <label class="check">
+              <input type="checkbox" name="platform" value="mac" /> Mac
+            </label>
+            <label class="check">
+              <input type="checkbox" name="platform" value="android" /> Android
+            </label>
+          </div>
+        </fieldset>
+        <label class="check mt-4">
+          <input type="checkbox" name="updates" value="1" /> {b.updates}
+        </label>
+        <!-- A field people never see or reach; bots fill it in. -->
+        <div class="hp" aria-hidden="true">
+          <label>
+            {b.honeypot} <input type="text" name="website" tabindex="-1" autocomplete="off" />
+          </label>
+        </div>
+        <button type="submit" class:list={[buttonVariants({ size: "lg" }), "mt-6"]}>
+          {b.submit}
+        </button>
+        <p class="mt-4 text-[15px] leading-[1.5] text-ink2">
+          {b.note}{" "}
+          <a href="/privacy#beta-sign-up-whenboatcom" hreflang={legal} class="link">
+            {STRINGS[lang].site.privacy}
+          </a>
+        </p>
+      </form>
+      <!-- The script puts a short "Thanks." or the problem in the live region,
+           then the thanks below it and moves focus there. -->
+      <div id="beta-status" class="max-w-[34rem] text-[17px] leading-[1.55] text-ink2" role="status"></div>
+      <div id="beta-done" class="max-w-[34rem] text-[17px] leading-[1.55] text-ink2"></div>
+      <template id="beta-thanks">
+        <p class="mt-2" tabindex="-1" data-focus>
+          {b.thanksBody}
+        </p>
+        <div class="mt-6">
+          <BetaLinks lang={lang} />
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <!-- ───────── FAQ ───────── -->
+  <section
+    class="mx-auto grid max-w-[1200px] gap-x-8 gap-y-8 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    aria-labelledby="faq-h"
+  >
+    <h2 id="faq-h" class="section-h lg:col-span-5">
+      {t.faqH}
+    </h2>
+    <div class="faq border-t border-rule lg:col-span-6 lg:col-start-7">
+      {t.faq.map((item, n) => (
+        <details open={n === 0}>
+          <summary>
+            <span class="q">{item.q}</span>
+            <Chevron />
+          </summary>
+          <div class="a">
+            <p set:html={rich(item.html)} />
+          </div>
+        </details>
+      ))}
+    </div>
+  </section>
+</Site>
+
+<script>
+  // The beta form: submit with fetch and thank in place (works without it too).
+  import "../lib/beta-form";
+</script>
+
+<script>
+  // The horn: a real recording, played only when asked. The button appears
+  // only when this script runs.
+  const button = document.getElementById("horn");
+  const audio = document.getElementById("horn-audio");
+  if (button && audio instanceof HTMLAudioElement) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      audio.currentTime = 0;
+      audio.play().catch(() => undefined);
+    });
+  }
+</script>
