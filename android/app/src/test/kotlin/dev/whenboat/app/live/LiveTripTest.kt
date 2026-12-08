@@ -17,6 +17,7 @@ import dev.whenboat.app.here.LocationAccessCheck
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
+import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.core.engine.TravelMode
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -195,6 +196,63 @@ class LiveTripTest {
                     .current()!!
                     .mode,
                 "bike, bus or another way: no location",
+            )
+        }
+
+    /**
+     * Notifications not allowed after the ask (parity review 2026-12-07, as
+     * iOS without Live Activities): On my way changes nothing (the countdown
+     * stays, no invisible trip starts) and Show on Lock Screen shows nothing.
+     */
+    @Test
+    fun withoutNotificationsNothingChanges() =
+        runBlocking {
+            val g = demo(locationOn = false)
+            assertTrue(g.showOnLockScreen(start))
+            val countdown = assertNotNull(g.current.live.current())
+            shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            assertTrue(!g.onTheWay.start(g.current))
+            assertTrue(!g.onTheWay.start(g.current, start))
+            assertTrue(!g.onTheWay.active)
+            assertEquals(countdown, g.current.live.current(), "the countdown's session is untouched")
+            assertEquals(Channels.COUNTDOWN, shown().single().notification.channelId)
+            g.current.live.set(null)
+            assertTrue(!g.showOnLockScreen(start))
+            assertEquals(null, g.current.live.current())
+        }
+
+    /**
+     * A restore brings `useLocation` back without this device's file (no
+     * `askedAt`): no location runs until the rider answers the setup ask, as
+     * on iOS (parity review 2026-12-07). The main screen's fixes read the same rule.
+     */
+    @Test
+    fun noLocationBeforeThisDevicesSetupAskIsAnswered() =
+        runBlocking {
+            val g = demo(locationOn = true)
+            g.current.settings.update { it.copy(tripModel = true) }
+            g.current.trips.update { it.copy(askedAt = null) }
+            val restored = g.current.settings.current()
+            assertTrue(!restored.locationSwitchOn(null) && restored.locationSwitchOn(Demo.now))
+            assertTrue(!restored.copy(useLocation = false).locationSwitchOn(Demo.now))
+            assertTrue(restored.copy(tripModel = false, estimateFromLocation = true).locationSwitchOn(null), "the legacy switch as before")
+            assertTrue(g.onTheWay.start(g.current, start))
+            assertNotNull(
+                g.current.live
+                    .current()
+                    ?.tripStartedAt,
+                "a trip without location (noted)",
+            )
+            g.onTheWay.stop()
+            g.current.live.set(null)
+            g.current.trips.update { it.copy(askedAt = Demo.now) }
+            assertTrue(g.onTheWay.start(g.current, start))
+            assertEquals(
+                null,
+                g.current.live
+                    .current()
+                    ?.tripStartedAt,
+                "with location once the ask was answered",
             )
         }
 

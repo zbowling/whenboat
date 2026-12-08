@@ -11,6 +11,7 @@ import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TravelTuning
@@ -97,11 +98,13 @@ class HereController(
      */
     suspend fun whileVisible(p: Profile) {
         g.here.refreshAccess()
+        p.trips.load()
         val shown = main.filterNotNull().first().hereRoute
         if (shown != null) g.here.onShow(shown, p.now()) else g.here.onShowNear(p.now())
         // The demo's injected fix moving (`moves`) starts over too: its old state is gone.
+        // The commute model takes a fix only once this device's setup ask was answered ([locationSwitchOn]).
         combine(
-            settings.map { it.tripModel to if (it.tripModel) it.useLocation else it.estimateFromLocation },
+            combine(settings, p.trips.device) { s, d -> s.tripModel to s.locationSwitchOn(d.askedAt) },
             g.here.access,
             main.map { it?.hereRoute?.fixKey() },
             g.here.moves,

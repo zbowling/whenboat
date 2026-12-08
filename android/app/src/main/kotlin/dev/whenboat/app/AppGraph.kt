@@ -629,11 +629,15 @@ class AppGraph(
     /** On my way (docs/domain/live-activity.md, layer 2): the trip, with location when every condition holds. */
     val onTheWay: LiveTrips by lazy { LiveTrips(app, this, liveLocationUpdates ?: AndroidLocationUpdates(app, ::elapsedMillis)) }
 
-    /** `Show on Lock Screen`: the countdown with no alert (owner decision 16; Woodstock's next shuttle, 13a). */
-    suspend fun showOnLockScreen(start: LiveStart) {
+    /**
+     * `Show on Lock Screen`: the countdown with no alert (owner decision 16;
+     * Woodstock's next shuttle, 13a). False when nothing was shown
+     * (notifications not allowed, or a trip owns the notification).
+     */
+    suspend fun showOnLockScreen(start: LiveStart): Boolean {
         val p = current
         p.timetable.load()
-        LiveUpdate.showOnLockScreen(app, p, start, clockFormat(p.settings.current()), wallTime(p))
+        return LiveUpdate.showOnLockScreen(app, p, start, clockFormat(p.settings.current()), wallTime(p))
     }
 
     /** `Remove from Lock Screen`, or the rider swiped the countdown away. */

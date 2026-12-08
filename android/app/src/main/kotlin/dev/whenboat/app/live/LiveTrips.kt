@@ -44,6 +44,7 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Band
 import dev.whenboat.core.engine.Fix
@@ -138,6 +139,9 @@ class LiveTrips(
         chosen: (fromId: String, toId: String) -> TravelMode? = { _, _ -> null },
     ): Boolean {
         if (Variant.current != Variant.WhenBoat) return false
+        // Notifications not allowed (after the ask): the trip could never be shown, so nothing changes. The
+        // countdown stays, as on iOS, where On my way isn't offered without Live Activities.
+        if (!AndroidNotificationGate(app).notificationsAllowed()) return false
         val now = p.now()
         val existing = p.live.current()?.takeIf { it.dismissAt == null && !it.onTrip }
         val session =
@@ -298,16 +302,20 @@ class LiveTrips(
 
     // ── Location ──
 
-    private fun locationOn(s: AppSettings): Boolean = if (s.tripModel) s.useLocation else s.estimateFromLocation
+    /** The switch, and in the commute model this device's answered setup ask ([locationSwitchOn]). */
+    private suspend fun locationOn(
+        p: Profile,
+        s: AppSettings,
+    ): Boolean = s.locationSwitchOn(p.trips.load().askedAt)
 
     /** With location only when every condition of the gate already holds (else a trip without location). */
-    private fun canLocate(
+    private suspend fun canLocate(
         p: Profile,
         s: AppSettings,
         mode: TravelMode,
     ): Boolean =
         mode.estimated &&
-            locationOn(s) &&
+            locationOn(p, s) &&
             graph.here.refreshAccess() == LocationAccess.Precise &&
             exactAllowed() &&
             AndroidNotificationGate(app).notificationsAllowed() &&
@@ -382,7 +390,7 @@ class LiveTrips(
                 now = now,
                 departure = r.departure ?: Instant.MAX,
                 startedAt = trip.startedAt,
-                switchOn = locationOn(p.settings.current()),
+                switchOn = locationOn(p, p.settings.current()),
                 precise = graph.here.refreshAccess() == LocationAccess.Precise,
                 exactAlarms = exactAllowed(),
             ),
@@ -413,18 +421,14 @@ class LiveTrips(
         now: Instant,
     ): Running {
         val table = graph.travelTable(p).table()
-        val parking =
-            p.settings
-                .current()
-                .browse.parkingMinutes
         val (from, to) =
             p.timetable.snapshot.value
                 .currentPair(r.session.fromId, r.session.toId)
 
         // Only the last usable band agrees (travel-time.md): one older than maxAge says nothing, as on iOS.
         fun usable(b: Band?) = b?.takeIf { Duration.between(it.observedAt, now) <= TravelTuning.maxAge(r.mode) }
-        val main = band(table, from, r.mode, fix, now, parking, usable(r.previous))
-        val other = band(table, to, r.mode, fix, now, parking, usable(r.previousOther))
+        val main = band(table, from, r.mode, fix, now, usable(r.previous))
+        val other = band(table, to, r.mode, fix, now, usable(r.previousOther))
         val here =
             LiveHere(
                 mode = r.mode,
@@ -444,6 +448,12 @@ class LiveTrips(
         val demo: TravelDemo,
     )
 
+    /**
+     * travelBand for one end. A drive's parking and walk to the gate is always
+     * the table's (null), as the main screen plans it (`tripHereRoute`): the
+     * commute model has no parking setting, and a migrated rider's stored
+     * browse-era parking is never read (it could only make a claim rosier).
+     */
     @Suppress("LongParameterList") // travelBand's inputs.
     private fun band(
         table: TravelTable?,
@@ -451,17 +461,16 @@ class LiveTrips(
         mode: TravelMode,
         fix: Fix,
         now: Instant,
-        parking: Int?,
         previous: Band?,
     ): Looked =
-        when (val l = travelBand(table, terminal, mode, fix, now, parking, previous)) {
+        when (val l = travelBand(table, terminal, mode, fix, now, null, previous)) {
             is TravelLookup.Off -> {
                 Looked(null, null, l.reason, TravelDemo(table = table?.synthetic == true, location = fix.injected))
             }
 
             is TravelLookup.Found -> {
                 val b = l.band
-                val paced = paceBand(table, terminal, mode, fix, parking, previous, b)
+                val paced = paceBand(table, terminal, mode, fix, null, previous, b)
                 Looked(
                     LiveBand(
                         loMinutes = b.loMinutes,

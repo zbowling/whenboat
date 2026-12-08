@@ -13,7 +13,6 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.VisibleRefresh
 import dev.whenboat.app.graph
 import dev.whenboat.app.live.LiveFeatures
-import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.ReminderState
@@ -23,6 +22,7 @@ import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.chooseDirection
 import dev.whenboat.core.model.TelemetrySource
@@ -126,6 +126,7 @@ class AppViewModel(
             hereFor = { from, to -> here.hereFor(from, to) },
             planOf = { from, to -> shownPlan(from, to) },
             trips = { trips.inputs.value },
+            chosenOf = { from, to -> shownChosen(from, to) },
         )
 
     /** The commute model on the main screen: the trip, the ask, the pick, the memory (ui/TripController.kt). */
@@ -494,10 +495,16 @@ class AppViewModel(
             awaitPrepared()
             val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
             // The same mode rule as the sheet and iOS: `auto` takes the main screen's choice for a pair it shows.
-            g.onTheWay.start(p, reminderKey = reminderKey, chosen = { from, to -> chosenMode(shownPlan(from, to)) })
+            g.onTheWay.start(p, reminderKey = reminderKey, chosen = { from, to -> shownChosen(from, to) })
             sheets.readLockScreen()
         }
     }
+
+    /** The commute model: the mode the main screen chose for (from, to) while it shows that pair ([chosenMode]). */
+    private fun shownChosen(
+        from: String,
+        to: String,
+    ): TravelMode? = shownChosenMode(main.value, from, to)
 
     /** The main screen's plan for (from, to) while it shows that pair. */
     private fun shownPlan(

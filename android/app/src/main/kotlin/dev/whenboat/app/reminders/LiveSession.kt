@@ -5,9 +5,10 @@
 // a process death, so it is one small file under noBackupFilesDir (outside
 // Auto Backup and device transfer), deleted when the countdown ends. It never
 // holds anything derived from location: a trip with location keeps its state
-// in the trip controller's memory only (live/LiveTrips.kt), and only a trip
-// started without location is written here, as the instant On my way was
-// tapped.
+// in the trip controller's memory only (live/LiveTrips.kt). A trip writes
+// here only that it runs (`onTrip`), its way of getting there (a setting) and,
+// at its end, `dismissAt`; a trip started without location also the instant
+// On my way was tapped.
 package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.StoreJson

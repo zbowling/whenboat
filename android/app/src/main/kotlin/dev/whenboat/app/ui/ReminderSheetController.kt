@@ -4,7 +4,6 @@ import dev.whenboat.app.AppGraph
 import dev.whenboat.app.Profile
 import dev.whenboat.app.Variant
 import dev.whenboat.app.live.LiveFeatures
-import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.live.liveTripMode
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
@@ -74,6 +73,8 @@ class ReminderSheetController(
     private val planOf: (String, String) -> Plan? = { _, _ -> null },
     /** The commute model's memory and decision, for a pair the main screen isn't showing. */
     private val trips: () -> TripsInputs = { TripsInputs() },
+    /** The commute model: the mode the main screen chose for (from, to) while it shows that pair ([chosenMode]), else null. */
+    private val chosenOf: (String, String) -> TravelMode? = { _, _ -> null },
 ) {
     private fun plan(
         s: AppSettings,
@@ -297,7 +298,7 @@ class ReminderSheetController(
         )
     }
 
-    private fun chosen(st: SheetState): TravelMode? = chosenMode(planOf(st.fromId, st.toId))
+    private fun chosen(st: SheetState): TravelMode? = chosenOf(st.fromId, st.toId)
 
     private fun start(st: SheetState): LiveStart =
         LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value, chosen(st)))
@@ -305,8 +306,7 @@ class ReminderSheetController(
     fun showOnLockScreen() {
         val st = sheet.value ?: return
         scope.launch {
-            graph.showOnLockScreen(start(st))
-            lockScreen.value = st.sailingId
+            if (graph.showOnLockScreen(start(st))) lockScreen.value = st.sailingId
         }
     }
 
@@ -321,7 +321,7 @@ class ReminderSheetController(
     fun onMyWay() {
         val st = sheet.value ?: return
         scope.launch {
-            if (graph.onTheWay.start(profile.value, start(st), chosen = { f, t -> chosenMode(planOf(f, t)) })) {
+            if (graph.onTheWay.start(profile.value, start(st), chosen = chosenOf)) {
                 lockScreen.value = null
                 close()
             }

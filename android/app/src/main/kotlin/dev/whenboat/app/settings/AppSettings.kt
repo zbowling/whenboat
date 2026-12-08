@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.validateCommute
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
+import java.time.Instant
 
 const val SETTINGS_SCHEMA_VERSION = 7
 
@@ -242,6 +243,15 @@ data class TerminalTime(
      */
     val drove: Boolean = false,
 )
+
+/**
+ * Whether location may run (fixes on the main screen, a trip's location): the
+ * switch, and in the commute model only once this device's setup ask was
+ * answered ([askedAt], the device file's), as on iOS. A restore brings
+ * `useLocation` back without the device file (trips.json isn't backed up), so
+ * no fix runs behind `Where are you leaving from?` before the rider answers it.
+ */
+fun AppSettings.locationSwitchOn(askedAt: Instant?): Boolean = if (tripModel) useLocation && askedAt != null else estimateFromLocation
 
 /** The typed time to [id]: the terminal's own, else the one carried for every other terminal; null with neither. */
 fun AppSettings.typedTime(id: String): TerminalTime? = terminals[id] ?: carriedMinutes?.let { TerminalTime(typedMinutes = it) }

@@ -3,6 +3,7 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereTravel
+import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
@@ -17,6 +18,7 @@ import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
@@ -550,3 +552,18 @@ fun mainUiState(
         paceEffect = travel?.second?.effect,
     )
 }
+
+/**
+ * On my way's `auto` (docs/domain/live-activity.md "Starting a trip"): the
+ * mode the main screen chose for (from, to) while it shows that pair in the
+ * commute model ([chosenMode] of the `here` its answer used), else null.
+ */
+fun shownChosenMode(
+    main: MainUiState?,
+    from: String,
+    to: String,
+): TravelMode? =
+    main
+        ?.takeIf { it.tripModel && it.route?.from?.id == from && it.route.to.id == to }
+        ?.here
+        .let(::chosenMode)
