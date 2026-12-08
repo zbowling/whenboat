@@ -77,6 +77,16 @@ extension HereFix {
             speedMps: speed.isFinite && speed >= 0 ? speed : nil, observedAt: now.addingTimeInterval(-age), injected: injected)
     }
 
+    /// Whether a reading taken at `timestamp` may answer a fix asked for at
+    /// `asked` (both on the real clock, `WBClock.system`): only one taken at or
+    /// after the ask, as the web board's `maximumAge: 0` and Android's
+    /// provider. A reading the OS had before the ask (its cache) is never a
+    /// fix: the confirming fix 20 s after the first would otherwise be the
+    /// first reading again and could never confirm a terminal in `nearHold`
+    /// (Android's `Finding your terminal…` then `Couldn't find you just now`,
+    /// versionCode 3).
+    public static func taken(at timestamp: Date, forAskAt asked: Date) -> Bool { timestamp >= asked }
+
     /// `⌊deg × 1e6 + 0.5⌋`.
     static func microdegrees(_ degrees: Double) -> Int { Int((degrees * 1e6 + 0.5).rounded(.down)) }
 }

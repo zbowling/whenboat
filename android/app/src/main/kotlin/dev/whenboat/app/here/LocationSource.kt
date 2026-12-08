@@ -16,15 +16,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.location.LocationRequest
-import android.os.Build
-import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
-import androidx.core.util.Consumer
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.TravelMode
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -149,17 +145,27 @@ class AndroidLocationAccess(
 }
 
 /**
- * The platform provider: `LocationManagerCompat.getCurrentLocation`, which is
- * `LocationManager.getCurrentLocation` on API 30+ and, on API 29 (minSdk), a
- * single update request (or a last location under 10 s old) with its own
- * timeout. Ours is 15 s, and cancelling the coroutine cancels the request.
- * [elapsedMillis] is the graph's monotonic clock; [Location] never leaves.
+ * The platform provider: one update request (`LocationManagerCompat.requestLocationUpdates`,
+ * the platform call with a quality on API 31+), stopped by the first reading
+ * taken for it, by our timeout (15 s) or by cancelling the coroutine.
+ *
+ * A fix is a reading taken after it was asked for, as the web board's
+ * `maximumAge: 0`: a reading the platform had before the ask is never one.
+ * `getCurrentLocation` (used until 2026-12-07) hands back the provider's last
+ * location while it is under 30 s old on API 31+ (10 s on API 29), so the
+ * commute model's confirming fix, asked for 20 s after the first, came back
+ * as the first reading again and could never confirm a terminal: the owner's
+ * `Finding your terminal…`, then `Couldn't find you just now`. The update
+ * request's interval is 0, so the platform delivers no historical reading
+ * either (it only does so for intervals over 30 s); any it did would be
+ * skipped here. Readings are compared on [elapsedMillis], the graph's
+ * monotonic clock, never the wall clock. [Location] never leaves.
  */
 class AndroidLocationSource(
     private val context: Context,
     private val elapsedMillis: () -> Long,
 ) : LocationSource {
-    /** The consumer only resumes a continuation, so it runs wherever the platform calls it. */
+    /** The listener only resumes a continuation or removes itself, so it runs wherever the platform calls it. */
     private val direct = Executor { it.run() }
 
     // Precise access is checked just before the call; a revoke in between is caught as a SecurityException.
@@ -190,12 +196,12 @@ class AndroidLocationSource(
     }
 
     /**
-     * One getCurrentLocation call; the reading is converted where it arrives
-     * and dropped. From API 31 the request names its quality: high accuracy
-     * for a walk (waterfront Wi-Fi is sparse, and a coarse fix would be
-     * `rough` exactly where barriers matter), balanced for a drive. Before
-     * that, LocationManagerCompat: the platform call on API 30, one update
-     * request (or a last location under 10 s old) on API 29.
+     * One update request; the first reading taken at or after the ask is
+     * converted where it arrives and dropped, and the request is removed.
+     * High accuracy for a walk (waterfront Wi-Fi is sparse, and a coarse fix
+     * would be `rough` exactly where barriers matter), balanced for a drive.
+     * The request's own duration is our timeout, so the platform ends it even
+     * if nothing else does.
      */
     @SuppressLint("MissingPermission")
     private suspend fun request(
@@ -204,51 +210,53 @@ class AndroidLocationSource(
         mode: TravelMode,
         timeout: Duration,
         now: () -> Instant,
-    ): Fix? =
-        suspendCancellableCoroutine { cont ->
-            val signal = CancellationSignal()
-            cont.invokeOnCancellation { signal.cancel() }
-            val consumer =
-                Consumer<Location?> { location ->
-                    // Converted here and dropped: only the engine's Fix leaves.
-                    val fix =
-                        location?.let {
+    ): Fix? {
+        val asked = elapsedMillis()
+        return suspendCancellableCoroutine { cont ->
+            val listener =
+                object : LocationListenerCompat {
+                    override fun onLocationChanged(location: Location) {
+                        val at = LocationCompat.getElapsedRealtimeMillis(location)
+                        // Taken before the ask: the platform's cached reading, never a fix. Wait for the next.
+                        if (at < asked || !cont.isActive) return
+                        LocationManagerCompat.removeUpdates(lm, this)
+                        // Converted here and dropped: only the engine's Fix leaves.
+                        val fix =
                             fixOf(
-                                it.latitude,
-                                it.longitude,
-                                it.accuracy.takeIf { _ -> it.hasAccuracy() },
-                                it.speed.takeIf { _ -> it.hasSpeed() },
-                                elapsedMillis() - LocationCompat.getElapsedRealtimeMillis(it),
+                                location.latitude,
+                                location.longitude,
+                                location.accuracy.takeIf { location.hasAccuracy() },
+                                location.speed.takeIf { location.hasSpeed() },
+                                elapsedMillis() - at,
                                 now(),
                             )
-                        }
-                    if (cont.isActive) cont.resume(fix)
+                        if (cont.isActive) cont.resume(fix)
+                    }
                 }
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val quality =
-                        if (mode ==
-                            TravelMode.Drive
-                        ) {
-                            LocationRequest.QUALITY_BALANCED_POWER_ACCURACY
-                        } else {
-                            LocationRequest.QUALITY_HIGH_ACCURACY
-                        }
-                    val request =
-                        LocationRequest
-                            .Builder(0)
-                            .setQuality(quality)
-                            .setDurationMillis(timeout.toMillis())
-                            .build()
-                    lm.getCurrentLocation(provider, request, signal, direct) { consumer.accept(it) }
+            cont.invokeOnCancellation { LocationManagerCompat.removeUpdates(lm, listener) }
+            val quality =
+                if (mode ==
+                    TravelMode.Drive
+                ) {
+                    LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
                 } else {
-                    LocationManagerCompat.getCurrentLocation(lm, provider, signal, direct, consumer)
+                    LocationRequestCompat.QUALITY_HIGH_ACCURACY
                 }
+            val request =
+                LocationRequestCompat
+                    .Builder(0)
+                    .setQuality(quality)
+                    .setMinUpdateDistanceMeters(0f)
+                    .setDurationMillis(timeout.toMillis())
+                    .build()
+            try {
+                LocationManagerCompat.requestLocationUpdates(lm, provider, request, direct, listener)
             } catch (_: SecurityException) {
                 // Revoked between the check and the call: no fix. Nothing is logged.
                 if (cont.isActive) cont.resume(null)
             }
         }
+    }
 }
 
 /** A fix every 15 s on a trip (UNVERIFIED tuning, owner decision 18); the engine looks at most every 20 s. */
