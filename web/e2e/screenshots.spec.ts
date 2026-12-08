@@ -7,7 +7,15 @@ import { expect, type Page, test } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
-import { answerFix, locationPrefs, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
+import {
+  answerFix,
+  locationPrefs,
+  NEAR_GATE,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  tripStorage,
+} from "./support/geo";
 import { COMMUTE_PREFS, HOLIDAY_WEEK, WOODSTOCK_OUT } from "./support/mock-data";
 import { JAN11, MON14, twoOperatorCatalog, twoOperatorDay, twoOperatorManifest } from "./support/two-operators";
 
@@ -488,4 +496,76 @@ test("two operators: a lapsed operator's pair at 320 px", async ({ page }) => {
   await larkspur(page, `${JAN11}T08:00:00-08:00`);
   await expect(headline(page)).toHaveText("Timetable expired");
   await shot(page, "operators-expired-320", true);
+});
+
+// ---------- The journey line (commute-model.md "The journey line") ----------
+// `You · 0.6 mi away · 26 min walk` above FROM from the fixtures' synthetic
+// table (travel/cases.json `crow-999-m`: 1,000,889 mm, walk 9–26 min), and
+// the dots fading out after TO. Compare with the design review's A6 compact.
+const CROW_999 = { kind: "fix", latitude: 37.806502, longitude: -122.3957, accuracy: 0.5 } as const;
+/** Outside both of t-dock's grids, 7.1 mi from gate A: no estimate, so the distance and no leg. */
+const FAR_NORTH = { kind: "fix", latitude: 37.9, longitude: -122.3957, accuracy: 20 } as const;
+
+async function journey(
+  page: Page,
+  o: {
+    scheme?: "light" | "dark";
+    fix?: typeof CROW_999 | typeof FAR_NORTH;
+    size?: { width: number; height: number };
+  } = {},
+) {
+  await page.setViewportSize(o.size ?? MOBILE);
+  await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+  await openBoard(page);
+  await answerFix(page, o.fix ?? CROW_999);
+  await expect(page.locator("#you")).toBeVisible();
+}
+
+test("journey: walk, light and dark", async ({ page }) => {
+  await journey(page);
+  await expect(page.locator("#you-text")).toHaveText("You · 0.6 mi away · 26 min walk");
+  await shot(page, "journey-walk-light");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await shot(page, "journey-walk-dark");
+});
+
+test("journey: far away, the distance and no leg", async ({ page }) => {
+  await journey(page, { fix: FAR_NORTH });
+  await expect(page.locator("#you-text")).toHaveText("You · 7.1 mi away");
+  await shot(page, "journey-far");
+});
+
+test("journey: location off, today's route with the dots after TO", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { path: LINK });
+  await expect(page.locator("#you")).toBeHidden();
+  await shot(page, "journey-off");
+});
+
+test("journey: 320 px and 28 px text", async ({ page }) => {
+  await journey(page, { size: { width: 320, height: 700 } });
+  await shot(page, "journey-320");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
+  await page.setViewportSize(MOBILE);
+  // At this size the answer comes first: the route block alone, with the line wrapped between its parts.
+  await page.locator(".route-block").screenshot({ path: `${OUT}journey-large-text.png` });
+});
+
+test("journey: desktop", async ({ page }) => {
+  await journey(page, { size: DESKTOP });
+  await shot(page, "journey-desktop");
+});
+
+test.describe("journey: a metric region", () => {
+  test.use({ locale: "en-CA" });
+  test("1 km, never 1.0 km", async ({ page }) => {
+    await journey(page);
+    await expect(page.locator("#you-text")).toHaveText("You · 1 km away · 26 min walk");
+    await shot(page, "journey-metric");
+  });
 });

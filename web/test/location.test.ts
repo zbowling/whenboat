@@ -840,6 +840,76 @@ describe("the location session: when a fix is taken", () => {
   });
 });
 
+// ---------- the journey line's inputs ----------
+
+describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The journey line")', () => {
+  const route: HereRoute = { from: SF, to: SEA, setting: "walk", asked: false, T: 10, pace: "usual", near: true };
+  const at = (p: { latitude: number; longitude: number; accuracy: number }, t = T0) =>
+    toFix({ ...p, speed: null, timestamp: t }, t)!;
+  const located = (p: { latitude: number; longitude: number; accuracy: number }, r = route) =>
+    HereState.EMPTY.locatedAt(at(p), syntheticTable(), r, T0);
+
+  it("a fresh walk fix: the straight line to FROM's nearest walk point, until the lookup stops taking the fix", () => {
+    // travel/cases.json `rounding-lo-and-reach`: gate A is 1,072,534 mm from this fix.
+    const s = located(WALK_FIX);
+    expect(s.journey(syntheticTable(), route, "granted", T0)).toEqual({
+      location: "fresh",
+      crowMm: 1_072_534,
+      atTo: false,
+      until: T0 + 120_000 + 1,
+    });
+    // Two minutes on (TRAVEL_LIMITS.walk.maxAgeSeconds) it still counts; a millisecond later it is old.
+    expect(s.journey(syntheticTable(), route, "granted", T0 + 120_000).location).toBe("fresh");
+    expect(s.journey(syntheticTable(), route, "granted", T0 + 120_001)).toEqual({
+      location: "old",
+      crowMm: null,
+      atTo: false,
+      until: null,
+    });
+  });
+
+  it("a driver's fix counts for 90 s", () => {
+    const drive = { ...route, setting: "drive" };
+    const s = located(DRIVE_FIX, drive);
+    expect(s.journey(syntheticTable(), drive, "granted", T0).until).toBe(T0 + 90_000 + 1);
+    expect(s.journey(syntheticTable(), drive, "granted", T0 + 90_001).location).toBe("old");
+  });
+
+  it("no fix yet is old; the browser's no is off; a fix too rough for the lookup is approximate", () => {
+    expect(HereState.EMPTY.journey(syntheticTable(), route, "granted", T0).location).toBe("old");
+    expect(located(WALK_FIX).journey(syntheticTable(), route, "denied", T0).location).toBe("off");
+    // r = ⌈2 × 3000⌉ m is over both lookups' radius (walk 300 m, drive 1,500 m).
+    expect(located({ ...WALK_FIX, accuracy: 3000 }).journey(syntheticTable(), route, "granted", T0)).toEqual({
+      location: "approximate",
+      crowMm: null,
+      atTo: false,
+      until: null,
+    });
+    expect(located({ ...WALK_FIX, accuracy: 150 }).journey(syntheticTable(), route, "granted", T0).location).toBe(
+      "fresh",
+    );
+    // r 302 m is too rough for the walk lookup: beyond it the drive band is the estimate, and the drive lookup takes r up to 1,500 m.
+    const beyond = located({ ...WALK_FIX, accuracy: 151 });
+    expect(beyond.journey(syntheticTable(), route, "granted", T0)).toMatchObject({
+      location: "fresh",
+      until: T0 + 90_000 + 1,
+    });
+    expect(located({ ...WALK_FIX, accuracy: 751 }).journey(syntheticTable(), route, "granted", T0).location).toBe(
+      "approximate",
+    );
+  });
+
+  it("at the other end: atTo, from the gate test on the same fix", () => {
+    // travel/cases.json `estuary-trap-to-the-other-end`: 29,151 mm from t-shore's gate (Alameda Seaplane here).
+    const trap = { latitude: 37.79165, longitude: -122.3957, accuracy: 20 };
+    expect(located(trap).journey(syntheticTable(), route, "granted", T0).atTo).toBe(true);
+  });
+
+  it("no table, no distance (and so no line)", () => {
+    expect(located(WALK_FIX).journey(null, route, "granted", T0)).toMatchObject({ location: "fresh", crowMm: null });
+  });
+});
+
 // ---------- in memory only ----------
 
 describe("in memory only", () => {

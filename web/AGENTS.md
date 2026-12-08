@@ -90,6 +90,12 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   isn't `granted` (the only way a browser asks).
   whenboat.com never asks (`geolocation=()`); the board's
   `_headers` say `geolocation=(self)`.
+- The journey line (`../docs/platforms/web.md` "The journey line"): the
+  engine's `youLine` above FROM, drawn by `drawJourney` from the answer's
+  `travelBasis` and `TripHere.journey` (`HereState.journey`: the current
+  fix's freshness, `crowMm` to FROM, `atTo`, and when it stops counting).
+  Never compute a distance or a leg in UI code. `#you` and the dots fading
+  out after TO are `aria-hidden`; FROM is described by `#you-heard`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`

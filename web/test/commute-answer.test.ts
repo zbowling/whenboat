@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { type CommuteNow, commutePlan } from "../src/lib/engine/commute";
+import { legLabel } from "../src/lib/engine/journey";
 import type { PaceBand, PaceHeld, Usual } from "../src/lib/engine/pace";
 import { remindTarget, sheetAccessMinutes } from "../src/lib/engine/reminder";
 import { parseInstant } from "../src/lib/engine/time";
@@ -157,6 +158,37 @@ describe("without an estimate: the usual time", () => {
     const longer = answer(now, { usual: usual(25), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
     expect(longer.text.detail).toBe("Leave by 4:55 · 5:20 ferry");
     expect(longer.footnote).toBe("25 min to the terminal");
+  });
+});
+
+describe("the answer's travel basis: the footnote's one number, for the journey line (16:48)", () => {
+  const now = at("16:48");
+  const leg = (r: ReturnType<typeof answer>) => legLabel(r.a.travelBasis!, false, "terminal")?.text ?? null;
+  it("an estimate from here: the band, so the line's leg says the footnote's number", () => {
+    const r = answer(now, { usual: usual(21), ...walking(now, 21, "quick", band(11, 21, 14, now), 17) });
+    expect(r.footnote).toBe("17 min walk from here at your pace");
+    expect(r.a.travelBasis).toMatchObject({ kind: "band", mode: "walk", pace: "quick", from: null });
+    expect(leg(r)).toBe("17 min walk");
+  });
+  it("beyond the walk table: the drive floor", () => {
+    const r = answer(now, { usual: usual(10, "default"), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
+    expect(r.a.travelBasis).toEqual({ kind: "driveFloor", minutes: 18 });
+    expect(leg(r)).toBe("at least 18 min to the terminal");
+  });
+  it("the usual time: no leg unless it is the rider's own way", () => {
+    const r = answer(now, { usual: usual(15), bufferMinutes: 5 });
+    expect(r.a.travelBasis).toEqual({ kind: "usual", minutes: 15, source: "typed", mode: null });
+    expect(leg(r)).toBeNull();
+    expect(legLabel(r.a.travelBasis!, true, "terminal")?.text).toBe("15 min to the terminal");
+  });
+  it("at the gate: atTerminal (no leg, and the line is hidden)", () => {
+    const r = answer(at("17:12"), { usual: usual(10, "default"), atTerminal: SF });
+    expect(r.a.travelBasis).toEqual({ kind: "atTerminal" });
+  });
+  it("no commute plan, no basis", () => {
+    const plan = { accessMinutes: 10, marginMinutes: 5, placeLabel: null, mode: null, parkingMinutes: null };
+    const a = computeAnswer({ board: B0, now, plan, deviceTimeZone: B0.timeZone, clock: "h12" });
+    expect(a.travelBasis).toBeUndefined();
   });
 });
 
