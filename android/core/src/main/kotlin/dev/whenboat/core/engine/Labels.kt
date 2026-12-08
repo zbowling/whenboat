@@ -10,6 +10,7 @@ import dev.whenboat.core.model.Sailing
 import dev.whenboat.core.model.SailingStatus
 import dev.whenboat.core.model.ScheduleOperator
 import dev.whenboat.core.model.StopAccess
+import dev.whenboat.core.model.TerminalRef
 import java.time.Instant
 
 /**
@@ -32,6 +33,21 @@ fun dateLine(
         DateStatus.NotCovered, DateStatus.Unknown -> "No verified timetable for $day yet"
     }
 }
+
+/** A route as shown (`San Francisco → Alameda Seaplane`) and heard (`San Francisco to Alameda Seaplane`). */
+data class RouteLine(
+    val text: String,
+    val spoken: String,
+)
+
+/**
+ * The route by the terminals' short names: the Live Activity's route and
+ * Siri's (docs/domain/siri.md "The route"). Pinned by siri `routes`.
+ */
+fun routeLine(
+    from: TerminalRef,
+    to: TerminalRef,
+): RouteLine = RouteLine("${from.shortName} → ${to.shortName}", "${from.shortName} to ${to.shortName}")
 
 /**
  * `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry tomorrow`, `… on Mon`,

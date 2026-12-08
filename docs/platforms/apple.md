@@ -905,6 +905,14 @@ All answers come from the timetable on this device; none of them reaches
 the network. The App Shortcuts appear in Spotlight and the Shortcuts app by
 themselves.
 
+**Phase 1 (build 4, owner-approved):** the rules and every string Siri says
+(the route, `IntentDialog(full:supporting:)`, the one-terminal phrase,
+cancelling an alert, the sailing entity's title and subtitle, the failure
+messages, Woodstock's next shuttle) are specified in
+[../domain/siri.md](../domain/siri.md) and built in WhenBoatKit's `Voice`
+(pinned by `siri/cases.json`). The table below is what the intents do
+today; update it as they move onto `Voice`.
+
 | Intent | What it does | Where it runs |
 |---|---|---|
 | `WhenToLeaveIntent` | For the trip the app would show (the decision file). Speaks the engine's spoken answer (`Answer.spoken`) and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |

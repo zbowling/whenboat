@@ -53,6 +53,13 @@ public enum Labels {
         }
     }
 
+    /// The route by the terminals' short names: `San Francisco → Alameda
+    /// Seaplane`, heard `San Francisco to Alameda Seaplane`. The Live
+    /// Activity's route and Siri's (docs/domain/siri.md "The route").
+    public static func routeLine(from: TerminalRef, to: TerminalRef) -> RouteLine {
+        RouteLine(text: "\(from.shortName) → \(to.shortName)", spoken: "\(from.shortName) to \(to.shortName)")
+    }
+
     /// `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry tomorrow`, `… on Mon`,
     /// `… on Mon Dec 14`: a sailing offered instead of one that was cancelled,
     /// skipped, gone or too late. The day is the terminal-local date the boat
@@ -115,4 +122,11 @@ public enum Labels {
         return Arrival(
             text: "\(word) \(WBTime.clock(t, timeZone, clock))\(day)", spoken: "\(word) at \(WBTime.full(t, timeZone, clock))\(day)")
     }
+}
+
+/// A route as shown and as heard (`Labels.routeLine`).
+public struct RouteLine: Hashable, Sendable {
+    public var text: String
+    public var spoken: String
+    public init(text: String, spoken: String) { self.text = text; self.spoken = spoken }
 }
