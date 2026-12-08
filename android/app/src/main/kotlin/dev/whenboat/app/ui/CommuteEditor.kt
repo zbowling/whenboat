@@ -603,7 +603,7 @@ private fun WalkEstimator(
             }
         }
     }
-    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh, rememberEngineLanguage())
+    val est = walkEstimate(meters.toDoubleOrNull(), w.walkPaceKmh, lang = rememberEngineLanguage())
     Text(est.text, Modifier.padding(vertical = 6.dp), style = WB.type.body, color = WB.colors.ink)
     if (est.kind != WalkEstimateKind.AskMinutes) {
         listOfNotNull(est.minMinutes, est.maxMinutes).distinct().forEach { m ->
