@@ -40,8 +40,11 @@ object TripDemo {
     /** About 1.4 km up Market Street from the Ferry Building: a walk. */
     val downtown = DemoLocation(37_795_500, -122_409_600, 10.0)
 
-    /** Far from every terminal: outside the table. */
+    /** Far from every terminal: outside the table, and past the journey line's 60 km on either axis. */
     val farAway = DemoLocation(38_500_000, -121_500_000, 10.0)
+
+    /** About 34 km north of the Ferry Building: outside the walk and drive grids, inside the journey line's reach. */
+    val outOfTown = DemoLocation(38_100_000, -122_393_500, 10.0)
 
     @Suppress("LongParameterList") // One scene: the clock, the settings, where the fix is, the grant and the device file.
     fun inputs(

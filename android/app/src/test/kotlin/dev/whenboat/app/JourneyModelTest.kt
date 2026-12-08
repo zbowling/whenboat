@@ -9,6 +9,8 @@ import dev.whenboat.app.ui.deviceDistanceUnits
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.spokenRoute
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
 import java.util.Locale
@@ -70,11 +72,19 @@ class JourneyModelTest {
 
     @Test
     fun farAwayItIsTheDistanceAloneWithNoLeg() {
-        val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+        val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
         val line = assertNotNull(m.journey?.line)
         assertNull(line.leg, line.text)
         assertEquals("You · ${line.distance}", line.text)
         assertTrue(line.distance.endsWith(" mi away") && !line.distance.startsWith("under"), line.distance)
+    }
+
+    @Test
+    fun pastSixtyKilometresThereIsNoLine() {
+        // near/cases.json `crow`: every walk point 60 km or more away on an axis, so no distance and no line.
+        val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+        assertNull(m.journey?.line)
+        assertEquals("From ${m.fromName}", m.journey?.spokenFrom(m.fromName))
     }
 
     @Test
@@ -111,6 +121,22 @@ class JourneyModelTest {
         assertTrue(next <= at1648.plusSeconds(120).plusMillis(1), "$next")
         // Three minutes on with no new fix: the line goes rather than show a distance the rider may have walked.
         assertNull(main(inputs.copy(now = at1648.plusSeconds(180))).journey?.line)
+    }
+
+    @Test
+    fun theFixSaysWhetherItGaveABandAndWhenItStopsCounting() {
+        // labels/cases.json `after-the-first-look`: a learned usual kept over this fix's band keeps the leg, so the app says the band came.
+        val inputs = TripDemo.inputs(at1648, spot = TripDemo.downtown)
+        val route = assertNotNull(main(inputs).hereRoute)
+        val state = assertNotNull(inputs.here).state
+        val fix = state.journey(route, LocationAccess.Precise, wanted = true, mode = TravelMode.Walk, now = at1648)
+        assertTrue(fix.hereBand)
+        assertEquals(at1648.plusSeconds(120), fix.until)
+        // Location switched off: no band, no distance, nothing to wake for.
+        val off = state.journey(route, LocationAccess.Precise, wanted = false, mode = TravelMode.Walk, now = at1648)
+        assertEquals(YouLocation.Off, off.location)
+        assertFalse(off.hereBand)
+        assertNull(off.until)
     }
 
     @Test

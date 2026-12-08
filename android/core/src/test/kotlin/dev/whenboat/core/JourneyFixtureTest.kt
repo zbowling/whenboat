@@ -6,10 +6,12 @@ import dev.whenboat.core.CommuteFixtures.number
 import dev.whenboat.core.CommuteFixtures.obj
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.LocationGrant
 import dev.whenboat.core.engine.Spoken
 import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
+import dev.whenboat.core.engine.YouFix
 import dev.whenboat.core.engine.YouLine
 import dev.whenboat.core.engine.YouLineInput
 import dev.whenboat.core.engine.YouLineResult
@@ -18,6 +20,7 @@ import dev.whenboat.core.engine.distanceUnits
 import dev.whenboat.core.engine.hereDistance
 import dev.whenboat.core.engine.legLabel
 import dev.whenboat.core.engine.youLine
+import dev.whenboat.core.engine.youLocation
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -48,7 +51,7 @@ class JourneyFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1}")
         fun cases(): List<Array<Any>> =
-            listOf("distanceUnits", "hereDistances", "legLabels", "youLines").flatMap { f ->
+            listOf("distanceUnits", "hereDistances", "legLabels", "youLocations", "youLines").flatMap { f ->
                 cases(f).map { c -> arrayOf<Any>(f, c["id"].str!!) }
             }
     }
@@ -98,7 +101,22 @@ class JourneyFixtureTest(
             }
 
             "legLabels" -> {
-                assertEquals(said(c["expect"]), legLabel(basis(c["basis"]!!.jsonObject), c["ownWay"].flag, accessTo(c["accessTo"])))
+                assertEquals(
+                    said(c["expect"]),
+                    legLabel(basis(c["basis"]!!.jsonObject), c["ownWay"].flag, c["hereBand"].flag, accessTo(c["accessTo"])),
+                )
+            }
+
+            "youLocations" -> {
+                val e = c["expect"]!!.jsonObject
+                val got =
+                    youLocation(
+                        LocationGrant.of(c["grant"].str)!!,
+                        c["fix"].obj?.let { CommuteFixtures.fix(it) },
+                        CommuteFixtures.mode(c["mode"])!!,
+                        c["now"].instant!!,
+                    )
+                assertEquals(YouFix(YouLocation.of(e["location"].str)!!, e["until"].instant), got)
             }
 
             else -> {
@@ -113,6 +131,7 @@ class JourneyFixtureTest(
                             units = DistanceUnits.of(i["units"].str)!!,
                             basis = basis(i["basis"]!!.jsonObject),
                             ownWay = i["ownWay"].flag,
+                            hereBand = i["hereBand"].flag,
                             accessTo = accessTo(i["accessTo"]),
                             from = i["from"].str!!,
                         ),

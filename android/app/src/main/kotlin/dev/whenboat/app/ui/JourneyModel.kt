@@ -29,7 +29,7 @@ import java.util.Locale
  */
 data class JourneyUi(
     private val input: YouLineInput,
-    /** When the line must go if no newer fix has come (the fix stops being fresh); null when nothing is shown. */
+    /** When the line must go if no newer fix has come (just after the fix stops counting); null when nothing is shown. */
     val until: Instant? = null,
 ) {
     /** `You · 0.6 mi away · 15 min walk`, its parts and what it says; null when the line is hidden. */
@@ -50,7 +50,11 @@ data class JourneyUi(
 fun deviceDistanceUnits(locale: Locale = Locale.getDefault(Locale.Category.FORMAT)): DistanceUnits =
     distanceUnits(locale.country.ifEmpty { null })
 
-/** The way the estimate went: its own mode, a drive floor's drive, else the mode chosen for the fix (a walk by default). */
+/**
+ * The lookup the answer's number came from (labels/cases.json `youLocations`
+ * `mode`): its own mode, a drive floor's drive, else the mode chosen for the
+ * fix (a walk by default).
+ */
 private fun TravelBasis.mode(travel: HereTravel?): TravelMode =
     when (this) {
         is TravelBasis.Estimate -> mode
@@ -92,9 +96,11 @@ fun journeyUi(
             units = inputs.units,
             basis = basis,
             ownWay = side.ownTime || side.setting == GettingThere.Other,
+            hereBand = fix?.hereBand == true,
             accessTo = route.plan.accessTo,
             from = route.from.name,
         ),
-        until = fix?.until,
+        // Just after the last instant the fix counts: the screen wakes then and the line goes.
+        until = fix?.until?.plusMillis(1),
     )
 }
