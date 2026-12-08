@@ -156,6 +156,16 @@ enum Diagnostics {
         store.save(s)
     }
 
+    /// `-WBGettingThere walk|bike|auto|drive|other` (demo mode): the rider's
+    /// answer to `Getting there`, as a tap in Settings gives it, for
+    /// screenshots and UI tests (a ride from the demo location, On my way by
+    /// bike). Unknown values change nothing.
+    static func applyGettingThereIfAsked(_ s: inout UserSettings) {
+        guard let raw = UserDefaults.standard.string(forKey: "WBGettingThere"), let way = GettingThere(rawValue: raw) else { return }
+        s.gettingThere = way.rawValue
+        s.gettingThereAsked = true
+    }
+
     /// `-WBDemoFresh YES` (demo mode): starts from a clean demo state, with no
     /// commutes, reminders or pending notifications left by an earlier run, so
     /// a UI test can run again on the same simulator. Real data is untouched.

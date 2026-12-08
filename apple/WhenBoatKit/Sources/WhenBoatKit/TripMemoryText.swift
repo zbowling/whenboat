@@ -54,10 +54,11 @@ public enum TripMemoryText {
         if let near = e.near { parts.append("nearest \(name(near))") }
         var spokenParts = parts
         if let est = e.est {
-            // The estimate as it was kept: its minutes and the way of getting there. Its floor has no
-            // words yet: owner copy still to be written (commute-model.md "Trip memory").
-            parts.append("\(est.hi) min \(est.mode.rawValue) away")
-            spokenParts.append("\(est.hi) minute \(est.mode.rawValue) away")
+            // The estimate as it was kept: its minutes and the engine's word for the way of getting
+            // there (`12 min walk away`, `12 min bike ride away`, as on Android and the web). Its floor
+            // has no words yet: owner copy still to be written (commute-model.md "Trip memory").
+            parts.append("\(est.hi) min \(est.mode.word) away")
+            spokenParts.append("\(est.hi) minute \(est.mode.word) away")
         }
         // Exactly one, in the spec's order (as on Android and the web).
         let kind: String? =

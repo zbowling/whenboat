@@ -102,7 +102,7 @@ final class LiveTripController {
         if let demo {
             // Debug: a scripted trip in place of OS location (`Demo location`).
             if let face = LiveActivities.activity(key)?.content.state.face {
-                let (input, seen) = demo.scripted(face: face, now: m.now)
+                let (input, seen) = demo.scripted(face: face, now: m.now, mode: session?.mode ?? .walk)
                 session?.inject(input, memory: seen)
                 await evaluate(key: key, follow: nil, force: false)
             }
