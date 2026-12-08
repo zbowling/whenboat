@@ -33,6 +33,7 @@ struct HereFindPrecisionTests {
         ]
         let c = HereController(provider: fake, clock: WBClock { now.value }, loadTable: { DemoTravel.table(.bay) })
         c.findsTerminal = true
+        c.confirmDelay = .seconds(3600)  // the test sends the confirming fix itself
         #expect(c.nearest(Self.westAlameda(accuracy: 65, at: screen.now)).close, "the spot is near close terminals")
         c.setEnabled(true)
         c.show()
@@ -117,6 +118,7 @@ struct HereFindPrecisionTests {
         let w = HereController(provider: shuttle, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.waterShuttle) })
         w.findsTerminal = true
         w.onlyBetween = .waterShuttle
+        w.confirmDelay = .seconds(3600)  // no confirming fix mid-test on a slow runner
         #expect(w.nearest(between(65)).close)
         w.setEnabled(true)
         w.show()

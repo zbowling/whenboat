@@ -37,6 +37,9 @@ public final class HereController {
     @ObservationIgnored let clock: WBClock
     @ObservationIgnored let loadTable: () -> TravelTable?
     @ObservationIgnored var tableLoaded = false
+    /// The wait before a confirming fix (`NearConstants.holdConfirmSeconds`); tests that drive the
+    /// confirming fix themselves set it long, so a slow runner's real 20 s can't fire it mid-test.
+    @ObservationIgnored var confirmDelay: Duration = .seconds(NearConstants.holdConfirmSeconds)
     @ObservationIgnored var table: TravelTable?
     /// The latest fix (in memory only).
     @ObservationIgnored var fix: HereFix?
@@ -443,7 +446,7 @@ public final class HereController {
             confirms += 1
             confirming = true
             refix = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(NearConstants.holdConfirmSeconds))
+                try? await Task.sleep(for: self?.confirmDelay ?? .seconds(NearConstants.holdConfirmSeconds))
                 guard !Task.isCancelled, let self else { return }
                 self.refix = nil
                 self.confirming = false
