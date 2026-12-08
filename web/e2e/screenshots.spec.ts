@@ -123,6 +123,18 @@ for (const scheme of ["light", "dark"] as const)
     await shot(page, `desktop-timetable-top-${scheme}`);
   });
 
+// A phone, same moment: `Full timetable` scrolls the page to Wednesday's
+// 5:20 in the middle of the window, today's departed rows above it.
+test("mobile: Full timetable lands on the next boat", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { at: "2026-12-07T21:50:00-08:00", path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await page.locator("#more").click();
+  await expect(page.locator("#timetable")).toBeFocused();
+  await expect(page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]').first()).toBeInViewport();
+  await shot(page, "mobile-timetable-light");
+});
+
 // The two-column layout from 720 px, including iPad portrait (768, 834).
 for (const width of [720, 768, 834, 1024])
   test(`two columns at ${width}`, async ({ page }) => {

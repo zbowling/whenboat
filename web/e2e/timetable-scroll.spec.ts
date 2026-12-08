@@ -2,7 +2,8 @@
 // web/AGENTS.md "The timetable beside the answer"): the page no
 // longer grows with days of rows, the list opens with the next boat
 // centred, its day headings stay pinned, and it moves by itself only on a
-// new trip, or while untouched when the next boat changes; never on a tick.
+// new trip, or while untouched when the next boat or its size changes;
+// never on a tick. On a phone, `Full timetable` lands on the next boat.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { openBoard } from "./support/board";
@@ -150,6 +151,52 @@ test.describe("two columns", () => {
     expect(await scrollTop(page)).toBe(theirs);
   });
 
+  test("untouched, the next boat sailing glides it on to the next one (Reduce Motion off)", async ({ page }) => {
+    // 20:30: the 9:05 is the answer, near the top; nobody touches the list.
+    await openBoard(page, { at: EVENING, path: SF_ALAMEDA });
+    await expect.poll(() => centring(page)).toMatchObject({ date: "2026-12-07", time: "9:05", misplaced: 0 });
+    await list(page).evaluate((el) => {
+      const w = window as unknown as { __tops: number[] };
+      w.__tops = [];
+      el.addEventListener("scroll", () => w.__tops.push(el.scrollTop), { passive: true });
+    });
+    await page.clock.runFor(Date.parse(LATE) - Date.parse(EVENING));
+    await expect.poll(() => centring(page)).toMatchObject({ date: "2026-12-09", time: "5:20" });
+    await expect.poll(async () => (await centring(page))?.misplaced).toBe(0);
+    // A glide passes through the rows in between; a jump would be one step.
+    const tops = await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops);
+    const end = tops.at(-1)!;
+    expect(tops.filter((t) => t > 0 && t < end - 1).length).toBeGreaterThan(1);
+  });
+
+  test("untouched, a new window height keeps the next boat centred, with no tick needed", async ({ page }) => {
+    await openBoard(page, { at: LATE, path: SF_ALAMEDA });
+    await expect.poll(async () => (await centring(page))?.off).toBeLessThanOrEqual(2);
+    await page.setViewportSize({ width: WIDE.width, height: 620 });
+    await expect.poll(async () => (await centring(page))?.misplaced).toBe(0);
+    // And a tick after that leaves it there.
+    const at = await scrollTop(page);
+    await page.clock.runFor(60_000);
+    expect(await scrollTop(page)).toBe(at);
+  });
+
+  test("setting a reminder from a row isn't scrolling: the list still follows the next boat", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openBoard(page, { at: EVENING, path: SF_ALAMEDA });
+    await expect.poll(async () => (await centring(page))?.misplaced).toBe(0);
+    await page.locator('#tt-days [data-date="2026-12-07"] tr.sel .row-btn').click();
+    await expect(page.locator("#reminder")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#reminder")).toBeHidden();
+    await page.clock.runFor(Date.parse(LATE) - Date.parse(EVENING));
+    await expect.poll(() => centring(page)).toMatchObject({ date: "2026-12-09", time: "5:20", misplaced: 0 });
+  });
+
+  test("a wheel at the end of the list goes on to the page (no overscroll containment)", async ({ page }) => {
+    await openBoard(page, { at: LATE, path: SF_ALAMEDA });
+    expect(await list(page).evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("auto");
+  });
+
   test("a new trip centres again, even after the rider scrolled", async ({ page }) => {
     await openBoard(page, { at: LATE, path: SF_ALAMEDA });
     await expect.poll(async () => (await centring(page))?.off).toBeLessThanOrEqual(2);
@@ -205,8 +252,9 @@ test.describe("two columns", () => {
     const area = list(page);
     await expect(area).toHaveAttribute("role", "group");
     await expect(area).toHaveAttribute("tabindex", "0");
-    await expect(area).toHaveAccessibleName("Timetable");
+    // The region is `Timetable`; the group inside it is the trip, so the name isn't said twice.
     await expect(page.locator("#timetable")).toHaveAccessibleName("Timetable");
+    await expect(area).toHaveAccessibleName("San Francisco → Alameda Seaplane");
     // The region reads from its heading: the heading and the subtitle come before the area.
     const order = await page.evaluate(() => {
       const h = document.getElementById("tt-title")!;
@@ -247,6 +295,33 @@ test.describe("two columns", () => {
           .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
       ).toEqual([]);
     });
+});
+
+test("a phone: `Full timetable` lands with the next boat in the middle of the window, focus on the timetable", async ({
+  page,
+}) => {
+  await openBoard(page, { at: LATE, path: SF_ALAMEDA });
+  await page.locator("#more").click();
+  await expect(page.locator("#timetable")).toBeFocused();
+  expect(new URL(page.url()).hash).toBe("#timetable");
+  const off = await page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]')!;
+    const r = row.closest("tbody")!.getBoundingClientRect();
+    return {
+      time: row.querySelector("td.t")!.firstChild!.textContent,
+      off: Math.abs(r.top + r.height / 2 - innerHeight / 2),
+    };
+  });
+  expect(off.time).toBe("5:20");
+  expect(off.off).toBeLessThanOrEqual(2);
+});
+
+test("a phone with no boat gone yet: `Full timetable` lands on the heading, as before", async ({ page }) => {
+  await openBoard(page, { path: SF_ALAMEDA });
+  await page.locator("#more").click();
+  await expect(page.locator("#timetable")).toBeFocused();
+  const top = await page.locator("#timetable").evaluate((el) => el.getBoundingClientRect().top);
+  expect(Math.abs(top - 16)).toBeLessThanOrEqual(1);
 });
 
 test("a phone keeps the full timetable on the page: no scroll area, no extra tab stop", async ({ page }) => {

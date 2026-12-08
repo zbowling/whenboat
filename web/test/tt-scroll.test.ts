@@ -50,53 +50,81 @@ describe("centerTop", () => {
 });
 
 describe("CenterPolicy", () => {
-  it("centres on open", () => {
+  const SIZE = "600/2400";
+
+  it("centres on open, with a jump", () => {
     const p = new CenterPolicy();
-    expect(p.decide("sf|alameda", "A1")).toBe(true);
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("open");
   });
 
-  it("untouched, stays on the next boat: a tick finds it there, a sailed boat moves it on", () => {
+  it("a tick (same boat, same size) never moves it", () => {
     const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1");
-    expect(p.decide("sf|alameda", "A1")).toBe(true);
-    expect(p.decide("sf|alameda", "A2")).toBe(true);
+    p.decide("sf|alameda", "A1", SIZE);
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBeNull();
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBeNull();
   });
 
-  it("once the rider scrolls, no redraw and no sailed boat moves it", () => {
+  it("untouched, it follows the next boat when the last one sails", () => {
     const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1");
+    p.decide("sf|alameda", "A1", SIZE);
+    expect(p.decide("sf|alameda", "A2", SIZE)).toBe("follow");
+    expect(p.decide("sf|alameda", "A2", SIZE)).toBeNull();
+  });
+
+  it("untouched, it keeps the boat centred when the list's size changes (a resize, a new line)", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1", SIZE);
+    expect(p.decide("sf|alameda", "A1", "500/2400")).toBe("layout");
+    expect(p.decide("sf|alameda", "A1", "500/2400")).toBeNull();
+    expect(p.decide("sf|alameda", "A1", "500/2450")).toBe("layout");
+  });
+
+  it("once the rider scrolls, no redraw, resize or sailed boat moves it", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1", SIZE);
     p.touch();
-    expect(p.decide("sf|alameda", "A1")).toBe(false);
-    expect(p.decide("sf|alameda", "A2")).toBe(false);
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBeNull();
+    expect(p.decide("sf|alameda", "A1", "500/2400")).toBeNull();
+    expect(p.decide("sf|alameda", "A2", SIZE)).toBeNull();
   });
 
-  it("a new trip centres again, even after the rider scrolled, and starts untouched", () => {
+  it("a new trip centres again with a glide, even after the rider scrolled, and starts untouched", () => {
     const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1");
+    p.decide("sf|alameda", "A1", SIZE);
     p.touch();
-    expect(p.decide("alameda|sf", "B1")).toBe(true);
-    expect(p.decide("alameda|sf", "B2")).toBe(true);
+    expect(p.decide("alameda|sf", "B1", SIZE)).toBe("trip");
+    expect(p.decide("alameda|sf", "B2", SIZE)).toBe("follow");
   });
 
   it("re-centres a trip shown again (back to the first after a flip)", () => {
     const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1");
+    p.decide("sf|alameda", "A1", SIZE);
     p.touch();
-    p.decide("alameda|sf", "B1");
-    expect(p.decide("sf|alameda", "A1")).toBe(true);
+    p.decide("alameda|sf", "B1", SIZE);
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("trip");
   });
 
-  it("does nothing with no row to centre", () => {
+  it("does nothing with no row to centre, then centres the first one as on open", () => {
     const p = new CenterPolicy();
-    expect(p.decide("sf|alameda", null)).toBe(false);
-    expect(p.decide("sf|alameda", "A1")).toBe(true);
+    expect(p.decide("sf|alameda", null, SIZE)).toBeNull();
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("open");
+  });
+
+  it("a notification's day holds the list where it put it, on its trip", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1", SIZE);
+    p.hold("alameda|sf");
+    expect(p.decide("alameda|sf", "B1", SIZE)).toBeNull();
+    expect(p.decide("alameda|sf", "B2", SIZE)).toBeNull();
+    // Another trip after that centres as usual.
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("trip");
   });
 
   it("centres again after a reset (the list just became a scroll area)", () => {
     const p = new CenterPolicy();
-    p.decide("sf|alameda", "A1");
+    p.decide("sf|alameda", "A1", SIZE);
     p.touch();
     p.reset();
-    expect(p.decide("sf|alameda", "A1")).toBe(true);
+    expect(p.decide("sf|alameda", "A1", SIZE)).toBe("open");
   });
 });

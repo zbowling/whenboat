@@ -1132,7 +1132,7 @@ button.adv-header:hover {
     flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
+    /* At either end a wheel goes on to the page (a tall answer column). */
     scrollbar-width: thin;
     padding-bottom: 24px;
   }
