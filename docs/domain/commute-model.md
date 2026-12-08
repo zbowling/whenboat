@@ -1540,7 +1540,12 @@ Bike: the bike estimate gives the leg (`13 min bike ride`, row above;
 [travel-time.md, "Bike"](travel-time.md#bike)). With Bike chosen and no bike band
 from the fix (outside the bike layer, or a table built before bike), the
 answer keeps the usual time, never a drive figure, so the fix counts by the
-walk's limits, as for `Bus or another way`.
+walk's limits, as for `Bus or another way`. A worked case (owner report
+2026-12-08): a rider on a bike at the West End library in Alameda, 10.6 km from the
+Ferry Building, reads `You · 6.6 mi away`, with no minutes and so no leg.
+The bike layer is a square of ±8 km round each terminal (travel-time.md
+"Coverage and size"), and the library is 10.4 km east of the Ferry
+Building, outside it. As built.
 
 **Engine strings** (pinned in `labels/cases.json`; the same in 12 h and
 24 h; UI code adds nothing, `You` included):
