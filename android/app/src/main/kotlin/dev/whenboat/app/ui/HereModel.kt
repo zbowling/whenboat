@@ -90,7 +90,12 @@ fun tripHereRoute(
         HereRoute(
             from = route.from.id,
             to = route.to.id,
-            mode = if (side.setting == GettingThere.Drive) TravelMode.Drive else TravelMode.Walk,
+            mode =
+                when (side.setting) {
+                    GettingThere.Drive -> TravelMode.Drive
+                    GettingThere.Bike -> TravelMode.Bike
+                    else -> TravelMode.Walk
+                },
             accessMinutes = side.usual.minutes,
             ownMinutes = true,
             // The terminal's usual parking (the table's park-and-walk): the commute model has no parking setting.

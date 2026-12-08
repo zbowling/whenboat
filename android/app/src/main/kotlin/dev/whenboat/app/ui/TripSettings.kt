@@ -57,7 +57,6 @@ import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.Pick
-import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.paceEffect
@@ -134,12 +133,14 @@ private fun dayHeading(
 
 /**
  * The remembered trips, newest first, in the spec's words (commute-model.md
- * "Trip memory", owner copy; every word is a string resource, none is the
- * engine's): `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM ·
- * boat around 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away ·
- * you picked this`, each under its day's heading. Terminal names and minutes
- * only: there is nothing else in an entry. NOT YET an engine function (no
- * fixture pins the list), so the other platforms may word it differently.
+ * "Trip memory", owner copy; every word is a string resource except the
+ * engine's word for the way there, `TravelMode.word`):
+ * `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM · boat around
+ * 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked
+ * this` (`9 min bike ride away` by bike), each under its day's heading.
+ * Terminal names and minutes only: there is nothing else in an entry. NOT
+ * YET an engine function (no fixture pins the list); Apple and the web use
+ * the same words.
  */
 fun tripRows(
     memory: List<TripEntry>,
@@ -151,7 +152,6 @@ fun tripRows(
     // Full names, as the spec's example and the other platforms print them.
     fun name(id: String) = snapshot.terminal(id)?.name ?: id
     return memory.sortedWith(compareByDescending<TripEntry> { it.date }.thenByDescending { it.lastAt }).map { e ->
-        val drive = e.est?.mode == TravelMode.Drive
         // Exactly one, in the spec's order: you picked this, WhenBoat's guess, from your old commute.
         val source =
             when {
@@ -168,8 +168,9 @@ fun tripRows(
                 e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock)) },
                 e.near?.let { res.getString(R.string.trip_row_nearest, name(it)) },
             )
-        val away = e.est?.let { res.getString(if (drive) R.string.trip_row_drive else R.string.trip_row_walk, it.hi) }
-        val awaySpoken = e.est?.let { res.getString(if (drive) R.string.trip_row_drive_spoken else R.string.trip_row_walk_spoken, it.hi) }
+        // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`), as on Apple and the web.
+        val away = e.est?.let { res.getString(R.string.trip_row_away, it.hi, it.mode.word) }
+        val awaySpoken = e.est?.let { res.getString(R.string.trip_row_away_spoken, it.hi, it.mode.word) }
         TripRowUi(
             title = "${name(e.from)} → ${name(e.to)}",
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),

@@ -75,7 +75,10 @@ class WoodstockTripTest {
     ) = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, at, injected = true)
 
     /** Two fixes at [spot], 20 s apart and the second now, then the trip the engine chooses and its lookup. */
-    private fun scene(spot: DemoLocation?): UiInputs {
+    private fun scene(
+        spot: DemoLocation?,
+        settings: AppSettings = located,
+    ): UiInputs {
         val snapshot = ShuttleFixture.snapshot(now)
         var state = HereState.Empty
         if (spot != null) {
@@ -84,11 +87,11 @@ class WoodstockTripTest {
             state = state.attempting().located(fix(spot, now), DemoTravel.table, null, now, grant)
         }
         val held = state.located()
-        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, located)))
+        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, settings)))
         val base =
             UiInputs(
                 snapshot,
-                located,
+                settings,
                 emptyList(),
                 now,
                 ShuttleFixture.ZONE,
@@ -146,6 +149,23 @@ class WoodstockTripTest {
         main.rows.forEach { row -> assertTrue(row.leave.startsWith("arrives "), "${row.departs}: `${row.leave}`") }
     }
 
+    /**
+     * About 4.4 km south of Alameda Landing: a ride beyond the walk table. (Nearer, the bike band brackets the
+     * dock's 10 min, which counts as the rider's own, so the answer keeps it, as for a walk.)
+     */
+    private val inland = DemoLocation(37_750_900, -122_279_400, 10.0)
+
+    private val byBike = located.copy(gettingThere = "bike", gettingThereAsked = true)
+
+    /** The shuttle carries bikes (travel-time.md "Bike" B5): Bike reads the dock's bike layer, in the engine's words. */
+    @Test
+    fun aRideToTheDockByBike() {
+        val ride = mainUiState(scene(inland, byBike), null)
+        assertEquals(Docks.ALAMEDA, assertNotNull(ride.route).from.id)
+        assertTrue(ride.footnote.contains("min bike ride from here"), ride.footnote)
+        assertFalse("walk" in ride.footnote, ride.footnote)
+    }
+
     // --- Goldens (Harbor night) -------------------------------------------
 
     private fun docks() =
@@ -180,6 +200,30 @@ class WoodstockTripTest {
     @Test fun atTheDock() = atDock("trip_at_dock", dark = false)
 
     @Test fun atTheDockDark() = atDock("trip_at_dock_dark", dark = true)
+
+    @Test
+    fun aRideToTheDockDark() {
+        val inputs = scene(inland, byBike)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        capture("trip_bike_dark", dark = true) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    /** `Your timing` with location on: the same `Getting there` list as WhenBoat's, Bike chosen. */
+    @Test
+    @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
+    fun settingsWithBike() {
+        val snapshot = ShuttleFixture.snapshot(now)
+        capture("trip_settings_bike", dark = true) {
+            WoodstockSettingsScreen(
+                settings = byBike,
+                snapshot = snapshot,
+                demoOn = false,
+                actions = SettingsActions({}, {}, {}, {}, {}, {}, {}),
+                location = LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = docks())),
+            )
+        }
+        compose.onNodeWithText("Bike").assertExists()
+    }
 
     /** `Your timing` in dock words, location off: the buffer and the time to each dock, and nothing about pace. */
     @Test

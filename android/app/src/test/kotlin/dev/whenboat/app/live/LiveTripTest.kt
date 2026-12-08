@@ -198,6 +198,37 @@ class LiveTripTest {
             )
         }
 
+    /**
+     * By bike (travel-time.md "Bike"): the trip reads location for the ride, as walk and drive do, in the
+     * same foreground service; the demo's injected fix is looked up in the demo table's bike layer.
+     */
+    @Test
+    fun aBikeTripReadsLocationForTheRide() =
+        runBlocking {
+            val g = demo(locationOn = true)
+            g.current.settings.update { it.copy(tripModel = true, gettingThere = "bike") }
+            assertTrue(g.onTheWay.start(g.current, start))
+            assertEquals(
+                TravelMode.Bike.wire,
+                g.current.live
+                    .current()!!
+                    .mode,
+            )
+            val until = System.currentTimeMillis() + 10_000
+            var title: String? = null
+            while (System.currentTimeMillis() < until) {
+                title = shown().singleOrNull()?.notification?.title()
+                if (title != null && title.startsWith("On track for")) break
+                Thread.sleep(50)
+            }
+            // About 1.4 km away with 32 minutes to go: a 13-minute ride is on track, where a 33-minute walk would not be.
+            val n = shown().single().notification
+            assertTrue(title!!.startsWith("On track for the 5:20 ferry"), title)
+            assertTrue("Demo location" in n.sub() && "Demo travel times" in n.sub(), n.sub())
+            g.onTheWay.stop()
+            assertTrue(shown().isEmpty())
+        }
+
     /** On my way only when the engine offers it: never for a boat beyond the 90-minute horizon. */
     @Test
     fun onMyWayIsRefusedWhenTheEngineDoesntOfferIt() =

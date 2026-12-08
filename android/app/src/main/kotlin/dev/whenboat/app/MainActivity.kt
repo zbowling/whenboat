@@ -66,6 +66,7 @@ import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.GettingTherePicker
 import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderDelivery
@@ -208,6 +209,8 @@ private fun Root(vm: AppViewModel) {
     val clockTick by vm.clockTick.collectAsStateWithLifecycle()
     val advisories by vm.advisories.state.collectAsStateWithLifecycle()
     var routePicker by rememberSaveable { mutableStateOf(false) }
+    // `Not walking?`: the `Getting there` choices over the main screen.
+    var gettingTherePicker by rememberSaveable { mutableStateOf(false) }
     // "Notices for this route": the list behind the banner of the screen on top.
     var advisoryList by rememberSaveable { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -266,7 +269,9 @@ private fun Root(vm: AppViewModel) {
     val rootView = androidx.compose.ui.platform.LocalView.current
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
-    val covered = sheet != null || routePicker || advisoryList || stack.lastOrNull() != Screen.Main || setup != SetupUi.None
+    val covered =
+        sheet != null || routePicker || gettingTherePicker || advisoryList || stack.lastOrNull() != Screen.Main ||
+            setup != SetupUi.None
     LaunchedEffect(announcement, covered) {
         val said = announcement ?: return@LaunchedEffect
         if (covered) return@LaunchedEffect
@@ -315,7 +320,7 @@ private fun Root(vm: AppViewModel) {
             // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
             val motion =
                 TrackMotion(
-                    ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !advisoryList,
+                    ambient = settings.waveMotion && !powerSave && sheet == null && !routePicker && !gettingTherePicker && !advisoryList,
                     now = { vm.profile.value.now() },
                     entered = trackEntered,
                     splash = { splash.play(splashSound.value) },
@@ -363,7 +368,7 @@ private fun Root(vm: AppViewModel) {
                             onNoticeAlternative = vm::openSailing,
                             onDismissNotice = vm.sheets::dismissNotice,
                             onDirection = { vm.setBrowse(it) },
-                            onNotWalking = { vm.trips.gettingThere(GettingThere.Drive) },
+                            onNotWalking = { gettingTherePicker = true },
                             onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
                         ),
                     returnedFrom = returnedFrom,
@@ -556,6 +561,17 @@ private fun Root(vm: AppViewModel) {
     } else if (advisoryList) {
         // Every notice was dismissed (or they ended): the list closes itself.
         LaunchedEffect(Unit) { advisoryList = false }
+    }
+
+    if (gettingTherePicker) {
+        GettingTherePicker(
+            current = GettingThere.of(settings.gettingThere),
+            onChoose = {
+                vm.trips.gettingThere(it)
+                gettingTherePicker = false
+            },
+            onDismiss = { gettingTherePicker = false },
+        )
     }
 
     if (routePicker) {
