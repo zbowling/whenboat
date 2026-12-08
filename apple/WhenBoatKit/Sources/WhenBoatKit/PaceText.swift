@@ -72,7 +72,8 @@ extension Pace {
                 text: "\(least)\(n) min \(mode.rawValue) \(place(from.map { WBTime.clock($0, timeZone, style) }))",
                 spoken: "\(least)\(Words.possessive(n)) \(mode.rawValue) \(place(from.map { WBTime.full($0, timeZone, style) }))")
         case .usual(let usual):
-            if usual.source == .learned, let mode = usual.mode {
+            // `Your usual` only once a date before today gives the number: a first run's look isn't a habit yet.
+            if usual.source == .learned, usual.pastDate, let mode = usual.mode {
                 said = Said(
                     text: "Your usual \(usual.minutes) min \(mode.rawValue)",
                     spoken: "Your usual \(Words.possessive(usual.minutes)) \(mode.rawValue)")

@@ -269,6 +269,8 @@ function after(p: Prefs, from: string): number {
     settings: { locationOn: false, gettingThere: p.gettingThere, terminals: { ...p.terminals, [from]: side.time } },
     memory: [],
     pace: p.pace,
+    now: DEP - 3_600_000,
+    timeZone: "America/Los_Angeles",
   });
   const plan = usualPlan({
     from,

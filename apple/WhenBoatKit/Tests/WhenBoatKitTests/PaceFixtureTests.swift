@@ -177,11 +177,13 @@ struct PaceFixtureTests {
         let got = Pace.usualMinutes(
             terminal: c["terminal"] as! String,
             settings: UsualSettings(locationOn: s["locationOn"] as! Bool, gettingThere: s["gettingThere"] as! String, terminals: terminals),
-            memory: (c["memory"] as! [Any]).map(Fixtures.tripEntry), pace: c["pace"] as! String)
+            memory: (c["memory"] as! [Any]).map(Fixtures.tripEntry), pace: c["pace"] as! String, now: Fixtures.date(c["now"])!,
+            timeZone: c["timeZone"] as! String)
         let e = c["expect"] as! [String: Any]
         #expect(got.minutes == e["minutes"] as! Int)
         #expect(got.source.rawValue == e["source"] as! String)
         #expect(got.mode?.rawValue == e["mode"] as? String)
+        #expect(got.pastDate == e["pastDate"] as! Bool)
     }
 
     @Test(arguments: Fixtures.ids(group("candidate")))
@@ -249,7 +251,7 @@ struct PaceFixtureTests {
             return .usual(
                 UsualTime(
                     minutes: b["minutes"] as! Int, source: UsualTime.Source(rawValue: b["source"] as! String)!,
-                    mode: (b["mode"] as? String).map { TravelMode(rawValue: $0)! }))
+                    mode: (b["mode"] as? String).map { TravelMode(rawValue: $0)! }, pastDate: b["pastDate"] as! Bool))
         case "driveFloor": return .driveFloor(minutes: b["minutes"] as! Int)
         default: return .atTerminal
         }

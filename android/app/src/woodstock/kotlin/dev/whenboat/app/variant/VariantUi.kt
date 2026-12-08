@@ -41,7 +41,7 @@ fun VariantMainScreen(
     motion: TrackMotion,
 ) {
     WoodstockMainScreen(
-        ui = woodstockUiState(state, settings, snapshot),
+        ui = woodstockUiState(state, settings, snapshot, motion.now()),
         syncing = syncing,
         reduceMotion = reduceMotion,
         actions = actions,

@@ -882,7 +882,7 @@
     ]
   },
   "usual": {
-    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace }) → { minutes, source: typed | default | learned, mode }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base; locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. The footnote reads `Your usual …` only for learned.",
+    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base; locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
     "cases": [
       {
         "id": "usual-default",
@@ -895,10 +895,13 @@
         },
         "memory": [],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1003,10 +1006,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1025,10 +1031,13 @@
         },
         "memory": [],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 25,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1065,10 +1074,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1100,10 +1112,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1140,10 +1155,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1180,10 +1198,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1271,10 +1292,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 25,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1362,10 +1386,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1470,10 +1497,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1578,10 +1608,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 17,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1686,10 +1719,13 @@
           }
         ],
         "pace": "unhurried",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 27,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1794,10 +1830,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 4,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -1899,10 +1938,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 25,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -1982,10 +2024,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -2085,10 +2130,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -2205,10 +2253,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -2325,10 +2376,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 17,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -2450,10 +2504,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 25,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -2580,10 +2637,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 25,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -2688,10 +2748,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 12,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -2796,10 +2859,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 12,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -2904,10 +2970,13 @@
           }
         ],
         "pace": "unhurried",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 12,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3012,10 +3081,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 20,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3115,10 +3187,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3218,10 +3293,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -3270,10 +3348,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 20,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -3327,10 +3408,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3349,10 +3433,13 @@
         },
         "memory": [],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3452,10 +3539,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3555,10 +3645,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 30,
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         }
       },
       {
@@ -3658,10 +3751,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 24,
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         }
       },
       {
@@ -3761,10 +3857,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 30,
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         }
       },
       {
@@ -3864,10 +3963,13 @@
           }
         ],
         "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -3904,10 +4006,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 17,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         }
       },
       {
@@ -3944,10 +4049,13 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 18,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         }
       },
       {
@@ -4047,10 +4155,853 @@
           }
         ],
         "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
         "expect": {
           "minutes": 18,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-first-run-today-only",
+        "note": "The first run: the main screen recorded a look ten seconds ago (16:59, 49 min out, floor 35) and nothing is typed. An estimate may only add time, so 49, not 10; but it rests on today alone, so it isn't the rider's usual yet.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 49,
+              "floor": 35
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-today-only-over-typed",
+        "note": "Today's 21 over a typed 15: 21, and no date before today.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 15,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-today-only-drive",
+        "note": "The drive setting and one drive today (18, floor 13): 18, no date before today.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "drive",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 18,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 18,
+          "source": "learned",
+          "mode": "drive",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-mixed-today-longer",
+        "note": "Today 49 (floor 35), Dec 4 21: the 49 is today's alone, and Dec 4 alone gives 21.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 49,
+              "floor": 35
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-mixed-past-longer",
+        "note": "Today 12, Dec 4 21: the 21 is Dec 4's.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 12,
+              "floor": 8
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-mixed-tie",
+        "note": "Today 21 and Dec 4 21, both floor 14: Dec 4 alone gives the same 21.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-mixed-tie-larger-floor-today",
+        "note": "Today 21 floor 18, Dec 4 21 floor 14, at 100%: 21 either way, so Dec 4 alone gives the same number.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 18
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-mixed-tie-larger-floor-today-quick",
+        "note": "The same at the quick pace: today's floor 18 gives max(18, 16.8 → 17) = 18, Dec 4 alone max(14, 17) = 17. The 18 rests on today.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 18
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "quick",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 18,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-mixed-tie-other-mode-today",
+        "note": "Walk or drive. Dec 4 a walk of 21 (floor 14), today a drive of 21 (floor 18): equal hi, so today's larger floor gives a 21 drive. Dec 4 alone gives 21 too, but a walk: no date before today was a drive.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "auto",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 21,
+              "floor": 18
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "drive",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-mixed-tie-same-mode-past",
+        "note": "Walk or drive. Dec 4 a drive of 21 (floor 18), today a walk of 21 (floor 14): Dec 4's larger floor gives a 21 drive, and Dec 4 alone gives the same 21 drive.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "auto",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 21,
+              "floor": 18
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "drive",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-five-dates-today-longest",
+        "note": "Five dates, today's 30 (floor 20) the longest: it replaces a typed 25, and Dec 1–4 alone give 20.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 25,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 20,
+              "floor": 13
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 4
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 30,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-five-dates-today-shorter",
+        "note": "Five dates, today's 6 the shortest: the longest is Dec 4's 20 (floor 13).",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 25,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 20,
+              "floor": 13
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 4
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 4
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 20,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-yesterday-after-midnight",
+        "note": "Dec 7's 49 at 12:05 AM on Dec 8: yesterday is a date before today.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 49,
+              "floor": 35
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-08T00:05:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-today-in-the-terminal-zone",
+        "note": "07:55 UTC on Dec 8 is 11:55 PM on Dec 7 at the terminal: today is still Dec 7, so Dec 7's 49 rests on today.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 49,
+              "floor": 35
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-08T07:55:00Z",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-base-is-never-past",
+        "note": "Today's 6 can't raise the default 10: the base, which has no pastDate.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 4
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 10,
+          "source": "default",
+          "mode": null,
+          "pastDate": false
         }
       }
     ]
@@ -6529,7 +7480,8 @@
         "note": "A learned drive time takes the line.",
         "usual": {
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         },
         "gettingThere": "auto",
         "terminal": null,
@@ -6540,7 +7492,8 @@
         "note": "A learned walk time never does, whatever the setting.",
         "usual": {
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "gettingThere": "drive",
         "terminal": {
@@ -6554,7 +7507,8 @@
         "note": "Nothing typed, Walk: no line.",
         "usual": {
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "walk",
         "terminal": null,
@@ -6565,7 +7519,8 @@
         "note": "Nothing typed, Drive: the default 10 is a drive's, so it takes the line (Seaplane Mon 7:25, buffer 0: leave by 7:07).",
         "usual": {
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "drive",
         "terminal": null,
@@ -6576,7 +7531,8 @@
         "note": "Walk or drive: the rider may drive, so the line.",
         "usual": {
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "auto",
         "terminal": null,
@@ -6587,7 +7543,8 @@
         "note": "A typed 15 under Walk: no line.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "walk",
         "terminal": {
@@ -6601,7 +7558,8 @@
         "note": "A migrated drive leg's time keeps the line under any setting.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "walk",
         "terminal": {
@@ -6615,7 +7573,8 @@
         "note": "A typed 15 under Walk or drive (Seaplane Mon 7:25: leave by 7:02).",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "auto",
         "terminal": {
@@ -6629,7 +7588,8 @@
         "note": "A typed time under Drive.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "drive",
         "terminal": {
@@ -6643,7 +7603,8 @@
         "note": "Bike, bus or another way: the rider's own door-to-gate number, no line.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "other",
         "terminal": {
@@ -6657,7 +7618,8 @@
         "note": "A terminal the rider reaches their own way (a migrated bike leg) never takes it from the setting.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "drive",
         "terminal": {
@@ -6671,7 +7633,8 @@
         "note": "Unless a drive leg also left from it.",
         "usual": {
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "gettingThere": "other",
         "terminal": {
@@ -7076,7 +8039,7 @@
     ]
   },
   "footnote": {
-    "description": "travelFootnote({ basis, bufferMinutes, accessTo, timeZone }) → { text: { h12, h24 }, spoken: { h12, h24 } } | null: the footnote's travel segment, one number, the one the leave time used. basis.kind: `band` { mode, band: { hiMinutes, floorMinutes }, pace, from }: n = pacedMinutes; `{n} min {walk|drive} from here` at 100% (or an unknown step), `… from here at your pace` at another step, `at least {n} min … from here` when the floor won (floor > ⌈hi × percent / 100⌉); from is null for `from here` or the held band's observedAt for `from where you were at {time}` (no day period on screen, one when heard; the held form never adds `at your pace`). `usual` { minutes, source, mode }: learned → `Your usual {n} min {walk|drive}`; typed or default → `{n} min to the {terminal|dock}`. `driveFloor` { minutes } (beyond the walk table) → `at least {n} min to the {terminal|dock}`. `atTerminal` → null (no travel segment, and no buffer). A buffer above 0 adds ` + {b} min early`; null and negative count as 0, as in leaveBy. Heard: `{n} minutes' walk …` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`), `, plus {b} minutes early` (`1 minute early`). Attribution, operator and demo segments are as travel-time.md and not part of this string.",
+    "description": "travelFootnote({ basis, bufferMinutes, accessTo, timeZone }) → { text: { h12, h24 }, spoken: { h12, h24 } } | null: the footnote's travel segment, one number, the one the leave time used. basis.kind: `band` { mode, band: { hiMinutes, floorMinutes }, pace, from }: n = pacedMinutes; `{n} min {walk|drive} from here` at 100% (or an unknown step), `… from here at your pace` at another step, `at least {n} min … from here` when the floor won (floor > ⌈hi × percent / 100⌉); from is null for `from here` or the held band's observedAt for `from where you were at {time}` (no day period on screen, one when heard; the held form never adds `at your pace`). `usual` { minutes, source, mode, pastDate } (usualMinutes): learned with pastDate → `Your usual {n} min {walk|drive}`; otherwise (learned from today's looks alone, typed or default) → `{n} min to the {terminal|dock}`, the same n. `driveFloor` { minutes } (beyond the walk table) → `at least {n} min to the {terminal|dock}`. `atTerminal` → null (no travel segment, and no buffer). A buffer above 0 adds ` + {b} min early`; null and negative count as 0, as in leaveBy. Heard: `{n} minutes' walk …` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`), `, plus {b} minutes early` (`1 minute early`). Attribution, operator and demo segments are as travel-time.md and not part of this string.",
     "cases": [
       {
         "id": "estimate-middle-pace",
@@ -7463,7 +8426,8 @@
           "kind": "usual",
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7486,7 +8450,8 @@
           "kind": "usual",
           "minutes": 18,
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7509,7 +8474,8 @@
           "kind": "usual",
           "minutes": 1,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7526,13 +8492,110 @@
         }
       },
       {
+        "id": "usual-learned-today-only",
+        "note": "Learned from today's looks alone (usualMinutes `usual-first-run-today-only`): the same 49, without `Your usual`.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "49 min to the terminal",
+            "h24": "49 min to the terminal"
+          },
+          "spoken": {
+            "h12": "49 minutes to the terminal",
+            "h24": "49 minutes to the terminal"
+          }
+        }
+      },
+      {
+        "id": "usual-learned-today-only-drive",
+        "note": "A drive learned today: the terminal form too.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 18,
+          "source": "learned",
+          "mode": "drive",
+          "pastDate": false
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "18 min to the terminal",
+            "h24": "18 min to the terminal"
+          },
+          "spoken": {
+            "h12": "18 minutes to the terminal",
+            "h24": "18 minutes to the terminal"
+          }
+        }
+      },
+      {
+        "id": "usual-learned-today-only-dock",
+        "note": "Woodstock.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        },
+        "bufferMinutes": 0,
+        "accessTo": "dock",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "49 min to the dock",
+            "h24": "49 min to the dock"
+          },
+          "spoken": {
+            "h12": "49 minutes to the dock",
+            "h24": "49 minutes to the dock"
+          }
+        }
+      },
+      {
+        "id": "usual-learned-today-only-one-minute",
+        "note": "Singular.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 1,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "1 min to the terminal",
+            "h24": "1 min to the terminal"
+          },
+          "spoken": {
+            "h12": "1 minute to the terminal",
+            "h24": "1 minute to the terminal"
+          }
+        }
+      },
+      {
         "id": "usual-typed",
         "note": "A typed time.",
         "basis": {
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7555,7 +8618,8 @@
           "kind": "usual",
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7578,7 +8642,8 @@
           "kind": "usual",
           "minutes": 1,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": 0,
         "accessTo": "terminal",
@@ -7601,7 +8666,8 @@
           "kind": "usual",
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": 0,
         "accessTo": "dock",
@@ -7720,7 +8786,8 @@
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": 5,
         "accessTo": "terminal",
@@ -7743,7 +8810,8 @@
           "kind": "usual",
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "bufferMinutes": 5,
         "accessTo": "terminal",
@@ -7756,6 +8824,30 @@
           "spoken": {
             "h12": "Your usual 21 minutes' walk, plus 5 minutes early",
             "h24": "Your usual 21 minutes' walk, plus 5 minutes early"
+          }
+        }
+      },
+      {
+        "id": "buffer-on-learned-today-only",
+        "note": "On the terminal form.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        },
+        "bufferMinutes": 5,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "49 min to the terminal + 5 min early",
+            "h24": "49 min to the terminal + 5 min early"
+          },
+          "spoken": {
+            "h12": "49 minutes to the terminal, plus 5 minutes early",
+            "h24": "49 minutes to the terminal, plus 5 minutes early"
           }
         }
       },
@@ -7847,7 +8939,8 @@
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "bufferMinutes": -5,
         "accessTo": "terminal",

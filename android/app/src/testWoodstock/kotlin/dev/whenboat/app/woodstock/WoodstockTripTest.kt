@@ -185,7 +185,7 @@ class WoodstockTripTest {
         dark: Boolean,
     ) {
         val inputs = scene(alamedaDock)
-        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
         capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
 

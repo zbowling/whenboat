@@ -14,7 +14,7 @@ export function usualPlan(args: {
 }): Plan {
   return commutePlan({
     from: args.from,
-    usual: { minutes: args.minutes, source: args.source ?? "typed", mode: null } as Usual,
+    usual: { minutes: args.minutes, source: args.source ?? "typed", mode: null, pastDate: false } as Usual,
     pace: "usual",
     bufferMinutes: args.bufferMinutes ?? 0,
     accessTo: "terminal",

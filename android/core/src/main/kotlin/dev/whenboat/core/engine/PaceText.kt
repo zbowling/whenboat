@@ -19,7 +19,7 @@ sealed interface TravelBasis {
         val from: Instant? = null,
     ) : TravelBasis
 
-    /** The usual time: `Your usual …` only when it is learned. */
+    /** The usual time: `Your usual …` only when it is learned and a date before today gives it. */
     data class Usual(
         val time: UsualTime,
     ) : TravelBasis
@@ -58,7 +58,8 @@ private fun usualWords(
     time: UsualTime,
     accessTo: AccessTo,
 ): Spoken {
-    val mode = time.mode.takeIf { time.source == UsualSource.Learned }
+    // `Your usual` only once a date before today gives the number: a first run's look isn't a habit yet.
+    val mode = time.mode.takeIf { time.source == UsualSource.Learned && time.pastDate }
     return if (mode != null) {
         Spoken("Your usual ${time.minutes} min ${how(mode)}", "Your usual ${minutesPossessive(time.minutes)} ${how(mode)}")
     } else {

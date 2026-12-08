@@ -4,11 +4,15 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.TripDevice
+import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.tripSide
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
@@ -140,6 +144,67 @@ class TripModelTest {
         assertEquals(usual.answer?.primary?.leaveBy, quick.answer?.primary?.leaveBy)
         assertEquals(usual.answer?.primary?.leaveBy, slow.answer?.primary?.leaveBy)
         assertTrue("20 min to the terminal" in usual.footnote, usual.footnote)
+    }
+
+    /** A look from Seaplane on [date], 6:45, a 21 min walk (floor 14). */
+    private fun look(date: String) =
+        TripEntry(
+            date,
+            TripDemo.SEAPLANE,
+            TripDemo.SEAPLANE,
+            TripDemo.SF,
+            6 * 60 + 45,
+            6 * 60 + 45,
+            null,
+            false,
+            false,
+            TripEstimate(TravelMode.Walk, 21, 14),
+            false,
+        )
+
+    /** The same 21 either way; `Your usual` only once a date before today gives it (pace `usual-first-run-today-only`). */
+    @Test
+    fun yourUsualNeedsADateBeforeToday() {
+        val today =
+            main(
+                TripDemo.inputs(
+                    at0700,
+                    settings = seeded,
+                    spot = TripDemo.farAway,
+                    device = TripDevice(memory = listOf(look("2026-12-07"))),
+                ),
+            )
+        val before =
+            main(
+                TripDemo.inputs(
+                    at0700,
+                    settings = seeded,
+                    spot = TripDemo.farAway,
+                    device = TripDevice(memory = listOf(look("2026-12-04"))),
+                ),
+            )
+        assertEquals(TripDemo.SEAPLANE, today.route?.from?.id)
+        assertEquals(TripDemo.SEAPLANE, before.route?.from?.id)
+        assertTrue("21 min to the terminal" in today.footnote, today.footnote)
+        assertFalse("Your usual" in today.footnote, today.footnote)
+        assertTrue("Your usual 21 min walk" in before.footnote, before.footnote)
+        assertEquals(before.answer?.primary?.leaveBy, today.answer?.primary?.leaveBy)
+    }
+
+    /** A decision leg's longer number (written before the pace went quick) still adds time, but isn't `Your usual`. */
+    @Test
+    fun aLegsLongerNumberIsNeverYourUsual() {
+        val quick = seeded.copy(pace = "quick")
+        val trips = TripsInputs(memory = listOf(look("2026-12-04")), locationOn = true)
+        val zone = Demo.snapshot().timeZone
+        val fresh = tripSide(quick, TripDemo.SEAPLANE, trips, at0700, zone)
+        assertEquals(17, fresh.usual.minutes)
+        assertTrue(fresh.usual.pastDate)
+        val stale = tripSide(quick, TripDemo.SEAPLANE, trips, at0700, zone, minutes = 21)
+        assertEquals(21, stale.usual.minutes)
+        assertFalse(stale.usual.pastDate)
+        // A leg that isn't longer changes nothing.
+        assertEquals(fresh.usual, tripSide(quick, TripDemo.SEAPLANE, trips, at0700, zone, minutes = 15).usual)
     }
 
     @Test

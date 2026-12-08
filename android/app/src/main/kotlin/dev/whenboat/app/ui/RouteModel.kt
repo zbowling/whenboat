@@ -281,16 +281,18 @@ fun TimetableSnapshot.serves(route: BrowseRoute): Boolean =
 /**
  * Access + margin for an arbitrary pair: the matching commute direction, else
  * browse defaults. [line] is the from-terminal's line allowance
- * ([UiInputs.lineFrom]).
+ * ([UiInputs.lineFrom]); [now] in [timeZone] dates today for the usual time.
  */
 fun planFor(
     settings: AppSettings,
     fromId: String,
     toId: String,
+    now: Instant,
+    timeZone: String,
     line: PlanLine? = null,
     trips: TripsInputs = TripsInputs(),
 ): Pair<Plan, AccessMode?> {
-    if (settings.tripModel) return tripPlan(tripSide(settings, fromId, trips), settings, line) to null
+    if (settings.tripModel) return tripPlan(tripSide(settings, fromId, trips, now, timeZone), settings, line) to null
     val match =
         (listOfNotNull(settings.defaultCommute) + settings.commutes)
             .firstNotNullOfOrNull { c -> directionOf(c, fromId, toId)?.let { c.window(it) to it } }

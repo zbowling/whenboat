@@ -526,8 +526,9 @@ class AppViewModel(
         val primary = m.answer?.primary ?: return
         val route = m.route ?: return
         scope.launch {
-            val s = profile.value.settingsNow()
-            val (plan, _) = planFor(s, route.from.id, route.to.id)
+            val p = profile.value
+            val s = p.settingsNow()
+            val (plan, _) = planFor(s, route.from.id, route.to.id, p.now(), p.timetable.snapshot.value.timeZone)
             g.showOnLockScreen(LiveStart(route.from.id, route.to.id, primary.sailingId, plan.accessMinutes, plan.marginMinutes))
             sheets.readLockScreen()
         }

@@ -167,7 +167,8 @@ extension AppModel {
         let choice = outcome.choice
         let shownTransient = transientRoute.map { TripPair(from: $0.from, to: $0.to) }
         let pair = shownTransient ?? choice.pair ?? fallbackPair
-        let usual = settings.usualTime(terminal: pair.from, memory: tripDevice.trips, locationOn: on, catalog: store.terminals)
+        let usual = settings.usualTime(
+            terminal: pair.from, memory: tripDevice.trips, locationOn: on, catalog: store.terminals, now: now, timeZone: scene.timeZone)
         // The first fix ends the first frame; until then (at most a second) the trip shows without its caption.
         if location.located != nil { tripScreen.firstFrame = false }
         let caption = shownTransient == nil && !(tripScreen.firstFrame && on) ? choice.shownCaption : .none
@@ -176,7 +177,8 @@ extension AppModel {
         guard
             var state = ClockState.make(
                 settings: settings, store: store, now: now,
-                leg: TripLeg(at: now, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.mode), usual: usual,
+                leg: TripLeg(at: now, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
+                usual: usual,
                 caption: caption, accessTo: config.fixedPair == nil ? .terminal : .dock)
                 ?? TripSurface.fallback(
                     settings: settings, store: store, now: now, deviceTimeZone: TimeZone.current.identifier, only: config.fixedPair)
@@ -406,10 +408,12 @@ extension AppModel {
         let memory = tripDevice.trips
         let on = locationOn
         let catalog = store.terminals
+        let now = config.clock.now()
+        let zone = scene.timeZone
         let decision = TripChooser.decision(
             .init(
-                scene: scene, now: config.clock.now(), pick: tripDevice.pick, memory: memory, seed: settings.seed,
-                usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: on, catalog: catalog) }))
+                scene: scene, now: now, pick: tripDevice.pick, memory: memory, seed: settings.seed,
+                usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: on, catalog: catalog, now: $1, timeZone: zone) }))
         guard decision.timeline != lastDecision?.timeline || !decisionStore.exists else { return }
         lastDecision = decision
         decisionStore.save(decision)
