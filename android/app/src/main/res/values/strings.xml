@@ -223,7 +223,10 @@
     <!-- Launchers show the long label when it fits and the short one (10
          characters or fewer) otherwise, so neither is ever cut off. -->
     <!-- The ids and links stay `evening` / `morning`: picks of the rider's
-         first trip (`morning`) and its reverse (commute-model.md "Other features"). -->
+         first trip (`morning`) and its reverse (commute-model.md "Other features").
+         The product has no named commutes: `Evening commute` and `Morning
+         commute` stay in the arrays only as older spoken names the assistant
+         still matches, never as labels. -->
     <string name="shortcut_evening">Your way back</string>
     <string name="shortcut_evening_short">Way back</string>
     <string name="shortcut_morning">Your trip</string>

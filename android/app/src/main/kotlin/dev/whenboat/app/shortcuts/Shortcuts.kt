@@ -1,9 +1,12 @@
-// App shortcuts (docs/design/surfaces.md, "Android extras"): "Evening commute",
-// "Morning commute" and "Remind me for the next boat", declared statically in
+// App shortcuts (docs/design/surfaces.md, "Android extras"): "Your trip",
+// "Your way back" and "Remind me for the next boat", declared statically in
 // res/xml/shortcuts.xml so launchers and the Google assistant see them from
 // install, before the app has ever run. The same file declares the
 // actions.intent.OPEN_APP_FEATURE capability with each shortcut's names as
-// inline inventory ("Hey Google, open evening commute on WhenBoat").
+// inline inventory ("Hey Google, open your way back on WhenBoat"). The product
+// has no named commutes (docs/domain/commute-model.md): the ids and links keep
+// `evening` / `morning` and `commute/`, and the older spoken names stay in the
+// inventory only so a rider who still says them is understood.
 package dev.whenboat.app.shortcuts
 
 import android.content.Context

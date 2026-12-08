@@ -18,9 +18,12 @@ enum class Variant(
      */
     val linkScheme: String,
     /**
-     * WhenBoat's commute surfaces: commutes, the commute heads-up, app
-     * shortcuts, the Quick Settings tile and the live countdown. Not in
-     * Woodstock v1 (docs/design/woodstock.md, "Not in v1").
+     * WhenBoat-only surfaces (the name is from before the commute model; the
+     * product has no named commutes now): the app shortcuts (`Your trip`,
+     * `Your way back`, `Remind me for the next boat`) and their links, the On
+     * my way channel and the legacy commute screens' demo seed. Saved commutes
+     * and the commute heads-up were retired with the commute model (build 3).
+     * Not in Woodstock v1 (docs/design/woodstock.md, "Not in v1").
      */
     val commuteSurfaces: Boolean,
     /**

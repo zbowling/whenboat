@@ -1460,9 +1460,10 @@ decision 2026-12-06".
 - **Store labels.** App Store privacy label unchanged while processing
   stays on the device (Apple's "not collected"); privacy manifests
   unchanged; Play Data safety unchanged while nothing leaves the device
-  (UNVERIFIED with a foreground service). Store and site copy that says
-  location is used "only while it's open" changes (travel-time.md lists
-  the places).
+  (UNVERIFIED with a foreground service). Store and site copy that said
+  location is used "only while it's open" now adds "and during a trip you
+  start with On my way" (whenboat.com, the privacy page and the apps page
+  changed 2026-12-08; travel-time.md lists the places).
 - **Battery.** Navigation-grade location for at most 90 minutes, usually
   the 10–30 minutes of a trip. Mitigations: the cap; stop on arrival, on a
   last-boat `cannot` and at departure; iOS `stationary` pauses; one
