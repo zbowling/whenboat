@@ -6,25 +6,41 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
 
 1. **[What WhenBoat is for](product.md)**: the why behind every spec.
    Ferry-first commuters, the moments the apps serve, principles, open
-   decisions, coverage (SF Bay Ferry today, Golden Gate Ferry next) and
+   decisions, coverage (SF Bay Ferry and Golden Gate Ferry) and
    what's deliberately not built, with the owner's own words. Read it
    before any user-visible change.
+   - [Current state](state.md): what's built per platform, what's shipped
+     (TestFlight builds, Play testing) and deployed, what's in progress
+     and the known gaps. Dated; update it when you ship.
    - [Future feature ideas](ideas.md): a parking lot, nothing specified or
      promised (rider-life gotchas, live vessel awareness via AIS).
 2. **[Architecture](architecture.md)**: the one-page picture. Offline-first
    clients, a data-only service, and shared fixtures.
+   - [Surface map](surfaces.md): every place an answer is shown or spoken
+     (apps, widgets, watch, menu bar, Live Activity, Siri, tile, web,
+     whenboat.com), what feeds it from the engine, its code and tests, and
+     the cross-surface rules (where advisories, location, arrivals and the
+     track may appear).
+   - [Adding a feature on every surface](guides/add-a-feature.md): the
+     recipe (spec → fixtures → three engines → surfaces → privacy →
+     stores → verify), the parity checklist and the pitfalls.
 3. **Domain**
    - [Leave-time rules](domain/leave-time.md): states, exact strings,
      direction, reminders, estimates, offline boards.
+   - [Travel time from where you are](domain/travel-time.md) (approved,
+     built): the bundled travel-time table, the one-shot fix, bands and
+     the hold.
    - [Advisories](domain/advisories.md): owner-written outage banners per
      route (scope, one banner, dismissal, offline cache, authoring CLI).
      Built in the service, the CLI, the web board and both apps.
-   - [Commute model](domain/commute-model.md) (**draft spec**): the one
-     ask for location, the trip picked for you (closest terminal, likely
-     destination, trip memory), your pace and an arrive-early buffer,
-     arrival times.
-   - [Live Activity](domain/live-activity.md) (**draft spec**): the leave
-     countdown on the Lock Screen and an "On my way" trip.
+   - [Commute model](domain/commute-model.md) (**draft spec, built** on
+     its recommended options in every client; the owner's picks are still
+     open): the one ask for location, the trip picked for you (closest
+     terminal, likely destination, trip memory), your pace and an
+     arrive-early buffer, arrival times.
+   - [Live Activity](domain/live-activity.md) (**draft spec, built** on
+     its recommended options): the leave countdown on the Lock Screen and
+     an "On my way" trip.
    - [Connections](domain/connections.md) (**partly built**: fixtures,
      engines and the timetable labels in all three clients; the service
      rule and catalog field, the design study and the glyph (Q15) are
@@ -40,6 +56,14 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Woodstock by WhenBoat](design/woodstock.md): the water-shuttle
      variant's spec (study D "Harbor night"): what differs from WhenBoat,
      its tokens, the direction switch, dock labels, widgets and icon.
+   - [Surfaces beyond the main screen](design/surfaces.md): the layout of
+     widgets, the Live Activity, the watch, the menu bar and Android's
+     extras.
+   - [Motion and boat progress](design/studies/motion/spec-draft.md)
+     (**draft spec, built**): the track, the buoy, playful touches;
+     [motion and accessibility](design/motion-accessibility.md).
+   - [Plan ahead](design/studies/plan-ahead/spec-draft.md) (**draft
+     spec**): keep going or wrap up; tomorrow's boats.
 5. **Platforms**
    - [Apple](platforms/apple.md): targets, deployment targets, widgets,
      watch, menu bar, reminders; the
@@ -51,12 +75,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
 6. **Service**
    - [API reference](api.md): endpoints, caching, errors, curl.
    - [Data pipeline](data-pipeline.md): GTFS import, versioning, realtime
-     polling budget.
-   - Golden Gate Ferry plan (**draft spec**, kept out of the repo until the
-     operator's terms are confirmed): adding a second operator (feed,
-     terminals, config, fixtures).
+     polling budget, and "Several operators in one region" (Golden Gate
+     Ferry, live since 2026-12-07).
    - [Operations](operations.md): run, deploy, rollback, rotate, diagnose,
-     costs.
+     costs, operators and standing schedules.
 7. **Privacy and legal**
    - [Data inventory](privacy/inventory.md): every network call, store,
      permission and SDK.
@@ -79,3 +101,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Open-source readiness](release/open-source.md) (**draft**): what a
      public repo would expose, the owner's decisions, and the rules for
      keeping the repo clean.
+9. **Marketing**
+   - [Pitch](marketing/pitch.md): claims, each with its source, and copy
+     drafts for the site.
+   - [whenboat.com](marketing/site.md): the marketing site's structure and
+     its hero clock.

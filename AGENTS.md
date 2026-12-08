@@ -5,17 +5,23 @@ compute the answer on-device from a published timetable. The service only
 publishes data. Product name is exactly **WhenBoat**.
 
 Before any user-visible change, read [docs/product.md](docs/product.md)
-(who it's for, the moments it serves, the principles).
+(who it's for, the moments it serves, the principles). Then:
+
+- [docs/state.md](docs/state.md): what's built, shipped and deployed today.
+- [docs/surfaces.md](docs/surfaces.md): every surface that shows or speaks
+  an answer, its engine inputs, code and tests, and the cross-surface rules.
+- [docs/guides/add-a-feature.md](docs/guides/add-a-feature.md): the recipe
+  and parity checklist for changing behavior on every surface.
 
 ## Map (read the nearest AGENTS.md before editing)
 
 | Dir | What | Toolchain | Start here |
 |---|---|---|---|
-| `apple/` | iPhone, iPad, Mac (+ menu bar), widgets, watch; `WhenBoatKit` Swift package | Xcode 27.2, XcodeGen (mise) | [apple/AGENTS.md](apple/AGENTS.md) |
-| `android/` | Kotlin + Compose app, widget, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 | [android/AGENTS.md](android/AGENTS.md) |
+| `apple/` | iPhone, iPad, Mac (+ menu bar), widgets, Live Activity, Siri, watch; `WhenBoatKit` Swift package (engine + `WhenBoatUI`) | Xcode 27.2, XcodeGen (mise) | [apple/AGENTS.md](apple/AGENTS.md) |
+| `android/` | Kotlin + Compose app, widget, tile, shortcuts, live countdown, reminders; `:core` engine | JDK 21 (mise), Android SDK 36 | [android/AGENTS.md](android/AGENTS.md) |
 | `apple/Woodstock*`, `android/app/src/woodstock` | **Woodstock by WhenBoat**: the water-shuttle variant (iPhone, iPad, Android phone, widgets), built from the same engine, fixtures and shared code, never a copy | as `apple/`, `android/` | [docs/design/woodstock.md](docs/design/woodstock.md) |
-| `service/` | Cloudflare Workers API + ingest, OpenAPI, **golden fixtures** | Node 24 (mise), wrangler | [service/AGENTS.md](service/AGENTS.md) |
-| `web/` | Astro static site: departure board, legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
+| `service/` | Cloudflare Workers API + ingest, OpenAPI, **golden fixtures**, owner CLIs (import, advisory, bundle, travel table) | Node 24 (mise), wrangler | [service/AGENTS.md](service/AGENTS.md) |
+| `web/` | Astro: the departure board (whenboat.app, TypeScript reference engine), whenboat.com (`web/site`: hero clock, beta sign-up Worker + D1), legal pages, brand assets | Node 24 (mise) | [web/AGENTS.md](web/AGENTS.md) |
 | `docs/` | Progressive-disclosure docs | — | [docs/README.md](docs/README.md) |
 
 ## Invariants (don't break these)
@@ -75,12 +81,15 @@ it is tied to a particular agent.
 
 ```bash
 make help            # everything
+make fixtures        # regenerate fixture JSON from service/fixtures/build.mjs
 make demo            # seed local API with synthetic demo data
 make test-contracts  # fixtures in sync + service + web against fixtures/OpenAPI
 make dev             # API :8787 + web board :4321
 make test-apple      # Swift fixtures (Xcode)
 make test-android    # Kotlin fixtures + unit tests
 make verify          # lint + tests + builds for everything changed vs origin/main
+make apple-project   # regenerate the Xcode project after any new Swift file or resource
+make assets          # brand assets from web/brand into every platform
 ```
 
 ## Conventions

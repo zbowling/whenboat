@@ -307,7 +307,8 @@ or production also need the owner's Cloudflare login.
 - [ ] **Seller name, tax form:** owner-private, kept outside git (`.private/`).
 - [x] **TestFlight (2026-12-06).** Internal group "Team" (the owner) and an
   external group "Public beta" in both apps. Build 1 of WhenBoat iOS and
-  macOS and Woodstock iOS is in Beta App Review. Public links, which work
+  macOS and Woodstock iOS went to Beta App Review; builds 2 and 3 followed
+  ([testflight.md](testflight.md#status)). Public links, which work
   once a build is approved: WhenBoat
   https://testflight.apple.com/join/ZcWqUUXm, Woodstock
   https://testflight.apple.com/join/QN61Fvu9.
@@ -428,9 +429,10 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   table above) before any signed device or release build. Every Woodstock
   run so far was on a simulator or emulator.
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
-  `MARKETING_VERSION` 1.0.0, build 2 (`apple/project.yml`, TestFlight
-  beta 2); Android `versionName` 1.0.0, `versionCode` 2
-  (`android/app/build.gradle.kts`).
+  `MARKETING_VERSION` 1.0.0, build 3 (`apple/project.yml`, TestFlight
+  beta 3); Android `versionName` 1.0.0, `versionCode` 2 on `main`
+  (`android/app/build.gradle.kts`; Play closed testing is reported at
+  `versionCode` 3, UNVERIFIED from the repo).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same

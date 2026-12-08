@@ -8,6 +8,12 @@ a separate store app, is at the end:
 
 ## Listing copy
 
+> **Out of date (noted 2026-12-07):** the description below still describes
+> saved commutes ("Set up your commute once… morning and evening windows"),
+> which build 3 replaced with the trip picked for you
+> ([../domain/commute-model.md](../domain/commute-model.md)). A listing
+> refresh is in progress and not on `main`; the owner approves the new copy.
+
 - **Name:** WhenBoat
 - **Subtitle / short description (≤ 30 / 80 chars):** "Know when to leave
   for your ferry." / "A pocket ferry clock: when to leave for your usual
@@ -54,7 +60,7 @@ a separate store app, is at the end:
 - **Category:** Travel (primary), Navigation (secondary). Owner to confirm.
 - **Screenshots:** `docs/screenshots/{ios,ipad,watch,android,web}`,
   mostly at the fixed instant Mon 2026-12-07 16:48 PT, using demo data
-  (there is no `mac/` capture yet). Store screenshots must use real data or
+  (`mac/` has only the menu-bar popover). Store screenshots must use real data or
   be clearly representative. Re-shoot with the production timetable before
   submission. The demo marker is visible in demo shots. Some checked-in
   shots are stale; see [../testing.md](../testing.md#screenshots).
@@ -82,6 +88,12 @@ purpose *Analytics*
 
 - Privacy manifest: `apple/WhenBoat/Resources/PrivacyInfo.xcprivacy`, with
   copies in each extension.
+- Background location (since build 3): WhenBoat's Info.plist has
+  `UIBackgroundModes` `location` (with `fetch`) for On my way, which follows
+  location with When In Use access while a trip the rider started runs
+  (a Live Activity shows the whole time). App Review asks for a
+  justification of the background mode; the reviewer notes should say
+  how to start a trip. Woodstock has `fetch` only.
 - Required-reason APIs: UserDefaults (CA92.1, 1C8F.1).
 - EULA: Apple's Standard EULA. No custom EULA.
 - Export compliance: `ITSAppUsesNonExemptEncryption = NO`. It uses only
@@ -119,8 +131,15 @@ Analytics.
     the app is open estimates the walk or drive to the terminal from a
     travel-time table bundled in the app; the position stays in memory on
     the device and is never sent, saved or logged. No
-    `ACCESS_BACKGROUND_LOCATION`, no location foreground service, no Play
-    services location API (the platform `LocationManager`).
+    `ACCESS_BACKGROUND_LOCATION` and no Play services location API (the
+    platform `LocationManager`).
+  - `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` (WhenBoat only,
+    since build 3): the On my way trip, started only by the rider's tap in
+    the visible app, follows location in a `location` foreground service
+    (with its ongoing notification) until the rider reaches the terminal,
+    the boat leaves, 90 minutes pass or the rider taps Stop. Play Console's
+    foreground-service declaration (type `location`, with a short video) is
+    still to write for the owner.
 - **Precise location declaration** (Play Console → App content; Google's
   "Minimum Scope" policy for precise location, open from December 2026 and
   mandatory from 2027-01-27; read through a fetch summary, so the exact
@@ -133,7 +152,9 @@ Analytics.
     Location is off` in Settings.
   - Core or optional: optional; the app's core function (when to leave)
     works without any location.
-  - Background: no.
+  - Background: no `ACCESS_BACKGROUND_LOCATION`. WhenBoat's On my way
+    uses location from a foreground service the rider starts, which Android
+    treats as foreground access (how the form words this is UNVERIFIED).
   - Data use: on device only, in memory; not collected, not shared (so
     Data safety stays unchanged: local processing isn't disclosed, per the
     form's own guidance; the permissions are listed separately on the
@@ -151,6 +172,13 @@ Analytics.
   and the ferry, all from the device.
 
 ## Reviewer notes (both stores)
+
+> **Out of date (noted 2026-12-07):** there is no "Set up my commute" in
+> the gear any more. Since build 3 a first launch asks once whether to use
+> location (`TripSetupView` on Apple, `TripSetup` on Android) and then
+> shows the trip it picked; the board works without answering. Update the
+> note with the listing refresh, and mention On my way (below) for
+> reviewers who look for background location.
 
 > WhenBoat opens straight into a working departure board; no sign-in. To see
 > the main feature, tap the gear → "Set up my commute", or use the board as

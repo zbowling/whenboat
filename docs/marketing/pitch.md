@@ -401,8 +401,10 @@ the privacy-policy change, on the owner's OK. It matches the Settings footer
 the owner approved in
 [travel-time.md](../domain/travel-time.md#opt-in-and-permissions), and says
 "WhenBoat" rather than "the apps" because the board at whenboat.app offers
-it too. If the draft "On my way" trip ships, "only while it's open" becomes
-"only while it's open, or during a trip you start". The commute-model variant of the third
+it too. The "On my way" trip shipped in build 3 (2026-12-07), so "only
+while it's open" must become "only while it's open, or during a trip you
+start" in every line here and on whenboat.com (the apps already say so;
+the site's copy waits for the owner). The commute-model variant of the third
 item is in [section 6, part C](#c-when-the-commute-model-ships).
 
 *Note: owner decision (2026-12-06): no telemetry in v1, opt-in later. No
@@ -680,7 +682,7 @@ line.
 | 47 | Walk, bike, or drive and park; a commute's Drive asks whether your minutes include parking and the walk to the gate, and counts them if not | docs/domain/leave-time.md (Inputs, Footnote `+ 6 min parking`, Access estimates "Drive"); `apple/WhenBoat/Views/CommuteSetupView.swift`; `android/app/src/main/kotlin/dev/whenboat/app/ui/CommuteEditor.kt` | OK. On the web board and while browsing it's typed minutes only, so the page says "your minutes", and the FAQ names the apps' commute setup. |
 | 48 | The next boats are listed, each with its own leave time | docs/domain/leave-time.md (Row status: `leave 5:00`); the screenshots' alt text on whenboat.com; the hero clock's rows | OK |
 | 49 | Woodstock: it comes often, Tuesday to Sunday; the app shows the next shuttle, the one after, and when to leave for each | Bundled timetable: no Monday trips (and none on Dec 25 and Jan 1); Tuesday (Tue 2026-12-08) 24 trips each way, mostly 22 or 36 min apart, with longer breaks (8:48 → 10:26 AM, 10:26 → 11:34 AM, 3:34 → 4:42 PM from Alameda); Saturday and Sunday 34 trips, 22 to 40 min apart. [woodstock.md](../design/woodstock.md) (rows); the Woodstock screenshot's alt text | OK, caveat: "often" is deliberate. Don't put a number on the page. Re-check when the timetable changes. |
-| 50 | Location is optional, used on your device only while the app is open to estimate your trip to the terminal, never sent or saved | [travel-time.md](../domain/travel-time.md) (approved 2026-12-06; built in the apps and on the web board, [docs/testing.md](../testing.md)), its owner-approved Settings footer | OK for the privacy lines (B1, B2) once the privacy policy has changed in the same deploy; the feature itself stays "Coming" until the apps ship. Replaces #26. If the draft "On my way" trip ships, add "or during a trip you start". |
+| 50 | Location is optional, used on your device only while the app is open to estimate your trip to the terminal, never sent or saved | [travel-time.md](../domain/travel-time.md) (approved 2026-12-06; built in the apps and on the web board, [docs/testing.md](../testing.md)), its owner-approved Settings footer | OK for the privacy lines (B1, B2) once the privacy policy has changed in the same deploy; the feature itself stays "Coming" until the apps ship. Replaces #26. On my way shipped in build 3 (2026-12-07): add "or during a trip you start" before using it. |
 | 51 | *Coming:* each boat's arrival time at the other side | Owner direction 2026-12-06 ([product.md](../product.md#at-the-office-how-much-longer-can-i-work)); [commute-model.md](../domain/commute-model.md), a draft spec. The timetable data carries arrival times (`scheduledArrival`), but no engine string or screen shows them. | COMING, OWNER TO CONFIRM. It's the timetabled arrival at the terminal: never "home by", never live. |
 | 52 | *Coming:* a minute more or less for your pace, on top of the estimate | Owner direction 2026-12-06; commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |
 | 53 | *Coming:* direction from where you are ("at work, the boat home") | Owner decision 2026-12-06 (reverses "Location never picks the direction" in travel-time.md); commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |

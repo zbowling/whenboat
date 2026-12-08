@@ -1838,6 +1838,10 @@ before Leave alerts (Woodstock: after "Your timing"):
   > estimate how long it takes you to get to the terminal. WhenBoat never
   > sends or saves your location. Commutes use each window's own way of
   > getting there. Travel times come from OpenStreetMap data.
+
+  As built since build 3, the first sentence reads "only while it's open or
+  during a trip you start with On my way" (WhenBoat), and the trip-memory
+  footer of [commute-model.md](commute-model.md) sits beside it.
   > [About this data](https://whenboat.com/licenses#travel)
 
 When a fix is taken:

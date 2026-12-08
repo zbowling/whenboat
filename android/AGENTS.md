@@ -12,6 +12,12 @@ Oakland–Alameda Water Shuttle companion, `../docs/design/woodstock.md`).
 Woodstock is a variant, not a fork: the same engine, fixtures, bundled
 snapshot, API and shared code paths.
 
+Every Android surface (main screen, timetable, sheet, widget, tile,
+shortcuts, live countdown, On my way, reminders), with its engine inputs,
+code, tests and goldens, is in [docs/surfaces.md](../docs/surfaces.md); the
+cross-platform recipe is
+[docs/guides/add-a-feature.md](../docs/guides/add-a-feature.md).
+
 ## Layout
 - `core/` pure Kotlin/JVM: contract models (`model/Contract.kt`) and the engine
   (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan,
@@ -42,7 +48,8 @@ snapshot, API and shared code paths.
   windows from the bundled travel table, read whatever the location switch
   says and put on every plan through `UiInputs.driver`; provisional,
   `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
-  (alarms, channels, receivers, heads-up; the live countdown: `LiveUpdate`,
+  (alarms, channels, receivers, the retired commute heads-up (`HeadsUp.kt`,
+  run only for `headsUp && !tripModel`); the live countdown: `LiveUpdate`,
   `LiveNotification` (the engine's content → the notification, the
   exact-alarm rule), `LiveSession` (its one session file)), `live/` (On my
   way: `LiveTrips` the trip in memory, `TripGate`, `TripService` the
@@ -72,7 +79,7 @@ snapshot, API and shared code paths.
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
-  filter (no flavor claims an https link in v1), the shortcuts, the QS tile and On my way (the trip's service, its permissions, receiver and alias).
+  filter (no flavor claims an https link in v1), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
 - The answer panel's foot is the motion track (DRAFT spec, both flavors):
   `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
@@ -107,6 +114,8 @@ Demo extras (debug only): `whenboat.demo` true/false, `whenboat.fixedNow`
 to watch a departure), `whenboat.demo.cancel=T1720` (synthetic realtime cancellation),
 `whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
 location`; the switch and the grant still apply).
+Emulators: create your own AVD for a run and delete it afterwards; never
+use or change the owner's running emulator (`emulator-5560`).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 36.0 shows the notification unpromoted. The demo has no advisories; to see the
 banner on a device, serve `/alerts` to the debug build (see
@@ -178,8 +187,10 @@ advisory banner").
   the app are system chronometers.
 - The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
   commute editor shows `validateCommute` messages and can't save until empty.
-- The heads-up never duplicates a one-off reminder for the same sailing, and
-  every notification tap opens its sailing without entering browsing mode.
+- The commute heads-up is retired (2026-12-07): it runs only for a migrated
+  setting (`headsUp && !tripModel`; new installs are `tripModel = true`).
+  While it runs it never duplicates a one-off reminder for the same sailing.
+  Every notification tap opens its sailing without entering browsing mode.
 - Widgets and the tile show absolute leave-by ("Leave 5:00"), never a
   countdown. Glance surfaces show the mark, not the app name.
 - The live countdown and On my way (`../docs/domain/live-activity.md`,
@@ -275,8 +286,8 @@ advisory banner").
   a `FocusRequester` that `ReturnFocus` (driven by `Navigator.returnedFrom`)
   focuses on the way back; keyboard and D-pad only, as Compose keeps touch
   mode focus off buttons. Spoken counts use plurals ("1 minute").
-- Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up`, `leave_countdown`,
-  `on_my_way` are created once, never deleted or recreated.
+- Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up` (retired, kept),
+  `leave_countdown`, `on_my_way` are created once, never deleted or recreated.
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and
   `whenboat.applicationId` disagree.
@@ -373,18 +384,13 @@ verification).
 
 ## Several operators
 
-One region can hold several operators' boats (Golden Gate Ferry beside San
-Francisco Bay Ferry). The rules are the engine's, pinned by
-`service/fixtures/operators/cases.json`
-([leave-time.md](../docs/domain/leave-time.md#several-operators)): the board
-builder takes the catalog's terminals (their `operators` and `destinations`)
-and the manifest's `schedule.operators`; the footnote's operator words are
-`operatorLine` (`Golden Gate Ferry timetable`, `… usual schedule` on a
-carried-forward date); operator alerts show only on a pair with a realtime
-operator (`operatorAlerts`); a location estimate is used only to the gates
-the travel table holds (`locationApplies`; otherwise `pairHere` makes it
-`no estimate from here`, as for a terminal with no table). UI code never names an operator
-itself. Settings → About lists each operator's last date with
-`operatorRanges`. Screen-level tests on real two-operator data:
+One region can hold several operators' boats (Golden Gate Ferry, live
+since 2026-12-07, beside San Francisco Bay Ferry). The rules are written once
+in [leave-time.md](../docs/domain/leave-time.md#several-operators) and pinned
+by `service/fixtures/operators/cases.json`; the engine names (`pairOperators`,
+`operatorLine`, `operatorAlerts`, `locationApplies`) are in the feature
+skill's [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
+UI code never names an operator itself. Settings → About lists each
+operator's last date with `operatorRanges`. Screen-level tests on real two-operator data:
 `TwoOperatorModelTest`, `TwoOperatorScreenshotTest` (`TwoOperators.kt`; not
 yet run on an emulator).
