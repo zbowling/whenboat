@@ -1,10 +1,28 @@
 # Open-source readiness
 
-**Not ready to publish. Draft of 2026-12-06; every decision here is the
-owner's.** The GitHub repository is private and has one branch, `main`. If
-it goes public, everything tracked, the whole history and the GitHub-side
-material (Actions run logs, artifacts and caches; issues, PRs, releases and
-branches) can become public. This page lists what a sweep of all of that
+**Public since 2026-12-08.** The owner made this repository public as it
+is, with its full history, to use GitHub Actions' free minutes for public
+repositories, rather than through D1's fresh-history repo. So everything
+tracked, the whole history and the GitHub-side material (Actions run logs,
+artifacts and caches; issues, PRs, releases and branches, including the
+agents' `claude/project-thread-*` branches) is public now. The Apache-2.0
+license, NOTICE and TRADEMARKS.md went in the same day.
+
+What publishing as is left open (each is the owner's call):
+
+- D1 is moot unless the owner later moves to a fresh public repo; the
+  history items that D1 would have dropped (M1, L1, M14) are public.
+- D4 (M5, the operators' timetable terms) and D10 (L5, the test and demo
+  coordinates, still to check on a map) were listed as blocking a public
+  push.
+- The GitHub-side settings below (secret scanning, push protection, private
+  vulnerability reporting, branch protection) are free on a public repo and
+  not yet turned on.
+- A scan of every commit on 2026-12-08 found no key-shaped strings and no
+  signing or `.env` files in any version of any file.
+
+The rest of this page is the readiness draft of 2026-12-06, kept for the
+record. This page lists what a sweep of all of that
 found, what was already fixed, and the decisions and steps that are left.
 
 It never repeats a personal value. Each item says where the data is and what
@@ -50,7 +68,7 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 
 | # | Decision | Recommendation | Blocks the first public push? |
 |---|---|---|---|
-| D1 | How to publish | A **new public repo** with one squashed "Initial public release" commit; keep this repo private as the archive. See [History](#history-fresh-squashed-history-or-git-filter-repo). | Yes |
+| D1 | How to publish | **Overtaken 2026-12-08:** the owner made this repo public with its full history. (The draft recommended a new public repo with one squashed commit; see [History](#history-fresh-squashed-history-or-git-filter-repo).) | Done |
 | D2 | Source license | **Decided 2026-12-08: Apache-2.0**, with NOTICE and TRADEMARKS.md carve-outs (REUSE.toml still to add). See [License structure](#license-structure). | Done |
 | D3 | Inbound contributions | DCO sign-off (inbound = outbound), as written in `CONTRIBUTING.md` (2026-12-08). Switch to a CLA only if you want to keep the option to relicense. | Before accepting PRs |
 | D4 | Timetable snapshot ([M5](#medium)) | Confirm the operator's terms in a form you can cite. If you can't, publish without the snapshot copies. | Yes |
