@@ -143,6 +143,12 @@ extension XCTestCase {
     /// about 72 pt at AX5.
     func expectTimetableTitleOnOneLine(_ app: XCUIApplication, _ variant: A11yVariant) {
         let title = app.staticTexts["Timetable"]
+        // At accessibility sizes the title is the list's first row, and the list opens centered
+        // on the next boat (`TimetableCentering`): scroll back to the top for it.
+        if variant.largest, !title.waitForExistence(timeout: 3) {
+            let list = app.collectionViews.firstMatch
+            for _ in 0..<8 where !title.exists { list.swipeDown() }
+        }
         guard title.waitForExistence(timeout: 5) else { return XCTFail("the timetable's title") }
         XCTAssertLessThan(title.frame.height, variant.largest ? 110 : 60, "one line, not `Timetabl` / `e`: \(title.frame)")
     }
@@ -357,6 +363,11 @@ enum A11yFindings {
             // identical header is not flagged.
             return "Woodstock's day header at rest: #525C6C on #FFFFFF, 6.76:1 light; #9DAABD on #0B1626, 7.7:1 dark"
         }
+        if r.type == "hitRegion", r.label == "Close", r.identifier == "xmark", r.screen.contains("settings@") {
+            // Settings' `SiriTipView` (Siri phase 1): App Intents draws the tip and its dismiss
+            // button; the app can't size it. The tip only hides; `Siri & Shortcuts` stays below it.
+            return "the system's SiriTipView dismiss button (App Intents draws it; its hit area isn't the app's to size)"
+        }
         if r.type == "contrast", r.label == "Your location stays on this phone." {
             return "Harbor ink2 #9DAABD on the panel #13243B measures 6.64:1"
         }
@@ -378,6 +389,8 @@ enum A11yFindings {
         "San Francisco → Alameda Seaplane": "the timetable's route line, wrapping whole at AX5",
         "Alameda Landing → Jack London Square": "Woodstock's timetable route line, wrapping whole at AX5",
         "Jack London Square → Alameda Landing": "Woodstock's timetable route line, wrapping whole at AX5",
+        "Say “When's the next shuttle": "Settings' SiriTipView phrase (drawn by App Intents), wrapping whole at AX5",
+        "Say “When should I leave": "Settings' SiriTipView phrase (drawn by App Intents), wrapping whole at AX5",
     ]
 
     /// The screen these bounds are measured on: an iPhone 17 Pro in portrait
