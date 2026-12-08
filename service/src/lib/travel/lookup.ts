@@ -4,7 +4,7 @@
 // belong to the engines, which fixtures/travel pins; this copy must agree with
 // them on everything it does compute.
 
-import { LOOKUP, NO_ESTIMATE, NO_NETWORK, type TravelMode } from "./constants.ts";
+import { BIKE_CROW_M_PER_MIN, LOOKUP, NO_ESTIMATE, NO_NETWORK, type TravelMode } from "./constants.ts";
 import { ceilDiv, crowMm, floorDiv, type E6 } from "./grid.ts";
 import type { DecodedLayer } from "./format.ts";
 
@@ -67,24 +67,35 @@ export function lookupCells(
   return { loC, hiC, crowM, r, cells: data };
 }
 
-/** The running bound, minutes: walk at 10 km/h (and never below the straight line at 10 km/h); drive from the table, 100 km/h floor. */
+/**
+ * The running bound, minutes: walk at 10 km/h (and never below the straight
+ * line at 10 km/h); drive from the table, 100 km/h floor; bike from the table
+ * (`bike_lo`, 25 km/h), 30 km/h straight-line floor.
+ */
 export function reachMinutes(mode: TravelMode, band: CellsBand): number {
-  return mode === "walk"
-    ? Math.max(floorDiv(band.loC * 3, 10), floorDiv(band.crowM * 3, 500))
-    : Math.max(band.loC, floorDiv(band.crowM * 3, 5000));
+  if (mode === "walk") return Math.max(floorDiv(band.loC * 3, 10), floorDiv(band.crowM * 3, 500));
+  if (mode === "bike") return Math.max(band.loC, floorDiv(band.crowM, BIKE_CROW_M_PER_MIN));
+  return Math.max(band.loC, floorDiv(band.crowM * 3, 5000));
 }
 
-/** The label's lower number, minutes: walk at 6 km/h (straight-line floor too); drive is reach + drop-off. Never below reach. */
-export function loMinutes(mode: TravelMode, band: CellsBand, dropOffMinutes: number): number {
+/**
+ * The label's lower number, minutes: walk at 6 km/h (straight-line floor too);
+ * drive is reach + drop-off; bike is reach + `bikeBoardingMinutes`. `addMinutes`
+ * is the drop-off (drive) or the boarding minutes (bike); walk ignores it.
+ * Never below reach.
+ */
+export function loMinutes(mode: TravelMode, band: CellsBand, addMinutes: number): number {
   const reach = reachMinutes(mode, band);
-  const lo = mode === "walk" ? Math.max(floorDiv(band.loC, 2), floorDiv(band.crowM, 100)) : reach + dropOffMinutes;
+  const lo = mode === "walk" ? Math.max(floorDiv(band.loC, 2), floorDiv(band.crowM, 100)) : reach + addMinutes;
   return Math.max(lo, reach);
 }
 
 /**
  * The upper number without the age pad and (drive) without parking, minutes:
  * walk at 4 km/h plus the crossing delay; drive is the table's `hi` plus the
- * approach delay. Validation compares travel only; the engines add the rest.
+ * approach delay; bike is the table's `hi` plus `delayMinutes`, which the
+ * caller gives as the boarding minutes plus the crossing delay. Validation
+ * compares travel only; the engines add the rest.
  */
 export function travelHiMinutes(mode: TravelMode, band: CellsBand, delayMinutes: number): number {
   return mode === "walk" ? ceilDiv(band.hiC * 3, 4) + delayMinutes : band.hiC + delayMinutes;

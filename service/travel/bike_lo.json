@@ -1,0 +1,5 @@
+{
+  "distance_influence": 0,
+  "priority": [{ "if": "!bike_access && !backward_bike_access", "multiply_by": "0" }],
+  "speed": [{ "if": "true", "limit_to": "25" }]
+}

@@ -204,6 +204,11 @@ export const sfbay: RegionConfig = {
   // 2026-09-04, fetched 2026-12-06), marked `feed: "goldengateferry"`, and from
   // the same OpenStreetMap graph. Never 511. Their minutes are placeholders by
   // analogy with the spec's table, UNVERIFIED and owner-pending like the rest.
+  //
+  // Bike (docs/domain/travel-time.md "Bike", B1): the bike comes aboard, and
+  // no entry names bike points yet, so bikes route to the walk gates. Every
+  // `bikeBoardingMinutes` is 1, PROVISIONAL: the Ferry Building's gates and
+  // Larkspur's long pier may need 2 once the owner times a boarding (B1a).
   access: {
     "sf-ferry-building": {
       // Riders board at the gates' platform stops (72011, 72013, 72012), but
@@ -241,6 +246,7 @@ export const sfbay: RegionConfig = {
       // UNVERIFIED: owner to time the signal-dense Embarcadero approach.
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     oakland: {
@@ -251,6 +257,7 @@ export const sfbay: RegionConfig = {
       approachDelayMinutes: 0,
       // UNVERIFIED: owner to check how long trains on Embarcadero West block the crossings (spec's format example: 2).
       crossingDelayMinutes: 2,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "jack-london-water-shuttle": {
@@ -261,6 +268,7 @@ export const sfbay: RegionConfig = {
       approachDelayMinutes: 0,
       // UNVERIFIED: the same Embarcadero West tracks as oakland; owner to check.
       crossingDelayMinutes: 2,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     vallejo: {
@@ -274,6 +282,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "harbor-bay": {
@@ -283,6 +292,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 8,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "main-street-alameda": {
@@ -292,6 +302,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "alameda-seaplane": {
@@ -305,6 +316,7 @@ export const sfbay: RegionConfig = {
       crossingDelayMinutes: 0,
       // PROVISIONAL (the same decision): the boarding line on weekday commute-hour boats.
       line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "alameda-bohol-circle": {
@@ -314,6 +326,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     richmond: {
@@ -327,6 +340,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "south-san-francisco": {
@@ -336,6 +350,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 5,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     "mare-island": {
@@ -345,6 +360,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 4,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-06",
     },
     // Golden Gate Ferry's gates at the Ferry Building: Gates B and C, north of
@@ -383,6 +399,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 15,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
     larkspur: {
@@ -403,6 +420,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
     sausalito: {
@@ -421,6 +439,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 8,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
     tiburon: {
@@ -437,6 +456,7 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
     // Walk-only. No road reaches Angel Island and riders can't bring a car:
@@ -447,6 +467,11 @@ export const sfbay: RegionConfig = {
     // layer is "no estimate" in every cell, so Drive there reads as it does at
     // a terminal with no table. The graph has no elevation: the island's
     // trails climb to 240 m, and hi assumes 4 km/h on the flat (UNVERIFIED).
+    // Bike: none. Neither bike profile can snap anywhere on the island in the
+    // local graph (both snap the dock 1.2 km away, on the Tiburon shore; why,
+    // the island's OSM bike tags or a bike network under GraphHopper's
+    // 200-edge minimum, is UNVERIFIED), so its bike layer is "no estimate" in
+    // every cell and Bike there reads as it does at a terminal with no table.
     "angel-island": {
       walk: [
         {
@@ -461,6 +486,8 @@ export const sfbay: RegionConfig = {
       parkAndWalkMinutes: 0,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
+      bike: [],
+      bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
   },
