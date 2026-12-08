@@ -32,6 +32,7 @@ apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key
 apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, on a new iPhone 17
 apple/scripts/track-motion.sh        # the track in motion on a running clock (-WBStartNow), recorded on new simulators and cut into stills
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
+apple/scripts/accessibility-audit.sh # both apps: performAccessibilityAudit (every type) + label checks on every screen, light/dark, default/AX5, a new iPhone 17 Pro; known findings are XCTExpectFailure under their A11Y-IOS ids
 ```
 
 The acceptance scripts create their own simulators and delete them
