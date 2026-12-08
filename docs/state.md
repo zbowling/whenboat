@@ -4,7 +4,7 @@
 > (bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
 > the timetable's own scroll, the journey line, Near you on Android, `Your
 > usual` with a past day, fixes newer than the ask, the App Store copy).
-> Build 4 (Apple build 4, Android `versionCode` 4) is in TestFlight, Beta App Review and App Store review (release MANUAL), and in Play closed-testing review; whenboat.com and the board are not redeployed. This page says what is built,
+> Build 4 (Apple build 4, Android `versionCode` 4) is in TestFlight, Beta App Review and App Store review (release MANUAL), in Play closed testing (approved 2026-12-08), and in Play production review for both apps (United States; managed publishing off, so each goes live when Google approves it); whenboat.com and the board are not redeployed. This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
