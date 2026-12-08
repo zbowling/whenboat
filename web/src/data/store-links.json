@@ -1,5 +1,9 @@
 {
   "_note": "OWNER-CONFIGURABLE. Set each url to the live store listing once it exists; null renders an honest 'not yet available' line.",
-  "appStore": { "label": "App Store", "platforms": "iPhone, iPad, Mac and Apple Watch", "url": null },
+  "appStore": {
+    "label": "App Store",
+    "platforms": "iPhone, iPad and Apple Watch",
+    "url": "https://apps.apple.com/app/whenboat/id6843750387"
+  },
   "googlePlay": { "label": "Google Play", "platforms": "Android phones", "url": null }
 }
