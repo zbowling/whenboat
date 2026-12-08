@@ -25,7 +25,7 @@ import {
   VALIDATION,
 } from "../../src/lib/travel/constants.ts";
 import { checkTable, isNoEstimateLayer, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
-import type { ValidationReport } from "./travel-validate.ts";
+import { bikeShoreProblems, type ValidationReport } from "./travel-validate.ts";
 
 /** Repo-relative folders that receive the table; only the websites get the plain inflated copy. */
 export const TRAVEL_DESTINATIONS = [
@@ -274,6 +274,7 @@ export function checkTravelDir(dir: string, region: string, opts: { plainTable: 
   if (!sidecar.checks.ok || sidecar.checks.snaps.some((s) => !s.ok) || sidecar.checks.maxSnapM > SNAP_MAX_M)
     problems.push(`${dir}: a snap moved more than ${SNAP_MAX_M} m`);
   problems.push(...gateWalkProblems(sidecar.checks.gateWalks ?? [], table).map((p) => `${dir}: ${p}`));
+  problems.push(...bikeShoreProblems(table).map((p) => `${dir}: ${p}`));
   problems.push(...validationProblems(sidecar, table).map((p) => `${dir}: ${p}`));
   if (opts.plainTable) {
     const plainPath = at(travelTableName(region));

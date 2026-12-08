@@ -16,8 +16,11 @@
  *    (docs/domain/travel-time.md "Bike"), from the `bike` and `bike_lo` profiles in a fresh graph
  *    (graph-travel-v5). The walk and drive rules are unchanged: their presence still asks only the
  *    walk and drive profiles, so a way only bikes may use never turns a walk or drive 255 into 254.
+ * 6: a bike cell whose own realistic rides differ by more than BIKE.straddleS is 254 (a cell holding
+ *    both shores of the Oakland estuary). Walk and drive output is unchanged; the graph is the same
+ *    graph-travel-v5.
  */
-export const TRAVEL_VERSION = 5;
+export const TRAVEL_VERSION = 6;
 
 /** The table format. Readers refuse any other value (no estimate); a format change bumps it. */
 export const TRAVEL_API_VERSION = 1;
@@ -91,10 +94,21 @@ export const BIKE = {
   timeLimitS: 3_600,
   /** A sample this close to the time limit makes the cell 254. */
   nearLimitS: 300,
-  /** `hi`: the realistic ride × 1.5 with no elevation in the graph (1.25 with it; owner question B2b), in tenths. */
-  hillFactorTenths: 15,
-  /** `hi`: a full 250 m cell's diagonal (354 m) at about 8.5 km/h, a rider wheeling across the cell. */
-  hiPadS: 150,
+  /**
+   * `hi`: the realistic ride × 1.2, in tenths. No elevation in the graph, and a ride to a terminal at
+   * sea level is mostly downhill, so this covers a rider a little slower than GraphHopper's flat
+   * speeds rather than a climb (owner questions B2b and B7; 1.5 on the first build read as walking pace).
+   */
+  hillFactorTenths: 12,
+  /** `hi`: half a 250 m cell's diagonal (177 m) at about 8.5 km/h, a rider wheeling to the street. */
+  hiPadS: 75,
+  /**
+   * A cell whose own `bike` rides differ by more than this is 254: it holds two pieces of network a
+   * short ride apart only by a long way round, such as both shores of the Oakland estuary. A 250 m
+   * cell with its 40 m margin is under 0.5 km across, about 2 min at GraphHopper's bike speeds and
+   * 6 min wheeled (UNVERIFIED; owner question B7).
+   */
+  straddleS: 480,
   /** `lo = max(0, floor(min t_lo / 60 s) − 1)`: the minute covering the ride from anywhere in the cell. */
   loSlackMin: 1,
   /** `bike_lo`'s constant speed (service/travel/bike_lo.json), recorded here so the sidecar names it. */

@@ -28,6 +28,8 @@ export class CellStats {
   readonly maxD: Float64Array;
   /** Smallest path milliseconds (rounded down). */
   readonly minT: Float64Array;
+  /** Largest path milliseconds (rounded up), with no factor: bike's straddle test reads it. */
+  readonly maxT: Float64Array;
   /** Largest path milliseconds × the mode's factor in tenths (rounded up): drive's traffic factor, bike's hill factor; walk doesn't read it. */
   readonly maxTf: Float64Array;
   /** 1 when a sample is within the layer's margin of the routing limit. */
@@ -66,6 +68,7 @@ export class CellStats {
     this.minD = new Float64Array(this.cells).fill(Number.POSITIVE_INFINITY);
     this.maxD = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.minT = new Float64Array(this.cells).fill(Number.POSITIVE_INFINITY);
+    this.maxT = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.maxTf = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.near = new Uint8Array(this.cells);
     this.bridge = new Uint8Array(this.cells);
@@ -138,6 +141,7 @@ export class CellStats {
     this.minD[i] = Math.min(this.minD[i] ?? Number.POSITIVE_INFINITY, dLo);
     this.maxD[i] = Math.max(this.maxD[i] ?? Number.NEGATIVE_INFINITY, dHi);
     this.minT[i] = Math.min(this.minT[i] ?? Number.POSITIVE_INFINITY, tLo);
+    this.maxT[i] = Math.max(this.maxT[i] ?? Number.NEGATIVE_INFINITY, tHi);
     this.maxTf[i] = Math.max(this.maxTf[i] ?? Number.NEGATIVE_INFINITY, tf);
     const near =
       this.mode === "walk"
@@ -371,9 +375,14 @@ export interface BikePointStats {
 /**
  * Bike cell for one bike point: `[lo, hi]` in minutes, or a code in both.
  * `lo = max(0, floor(min t / 60 s) − 1)` over `bike_lo` and `bike` (the reach
- * bound; the −1 covers the cell); `hi = ceil((1.5 × max t_bike + 150 s) / 60 s)`.
+ * bound; the −1 covers the cell); `hi = ceil((1.2 × max t_bike + 75 s) / 60 s)`.
  * No presence: 255. Presence but no `bike` sample, a sample within 5 min of
  * the time limit, or a snap onto network the profile can't route from: 254.
+ * A cell whose own `bike` rides differ by more than `straddleS` (the
+ * realistic tree's largest time minus its smallest, margin included) holds
+ * two pieces of network a short ride apart only by a long way round, such as
+ * both shores of the Oakland estuary: 254, because its `lo` would come from
+ * one shore and its `hi` from the other.
  * No toll-bridge boxes: a span bikes may not use is never in a bike tree.
  */
 export function bikePointCell(presence: boolean, point: BikePointStats, i: number): [number, number] {
@@ -382,6 +391,7 @@ export function bikePointCell(presence: boolean, point: BikePointStats, i: numbe
   if (!bike.sampled(i)) return [NO_ESTIMATE, NO_ESTIMATE];
   if (bike.near[i] === 1 || bikeLo.near[i] === 1) return [NO_ESTIMATE, NO_ESTIMATE];
   if (bike.unreachable[i] === 1 || bikeLo.unreachable[i] === 1) return [NO_ESTIMATE, NO_ESTIMATE];
+  if ((bike.maxT[i] ?? 0) - (bike.minT[i] ?? 0) > BIKE.straddleS * 1000) return [NO_ESTIMATE, NO_ESTIMATE];
   const minT = Math.min(bike.minT[i] ?? Number.POSITIVE_INFINITY, bikeLo.minT[i] ?? Number.POSITIVE_INFINITY);
   const maxTf = bike.maxTf[i] ?? Number.POSITIVE_INFINITY;
   const lo = Math.max(0, floorDiv(minT, 60_000) - BIKE.loSlackMin);

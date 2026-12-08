@@ -100,6 +100,8 @@ export type LandmarkExpect =
   | { hiMetresAtMost: number }
   | { reachMinutes: [number, number] }
   | { reachMinutesAtLeast: number }
+  /** As reachMinutesAtLeast, and no estimate there passes too (a bike cell the build left 254 because it holds both shores). */
+  | { reachMinutesAtLeastOrOff: number }
   | { hiMinutesAtMost: number };
 
 export interface Landmark {
@@ -457,7 +459,7 @@ function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null 
     if (typeof band !== "string") return `expected off (${e.off}), got band ${band.loC}–${band.hiC}`;
     return e.off === "any" || e.off === band ? null : `expected off (${e.off}), got ${band}`;
   }
-  if (typeof band === "string") return `expected a band, got off (${band})`;
+  if (typeof band === "string") return "reachMinutesAtLeastOrOff" in e ? null : `expected a band, got off (${band})`;
   // Walk cells are 50 m; drive and bike cells are minutes.
   const unit = lm.mode === "walk" ? WALK.unitM : 1;
   if ("pathMetres" in e) {
@@ -479,12 +481,72 @@ function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null 
     const reach = reachMinutes(lm.mode, band);
     return reach >= e.reachMinutesAtLeast ? null : `reach ${reach} min < ${e.reachMinutesAtLeast}`;
   }
+  if ("reachMinutesAtLeastOrOff" in e) {
+    const reach = reachMinutes(lm.mode, band);
+    return reach >= e.reachMinutesAtLeastOrOff ? null : `reach ${reach} min < ${e.reachMinutesAtLeastOrOff}`;
+  }
   if ("reachMinutes" in e) {
     const reach = reachMinutes(lm.mode, band);
     const [min, max] = e.reachMinutes;
     return reach >= min && reach <= max ? null : `reach ${reach} min outside ${min}–${max}`;
   }
   return null;
+}
+
+/**
+ * A bike cell at `lo` 0 (`bike_lo` under 2 min, about 800 m at 25 km/h: "at the dock" by its
+ * reach)… A `lo` of 1 may honestly be far shorter than the walk: `bike_lo` takes ways a walker
+ * can't (a bike-only link, a one-way against the flow), so only 0 is tested.
+ */
+export const BIKE_SHORE_LO_MAX = 0;
+/** …whose `hi` is this many minutes or more (a ride from somewhere else entirely)… */
+export const BIKE_SHORE_HI_MIN = 12;
+/** …and that holds a walk cell needing this many metres or more is a bike cell across the water. */
+export const BIKE_SHORE_WALK_M = 1_500;
+
+/**
+ * Bike cells at `lo` 0 (the rider next to the bike point by the fast-rider
+ * bound) with a `hi` of 12 min or more, while a walk cell inside them (its
+ * centre in the bike cell, a data cell) needs 1.5 km or more of walking: a
+ * 250 m bike cell that holds the far shore of the water too, its `lo` from
+ * the near shore and its `hi` from the far one (the Oakland estuary between
+ * the Jack London and Alameda docks). A short `hi` there is a bike-only
+ * link a walker can't use (the Cross Alameda Trail at Seaplane Lagoon), not
+ * a straddle. The walk layer's finer cells
+ * know the shore. The build's straddle rule (BIKE.straddleS) leaves such a
+ * cell 254; this catches one it missed. Pure (no routing), so CI runs it on
+ * every committed table.
+ */
+export function bikeShoreProblems(table: TravelTable): string[] {
+  const out: string[] = [];
+  const unitsMin = Math.ceil(BIKE_SHORE_WALK_M / WALK.unitM);
+  for (const [slug, term] of Object.entries(table.terminals)) {
+    if (!term.bike) continue;
+    const bike = decodeLayer(term.bike);
+    const walk = decodeLayer(term.walk);
+    const bikeGrid = gridOf(bike);
+    const walkGrid = gridOf(walk);
+    const far = new Map<number, number>();
+    for (let w = 0; w < walk.rows * walk.cols; w++) {
+      const v = walk.lo[w] ?? 255;
+      if (!isData(v) || v < unitsMin) continue;
+      const [lat, lon] = cellCenterE6(walkGrid, w);
+      const row = Math.floor((lat - bike.originE6[0]) / bike.stepE6[0]);
+      const col = Math.floor((lon - bike.originE6[1]) / bike.stepE6[1]);
+      if (row < 0 || col < 0 || row >= bike.rows || col >= bike.cols) continue;
+      const i = row * bike.cols + col;
+      far.set(i, Math.max(far.get(i) ?? 0, v));
+    }
+    for (const [i, v] of [...far].sort((a, b) => a[0] - b[0])) {
+      const lo = bike.lo[i] ?? 255;
+      if (!isData(lo) || lo > BIKE_SHORE_LO_MAX || (bike.hi[i] ?? 0) < BIKE_SHORE_HI_MIN) continue;
+      const [row, col] = [Math.floor(i / bikeGrid.cols), i % bikeGrid.cols];
+      out.push(
+        `${slug}: bike cell (${row},${col}) is ${lo}–${bike.hi[i]} min, and a walk cell in it needs ${v * WALK.unitM} m (a bike cell across the water)`,
+      );
+    }
+  }
+  return out;
 }
 
 export const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
