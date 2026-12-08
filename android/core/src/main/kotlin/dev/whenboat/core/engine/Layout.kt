@@ -16,7 +16,9 @@ data class LayoutCountdown(
 )
 
 private val COUNTDOWN_KEYS = listOf("answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin")
-private val PLACEHOLDER = Regex("""^\{\w+}$""")
+
+// Both braces escaped: Android's ICU regex rejects a bare `}` (the JVM accepts it), and the app crashed at launch.
+private val PLACEHOLDER = Regex("""^\{\w+\}$""")
 private val NUMBER = Regex("""^\d+$""")
 
 /**

@@ -165,6 +165,9 @@ advisory banner").
   `:core` wording call passes it (`UiInputs.lang`, `rememberEngineLanguage()`,
   `AppGraph.engineLanguage()`); never compare against or parse the
   engine's English (`countdownLayout`, `glanceLeaveLayout` read the catalog).
+  Regexes run on ICU on a device and on the JVM in tests: escape both braces
+  (`\{\w+\}`), since ICU rejects a bare `}` that the JVM accepts (the
+  translated build once crashed at launch on exactly that, with every test green).
   `../docs/platforms/android.md` "Languages (app chrome)".
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
