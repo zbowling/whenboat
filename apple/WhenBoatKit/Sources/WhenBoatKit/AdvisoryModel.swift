@@ -60,7 +60,7 @@ public final class AdvisoryModel {
                 operatorName: theirs.name ?? Advisories.operatorName(store.manifest),
                 view: AdvisoryView(
                     region: region, from: s.from.id, to: s.to.id, routeIds: pairRouteIds(s), operatorAlerts: theirs.show),
-                fetchedAt: feed?.fetchedAt, alerts: feed?.alerts ?? [], dismissed: dismissals.keys))
+                fetchedAt: feed?.fetchedAt, alerts: feed?.alerts ?? [], dismissed: dismissals.keys, lang: s.lang))
         if next != selection { selection = next }
     }
 

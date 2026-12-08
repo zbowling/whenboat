@@ -234,10 +234,10 @@ struct TimetableConnectionTests {
 
     // MARK: The row
 
-    static func row(connection: String? = nil, spoken: String? = nil, armed: Bool = false, day: String = "") -> SailingRowModel {
+    static func row(connection: String? = nil, spoken: String? = nil, armed: Bool = false, row: String? = nil) -> SailingRowModel {
         SailingRowModel(
             id: "r", departure: "7:42", leaveBy: "7:32", status: nil, selected: false, armed: armed, spokenDeparture: "7:42 AM",
-            spokenDay: day, spokenLeaveBy: "7:32 AM", armedAt: armed ? "7:32 AM" : nil, connection: connection,
+            spokenRow: row, spokenLeaveBy: "7:32 AM", armedAt: armed ? "7:32 AM" : nil, connection: connection,
             spokenConnection: spoken)
     }
 
@@ -251,7 +251,7 @@ struct TimetableConnectionTests {
     @Test func theRowIsOneElementWithTheConnectionInItsPlace() {
         #expect(Self.row().spokenLabel == "7:42 AM ferry, leave by 7:32 AM")
         #expect(Self.row(armed: true).spokenLabel == "7:42 AM ferry, leave by 7:32 AM, Reminder set for 7:32 AM")
-        #expect(Self.row(day: " tomorrow").spokenLabel == "7:42 AM ferry tomorrow, leave by 7:32 AM")
+        #expect(Self.row(row: "7:42 AM ferry tomorrow, leave by 7:32 AM").spokenLabel == "7:42 AM ferry tomorrow, leave by 7:32 AM")
         let (label, spoken) = Self.twoFerries
         #expect(
             Self.row(connection: label, spoken: spoken).spokenLabel

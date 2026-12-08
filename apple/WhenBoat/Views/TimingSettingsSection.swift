@@ -31,7 +31,7 @@ struct TimingSettingsSection: View {
         if on {
             Section {
                 Picker("Your pace", selection: $model.settings.pace) {
-                    ForEach(Pace.steps, id: \.id) { step in
+                    ForEach(Pace.paceSteps(model.lang), id: \.id) { step in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(step.label)
                             if let line = step.line { Text(line).font(.wbZone).foregroundStyle(WB.ink2) }
@@ -68,7 +68,7 @@ struct TimingSettingsSection: View {
                     selection: Binding(
                         get: { model.settings.gettingThere }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
                 ) {
-                    ForEach(Pace.gettingThere, id: \.id) { option in
+                    ForEach(Pace.gettingThereChoices(model.lang), id: \.id) { option in
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(option.label)
@@ -182,7 +182,7 @@ struct TimingSettingsSection: View {
     private var paceFooter: (text: String, spoken: String?) {
         let lead =
             companion ? String(localized: "How fast you get to the dock.") : String(localized: "How fast you get to the terminal.")
-        if let effect = Pace.paceEffect(band: model.tripHere?.hereBand?.minutes, pace: model.settings.pace) {
+        if let effect = Pace.paceEffect(band: model.tripHere?.hereBand?.minutes, pace: model.settings.pace, lang: model.lang) {
             return ("\(lead) \(effect.text)", effect.spoken)
         }
         return (lead + " " + String(localized: "\(app) scales its estimate from where you are."), nil)

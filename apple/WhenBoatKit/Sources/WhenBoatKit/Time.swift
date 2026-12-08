@@ -135,9 +135,6 @@ public enum WBTime {
         return w + 1
     }
 
-    static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-
     /// `5:20` or `17:20`: compact, no day period.
     public static func clock(_ date: Date, _ zone: String, _ style: ClockStyle) -> String {
         let p = parts(date, zone)
@@ -147,28 +144,71 @@ public enum WBTime {
         }
     }
 
-    /// `5:20 PM` or `17:20`: for notifications and confirmations.
-    public static func full(_ date: Date, _ zone: String, _ style: ClockStyle) -> String {
+    /// `5:20 PM` or `17:20`: for notifications and confirmations; the day
+    /// period comes from the catalog (`下午5:20`, `5:20 p. m.`).
+    public static func full(_ date: Date, _ zone: String, _ style: ClockStyle, lang: String = "en") -> String {
         let p = parts(date, zone)
         switch style {
         case .h24: return String(format: "%02d:%02d", p.hour, p.minute)
-        case .h12: return String(format: "%d:%02d %@", p.hour % 12 == 0 ? 12 : p.hour % 12, p.minute, p.hour < 12 ? "AM" : "PM")
+        case .h12:
+            return L10n.tr(
+                lang, "time.withPeriod",
+                [
+                    "time": String(format: "%d:%02d", p.hour % 12 == 0 ? 12 : p.hour % 12, p.minute),
+                    "period": L10n.tr(lang, p.hour < 12 ? "time.am" : "time.pm"),
+                ])
         }
     }
 
-    /// `today`, `tomorrow`, `Mon` (within a week) or `Mon Dec 14`.
-    public static func dayLabel(_ date: String, today: String) -> String {
+    /// Which kind of day label a date gets, relative to `today`.
+    public enum DayKind: String, Sendable { case today, tomorrow, weekday, date }
+
+    public static func dayKind(_ date: String, today: String) -> DayKind {
         let diff = daysBetween(today, date)
-        if diff == 0 { return "today" }
-        if diff == 1 { return "tomorrow" }
-        if (2...6).contains(diff) { return weekdays[isoWeekday(date) - 1] }
-        return absoluteDate(date)
+        if diff == 0 { return .today }
+        if diff == 1 { return .tomorrow }
+        if (2...6).contains(diff) { return .weekday }
+        return .date
     }
 
-    /// `Sun Dec 6`.
-    public static func absoluteDate(_ date: String) -> String {
+    /// `today`, `tomorrow`, `Mon` (within a week) or `Mon Dec 14`, in `lang`.
+    public static func dayLabel(_ date: String, today: String, lang: String = "en") -> String {
+        switch dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "day.today")
+        case .tomorrow: return L10n.tr(lang, "day.tomorrow")
+        case .weekday: return L10n.tr(lang, "weekday.\(isoWeekday(date))")
+        case .date: return absoluteDate(date, lang: lang)
+        }
+    }
+
+    /// `Sun Dec 6` (`dom 6 dic`, `12月6日 週日`).
+    public static func absoluteDate(_ date: String, lang: String = "en") -> String {
         let (_, m, d) = ymd(date)
-        return "\(weekdays[isoWeekday(date) - 1]) \(months[m - 1]) \(d)"
+        return L10n.tr(
+            lang, "date.absolute",
+            ["weekday": L10n.tr(lang, "weekday.\(isoWeekday(date))"), "month": L10n.tr(lang, "month.\(m)"), "day": "\(d)"])
+    }
+
+    /// A time with the day it falls on, when that isn't the day already
+    /// named: `5:20` (`same`, a nil `date`), `tomorrow 5:20`, `Mon 5:20`;
+    /// Spanish carries its `a las` here.
+    public static func dayTime(_ time: String, date: String?, today: String, lang: String = "en") -> String {
+        guard let date else { return L10n.tr(lang, "dayTime.same", ["time": time]) }
+        switch dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "dayTime.today", ["time": time])
+        case .tomorrow: return L10n.tr(lang, "dayTime.tomorrow", ["time": time])
+        case .weekday, .date: return L10n.tr(lang, "dayTime.on", ["day": dayLabel(date, today: today, lang: lang), "time": time])
+        }
+    }
+
+    /// `tomorrow 7:00 AM ferry`, `Mon 7:00 AM shuttle`: a boat named with its day.
+    public static func dayVehicle(_ noun: L10n.Noun, time: String, date: String, today: String, lang: String = "en") -> String {
+        let n = noun.rawValue
+        switch dayKind(date, today: today) {
+        case .today: return L10n.tr(lang, "\(n).dayToday", ["time": time])
+        case .tomorrow: return L10n.tr(lang, "\(n).dayTomorrow", ["time": time])
+        case .weekday, .date: return L10n.tr(lang, "\(n).dayOn", ["day": dayLabel(date, today: today, lang: lang), "time": time])
+        }
     }
 
     static let longWeekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -182,9 +222,12 @@ public enum WBTime {
         return "\(longWeekdays[isoWeekday(date) - 1]), \(longMonths[m - 1]) \(d)"
     }
 
-    /// `Pacific Time`.
-    public static func zoneName(_ zone: String) -> String {
-        TimeZone(identifier: zone)?.localizedName(for: .generic, locale: Locale(identifier: "en_US")) ?? zone
+    /// `Pacific Time`: the catalog's name for the zone in `lang`, else the
+    /// generic long English name.
+    public static func zoneName(_ zone: String, lang: String = "en") -> String {
+        let key = "zone.\(zone)"
+        if engineCatalog["en"]?[key] != nil { return L10n.tr(lang, key) }
+        return TimeZone(identifier: zone)?.localizedName(for: .generic, locale: Locale(identifier: "en_US")) ?? zone
     }
 
     /// `2026-12-07T17:20:00-08:00`: an instant written with the zone's offset.
@@ -201,5 +244,7 @@ public enum WBTime {
     public static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
 
     /// Accessibility: `5:20 PM` always, regardless of compact display style.
-    public static func spoken(_ date: Date, _ zone: String, _ style: ClockStyle) -> String { full(date, zone, style) }
+    public static func spoken(_ date: Date, _ zone: String, _ style: ClockStyle, lang: String = "en") -> String {
+        full(date, zone, style, lang: lang)
+    }
 }

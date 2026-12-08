@@ -14,7 +14,7 @@ struct NoticesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(Advisories.listTitle)
+                Text(Advisories.labels(model.lang).listTitle)
                     .font(.wbTitle).foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)

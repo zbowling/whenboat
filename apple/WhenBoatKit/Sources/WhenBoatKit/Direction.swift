@@ -220,14 +220,19 @@ public enum DirectionChooser {
     /// The caption above the route for a commute: `EVENING · AUTOMATIC` in
     /// window, `MORNING · UNTIL 7:30` after a manual flip, and `EVENING · OUTSIDE
     /// COMMUTE HOURS` otherwise. Pinned by service/fixtures/direction/cases.json.
-    public static func caption(_ choice: DirectionChoice, zone: String, style: ClockStyle) -> String {
-        let name = choice.direction == .morning ? "MORNING" : "EVENING"
-        if let until = choice.overrideExpiresAt { return "\(name) · UNTIL \(WBTime.clock(until, zone, style))" }
-        return choice.inWindow ? "\(name) · AUTOMATIC" : "\(name) · OUTSIDE COMMUTE HOURS"
+    public static func caption(_ choice: DirectionChoice, zone: String, style: ClockStyle, lang: String = "en") -> String {
+        let d = choice.direction == .morning ? "morning" : "evening"
+        if let until = choice.overrideExpiresAt {
+            return L10n.tr(lang, "direction.\(d).until", ["time": WBTime.clock(until, zone, style)])
+        }
+        return L10n.tr(lang, "direction.\(d).\(choice.inWindow ? "automatic" : "outside")")
     }
 
     /// The caption for a route the rider picked without a commute.
     public static let browsingCaption = "BROWSING"
+
+    /// `browsingCaption` in `lang`.
+    public static func browsingWords(_ lang: String) -> String { L10n.tr(lang, "direction.browsing") }
 
     /// Problems that block saving a commute, in display order (empty = valid).
     /// Windows are same-day `[start, end)` with start < end, and the evening
@@ -235,18 +240,17 @@ public enum DirectionChooser {
     /// only when both windows are individually valid. Pinned by the `validation`
     /// cases in service/fixtures/direction/cases.json.
     public static func validateCommute(
-        days: [Int], home: String, work: String, morning: CommuteWindow, evening: CommuteWindow
+        days: [Int], home: String, work: String, morning: CommuteWindow, evening: CommuteWindow, lang: String = "en"
     ) -> [String] {
         var errors: [String] = []
-        if days.isEmpty { errors.append("Pick at least one day") }
-        if home == work { errors.append("Home and work need different terminals") }
+        func error(_ key: String) { errors.append(L10n.tr(lang, "commute.error.\(key)")) }
+        if days.isEmpty { error("noDays") }
+        if home == work { error("sameTerminal") }
         let morningOk = morning.startMinutes < morning.endMinutes
         let eveningOk = evening.startMinutes < evening.endMinutes
-        if !morningOk { errors.append("The morning window must end after it starts, on the same day") }
-        if !eveningOk { errors.append("The evening window must end after it starts, on the same day") }
-        if morningOk, eveningOk, evening.startMinutes < morning.endMinutes {
-            errors.append("The evening window must start after the morning window ends")
-        }
+        if !morningOk { error("morningWindow") }
+        if !eveningOk { error("eveningWindow") }
+        if morningOk, eveningOk, evening.startMinutes < morning.endMinutes { error("order") }
         return errors
     }
 }

@@ -232,34 +232,37 @@ public enum Engine {
             }
     }
 
-    static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle) -> String {
-        if seconds < 60 { return "Leave now" }
-        let minutes = seconds / 60
-        if minutes < 60 { return "Leave in \(minutes) min" }
-        if minutes < 180 {
-            let h = minutes / 60, m = minutes % 60
-            return m == 0 ? "Leave in \(h) hr" : "Leave in \(h) hr \(m) min"
-        }
-        return "Leave at \(WBTime.clock(leaveBy, zone, style))"
+    /// `Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave now`, `Leave at 6:50`.
+    static func headline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: false)
     }
 
     /// The headline in words: `Leave in 12 minutes`, `Leave in 1 hour 15
     /// minutes`, `Leave now`, `Leave at 6:50 AM`.
-    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle) -> String {
-        if seconds < 60 { return "Leave now" }
-        let minutes = seconds / 60
-        if minutes < 60 { return "Leave in \(Words.minutes(minutes))" }
-        if minutes < 180 {
-            let h = minutes / 60, m = minutes % 60
-            return m == 0 ? "Leave in \(Words.hours(h))" : "Leave in \(Words.hours(h)) \(Words.minutes(m))"
-        }
-        return "Leave at \(WBTime.full(leaveBy, zone, style))"
+    static func spokenHeadline(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String = "en") -> String {
+        headlineWords(seconds: seconds, leaveBy: leaveBy, zone: zone, style: style, lang: lang, spoken: true)
     }
 
+    static func headlineWords(seconds: Int, leaveBy: Date, zone: String, style: ClockStyle, lang: String, spoken: Bool) -> String {
+        if seconds < 60 { return L10n.tr(lang, "answer.leaveNow") }
+        let k = spoken ? "answer.spoken." : "answer."
+        let minutes = seconds / 60
+        if minutes < 60 { return L10n.tr(lang, "\(k)leaveInMin", ["n": "\(minutes)"]) }
+        if minutes < 180 {
+            let h = minutes / 60, m = minutes % 60
+            return m == 0
+                ? L10n.tr(lang, "\(k)leaveInHr", ["h": "\(h)"]) : L10n.tr(lang, "\(k)leaveInHrMin", ["h": "\(h)", "m": "\(m)"])
+        }
+        let time = spoken ? WBTime.full(leaveBy, zone, style, lang: lang) : WBTime.clock(leaveBy, zone, style)
+        return L10n.tr(lang, "answer.leaveAt", ["time": time])
+    }
+
+    /// `lang`: the language of every string (docs/localization.md); `en` by default.
     public static func answer(
-        board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle
+        board: DepartureBoard, now: Date, plan: Plan, here: Here? = nil, deviceTimeZone: String, style: ClockStyle,
+        lang: String = "en"
     ) -> Answer {
-        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style)
+        let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         let tz = board.timeZone
         let options = order(ctx.all, now: now)
         let primary = options.first
@@ -292,38 +295,50 @@ public enum Engine {
                 let end = WBTime.addDays(board.schedule.coverage!.end, -1)
                 let carried = (board.schedule.operators ?? []).contains { ($0.carriedForwardFrom).map { $0 <= end } ?? false }
                 return (
-                    "Timetable expired", "\(carried ? "Timetable" : "Verified timetable") ended \(WBTime.absoluteDate(end))",
-                    "Check the operator for current times", []
+                    L10n.tr(lang, "answer.expired"),
+                    L10n.tr(
+                        lang, carried ? "answer.timetableEnded" : "answer.verifiedEnded", ["date": WBTime.absoluteDate(end, lang: lang)]),
+                    L10n.tr(lang, "answer.checkOperator"), []
                 )
             case .unverified:
-                return ("Timetable unverified", primary.map { nextDetail(ctx, $0) } ?? "Coverage unknown · check the operator", nil, [])
+                return (
+                    L10n.tr(lang, "answer.unverified"),
+                    primary.map { nextDetail(ctx, $0) } ?? L10n.tr(lang, "answer.coverageUnknown"), nil, []
+                )
             case .atTerminal:
                 let text = atGate!
                 return (text.headline, text.detail, text.next, [])
             }
         }
         let shown = lines { WBTime.clock($0, tz, style) }
-        let heard = lines { WBTime.full($0, tz, style) }
-        let zoneNote = deviceTimeZone != tz ? "Times in \(WBTime.zoneName(tz))" : nil
+        let heard = lines { WBTime.full($0, tz, style, lang: lang) }
+        let zoneNote =
+            deviceTimeZone != tz ? L10n.tr(lang, "answer.zoneNote", ["zone": WBTime.zoneName(tz, lang: lang)]) : nil
 
-        // The spoken answer (Kotlin's Speech.kt): ` · ` becomes `, `, parts
-        // are joined with `. ` and it ends with `.`.
-        func said(_ s: String) -> String { s.replacingOccurrences(of: " · ", with: ", ") }
+        // The spoken answer (Kotlin's Speech.kt): ` · ` becomes the language's
+        // `, `, parts are joined and ended as the language does (`L10n.sentences`).
+        func said(_ s: String) -> String { L10n.said(lang, s) }
         var parts: [String]
-        if let p = primary, state == .leave || state == .leaveNow {
-            let full = { WBTime.full($0, tz, style) }
+        if let atGate {
+            // `Departs in 8 minutes. You're at the terminal for the 5:20 PM ferry. Then …`, then the notes.
+            let end = L10n.tr(lang, "punct.sentenceEnd")
+            let gate = atGate.spoken.hasSuffix(end) ? String(atGate.spoken.dropLast(end.count)) : atGate.spoken
+            parts = [gate]
+        } else if let p = primary, state == .leave || state == .leaveNow {
+            let full = { WBTime.full($0, tz, style, lang: lang) }
             parts = [
-                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style),
-                "\(who(ctx, fromHere: fromHere)) \(full(p.leaveBy)) for the \(full(p.scheduled)) ferry",
+                spokenHeadline(seconds: secondsUntil(p.leaveBy, now: now), leaveBy: p.leaveBy, zone: tz, style: style, lang: lang),
+                L10n.tr(
+                    lang, "answer.spoken.\(who(ctx, fromHere: fromHere))",
+                    whoParams(ctx, leave: full(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .theTime, time: full(p.scheduled)))),
                 second.map { $0.sailing.serviceDate == p.sailing.serviceDate } == true
-                    ? "Next option: leave at \(full(second!.leaveBy))" : "Last boat of the day",
+                    ? L10n.tr(lang, "answer.spoken.nextOption", ["time": full(second!.leaveBy)]) : L10n.tr(lang, "answer.lastBoat"),
             ]
         } else {
             parts = [heard.headline, said(heard.detail)] + [heard.next].compactMap { $0.map(said) }
         }
         parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
-        var spoken = parts.joined(separator: ". ") + "."
-        if let atGate { spoken = atGate.spoken + (zoneNote.map { " \($0)." } ?? "") }
+        let spoken = L10n.sentences(lang, parts)
 
         let (footnote, bandInText, travelBasis) = footnoteSegments(ctx, fromHere: fromHere, line: primary?.lineMinutes ?? 0)
         var changes = ctx.all.compactMap(\.estimateExpiry)
@@ -333,7 +348,7 @@ public enum Engine {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
         }
         // The boat you're on goes at its timetable arrival.
-        if let d = departedRow(board: board, now: now, style: style),
+        if let d = departedRow(board: board, now: now, style: style, lang: lang),
             let arrival = board.sailings.first(where: { $0.id == d.sailingId })?.scheduledArrival.flatMap(WBTime.parse)
         {
             changes.append(arrival)
@@ -367,6 +382,8 @@ public enum Engine {
         let plan: Plan
         let here: Here?
         let style: ClockStyle
+        /// The language of every string the composers build.
+        let lang: String
         let today: String
         /// The typed plan's primary with `T`, read without the line allowance:
         /// it decides `near`, and a line must never move that instant, or a
@@ -396,12 +413,13 @@ public enum Engine {
         let all: [Evaluated]
         var coverage: Coverage? { board.schedule.coverage }
 
-        init(board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle) {
+        init(board: DepartureBoard, now: Date, plan: Plan, here: Here?, style: ClockStyle, lang: String = "en") {
             self.board = board
             self.now = now
             self.plan = plan
             self.here = here
             self.style = style
+            self.lang = lang
             let tz = board.timeZone
             let today = WBTime.localDate(now, tz)
             self.today = today
@@ -502,10 +520,18 @@ public enum Engine {
         }
     }
 
-    /// `Leave here by` (a from-here basis), `Leave work by`, or `Leave by`.
+    /// Which `Leave … by` the answer says, as its key's last part: `leaveHereBy`
+    /// (a from-here basis), `leavePlaceBy` (`Leave work by`), or `leaveBy`.
     static func who(_ ctx: Context, fromHere: Bool) -> String {
-        if fromHere { return "Leave here by" }
-        return ctx.plan.placeLabel.map { "Leave \($0) by" } ?? "Leave by"
+        if fromHere { return "leaveHereBy" }
+        return ctx.plan.placeLabel == nil ? "leaveBy" : "leavePlaceBy"
+    }
+
+    /// The `who` template's values: the leave-by, the ferry and the place, if any.
+    static func whoParams(_ ctx: Context, leave: String, ferry: String) -> [String: String] {
+        var params = ["leave": leave, "ferry": ferry]
+        if let place = ctx.plan.placeLabel { params["place"] = place }
+        return params
     }
 
     static func leaveText(
@@ -513,31 +539,37 @@ public enum Engine {
     )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
+        let lang = ctx.lang
         let headline = Self.headline(
-            seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style)
-        let detail = "\(who(ctx, fromHere: fromHere)) \(t(p.leaveBy)) · \(t(p.scheduled)) ferry"
+            seconds: secondsUntil(p.leaveBy, now: ctx.now), leaveBy: p.leaveBy, zone: ctx.board.timeZone, style: ctx.style, lang: lang)
+        let detail = L10n.tr(
+            lang, "answer.detail.\(who(ctx, fromHere: fromHere))",
+            whoParams(ctx, leave: t(p.leaveBy), ferry: L10n.vehicle(lang, .ferry, .time, time: t(p.scheduled))))
         let next: String
         if let n = second, n.sailing.serviceDate == p.sailing.serviceDate {
-            next = "Next option: leave \(t(n.leaveBy))"
+            next = L10n.tr(lang, "answer.nextOption", ["time": t(n.leaveBy)])
         } else {
-            next = "Last boat of the day"
+            next = L10n.tr(lang, "answer.lastBoat")
         }
 
         var notes: [String] = []
         for e in ctx.all where e.sailing.status != .scheduled && e.scheduled > ctx.now && e.scheduled < p.scheduled {
-            notes.append(e.sailing.status == .cancelled ? "\(t(e.scheduled)) ferry cancelled" : "\(t(e.scheduled)) ferry skips this stop")
+            notes.append(
+                e.sailing.status == .cancelled
+                    ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
+                    : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .time, time: t(e.scheduled))]))
         }
         if let m = missed { notes.append(missedNote(ctx, t, m)) }
         if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {
             notes.append(
-                pred > p.scheduled
-                    ? "Estimated \(t(pred)) departure · still leave by \(t(p.leaveBy))"
-                    : "Estimated \(t(pred)) departure · leave by \(t(p.leaveBy))")
+                L10n.tr(
+                    lang, pred > p.scheduled ? "note.estimateLater" : "note.estimateEarlier",
+                    ["estimate": t(pred), "leave": t(p.leaveBy)]))
         } else if p.estimate == .stale, let pred = p.predicted, let obs = p.sailing.predictionObservedAt.flatMap(WBTime.parse) {
             let age = Int((ctx.now.timeIntervalSince1970 - obs.timeIntervalSince1970) / 60)
-            notes.append("Estimate of \(t(pred)) is \(age) min old · using timetable")
+            notes.append(L10n.tr(lang, "note.estimateStale", ["estimate": t(pred), "n": "\(age)"]))
         }
-        if ctx.coverage == nil { notes.append("Timetable coverage unknown") }
+        if ctx.coverage == nil { notes.append(L10n.tr(lang, "note.coverageUnknown")) }
         return (headline, detail, next, notes)
     }
 
@@ -546,14 +578,17 @@ public enum Engine {
     /// deadline came from location, else `Past your usual leave time`; each
     /// with ` · est. 5:28` when a fresh estimate differs.
     static func missedNote(_ ctx: Context, _ t: (Date) -> String, _ m: Evaluated) -> String {
-        let est = (m.estimate == .fresh && m.predicted != m.scheduled) ? " · est. \(t(m.predicted!))" : ""
-        let ferry = "\(t(m.scheduled)) ferry"
+        let lang = ctx.lang
+        let ferry = L10n.vehicle(lang, .ferry, .theTime, time: t(m.scheduled))
+        let key: String
         switch ctx.reach(m) {
-        case .tight?: return "Might make the \(ferry) if you leave now\(est)"
-        case .cannot?: return "Can't \(ctx.here!.mode.rawValue) to the \(ferry) in time\(est)"
-        case nil:
-            return ctx.usesHere(m) ? "Past your leave time for the \(ferry)\(est)" : "Past your usual leave time for the \(ferry)\(est)"
+        case .tight?: key = "note.mightMake"
+        case .cannot?: key = "note.cannot.\(ctx.here!.mode.rawValue)"
+        case nil: key = ctx.usesHere(m) ? "note.pastLeave" : "note.pastUsualLeave"
         }
+        let note = L10n.tr(lang, key, ["ferry": ferry])
+        guard m.estimate == .fresh, let predicted = m.predicted, predicted != m.scheduled else { return note }
+        return L10n.tr(lang, "note.estimated", ["note": note, "time": t(predicted)])
     }
 
     static func noBoatsText(
@@ -561,14 +596,15 @@ public enum Engine {
     )
         -> (headline: String, detail: String, next: String?, notes: [String])
     {
-        let headline = state == .noMoreToday ? "No more boats today" : "No boats today"
-        let detail = primary.map { nextDetail(ctx, $0) } ?? noBoatsAhead(ctx.board, today: ctx.today)
+        let lang = ctx.lang
+        let headline = L10n.tr(lang, state == .noMoreToday ? "answer.noMoreToday" : "answer.noServiceToday")
+        let detail = primary.map { nextDetail(ctx, $0) } ?? noBoatsAhead(ctx.board, today: ctx.today, lang: lang)
         var next: String?
         if state == .noMoreToday {
             let last = ctx.all.filter { $0.sailing.serviceDate == ctx.today && $0.sailing.status == .scheduled }.max {
                 $0.scheduled < $1.scheduled
             }
-            next = last.map { "Last boat today was \(t($0.scheduled))" }
+            next = last.map { L10n.tr(lang, "answer.lastBoatWas", ["time": t($0.scheduled)]) }
         }
         return (headline, detail, next, missed.map { [missedNote(ctx, t, $0)] } ?? [])
     }
@@ -580,21 +616,28 @@ public enum Engine {
         let tz = ctx.board.timeZone
         let depDay = WBTime.localDate(p.scheduled, tz)
         let leaveDay = WBTime.localDate(p.leaveBy, tz)
-        let leavePrefix = leaveDay == depDay ? "" : "\(WBTime.dayLabel(leaveDay, today: ctx.today)) "
-        let dep = WBTime.full(p.scheduled, tz, ctx.style)
-        let leave = WBTime.full(p.leaveBy, tz, ctx.style)
-        return "Next: \(WBTime.dayLabel(depDay, today: ctx.today)) \(dep) ferry · leave by \(leavePrefix)\(leave)"
+        let lang = ctx.lang
+        let dep = WBTime.full(p.scheduled, tz, ctx.style, lang: lang)
+        let leave = WBTime.full(p.leaveBy, tz, ctx.style, lang: lang)
+        return L10n.tr(
+            lang, "answer.nextDetail",
+            [
+                "ferry": WBTime.dayVehicle(.ferry, time: dep, date: depDay, today: ctx.today, lang: lang),
+                "leave": WBTime.dayTime(leave, date: leaveDay == depDay ? nil : leaveDay, today: ctx.today, lang: lang),
+            ])
     }
 
     /// With no catchable sailing ahead: count only verified dates (service or
     /// noService) after today. "No boats" is never stretched over dates without
     /// a verified timetable.
-    public static func noBoatsAhead(_ board: DepartureBoard, today: String) -> String {
+    public static func noBoatsAhead(_ board: DepartureBoard, today: String, lang: String = "en") -> String {
         let after = board.dates.filter { $0.date > today }.sorted { $0.date < $1.date }
         func verified(_ s: DateStatus) -> Bool { s == .service || s == .noService }
-        guard let first = after.first, verified(first.status) else { return "No verified timetable for tomorrow yet" }
+        guard let first = after.first, verified(first.status) else { return L10n.tr(lang, "dateLine.unverifiedTomorrow") }
         let k = after.prefix { verified($0.status) }.count
-        if k == after.count { return k == 1 ? "No boats tomorrow" : "No boats in the next \(k) days" }
-        return "No verified timetable after \(WBTime.absoluteDate(after[k - 1].date))"
+        if k == after.count {
+            return k == 1 ? L10n.tr(lang, "dateLine.noBoatsTomorrow") : L10n.tr(lang, "answer.noBoatsNextDays", ["n": "\(k)"])
+        }
+        return L10n.tr(lang, "answer.noVerifiedAfter", ["date": WBTime.absoluteDate(after[k - 1].date, lang: lang)])
     }
 }

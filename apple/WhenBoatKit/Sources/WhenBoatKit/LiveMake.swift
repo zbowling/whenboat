@@ -169,16 +169,17 @@ extension LiveContent {
                         memory = c2.1
                         p.under = c2.0
                         if alertNow {
-                            let arrives = cur.arrivalAt.map { " · arrives \(live.s($0))" } ?? ""
+                            let ferry = live.v(.time, live.s(cur.scheduled))
                             p.alert = LiveAlertText(
-                                title: "Can't \(mode) to the \(live.s(from.scheduled))",
-                                body: "Next: \(live.s(cur.scheduled)) \(live.n)\(arrives)")
+                                title: live.tr("live.shortCannot.\(live.way(mode))", ["time": live.s(from.scheduled)]),
+                                body: cur.arrivalAt.map { live.tr("live.nextArrives", ["ferry": ferry, "time": live.s($0)]) }
+                                    ?? live.tr("live.next", ["ferry": ferry]))
                         }
                     } else {
                         live.follow.trip?.stopped = .lastBoat
                         if alertNow {
                             p.alert = LiveAlertText(
-                                title: "Can't \(mode) to the \(live.s(cur.scheduled))",
+                                title: live.tr("live.shortCannot.\(live.way(mode))", ["time": live.s(cur.scheduled)]),
                                 body: (live.nextDayLine(cur) ?? live.lastBoat()).text)
                         }
                     }

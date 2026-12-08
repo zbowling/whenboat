@@ -22,20 +22,20 @@ struct ReminderSheet: View {
                 if let s = model.state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) {
                     let plan = ReminderPlanner.plan(
                         board: s.board, sailingId: sailingId, now: model.now, accessMinutes: access,
-                        marginMinutes: margin, sound: sound, style: s.style)
+                        marginMinutes: margin, sound: sound, style: s.style, lang: s.lang)
                     let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {
                         WBValueRow(String(localized: "From"), value: s.from.label(labels))
                         WBValueRow(String(localized: "To"), value: s.to.label(labels))
                         WBValueRow(
                             String(localized: "Ferry"),
-                            value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style) + " · "
-                                + WBTime.absoluteDate(sailing.serviceDate))
+                            value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style, lang: s.lang) + " · "
+                                + WBTime.absoluteDate(sailing.serviceDate, lang: s.lang))
                     }
                     .listRowBackground(WB.panel)
                     let sheetDefault = ReminderPlanner.sheetAccessMinutes(
                         board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes,
-                        now: model.now, style: s.style)
+                        now: model.now, style: s.style, lang: s.lang)
                     Section {
                         // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
                         Stepper(
@@ -65,7 +65,7 @@ struct ReminderSheet: View {
                     // (travel-time.md, "Interactions"): the sheet keeps saying so, from the
                     // live clock and fix, never `Time to leave now`.
                     let cannot = ReminderPlanner.sheetCannotLine(
-                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, now: model.now, style: s.style)
+                        board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, now: model.now, style: s.style, lang: s.lang)
                     Section {
                         // Inset from the section's own rounded clip so the block keeps radius 18.
                         AlertBlock(plan: plan, state: s, outcome: outcome, cannot: cannot)
@@ -143,7 +143,7 @@ struct ReminderSheet: View {
                         }
                     }
                 } else {
-                    Text(Voice.sailingGone)
+                    Text(Voice.sentences(model.lang).sailingGone)
                         .listRowBackground(WB.panel)
                 }
             }
@@ -169,7 +169,7 @@ struct ReminderSheet: View {
         access =
             ReminderPlanner.sheetAccessMinutes(
                 board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes, now: model.now,
-                style: s.style
+                style: s.style, lang: s.lang
             ).minutes
         if let armed {
             margin = armed.marginMinutes
@@ -197,7 +197,7 @@ struct AlertBlock: View {
             switch plan.result {
             case .armed:
                 Text("Alert at").wbLabelStyle()
-                Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style), innerTracking: -0.8)
+                Text(WBTime.full(plan.fireAt!, state.board.timeZone, state.style, lang: state.lang), innerTracking: -0.8)
                     .font(.wbAlertTime).foregroundStyle(WB.ink)
                     .padding(.top, 2)
                 // `15 min travel + 5 min margin · alert at 5:00 PM`: breaks at the dot, never inside `15 min`.
@@ -217,7 +217,10 @@ struct AlertBlock: View {
                     ForEach(plan.alternatives, id: \.self) { alt in
                         if let a = state.board.sailings.first(where: { $0.id == alt }), let dep = WBTime.parse(a.scheduledDeparture) {
                             // The engine's `Use the 6:05 PM ferry` (`… tomorrow`, `… on Mon`), under the sentence.
-                            Button(Labels.alternative(departure: dep, now: model.now, timeZone: state.board.timeZone, style: state.style)) {
+                            Button(
+                                Labels.alternative(
+                                    departure: dep, now: model.now, timeZone: state.board.timeZone, style: state.style, lang: state.lang)
+                            ) {
                                 model.presentedSheet = .reminder(sailingId: alt)
                             }
                             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
@@ -246,7 +249,7 @@ struct OutcomeText: View {
         case .armedSilently(let text): line(text, "bell.slash", .wbNote)
         case .denied:
             VStack(alignment: .leading, spacing: 4) {
-                line(Voice.notificationsOff(appName: model.config.appName), "exclamationmark.triangle", .wbNote)
+                line(Voice.notificationsOff(appName: model.config.appName, lang: model.lang), "exclamationmark.triangle", .wbNote)
                 #if os(iOS)
                 Button("Open Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }

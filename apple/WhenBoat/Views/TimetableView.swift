@@ -77,7 +77,7 @@ struct TimetableView: View {
 
     /// `Demo timetable`, the visible marker for synthetic data.
     private var demoMarker: some View {
-        Text("Demo timetable")
+        Text(verbatim: L10n.tr(model.lang, "operator.demo"))
             .font(.wbFootnote).foregroundStyle(WB.ink2)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("timetable-demo-marker")
@@ -142,7 +142,7 @@ struct TimetableView: View {
         // nothing to list (`No boats tomorrow`, `No verified timetable for Thu yet`).
         let lines = Dictionary(
             s.board.dates.filter { $0.date >= today }.compactMap { d in
-                Labels.dateLine(date: d.date, status: d.status, today: today).map { (d.date, $0) }
+                Labels.dateLine(date: d.date, status: d.status, today: today, lang: s.lang).map { (d.date, $0) }
             }, uniquingKeysWith: { a, _ in a })
         let dates = Set(rows.map(\.serviceDate) + [departed?.serviceDate].compactMap { $0 }).union(lines.keys).sorted()
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
@@ -158,7 +158,7 @@ struct TimetableView: View {
                         if let d = departed, d.serviceDate == date {
                             SailingRow(
                                 d.model(
-                                    day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today),
+                                    day: d.departureDate == date ? nil : WBTime.dayLabel(d.departureDate, today: today, lang: s.lang),
                                     connection: connections[d.id])
                             )
                             .listRowInsets(inset)
@@ -183,7 +183,7 @@ struct TimetableView: View {
                                 // another day (a GTFS 24:30 trip) says which.
                                 SailingRow(
                                     r.model(
-                                        day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today),
+                                        day: r.departureDate == date ? nil : WBTime.dayLabel(r.departureDate, today: today, lang: s.lang),
                                         connection: connections[r.id]))
                             }
                             .buttonStyle(.plain)
@@ -225,7 +225,7 @@ struct TimetableView: View {
         // and that it isn't a promise. It scrolls with the list, so at
         // the largest text sizes it doesn't hold the screen.
         if noted {
-            Text(Connections.note)
+            Text(Connections.connectionsNote(model.lang))
                 .font(.wbFootnote).foregroundStyle(WB.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
@@ -290,10 +290,11 @@ struct TimetableView: View {
     /// `today · Mon Dec 7` (shown uppercase), or just the date further out.
     private func header(_ date: String, _ s: ClockState) -> String {
         let today = WBTime.localDate(model.now, s.board.timeZone)
-        let label = WBTime.dayLabel(date, today: today)
+        let label = WBTime.dayLabel(date, today: today, lang: s.lang)
         // By the dates, not the label's words: the engine's labels are in the rider's language.
         let near = date == today || date == WBTime.addDays(today, 1)
-        return near ? "\(label) · \(WBTime.absoluteDate(date))" : WBTime.absoluteDate(date)
+        let absolute = WBTime.absoluteDate(date, lang: s.lang)
+        return near ? "\(label) · \(absolute)" : absolute
     }
 }
 

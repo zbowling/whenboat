@@ -169,6 +169,8 @@ struct TrackFootBody: View {
 
     /// Drawing room above the wave box: a boat on a crest, bobbing, reaches about 19 pt above it.
     static let above: CGFloat = 26
+    /// `Likely boarding` in the engine's language on this device: the foot's room is measured for it.
+    static let boardingLabel = TrackLane.label(EngineLanguage.current)
 
     /// The foot draws the track: the answer counts down, the panel is wide
     /// enough, and the shown answer is still current. Once it isn't (a
@@ -213,7 +215,9 @@ struct TrackFootBody: View {
 
     var body: some View {
         // One line until the width is known, so the first layout doesn't jump.
-        let lines = width > 0 ? TrackLane.lines(width: width, size: labelSize) { TrackText.width($0, size: labelSize) } : 1
+        let lines =
+            width > 0
+            ? TrackLane.lines(width: width, size: labelSize, label: Self.boardingLabel) { TrackText.width($0, size: labelSize) } : 1
         let height = TrackLane.height(lines: lines, lineHeight: labelLine)
         let fast = busyUntil != nil
         let moving = ambient.isRunning || settleUntil != nil
@@ -400,7 +404,9 @@ struct TrackFootStill: View {
     var size: CGFloat = 12
     var line: CGFloat = 15
 
-    var lines: Int { TrackLane.lines(width: frame.width, size: size) { TrackText.width($0, size: size) } }
+    var lines: Int {
+        TrackLane.lines(width: frame.width, size: size, label: boarding?.label ?? TrackLane.widestLabel) { TrackText.width($0, size: size) }
+    }
     var height: CGFloat { TrackLane.height(lines: lines, lineHeight: line) }
 
     var body: some View {

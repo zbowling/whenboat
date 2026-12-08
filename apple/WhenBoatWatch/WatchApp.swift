@@ -104,7 +104,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
             choiceStore?.remove()
             if !demo { WidgetCenter.shared.reloadAllTimelines() }
         }
-        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now)
+        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now, lang: EngineLanguage.current)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)

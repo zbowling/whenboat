@@ -148,13 +148,15 @@ public enum TripChooser {
         public var memory: [TripEntry]
         /// The fallback's pick or the migrated commute, until memory has entries.
         public var seed: TripPair?
+        /// The language of the captions (docs/localization.md).
+        public var lang: String
 
         public init(
             catalog: TripCatalog, boards: [TripBoard], timeZone: String, now: Date, trip: TripPair?, pick: TripPick?,
-            located: Located?, memory: [TripEntry], seed: TripPair?
+            located: Located?, memory: [TripEntry], seed: TripPair?, lang: String = "en"
         ) {
             self.catalog = catalog; self.boards = boards; self.timeZone = timeZone; self.now = now; self.trip = trip
-            self.pick = pick; self.located = located; self.memory = memory; self.seed = seed
+            self.pick = pick; self.located = located; self.memory = memory; self.seed = seed; self.lang = lang
         }
     }
 
@@ -175,14 +177,17 @@ public enum TripChooser {
 
     /// `tripCaption(source, located)`. Invariant 6: a demo location is always
     /// labelled, even on a carried terminal.
-    public static func caption(source: TripSource, located: Located?) -> TripCaption {
+    public static func caption(source: TripSource, located: Located?, lang: String = "en") -> TripCaption {
+        func said(_ id: String) -> TripCaption {
+            TripCaption(caption: L10n.tr(lang, "trip.\(id).caption"), spokenCaption: L10n.tr(lang, "trip.\(id).spoken"))
+        }
         switch source {
         case .near:
-            if let located, located.demo.table || located.demo.location { return .demo }
-            return located?.confirmed == true ? .near : .none
-        case .pick: return .pick
-        case .trip: return .trip
-        case .wayBack: return .wayBack
+            if let located, located.demo.table || located.demo.location { return said("demo") }
+            return located?.confirmed == true ? said("near") : .none
+        case .pick: return said("pick")
+        case .trip: return said("trip")
+        case .wayBack: return said("return")
         case .usual, .recent, .timeOfDay, .none: return .none
         }
     }
@@ -281,11 +286,11 @@ public enum TripChooser {
     /// What a screen reader hears, once, when the trip changes on its own:
     /// `Now showing … to …, near you.` Nil on the first draw and when FROM
     /// and TO are unchanged. Spoken only, with no times.
-    public static func announcement(previous: TripChoice?, next: TripChoice, catalog: TripCatalog) -> String? {
+    public static func announcement(previous: TripChoice?, next: TripChoice, catalog: TripCatalog, lang: String = "en") -> String? {
         guard let was = previous?.pair, let now = next.pair, was != now else { return nil }
         func name(_ id: String) -> String { catalog.terminals.first { $0.id == id }?.name ?? id }
-        let near = next.caption == TripCaption.near.caption ? ", near you" : ""
-        return "Now showing \(name(now.from)) to \(name(now.to))\(near)."
+        let near = next.caption == L10n.tr(lang, "trip.near.caption")
+        return L10n.tr(lang, near ? "trip.nowShowingNear" : "trip.nowShowing", ["from": name(now.from), "to": name(now.to)])
     }
 
     /// Whether to show the ask, and whether location is on. `askedAt` is on

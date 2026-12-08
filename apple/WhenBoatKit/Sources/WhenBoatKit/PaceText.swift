@@ -41,14 +41,13 @@ extension Pace {
     /// What the choice does to the estimate in hand, for the footer under
     /// `Your pace`: `From here now: 21 min → 17 min.` Nil with no band and at
     /// 100%. No times, so it is the same in 12 h and 24 h.
-    public static func paceEffect(band: PaceMinutes?, pace: String) -> Said? {
+    public static func paceEffect(band: PaceMinutes?, pace: String, lang: String = "en") -> Said? {
         let percent = percent(pace)
         guard let band, percent != 100 else { return nil }
         let n = scaleMinutes(band, percent: percent)
-        let least = floorWon(band, percent: percent) ? "at least " : ""
-        return Said(
-            text: "From here now: \(band.hiMinutes) min → \(least)\(n) min.",
-            spoken: "From here now: \(Words.minutes(band.hiMinutes)), now \(least)\(Words.minutes(n)).")
+        let which = floorWon(band, percent: percent) ? "effectAtLeast" : "effect"
+        let params = ["hi": "\(band.hiMinutes)", "n": "\(n)"]
+        return Said(text: L10n.tr(lang, "pace.\(which)", params), spoken: L10n.tr(lang, "pace.spoken.\(which)", params))
     }
 
     /// One number, the one the leave time used: `21 min walk from here`,
@@ -56,45 +55,48 @@ extension Pace {
     /// `Your usual 21 min walk`, `15 min to the terminal`, then
     /// ` + 5 min early`. Nil at the terminal (no travel segment, no buffer).
     public static func travelFootnote(
-        basis: FootnoteBasis, bufferMinutes: Int?, line: Int = 0, accessTo: AccessTarget, timeZone: String, style: ClockStyle
+        basis: FootnoteBasis, bufferMinutes: Int?, line: Int = 0, accessTo: AccessTarget, timeZone: String, style: ClockStyle,
+        lang: String = "en"
     ) -> Said? {
+        func words(_ key: String, _ params: [String: String]) -> Said {
+            Said(text: L10n.tr(lang, "footnote.\(key)", params), spoken: L10n.tr(lang, "footnote.spoken.\(key)", params))
+        }
         var said: Said
+        let to = accessTo == .dock ? "Dock" : "Terminal"
         switch basis {
         case .atTerminal:
             return nil
         case .band(let mode, let band, let pace, let from):
             let percent = percent(pace)
-            let n = scaleMinutes(band, percent: percent)
-            let least = floorWon(band, percent: percent) ? "at least " : ""
-            let paceWords = percent != 100 && least.isEmpty ? " at your pace" : ""
-            func place(_ time: String?) -> String { time.map { "from where you were at \($0)" } ?? "from here\(paceWords)" }
-            said = Said(
-                text: "\(least)\(n) min \(mode.word) \(place(from.map { WBTime.clock($0, timeZone, style) }))",
-                spoken: "\(least)\(Words.possessive(n)) \(mode.word) \(place(from.map { WBTime.full($0, timeZone, style) }))")
+            let n = "\(scaleMinutes(band, percent: percent))"
+            let least = floorWon(band, percent: percent)
+            let way = mode.noun(lang)
+            if let from {
+                let key = least ? "fromWhereAtLeast" : "fromWhere"
+                said = Said(
+                    text: L10n.tr(lang, "footnote.\(key)", ["n": n, "mode": way, "time": WBTime.clock(from, timeZone, style)]),
+                    spoken: L10n.tr(
+                        lang, "footnote.spoken.\(key)", ["n": n, "mode": way, "time": WBTime.full(from, timeZone, style, lang: lang)]))
+            } else {
+                said = words(least ? "fromHereAtLeast" : percent != 100 ? "fromHerePace" : "fromHere", ["n": n, "mode": way])
+            }
         case .usual(let usual):
             // `Your usual` only once a date before today gives the number: a first run's look isn't a habit yet.
             if usual.source == .learned, usual.pastDate, let mode = usual.mode {
-                said = Said(
-                    text: "Your usual \(usual.minutes) min \(mode.word)",
-                    spoken: "Your usual \(Words.possessive(usual.minutes)) \(mode.word)")
+                said = words("usual", ["n": "\(usual.minutes)", "mode": mode.noun(lang)])
             } else {
-                said = toThe(accessTo, usual.minutes, least: "")
+                said = words("to\(to)", ["n": "\(usual.minutes)"])
             }
         case .driveFloor(let minutes):
-            said = toThe(accessTo, minutes, least: "at least ")
+            said = words("atLeastTo\(to)", ["n": "\(minutes)"])
         }
         // The boarding-line allowance of the answer's sailing, between the travel and the buffer.
-        let queue = Engine.lineWords(line)
+        let queue = Engine.lineWords(line, lang: lang)
         said = Said(text: said.text + queue.text, spoken: said.spoken + queue.spoken)
         let buffer = max(0, bufferMinutes ?? 0)
         guard buffer > 0 else { return said }
-        return Said(text: "\(said.text) + \(buffer) min early", spoken: "\(said.spoken), plus \(Words.minutes(buffer)) early")
-    }
-
-    private static func toThe(_ accessTo: AccessTarget, _ minutes: Int, least: String) -> Said {
-        Said(
-            text: "\(least)\(minutes) min to the \(accessTo.rawValue)",
-            spoken: "\(least)\(Words.minutes(minutes)) to the \(accessTo.rawValue)")
+        let early = Engine.plusWords(lang, Engine.segmentWords(lang, "early", buffer))
+        return Said(text: said.text + early.text, spoken: said.spoken + early.spoken)
     }
 
     /// One sailing after the primary on the same service date.
@@ -110,10 +112,11 @@ extension Pace {
     /// is the primary's effective departure and `ferry` its scheduled
     /// departure. Basis 0, no pace, no buffer.
     public static func atTerminalText(
-        now: Date, departure: Date, ferry: Date, next: NextFerry?, accessTo: AccessTarget, timeZone: String, style: ClockStyle
+        now: Date, departure: Date, ferry: Date, next: NextFerry?, accessTo: AccessTarget, timeZone: String, style: ClockStyle,
+        lang: String = "en"
     ) -> AtTerminalText {
         func clock(_ d: Date) -> String { WBTime.clock(d, timeZone, style) }
-        func full(_ d: Date) -> String { WBTime.full(d, timeZone, style) }
+        func full(_ d: Date) -> String { WBTime.full(d, timeZone, style, lang: lang) }
         let departs = WBTime.millis(departure)
         let seconds = Travel.floorDiv(departs - WBTime.millis(now), 1000)
         let minutes = Int(Travel.floorDiv(seconds, 60))
@@ -122,28 +125,39 @@ extension Pace {
         let heard: String
         let nextChange: Int64
         if seconds < 60 {
-            headline = "Departing now"
+            headline = L10n.tr(lang, "gate.departingNow")
             heard = headline
             nextChange = departs
         } else if minutes < 180 {
-            headline = h == 0 ? "Departs in \(m) min" : m == 0 ? "Departs in \(h) hr" : "Departs in \(h) hr \(m) min"
-            let time = h == 0 ? Words.minutes(m) : m == 0 ? Words.hours(h) : "\(Words.hours(h)) \(Words.minutes(m))"
-            heard = "Departs in \(time)"
+            let key = h == 0 ? "departsInMin" : m == 0 ? "departsInHr" : "departsInHrMin"
+            let params = ["n": "\(m)", "h": "\(h)", "m": "\(m)"]
+            headline = L10n.tr(lang, "gate.\(key)", params)
+            heard = L10n.tr(lang, "gate.spoken.\(key)", params)
             nextChange = departs - Int64(minutes) * 60_000 + 1
         } else {
-            headline = "Departs at \(clock(departure))"
-            heard = "Departs at \(full(departure))"
+            headline = L10n.tr(lang, "gate.departsAt", ["time": clock(departure)])
+            heard = L10n.tr(lang, "gate.departsAt", ["time": full(departure)])
             nextChange = departs - 180 * 60_000 + 1
         }
-        var then = "Last boat of the day"
-        var heardThen = "Last boat of the day."
+        let at = accessTo == .dock ? "atDock" : "atTerminal"
+        let detail = L10n.tr(lang, "gate.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .time, time: clock(ferry))])
+        let heardDetail = L10n.tr(lang, "gate.spoken.\(at)", ["ferry": L10n.vehicle(lang, .ferry, .theTime, time: full(ferry))])
+        var then = L10n.tr(lang, "answer.lastBoat")
+        var heardThen = L10n.tr(lang, "gate.spoken.lastBoat")
         if let next {
-            then = "Then \(clock(next.ferry)) ferry" + (next.arrival.map { " · arrives \(clock($0))" } ?? "")
-            heardThen = "Then the \(full(next.ferry)) ferry" + (next.arrival.map { " arrives at \(full($0))" } ?? "") + "."
+            let shown = L10n.vehicle(lang, .ferry, .time, time: clock(next.ferry))
+            let heardFerry = L10n.vehicle(lang, .ferry, .theTime, time: full(next.ferry))
+            if let arrival = next.arrival {
+                then = L10n.tr(lang, "gate.thenArrives", ["ferry": shown, "time": clock(arrival)])
+                heardThen = L10n.tr(lang, "gate.spoken.thenArrives", ["ferry": heardFerry, "time": full(arrival)])
+            } else {
+                then = L10n.tr(lang, "gate.then", ["ferry": shown])
+                heardThen = L10n.tr(lang, "gate.spoken.then", ["ferry": heardFerry])
+            }
         }
         return AtTerminalText(
-            headline: headline, detail: "You're at the \(accessTo.rawValue) · \(clock(ferry)) ferry", next: then,
-            spoken: "\(heard). You're at the \(accessTo.rawValue) for the \(full(ferry)) ferry. \(heardThen)",
+            headline: headline, detail: detail, next: then,
+            spoken: L10n.tr(lang, "gate.spoken", ["headline": heard, "detail": heardDetail, "then": heardThen]),
             nextChange: WBTime.date(millis: nextChange))
     }
 }

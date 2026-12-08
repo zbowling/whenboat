@@ -64,7 +64,10 @@ its flows).
   ([docs/platforms/apple.md](../docs/platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device),
   glossary in [docs/localization.md](../docs/localization.md)).
   Settings → `Language` opens the system's per-app language; the app keeps
-  no language setting.
+  no language setting. Engine words take `lang`: every surface passes
+  `EngineLanguage.current` (the app via `AppModel.lang`), never a locale,
+  and chrome never compares engine words
+  ([docs/platforms/apple.md](../docs/platforms/apple.md#engine-language)).
 - Domain logic lives only in `WhenBoatKit`. Views render
   `ClockState`/`Answer`; they never compute.
 - The commute model

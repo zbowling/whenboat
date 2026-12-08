@@ -114,7 +114,7 @@ final class ReminderScheduler {
             return .armedSilently(
                 String(
                     localized:
-                        "Alert set for \(WBTime.full(fireAt, board.timeZone, .device)) — sounds are off for \(AppConfig.current.appName) in Settings"
+                        "Alert set for \(WBTime.full(fireAt, board.timeZone, .device, lang: EngineLanguage.current)) — sounds are off for \(AppConfig.current.appName) in Settings"
                 )
             )
         }
@@ -234,7 +234,9 @@ final class ReminderScheduler {
             guard !reminders.changed(since: start).contains(saved.key) else { continue }
             // Its terminals as the timetable names them now: one armed before a
             // rename is found on the new pair's board and re-keyed there.
-            let out = ReminderPlanner.reconcile(saved, following: store.terminals, now: now, style: style) {
+            let out = ReminderPlanner.reconcile(
+                saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
+            ) {
                 store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
             }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
@@ -399,7 +401,9 @@ final class ReminderScheduler {
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
-        let out = ReminderPlanner.deliver(saved, following: store.terminals, now: now, style: style) {
+        let out = ReminderPlanner.deliver(
+            saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
+        ) {
             store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
         }
         let r = out.rekey.map(saved.rekeyed) ?? saved
