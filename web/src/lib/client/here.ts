@@ -451,12 +451,13 @@ export class HereState {
   ): { location: YouLocation; crowMm: number | null; hereBand: boolean; atTo: boolean; until: number | null } {
     const fix = this.#latest?.fix ?? null;
     const { mode, walkBand, driveBand } = this.#choose(route, now);
-    // Beyond the walk table the drive band sets the floor, so a drive's limits apply; else the walk's (the stricter).
+    // Beyond the walk table the drive band sets the floor, so a drive's limits apply; a bike estimate uses the
+    // bike's; else the walk's (the stricter).
     const drives = mode === "drive" || (mode === "none" && driveBand !== null && walkBand === null);
     const { location, until } = youLocation({
       grant: access === "denied" ? "denied" : "precise",
       fix,
-      mode: drives ? "drive" : "walk",
+      mode: drives ? "drive" : mode === "bike" ? "bike" : "walk",
       now,
     });
     if (location !== "fresh" || !fix) return { location, crowMm: null, hereBand: false, atTo: false, until: null };

@@ -1438,11 +1438,11 @@ The picker still shows names only.
 
 | State | The line |
 |---|---|
-| Walk, drive | `You · 0.6 mi away · 15 min walk`, `You · 2.8 mi away · 14 min drive` (the drive figure includes parking; `+ 8 min line` stays in the footnote) |
+| Walk, drive, bike | `You · 0.6 mi away · 15 min walk`, `You · 2.8 mi away · 14 min drive` (the drive figure includes parking; `+ 8 min line` stays in the footnote), `You · 2.1 mi away · 13 min bike ride` (the footnote's own noun; a fix counts by the bike's limits, 600 m and 12 m/s) |
 | The floor won | `You · 0.6 mi away · at least 14 min walk` |
 | Another pace | `You · 0.6 mi away · 17 min walk` (no `at your pace`: the footnote says it) |
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
-| The rider's own way (`Bike, bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
+| The rider's own way (`Bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
 | No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used |
 | The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`) |
 | Past 60 km on either axis from every walk point | none: no distance |
@@ -1464,7 +1464,7 @@ so a bike commuter is the rider's own way, `15 min to the terminal`. A
 |---|---|---|
 | `distanceUnits(region)` | `mi` for US, GB, LR, MM and no region; else `km` | |
 | `hereDistance(crowMm, units)` | `0.6 mi away`, `under 0.1 mi away`, `41 mi away`, `900 m away`, `1 km away`, `under 100 m away` | `0.6 miles away in a straight line`, `1 mile …`, `900 metres …`, `1 kilometre …` |
-| `legLabel(basis, ownWay, hereBand, accessTo)` | `15 min walk`, `14 min drive`, `at least 14 min walk`, `15 min to the terminal`, `at least 18 min to the terminal`, `39 min walk` (a learned time kept over a band from the same fix); null for a held band, a usual time with neither the rider's own way nor a band from the same fix, and at the terminal | `15 minutes' walk`, `15 minutes to the terminal` (one number, never `about`) |
+| `legLabel(basis, ownWay, hereBand, accessTo)` | `15 min walk`, `14 min drive`, `13 min bike ride`, `at least 14 min walk`, `15 min to the terminal`, `at least 18 min to the terminal`, `39 min walk` (a learned time kept over a band from the same fix); null for a held band, a usual time with neither the rider's own way nor a band from the same fix, and at the terminal | `15 minutes' walk`, `15 minutes to the terminal` (one number, never `about`) |
 | `youLocation({ grant, fix, mode, now })` | `{ location, until }`: `fresh` with the last instant the fix counts, or `old`, `approximate`, `off` | |
 | `crowMm(table, terminal, fix)` (near/cases.json `crow`) | whole mm, or null past 60 km on either axis | |
 | `youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, hereBand, accessTo, from })` | `{ line: { text, distance, leg, spoken } \| null, spokenFrom }`; `text` = `You · {distance}[ · {leg}]` | `spokenFrom` = `From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk`, or `From {name}` with no line |

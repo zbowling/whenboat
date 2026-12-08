@@ -243,8 +243,10 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
-        // The lookup the answer's number came from: a drive estimate or the drive floor counts the fix by the drive's limits.
-        let you = Journey.youLocation(grant: .precise, fix: fix, mode: choice.mode == .drive || beyond != nil ? .drive : .walk, now: now)
+        // The lookup the answer's number came from: a drive estimate or the drive floor counts the fix by the drive's
+        // limits, a bike estimate by the bike's; else the walk's (the stricter).
+        let you = Journey.youLocation(
+            grant: .precise, fix: fix, mode: beyond != nil ? .drive : (choice.mode ?? .walk), now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         return TripHere(
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,

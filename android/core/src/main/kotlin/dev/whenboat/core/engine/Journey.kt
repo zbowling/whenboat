@@ -101,7 +101,7 @@ fun legLabel(
                 val percent = PaceSteps.percent(basis.pace)
                 val n = scaleMinutes(basis.band, percent)
                 val least = if (floorWon(basis.band, percent)) "at least " else ""
-                val how = if (basis.mode == TravelMode.Drive) "drive" else "walk"
+                val how = basis.mode.word
                 Spoken("$least$n min $how", "$least${minutesPossessive(n)} $how")
             }
         }
@@ -123,7 +123,7 @@ fun legLabel(
 
                 // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
                 learnedMode != null -> {
-                    val how = if (learnedMode == TravelMode.Drive) "drive" else "walk"
+                    val how = learnedMode.word
                     Spoken("$n min $how", "${minutesPossessive(n)} $how")
                 }
 
@@ -174,7 +174,18 @@ fun youLocation(
 ): YouFix {
     val maxAge = TravelTuning.maxAge(mode)
     val speed = fix?.speedMps
-    val maxRadius = if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_RADIUS_METERS else TravelTuning.WALK_MAX_RADIUS_METERS
+    val maxRadius =
+        when (mode) {
+            TravelMode.Drive -> TravelTuning.DRIVE_MAX_RADIUS_METERS
+            TravelMode.Bike -> TravelTuning.BIKE_MAX_RADIUS_METERS
+            else -> TravelTuning.WALK_MAX_RADIUS_METERS
+        }
+    val movingAbove =
+        when (mode) {
+            TravelMode.Walk -> TravelTuning.WALK_MOVING_ABOVE_MPS
+            TravelMode.Bike -> TravelTuning.BIKE_MOVING_ABOVE_MPS
+            else -> null
+        }
     val location =
         when {
             grant == LocationGrant.Denied -> YouLocation.Off
@@ -182,7 +193,7 @@ fun youLocation(
             fix == null || !(fix.accuracyMeters > 0.0) || fix.accuracyMeters.isInfinite() -> YouLocation.Old
             fix.observedAt > now.plusSeconds(TravelTuning.FUTURE_TOLERANCE_SECONDS) -> YouLocation.Old
             Duration.between(minOf(fix.observedAt, now), now) > maxAge -> YouLocation.Old
-            mode == TravelMode.Walk && speed != null && speed > TravelTuning.WALK_MOVING_ABOVE_MPS -> YouLocation.Old
+            movingAbove != null && speed != null && speed > movingAbove -> YouLocation.Old
             ceil(2 * fix.accuracyMeters) > maxRadius -> YouLocation.Approximate
             else -> YouLocation.Fresh
         }
