@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -74,18 +75,23 @@ import dev.whenboat.app.ui.AdvisoryBanner
 import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
+import dev.whenboat.app.ui.JourneyMarks
+import dev.whenboat.app.ui.JourneyRail
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
 import dev.whenboat.app.ui.Notice
 import dev.whenboat.app.ui.ReturnFocus
-import dev.whenboat.app.ui.RouteRail
 import dev.whenboat.app.ui.Rows
 import dev.whenboat.app.ui.SHORT_WINDOW
 import dev.whenboat.app.ui.Screen
+import dev.whenboat.app.ui.TAIL_BELOW_TO
+import dev.whenboat.app.ui.TAIL_OVERHANG
 import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.YOU_TO_FROM
+import dev.whenboat.app.ui.YouLineText
 import dev.whenboat.app.ui.noServiceToday
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
@@ -365,9 +371,13 @@ private fun Half(
 
 /**
  * FROM and TO with their dock labels on the dashed `sea` line, hollow dot at
- * FROM, filled at TO. No captions and no flip. One element for TalkBack with
- * the official names after the labels. It is a polite live region, but after a
- * switch TalkBack 16 says only `selected`; the new route is read when focused.
+ * FROM, filled at TO, the dots fading out after TO. With the engine's journey
+ * line, `You · 0.3 mi away · 6 min walk` above FROM with its dimmed dot and
+ * dotted leg; the ferry dash between the docks stays at full strength. No
+ * captions and no flip. One element for TalkBack with the official names
+ * after the labels, FROM in the engine's spokenFrom. It is a polite live
+ * region, but after a switch TalkBack 16 says only `selected`; the new route
+ * is read when focused.
  */
 @Composable
 private fun RouteBlock(
@@ -379,6 +389,8 @@ private fun RouteBlock(
             WB.type.stopName.lineHeight
                 .toDp()
         } / 2
+    val marks = remember { JourneyMarks() }
+    val line = ui.main?.journey?.line
     Row(
         Modifier
             .padding(horizontal = gutter)
@@ -389,11 +401,26 @@ private fun RouteBlock(
                 liveRegion = LiveRegionMode.Polite
             },
     ) {
-        RouteRail(stopCenter, stopCenter)
+        JourneyRail(marks, line)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(ui.fromLabel, style = WB.type.stopName, color = WB.colors.ink)
+            if (line != null) YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM))
+            Text(
+                ui.fromLabel,
+                Modifier.onGloballyPositioned(marks.from.placed),
+                style = WB.type.stopName,
+                color = WB.colors.ink,
+                onTextLayout = marks.from.firstLine,
+            )
             Spacer(Modifier.height(BETWEEN_STOPS))
-            Text(ui.toLabel, style = WB.type.stopName, color = WB.colors.ink)
+            Text(
+                ui.toLabel,
+                Modifier.onGloballyPositioned(marks.to.placed),
+                style = WB.type.stopName,
+                color = WB.colors.ink,
+                onTextLayout = marks.to.lastLine,
+            )
+            // Room for the dots after TO, less what may reach into the gap below.
+            Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
         }
     }
 }

@@ -89,6 +89,8 @@ fun departedRow(
 internal class Footnote(
     val segments: List<FootnoteSegment>,
     val bandShows: Boolean,
+    /** The commute model's travel basis the plan segment names; null for a commute-era plan. */
+    val basis: TravelBasis? = null,
 )
 
 /** The hold behind the answer's primary when it uses the from-here basis: the plan segment is then its label. */
@@ -200,7 +202,7 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
             demoLocationSegment().takeIf { demo.location && tabled },
             demoTableSegment().takeIf { demo.table && tabled },
         )
-    return Footnote(segments, bandShows = loc.band != null)
+    return Footnote(segments, bandShows = loc.band != null, basis = travel)
 }
 
 /**

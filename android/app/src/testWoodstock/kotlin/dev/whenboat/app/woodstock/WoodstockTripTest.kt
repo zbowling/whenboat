@@ -69,6 +69,9 @@ class WoodstockTripTest {
     /** On the Alameda Landing dock (the demo table's own point for it). */
     private val alamedaDock = DemoLocation(37_790_900, -122_279_400, 10.0)
 
+    /** The demo's own spot, about 730 m south-east of Alameda Landing: a walk to the dock. */
+    private val aWalkAway = DemoLocation(37_784_600, -122_277_100, 10.0)
+
     private fun fix(
         spot: DemoLocation,
         at: Instant,
@@ -146,6 +149,34 @@ class WoodstockTripTest {
         main.rows.forEach { row -> assertTrue(row.leave.startsWith("arrives "), "${row.departs}: `${row.leave}`") }
     }
 
+    /**
+     * A walk from the dock: the journey line above Alameda Landing in the
+     * engine's words, its leg the footer's own minutes, and the one route
+     * element hears FROM as the engine's spokenFrom with the dock's words.
+     */
+    @Test
+    fun aWalkFromTheDockShowsTheJourneyLine() {
+        val inputs = scene(aWalkAway)
+        val main = mainUiState(inputs, null)
+        assertEquals(Docks.ALAMEDA, assertNotNull(main.route).from.id)
+        val line = assertNotNull(main.journey?.line)
+        assertTrue(line.text.startsWith("You · ") && line.distance.endsWith(" mi away"), line.text)
+        val leg = assertNotNull(line.leg)
+        assertTrue(main.footnote.startsWith("$leg from here"), "${main.footnote} / $leg")
+        val ui = woodstockUiState(main, inputs.settings, inputs.snapshot)
+        assertTrue(
+            ui.spokenRoute.startsWith("From Alameda Landing, ") && ", ${line.spoken}, to Jack London Square" in ui.spokenRoute,
+            ui.spokenRoute,
+        )
+    }
+
+    @Test
+    fun atTheDockThereIsNoJourneyLine() {
+        val main = mainUiState(scene(alamedaDock), null)
+        assertNull(main.journey?.line)
+        assertFalse("straight line" in woodstockUiState(main, located, ShuttleFixture.snapshot(now)).spokenRoute)
+    }
+
     // --- Goldens (Harbor night) -------------------------------------------
 
     private fun docks() =
@@ -178,6 +209,20 @@ class WoodstockTripTest {
     }
 
     @Test fun atTheDock() = atDock("trip_at_dock", dark = false)
+
+    private fun walking(
+        name: String,
+        dark: Boolean,
+    ) {
+        val inputs = scene(aWalkAway)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    /** The journey line in Harbor night: the dimmed You dot and dotted leg, the ferry dash at full strength, the dots after TO. */
+    @Test fun aWalkAwayDark() = walking("trip_walk_away_dark", dark = true)
+
+    @Test fun aWalkAwayLight() = walking("trip_walk_away", dark = false)
 
     @Test fun atTheDockDark() = atDock("trip_at_dock_dark", dark = true)
 

@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -290,22 +291,33 @@ private fun Masthead(
     }
 }
 
-/** FROM and TO joined by the dashed ferry line, with the flip button on the right. */
+/** Between the You line and FROM's caption: room for the dotted leg (components.md, the journey line). */
+internal val YOU_TO_FROM = 13.dp
+
+/** How far the dots fading out after TO may reach into the gap below the route; the route keeps room for the rest. */
+internal val TAIL_OVERHANG = 8.dp
+
+/**
+ * FROM and TO joined by the dashed ferry line, with the flip button on the
+ * right. With the engine's journey line, `You · 0.6 mi away · 15 min walk`
+ * above FROM with its dimmed dot and dotted leg; after TO, the dots fading
+ * out. One element for TalkBack, whose FROM part is the engine's spokenFrom.
+ */
 @Composable
 private fun Route(
     state: MainUiState,
     gutter: Dp,
     actions: MainActions,
 ) {
-    val density = LocalDensity.current
-    val label = capped(WB.type.routeLabel, WB.type.routeLabelMax)
-    val labelCenter = with(density) { label.lineHeight.toDp() } / 2
     val stopCenter =
-        with(density) {
+        with(LocalDensity.current) {
             WB.type.stopName.lineHeight
                 .toDp()
         } / 2
-    val spoken = spokenRoute(if (state.tripModel) state.spokenCaption.orEmpty() else state.caption, state.fromName, state.toName)
+    val marks = remember { JourneyMarks() }
+    val line = state.journey?.line
+    val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
+    val spoken = spokenRoute(caption, state.fromName, state.toName, state.journey?.takeIf { line != null }?.spokenFrom(state.fromName))
     val chooseLabel = stringResource(R.string.change_route)
     Row(
         Modifier
@@ -314,7 +326,7 @@ private fun Route(
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RouteRail(labelCenter, stopCenter)
+        JourneyRail(marks, line)
         Column(
             Modifier
                 .weight(1f)
@@ -331,12 +343,25 @@ private fun Route(
                     }
                 },
         ) {
+            if (line != null) {
+                YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM))
+            }
             // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
             // The commute model's caption is the engine's, and often none: then `FROM` alone.
-            Label(listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping())
+            Label(
+                listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
+                Modifier.onGloballyPositioned(marks.from.placed),
+                onTextLayout = marks.from.firstLine,
+            )
             Text(state.fromName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
             Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
-            Text(state.toName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
+            Text(
+                state.toName,
+                Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
+                style = WB.type.stopName,
+                color = WB.colors.ink,
+                onTextLayout = marks.to.lastLine,
+            )
             if (state.hint) {
                 Text(
                     stringResource(R.string.trip_hint),
@@ -344,6 +369,9 @@ private fun Route(
                     style = WB.type.zoneNote,
                     color = WB.colors.ink2,
                 )
+            } else {
+                // Room for the dots after TO, less what may reach into the gap below.
+                Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
             }
         }
         // The hint names the direction it shows next; the route above then says the new one.

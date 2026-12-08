@@ -1,0 +1,172 @@
+// The route's rail as a journey (docs/design/components.md, "Route" and "The
+// journey line"): a hollow FROM dot and a filled TO dot joined by the dashed
+// ferry line in `sea`; with the engine's journey line, a dimmed You dot level
+// with it and a short dotted leg into FROM (none when the line has no leg);
+// and after TO, three small dots fading out, because the trip goes on past
+// the ferry. Each mark sits level with the text it belongs to, measured from
+// that text's own layout, so a wrapped name or the first-trip hint never
+// moves a dot off its line. Decoration only: no semantics, no text, no
+// motion (Remove animations changes nothing).
+package dev.whenboat.app.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
+import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.app.ui.theme.capped
+import dev.whenboat.core.engine.YouLine
+
+/** The rail's column: the stop dots' width, with the text 12 dp beyond it. */
+val RAIL_WIDTH = 18.dp
+
+private val STOP_RADIUS = 6.dp
+private val RING_WIDTH = 2.5.dp
+
+/** Between a dot's edge and the line or leg that meets it. */
+private val DOT_GAP = 3.dp
+private val LINE_WIDTH = 2.dp
+private val FERRY_DASH = 4.dp
+
+/** The You dot: 8 dp, `ink2` at 60 %. Its leg: 2 dp round dots, 1 on and 4 off, at the same strength. */
+private val YOU_RADIUS = 4.dp
+private const val YOU_ALPHA = 0.6f
+private val LEG_ON = 1.dp
+private val LEG_OFF = 4.dp
+
+/** After TO: three 3 dp `sea` dots, 6 dp apart, fading out. */
+private val TAIL_RADIUS = 1.5.dp
+private val TAIL_STEP = 6.dp
+private const val TAIL_FIRST = 0.45f
+private const val TAIL_SECOND = 0.25f
+private const val TAIL_LAST = 0.10f
+private val TAIL_ALPHAS = listOf(TAIL_FIRST, TAIL_SECOND, TAIL_LAST)
+
+/** How far the fading dots reach below the TO dot's centre (its last dot's lower edge). */
+val TAIL_BELOW_TO = STOP_RADIUS + DOT_GAP + TAIL_STEP * (TAIL_ALPHAS.size - 1) + TAIL_RADIUS * 2
+
+/**
+ * Where one line of text sits, in root pixels: the text's placed top plus
+ * that line's centre. Give [placed] to the text's `onGloballyPositioned`
+ * (after its padding) and [firstLine] or [lastLine] to its `onTextLayout`.
+ */
+@Stable
+class RailMark {
+    private var top by mutableFloatStateOf(Float.NaN)
+    private var centre by mutableFloatStateOf(Float.NaN)
+
+    /** NaN until the text is both laid out and placed. */
+    val y: Float get() = top + centre
+
+    val placed: (LayoutCoordinates) -> Unit = { top = it.positionInRoot().y }
+
+    val firstLine: (TextLayoutResult) -> Unit = { centre = (it.getLineTop(0) + it.getLineBottom(0)) / 2f }
+
+    val lastLine: (TextLayoutResult) -> Unit = {
+        val n = it.lineCount - 1
+        centre = (it.getLineTop(n) + it.getLineBottom(n)) / 2f
+    }
+}
+
+/** The journey line's marks: FROM's line, TO's last line, and the You line when there is one. */
+@Stable
+class JourneyMarks {
+    val you = RailMark()
+    val from = RailMark()
+    val to = RailMark()
+}
+
+/**
+ * The engine's `You · 0.6 mi away · 15 min walk` in the You line's style,
+ * broken only after a dot, with the You dot level with its first line. Its
+ * words are FROM's spoken value, so the line itself is never read: it sits
+ * inside the route's one element.
+ */
+@Composable
+fun YouLineText(
+    line: YouLine,
+    marks: JourneyMarks,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        line.text.wholeParts(),
+        modifier.onGloballyPositioned(marks.you.placed),
+        style = capped(WB.type.youLine, WB.type.youLineMax),
+        color = WB.colors.ink2,
+        onTextLayout = marks.you.firstLine,
+    )
+}
+
+/**
+ * The rail beside the route's text: fill the row's height (the row measures
+ * at `IntrinsicSize.Min`). [line] is the engine's journey line: with it the
+ * You dot, and the dotted leg only when it has a leg; null draws today's
+ * route and the fading dots.
+ */
+@Composable
+fun JourneyRail(
+    marks: JourneyMarks,
+    line: YouLine?,
+    modifier: Modifier = Modifier,
+) {
+    val sea = WB.colors.sea
+    val ferryAlpha = WB.colors.routeAlpha
+    val you = WB.colors.ink2.copy(alpha = YOU_ALPHA)
+    var top by remember { mutableFloatStateOf(Float.NaN) }
+    Canvas(modifier.width(RAIL_WIDTH).fillMaxHeight().onGloballyPositioned { top = it.positionInRoot().y }) {
+        val fromY = marks.from.y - top
+        val toY = marks.to.y - top
+        if (fromY.isNaN() || toY.isNaN()) return@Canvas
+        val cx = size.width / 2
+        val r = STOP_RADIUS.toPx()
+        val gap = DOT_GAP.toPx()
+        drawLine(
+            color = sea.copy(alpha = ferryAlpha),
+            start = Offset(cx, fromY + r + gap),
+            end = Offset(cx, toY - r - gap),
+            strokeWidth = LINE_WIDTH.toPx(),
+            pathEffect = PathEffect.dashPathEffect(floatArrayOf(FERRY_DASH.toPx(), FERRY_DASH.toPx())),
+        )
+        val ring = RING_WIDTH.toPx()
+        drawCircle(sea, radius = r - ring / 2, center = Offset(cx, fromY), style = Stroke(width = ring))
+        drawCircle(sea, radius = r, center = Offset(cx, toY))
+        val youY = marks.you.y - top
+        if (line != null && !youY.isNaN()) {
+            val yr = YOU_RADIUS.toPx()
+            drawCircle(you, radius = yr, center = Offset(cx, youY))
+            val legTop = youY + yr + gap
+            val legBottom = fromY - r - gap
+            if (line.leg != null && legBottom > legTop) {
+                drawLine(
+                    color = you,
+                    start = Offset(cx, legTop),
+                    end = Offset(cx, legBottom),
+                    strokeWidth = LINE_WIDTH.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(LEG_ON.toPx(), LEG_OFF.toPx())),
+                )
+            }
+        }
+        val tail = TAIL_RADIUS.toPx()
+        TAIL_ALPHAS.forEachIndexed { i, alpha ->
+            val y = toY + r + gap + tail + i * TAIL_STEP.toPx()
+            drawCircle(sea.copy(alpha = alpha), radius = tail, center = Offset(cx, y))
+        }
+    }
+}

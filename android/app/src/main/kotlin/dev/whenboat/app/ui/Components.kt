@@ -1,5 +1,5 @@
 // Calm v3 building blocks (docs/design/components.md): icons, the mark, the
-// wave with the boat, the route rail, links, the flip button, the filled
+// wave with the boat, links, the flip button, the filled
 // button, steppers and the fitted headline. Colours, type and geometry come
 // only from ui/theme/WhenBoatTheme.kt.
 package dev.whenboat.app.ui
@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -284,35 +285,6 @@ fun WaveWithBoat(
     }
 }
 
-/** A 2 dp dashed line between a hollow FROM dot and a filled TO dot, in the transit-map style, in `sea`. */
-@Composable
-fun RouteRail(
-    /** Distance from the top to the FROM dot's centre. */
-    fromCenter: Dp,
-    /** Distance from the bottom to the TO dot's centre. */
-    toCenter: Dp,
-    modifier: Modifier = Modifier,
-) {
-    val blue = WB.colors.sea
-    val lineAlpha = WB.colors.routeAlpha
-    Canvas(modifier.width(18.dp).fillMaxHeight()) {
-        val cx = size.width / 2
-        val r = 6.dp.toPx()
-        val ring = 2.5.dp.toPx()
-        val top = fromCenter.toPx()
-        val bottom = size.height - toCenter.toPx()
-        drawLine(
-            color = blue.copy(alpha = lineAlpha),
-            start = Offset(cx, top + r + 3.dp.toPx()),
-            end = Offset(cx, bottom - r - 3.dp.toPx()),
-            strokeWidth = 2.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())),
-        )
-        drawCircle(blue, radius = r - ring / 2, center = Offset(cx, top), style = Stroke(width = ring))
-        drawCircle(blue, radius = r, center = Offset(cx, bottom))
-    }
-}
-
 // ---- Text --------------------------------------------------------------------
 
 /** Uppercase `ink2` label (`EVENING · AUTOMATIC · FROM`, `TO`, section headers), capped near AX2. */
@@ -321,8 +293,15 @@ fun Label(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = WB.colors.ink2,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    Text(text.uppercase(), modifier = modifier, style = capped(WB.type.routeLabel, WB.type.routeLabelMax), color = color)
+    Text(
+        text.uppercase(),
+        modifier = modifier,
+        style = capped(WB.type.routeLabel, WB.type.routeLabelMax),
+        color = color,
+        onTextLayout = onTextLayout,
+    )
 }
 
 /** A quiet text action in `blue`, in a 48 dp target. */
