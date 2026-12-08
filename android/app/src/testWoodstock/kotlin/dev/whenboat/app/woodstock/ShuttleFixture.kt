@@ -4,18 +4,31 @@ import dev.whenboat.app.TestFixtures
 import dev.whenboat.app.data.AdvisoryState
 import dev.whenboat.app.data.CachedAlerts
 import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.DemoLocation
+import dev.whenboat.app.data.DemoTravel
+import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.ShuttleDemoTimetable
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.data.WireJson
+import dev.whenboat.app.here.HereState
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.grant
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.BrowseSettings
+import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
+import dev.whenboat.app.ui.HereInputs
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.settlePick
 import dev.whenboat.core.model.Operator
 import kotlinx.serialization.json.jsonArray
 import java.time.Instant
@@ -66,6 +79,51 @@ object ShuttleFixture {
     fun main(inputs: UiInputs = inputs()): MainUiState = mainUiState(inputs, null)
 
     fun ui(inputs: UiInputs = inputs()): WoodstockUiState = woodstockUiState(main(inputs), inputs.settings, inputs.snapshot, inputs.now)
+
+    /** The demo's own spot, about 730 m south-east of Alameda Landing: a walk to the dock. */
+    val aWalkAway = DemoLocation(37_784_600, -122_277_100, 10.0)
+
+    /**
+     * The trip model with location in use (precise): two fixes at [spot], 20 s
+     * apart and the second [now], then the trip the engine chooses and its
+     * lookup, as the app computes it. With [spot] null, no fix yet.
+     */
+    fun tripScene(
+        spot: DemoLocation?,
+        settings: AppSettings = AppSettings.fresh().copy(useLocation = true),
+        now: Instant = TUE,
+    ): UiInputs {
+        val grant = LocationAccess.Precise.grant()
+        val snapshot = snapshot(now)
+        var state = HereState.Empty
+        if (spot != null) {
+            val first = now.minusSeconds(20)
+            state = state.attempting().located(fix(spot, first), DemoTravel.table, null, first, grant)
+            state = state.attempting().located(fix(spot, now), DemoTravel.table, null, now, grant)
+        }
+        val held = state.located()
+        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, settings)))
+        val base =
+            UiInputs(
+                snapshot,
+                settings,
+                emptyList(),
+                now,
+                ZONE,
+                ClockFormat.H12,
+                here = HereInputs(state, LocationAccess.Precise),
+                driver = DriverDefaults.of(DemoTravel.table),
+                trips = TripsInputs(emptyList(), null, true, choice),
+            )
+        val route = mainUiState(base, null).hereRoute
+        if (route != null && spot != null) state = state.lookedUp(DemoTravel.table, route, now)
+        return base.copy(here = HereInputs(state, LocationAccess.Precise))
+    }
+
+    private fun fix(
+        spot: DemoLocation,
+        at: Instant,
+    ) = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, at, injected = true)
 
     /** An owner-written advisory on the shuttle's route, active all Tuesday (a banner only; never the answer). */
     val advisories: AdvisoryState by lazy {

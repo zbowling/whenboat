@@ -106,9 +106,8 @@ private val MASTHEAD_TO_SWITCH = 16.dp
 private val SWITCH_TO_ROUTE = 24.dp
 private val ROUTE_TO_PANEL = 24.dp
 
-/** The dock route → the `Getting there` row (12; 16 at accessibility sizes, where the row follows the panel). */
-private val ROUTE_TO_ROW = 12.dp
-private val ROUTE_TO_ROW_LARGE = 16.dp
+/** The dock route → the `Getting there` row, 16 in both orders (as WhenBoat's route → row, and Apple's Woodstock). */
+private val ROUTE_TO_ROW = 16.dp
 
 /** Between the two stops, where the ride line (`7 min ride`) goes once the engine has it. */
 private val BETWEEN_STOPS = 10.dp
@@ -209,11 +208,11 @@ fun WoodstockMainScreen(
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter)
-                        ModeRow(ui, gutter, actions, ROUTE_TO_ROW_LARGE)
+                        ModeRow(ui, gutter, actions)
                     } else {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
                         RouteBlock(ui, gutter)
-                        ModeRow(ui, gutter, actions, ROUTE_TO_ROW)
+                        ModeRow(ui, gutter, actions)
                         if (banner != null) {
                             Spacer(Modifier.height(Space.routeToBanner))
                             AdvisoryBanner(banner, gutter, advisoryActions)
@@ -262,11 +261,10 @@ private fun ModeRow(
     ui: WoodstockUiState,
     gutter: Dp,
     actions: MainActions,
-    above: Dp,
 ) {
     val state = ui.main ?: return
     val current = state.gettingThere ?: return
-    Spacer(Modifier.height(above))
+    Spacer(Modifier.height(ROUTE_TO_ROW))
     GettingThereRow(current, ui.fromLabel, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, gutter - Space.panelOutset)
 }
 

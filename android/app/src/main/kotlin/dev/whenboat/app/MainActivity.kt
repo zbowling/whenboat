@@ -380,14 +380,8 @@ private fun Root(vm: AppViewModel) {
                             onDismissNotice = vm.sheets::dismissNotice,
                             onDirection = { vm.setBrowse(it) },
                             // The `Getting there` row: FROM is the route on screen's.
-                            onGettingThere = { g -> vm.trips.gettingThere(g, main?.route?.from?.id) },
-                            onTypedTime = { m ->
-                                main
-                                    ?.route
-                                    ?.from
-                                    ?.id
-                                    ?.let { vm.trips.typedMinutes(it, m) }
-                            },
+                            onGettingThere = vm::chooseGettingThere,
+                            onTypedTime = vm::typeTimeToFrom,
                             onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
                         ),
                     returnedFrom = returnedFrom,

@@ -57,9 +57,12 @@ private val GLYPH = 22.dp
  * The five segments, [current] in a `panel` capsule with an accent ring and
  * glyph (WhenBoat's blue; Woodstock's `blue` role is its ink), the others
  * `ink2`. No labels on screen: each segment's TalkBack name is the engine's
- * label (`Walk`, `Bus or another way`), in a group named `Getting there`.
- * Every tap reaches [onChoose], the current segment's too; the caller
- * decides what that means.
+ * label in the app's language (`Walk`, `Bus or another way`; `A pie`, …).
+ * The row is a selectable group (a one-row collection of five) with no name
+ * of its own: a named `Row` would be a sixth TalkBack stop that says only
+ * `Getting there`, and Android has no group name that isn't one (as
+ * Woodstock's direction switch). Every tap reaches [onChoose], the current
+ * segment's too; the caller decides what that means.
  */
 @Composable
 internal fun TravelModeRow(
@@ -67,22 +70,18 @@ internal fun TravelModeRow(
     onChoose: (GettingThere) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val group = stringResource(R.string.trip_getting_there)
-    Row(
-        modifier
-            .fillMaxWidth()
-            .selectableGroup()
-            .semantics { contentDescription = group },
-    ) {
+    val lang = rememberEngineLanguage()
+    Row(modifier.fillMaxWidth().selectableGroup()) {
         GettingThere.entries.forEach { g ->
             val selected = g == current
+            val label = g.label(lang)
             Box(
                 Modifier
                     .weight(1f)
                     .heightIn(min = Space.target)
                     .clip(CAPSULE)
                     .selectable(selected = selected, role = Role.RadioButton, onClick = { onChoose(g) })
-                    .semantics { contentDescription = g.label },
+                    .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
                 if (selected) {
@@ -124,7 +123,7 @@ internal fun TypedTimeDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 (PaceTuning.TYPED_CHOICES + minutes).distinct().sorted().forEach { m ->
-                    Choice("$m min", m == minutes) { onChoose(m) }
+                    Choice(stringResource(R.string.minutes_short, m), m == minutes) { onChoose(m) }
                 }
             }
         },

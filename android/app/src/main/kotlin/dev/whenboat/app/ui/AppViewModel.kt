@@ -22,6 +22,7 @@ import dev.whenboat.app.settings.CommuteSettings
 import dev.whenboat.app.shortcuts.Shortcuts
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripPair
@@ -341,6 +342,29 @@ class AppViewModel(
         }
         // The rider did what "Evening commute" / "Morning commute" does: launchers rank it.
         Shortcuts.reportUsed(getApplication(), Shortcuts.idFor(flipped))
+    }
+
+    /**
+     * The main screen's `Getting there` row (docs/design/mode-picker.md):
+     * Settings' write, and FROM (the route on screen's) back to WhenBoat's
+     * estimate for any choice but `Bus or another way`.
+     */
+    fun chooseGettingThere(choice: GettingThere) =
+        trips.gettingThere(
+            choice,
+            main.value
+                ?.route
+                ?.from
+                ?.id,
+        )
+
+    /** The row's `Time to {FROM}` dialog: FROM's typed minutes, as Settings' `Time to` row writes them. */
+    fun typeTimeToFrom(minutes: Int) {
+        main.value
+            ?.route
+            ?.from
+            ?.id
+            ?.let { trips.typedMinutes(it, minutes) }
     }
 
     /**

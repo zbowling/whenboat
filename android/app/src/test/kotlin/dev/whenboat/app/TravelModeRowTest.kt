@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -47,8 +48,9 @@ import kotlin.test.assertTrue
 
 /**
  * The main screen's `Getting there` row (docs/design/mode-picker.md): five
- * radio buttons named with the engine's labels in a group named `Getting
- * there`, the whole 48 dp segment the target; a tap writes what Settings
+ * radio buttons named with the engine's labels in the app's language, in a
+ * selectable group that is no TalkBack stop of its own, the whole 48 dp
+ * segment the target; a tap writes what Settings
  * writes and the answer follows at once; `Bus or another way` without a
  * typed time asks `Time to {FROM}`; an own-time FROM shows Bus and a tap on
  * Walk clears it. On the demo timetable, the demo's synthetic travel table
@@ -65,13 +67,12 @@ class TravelModeRowTest {
     // ── The control ──
 
     @Test
-    fun fiveRadioButtonsInAGroupNamedGettingThere() {
+    fun fiveRadioButtonsInASelectableGroup() {
         val chosen = mutableListOf<GettingThere>()
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Walk, { chosen += it }) } }
-        val group = compose.onNodeWithContentDescription("Getting there").fetchSemanticsNode()
-        assertTrue(SemanticsProperties.SelectableGroup in group.config, "a selectable group")
         val segments = compose.onAllNodes(radio).fetchSemanticsNodes()
         assertEquals(labels, segments.map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() })
+        assertTalkBackStopsAreTheFiveSegments()
         segments.forEach { n ->
             val h = with(compose.density) { n.size.height.toDp() }
             val w = with(compose.density) { n.size.width.toDp() }
@@ -81,6 +82,60 @@ class TravelModeRowTest {
         labels.drop(1).forEach { compose.onNodeWithContentDescription(it).assertIsNotSelected() }
         compose.onNodeWithContentDescription("Drive").performClick()
         assertEquals(listOf(GettingThere.Drive), chosen)
+    }
+
+    /**
+     * TalkBack focuses a node that acts, or one with words and no acting
+     * ancestor. The group has neither (no name, no action), so the five
+     * segments are the row's only stops: no sixth that says `Getting there`.
+     */
+    private fun assertTalkBackStopsAreTheFiveSegments() {
+        val group = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNode()
+        assertTrue(group.children.size == labels.size, "the segments are the group's children")
+        val words = listOf(SemanticsProperties.ContentDescription, SemanticsProperties.Text, SemanticsProperties.StateDescription)
+        assertTrue(words.none { it in group.config }, "the group says nothing of its own: ${group.config}")
+        assertFalse(SemanticsActions.OnClick in group.config, "the group doesn't act")
+        val stops =
+            compose
+                .onAllNodes(
+                    SemanticsMatcher("speaks or acts") { n -> words.any { it in n.config } || SemanticsActions.OnClick in n.config },
+                ).fetchSemanticsNodes()
+        assertEquals(labels.size, stops.size, "five stops: ${stops.map { it.config }}")
+    }
+
+    /** The names follow the app's language (the engine catalog's labels), Spanish… */
+    @Test
+    @Config(qualifiers = "es-w393dp-h1200dp-xxhdpi")
+    fun theNamesAreSpanishInSpanish() {
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Walk, {}) } }
+        val names =
+            compose
+                .onAllNodes(
+                    radio,
+                ).fetchSemanticsNodes()
+                .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
+        assertEquals(listOf("A pie", "En bici", "A pie o en auto", "En auto", "En autobús u otro medio"), names)
+        assertTalkBackStopsAreTheFiveSegments()
+    }
+
+    /** …and Traditional Chinese, with the time list's `{n} 分鐘` and its title. */
+    @Test
+    @Config(qualifiers = "b+zh+Hant-w393dp-h1200dp-xxhdpi")
+    fun theNamesAndTheTimeListAreTraditionalChinese() {
+        val t = row(GettingThere.Walk, null, fromName = "舊金山渡輪大廈")
+        val names =
+            compose
+                .onAllNodes(
+                    radio,
+                ).fetchSemanticsNodes()
+                .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
+        assertEquals(listOf("步行", "騎車", "步行或開車", "開車", "公車或其他方式"), names)
+        compose.onNodeWithContentDescription("公車或其他方式").performClick()
+        compose.onNodeWithText("到 舊金山渡輪大廈 的時間").assertExists()
+        compose.onNode(hasText("10 分鐘") and isSelectable()).assertIsSelected()
+        compose.onAllNodesWithText("min", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("20 分鐘").performClick()
+        assertEquals(listOf(20), t.typed)
     }
 
     /** Five segments still fit at 320 dp (and at 200 % text: the glyphs are in dp). */
@@ -103,11 +158,12 @@ class TravelModeRowTest {
     private fun row(
         current: GettingThere,
         fromMinutes: Int?,
+        fromName: String = "San Francisco Ferry Building",
     ): Taps {
         val t = Taps()
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                GettingThereRow(current, "San Francisco Ferry Building", fromMinutes, { t.chosen += it }, { t.typed += it }, 16.dp)
+                GettingThereRow(current, fromName, fromMinutes, { t.chosen += it }, { t.typed += it }, 16.dp)
             }
         }
         return t
@@ -202,7 +258,6 @@ class TravelModeRowTest {
     @Test
     fun aTapChangesTheAnswer() {
         screen()
-        compose.onNodeWithContentDescription("Getting there").assertExists()
         compose.onNodeWithContentDescription("Walk").assertIsSelected()
         assertTrue("walk from here" in state().footnote, state().footnote)
         compose.onNodeWithContentDescription("Drive").performClick()

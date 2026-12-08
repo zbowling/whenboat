@@ -11,11 +11,13 @@ import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.PickReason
 import dev.whenboat.app.ui.SetupUi
+import dev.whenboat.core.engine.GettingThere
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -299,6 +301,60 @@ class TripAppTest {
             "no terminal held: the candidates stand in",
         )
         assertEquals(listOf(TripDemo.SF, TripDemo.SEAPLANE, "main-street-alameda"), vm.trips.near.value)
+    }
+
+    /** The settings the screen reads: the demo profile here, as on the emulator. */
+    private fun storedSettings(): AppSettings =
+        runBlocking {
+            app.graph.current.settings
+                .current()
+        }
+
+    /**
+     * The main screen's `Getting there` row through the real graph
+     * (docs/design/mode-picker.md): MainActivity hands the row's taps to
+     * [AppViewModel.chooseGettingThere] and [AppViewModel.typeTimeToFrom], which
+     * write through [dev.whenboat.app.ui.TripController] with FROM the route
+     * on screen's, and the main screen follows.
+     */
+    @Test
+    fun theGettingThereRowWritesThroughTheTripController() {
+        val vm = locatedAt(TripDemo.downtown)
+        // Hidden until location is in use (wished on and precise).
+        assertNull(vm.main.value?.gettingThere)
+        grantPrecise(vm)
+        runMainUntil { vm.main.value?.gettingThere == GettingThere.Walk }
+        val from = assertNotNull(vm.main.value?.route).from.id
+
+        vm.chooseGettingThere(GettingThere.Drive)
+        runMainUntil { vm.main.value?.gettingThere == GettingThere.Drive }
+        assertEquals(GettingThere.Drive.wire, storedSettings().gettingThere)
+        assertTrue(storedSettings().gettingThereAsked)
+
+        // A FROM reached the rider's own way shows Bus; Walk writes the mode and brings the estimate back.
+        runBlocking {
+            app.graph.current.settings
+                .update { it.copy(terminals = it.terminals + (from to TerminalTime(typedMinutes = 12, ownTime = true))) }
+        }
+        runMainUntil { vm.main.value?.gettingThere == GettingThere.Other }
+        vm.chooseGettingThere(GettingThere.Walk)
+        runMainUntil { vm.main.value?.gettingThere == GettingThere.Walk }
+        assertFalse(storedSettings().terminals.getValue(from).ownTime)
+        assertEquals(GettingThere.Walk.wire, storedSettings().gettingThere)
+
+        // Bus, then its `Time to {FROM}`: FROM's typed minutes, which the answer uses.
+        vm.chooseGettingThere(GettingThere.Other)
+        vm.typeTimeToFrom(20)
+        runMainUntil { vm.main.value?.gettingThere == GettingThere.Other && vm.main.value?.fromMinutes == 20 }
+        assertEquals(20, storedSettings().terminals.getValue(from).typedMinutes)
+        assertEquals(
+            20,
+            vm.main.value
+                ?.route
+                ?.plan
+                ?.accessMinutes,
+            "the answer uses the typed time",
+        )
     }
 
     @Test

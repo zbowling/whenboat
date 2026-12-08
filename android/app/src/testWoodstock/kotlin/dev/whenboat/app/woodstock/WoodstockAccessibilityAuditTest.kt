@@ -24,6 +24,7 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
+import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.LocationSection
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
@@ -57,8 +58,9 @@ import java.time.Instant
 /**
  * The Android accessibility audit, Woodstock by WhenBoat (build 4): its main
  * screen (both directions, the switch, Monday's no service, leave now, no more
- * boats, an advisory, location on), timetable, settings, reminder sheet and
- * widgets, in light and dark at default and 200 % text, through the shared
+ * boats, an advisory, location on, the trip model's `Getting there` row),
+ * timetable, settings, reminder sheet and widgets, in light and dark at
+ * default and 200 % text, through the shared
  * [AccessibilityAudit]. Known failures: `src/testWoodstock/a11y/woodstock.txt`;
  * ids and fixes in docs/testing.md, "Accessibility audit (Android)". The
  * countdown is off for Woodstock (LiveFeatures.WOODSTOCK_COUNTDOWN), so it has
@@ -148,6 +150,24 @@ class WoodstockAccessibilityAuditTest {
                 HereDemo.located(ShuttleFixture.inputs(settings = ShuttleFixture.settings().copy(estimateFromLocation = true))),
             ),
         )
+
+    /**
+     * The trip model with location in use, a walk from Alameda Landing: the
+     * `Getting there` row under the dock route (docs/design/mode-picker.md),
+     * Drive chosen, in every look.
+     */
+    @Test
+    fun mainLocationOnRow() {
+        val ui =
+            ShuttleFixture.ui(
+                ShuttleFixture.tripScene(
+                    ShuttleFixture.aWalkAway,
+                    AppSettings.fresh().copy(useLocation = true, gettingThere = "drive", gettingThereAsked = true),
+                ),
+            )
+        check(ui.main?.gettingThere != null) { "the row is on screen" }
+        main("main-location-on-row", ui)
+    }
 
     @Config(qualifiers = "w393dp-h3000dp-xxhdpi")
     @Test

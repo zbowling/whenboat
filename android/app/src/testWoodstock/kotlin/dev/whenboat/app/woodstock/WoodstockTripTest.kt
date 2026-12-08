@@ -5,11 +5,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -78,7 +80,7 @@ class WoodstockTripTest {
     private val alamedaDock = DemoLocation(37_790_900, -122_279_400, 10.0)
 
     /** The demo's own spot, about 730 m south-east of Alameda Landing: a walk to the dock. */
-    private val aWalkAway = DemoLocation(37_784_600, -122_277_100, 10.0)
+    private val aWalkAway = ShuttleFixture.aWalkAway
 
     private fun fix(
         spot: DemoLocation,
@@ -89,32 +91,7 @@ class WoodstockTripTest {
     private fun scene(
         spot: DemoLocation?,
         settings: AppSettings = located,
-    ): UiInputs {
-        val snapshot = ShuttleFixture.snapshot(now)
-        var state = HereState.Empty
-        if (spot != null) {
-            val first = now.minusSeconds(20)
-            state = state.attempting().located(fix(spot, first), DemoTravel.table, null, first, grant)
-            state = state.attempting().located(fix(spot, now), DemoTravel.table, null, now, grant)
-        }
-        val held = state.located()
-        val choice = chooseTrip(snapshot.tripInput(now, emptyList(), settlePick(null, held, now), held, tripSeed(snapshot, settings)))
-        val base =
-            UiInputs(
-                snapshot,
-                settings,
-                emptyList(),
-                now,
-                ShuttleFixture.ZONE,
-                ClockFormat.H12,
-                here = HereInputs(state, LocationAccess.Precise),
-                driver = DriverDefaults.of(DemoTravel.table),
-                trips = TripsInputs(emptyList(), null, true, choice),
-            )
-        val route = mainUiState(base, null).hereRoute
-        if (route != null && spot != null) state = state.lookedUp(DemoTravel.table, route, now)
-        return base.copy(here = HereInputs(state, LocationAccess.Precise))
-    }
+    ): UiInputs = ShuttleFixture.tripScene(spot, settings, now)
 
     private fun capture(
         name: String,
@@ -307,9 +284,15 @@ class WoodstockTripTest {
         assertEquals(listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"), labels)
         compose.onNodeWithContentDescription("Walk").assertIsSelected()
         val route = compose.onNodeWithContentDescription(ui.spokenRoute).fetchSemanticsNode().boundsInRoot
-        val row = compose.onNodeWithContentDescription("Getting there").fetchSemanticsNode().boundsInRoot
+        val row =
+            compose
+                .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup) and hasAnyChild(radio))
+                .fetchSemanticsNode()
+                .boundsInRoot
         val panel = compose.onNodeWithContentDescription(main.panelSpoken).fetchSemanticsNode().boundsInRoot
         assertTrue(route.bottom <= row.top && row.bottom <= panel.top, "route $route, row $row, panel $panel")
+        // The dock route → the row is 16 dp, as WhenBoat's (the route block's own bounds end at its last line).
+        assertTrue(with(compose.density) { (row.top - route.bottom).toDp() } >= 16.dp, "route → row ${row.top - route.bottom} px")
         compose.onNodeWithContentDescription("Bus or another way").performClick()
         compose.onNodeWithText("Time to Alameda Landing").assertExists()
     }
