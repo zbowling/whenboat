@@ -330,6 +330,21 @@ targets:
         TEST_TARGET_NAME: WhenBoat
         GENERATE_INFOPLIST_FILE: YES
 
+  # The watch's swap and trip picker on a watch simulator, in demo mode
+  # (apple/scripts/watch-picker-screenshots.sh runs it on a new simulator).
+  WhenBoatWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources:
+      - path: WhenBoatWatchUITests
+    dependencies:
+      - target: WhenBoatWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).app.watchkitapp.uitests
+        TEST_TARGET_NAME: WhenBoatWatch
+        GENERATE_INFOPLIST_FILE: YES
+
   # Woodstock's flows on the simulator, and (TEST_RUNNER_WB_SCREENSHOTS=1)
   # its widgets through WhenBoat's SpringBoard screenshot test.
   WoodstockUITests:
@@ -375,6 +390,15 @@ schemes:
         WhenBoatWatch: all
     run:
       config: Debug
+  WhenBoatWatchUITests:
+    build:
+      targets:
+        WhenBoatWatch: all
+        WhenBoatWatchUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - WhenBoatWatchUITests
   WoodstockUITests:
     build:
       targets:
