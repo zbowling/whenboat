@@ -229,7 +229,7 @@ or production also need the owner's Cloudflare login.
 - [ ] **Developer ID certificate**, only if the Mac app is ever
   distributed outside the store.
 - [ ] **CI release signing** (optional): for uploads from CI, the API key
-  and an Apple Distribution `.p12` go in the `release` environment's
+  (and optionally an Apple Distribution `.p12`) go in the `release` environment's
   secrets ([ci-release.md](ci-release.md)).
 
 ## Android: signing and Play

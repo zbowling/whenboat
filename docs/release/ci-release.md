@@ -47,12 +47,17 @@ Before building, the `prepare` job checks the commit as the hand-run
 scripts do ([ship-a-build.md](ship-a-build.md#1-preconditions),
 precondition 2), and the run stops if a check fails:
 
-- the latest `apple` run (for an Apple release) and `Android` run (for a
-  Play release) on that exact commit finished with success. Both are
-  path-filtered and run only on the head of a push, so a commit that
-  wasn't the head of its push has no run and is refused. Wait for CI to
-  finish before you start the release; a cancelled run needs
-  `gh run rerun <id>`.
+- every product workflow that ran on that exact commit from a push to
+  `main` (or a manual run there) finished with success or was skipped:
+  `apple`, `Android`, `web`, `service`, as the hand-run scripts check
+  (the data jobs `ingest`, `feed-smoke` and `bundle-timetable`, and
+  `release` itself, are ignored; the latest run of each workflow decides).
+  Pull-request runs don't count: they test a merge commit, not this one.
+- an `apple` run (for an Apple release) and an `Android` run (for a Play
+  release) exist on that commit. Both are path-filtered and run only on
+  the head of a push, so a commit that wasn't the head of its push has no
+  run and is refused. Wait for CI to finish before you start the release;
+  a cancelled run needs `gh run rerun <id>`.
 - for an Apple release, `CURRENT_PROJECT_VERSION` in
   `apple/WhenBoat.xcodeproj/project.pbxproj` matches `apple/project.yml`
   (else run `(cd apple && mise exec -- xcodegen -q)` and commit).
@@ -67,17 +72,15 @@ Bump both together before a new version.
 
 ## Signing, and why this way
 
-**Apple.** The archive is signed with the team's **Apple Distribution**
-certificate under automatic signing; `-allowProvisioningUpdates` with the
-App Store Connect API key fetches or makes the App Store profiles for
-every bundle ID. App Store profiles list no devices, so a fresh runner
-never registers itself as a Mac and no development certificate is made
-per run. The export signs the Mac installer package with cloud signing,
-which needs the key's **Admin** role (as in
-[testflight.md](testflight.md#shipping-a-build)). No profiles are stored.
-fastlane and `match` are not used: plain `xcodebuild` already does this
-with one key and one certificate, and there is no second repo of
-encrypted certificates to keep.
+**Apple.** Signing works as in the hand-run `apple-upload.sh` that
+shipped builds 1 to 4: the project's automatic signing at archive, with
+`-allowProvisioningUpdates` and the App Store Connect API key, then App
+Store signing at export by cloud signing, which needs the key's **Admin**
+role (as in [testflight.md](testflight.md#shipping-a-build)). No signing
+identity is forced on the command line: with automatic signing that is a
+"conflicting provisioning settings" error. The Apple Distribution `.p12`
+is optional; when its secrets are set it goes into the run's temporary
+keychain. No profiles are stored. fastlane and `match` are not used.
 
 **Android.** The job decodes the upload keystore into the runner's
 temp folder and deletes it at the end. `build.gradle.kts` takes its path
@@ -106,8 +109,8 @@ can't be started from a branch.
 | `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys. Reuse the Admin key you upload with today, or make one for CI with the **Admin** role. |
 | `ASC_ISSUER_ID` | The issuer ID (a UUID) | The same page, above the key list |
 | `ASC_KEY_P8_BASE64` | The key file, `AuthKey_<ID>.p8`, base64 | `base64 -i AuthKey_XXXX.p8 \| pbcopy`. Apple lets you download it only once. |
-| `APPLE_DIST_CERT_P12_BASE64` | The Apple Distribution certificate **with its private key**, as a `.p12`, base64 | Keychain Access → My Certificates → "Apple Distribution: …" → Export → `.p12` with a password; `base64 -i dist.p12 \| pbcopy`. If the only distribution certificate is cloud-managed (its key never leaves Apple, so it can't be exported), make one in Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution. A team may hold several; adding one revokes nothing. |
-| `APPLE_DIST_CERT_PASSWORD` | The `.p12`'s export password | You choose it at export |
+| `APPLE_DIST_CERT_P12_BASE64` | Optional. The Apple Distribution certificate **with its private key**, as a `.p12`, base64 | Keychain Access → My Certificates → "Apple Distribution: …" → Export → `.p12` with a password; `base64 -i dist.p12 \| pbcopy`. If the only distribution certificate is cloud-managed (its key never leaves Apple, so it can't be exported), make one in Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution. A team may hold several; adding one revokes nothing. |
+| `APPLE_DIST_CERT_PASSWORD` | Optional, with the `.p12`. Its export password | You choose it at export |
 | `ANDROID_UPLOAD_KEYSTORE_BASE64` | The upload keystore (`.jks`), base64 | `base64 -i upload.jks \| pbcopy`; the keystore named by your local `android/keystore.properties` |
 | `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | `storePassword` | Your `keystore.properties` |
 | `ANDROID_UPLOAD_KEY_ALIAS` | `keyAlias` | Your `keystore.properties` |
@@ -162,10 +165,13 @@ signing → request an upload key reset), but it takes days.
 
 ## What is not verified
 
-- Automatic signing with `CODE_SIGN_IDENTITY="Apple Distribution"` set on
-  the command line, on a runner, for all eight signed targets (two of them
-  watchOS). If Xcode refuses it, the fallback is manual signing with App
-  Store profiles named per target.
+- Automatic signing at archive on a fresh hosted runner, for all eight
+  signed targets (two of them watchOS): on the owner's Mac it uses the
+  development certificate already there; on a runner, Xcode has to get
+  one through the API key, and a macOS development profile may register
+  the runner as a device. If that fails, the fallbacks are importing the
+  optional `.p12` and archiving with manual App Store profiles per target,
+  or a self-hosted Mac runner.
 - The Mac installer package signed by cloud signing at export.
 - `r0adkll/upload-google-play` (v1, pinned to commit `e738b9d`) against
   this account.
