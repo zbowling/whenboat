@@ -156,7 +156,10 @@ advisory banner").
   through `UiInputs.words` (`ui/ChromeWords.kt`), never an English literal.
   The Language picker is `LanguageSection` (`locale/AppLanguage.kt`:
   `LocaleManager` on 13+, `AppLocales.wrap` in `attachBaseContext` below);
-  `currentEngineLanguage(context)` is the engine's language id.
+  `currentEngineLanguage(context)` is the engine's language id, and every
+  `:core` wording call passes it (`UiInputs.lang`, `rememberEngineLanguage()`,
+  `AppGraph.engineLanguage()`); never compare against or parse the
+  engine's English (`countdownLayout`, `glanceLeaveLayout` read the catalog).
   `../docs/platforms/android.md` "Languages (app chrome)".
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.

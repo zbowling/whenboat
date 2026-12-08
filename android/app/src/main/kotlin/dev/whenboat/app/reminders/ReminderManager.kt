@@ -19,6 +19,7 @@ import dev.whenboat.app.settings.currentPair
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.DeliverKind
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReconcileKind
 import dev.whenboat.core.engine.Rekey
@@ -147,6 +148,8 @@ class ReminderManager(
     private val gate: NotificationGate,
     private val poster: ReminderPoster,
     private val clock: Clock,
+    /** The engine's language, read at each use (`locale/AppLanguage.kt` currentEngineLanguage). */
+    private val lang: () -> String = { ENGLISH },
 ) {
     private val lock = Mutex()
 
@@ -156,7 +159,7 @@ class ReminderManager(
         clockFormat: ClockFormat,
     ): ArmOutcome =
         lock.withLock {
-            val plan = planReminder(board, request, clock.instant(), clockFormat)
+            val plan = planReminder(board, request, clock.instant(), clockFormat, lang())
             when (plan.result) {
                 ReminderResult.UnknownSailing -> {
                     ArmOutcome.Unknown(plan.text.message.orEmpty())
@@ -205,7 +208,7 @@ class ReminderManager(
                     record(
                         storedReminder(board, request, plan, exact = result == ScheduleResult.Exact),
                         confirmation = plan.text.confirmation.orEmpty(),
-                        fireAtText = fullTime(fireAt, board.timeZone, clockFormat),
+                        fireAtText = fullTime(fireAt, board.timeZone, clockFormat, lang()),
                         channel = channel,
                         restricted = gate.backgroundRestricted(),
                     )
@@ -313,7 +316,7 @@ class ReminderManager(
         now: Instant,
         clockFormat: ClockFormat,
     ): ReconcileAction {
-        val out = reconcileReminder(stored.saved, board, now, clockFormat)
+        val out = reconcileReminder(stored.saved, board, now, clockFormat, lang())
         // The same sailing under a new trip id: carry on under the new key, then apply the rules.
         // Only a reminder still waiting (kept, or moved earlier) needs its alarm under the new key.
         val waits = out.action == ReconcileKind.Keep || out.action == ReconcileKind.MoveEarlier
@@ -512,7 +515,7 @@ class ReminderManager(
         now: Instant,
         clockFormat: ClockFormat,
     ) {
-        val out = deliver(stored.saved, board, now, clockFormat)
+        val out = deliver(stored.saved, board, now, clockFormat, lang())
         // Delivery always ends the wait (shown, dropped or removed): no alarm under the new key.
         val r = out.rekey?.let { rekey(stored, it, board, alarm = false) } ?: stored
         when (out.action) {

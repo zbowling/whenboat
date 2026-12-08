@@ -293,6 +293,8 @@
     <string name="widget_set_up_commute">I-set up ang commute mo</string>
     <string name="widget_set_up_commute_detail">I-tap para piliin ang karaniwan mong ferry</string>
     <string name="widget_no_data_detail">Buksan ang app para i-download ito</string>
+    <string name="timetable_estimated_spoken">tantiya %1$s</string>
+    <string name="advisory_operator">Operator</string>
     <string name="widget_from">MULA</string>
     <string name="widget_to">papuntang %1$s</string>
     <string name="tomorrow">Bukas</string>

@@ -10,6 +10,7 @@ import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereTravel
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelMode
@@ -31,9 +32,11 @@ data class JourneyUi(
     private val input: YouLineInput,
     /** When the line must go if no newer fix has come (just after the fix stops counting); null when nothing is shown. */
     val until: Instant? = null,
+    /** The engine's language for the line's words. */
+    private val lang: String = ENGLISH,
 ) {
     /** `You · 0.6 mi away · 15 min walk`, its parts and what it says; null when the line is hidden. */
-    val line: YouLine? = youLine(input).line
+    val line: YouLine? = youLine(input, lang).line
 
     /**
      * FROM as a screen reader hears it, with [from] as FROM's own words (the
@@ -41,7 +44,7 @@ data class JourneyUi(
      * Francisco Ferry Building, 0.6 miles away in a straight line, 15
      * minutes' walk`, or `From San Francisco Ferry Building` with no line.
      */
-    fun spokenFrom(from: String): String = youLine(input.copy(from = from)).spokenFrom
+    fun spokenFrom(from: String): String = youLine(input.copy(from = from), lang).spokenFrom
 
     override fun toString(): String = "JourneyUi(redacted)"
 }
@@ -102,5 +105,6 @@ fun journeyUi(
         ),
         // Just after the last instant the fix counts: the screen wakes then and the line goes.
         until = fix?.until?.plusMillis(1),
+        lang = inputs.lang,
     )
 }

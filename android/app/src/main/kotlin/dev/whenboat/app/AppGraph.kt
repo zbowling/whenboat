@@ -37,6 +37,7 @@ import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
 import dev.whenboat.app.locale.AppLocales
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -338,7 +339,7 @@ class AppGraph(
         if (!s.tripModel || !snapshot.hasData) return
         val device = p.trips.load()
         val memory = snapshot.currentTrips(device.memory)
-        val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s))
+        val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s), lang = engineLanguage())
         val on = s.useLocation && here.access.value == LocationAccess.Precise
         p.trips.setDecision(tripDecision(input, s.timing(on, snapshot.terminals.map { it.id }), s.pace).takeIf { it.timeline.isNotEmpty() })
     }
@@ -447,6 +448,7 @@ class AppGraph(
                 AndroidNotificationGate(app),
                 AndroidReminderPoster(app, splashGate::alertSounded, kind.key),
                 clock,
+                { currentEngineLanguage(app) },
             ),
         clock = clock,
         advisories = advisories,
@@ -522,6 +524,20 @@ class AppGraph(
             ProfileKind.Demo.key -> if (current.kind == ProfileKind.Demo) current else demoConfig()?.let(::demoProfile)
             else -> live
         }
+
+    /** The engine's language for words made off-screen (reminders, the sheet's lines, notifications). */
+    fun engineLanguage(): String = currentEngineLanguage(app)
+
+    /**
+     * The app's language changed (the rider's pick in Settings, or the
+     * system's): the trip decision's captions, the widgets, the heads-up and
+     * the live notification word themselves again. An armed reminder keeps
+     * the words it was armed with until the engine words it again (reconcile,
+     * delivery). The tile words itself each time it is shown.
+     */
+    fun languageChanged() {
+        scope.launch { afterDataChange() }
+    }
 
     fun clockFormat(s: AppSettings): ClockFormat =
         when (s.clock) {

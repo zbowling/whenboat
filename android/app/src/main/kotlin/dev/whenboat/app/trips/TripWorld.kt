@@ -9,6 +9,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.TerminalChoice
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.Pick
@@ -101,6 +102,7 @@ fun TimetableSnapshot.tripInput(
     located: Located?,
     seed: TripPair?,
     also: Set<String> = emptySet(),
+    lang: String = ENGLISH,
 ): TripInput {
     val catalog = tripCatalog()
     val places = (listOfNotNull(located?.terminal) + located?.candidates.orEmpty()).toSet() + also
@@ -115,6 +117,7 @@ fun TimetableSnapshot.tripInput(
         located = located,
         memory = memory,
         seed = seed,
+        lang = lang,
     )
 }
 

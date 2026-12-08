@@ -39,11 +39,13 @@ import dev.whenboat.app.Profile
 import dev.whenboat.app.R
 import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentPair
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.LiveAlert
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFace
@@ -128,6 +130,7 @@ object LiveUpdate {
         mode: TravelMode,
         s: AppSettings,
         clock: ClockFormat,
+        lang: String = ENGLISH,
     ): LiveSettings =
         LiveSettings(
             accessMinutes = accessMinutes,
@@ -138,6 +141,7 @@ object LiveUpdate {
             noun = NOUN,
             deviceZone = ZoneId.systemDefault().id,
             clock = clock,
+            lang = lang,
         )
 
     /** The engine's content for [session] now, with the armed alert for its boat (the floor). */
@@ -394,7 +398,7 @@ object LiveUpdate {
         val now = profile.now()
         val s = profile.settingsNow()
         val mode = TravelMode.of(session0.mode) ?: TravelMode.Walk
-        val settings = settings(session0.accessMinutes, session0.marginMinutes, mode, s, clock)
+        val settings = settings(session0.accessMinutes, session0.marginMinutes, mode, s, clock, currentEngineLanguage(context))
         val result = evaluate(session0, session0.liveFollow(), profile.timetable.snapshot.value, reminders, now, settings)
         // The alert for the boat it follows now, if any, owns the id: the horn then takes the countdown's place.
         val id = reminders.firstOrNull { it.sailingId == result.follow.sailingId }?.notificationId ?: session0.notificationId

@@ -12,7 +12,9 @@ import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.Here
+import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
@@ -20,16 +22,21 @@ import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
+import dev.whenboat.core.engine.VehicleForm
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.countdownLayout
+import dev.whenboat.core.engine.dayVehicle
 import dev.whenboat.core.engine.evaluate
 import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
 import dev.whenboat.core.engine.track
+import dev.whenboat.core.engine.vehicle
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -54,20 +61,19 @@ data class Countdown(
     val text: String get() = (listOf(lead) + quantities.map { "${it.number} ${it.unit}" }).joinToString(" ")
 }
 
-private val COUNTDOWN = Regex("""^(?<lead>Leave in) (?<n>\d+) (?<u>hr|min)(?: (?<m>\d+) min)?$""")
-
 /**
  * Splits a countdown headline (`Leave in 12 min`, `Leave in 1 hr 15 min`,
  * `Leave in 2 hr`) for layout. Anything else (`Leave now`, `Leave at 6:50`,
  * `No more boats today`) is null and renders as one headline line.
  */
-fun countdown(headline: String): Countdown? {
-    val g = COUNTDOWN.matchEntire(headline)?.groups ?: return null
-
-    fun part(name: String) = g[name]?.value
-    val first = Quantity(part("n")!!, part("u")!!)
-    val quantities = listOfNotNull(first, part("m")?.let { Quantity(it, "min") })
-    return Countdown(part("lead")!!, quantities).takeIf { it.text == headline }
+fun countdown(
+    headline: String,
+    lang: String = ENGLISH,
+): Countdown? {
+    // :core countdownLayout reads the split from the catalog's own templates, so
+    // `Sal en 12 min` splits too and `12 分鐘後出發` (number first) stays one line.
+    val parts = countdownLayout(headline, lang) ?: return null
+    return Countdown(parts.lead, parts.figures.map { Quantity(it.number, it.unit) }).takeIf { it.text == headline }
 }
 
 data class RowUi(
@@ -246,7 +252,7 @@ private fun departedRow(
     val row = answer.departed?.takeIf { inputs.arrivals }
     val sailing = row?.let { r -> board.sailings.firstOrNull { it.id == r.sailingId } } ?: return null
     val scheduled = parseInstant(sailing.scheduledDeparture)
-    val day = rowDay(scheduled, inputs.now, board.timeZone)
+    val day = rowDay(scheduled, inputs.now, board.timeZone, inputs.lang)
     return RowUi(
         sailingId = row.sailingId,
         departs = clockTime(scheduled, board.timeZone, inputs.clock),
@@ -254,7 +260,8 @@ private fun departedRow(
         leave = row.text,
         selected = false,
         reminderAt = null,
-        spokenDeparture = spokenRow("${fullTime(scheduled, board.timeZone, inputs.clock)} ferry${spokenDay(day)}", row, arrivals = true),
+        spokenDeparture =
+            spokenRow(spokenSailing(scheduled, day, inputs, board.timeZone), row, arrivals = true),
         state = row.kind.state(),
         arrival = row.arrival,
     )
@@ -285,15 +292,15 @@ private fun rows(
             val scheduled = parseInstant(sailing.scheduledDeparture)
             val reminder = armed[row.sailingId]
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
-            val day = rowDay(scheduled, now, tz)
+            val day = rowDay(scheduled, now, tz, inputs.lang)
             RowUi(
                 sailingId = row.sailingId,
                 departs = clockTime(scheduled, tz, clock),
                 day = day,
                 leave = row.text,
                 selected = leaving && row.sailingId == answer.primary?.sailingId,
-                reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock) },
-                spokenDeparture = spokenRow("${fullTime(scheduled, tz, clock)} ferry${spokenDay(day)}", row, inputs.arrivals),
+                reminderAt = reminder?.let { fullTime(Instant.ofEpochMilli(it.fireAt), tz, clock, inputs.lang) },
+                spokenDeparture = spokenRow(spokenSailing(scheduled, day, inputs, tz), row, inputs.arrivals),
                 state = row.kind.state(),
                 reach = row.kind == RowKind.MightMakeIt || row.kind == RowKind.CantMakeIt,
                 reminderDelivery =
@@ -302,6 +309,40 @@ private fun rows(
             )
         }
 }
+
+/**
+ * A row's sailing for TalkBack: `5:20 PM ferry`, then its day when that isn't
+ * today (` tomorrow`, ` on Sun`, as alternativeLabel words it). Another
+ * language takes the engine's own words for the sailing and its day
+ * (`ferry.time`, `ferry.dayTomorrow`, `ferry.dayOn`).
+ */
+fun spokenSailing(
+    time: String,
+    departs: String,
+    today: String,
+    day: String?,
+    lang: String = ENGLISH,
+): String =
+    when {
+        lang == ENGLISH -> "$time ferry${spokenDay(day)}"
+        day == null -> vehicle(lang, Noun.FERRY, VehicleForm.TIME, time)
+        else -> dayVehicle(Noun.FERRY, time, departs, today, lang)
+    }
+
+/** [spokenSailing] for a main-screen row, whose [day] is :core rowDay's (null for today). */
+private fun spokenSailing(
+    scheduled: Instant,
+    day: String?,
+    inputs: UiInputs,
+    timeZone: String,
+): String =
+    spokenSailing(
+        fullTime(scheduled, timeZone, inputs.clock, inputs.lang),
+        localDate(scheduled, timeZone),
+        localDate(inputs.now, timeZone),
+        day,
+        inputs.lang,
+    )
 
 /** The day after `5:20 PM ferry` for TalkBack, worded as alternativeLabel does: ` tomorrow`, ` on Sun`. */
 fun spokenDay(day: String?): String =
@@ -356,6 +397,7 @@ fun noticeUi(
     clock: ClockFormat,
     silenced: Set<ReminderSound> = emptySet(),
     restricted: Boolean = false,
+    lang: String = ENGLISH,
 ): List<NoticeUi> =
     notices.mapNotNull { n ->
         when (n.kind) {
@@ -367,7 +409,7 @@ fun noticeUi(
                     emptyList(),
                     NoticeKind.Moved,
                     n.detail,
-                    fullTime(Instant.ofEpochMilli(r.fireAt), r.timeZone, clock),
+                    fullTime(Instant.ofEpochMilli(r.fireAt), r.timeZone, clock, lang),
                     reminderDelivery(r, silenced, restricted),
                 )
             }
@@ -387,7 +429,7 @@ fun noticeUi(
                                     )
                                 }?.sailings
                                 ?.firstOrNull { it.id == id }
-                        s?.let { id to alternativeLabel(parseInstant(it.scheduledDeparture), now, snapshot.timeZone, clock) }
+                        s?.let { id to alternativeLabel(parseInstant(it.scheduledDeparture), now, snapshot.timeZone, clock, lang) }
                     }
                 NoticeUi(n.key, n.message, alts)
             }
@@ -457,7 +499,7 @@ private fun trackUi(
     here: Here?,
 ): TrackUi {
     val now = inputs.now
-    val boats = track(answer, board, route.plan, now, inputs.clock, here)
+    val boats = track(answer, board, route.plan, now, inputs.clock, here, inputs.lang)
     return TrackUi(
         track = boats,
         routeKey = "${route.from.id}|${route.to.id}",
@@ -501,23 +543,24 @@ fun mainUiState(
     val travel = routed.travel
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
-    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second)
+    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second, lang = inputs.lang)
     val trackUi = trackUi(answer, board, route, inputs, located.second)
     val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val boats = trackUi.track
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
-    val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
+    val advisory =
+        advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock, inputs.words, inputs.lang)
     return MainUiState(
         hasData = true,
         demo = snapshot.synthetic,
         fromName = route.from.name,
         toName = route.to.name,
-        caption = caption(route, inputs.clock, board.timeZone),
+        caption = caption(route, inputs.clock, board.timeZone, inputs.lang),
         answer = answer,
-        countdown = countdown(answer.text.headline),
+        countdown = countdown(answer.text.headline, inputs.lang),
         reminderAt =
             armedForAnswer?.let {
-                fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock)
+                fullTime(Instant.ofEpochMilli(it.fireAt), board.timeZone, inputs.clock, inputs.lang)
             },
         reminderDelivery =
             armedForAnswer?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
@@ -527,8 +570,8 @@ fun mainUiState(
         track = trackUi,
         rows = rows(board, answer, inputs),
         departed = departedRow(board, answer, inputs),
-        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot, board, answer, now)),
-        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot, board, answer, now)),
+        footnote = footnoteLine(answer.footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
+        footnoteSpoken = footnoteSpoken(answer.footnote, operatorFootnote(snapshot, board, answer, now, inputs.lang)),
         footnoteLinks = footnoteLinks(answer.footnote),
         notices =
             noticeUi(
@@ -539,6 +582,7 @@ fun mainUiState(
                 inputs.clock,
                 inputs.silencedSounds,
                 inputs.backgroundRestricted,
+                inputs.lang,
             ),
         advisory = advisory.ui,
         hasCommute = inputs.settings.commutes.isNotEmpty(),

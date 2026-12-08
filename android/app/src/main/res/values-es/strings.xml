@@ -295,6 +295,8 @@
     <string name="widget_set_up_commute">Configura tu trayecto</string>
     <string name="widget_set_up_commute_detail">Toca para elegir tu ferry de siempre</string>
     <string name="widget_no_data_detail">Abre la app para descargarlo</string>
+    <string name="timetable_estimated_spoken">estimado %1$s</string>
+    <string name="advisory_operator">Operador</string>
     <string name="widget_from">DESDE</string>
     <string name="widget_to">a %1$s</string>
     <string name="tomorrow">Mañana</string>

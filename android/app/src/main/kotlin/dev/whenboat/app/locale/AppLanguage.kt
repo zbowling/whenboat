@@ -13,6 +13,7 @@ import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import androidx.core.content.edit
+import dev.whenboat.core.engine.matchLanguage
 import java.util.Locale
 
 /**
@@ -45,68 +46,22 @@ enum class AppLanguage(
     }
 }
 
-/** The engine's language ids (docs/localization.md, "Languages"); `en` is the default. */
-object EngineLanguages {
-    const val EN = "en"
-    const val ES = "es"
-    const val ZH_HANT = "zh-Hant"
-    const val ZH_HANS = "zh-Hans"
-    const val TL = "tl"
-    const val VI = "vi"
-}
-
-private val TRADITIONAL_REGIONS = setOf("TW", "HK", "MO")
-
 /**
- * docs/localization.md, "Matching", for one language tag: `zh-TW`, `zh-HK`,
- * `zh-MO`, `zh-Hant*` → `zh-Hant`; any other `zh*` → `zh-Hans`; `fil*`,
- * `tl*` → `tl`; `es*` → `es`; `vi*` → `vi`; `en*` → `en`; else null (not
- * supported, try the next preferred language).
+ * docs/localization.md, "Matching", for one BCP 47 tag (`zh-TW`, `fil-PH`):
+ * `:core matchLanguage`, the engine's own rule, so the app and the engine
+ * never disagree. `en` when it isn't supported.
  */
-fun supportedLanguage(locale: Locale): String? =
-    when (locale.language) {
-        "zh" -> {
-            when {
-                locale.script.equals("Hant", ignoreCase = true) -> EngineLanguages.ZH_HANT
-                locale.script.equals("Hans", ignoreCase = true) -> EngineLanguages.ZH_HANS
-                locale.country.uppercase(Locale.ROOT) in TRADITIONAL_REGIONS -> EngineLanguages.ZH_HANT
-                else -> EngineLanguages.ZH_HANS
-            }
-        }
-
-        "fil", "tl" -> {
-            EngineLanguages.TL
-        }
-
-        "es" -> {
-            EngineLanguages.ES
-        }
-
-        "vi" -> {
-            EngineLanguages.VI
-        }
-
-        "en" -> {
-            EngineLanguages.EN
-        }
-
-        else -> {
-            null
-        }
-    }
-
-/** [supportedLanguage] for a BCP 47 tag (`zh-TW`, `fil-PH`); `en` when it isn't supported. */
-fun engineLanguage(tag: String): String = supportedLanguage(Locale.forLanguageTag(tag)) ?: EngineLanguages.EN
+fun engineLanguage(tag: String): String = matchLanguage(listOf(tag))
 
 /** The first supported language in the rider's preferred order, else `en`. */
-fun engineLanguage(preferred: List<Locale>): String = preferred.firstNotNullOfOrNull(::supportedLanguage) ?: EngineLanguages.EN
+fun engineLanguage(preferred: List<Locale>): String = matchLanguage(preferred.map { it.toLanguageTag() })
 
 /**
  * The language the engine should answer in, one of `en`, `es`, `zh-Hant`,
  * `zh-Hans`, `tl`, `vi`: the rider's pick in Settings, else the first
  * supported language of the system's list, else `en`. The same language the
  * app's chrome resolves to, so the answer and the screen around it agree.
- * Not wired into the engine yet (the engine takes `en` until it is).
+ * Every `:core` call that words something passes it.
  */
 fun currentEngineLanguage(context: Context): String {
     AppLocales.chosen(context).tag?.let { return engineLanguage(it) }

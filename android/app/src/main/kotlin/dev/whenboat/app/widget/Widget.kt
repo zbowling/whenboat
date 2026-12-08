@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import dev.whenboat.app.MainActivity
 import dev.whenboat.app.R
 import dev.whenboat.app.graph
+import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.INEXACT_WINDOW
 import dev.whenboat.app.reminders.async
 import dev.whenboat.app.ui.ChromeWords
@@ -146,6 +147,7 @@ object WidgetUpdater {
                     driver = g.loadDriverDefaults(p),
                     trips = g.tripsInputs(p, s),
                     words = ChromeWords.from(context.resources),
+                    lang = currentEngineLanguage(context),
                 ),
             )
         for (id in ids) mgr.updateAppWidget(id, views(context, state, mgr.getAppWidgetOptions(id)))

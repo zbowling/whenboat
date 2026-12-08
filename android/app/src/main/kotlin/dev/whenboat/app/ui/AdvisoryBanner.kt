@@ -3,7 +3,7 @@
 // above the answer panel (and above the timetable's list). No surface, no new
 // colour, no badge: NO_SERVICE differs only by its glyph's shape. Header and
 // description are the owner's words, verbatim; every other word comes from
-// :core (AdvisoryLabels, the attribution, `+1 more`). Never on widgets, the
+// :core (advisoryLabels in the engine's language, the attribution, `+1 more`). Never on widgets, the
 // tile, the live update or notifications.
 package dev.whenboat.app.ui
 
@@ -41,7 +41,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.AdvisoryGlyph
 import dev.whenboat.core.engine.AdvisoryItem
-import dev.whenboat.core.engine.AdvisoryLabels
+import dev.whenboat.core.engine.advisoryLabels
 
 /** The route rail's width: the glyph sits centred on the route line's dots, the text with the stop names. */
 private val GLYPH_COLUMN = 18.dp
@@ -63,7 +63,7 @@ private fun Glyph(
     val noService = glyph == AdvisoryGlyph.NoService
     Icon(
         if (noService) WhenBoatIcons.NoService else WhenBoatIcons.Info,
-        contentDescription = if (noService) AdvisoryLabels.NO_SERVICE_GLYPH else null,
+        contentDescription = if (noService) advisoryLabels(rememberEngineLanguage()).noServiceGlyph else null,
         tint = WB.colors.blue,
         modifier = modifier.padding(top = ((line - size) / 2).coerceAtLeast(0.dp)).size(size),
     )
@@ -81,7 +81,7 @@ private fun Links(
     // header and attribution), the attribution drawn after it covered 10 dp of it, so TalkBack, Switch Access and
     // the touch went to a 38 dp target that overlapped the header's own (build 4 audit, A11Y-AND-01).
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        url?.let { TextLink(AdvisoryLabels.MORE_LINK, { actions.onOpenUrl(it) }, style = WB.type.remind) }
+        url?.let { TextLink(advisoryLabels(rememberEngineLanguage()).moreLink, { actions.onOpenUrl(it) }, style = WB.type.remind) }
         moreLabel?.let { TextLink(it, actions.onOpenList, style = WB.type.remind) }
     }
 }
@@ -94,7 +94,7 @@ private fun DismissButton(
     IconButton(onClick = { actions.onDismiss(key) }, modifier = Modifier.size(Space.target)) {
         Icon(
             WhenBoatIcons.Close,
-            contentDescription = AdvisoryLabels.DISMISS,
+            contentDescription = advisoryLabels(rememberEngineLanguage()).dismiss,
             tint = WB.colors.ink2,
             modifier = Modifier.size(20.dp),
         )
@@ -119,7 +119,11 @@ fun AdvisoryBanner(
         Column(Modifier.weight(1f).padding(start = GLYPH_GAP, top = 12.dp)) {
             Text(
                 item.header,
-                Modifier.clickable(role = Role.Button, onClickLabel = AdvisoryLabels.LIST_TITLE, onClick = actions.onOpenList),
+                Modifier.clickable(
+                    role = Role.Button,
+                    onClickLabel = advisoryLabels(rememberEngineLanguage()).listTitle,
+                    onClick = actions.onOpenList,
+                ),
                 style = WB.type.note,
                 color = WB.colors.ink,
             )
@@ -166,7 +170,12 @@ fun AdvisoryListContent(
             .navigationBarsPadding()
             .padding(bottom = 24.dp),
     ) {
-        Text(AdvisoryLabels.LIST_TITLE, Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
+        Text(
+            advisoryLabels(rememberEngineLanguage()).listTitle,
+            Modifier.semantics { heading() },
+            style = WB.type.title,
+            color = WB.colors.ink,
+        )
         Text(
             ui.route,
             Modifier.padding(top = 4.dp, bottom = 14.dp).semantics { contentDescription = ui.route.replace(" → ", " to ") },

@@ -75,6 +75,7 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.widget.LeaveWidgetProvider
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.addDays
@@ -236,7 +237,7 @@ fun SettingsScreen(
             // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
             Text(
-                timetableSummary(snapshot, LocalContext.current.resources),
+                timetableSummary(snapshot, LocalContext.current.resources, rememberEngineLanguage()),
                 Modifier.padding(vertical = 4.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -297,6 +298,7 @@ private fun syncStatus(
     clock: ClockFormat,
 ): String? {
     val last = s.lastSyncAt
+    val lang = rememberEngineLanguage()
     return when {
         syncing -> {
             stringResource(R.string.updating)
@@ -308,8 +310,8 @@ private fun syncStatus(
 
         last != null -> {
             val date = localDate(last, s.timeZone)
-            val day = if (date == s.today(now)) stringResource(R.string.today) else absoluteDate(date)
-            stringResource(R.string.sync_updated, "$day, ${fullTime(last, s.timeZone, clock)}").keepTimesTogether()
+            val day = if (date == s.today(now)) stringResource(R.string.today) else absoluteDate(date, lang)
+            stringResource(R.string.sync_updated, "$day, ${fullTime(last, s.timeZone, clock, lang)}").keepTimesTogether()
         }
 
         else -> {
@@ -322,24 +324,25 @@ private fun syncStatus(
 internal fun timetableSummary(
     s: TimetableSnapshot,
     res: Resources? = null,
+    lang: String = ENGLISH,
 ): String {
     val m = s.manifest ?: return res.text(R.string.summary_none, "No timetable downloaded yet.")
     val cov = m.schedule.coverage
     val range =
-        cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" }
+        cov?.let { "${absoluteDate(it.start, lang)} – ${absoluteDate(addDays(it.end, -1), lang)}" }
             ?: res.text(R.string.summary_coverage_unknown, "coverage unknown")
     val days = s.days.keys.sorted()
     val cached =
         if (days.isEmpty()) {
             res.text(R.string.summary_no_days, "no days saved")
         } else {
-            val first = absoluteDate(days.first())
-            val last = absoluteDate(days.last())
+            val first = absoluteDate(days.first(), lang)
+            val last = absoluteDate(days.last(), lang)
             res?.getQuantityString(R.plurals.summary_days_saved, days.size, days.size, first, last)
                 ?: "${days.size} days saved offline ($first – $last)"
         }
     // Each operator's own last date, in the engine's words: one can run out before another.
-    val ranges = operatorRanges(m.schedule.operators, s.synthetic)
+    val ranges = operatorRanges(m.schedule.operators, s.synthetic, lang)
     val name =
         if (s.synthetic) {
             res.text(R.string.summary_demo, "Demo timetable (synthetic)")

@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.AdvisoryInput
 import dev.whenboat.core.engine.AdvisoryItem
 import dev.whenboat.core.engine.AdvisoryView
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.operatorAlerts
 import dev.whenboat.core.engine.pairRouteIds
 import dev.whenboat.core.engine.selectAdvisories
@@ -32,12 +33,15 @@ data class AdvisoryPick(
     val nextChange: Instant?,
 )
 
-/** The manifest's operator name when it lists exactly one operator, otherwise `Operator`. */
-fun operatorName(snapshot: TimetableSnapshot): String =
+/** The manifest's operator name when it lists exactly one operator, otherwise `Operator` ([ChromeWords.operator]). */
+fun operatorName(
+    snapshot: TimetableSnapshot,
+    words: ChromeWords = ChromeWords.English,
+): String =
     snapshot.manifest
         ?.operators
         ?.singleOrNull()
-        ?.name ?: "Operator"
+        ?.name ?: words.operator
 
 fun advisoryPick(
     snapshot: TimetableSnapshot,
@@ -45,6 +49,8 @@ fun advisoryPick(
     pair: BrowseRoute,
     now: Instant,
     clock: ClockFormat,
+    words: ChromeWords = ChromeWords.English,
+    lang: String = ENGLISH,
 ): AdvisoryPick {
     val fromId = pair.from
     val toId = pair.to
@@ -59,7 +65,7 @@ fun advisoryPick(
                 now = now,
                 timeZone = snapshot.timeZone,
                 clock = clock,
-                operatorName = theirs?.name ?: operatorName(snapshot),
+                operatorName = theirs?.name ?: operatorName(snapshot, words),
                 // Route ids from every cached day file: the water shuttle's Monday has no trips, Sunday's names its route.
                 view =
                     AdvisoryView(
@@ -72,6 +78,7 @@ fun advisoryPick(
                 fetchedAt = advisories.fetchedAt(region),
                 alerts = cached?.alerts.orEmpty(),
                 dismissed = advisories.dismissed,
+                lang = lang,
             ),
         )
     val banner = selection.banner ?: return AdvisoryPick(null, selection.nextChange)

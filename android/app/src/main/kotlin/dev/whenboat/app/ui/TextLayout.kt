@@ -3,11 +3,12 @@
 // so the text still equals the engine's (and TalkBack reads it the same).
 package dev.whenboat.app.ui
 
-private val TIME_AND_PERIOD = Regex("""(\d{1,2}:\d{2}) (AM|PM)""")
+/** The engine's periods in every language (`time.am` / `time.pm`): `PM`, `p. m.`, `CH`. */
+private val TIME_AND_PERIOD = Regex("""(\d{1,2}:\d{2}) (AM|PM|SA|CH|[ap]\. m\.)""")
 private const val NBSP = " "
 
-/** `5:00 PM` never splits into `5:00` / `PM` when a line wraps. */
-fun String.keepTimesTogether(): String = replace(TIME_AND_PERIOD, "$1$NBSP$2")
+/** `5:00 PM` (`5:00 p. m.`) never splits into `5:00` / `PM` when a line wraps. */
+fun String.keepTimesTogether(): String = replace(TIME_AND_PERIOD) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
 
 /** Times kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
 fun String.forWrapping(): String = keepTimesTogether().replace(" · ", "$NBSP· ")
