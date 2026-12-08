@@ -575,6 +575,13 @@ tomorrow in the evening, an open owner decision for both apps). Don't add
 them through shared code either. Gate WhenBoat-only surfaces off in the
 Woodstock target and flavor.
 
+**Lifted for Siri (owner, build 4):** two App Shortcuts, "When's the next
+shuttle in Woodstock?" and "Remind me for the next shuttle in Woodstock",
+with Woodstock's own `AppShortcutsProvider`. Their words are the engine's
+(`Voice.shuttle`, `Voice.reminded`, [../domain/siri.md](../domain/siri.md)):
+the data's short names and the noun `ferry`, as every engine string here.
+No controls.
+
 The next shuttle's Live Activity and Android live update (live-activity.md
 decision 13a, "Woodstock: the next shuttle") are built in the shared code
 but **off**: `LiveFeatures.woodstockCountdown` (WhenBoatKit) and

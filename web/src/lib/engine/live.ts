@@ -8,6 +8,7 @@
 // reference the fixtures are checked against first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
+import { routeLine } from "./labels";
 import { pacedMinutes } from "./pace";
 import { addDays, clockTime, dayLabel, fullTime, localDate, parseInstant, zonedInstant, zoneName } from "./time";
 import { boardingLeadMinutes, trackWindowMinutes } from "./track";
@@ -318,8 +319,8 @@ class Live {
   }
   plainFerry = (b: Boat) => this.line(`${this.d(b.scheduled)} ${this.n}`, `The ${this.s(b.scheduled)} ${this.n}`);
   route = () => {
-    const [a, b] = [this.board.from.shortName, this.board.to.shortName];
-    return this.line(`${a} → ${b}`, `${a} to ${b}`);
+    const r = routeLine(this.board.from, this.board.to);
+    return this.line(r.text, r.spoken);
   };
   caption(b: Boat, dayWords: boolean): LiveLine {
     const [L, D, n] = [b.leaveBy, b.scheduled, this.n];

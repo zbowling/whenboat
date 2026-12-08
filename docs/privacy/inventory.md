@@ -168,6 +168,14 @@ Live Activity on iPhone, the trip notification on Android), and runs in the
 background only during that trip (owner decision 2026-12-06); never on iPad,
 the web or in Woodstock.
 
+Siri, Shortcuts and Spotlight ([siri.md](../domain/siri.md)): the App Intents answer
+from the timetable and the trip memory already on the device, with no
+network call and no location, and nothing is counted or logged. Spotlight
+indexes terminals only (public catalog data), on the device; never sailings,
+times, trips, reminders or history. What a rider says to Siri, and what
+Spotlight and Shortcuts show, is handled by Apple under Apple's own policy;
+iOS 27.2's Excluded Apps setting lets a rider keep Siri away from WhenBoat.
+
 ## Third-party SDKs and services
 
 - **SDKs:** none for analytics, ads, crash reporting or attribution.

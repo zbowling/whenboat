@@ -30,6 +30,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      rule and catalog field, the design study and the glyph (Q15) are
      not): highlighting water-shuttle trips that connect with the Oakland
      ferry.
+   - [Siri, Shortcuts and Spotlight](domain/siri.md) (phase 1: engine and
+     fixtures built): every spoken answer from the engine, the one-terminal
+     phrase, cancelling an alert by voice, terminals in Spotlight, Woodstock's
+     next shuttle.
    - [Share links and the App Clip](domain/share-links.md) (App Clip deferred; **draft
      spec**): sharing a route or a sailing, the iOS App Clip, the web
      fallback.
