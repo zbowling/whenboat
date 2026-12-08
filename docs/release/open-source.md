@@ -581,6 +581,7 @@ paths are carved out (`NOTICE` and `TRADEMARKS.md` say so):
 | `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar` | Apache-2.0 © Gradle | |
 | Horn files (M6) | Pixabay Content License, item 103003 | Excluded from LICENSE; not for reuse outside WhenBoat builds. TRADEMARKS.md tells forks to replace it |
 | Brand: the names WhenBoat and "Woodstock by WhenBoat"; `web/brand/whenboat-wake.svg`, `mark.svg`, `woodstock-harbor.svg`, `web/brand/icons/*`; `web/public/{favicon.svg,mark.svg,icon-*.png,apple-touch-icon.png}`; `apple/**/Assets.xcassets/AppIcon.appiconset/*` and `apple/**/Mark.imageset/*`; Android `ic_launcher*` (main and woodstock), `whenboat_mark.xml`, `ic_stat_whenboat.xml`; `android/store/**/play-icon-512.png`; `docs/design/icon-1024.png` | All rights reserved (TRADEMARKS.md) | Forks rename and replace the icons. Apache §6 withholds trademark rights; the artwork's copyright needs this explicit carve-out. |
+| `CODE_OF_CONDUCT.md` | CC BY-SA 4.0 (Contributor Covenant 3.0, adapted) | Keeps its license and attribution; not under the code license |
 | `docs/screenshots/**` | Screenshots of WhenBoat under LICENSE | System UI, wallpapers and third-party icons © their owners (L15) |
 
 Files to add (1, 2, 5 to 8 were added on 2026-12-08, with `CHANGELOG.md`

@@ -56,6 +56,12 @@ Gradle wrapper (Apache-2.0)
   android/gradle/wrapper/gradle-wrapper.jar
   Copyright the Gradle authors
 
+Code of conduct (CC BY-SA 4.0)
+  CODE_OF_CONDUCT.md is adapted from the Contributor Covenant 3.0,
+  stewarded by the Organization for Ethical Source and licensed under
+  CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). It keeps
+  that license and its attribution, not the Apache License.
+
 Screenshots (docs/screenshots/**)
   WhenBoat's own UI in them is under LICENSE. The system UI, wallpapers
   and third-party app icons they show are (c) their owners and are not
