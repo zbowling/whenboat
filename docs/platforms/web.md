@@ -473,13 +473,17 @@ time`). The later-sailing mark (the whole boat at 70 %, outline only) is
   bob, never the linger (4 frames a second while it fades). **Not built on
   the web:** the tap wobble of §17.1 (and the web board never plays the
   splash).
-- **The label.** `Likely boarding` (the engine's `track.boarding.label`)
-  sits under the wave, ending at the docked boat's bow, 12/15 medium `ink2`
-  with tabular figures, in rem up to a 22 px cap. Its lane is always
-  reserved: `.sea` is `28px + lines × line height + 5px` (48 px by default)
-  in every state, and `lines` is 2 only when the widest label
-  (`00:00 likely boarding`, measured) can't fit, so nothing below the panel
-  moves when a label comes or goes (`e2e/track.spec.ts`).
+- **The label.** `Likely boarding` (the engine's `track.boarding.label`,
+  no time) after the engine's `track.boarding.glyph`, a small warning sign
+  (`warning`: an inline SVG triangle with an exclamation mark, `.t-glyph`,
+  `aria-hidden`, drawn in `currentColor` at 1.1 em so it takes the label's
+  own color and size; never a color emoji). It sits under the wave, ending
+  at the docked boat's bow, 12/15 medium `ink2`, in rem up to a 22 px cap.
+  Its lane is always reserved: `.sea` is `28px + lines × line height + 5px`
+  (48 px by default) in every state, and `lines` is 2 only when the widest
+  label (the glyph and `Likely boarding`, measured) can't fit, so nothing
+  below the panel moves when a label comes or goes (`e2e/track.spec.ts`).
+  On two lines it wraps after `Likely`, the glyph staying with it.
 - **Ambient.** The wave drifts toward the pier one wavelength a minute and
   each boat bobs ±1.5 px over 6 s, riding the wave. One
   `requestAnimationFrame` loop, at most 15 fps for ambient-only frames and
@@ -500,7 +504,7 @@ drifts and the boat bobs while the times are current. The boat moves with
 the timetable. Its place isn't tracked.`). It is the page's own pause
   control (WCAG 2.2.2). Like the location switch it acts and is saved at
   once (`wb:prefs` `waveMotion`); the boat still steps with the timetable.
-- **Screen readers.** `#sea` is `aria-hidden` with the label inside it, has
+- **Screen readers.** `#sea` is `aria-hidden` with the label and its glyph inside it, has
   no focusable descendant and never carries progress semantics. The
   engine's `track.boarding.spoken` (`The 5:20 PM ferry is likely boarding`)
   is a visually hidden item in `#notes`, after the notes and before the

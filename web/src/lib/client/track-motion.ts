@@ -241,12 +241,12 @@ export const LANE_LABEL_TOP = 28;
 export const LANE_BOTTOM = 5;
 /** The text inset the label never crosses. */
 export const LANE_INSET = 22;
-/** The widest label: tabular figures make every time as wide as this. */
-export const LANE_WIDEST_LABEL = "00:00 likely boarding";
+/** The widest label, measured after its warning glyph: the engine's boarding label has no time (owner, 2026-12-07). */
+export const LANE_WIDEST_LABEL = "Likely boarding";
 /** The docked boat's bow, from its center: the pier starts ahead of it and the label ends at it. */
 export const BOW = 19;
 
-/** 2 when the widest label (measured at `widest` px) can't fit between the text inset and the berth's bow, else 1. */
+/** 2 when the widest label and its glyph (measured at `widest` px) can't fit between the text inset and the berth's bow, else 1. */
 export const laneLines = (width: number, widest: number): 1 | 2 =>
   widest * 1.03 > width - TRACK_DOCK_INSET + BOW - LANE_INSET ? 2 : 1;
 
