@@ -1,4 +1,4 @@
-// The board's language (docs/localization.md, "The web board"): the first
+// The board's language (docs/localization.md, "App and page chrome"): the first
 // supported one among the browser's preferred languages, or the rider's
 // pick in Settings → Display → Language, kept in localStorage only
 // (`wb:lang`) and never in a URL or a request. Engine text takes the same

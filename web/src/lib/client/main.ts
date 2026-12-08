@@ -220,7 +220,7 @@ export function boot() {
     applyMigration(store, migrated.trip, bootNow);
   }
   const kv = prefsFirst(store, () => prefs);
-  // The language (docs/localization.md, "The web board"): the rider's pick,
+  // The language (docs/localization.md, "App and page chrome"): the rider's pick,
   // else the browser's first supported language. Applied before anything draws.
   let langChoice: LangChoice = readLangChoice(kv);
   setUiLang(resolveLang(langChoice, browserLanguages()));

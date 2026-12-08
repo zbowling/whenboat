@@ -35,6 +35,7 @@ surface breaks it. If you add a surface, put it in every row.
 
 | Concern | Shown on | Never on | Guard |
 |---|---|---|---|
+| **Language** (engine `lang`, [localization.md](localization.md)) | The web board passes its language (browser match or Settings → Language) to every engine call, so the answer, rows, footnote, labels, reminder and advisory labels come from `service/fixtures/strings/<lang>.json`; its own words from `client/ui-strings.ts`. Advisory text stays verbatim in every language. | Apple, Android and whenboat.com's hero clock: English only so far (`lang` defaults to `en`; the Swift and Kotlin catalogs are generated but not read). | `fx/l10n/` (`web/test/l10n.test.ts`), `web/test/ui-strings.test.ts`, `web/e2e/language.spec.ts`; `node service/fixtures/build.mjs --check` for the generated catalogs |
 | **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer. The Mac menu-bar label shows `12 min` under an hour. | Widgets, complications and the Quick Settings tile show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
 | **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. The boarding caption is `Likely boarding` with the engine's warning glyph before it (`track.boarding.glyph`), no time, on all of them. | Widgets, Live Activity, watch, Siri, the menu-bar label (they keep the static `WaveFoot`). whenboat.com's hero clock has no track yet. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` |
 | **Advisory banner** | The main screen (above the answer panel) and the full timetable's list, on both apps and the web board. | Widgets, Lock Screen, Live Activity, the Android countdown and tile, the watch and complications, the Mac menu bar (label and popover), notifications, intents. | [domain/advisories.md](domain/advisories.md#presentation); `AdvisoryModelTests`, Android `AdvisoryTest`, `web/e2e/advisory.spec.ts` |
@@ -529,9 +530,14 @@ merged manifest.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
   family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
   board, commute, connections, data, journey, layout, location, operators,
-  privacy, screenshots, settings, sync, terminals, timetable-scroll,
-  track). Screenshots
+  language, privacy, screenshots, settings, sync, terminals,
+  timetable-scroll, track). Screenshots
   `docs/screenshots/web/`.
+- **Language:** `client/i18n.ts` picks it (the browser's languages, or
+  Settings → Display → Language kept in `localStorage` `wb:lang`), applies
+  the `data-i18n` keys, the title and `<html lang>` without a reload, and
+  every engine call gets `uiLang()`. The board's own words are
+  `client/ui-strings.ts`, one table per language (`e2e/language.spec.ts`).
 - **Parity:** no WS variant. No widgets, no Live Activity, no On my way.
 
 ### Board alerts ("Remind me to leave")

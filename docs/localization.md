@@ -64,15 +64,88 @@ locale data, so the three engines stay identical:
 
 Templates are whole sentences per variant (no gluing English fragments
 like `" tomorrow"` or `" on Mon"`), because word order differs per
-language. Spanish needs `a la 1:20` but `a las 5:20`; the catalog may carry
-an hour-one variant for that.
+language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
+
+### Catalog format
+
+`service/fixtures/strings/<id>.json` (built 2026-12-08; 351 keys):
+
+```json
+{
+  "language": "es",
+  "name": "Español",
+  "strings": { "answer.leaveAt": "Sal a {time|art} {time}", "...": "..." },
+  "forms": { "art": { "one": "la", "other": "las" }, "minuto": { "one": "minuto", "other": "minutos" } }
+}
+```
+
+- Keys are stable dotted names (`answer.leaveInMin`, `row.spoken.leave`,
+  `ferry.dayTomorrow`). A `spoken.` segment is the heard form of the key
+  without it. `ferry.*` and `shuttle.*` (Woodstock) are separate because
+  Spanish gender differs (`el ferry`, `la lancha`).
+- `{name}` is replaced by the value given; `{name|form}` by the word
+  `forms[form].one` when the value's first run of ASCII digits is exactly
+  `1` and is not followed by `.digit` (`1`, `1:20`, `01:20`, `下午1:20`),
+  else `forms[form].other` (`0`, `2`, `1.5`, `13:20`, no digits). Forms
+  belong to their language (English has `minute`, `minutePossessive`,
+  `hour`, ...; Spanish `art`, `minuto`, ...; Chinese, Tagalog and
+  Vietnamese need none).
+- The build (`node service/fixtures/build.mjs`, `make fixtures`) refuses a
+  catalog whose keys differ from `en`'s, whose placeholder names differ per
+  key, which uses a form it doesn't define, or a form without exactly
+  `one` and `other`. It then writes, from the catalogs:
+  - `web/src/lib/engine/catalog.ts`: `LANGUAGES`, `LANGUAGE_NAMES`, `CATALOG`;
+  - `apple/WhenBoatKit/Sources/WhenBoatKit/EngineCatalog.swift`:
+    `engineLanguages: [String]`, `engineLanguageNames: [String: String]`,
+    `engineCatalog: [String: [String: String]]`;
+  - `android/core/src/main/kotlin/dev/whenboat/core/engine/EngineCatalog.kt`:
+    `engineLanguages: List<String>`, `engineLanguageNames: Map<String, String>`,
+    `engineCatalog: Map<String, Map<String, String>>`.
+
+  Each language's map holds its strings by key plus each form flattened as
+  `@{form}.one` and `@{form}.other`. `--check` fails when any generated file
+  is stale. The Swift and Kotlin engines don't read them yet (see Status).
+- Engines throw on a missing key, placeholder or form: the build's check
+  makes that a bug, never a rider's text.
+
+### What an engine does with `lang` (the TypeScript reference)
+
+`web/src/lib/engine/i18n.ts`: `tr(lang, key, params)` fills a template;
+`fill(lang, template, params)` fills one kept outside the catalog with the
+same forms (the web board's own words); `matchLanguage(preferred)`
+implements "Matching" above; `vehicle(lang, noun, form, time)` builds
+`ferry.time` / `ferry.theTime` / `ferry.theTimeStart` and the shuttle's;
+`said(lang, s)` turns a shown ` · ` into `punct.spokenSeparator`;
+`sentences(lang, parts)` joins with `punct.sentenceJoin` and ends with
+`punct.sentenceEnd` unless the last part already ends with it;
+`firstSentence(lang, spoken)` splits at the first join that is not inside a
+day period (`p. m.`); `listOf(lang, items)` uses `list.separator` and
+`list.and`. `time.ts` adds `dayKind`, `dayTime` (`dayTime.same`, `.today`,
+`.tomorrow`, `.on`: the Spanish `a las` lives there) and `dayVehicle`.
+Every function that words something takes a trailing `lang` (or `lang` in
+its argument object) defaulting to `en`. English constants kept for old
+callers (`ADVISORY_LABELS`, `CONNECTIONS_NOTE`, `PACES`, `GETTING_THERE`,
+`TRIP_CAPTIONS`, `WAVE_MOTION_*`, the voice sentences) equal the `en`
+catalog (`web/test/l10n.test.ts`).
 
 ## App and page chrome
 
-- **Web board** (whenboat.app): its own string table per language in
-  `web/src`, the language picked by `navigator.languages`, overridable in
-  Settings (stored on the device in `localStorage`, nothing sent anywhere).
-  `<html lang>` follows the choice.
+- **Web board** (whenboat.app; built 2026-12-08): its own words are a
+  string table per language, `web/src/lib/client/ui-strings.ts` (pages,
+  components, Settings, the reminder sheet, notices, 404, Get the apps,
+  aria-labels, titles and meta descriptions). The language is the first
+  supported one in `navigator.languages` ("Matching"), overridable in
+  Settings → Display → Language (`Automatic (…)`, then each language named
+  in itself). The pick is kept in `localStorage` `wb:lang` only (Automatic
+  removes the key; Reset clears it with every `wb:` key), never in a URL or
+  a request, and applies at once without a reload: `<html lang>`, the
+  title, every `data-i18n` element (`client/i18n.ts` `applyStatic`) and a
+  redraw that passes the language to every engine call. Another tab's pick
+  and a `languagechange` (while Automatic) follow too. Static HTML is
+  English until the script runs; `<noscript>` text stays English. The
+  legal pages (privacy, terms, licenses, support) stay English and keep
+  `lang="en"`. whenboat.com's hero clock imports the same view model and
+  stays English (`en` is every default).
 - **whenboat.com**: static pages per language at `/` (English), `/es/`,
   `/zh-hant/`, `/zh-hans/`, `/tl/`, `/vi/`, with `hreflang` links and a
   language menu. No automatic redirect.
@@ -130,4 +203,7 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| (filled in as each lands) | | |
+| Engine catalog (`service/fixtures/strings/`, 351 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
+| TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
+| Swift and Kotlin engines | generated catalog data only | Not wired: they still build English text in code. Next: read `engineCatalog`, take `lang`, pass `l10n/cases.json` |
+| Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |

@@ -1,4 +1,4 @@
-// The board's language (docs/localization.md, "The web board"): the first
+// The board's language (docs/localization.md, "App and page chrome"): the first
 // supported language among the browser's, or Settings → Display → Language,
 // kept in localStorage only and applied without a reload. The answer is the
 // engine's own text in that language; advisory text stays verbatim.

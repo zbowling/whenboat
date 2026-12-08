@@ -991,7 +991,7 @@ const tl: Table = {
   "row.reminderSet": "{said}, may paalala sa {time}. I-edit o alisin",
   "row.connRemind": "{said}. {connection}. Paalalahanan akong umalis",
   "row.connReminderSet": "{said}. {connection}. May paalala sa {time}. I-edit o alisin",
-  "row.estimate": "tantya {time}",
+  "row.estimate": "tantiya {time}",
   "upcoming.title": "Mga paparating na barko",
   "upcoming.more": "Buong iskedyul",
   "foot.notWalking": "Hindi naglalakad?",

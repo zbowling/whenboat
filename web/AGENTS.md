@@ -33,6 +33,13 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 
 ## Rules
 
+- Language (`../docs/localization.md`, "App and page chrome"): every engine call
+  passes `uiLang()` (`src/lib/client/i18n.ts`), and the board's own words
+  come from `src/lib/client/ui-strings.ts` through `ui()` (static HTML:
+  English plus a `data-i18n`/`data-i18n-{attr}` key; `engine:` keys name
+  an engine string). A new word goes into every language's table
+  (`test/ui-strings.test.ts` checks keys and placeholders). The choice is
+  `wb:lang` in localStorage only. Legal pages stay English.
 - Rider-facing answer strings come only from `src/lib/engine`. Don't
   rephrase them in UI code. The one exception is advisory text (header,
   description): the owner's words, shown verbatim and always attributed

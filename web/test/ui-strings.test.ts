@@ -1,5 +1,5 @@
 // The board's own words in each language (src/lib/client/ui-strings.ts) and
-// the view model's language input (docs/localization.md, "The web board").
+// the view model's language input (docs/localization.md, "App and page chrome").
 import { afterEach, describe, expect, it } from "vitest";
 import { LANGUAGES, matchLanguage } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
