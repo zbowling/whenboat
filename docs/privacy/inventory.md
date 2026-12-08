@@ -50,9 +50,13 @@ the switch off).
 | Data | Apple | Android | Web | Backed up? |
 |---|---|---|---|---|
 | Commutes, windows, access minutes, margins (and, for Drive, whether parking is included plus its minutes), clock format, the route-count choice (opt-in, so off; v1 has no switch, and a stored "on" from an earlier build is turned off or never read), reminder preferences (sound, heads-up switch), and `Estimate from my location` (off by default) with `Getting there when browsing` (walk or drive) and the drive's parking minutes: never a position. Reset turns the switch off, and only the rider turns it back on. Also the `Wave motion` display switch (on by default; Reset turns it back on). | App Group UserDefaults (`whenboat.settings`) | DataStore `datastore/settings.json` | localStorage `wb:prefs` | Apple: yes (iCloud and device backups). Android: yes, only this file (Auto Backup and device transfer). Web: no. |
-| Stopwatch samples (seconds only) | same as settings | same as settings | — | same as settings |
+| Stopwatch samples (seconds only). **Retired with the commute model** (2026-12-07): no screen records or shows them any more; values an earlier build stored are kept unused for one release, then deleted. | same as settings | same as settings | — | same as settings |
+| The commute model's device file: the trip memory (each entry's date, the terminal you were nearest (`near`), the pair, roughly when, whether you picked it, and about how many minutes away you were (`est`): never a coordinate, accuracy, distance or fix time), the pick, and when this device's setup ask was answered (`askedAt`) | `trips.json` in the app's own Application Support (never the App Group, so no widget or extension reads it), `isExcludedFromBackup` | `trips.json` under `noBackupFilesDir` | localStorage `wb:trips` (memory), `wb:pick`, `wb:asked`, `wb:hint` | **No**, on all three: outside iCloud and device backups, Auto Backup and device transfer. Kept 8 weeks; `Forget my trips` and Reset delete it. |
+| The decision: the trip the app would show without location, at most four legs (when, from, to, the usual minutes, and for a learned leg its way of getting there); never the memory | `trip-decision.json` in the App Group container (read by the widgets and intents), `isExcludedFromBackup`; and the widget's pending pick (`Flip` outside the app), `trip-pick.json` beside it | `trip-decision.json` under `noBackupFilesDir` (read by the widget and the tile) | — (no widgets) | **No**. Sent to the rider's own paired Apple Watch (WatchConnectivity, never a server), which stores it in its own file outside backups for its complications. Deleted with `Forget my trips` and Reset. |
+| Live countdown session (Android): which boat the countdown follows, its minutes, the engine's `follow` (floors, latched rolls), and during a trip that one runs (`onTrip`), its way of getting there and, for a trip without location only, when On my way was tapped; at the end when its notification goes (`dismissAt`) | — (iOS keeps the same in the Live Activity's own content, held by the OS) | `live-countdown.json` under `noBackupFilesDir`, deleted when the countdown ends | — | **No**. Never anything derived from location. |
+| Live Activities already shown (iOS): the reminder keys whose activity was shown once, so one the rider swiped away isn't brought back | App Group UserDefaults `whenboat.liveActivities.shown` | — | — | Apple: in device backups with the settings (UserDefaults can't be excluded key by key). |
 | Armed reminders. One armed while an estimate from where you are is shown keeps the minutes shown, never the position, band or hold; its leave-by, from those minutes, also shows in the Live Activity (iPhone) and the Android live countdown. | App Group UserDefaults (`whenboat.reminders`) + the system notification queue | DataStore `datastore/reminders.json` + AlarmManager | page memory and localStorage `wb:alert` (the web alert works only while the page is open) | Apple: yes, with the settings; the OS queue isn't, and the first reconcile after a restore re-arms it. Android: **no**, excluded from backup and device transfer (alarms belong to this device and expire within hours). Web: no. |
-| Routine heads-up schedule (optional, off by default) | system notification queue | AlarmManager | — (apps only) | No; re-planned from the settings |
+| Routine heads-up schedule. **Retired with the commute model** (2026-12-07): never scheduled any more and any pending one is removed; the stored switch is kept unused for one release, then deleted. | system notification queue (nothing pending) | AlarmManager (nothing set) | — (apps only) | No |
 | Timetable cache (manifest, terminals, day files, realtime) | App Group container (`group.<prefix>.shared` on iPhone, iPad and Mac, read by the widgets; `group.<prefix>.watch` on the watch) | app files dir `timetable/` | localStorage `wb:cache:*` | **Excluded** on Apple (iOS, iPadOS, macOS, watchOS) and Android: it's re-downloadable. Web: browser storage, not backed up by WhenBoat. |
 | Route-count de-dupe ("sent today for pair X"). **Not written in v1**; one an earlier build left is removed (web on load, Apple at launch, Android at start) | App Group UserDefaults (`whenboat.telemetry.sent.*`) | DataStore `datastore/telemetry.json` | localStorage `wb:telemetry` | Apple: in device backups with the settings (UserDefaults can't be excluded key by key). Android: excluded. Web: no. |
 | Advisory list cache (the region's `/alerts` body, ETag, when last confirmed) | App Group container, `WhenBoat/advisories/<region>.json` beside the timetable cache | DataStore file `datastore/advisories.json` in the app files dir | localStorage | Excluded like the timetable cache: it's re-downloadable (Apple: inside the timetable cache's folder, which is marked excluded from backup; Android: not in the backup and device-transfer include lists). Web: browser storage, not backed up by WhenBoat. |
@@ -80,10 +84,12 @@ terminal`), the move to the next boat after a "can't", whether location
 ended at the terminal or on the last boat, and when On my way was tapped.
 iOS keeps an ended activity's content for up to 4 hours; Android may keep
 the trip notification's title and text in Notification history. Never a
-position, distance, accuracy or fix time. On Android, a trip started
-without location is noted in the live countdown's session file
-(`noBackupFilesDir`, outside backups) as the instant On my way was tapped;
-a trip with location writes nothing.
+position, distance, accuracy or fix time. On Android the live countdown's
+session file (`noBackupFilesDir`, outside backups) notes that a trip runs
+and its way of getting there (a setting, not a location), and when its
+notification goes at the end; for a trip started without location also the
+instant On my way was tapped. A trip with location writes nothing derived
+from location.
 
 Reset in Settings deletes all of it. Route counts are opt-in, so the
 defaults it leaves have them off (and v1 has none to turn on). The apps
@@ -91,10 +97,9 @@ then put back the timetable they ship with. Clearing this site's data in
 the browser deletes everything on the web.
 
 The routine heads-up (a quiet notification before a commute's first
-catchable boat, only on commute days inside the commute window, never
-duplicating a one-off reminder for the same sailing) exists only in the
-Apple and Android apps. It is scheduled locally and sends nothing. The web
-board has no heads-up.
+catchable boat) was retired with the commute model (2026-12-07): the apps
+no longer schedule it and remove any pending one, and the stored switch is
+kept unused for one release, then deleted. The web board never had one.
 
 ## Shown outside the app
 
@@ -119,7 +124,7 @@ Advisory banners never appear on any of these surfaces
 
 | Permission | Platform | Why | When asked |
 |---|---|---|---|
-| Notifications | iOS, iPadOS, macOS, watchOS (via phone), Android 13+ `POST_NOTIFICATIONS` | Leave alerts, the live countdown, the optional heads-up | In context, the first time a rider arms an alert. The web board never asks; it uses a permission the site already has. |
+| Notifications | iOS, iPadOS, macOS, watchOS (via phone), Android 13+ `POST_NOTIFICATIONS` | Leave alerts, the live countdown and the On my way trip (Android) | In context, the first time a rider arms an alert; on Android also at `Show on Lock Screen` and `On my way` (those surfaces are notifications there; with notifications not allowed after the ask, neither changes anything). The web board never asks; it uses a permission the site already has. |
 | Time Sensitive notifications (entitlement) | iOS | Leave alerts are time-bound; Focus still decides | — (entitlement) |
 | Live Activities (Info.plist `NSSupportsLiveActivities`, not a permission) | iOS | The Lock Screen countdown | iOS offers the choice on the Lock Screen after the first activity; Settings → WhenBoat → Live Activities |
 | Exact alarms `SCHEDULE_EXACT_ALARM` | Android | Fire the leave alert at the exact minute | Explained in context; falls back to inexact with an honest label |
@@ -132,7 +137,10 @@ Advisory banners never appear on any of these surfaces
 | Location (the browser's geolocation permission) | Web board (whenboat.app), owner decision 2026-12-06. Never whenboat.com (`Permissions-Policy: geolocation=()` there; the board's is `geolocation=(self)`). | `Estimate from my location`, worked out in the page from the travel table it downloads from whenboat.app. One-shot fixes only while the board is open and visible; never in the background, never a watch. | Only by the Settings switch's tap (or `Use my location` beside it); other fixes only while the browser reports the permission `granted`, read again just before each one. Off by default. |
 
 Location is never used on the Mac, the watch, widgets, complications, the
-Quick Settings tile, the menu bar, App Intents or whenboat.com. It reaches
+Quick Settings tile, the menu bar, App Intents or whenboat.com: none of them
+takes a fix. Widgets and complications (Woodstock's too) do show the trip
+and usual minutes the app last chose (the decision above), and that choice
+may have used location. It reaches
 the Lock Screen only as the words of a WhenBoat trip the rider started (the
 Live Activity on iPhone, the trip notification on Android), and runs in the
 background only during that trip (owner decision 2026-12-06); never on iPad,
