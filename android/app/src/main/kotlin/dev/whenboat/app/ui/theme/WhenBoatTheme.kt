@@ -346,7 +346,7 @@ val WhenBoatTypography =
         body = base.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = TNUM),
         alertTime = base.copy(fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = TNUM),
         button = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-        trackLabel = base.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM),
+        trackLabel = base.copy(fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium),
         numberMax = 132.dp,
         numberNarrow = 84.sp,
         numberMin = 56.sp,
