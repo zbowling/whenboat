@@ -164,7 +164,8 @@ struct LeaveProvider: TimelineProvider {
         DemoData.install(into: store, now: DemoData.screenshotInstant)
         let s = DemoData.tripSettings(UserSettings())
         return LeaveEntry(
-            date: DemoData.screenshotInstant, state: TripSurface.demoState(
+            date: DemoData.screenshotInstant,
+            state: TripSurface.demoState(
                 settings: s, store: store, now: DemoData.screenshotInstant, lang: EngineLanguage.current),
             message: nil)
     }

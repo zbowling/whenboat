@@ -76,8 +76,10 @@ public struct TripVisit: Sendable {
         if let last, !firstOfVisit, announcedIn != number {
             var onlyLocated = last.key
             onlyLocated.located = key.located
-            if onlyLocated == key, let words = TripChooser.announcement(
-                previous: last.choice, next: choice, catalog: input.catalog, lang: input.lang) {
+            if onlyLocated == key,
+                let words = TripChooser.announcement(
+                    previous: last.choice, next: choice, catalog: input.catalog, lang: input.lang)
+            {
                 announcement = words
                 announcedIn = number
             }

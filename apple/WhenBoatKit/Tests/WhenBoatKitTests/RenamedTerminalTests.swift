@@ -246,7 +246,7 @@ struct RenamedTerminalTests {
             store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: Self.now)
         }
         #expect(out.action == .remove && out.rekey == nil)
-        #expect(out.text.message == ReminderPlanner.goneMessage)
+        #expect(out.text.message == ReminderPlanner.goneMessage("en"))
     }
 
     /// Nothing to follow: no rename, a terminal gone for good, or two ends
@@ -284,8 +284,9 @@ struct RenamedTerminalTests {
     /// tapped alert's pair is read through it before it is shown.
     @Test func theAppFollowsArmedRemindersAndTappedAlerts() throws {
         let scheduler = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/ReminderScheduler.swift"))
-        #expect(scheduler.contains("ReminderPlanner.reconcile(saved, following: store.terminals"))
-        #expect(scheduler.contains("ReminderPlanner.deliver(saved, following: store.terminals"))
+        let followed = "saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current"
+        #expect(scheduler.contains("ReminderPlanner.reconcile(\n                \(followed)"))
+        #expect(scheduler.contains("ReminderPlanner.deliver(\n            \(followed)"))
         #expect(!scheduler.contains("store.board(from: saved.from.id"), "never a board by the ids as saved")
         let model = HereSourceChecks.code(try HereSourceChecks.read("WhenBoat/App/AppModel.swift"))
         #expect(model.contains("let (from, to) = followedPair(from, to)"))

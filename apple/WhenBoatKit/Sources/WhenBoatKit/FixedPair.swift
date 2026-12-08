@@ -118,7 +118,8 @@ extension ClockState {
         }
         // The companion's minutes are the rider's own time to the FROM dock.
         return pair.only(
-            make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .dock,
+            make(
+                settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .dock,
                 lang: lang))
     }
 }

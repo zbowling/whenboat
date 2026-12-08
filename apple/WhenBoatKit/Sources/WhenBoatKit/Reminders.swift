@@ -321,30 +321,6 @@ public enum ReminderPlanner {
     static func alternatives(_ board: DepartureBoard, after: Date, excluding id: String?, now: Date, plan: Plan) -> [Evaluated] {
         Array(Engine.catchable(board, now: now, plan: plan).filter { $0.sailing.id != id && $0.scheduled > after }.prefix(maxAlternatives))
     }
-
-    // MARK: Text
-
-    static func title(_ lang: String) -> String { L10n.tr(lang, "reminder.title") }
-    static func goneMessage(_ lang: String) -> String { L10n.tr(lang, "reminder.gone") }
-
-    static func cancelledMessage(_ dep: String, _ lang: String) -> String { L10n.tr(lang, "reminder.cancelled", ["time": dep]) }
-
-    static func body(_ dep: String, from: TerminalRef, to: TerminalRef, _ lang: String) -> String {
-        L10n.tr(lang, "reminder.body", ["time": dep, "from": from.shortName, "to": to.shortName])
-    }
-
-    static func confirmation(_ sound: ReminderSound, _ fire: String, _ lang: String) -> String {
-        L10n.tr(lang, sound == .horn ? "reminder.hornSet" : "reminder.quietSet", ["time": fire])
-    }
-
-    static func summary(_ dep: String, _ board: DepartureBoard, access: Int, margin: Int, fire: String, _ lang: String) -> String {
-        L10n.tr(
-            lang, "reminder.summary",
-            [
-                "from": board.from.shortName, "to": board.to.shortName, "time": dep, "access": "\(access)", "margin": "\(margin)",
-                "alert": fire,
-            ])
-    }
 }
 
 /// What reconciling one armed reminder with new data decided, and the words

@@ -430,7 +430,8 @@ public enum Advisories {
         let list = visible.map { v, key in
             AdvisoryItem(
                 source: v.source, id: v.id, glyph: v.rank == 0 ? .noService : .info, header: v.header, description: v.description,
-                url: v.url, attribution: attribution(
+                url: v.url,
+                attribution: attribution(
                     v, today: today, timeZone: timeZone, style: style, operatorName: input.operatorName, lang: input.lang),
                 dismissKey: key)
         }
