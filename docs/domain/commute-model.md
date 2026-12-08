@@ -24,6 +24,14 @@
 > Swift and Kotlin) pass every case. No app or UI code is built from this
 > page yet.
 >
+> **2026-12-07, spec and fixtures only: bike.** `Getting there` gains
+> `Bike`, estimated from the travel table's bike layer like walk and drive,
+> and `Bike, bus or another way` becomes `Bus or another way`. The rules are
+> in [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6, owner
+> questions B1 to B11); this page is amended where it lists modes, and
+> `pace/`, `near/`, `trip/` and `migration/cases.json` carry the bike cases.
+> No engine or app code is built for it yet.
+>
 > The study the owner picks from is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
 > (the ask, the auto-picked screen at home and at work, the one-tap
@@ -227,8 +235,8 @@ labels, owner copy:
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
 | `Arrive early` | `bufferMinutes`, 0…30 | **0** | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` |
-| `Getting there` | `gettingThere`: `walk`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bike, bus or another way` ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bike, bus or another way` has no estimate and uses a typed time. |
-| `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bike, bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
+| `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Bike` (specced 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
+| `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
 
@@ -252,11 +260,11 @@ settings (backed up like today's settings)
   useLocation        = boolean                             the rider's wish; the OS grant is never stored
   pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
   bufferMinutes      = 0…30
-  gettingThere       = "walk" | "auto" | "drive" | "other"
+  gettingThere       = "walk" | "bike" | "auto" | "drive" | "other"     bike: specced 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk
   gettingThereAsked  = boolean                             the rider has answered `Not walking?` once
   terminals          = { [terminalId]: { typedMinutes, ownTime, drove } }
                        typedMinutes: a time the rider chose, or one carried over by migration
-                       ownTime: true when the rider gets to this terminal their own way (bike, bus); never an estimate there
+                       ownTime: true when the rider gets to this terminal their own way (a migrated bike or bus leg); never an estimate there until they opt in
                        drove: true when a migrated drive leg left from it: its typed time keeps the boarding line (usualLine)
   carriedMinutes     = number | null                       a browse time a migrated rider had changed from 10: every terminal
                                                            with no time of its own reads it as its typed time
@@ -511,7 +519,8 @@ disc(e, mode)    = travelBand's disc for e and mode (the same dLat, dLon, row an
   the region's longest pair (35.7 km) plus 20 km: under 2^53. If drive
   coverage grows past ±25 km (travel-time owner decision 6), revisit this.
 - **Mode-independent.** It never uses the shown terminal's mode, parking or
-  plan. A bike or transit rider gets a direction too.
+  plan, and never reads a bike layer (pinned by `near`
+  `tables.directionWithBike`). A bike or transit rider gets a direction too.
 - **Approximate location never picks a direction**, by grant, not by the
   reported accuracy (an obfuscated position could report ≤ 750 m;
   UNVERIFIED on Android). The Settings footer says direction needs Precise
@@ -937,7 +946,7 @@ never in the background), with these changes:
 - **The setup button and the picker's `Closest to me`** take a fix, as the
   toggle tap does today.
 - A fix is taken whenever the switch is on, **whatever the way of getting
-  there**. With `Bike, bus or another way` only `nearestTerminal` runs, so
+  there**. With `Bus or another way` only `nearestTerminal` runs, so
   those fixes are taken on show and pull to refresh only.
 - **A confirming fix** 20 s after a fix whose band is precise but not yet
   agreeing, or whose terminal is waiting in `nearHold`: after any fix, at
@@ -946,7 +955,8 @@ never in the background), with these changes:
   band the answer uses expires (beyond the walk table, the drive band whose
   floor it uses), and 75 s after a gate fix when the gate cell has no band,
   so `You're at the terminal` holds while the rider stands there. With
-  `Bike, bus or another way` only the gate is refreshed.
+  `Bus or another way` only the gate is refreshed. A bike band (specced
+  2026-12-07) is refreshed 45 s after its fix, as a drive's (maxAge 90 s).
 - **The first frame.** When the switch is on and nothing is held, rule 4's
   trip and its answer are drawn at once, without a caption, so a quick
   glance never reads a blank screen; the caption shows at the first fix or
@@ -1030,7 +1040,7 @@ to say where the slider is: `A bit quicker` (`brisk`) and `A bit slower`
 - Set B's `Red lights are a suggestion` is the owner's joke. It's a joke
   about breaking the law in App Review's hands; Set A says the same thing
   safely (owner question 1).
-- The pace applies to walk and drive estimates alike. It never applies to
+- The pace applies to walk, bike and drive estimates alike. It never applies to
   a typed time, which is already the rider's own number, so the pace
   section is hidden when there's no estimate to scale.
 
@@ -1075,10 +1085,11 @@ computes for `confident`.
 ### Getting there
 
 ```
-gettingThere = walk (the default) | auto | drive | other
+gettingThere = walk (the default) | bike | auto | drive | other
 
-mode(setting, walkBand, driveBand):
+mode(setting, walkBand, driveBand, bikeBand):
   walk   → walk when the walk band is usable; else none
+  bike   → bike when the bike band is usable; else none             (specced 2026-12-07, travel-time.md "Bike"; never the walk or drive figure)
   auto   → walk when the walk band is usable and its hi ≤ 25 min        (AUTO_WALK_MAX, UNVERIFIED tuning)
            else drive when the drive band is usable
            else walk when the walk band is usable
@@ -1097,7 +1108,8 @@ askMode = setting = walk AND NOT gettingThereAsked AND a drive band is usable
 | `walk` | `Walk` | none |
 | `auto` | `Walk or drive` | `Walk when it's close, drive when it's far.` |
 | `drive` | `Drive` | none |
-| `other` | `Bike, bus or another way` | `You choose the time.` |
+| `bike` | `Bike` (SF Symbol `bicycle`, Material `directions_bike`) | none |
+| `other` | `Bus or another way` (was `Bike, bus or another way`; the id is unchanged) | `You choose the time.` |
 
 - **WhenBoat never assumes a car.** Every new rider starts at `Walk`. The
   walk estimate is the longest one the table has, so a rider on foot, on a
@@ -1135,7 +1147,9 @@ Every one of these has no estimate from here:
 
 - location off, denied, approximate, still pending, or off for a reason
   (`stale`, `rough`, `moving`, `outOfArea`, `noRoute`, …);
-- `Bike, bus or another way`;
+- `Bus or another way`;
+- `Bike` with no usable bike band (a table built before bike, `noRoute`, a
+  stale fix…);
 - other days, and today beyond the 90-minute horizon;
 - widgets, the Lock Screen, the watch, the Mac and its menu bar, Siri and
   App Intents, Control Center, the Android tile, and the Live Activity
@@ -1146,7 +1160,7 @@ Every one of these has no estimate from here:
 typed(X)   = terminals[X].typedMinutes, else none        chosen by the rider in Settings, or carried over by migration
 base(X)    = typed(X), else 10                           (10 is today's default)
 dates(X)   = the most recent dates in memory, at most 5, that have an est from X in a mode the setting can give
-             (walk: walk · auto: walk or drive · drive: drive)
+             (walk: walk · auto: walk or drive · drive: drive · bike: bike)
 learned(X) = paced over the largest est.hi among dates(X), with that entry's floor and mode
 
 usual(X) = base(X)                        when terminals[X].ownTime, or gettingThere = other    the rider's own way there
@@ -1170,7 +1184,7 @@ usual(X) = base(X)                        when terminals[X].ownTime, or gettingT
   `base`, never 10. It stays their time until an estimate is longer, or
   until five days replace it.
 - **A terminal the rider reaches their own way** (`ownTime`, from a
-  migrated bike or bus leg, or `Bike, bus or another way`) never uses an
+  migrated bike or bus leg, or `Bus or another way`) never uses an
   estimate: its typed time is the usual time, at every pace.
 - **With location off and nothing typed**, five dates of earlier estimates
   still give the usual time (the rider's own history is better than 10);
@@ -1252,7 +1266,8 @@ fromBand     = near AND held AND held.source = band AND (held.minutes ≥ T OR n
 
 ```
 atFrom  = (here.band usable AND here.band.precise AND here.band.agrees
-           AND ((mode = walk AND here.band.lo = 0) OR (mode = drive AND here.band.reach = 0)))
+           AND ((mode = walk AND here.band.lo = 0) OR (mode is drive or bike AND here.band.reach = 0)))
+                                                         (a bike's lo holds the minute to wheel it aboard)
           OR here.atTerminal = FROM
 ```
 
@@ -1348,7 +1363,8 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 | the floor won | `at least 14 min walk from here` | `at least 14 minutes' walk from here` |
 | a held estimate | `21 min walk from where you were at 4:40` (h24 `16:40`) | `… from where you were at 4:40 PM` |
 | drive | `18 min drive from here`, `at least 13 min drive from here` | the same pattern |
-| the usual time, when it is learned from estimates | `Your usual 21 min walk` | `Your usual 21 minutes' walk` |
+| bike (specced 2026-12-07) | `9 min bike ride from here`, `8 min bike ride from here at your pace`, `at least 7 min bike ride from here` | `9 minutes' bike ride from here` |
+| the usual time, when it is learned from estimates | `Your usual 21 min walk` (bike: `Your usual 10 min bike ride`) | `Your usual 21 minutes' walk` |
 | beyond the walk table, the drive figure as a floor | `at least 18 min to the terminal` | `at least 18 minutes to the terminal` |
 | a typed time | `15 min to the terminal` (Woodstock `to the dock`) | `15 minutes to the terminal` |
 | the default | `10 min to the terminal` (unchanged) | unchanged |
@@ -1571,7 +1587,7 @@ claim     = live-activity.md's, in its order: arrived, cannot, onTrack, close, e
 | Lock Screen lead | `You have` before the OS timer (`You have 14:00`) | | |
 | line, `onTrack` | `On track · 5 min to spare`; with `spare` 0, `On track` | | `On track, with 5 minutes to spare.` |
 | line, `close` | `Might make the 5:20 ferry` | `… 17:20 ferry` | live-activity.md's |
-| line, `cannot` | `Can't walk to the 5:20 ferry in time` (drive: `Can't drive to …`) | | live-activity.md's |
+| line, `cannot` | `Can't walk to the 5:20 ferry in time` (drive: `Can't drive to …`; bike: `Can't bike to …`) | | live-activity.md's |
 | line, `arrived` | `You're at the terminal` | | live-activity.md's |
 | line, no claim | `For the 5:20 ferry`; with a buffer of 5, `Be there by 5:15 · 5:20 ferry` | `For the 17:20 ferry` | `For the 5:20 PM ferry.` |
 | second line, `close` | `If you miss it: 6:05 ferry · arrives 6:30` | | |
@@ -1980,7 +1996,7 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | the default commute (else the first) | `seed` = home → work, and two **seeded memory entries**: home → work at the middle of its morning window, work → home at the middle of its evening window. So the first trip, the way back and the widgets are right from the first launch, by the same rules as everyone else. |
 | the web's `defaultCommuteId = null` | no seed; the board keeps showing the last trip |
 | each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
-| a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row) |
+| a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row). Unchanged by bike estimates (travel-time.md "Bike" B4): a bike commuter keeps their own minutes until they opt in (`migration` `bike-legs-keep-their-minutes`) |
 | the legs' modes | `gettingThere`: `walk` or `drive` when every walk or drive leg agrees, else `auto` (a rider with a drive leg has already said they drive). `gettingThereAsked` is true whenever a walk or drive leg exists. |
 | the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it). **A rider who already has a margin keeps it; only new installs start at 0** (recommended; owner question 5). Pinned 2026-12-07 (Cross-platform parity). |
 | `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |

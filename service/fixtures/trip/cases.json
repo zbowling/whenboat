@@ -11988,6 +11988,104 @@
         ]
       },
       {
+        "id": "first-look-by-bike",
+        "note": "The same look by bike (travel-time.md \"Bike\"): the estimate keeps its mode, so only the Bike setting learns from it (usualMinutes).",
+        "memory": [],
+        "look": {
+          "near": "alameda-seaplane",
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "picked": false,
+          "guessed": false,
+          "boatAt": "2026-12-07T07:50:00-08:00",
+          "est": {
+            "mode": "bike",
+            "hi": 9,
+            "floor": 6
+          },
+          "replaces": null
+        },
+        "now": "2026-12-07T07:44:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": [
+          {
+            "date": "2026-12-07",
+            "near": "alameda-seaplane",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "firstAt": 450,
+            "lastAt": 450,
+            "boatAt": 480,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ]
+      },
+      {
+        "id": "larger-walk-replaces-bike",
+        "note": "A walk look later the same morning from the same place (hi 21) replaces the bike one (hi 9): est is the larger hi, mode and all, as today.",
+        "memory": [
+          {
+            "date": "2026-12-07",
+            "near": "alameda-seaplane",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "firstAt": 450,
+            "lastAt": 450,
+            "boatAt": 480,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "look": {
+          "near": "alameda-seaplane",
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "picked": false,
+          "guessed": false,
+          "boatAt": "2026-12-07T07:50:00-08:00",
+          "est": {
+            "mode": "walk",
+            "hi": 21,
+            "floor": 14
+          },
+          "replaces": null
+        },
+        "now": "2026-12-07T07:35:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": [
+          {
+            "date": "2026-12-07",
+            "near": "alameda-seaplane",
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building",
+            "firstAt": 450,
+            "lastAt": 450,
+            "boatAt": 480,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          }
+        ]
+      },
+      {
         "id": "second-look-merges",
         "note": "The same trip again at 7:52, now shown the 8:50 boat, from closer (hi 9): one entry, lastAt 7:45, boatAt the last look's (9:00), est the larger hi.",
         "memory": [

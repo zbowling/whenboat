@@ -193,6 +193,34 @@ decision. `travel/cases.json` and every scenario are unchanged, so
 `floorMinutes`, `precise` and `agrees` are inputs here, not yet outputs of
 `travelBand`.
 
+### Bike timing (2026-12-07, spec and fixtures only)
+
+[travel-time.md "Bike"](../../docs/domain/travel-time.md#bike) makes bike an
+estimated way of getting there, like walk and drive. The cases are built on
+its default decisions B1 to B6 (each an owner question). Additive: no
+walk or drive expectation changed. Two things moved on purpose: `travel`
+`lookup`'s `bike-not-estimated` became `transit-not-estimated` and
+`other-not-estimated`, and `pace` `gettingThere` gained `bike` and relabels
+`other` to `Bus or another way` (its stored id is unchanged).
+
+- `travel`: `constants.bike`; the synthetic t-dock gains `bikeBoardingMinutes`
+  and a `bike` layer (minutes, the walk grid), t-shore has none (`noTable`);
+  `decode` `t-dock-bike`; 16 `lookup` cases (`bike-*`); five bike `labels`.
+- `pace`: `gettingThere`, and bike cases in `floor`, `mode`, `usual`,
+  `lookEstimate`, `usualLine`, `rowTravel`, `refixAt`, `footnote` and
+  `atFrom`.
+- `near`: `tables.directionWithBike`, whose bike layers contradict the walk
+  table; `atTerminal`, `nearerEnd` and `nearestTerminal` never read them.
+- `trip` `recordLook`, `migration` (a commute ridden both ways keeps its
+  typed times), `live` `trip-bike-*`, scenarios `here-bike` and
+  `here-bike-cannot` (with their track), and reminders `sheet-cannot-bike`.
+
+Must-know cases: `bike-estuary-trap` (travel: never the straight line across
+the water), `bike-no-layer-no-table` and `mode-bike-no-bike-band` (no bike
+layer is the usual time, never a walk or drive figure), `usual-bike-own-time`
+and `bike-legs-keep-their-minutes` (a rider's typed bike minutes stay until
+they opt in), `trip-bike-arrived` (a bike is at the gate at reach 0).
+
 ### The Live Activity: `live`
 
 `live/cases.json` pins [live-activity.md](../../docs/domain/live-activity.md)'s

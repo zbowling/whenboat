@@ -652,6 +652,22 @@ export function tripFixtures(h) {
           [entry(MON, S, S, F, "07:30", "07:30", { boat: "08:00", est: { mode: "walk", hi: 12, floor: 8 } })],
         ),
         rl(
+          "first-look-by-bike",
+          "The same look by bike (travel-time.md \"Bike\"): the estimate keeps its mode, so only the Bike setting learns from it (usualMinutes).",
+          [],
+          look(S, S, F, { boatAt: at("07:50"), est: { mode: "bike", hi: 9, floor: 6 } }),
+          at("07:44"),
+          [entry(MON, S, S, F, "07:30", "07:30", { boat: "08:00", est: { mode: "bike", hi: 9, floor: 6 } })],
+        ),
+        rl(
+          "larger-walk-replaces-bike",
+          "A walk look later the same morning from the same place (hi 21) replaces the bike one (hi 9): est is the larger hi, mode and all, as today.",
+          [entry(MON, S, S, F, "07:30", "07:30", { boat: "08:00", est: { mode: "bike", hi: 9, floor: 6 } })],
+          look(S, S, F, { boatAt: at("07:50"), est: { mode: "walk", hi: 21, floor: 14 } }),
+          at("07:35"),
+          [entry(MON, S, S, F, "07:30", "07:30", { boat: "08:00", est: { mode: "walk", hi: 21, floor: 14 } })],
+        ),
+        rl(
           "second-look-merges",
           "The same trip again at 7:52, now shown the 8:50 boat, from closer (hi 9): one entry, lastAt 7:45, boatAt the last look's (9:00), est the larger hi.",
           [entry(MON, S, S, F, "07:30", "07:30", { boat: "08:00", est: { mode: "walk", hi: 12, floor: 8 } })],

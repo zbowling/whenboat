@@ -1,5 +1,5 @@
 {
-  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, and tables.twins has two gates 100 m apart. Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
+  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, and tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"). Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
   "constants": {
     "note": "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
     "maxAgeSeconds": 120,
@@ -700,6 +700,325 @@
             "unit": 1,
             "lo": "AA==",
             "hi": "Aw=="
+          }
+        }
+      }
+    },
+    "directionWithBike": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "version": "tt-261207-00dirbk0",
+      "terminals": {
+        "n-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37789500,
+                -122293000
+              ]
+            ],
+            "originE6": [
+              37780000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 50,
+            "lo": "Njg6PD5AODo8PkBC////////////////BAIAAgQGBgQDBAb+",
+            "hi": "QEJERkhKQkRGSEpM////////////////CgYEBgoMDAoJCgz+"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37789500,
+                -122293000
+              ]
+            ],
+            "originE6": [
+              37777750,
+              -122305700
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 4,
+            "cols": 4,
+            "unit": 1,
+            "lo": "BwgJCggJCgv/AgECAgEAAQ==",
+            "hi": "DxETFRASFBb/BQQFBgQDBA=="
+          },
+          "bikeBoardingMinutes": 1,
+          "bike": {
+            "pointsE6": [
+              [
+                37789500,
+                -122293000
+              ]
+            ],
+            "originE6": [
+              37780000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 1,
+            "lo": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "hi": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB"
+          }
+        },
+        "s-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37784000,
+                -122291000
+              ]
+            ],
+            "originE6": [
+              37780000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 50,
+            "lo": "CAYEAwQGBgQC/gIE////////////////Ojw+QEIGPD5AQkT+",
+            "hi": "DAoJCAkMCggG/gYK////////////////REZISkwMRkhKTE7+"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37784000,
+                -122291000
+              ]
+            ],
+            "originE6": [
+              37777750,
+              -122305700
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 4,
+            "cols": 4,
+            "unit": 1,
+            "lo": "AwIBAgIBAAH/CAkKCAkKCw==",
+            "hi": "BwUEBQYEAwT/ERMVEBIUFg=="
+          },
+          "bikeBoardingMinutes": 1,
+          "bike": {
+            "pointsE6": [
+              [
+                37784000,
+                -122291000
+              ]
+            ],
+            "originE6": [
+              37780000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 6,
+            "cols": 6,
+            "unit": 1,
+            "lo": "KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo",
+            "hi": "PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8PDw8"
+          }
+        },
+        "x-far": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37559000,
+                -122291000
+              ]
+            ],
+            "originE6": [
+              37557000,
+              -122293000
+            ],
+            "stepE6": [
+              4500,
+              5700
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "AA==",
+            "hi": "BA=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37559000,
+                -122291000
+              ]
+            ],
+            "originE6": [
+              37359000,
+              -122551000
+            ],
+            "stepE6": [
+              200000,
+              260000
+            ],
+            "rows": 3,
+            "cols": 2,
+            "unit": 1,
+            "lo": "Hh4eAP/+",
+            "hi": "PDw8Bf/+"
+          }
+        },
+        "p-port": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37805000,
+                -122299000
+              ]
+            ],
+            "originE6": [
+              37800000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 4,
+            "cols": 10,
+            "unit": 50,
+            "lo": "//////////////////////////8A//////////7//////////////w==",
+            "hi": "//////////////////////////8E//////////7//////////////w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37805000,
+                -122299000
+              ]
+            ],
+            "originE6": [
+              37795000,
+              -122305000
+            ],
+            "stepE6": [
+              20000,
+              40000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "Ag==",
+            "hi": "Bg=="
+          }
+        },
+        "p-across": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37801000,
+                -122276500
+              ]
+            ],
+            "originE6": [
+              37800000,
+              -122300000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 4,
+            "cols": 10,
+            "unit": 50,
+            "lo": "//////////8A//////////////////////////7//////////////w==",
+            "hi": "//////////8E//////////////////////////7//////////////w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37801000,
+                -122276500
+              ]
+            ],
+            "originE6": [
+              37795000,
+              -122305000
+            ],
+            "stepE6": [
+              20000,
+              40000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "Ag==",
+            "hi": "Bg=="
           }
         }
       }
@@ -1592,6 +1911,22 @@
         "expect": null
       },
       {
+        "id": "at-the-north-gate-bike-table",
+        "note": "tables.directionWithBike: atTerminal reads each terminal's walk points only, never the bike layer.",
+        "table": "directionWithBike",
+        "fix": {
+          "latE6": 37789500,
+          "lonE6": -122293000,
+          "accuracyMeters": 30,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": "n-dock"
+      },
+      {
         "id": "twins-on-one-gate",
         "note": "tables.twins, on t-a's gate at 30 m (r 60): m(t-a) = 0; t-b is ⌊1138 × 10⁶ / 11381⌋ = 99,991 mm away, m = 99 − 60 = 39. The smaller wins.",
         "table": "twins",
@@ -1788,6 +2123,62 @@
           "end": "n-dock",
           "via": "walk",
           "off": null,
+          "close": true,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "south-inland-bike-layers-never-read",
+        "note": "south-inland on tables.directionWithBike: its bike layer says n (hi 1 < 40), but nearerEnd reads walk and drive only. S by walk, as south-inland.",
+        "table": "directionWithBike",
+        "a": "n-dock",
+        "b": "s-dock",
+        "fix": {
+          "latE6": 37781000,
+          "lonE6": -122296000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "s-dock",
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "on-the-estuary-bike-layers-never-read",
+        "note": "on-the-estuary on tables.directionWithBike: the bike cells over the water are data, but they are never read, so the fix is still lineClose, never n by bike.",
+        "table": "directionWithBike",
+        "a": "n-dock",
+        "b": "s-dock",
+        "fix": {
+          "latE6": 37786750,
+          "lonE6": -122292000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": null,
+          "via": null,
+          "off": "lineClose",
           "close": true,
           "precise": true,
           "demo": {
@@ -3000,6 +3391,37 @@
           ],
           "via": "walk",
           "off": null,
+          "close": true,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "nearest-ambiguous-pair-bike-layers-never-read",
+        "note": "nearest-ambiguous-pair's fix on tables.directionWithBike: the same candidates, in the same order (drive hiMax 19 for s-dock before 20 for n-dock); the bike layer orders nothing.",
+        "table": "directionWithBike",
+        "fix": {
+          "latE6": 37786750,
+          "lonE6": -122292000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": null,
+          "candidates": [
+            "s-dock",
+            "n-dock"
+          ],
+          "via": null,
+          "off": "ambiguous",
           "close": true,
           "precise": true,
           "observedAt": "2026-12-07T16:40:00-08:00",

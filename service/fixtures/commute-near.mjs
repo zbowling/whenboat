@@ -170,6 +170,23 @@ const DIRECTION = {
   },
 };
 
+// tables.directionWithBike: tables.direction with a bike layer at n-dock and
+// s-dock (travel-time.md "Bike"), on the walk layers' 6 × 6 grid, that says the
+// opposite of the walk table everywhere: n-dock lo 0 hi 1, s-dock lo 40 hi 60 in
+// every cell. Direction never reads a bike layer (commute-model.md
+// `nearerEnd`: walk and drive only, whatever the rider's way of getting there),
+// so every answer on it equals tables.direction's.
+const uniform = (v) => Array.from({ length: 6 }, () => Array(6).fill(v));
+const DIRECTION_WITH_BIKE = {
+  ...DIRECTION,
+  version: "tt-261207-00dirbk0",
+  terminals: {
+    ...DIRECTION.terminals,
+    "n-dock": { ...DIRECTION.terminals["n-dock"], bikeBoardingMinutes: 1, bike: layer([N_GATE], WALK_ORIGIN, WALK_STEP, 1, uniform(0), uniform(1)) },
+    "s-dock": { ...DIRECTION.terminals["s-dock"], bikeBoardingMinutes: 1, bike: layer([S_GATE], WALK_ORIGIN, WALK_STEP, 1, uniform(40), uniform(60)) },
+  },
+};
+
 // tables.twins: two gates 100 m apart (1138 µ° of longitude), so a fix can be
 // within reach of both. One walk cell and one drive cell each, the same box.
 const TWIN_A = [37700000, -122400000];
@@ -221,7 +238,7 @@ const seq = (id, note, start, steps) => ({ id, note, start, steps: steps.map(([c
 export function nearFixtures() {
   return {
     description:
-      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, and tables.twins has two gates 100 m apart. Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
+      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, and tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"). Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
     constants: {
       note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
       maxAgeSeconds: 120,
@@ -236,7 +253,7 @@ export function nearFixtures() {
       candidatesMax: 3,
       nearHold: { keepMinutes: 15, confirmSeconds: 20 },
     },
-    tables: { direction: DIRECTION, futureFormat: { ...DIRECTION, apiVersion: 2 }, twins: TWINS },
+    tables: { direction: DIRECTION, futureFormat: { ...DIRECTION, apiVersion: 2 }, twins: TWINS, directionWithBike: DIRECTION_WITH_BIKE },
     decode: {
       description: "The readable grids of tables.direction (row 0 the southernmost, col 0 the westernmost; 255 no network, 254 no estimate), so a reviewer can follow each case. Decoding is pinned by travel/cases.json `decode`; engines needn't run this.",
       "n-dock": { walk: { lo: N_WALK_LO, hi: N_WALK_HI }, drive: { lo: N_DRIVE_LO, hi: N_DRIVE_HI } },
@@ -269,6 +286,7 @@ export function nearFixtures() {
         atCase("far-city-no-overflow", "New York: Δlon is 48,287,000 µ°, so dxMm is about 4.2 × 10⁹ and its square overflows a signed 64-bit integer. The terminal is skipped before squaring.", fix(40712800, -74006000, 15), null),
         atCase("future-format-is-null", "apiVersion 2 is unknown to this reader.", fix(...N_GATE, 15), null, { table: "futureFormat" }),
         atCase("no-table-is-null", "No table loaded.", fix(...N_GATE, 15), null, { table: null }),
+        atCase("at-the-north-gate-bike-table", "tables.directionWithBike: atTerminal reads each terminal's walk points only, never the bike layer.", fix(...N_GATE, 30), N, { table: "directionWithBike" }),
         atCase("twins-on-one-gate", "tables.twins, on t-a's gate at 30 m (r 60): m(t-a) = 0; t-b is ⌊1138 × 10⁶ / 11381⌋ = 99,991 mm away, m = 99 − 60 = 39. The smaller wins.", fix(...TWIN_A, 30), "t-a", { table: "twins" }),
         atCase("twins-between-is-a-tie", "Midway between the twin gates (569 µ° from each: 49,995 mm, 49 − 60 → 0 for both): a tie for the smallest is null, never the first in the table.", fix(37700000, -122399431, 30), null, { table: "twins" }),
       ],
@@ -285,6 +303,8 @@ export function nearFixtures() {
         ne("at-north-gate-150-m", "r 300 (±2699 by ±3415): rows 3–5, cols 1–3. n hiMax = 10 ((5,1) and (5,3)) < s hiMin = 70 ((4,1)).", N, S, fix(...N_GATE, 150), picked(N, "walk", true, false)),
         ne("south-inland", "Cell (0,1): s hi 10 < n hi 66.", N, S, fix(37781000, -122296000), picked(S, "walk", true, true)),
         ne("north-inland", "Cell (5,0): n hi 12 < s hi 70.", N, S, fix(37792000, -122299000), picked(N, "walk", true, true)),
+        ne("south-inland-bike-layers-never-read", "south-inland on tables.directionWithBike: its bike layer says n (hi 1 < 40), but nearerEnd reads walk and drive only. S by walk, as south-inland.", N, S, fix(37781000, -122296000), picked(S, "walk", true, true), { table: "directionWithBike" }),
+        ne("on-the-estuary-bike-layers-never-read", "on-the-estuary on tables.directionWithBike: the bike cells over the water are data, but they are never read, so the fix is still lineClose, never n by bike.", N, S, fix(37786750, -122292000), undecided("lineClose", true, true), { table: "directionWithBike" }),
         ne("own-cell-254-at", "On the s-dock gate, whose own walk cell is 254, at 15 m: the terminal step decides before any cell is read.", N, S, fix(...S_GATE), picked(S, "at", true, true)),
         ne("own-cell-254-falls-to-drive", "The s gate at 40 m: not `at`. s has no walk value (own cell 254), so the walk step is skipped. Drive cell (1,2): s hi 3, n hi 20. 3 × 3 + 6 = 15 < 2 × 20 = 40.", N, S, fix(...S_GATE, 40), picked(S, "drive", true, false)),
         ne("fenced-both-falls-to-drive", "Walk cell (5,5) is 254 in both: no walk values. Drive cell (3,3): n hi 4, s hi 22. 3 × 4 + 6 = 18 < 44.", N, S, fix(37792000, -122285000), picked(N, "drive", true, true)),
@@ -376,6 +396,7 @@ export function nearFixtures() {
           fix(37792000, -122299000),
           nearest(N, "walk", true, true),
         ),
+        nt("nearest-ambiguous-pair-bike-layers-never-read", "nearest-ambiguous-pair's fix on tables.directionWithBike: the same candidates, in the same order (drive hiMax 19 for s-dock before 20 for n-dock); the bike layer orders nothing.", fix(37786750, -122292000), ambiguous([S, N], true, true), { table: "directionWithBike" }),
         nt("nearest-cross-bay", "The x gate at 40 m: x beats all four by line (the nearest, s-dock, is 25,016 m away) and nothing can beat it from outside its own drive grid. Every rival is far, and via is still the step against the closest of them, s-dock: line. One walk grid holds the fix: not close.", fix(...X_GATE, 40), nearest(XF, "line", false, false)),
         nt(
           "nearest-ambiguous-pair",
