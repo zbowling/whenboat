@@ -15,9 +15,12 @@ What publishing as is left open (each is the owner's call):
 - D4 (M5, the operators' timetable terms) and D10 (L5, the test and demo
   coordinates, still to check on a map) were listed as blocking a public
   push.
-- The GitHub-side settings below (secret scanning, push protection, private
-  vulnerability reporting, branch protection) are free on a public repo and
-  not yet turned on.
+- GitHub-side settings, turned on 2026-12-08 with the owner's OK: secret
+  scanning, push protection, private vulnerability reporting (SECURITY.md's
+  preferred route), Dependabot alerts (alerts only, no automatic PRs), and
+  `main` protected against force pushes and deletion (no required reviews
+  or checks, so direct pushes to `main` still work). The closed PRs' agent
+  branches (#1, #2) were deleted.
 - A scan of every commit on 2026-12-08 found no key-shaped strings and no
   signing or `.env` files in any version of any file.
 
