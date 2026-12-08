@@ -9,8 +9,10 @@
 // message, sends nothing. Run from web/:
 //
 //   node site/scripts/beta-send-update.mjs --subject "Android beta" --text update.txt [--html update.html]
-//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_EMAIL_TOKEN=… \
-//     node site/scripts/beta-send-update.mjs --subject "Android beta" --text update.txt --send
+//   node site/scripts/beta-send-update.mjs --subject "Android beta" --text update.txt --send
+//
+// --send reads CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN from the
+// environment; set the token without echoing it (see the runbook).
 //
 // Options: --delay-ms N between messages (default 1000), --limit N (the first
 // N people only, oldest first). Cloudflare says Email Service is for

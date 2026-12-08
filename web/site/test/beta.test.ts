@@ -10,6 +10,7 @@ import {
   MAX_BODY,
   PAGE_CSP,
   TOKEN_SLOT,
+  limiterKey,
   normalizeEmail,
   parseSignup,
   randomToken,
@@ -38,7 +39,7 @@ interface World {
   settle(): Promise<void>;
 }
 
-function world(opts: { email?: "ok" | "missing" | "throws" } = {}): World {
+function world(opts: { email?: "ok" | "missing" | "throws"; cap?: number } = {}): World {
   const db = fakeD1();
   const sent: Sent[] = [];
   const pending: Promise<unknown>[] = [];
@@ -74,6 +75,7 @@ function world(opts: { email?: "ok" | "missing" | "throws" } = {}): World {
     waitUntil: (p) => {
       pending.push(p);
     },
+    welcomeCap: opts.cap,
   };
   return {
     db,
@@ -233,7 +235,7 @@ describe("POST /api/beta", () => {
     expect(res.headers.get("Content-Type")).toContain("application/json");
   });
 
-  it("a repeat sign-up looks the same, updates the choices, keeps the token, and sends no second welcome within a day", async () => {
+  it("a repeat sign-up looks the same, updates the platforms, keeps the token, and sends no second welcome within a day", async () => {
     const first = await route(json({ email: "rider@example.com", platforms: ["iphone"], updates: false }), w.deps);
     await w.settle();
     w.clock.ms += 23 * HOUR;
@@ -248,7 +250,8 @@ describe("POST /api/beta", () => {
     const row = w.db.rows()[0]!;
     expect(row).toMatchObject({
       platforms: "mac,android",
-      updates: 1,
+      // Never raised by a repeat sign-up: the form proves nothing about who sent it.
+      updates: 0,
       created_at: "2026-12-07T16:48:00.000Z",
       unsubscribe_token: "00000000000000000000000000000001",
       welcome_sent_at: "2026-12-07T16:48:00.000Z",
@@ -259,6 +262,21 @@ describe("POST /api/beta", () => {
     await route(json({ email: "rider@example.com" }), w.deps);
     await w.settle();
     expect(w.sent).toHaveLength(2);
+  });
+
+  it("a repeat sign-up can untick updates but never tick them; the welcome follows the stored choice", async () => {
+    await route(json({ email: "a@example.com", platforms: ["android"], updates: true }), w.deps);
+    await route(json({ email: "a@example.com", platforms: ["android"], updates: false }), w.deps);
+    await route(json({ email: "b@example.com", platforms: ["android"], updates: false }), w.deps);
+    w.clock.ms += 25 * HOUR;
+    await route(json({ email: "b@example.com", platforms: ["android"], updates: true }), w.deps);
+    await w.settle();
+    const byEmail = Object.fromEntries(w.db.rows().map((r) => [String(r.email), r.updates]));
+    expect(byEmail).toEqual({ "a@example.com": 0, "b@example.com": 0 });
+    // b's second welcome is written from the stored row (no updates), so no Android promise.
+    const toB = w.sent.filter((m) => m.to === "b@example.com");
+    expect(toB).toHaveLength(2);
+    expect(toB[1]!.text).not.toContain("We'll email you when it's ready.");
   });
 
   it("two sign-ups at once send one welcome (the send is claimed first)", async () => {
@@ -337,6 +355,35 @@ describe("POST /api/beta", () => {
     expect(
       (await route(json({ email: "rider@example.com" }, { "CF-Connecting-IP": "198.51.100.1" }), w.deps)).status,
     ).toBe(200);
+  });
+
+  it("keys IPv6 visitors on their /64, so rotating within one network doesn't get past the limit", async () => {
+    w.limited.add("2001:db8:1:2::/64");
+    for (const ip of ["2001:db8:1:2::1", "2001:0db8:0001:0002:ffff:ffff:ffff:ffff", "2001:DB8:1:2:a:b:c:d"]) {
+      const res = await route(json({ email: "rider@example.com" }, { "CF-Connecting-IP": ip }), w.deps);
+      expect(res.status, ip).toBe(429);
+    }
+    expect(
+      (await route(json({ email: "rider@example.com" }, { "CF-Connecting-IP": "2001:db8:1:3::1" }), w.deps)).status,
+    ).toBe(200);
+  });
+
+  it("a daily cap on welcomes: past it, sign-ups are stored and thanked the same, and wait for the owner", async () => {
+    const c = world({ cap: 2 });
+    const answers = [];
+    for (const email of ["one@example.com", "two@example.com", "three@example.com"]) {
+      const res = await route(form([["email", email]]), c.deps);
+      answers.push([res.status, res.headers.get("Location")]);
+      await c.settle();
+    }
+    expect(new Set(answers.map((a) => JSON.stringify(a))).size).toBe(1);
+    expect(c.sent.map((m) => m.to)).toEqual(["one@example.com", "two@example.com"]);
+    expect(c.db.rows().find((r) => r.email === "three@example.com")!.welcome_sent_at).toBeNull();
+    // A day after the first two, there is room again.
+    c.clock.ms += 24 * HOUR + 1;
+    await route(form([["email", "four@example.com"]]), c.deps);
+    await c.settle();
+    expect(c.sent.map((m) => m.to)).toContain("four@example.com");
   });
 
   it("refuses an invalid address, an oversized body, an unknown body type and other methods", async () => {
@@ -470,14 +517,27 @@ describe("unsubscribe", () => {
     expect(unknown.status).toBe(200);
   });
 
-  it("an unsubscribed address gets no welcome, until the person signs up again", async () => {
+  it("a mail app's one-click POST as multipart/form-data (RFC 8058's SHOULD) also gets 200", async () => {
+    const body = new FormData();
+    body.set("List-Unsubscribe", "One-Click");
+    const res = await route(new Request(unsubUrl, { method: "POST", body }), w.deps);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("Unsubscribed.");
+    expect(w.db.rows()[0]!.unsubscribed_at).toBe("2026-12-07T16:48:00.000Z");
+  });
+
+  it("signing up again never undoes an unsubscribe: no welcome, no updates, and the same thanks", async () => {
     await route(new Request(unsubUrl, { method: "POST", body: "List-Unsubscribe=One-Click" }), w.deps);
     w.clock.ms += 48 * HOUR;
-    await route(json({ email: "rider@example.com" }), w.deps);
+    const res = await route(json({ email: "rider@example.com", platforms: ["mac"], updates: true }), w.deps);
     await w.settle();
-    // Signing up again is asking again: subscribed, and the links once more.
-    expect(w.db.rows()[0]!.unsubscribed_at).toBeNull();
-    expect(w.sent).toHaveLength(2);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(w.db.rows()[0]).toMatchObject({
+      unsubscribed_at: "2026-12-07T16:48:00.000Z",
+      updates: 1,
+      platforms: "",
+    });
+    expect(w.sent).toHaveLength(1);
   });
 });
 
@@ -543,6 +603,18 @@ describe("sendOne (the only module that talks to the email binding)", () => {
   });
 });
 
+describe("limiterKey", () => {
+  it("keeps IPv4 as it is and cuts IPv6 to its /64", () => {
+    expect(limiterKey("203.0.113.7")).toBe("203.0.113.7");
+    expect(limiterKey("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(limiterKey("2001:0db8:0001:0002::9")).toBe("2001:db8:1:2::/64");
+    expect(limiterKey("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(limiterKey("::1")).toBe("0:0:0:0::/64");
+    expect(limiterKey("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(limiterKey(null)).toBe("unknown");
+  });
+});
+
 describe("tokens and the confirm page", () => {
   it("randomToken is 128 random bits as 32 hex digits", () => {
     const a = randomToken();
@@ -556,6 +628,15 @@ describe("tokens and the confirm page", () => {
     expect(csp).toBe(PAGE_CSP);
     expect(PAGE_CSP).toContain("form-action 'self'");
     expect(PAGE_CSP).toContain("connect-src 'self'");
+  });
+
+  it("BETA_FROM is an allowed sender in every environment that limits senders (they change together)", () => {
+    const cfg = readFileSync(new URL("../../wrangler.site.jsonc", import.meta.url), "utf8");
+    const froms = [...cfg.matchAll(/"BETA_FROM": "([^"]+)"/g)].map((m) => m[1]);
+    const allowed = [...cfg.matchAll(/"allowed_sender_addresses": \[([^\]]*)\]/g)].map((m) => m[1]!);
+    expect(froms.length).toBeGreaterThan(0);
+    expect(allowed.length).toBeGreaterThan(0);
+    for (const list of allowed) for (const from of froms) expect(list).toContain(`"${from}"`);
   });
 
   it("the built confirm page carries the token slot the Worker fills", () => {

@@ -4,12 +4,17 @@
 // the Worker's send failed or the email binding wasn't set up yet; the
 // sign-up is stored either way. One message per person through the
 // Cloudflare Email Sending REST API, then welcome_sent_at is set for each
-// one that went out.
+// one that went out. If marking one fails (a wrangler or network hiccup),
+// the run goes on and lists that person as "sent but not marked": check them
+// before the next run, which would email them again.
 //
 // Dry run by default. Run from web/:
 //
 //   node site/scripts/beta-retry-welcomes.mjs
-//   CLOUDFLARE_ACCOUNT_ID=… CLOUDFLARE_EMAIL_TOKEN=… node site/scripts/beta-retry-welcomes.mjs --send
+//   node site/scripts/beta-retry-welcomes.mjs --send
+//
+// --send reads CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN from the
+// environment; set the token without echoing it (see the runbook).
 //
 // Options: --delay-ms N between messages (default 1000), --limit N.
 // Runbook: docs/marketing/beta-signup.md.
@@ -39,7 +44,7 @@ export const markSentSql = (/** @type {string} */ token, /** @type {string} */ i
  *   wait?: (ms: number) => Promise<unknown>,
  *   now?: () => Date,
  * }} [io]
- * @returns {Promise<{ pending: number, sent: number, failed: number }>}
+ * @returns {Promise<{ pending: number, sent: number, failed: number, unmarked: number }>}
  */
 export async function run(argv, io = {}) {
   const log = io.log ?? console.log;
@@ -66,11 +71,12 @@ export async function run(argv, io = {}) {
   if (!cfg) {
     for (const p of people) log(`  ${mask(p.email)}`);
     log("Dry run: nothing sent. Add --send to send.");
-    return { pending: people.length, sent: 0, failed: 0 };
+    return { pending: people.length, sent: 0, failed: 0, unmarked: 0 };
   }
 
   let sent = 0;
   let failed = 0;
+  let unmarked = 0;
   const wait = io.wait ?? sleep;
   for (const [i, p] of people.entries()) {
     if (i > 0) await wait(delay);
@@ -80,16 +86,21 @@ export async function run(argv, io = {}) {
       log(`not sent to ${mask(p.email)}: ${problem}`);
       continue;
     }
-    d1(markSentSql(p.token, now().toISOString()), { exec: io.exec });
     sent++;
+    try {
+      d1(markSentSql(p.token, now().toISOString()), { exec: io.exec });
+    } catch {
+      unmarked++;
+      log(`sent to ${mask(p.email)} but not marked: set welcome_sent_at by hand before the next run`);
+    }
   }
-  log(`Sent ${sent}, failed ${failed}.`);
-  return { pending: people.length, sent, failed };
+  log(`Sent ${sent}, failed ${failed}${unmarked ? `, ${unmarked} sent but not marked` : ""}.`);
+  return { pending: people.length, sent, failed, unmarked };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   run(process.argv.slice(2)).then(
-    (r) => process.exit(r.failed ? 1 : 0),
+    (r) => process.exit(r.failed || r.unmarked ? 1 : 0),
     (e) => {
       console.error(e instanceof Error ? e.message : e);
       process.exit(2);

@@ -11,8 +11,17 @@
 // limiter, the clock, the token source), so tests run it without a runtime.
 // Docs: docs/marketing/beta-signup.md.
 import { sendOne, type EmailBinding, type Sender } from "./email.ts";
-import { PLATFORMS, TOKEN_RE, unsubscribeUrl, welcomeMessage, type Platform } from "./message.ts";
-import { claimWelcome, releaseWelcome, unsubscribe, upsertSignup, welcomeDue, type DB } from "./store.ts";
+import { PLATFORMS, TOKEN_RE, parsePlatforms, unsubscribeUrl, welcomeMessage, type Platform } from "./message.ts";
+import {
+  WELCOME_EVERY_MS,
+  claimWelcome,
+  releaseWelcome,
+  unsubscribe,
+  upsertSignup,
+  welcomeDue,
+  welcomesSince,
+  type DB,
+} from "./store.ts";
 
 /** The slice of the Workers rate-limiting binding used here. */
 export interface Limiter {
@@ -33,7 +42,17 @@ export interface Deps {
   token: () => string;
   /** ctx.waitUntil: the welcome goes out after the response. */
   waitUntil: (p: Promise<unknown>) => void;
+  /** At most this many welcomes in any 24 hours (default WELCOME_DAILY_CAP). */
+  welcomeCap?: number | undefined;
 }
+
+/**
+ * The most welcomes the Worker sends in any 24 hours. Past it, sign-ups are
+ * still stored and thanked the same way, and welcome_sent_at stays empty for
+ * the owner to review and send with beta-retry-welcomes.mjs. It keeps the
+ * form from being used to mail many strangers in a day.
+ */
+export const WELCOME_DAILY_CAP = 200;
 
 /** Bigger than any honest form (an address is at most 254 characters). */
 export const MAX_BODY = 4096;
@@ -184,6 +203,30 @@ export function sameOrigin(request: Request, url: URL): boolean {
   return request.headers.get("Sec-Fetch-Site") === "same-origin";
 }
 
+/**
+ * The rate limiter's key for a visitor: an IPv4 address as it is, an IPv6
+ * address cut to its /64 (one home or phone network can hold a whole /64, so
+ * the full address would let it rotate freely). Used only as the key, never
+ * stored or logged.
+ */
+export function limiterKey(ip: string | null): string {
+  const raw = (ip ?? "").trim().toLowerCase();
+  if (!raw.includes(":")) return raw || "unknown";
+  // An IPv4-mapped address (::ffff:203.0.113.7) is keyed on its IPv4 part.
+  const v4 = /(\d{1,3}(?:\.\d{1,3}){3})$/.exec(raw);
+  if (v4?.[1]) return v4[1];
+  const [head = "", tail] = raw.split("::", 2);
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups =
+    tail === undefined
+      ? left
+      : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  const prefix = groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "") || "0");
+  while (prefix.length < 4) prefix.push("0");
+  return `${prefix.join(":")}::/64`;
+}
+
 /** POST /api/beta. The answer never says whether the address was already on the list. */
 export async function handleSignup(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
@@ -197,8 +240,7 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
 
   // The visitor's IP is the limiter's key and nothing else: never stored or logged.
   if (deps.limiter) {
-    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    const { success } = await deps.limiter.limit({ key: ip });
+    const { success } = await deps.limiter.limit({ key: limiterKey(request.headers.get("CF-Connecting-IP")) });
     if (!success) return fail(429, "rate");
   }
 
@@ -229,15 +271,19 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
     return fail(503, "unavailable");
   }
 
-  if (welcomeDue(stored.welcomeSentAt, now.getTime())) {
-    const previous = stored.welcomeSentAt;
-    const token = stored.token;
+  // Never to someone who unsubscribed (a repeat sign-up doesn't undo that).
+  if (!stored.unsubscribed && welcomeDue(stored.welcomeSentAt, now.getTime())) {
+    const { token, welcomeSentAt: previous } = stored;
+    const cap = deps.welcomeCap ?? WELCOME_DAILY_CAP;
     deps.waitUntil(
       (async () => {
+        const dayAgo = new Date(now.getTime() - WELCOME_EVERY_MS).toISOString();
+        if ((await welcomesSince(deps.db, dayAgo)) >= cap) return;
         if (!(await claimWelcome(deps.db, email, previous, nowIso))) return;
+        // Written from the stored row: its choices, not this request's.
         const message = welcomeMessage({
-          platforms: input.platforms,
-          updates: input.updates,
+          platforms: parsePlatforms(stored.platforms),
+          updates: stored.updates,
           unsubscribeUrl: unsubscribeUrl(deps.siteUrl, token),
         });
         if (!(await sendOne(deps.email, deps.sender, email, message)))
@@ -266,17 +312,23 @@ export async function handleUnsubscribe(request: Request, deps: Deps): Promise<R
 
   // No Origin check here: a mail app's one-click POST comes from its own servers.
   // The 128-bit token is the only proof, and it can't be guessed.
-  const body = (await readCapped(request, MAX_BODY)) ?? "";
-  const form = new URLSearchParams(body);
-  const token = TOKEN_RE.test(queryToken) ? queryToken : (form.get("token") ?? "");
+  // Two callers: the List-Unsubscribe address carries the token in the query
+  // (a mail app's RFC 8058 POST, whose body may be urlencoded or
+  // multipart/form-data); the confirm page's button sends it in the form body.
+  const oneClick = TOKEN_RE.test(queryToken);
+  let token = queryToken;
+  if (!oneClick) {
+    const body = (await readCapped(request, MAX_BODY)) ?? "";
+    token = new URLSearchParams(body).get("token") ?? "";
+  }
   if (!TOKEN_RE.test(token)) return incomplete();
   try {
     await unsubscribe(deps.db, token, deps.now().toISOString());
   } catch {
     return text(503, "Something went wrong. Try again in a minute, or email hello@whenboat.com.");
   }
-  // RFC 8058: the mail app posts List-Unsubscribe=One-Click and reads only the status.
-  if (form.get("List-Unsubscribe") === "One-Click") return text(200, "Unsubscribed.");
+  // RFC 8058: the mail app reads only the status, so it gets a 200, never a redirect.
+  if (oneClick) return text(200, "Unsubscribed.");
   return seeOther(url, PAGES.unsubscribed);
 }
 

@@ -36,6 +36,7 @@
   "observability": { "enabled": false },
   "vars": {
     "SITE_URL": "https://whenboat.com",
+    // Must also be in send_email's allowed_sender_addresses (production).
     "BETA_FROM": "beta@whenboat.com",
     "BETA_REPLY_TO": "hello@whenboat.com",
   },
@@ -68,6 +69,8 @@
       // repeated here on purpose.
       "vars": {
         "SITE_URL": "https://whenboat.com",
+        // Changes together with allowed_sender_addresses below, or every
+        // welcome fails (E_SENDER_NOT_VERIFIED). beta.test.ts checks it.
         "BETA_FROM": "beta@whenboat.com",
         "BETA_REPLY_TO": "hello@whenboat.com",
       },
@@ -79,9 +82,12 @@
           "migrations_dir": "migrations",
         },
       ],
+      // Keyed on the visitor's IPv4 address or IPv6 /64 (site/worker/beta.ts
+      // limiterKey). The Worker also caps welcomes at 200 a day.
       "ratelimits": [{ "name": "BETA_LIMIT", "namespace_id": "1102", "simple": { "limit": 5, "period": 60 } }],
       // Cloudflare Email Service (Email Sending, open beta). Sending must be
       // enabled for whenboat.com first (docs/marketing/beta-signup.md).
+      // The address here and BETA_FROM above change together.
       "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["beta@whenboat.com"] }],
     },
   },

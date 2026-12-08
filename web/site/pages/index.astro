@@ -506,10 +506,12 @@ const SIZES = {
           </a>
         </p>
       </form>
+      <!-- The script puts a short "Thanks." or the problem in the live region,
+           then the thanks below it and moves focus there. -->
       <div id="beta-status" class="max-w-[34rem] text-[17px] leading-[1.55] text-ink2" role="status"></div>
+      <div id="beta-done" class="max-w-[34rem] text-[17px] leading-[1.55] text-ink2"></div>
       <template id="beta-thanks">
-        <p class="font-bold text-ink">Thanks. You're on the list.</p>
-        <p class="mt-2">
+        <p class="mt-2" tabindex="-1" data-focus>
           We're emailing you the TestFlight links. Here they are now, too. Open one on your iPhone, iPad or Mac; you'll
           need Apple's free TestFlight app.
         </p>

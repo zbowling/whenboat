@@ -95,21 +95,29 @@ export function restBody(sender, to, message) {
 
 /**
  * Sends one message: POST /accounts/{id}/email/sending/send. Returns null on
- * success, else a short reason (the API's error codes, never the address).
+ * success, else a short reason (the API's error codes, or "network error";
+ * never the address). Never throws.
  * @param {{ accountId: string, token: string }} cfg
  * @param {ReturnType<typeof restBody>} body
  * @param {typeof fetch} [fetchImpl]
  * @returns {Promise<string | null>}
  */
 export async function restSend(cfg, body, fetchImpl = fetch) {
-  const res = await fetchImpl(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfg.accountId)}/email/sending/send`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  );
+  /** @type {Response} */
+  let res;
+  try {
+    res = await fetchImpl(
+      `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(cfg.accountId)}/email/sending/send`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    );
+  } catch {
+    // A network failure is one failed send, not the end of the run.
+    return "network error";
+  }
   /** @type {{ success?: boolean, errors?: { code?: unknown, message?: unknown }[] } | null} */
   const out = await res.json().catch(() => null);
   if (res.ok && out?.success) return null;
