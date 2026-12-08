@@ -2919,7 +2919,12 @@ both platforms"):
   rider can plan ahead. Never at the gate, and never on Woodstock's quiet
   `noServiceToday` (woodstock.md "States"). Apple used to offer it only in
   `leave` and `leaveNow` (`Answer.offersReminder`; Android
-  `MainUiState.remindable`).
+  `MainUiState.remindable`, which already did). The rule names no states,
+  so it also covers `Timetable unverified` when the engine names a next
+  boat (`Next: tomorrow 7:10 AM ferry · leave by 6:50 AM`, scenario
+  `unverified-next-boat-known`), and Woodstock's `No more boats today`
+  (the next morning's shuttle, with its Lock Screen link on iPhone). Both
+  are owner question J.
 - **A widget's minutes** are the longer of the decision leg's and the
   usual time now for every leg, typed or learned (Apple took the typed
   time now for a typed leg, even when shorter). A lowered typed time shows
@@ -2948,6 +2953,10 @@ both platforms"):
   `this device` (Android), `this browser` (web); and
   Apple's copy adds `your Apple Watch` where Android and the web end at
   `your widgets`.
+- The web board offers its remind action only in `leave` and `leaveNow`
+  (never at the gate): its alert sounds only while the page is open, so a
+  next day's boat (`No more boats today`, `No boats today`, or an
+  unverified timetable's `Next: …`) can't be reminded of there.
 
 **Owner questions from this pass** (the built reading first):
 
@@ -2977,6 +2986,12 @@ both platforms"):
   reverse), the hint (built on all three), the privacy footer with location
   off, and the migration note's copy (built: the words above, on all
   three).
+- J. `Remind me to leave` from `Timetable unverified` with a next boat,
+  and on Woodstock's `No more boats today` (built: offered on both apps,
+  as Android was; the alternative is leave, leaveNow and WhenBoat's no-boat
+  days only). An alert armed from an unverified timetable is reconciled
+  like any other: missing data never removes it (leave-time.md,
+  Reconcile, rule 2).
 
 ## Owner questions
 
