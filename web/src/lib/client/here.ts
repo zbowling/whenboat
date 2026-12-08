@@ -10,7 +10,16 @@
 // terminal id and the estimate's minutes) is taken from `HereView.look`,
 // never from here directly.
 
-import { atTerminal, type Located, located, type NearHold, nearHold, nearestTerminal } from "../engine/near";
+import { type YouLocation, youLocation } from "../engine/journey";
+import {
+  atTerminal,
+  journeyCrowMm,
+  type Located,
+  located,
+  type NearHold,
+  nearHold,
+  nearestTerminal,
+} from "../engine/near";
 import { chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
 import {
   type Band,
@@ -420,6 +429,49 @@ export class HereState {
       beyondWalkDrive: null,
       atTerminal: at,
       atTerminalUntil,
+    };
+  }
+
+  /**
+   * What the journey line (journey.ts `youLine`) needs of the fix the leave
+   * time used, which is always the current one: whether it still counts
+   * (journey.ts `youLocation`, the travel lookup's own gates), the straight
+   * line from it to `route.from` (near.ts `journeyCrowMm`, null past 60 km
+   * on either axis), whether the same fix gave a band in the chosen mode
+   * (`hereBand`), whether it is at TO, and the last instant it counts (the
+   * board redraws just after, so the line goes with it). The distance is
+   * computed from this fix only, never a newer one, so it never counts down
+   * between fixes. Never stored.
+   */
+  journey(
+    table: TravelTable | null,
+    route: HereRoute,
+    access: Access,
+    now: number,
+  ): { location: YouLocation; crowMm: number | null; hereBand: boolean; atTo: boolean; until: number | null } {
+    const fix = this.#latest?.fix ?? null;
+    const { mode, walkBand, driveBand } = this.#choose(route, now);
+    // Beyond the walk table the drive band sets the floor, so a drive's limits apply; else the walk's (the stricter).
+    const drives = mode === "drive" || (mode === "none" && driveBand !== null && walkBand === null);
+    const { location, until } = youLocation({
+      grant: access === "denied" ? "denied" : "precise",
+      fix,
+      mode: drives ? "drive" : "walk",
+      now,
+    });
+    if (location !== "fresh" || !fix) return { location, crowMm: null, hereBand: false, atTo: false, until: null };
+    let crow: number | null = null;
+    try {
+      crow = journeyCrowMm(table, route.from, fix);
+    } catch {
+      // A table the engine can't read: no distance, so no line.
+    }
+    return {
+      location,
+      crowMm: crow,
+      hereBand: mode === "walk" ? walkBand !== null : mode === "drive" ? driveBand !== null : false,
+      atTo: this.fresh(now) && this.#at === route.to,
+      until,
     };
   }
 

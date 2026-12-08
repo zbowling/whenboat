@@ -260,17 +260,24 @@ struct DockRoute: View {
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            stop(state.from.label(labels))
-            stop(state.to.label(labels))
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, 30)
-        .overlay(alignment: .leading) {
-            RouteLine(top: max(0, stopLine / 2 - 6), bottom: max(0, stopLine / 2 - 6)).frame(width: 18)
+        // The journey line (woodstock.md): the engine's line above FROM, heard as the route's FROM part.
+        let you = state.youLine(from: Woodstock.spoken(state.from))
+        let dotTop = max(0, stopLine / 2 - 6)
+        VStack(alignment: .leading, spacing: 0) {
+            if let line = you.line { YouRow(line: line, toFromDot: dotTop) }
+            VStack(alignment: .leading, spacing: 10) {
+                stop(state.from.label(labels))
+                stop(state.to.label(labels))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 30)
+            .overlay(alignment: .leading) {
+                // The ferry dash stays at full strength, so it never reads as the dotted walk leg.
+                RouteLine(top: dotTop, bottom: dotTop, continues: true).frame(width: 18)
+            }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("From \(Woodstock.spoken(state.from)), to \(Woodstock.spoken(state.to))")
+        .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 

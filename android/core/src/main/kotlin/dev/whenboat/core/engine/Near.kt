@@ -136,6 +136,46 @@ private const val CROW_COMPONENT_MAX_MM = 2_000_000_000L
 /** The straight line to a terminal that far away: beyond every limit, and safe to add to and double. */
 private const val CROW_BEYOND_MM = 4_000_000_000_000L
 
+/** The journey line's axis limit (near/cases.json `crow`): a walk point 60 km or more away north–south or east–west is skipped. */
+private const val JOURNEY_CROW_AXIS_MM = 60_000_000L
+
+/**
+ * The integer straight line from [fix] to [t]'s nearest walk point, in
+ * millimetres; [CROW_BEYOND_MM] when every point is [axisMm] or more away on
+ * either axis, or with no point.
+ */
+private fun crowToWalkPoints(
+    t: TravelTerminal,
+    fix: Fix,
+    axisMm: Long = CROW_COMPONENT_MAX_MM,
+): Long =
+    t.walk.pointsE6.minOfOrNull { (lat, lon) ->
+        val dyMm = floorDiv(Math.abs(fix.latE6 - lat) * E6, t.e6PerKm[0])
+        val dxMm = floorDiv(Math.abs(fix.lonE6 - lon) * E6, t.e6PerKm[1])
+        if (dyMm >= axisMm || dxMm >= axisMm) CROW_BEYOND_MM else isqrt(dxMm * dxMm + dyMm * dyMm)
+    } ?: CROW_BEYOND_MM
+
+/**
+ * The journey line's `crowMm` (near/cases.json `crow`; commute-model.md "The
+ * journey line"): the straight line from [fix] to [terminal]'s nearest walk
+ * point, in whole millimetres, by the same integer rule the nearest-terminal
+ * tests use. Null with no readable table, no such terminal, or no walk point
+ * under 60 km on both axes, so the line is hidden past that. Computed on the
+ * device and kept in memory only.
+ */
+fun crowMm(
+    table: TravelTable?,
+    terminal: String,
+    fix: Fix,
+): Long? =
+    table
+        ?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }
+        ?.terminals
+        ?.get(terminal)
+        ?.takeIf { t -> t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
+        ?.let { crowToWalkPoints(it, fix, JOURNEY_CROW_AXIS_MM) }
+        ?.takeIf { it < CROW_BEYOND_MM }
+
 private enum class CellKind { Data, NoEstimate, Water }
 
 private class NearLayer(
@@ -242,14 +282,7 @@ private class NearScene(
     }
 
     /** travelBand's integer straight line to the terminal's nearest walk point, in millimetres, before `− r`. */
-    fun crowMm(site: NearSite): Long =
-        crows.getOrPut(site.id) {
-            site.walk.layer.pointsE6.minOfOrNull { (lat, lon) ->
-                val dyMm = floorDiv(Math.abs(fix.latE6 - lat) * E6, site.terminal.e6PerKm[0])
-                val dxMm = floorDiv(Math.abs(fix.lonE6 - lon) * E6, site.terminal.e6PerKm[1])
-                if (dyMm >= CROW_COMPONENT_MAX_MM || dxMm >= CROW_COMPONENT_MAX_MM) CROW_BEYOND_MM else isqrt(dxMm * dxMm + dyMm * dyMm)
-            } ?: CROW_BEYOND_MM
-        }
+    fun crowMm(site: NearSite): Long = crows.getOrPut(site.id) { crowToWalkPoints(site.terminal, fix) }
 
     fun crowCeilMeters(site: NearSite): Long = ceilDiv(crowMm(site), MM_PER_M)
 

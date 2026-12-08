@@ -193,6 +193,14 @@ or built):
   in its copy, and asks the owner whether to
   ([commute-model.md](domain/commute-model.md#trip-memory), question 4).
 - On the way the headline is `You have 14 min`.
+- **2026-12-07, the journey line**: "show roughly how long we think it
+  takes to travel to that terminal somewhere subtle … don't clutter the UI
+  too much", then "yeah lets try the journey line thing. then after the
+  destination terminal we can have a dots fade out after to imply it's not
+  the end of your journey". One quiet line above FROM, `You · 0.6 mi away ·
+  15 min walk`, and fading dots after TO; no column headers on the rows.
+  Engine strings built; the screens follow
+  ([commute-model.md](domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)).
 
 - **Location is still the rider's choice**, and every moment in §3 must
   work with it off, denied or approximate. What's built today is off by

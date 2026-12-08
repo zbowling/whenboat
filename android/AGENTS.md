@@ -254,6 +254,23 @@ advisory banner").
   later (`TerminalTime.drove`, `carriedMinutes`). Not yet run on a device.
   Detail:
   [docs/platforms/android.md](../docs/platforms/android.md#the-commute-model-trips-pace-memory).
+- The journey line (`docs/domain/commute-model.md` "The journey line",
+  owner decision 2026-12-07; both flavors, main screen only): `:core
+  youLine`'s `You · 0.6 mi away · 15 min walk` above FROM
+  (`ui/JourneyModel.kt` gathers its inputs, `ui/JourneyRail.kt` draws it).
+  Its basis is the footnote's own (`Answer.travel`), its distance the
+  straight line (`:core crowMm`) from the fix the leave time used, worked
+  out once per fix in `HereState` memory (`HereState.journey`: `:core
+  youLocation` on the lookup the answer's number came from, `crowMm` null
+  past 60 km on an axis, `hereBand`; at TO by the answer's gate test) and
+  never ticking; the screen wakes just after the fix stops counting. Units are the phone's region
+  (`deviceDistanceUnits`). The rail marks are measured from their texts
+  (`RailMark`), so wrapping never moves a dot; three static dots fade out
+  after TO. The line, dots and leg are not in the semantics tree: TalkBack
+  hears FROM as `spokenFrom` inside the route's one element
+  (`spokenRoute`; Woodstock's `spokenRoute` with its dock words). Commute-era
+  routes, widgets, the tile, the countdown and notifications never show it
+  (`JourneyModelTest`, `TripScreenshotTest`, `WoodstockTripTest`).
 - Arrivals (`docs/domain/commute-model.md` section 4): main and timetable
   rows show the engine's `arrives 5:45` after the status (`RowWords`), and
   the main screen `Answer.departed` above the rows (`departed · arrives

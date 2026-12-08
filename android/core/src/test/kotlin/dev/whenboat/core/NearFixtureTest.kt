@@ -7,11 +7,13 @@ import dev.whenboat.core.engine.LocationGrant
 import dev.whenboat.core.engine.NearCall
 import dev.whenboat.core.engine.NearTuning
 import dev.whenboat.core.engine.atTerminal
+import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.located
 import dev.whenboat.core.engine.nearHold
 import dev.whenboat.core.engine.nearerEnd
 import dev.whenboat.core.engine.nearestTerminal
 import dev.whenboat.core.model.TravelTable
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -23,7 +25,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 
-/** near/cases.json: atTerminal, nearerEnd, nearestTerminal, the nearHold sequences, located, and the pinned tuning. */
+/** near/cases.json: atTerminal, nearerEnd, nearestTerminal, the nearHold sequences, located, crow, and the pinned tuning. */
 @RunWith(Parameterized::class)
 class NearFixtureTest(
     private val family: String,
@@ -43,7 +45,7 @@ class NearFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1}")
         fun cases(): List<Array<Any>> =
-            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located").flatMap { f ->
+            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow").flatMap { f ->
                 CommuteFixtures.cases(doc, f).map { arrayOf<Any>(f, it["id"].str!!) }
             } + listOf(arrayOf("constants", "tuning"))
     }
@@ -58,11 +60,18 @@ class NearFixtureTest(
             "nearestTerminal" -> nearest()
             "nearHold" -> hold()
             "located" -> assertEquals(CommuteFixtures.located(c["expect"]), located(CommuteFixtures.nearHold(c["held"])))
+            "crow" -> crow()
             else -> constants()
         }
     }
 
     private fun grant() = LocationGrant.of(c["grant"].str)!!
+
+    /** The journey line's distance: whole mm, or null past 60 km on either axis. */
+    private fun crow() {
+        val want = c["expect"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
+        assertEquals(want, crowMm(table(c["table"].str), c["terminal"].str!!, CommuteFixtures.fix(c["fix"]!!.jsonObject)))
+    }
 
     private fun atTheTerminal() {
         val got = atTerminal(table(c["table"].str), CommuteFixtures.fix(c["fix"]!!.jsonObject), grant(), c["now"].instant!!)

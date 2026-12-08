@@ -306,6 +306,16 @@ The WhenBoat transit route, with no captions and no flip.
 - **Ride line** between them: `7 min ride`, 13/18 regular `ink2`, 3 pt
   above and below.
 - No `EVENING · FROM` / `TO` labels: there are no commutes.
+- **Journey line (owner decision 2026-12-07):** as WhenBoat's
+  ([components.md](components.md#the-journey-line-owner-decision-2026-12-07)):
+  the engine's `You · 0.3 mi away · 6 min walk` above FROM with a dimmed
+  You dot and a dotted leg (`ink2`), and the dots fading out after TO
+  (`sea`). The ferry dash between the docks stays at full strength, so it
+  never reads as the dotted walk leg. `to the dock` for the rider's own
+  minutes. Hidden at the dock (the panel says `You're at the dock`). With
+  a line, the one route element's FROM part is the engine's `spokenFrom`,
+  given the same FROM wording as `from` (`From Alameda Landing, Alameda
+  Bohol Circle Dock, 0.3 miles away in a straight line, 6 minutes' walk`).
 - **Accessibility:** one element: `From Alameda Landing, Alameda Bohol
   Circle Dock, to Jack London Square, Jack London Square Water Shuttle
   Dock. 7 minute ride.` The official names come from the terminal catalog's

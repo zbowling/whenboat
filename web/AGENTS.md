@@ -94,6 +94,13 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   band and words it (`16 min bike ride from here`,
   `can't bike there in time`); no bike layer means the usual time, never a
   walk or drive figure.
+- The journey line (`../docs/platforms/web.md` "The journey line"): the
+  engine's `youLine` above FROM, drawn by `drawJourney` from the answer's
+  `travelBasis` and `TripHere.journey` (`HereState.journey`: journey.ts
+  `youLocation` on the current fix, near.ts `journeyCrowMm` to FROM,
+  `hereBand`, `atTo`, and the last instant it counts).
+  Never compute a distance or a leg in UI code. `#you` and the dots fading
+  out after TO are `aria-hidden`; FROM is described by `#you-heard`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`

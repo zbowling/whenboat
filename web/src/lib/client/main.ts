@@ -47,6 +47,7 @@ import {
   type TripChoice,
   type TripPick,
 } from "../engine/trip";
+import { distanceUnits, youLine } from "../engine/journey";
 import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
@@ -217,6 +218,8 @@ export function boot() {
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  /** The journey line's units from the browser's region (no setting yet: owner question J5). */
+  const units = distanceUnits(browserRegion());
   // The bundled timetable, loaded only as the last fallback (see sync()).
   let snapshot: Snapshot | null = null;
   let snapshotTried: Promise<void> | null = null;
@@ -1608,6 +1611,7 @@ export function boot() {
       shownTrip = null;
       here.forRoute(null);
       drawLocation(null);
+      drawJourney(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -1625,6 +1629,7 @@ export function boot() {
       shownTrip = null;
       here.forRoute(null);
       drawLocation(null);
+      drawJourney(null);
       here.settle();
       schedule(now, targets);
       return;
@@ -1691,11 +1696,14 @@ export function boot() {
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
     drawLocation(trip);
+    drawJourney({ trip, answer, from, settingFor: settingFor(route.from) });
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
     targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange);
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
+    // The journey line goes when the fix it measured from stops counting (never a countdown in between).
+    if (trip.journey.until !== null) targets.push(trip.journey.until + 1);
     // And the moment this trip has been on screen long enough to be remembered.
     if (choice) targets.push(noteLook(now, route, choice, answer, trip));
     else actNow = null; // an action on the default pair never carries over to a later trip
@@ -1855,6 +1863,57 @@ export function boot() {
     setText(locNote, note);
     show(movedNote, prefs.moved !== null && !card);
     show(notWalking, trip?.askMode === true);
+  }
+
+  /**
+   * The journey line above FROM (docs/domain/commute-model.md "The journey
+   * line"; docs/platforms/web.md): the engine's `youLine` from the fix the
+   * leave time used (`trip.journey`), the answer's own basis and
+   * at-the-terminal test, and the browser's region for the units. The line,
+   * its dot and its leg are `aria-hidden`; a screen reader hears the
+   * engine's spoken form on the FROM picker (`aria-describedby`). No line:
+   * today's route exactly. The distance lives only in this element's text.
+   */
+  function drawJourney(o: { trip: TripHere; answer: Answer; from: TerminalRef; settingFor: string } | null) {
+    const shown = o?.answer.travelBasis
+      ? youLine({
+          location: o.trip.journey.location,
+          atFrom: o.trip.plan.commute?.atFrom === true || o.answer.atTerminal === true,
+          atTo: o.trip.journey.atTo,
+          crowMm: o.trip.journey.crowMm,
+          units,
+          basis: o.answer.travelBasis,
+          ownWay: o.settingFor === "other",
+          hereBand: o.trip.journey.hereBand,
+          accessTo: "terminal",
+          from: o.from.name,
+        }).line
+      : null;
+    const youEl = $("you");
+    const text = $("you-text");
+    // The engine's line as it is, laid out in its ` · ` parts so a wrap falls
+    // only between them; each part after the first carries its ` · ` in front
+    // (board.css clips the one that starts a wrapped line, so no line ends in `·`).
+    const parts = shown ? shown.text.split(" · ") : [];
+    if (text.dataset.text !== (shown?.text ?? "")) {
+      text.replaceChildren(
+        h(
+          "span",
+          { class: "you-flow" },
+          ...parts.map((p, i) =>
+            i === 0
+              ? h("span", { class: "you-part you-who" }, p)
+              : h("span", { class: "you-part" }, h("span", { class: "you-sep" }, " · "), p),
+          ),
+        ),
+      );
+      text.dataset.text = shown?.text ?? "";
+    }
+    youEl.classList.toggle("legless", shown !== null && shown.leg === null);
+    show(youEl, shown !== null);
+    setText($("you-heard"), shown?.spoken ?? "");
+    if (shown) fromSel.setAttribute("aria-describedby", "you-heard");
+    else fromSel.removeAttribute("aria-describedby");
   }
 
   /**
@@ -2300,4 +2359,17 @@ export function boot() {
   render();
   void sync();
   void syncAdvisories(true);
+}
+
+/**
+ * The region of the browser's language (`en-GB` → `GB`; a bare `de` is
+ * filled in by `Intl.Locale#maximize`, → `DE`), or null when it can't be
+ * read: journey.ts `distanceUnits` reads null as miles.
+ */
+function browserRegion(): string | null {
+  try {
+    return new Intl.Locale(navigator.language).maximize().region ?? null;
+  } catch {
+    return null;
+  }
 }

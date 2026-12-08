@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -40,6 +43,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.tripRows
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
@@ -53,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayInputStream
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -124,8 +129,42 @@ class TripScreenshotTest {
 
     @Test fun aWalkAwayDark() = main("trip_main_walk_away_dark", TripDemo.inputs(at1648, spot = TripDemo.downtown), dark = true)
 
+    /** The journey line in the worst case for height: the first-trip hint under TO. */
+    @Test fun aWalkAwayWithTheHint() = main("trip_main_walk_away_hint", TripDemo.inputs(at1648, spot = TripDemo.downtown, hint = true))
+
+    /** A metric region at 320 dp: `You · 1.4 km away · 33 min walk` still fits on one line. */
+    @Test
+    @Config(qualifiers = "w320dp-h852dp-xxhdpi")
+    fun aWalkAwayMetricNarrow() =
+        main("trip_main_walk_away_metric_w320", TripDemo.inputs(at1648, spot = TripDemo.downtown).copy(units = DistanceUnits.Kilometres))
+
+    /** At 200 % text the You line caps at AX2, wraps only after a dot, and every dot stays level with its text. */
+    @Test
+    @Config(fontScale = 2f)
+    fun aWalkAwayLargeText() = main("trip_main_walk_away_font_200", TripDemo.inputs(at1648, spot = TripDemo.downtown))
+
+    /**
+     * TalkBack hears the journey line as part of the route's one element, in
+     * the engine's words (spokenFrom), and nothing else: the You line, its
+     * dot and leg and the dots after TO add no node.
+     */
+    @Test
+    fun theJourneyLineIsHeardOnFromOnly() {
+        val state = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null)
+        val line = assertNotNull(state.journey?.line)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions())
+            }
+        }
+        val heard = "From San Francisco Ferry Building, ${line.spoken}, to Alameda Seaplane Lagoon Ferry Terminal"
+        compose.onAllNodes(hasContentDescription(heard, substring = true)).assertCountEquals(1)
+        compose.onAllNodes(hasText("You", substring = true)).assertCountEquals(0)
+        compose.onAllNodes(hasContentDescription(line.distance, substring = true)).assertCountEquals(0)
+    }
+
     /** Granted but far from every terminal: the trip the rider is known for, on the usual time. */
-    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
 
     /** Refused: the same trip and the usual time, and nothing on screen about location. */
     @Test

@@ -27,6 +27,7 @@
 // switch is on.
 
 import { hereBasis } from "../engine/answer";
+import type { YouLocation } from "../engine/journey";
 import { commutePlan } from "../engine/commute";
 import { type Located, type NearOff, nearestTerminal } from "../engine/near";
 import { lookEstimate, type Usual, usualTakesLine } from "../engine/pace";
@@ -86,7 +87,33 @@ export interface TripHere {
    * whatever made `atFrom` true). Null otherwise.
    */
   atTerminalUntil?: number | null;
+  /**
+   * The journey line's inputs from the fix the leave time used (here.ts
+   * `journey`): how that fix counts, the straight line from it to FROM in
+   * mm, whether it gave a band in the chosen mode, whether it is at TO, and
+   * the last instant it counts. In memory only.
+   */
+  journey: TripJourney;
 }
+
+/** What journey.ts `youLine` takes from location (the rest comes from the answer and the settings). */
+export interface TripJourney {
+  location: YouLocation;
+  crowMm: number | null;
+  /** The same fix gave a band to FROM in the chosen mode (journey.ts `legLabel`). */
+  hereBand: boolean;
+  atTo: boolean;
+  /** The last instant the fix counts (the board redraws just after), or null. */
+  until: number | null;
+}
+
+const JOURNEY_OFF: TripJourney = Object.freeze({
+  location: "off",
+  crowMm: null,
+  hereBand: false,
+  atTo: false,
+  until: null,
+});
 
 export interface HereDeps {
   provider: LocationProvider;
@@ -295,7 +322,7 @@ export class HereSession {
       });
     if (!this.supported || !this.#d.enabled()) {
       this.#route = null;
-      return { plan: offPlan(), here: null, mode: "none", askMode: false, est: null };
+      return { plan: offPlan(), here: null, mode: "none", askMode: false, est: null, journey: JOURNEY_OFF };
     }
     // Asking, or a grant that lapsed: the usual time (the route is still kept, so a fix the rider's tap brings is looked up).
     const lapsed = !this.#live();
@@ -330,6 +357,8 @@ export class HereSession {
       askMode: v.askMode,
       est: lookEstimate({ atFrom: plan.commute?.atFrom === true, mode: v.mode, band: v.hereBand }),
       atTerminalUntil: plan.commute?.atFrom === true && v.atTerminal === board.from.id ? v.atTerminalUntil : null,
+      // Lookups wait for the table; so does the distance (no table: no line).
+      journey: lapsed ? JOURNEY_OFF : this.#state.journey(this.#table ?? null, route, this.#effectiveAccess(), now),
     };
   }
 

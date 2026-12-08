@@ -30,6 +30,14 @@ final class WoodstockLocationTests: XCTestCase {
         attach(app, "location-on")
     }
 
+    /// The journey line (woodstock.md): heard as the route element's FROM
+    /// part, with the dock's official name, then TO.
+    func testJourneyLineIsHeardWithTheDocks() throws {
+        let app = launch(["-WBFixedLocation", Self.demoLocation])
+        expect(app, "0.7 miles away in a straight line, 27 minutes' walk, to Jack London Square")
+        attach(app, "journey-line")
+    }
+
     /// 7:12 PM, 2 km from the dock: the day's last boat at 7:16 is still there,
     /// but the reach misses it by more than the last boat's 5 minutes.
     func testCantMakeTheLastBoat() throws {

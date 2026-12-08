@@ -28,6 +28,46 @@ light/dark toggle. (The owner flagged exactly that on Android.)
   direction"; the hint names the new direction. Space bar on Mac and web.
 - **Accessibility:** the whole route reads as one element, "Evening. From
   San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal".
+  Where FROM and TO are separate buttons (the trip pickers), FROM's spoken
+  value is the engine's `spokenFrom`.
+
+### The journey line (owner decision 2026-12-07)
+The route reads as a journey: you, the walk or drive, the ferry, and what
+comes after. Spec and states:
+[commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07).
+Sizes and opacities below are the design review's (UNVERIFIED until the
+screens are built and checked at 320 pt, AX2 and in dark).
+
+- **You line, above FROM:** the engine's `youLine.text` (`You · 0.6 mi away
+  · 15 min walk`, or `You · 41 mi away` with no leg) in the route-label
+  row's slot style: 13 pt Regular `ink2` with `You` at weight 500, one
+  line, breaking only between its ` · ` parts, never inside one; the ` · `
+  at a break is not drawn, so no line ends or starts with a dangling dot
+  (`You · 0.6 mi away` / `15 min walk`). No glyph. Shown only when the engine
+  returns a line; otherwise the route is exactly today's. Adds about 33 pt
+  (the first-trip hint and `Full timetable` stay on screen at 393 pt).
+- **You dot:** an 8 pt filled `ink2` dot at 60 % opacity, centred on the
+  line column, level with the You line's first baseline.
+- **Leg:** a short 2 pt **dotted** (round caps, 1 on / 4 off) `ink2`
+  stroke at 60 % opacity from the You dot down into the FROM dot. With no
+  leg in the engine's line (far away) there is **no stroke**: the dot
+  stands alone, so nothing ties the rider to the terminal.
+- **The ferry line** between FROM and TO is unchanged (the `blue` dash).
+  Woodstock keeps its ferry dash at full strength so it can never be
+  mistaken for the dotted walk leg.
+- **After TO, the dots fade out:** three 3 pt `blue` dots below the TO dot
+  on the line column, 6 pt apart, at 45 %, 25 % and 10 % opacity. The trip
+  goes on past the ferry; nothing names where. Always drawn when the route
+  is (with or without the You line). Static: no animation, so Reduce
+  Motion changes nothing. Decorative and hidden from assistive tech
+  (`accessibilityHidden`, `clearAndSetSemantics {}` / `invisibleToUser`,
+  `aria-hidden="true"`); no text.
+- **Accessibility:** the You line, its dot and leg are hidden too; what
+  they say is in FROM's spoken value (`spokenFrom`), heard on FROM. Focus
+  order stays FROM, TO, swap.
+- **Unchanged:** the `EVENING · AUTOMATIC · FROM` caption stays on FROM;
+  the chevrons, the swap button and `Not your trip? Tap to change.` stay.
+  Rows keep no column headers.
 
 ## Answer panel
 - **Leave states:** lead `Leave in`, then the number with its unit (`12`
