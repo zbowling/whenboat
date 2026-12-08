@@ -182,6 +182,9 @@ struct HereSourceChecks {
             // background only during a trip the rider starts with On my way; Woodstock never (decision 13b).
             let background = ((p["UIBackgroundModes"] as? [String]) ?? []).contains("location")
             #expect(background == file.hasPrefix("WhenBoat/"), "\(file)")
+            // Woodstock's Live Activity waits for the owner (decision 13a, docs/design/woodstock.md "Not in v1").
+            let activities = p["NSSupportsLiveActivities"] as? Bool == true
+            #expect(activities == (file.hasPrefix("WhenBoat/") || LiveFeatures.woodstockCountdown), "\(file)")
         }
         for file in [
             "WhenBoatWidgets/Info.plist", "WhenBoatWatch/Info.plist", "WhenBoatWatchWidgets/Info.plist", "WoodstockWidgets/Info.plist",
@@ -249,6 +252,34 @@ struct HereSourceChecks {
         #expect(views.contains("LiveLockScreenOrWatch(context: context)"))
         #expect(views.contains("let face = s.shown(stale: context.isStale)"))
         #expect(views.contains(".supplementalActivityFamilies([.small])"))
+    }
+
+    /// Every presentation that writes a clock time or a timer also carries the
+    /// tags (`Demo timetable`, `Times in Pacific Time`): the Lock Screen and
+    /// the expanded island draw them, the watch too; compact and minimal show
+    /// `DEMO`; VoiceOver hears them with the compact timer (invariant 6).
+    /// The tags never truncate, and the Lock Screen's text scales with Dynamic
+    /// Type (only the island's compact and minimal keep fixed sizes).
+    @Test func everyPresentationMarksDemoAndZone() throws {
+        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        func body(_ name: String) throws -> Substring {
+            let start = try #require(views.range(of: "struct \(name): View"))
+            let rest = views[start.upperBound...]
+            let end = rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex
+            return rest[..<end]
+        }
+        #expect(try body("LiveLockScreen").contains("LiveTags(face: face)"))
+        #expect(try body("LiveBody").contains("if island, !face.tags.isEmpty"), "the expanded island")
+        #expect(try body("LiveWatch").contains("LiveTags(face: face)"))
+        #expect(try body("LiveCompactLeading").contains("face.isDemo"))
+        #expect(try body("LiveMinimal").contains("face.isDemo"))
+        #expect(try body("LiveCompactTimer").contains("LiveSpoken"))
+        #expect(views.contains("static func withTags("))
+        let tags = try body("LiveTags")
+        #expect(!tags.contains("lineLimit(1)") && !tags.contains("minimumScaleFactor"), "a tag never truncates")
+        for name in ["LiveLockScreen", "LiveBody", "LiveBigRow", "LiveLineText", "LiveButton", "LiveBar"] {
+            #expect(!(try body(name)).contains("helvetica(fixed: 1"), "\(name): a fixed text size")
+        }
     }
 
     /// The trip's location state stays in memory: never logged, stored or put in the activity.
