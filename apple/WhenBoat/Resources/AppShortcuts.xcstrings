@@ -1,0 +1,630 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Cancel my boat alert in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cancela mi alerta del barco en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kanselahin ang alerto ko sa barko sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kanselahin ang alerto ko sa barko sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hủy lời nhắc chuyến phà trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}取消我的船班提醒"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}取消我的船班提醒"
+            ]
+          }
+        }
+      }
+    },
+    "Cancel my leave alert in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cancela mi alerta de salida en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kanselahin ang paalala ko sa pag-alis sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kanselahin ang paalala ko sa pag-alis sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hủy lời nhắc đi trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}取消我的出发提醒"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}取消我的出發提醒"
+            ]
+          }
+        }
+      }
+    },
+    "Flip my trip in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Invierte mi viaje en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Baligtarin ang biyahe ko sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Baligtarin ang biyahe ko sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Đảo chiều chuyến đi của tôi trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}反转我的行程"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}反轉我的行程"
+            ]
+          }
+        }
+      }
+    },
+    "Next ferries in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Próximos ferris en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mga susunod na ferry sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Mga susunod na ferry sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Các chuyến phà kế tiếp trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看接下来的渡轮"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看接下來的渡輪"
+            ]
+          }
+        }
+      }
+    },
+    "Next ferry from ${from} in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Próximo ferry desde ${from} en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Susunod na ferry mula sa ${from} sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Susunod na ferry mula sa ${from} sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Chuyến phà kế tiếp từ ${from} trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看从${from}出发的下一班渡轮"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看從${from}出發的下一班渡輪"
+            ]
+          }
+        }
+      }
+    },
+    "Remind me for the next boat in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Recuérdame el próximo barco en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan ako sa susunod na barko sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan ako sa susunod na barko sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhắc tôi chuyến phà kế tiếp trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我下一班船"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我下一班船"
+            ]
+          }
+        }
+      }
+    },
+    "Remind me to leave for the ferry in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Recuérdame salir para el ferry en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan akong umalis para sa ferry sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan akong umalis para sa ferry sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhắc tôi đi đón phà trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我出发搭渡轮"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我出發搭渡輪"
+            ]
+          }
+        }
+      }
+    },
+    "Show the next boats in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Muestra los próximos barcos en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ipakita ang mga susunod na barko sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ipakita ang mga susunod na barko sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hiện các chuyến phà kế tiếp trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}显示接下来的船班"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}顯示接下來的船班"
+            ]
+          }
+        }
+      }
+    },
+    "Switch direction in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cambia el sentido en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Baligtarin ang direksyon sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Baligtarin ang direksyon sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Đổi chiều trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}切换方向"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}切換方向"
+            ]
+          }
+        }
+      }
+    },
+    "When do I leave for the boat in ${applicationName}?" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "¿Cuándo salgo para el barco en ${applicationName}?"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ako aalis para sa barko sa ${applicationName}?"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ako aalis para sa barko sa ${applicationName}?"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Khi nào tôi đi đón phà trong ${applicationName}?"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}我何时要出发搭船？"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}我何時要出發搭船？"
+            ]
+          }
+        }
+      }
+    },
+    "When should I leave for my ferry in ${applicationName}?" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "¿Cuándo salgo para mi ferry en ${applicationName}?"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ako aalis para sa ferry ko sa ${applicationName}?"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ako aalis para sa ferry ko sa ${applicationName}?"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Khi nào tôi nên đi để kịp phà trong ${applicationName}?"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}我该何时出发搭渡轮？"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}我該何時出發搭渡輪？"
+            ]
+          }
+        }
+      }
+    },
+    "When's the next boat from ${from} in ${applicationName}?" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "¿Cuándo sale el próximo barco desde ${from} en ${applicationName}?"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ang susunod na barko mula sa ${from} sa ${applicationName}?"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ang susunod na barko mula sa ${from} sa ${applicationName}?"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Khi nào có chuyến phà kế tiếp từ ${from} trong ${applicationName}?"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}从${from}出发的下一班船是几点？"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}從${from}出發的下一班船是幾點？"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

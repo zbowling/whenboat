@@ -26,7 +26,7 @@ struct NoticesView: View {
             .padding(.horizontal, WB.Metric.gutter)
             .padding(.top, 20)
             if let s = model.state {
-                Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
+                Text(verbatim: "\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                     .font(.wbSubtitle).foregroundStyle(WB.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, WB.Metric.gutter)

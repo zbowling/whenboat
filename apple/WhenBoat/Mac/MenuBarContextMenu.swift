@@ -67,10 +67,10 @@ final class MenuBarContextMenu: NSObject {
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(item("Open WhenBoat", #selector(openMainAction), key: ""))
-        menu.addItem(item("Settings…", #selector(openSettingsAction), key: ","))
+        menu.addItem(item(String(localized: "Open WhenBoat"), #selector(openMainAction), key: ""))
+        menu.addItem(item(String(localized: "Settings…"), #selector(openSettingsAction), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item("Quit WhenBoat", #selector(quitAction), key: "q"))
+        menu.addItem(item(String(localized: "Quit WhenBoat"), #selector(quitAction), key: "q"))
         return menu
     }
 

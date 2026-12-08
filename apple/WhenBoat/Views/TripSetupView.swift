@@ -54,11 +54,14 @@ struct TripSetupView: View {
                 Masthead(name: app) { EmptyView() }
                 SkyPanel(showsWave: !large) {
                     VStack(alignment: .leading, spacing: 14) {
-                        title(companion ? "Which side are you on?" : "Where are you leaving from?")
+                        title(companion ? String(localized: "Which side are you on?") : String(localized: "Where are you leaving from?"))
                         Text(
                             companion
-                                ? "\(app) can tell which dock you're closer to and when you need to leave."
-                                : "\(app) can find your closest terminal and work out when you need to leave, from wherever you are."
+                                ? String(localized: "\(app) can tell which dock you're closer to and when you need to leave.")
+                                : String(
+                                    localized:
+                                        "\(app) can find your closest terminal and work out when you need to leave, from wherever you are."
+                                )
                         )
                         .font(.wbNext).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
                         Text("Your location stays on this \(Self.device).")
@@ -94,7 +97,7 @@ struct TripSetupView: View {
 
     /// `Pick a terminal myself` (Woodstock: `I'll pick`): never a prompt.
     private var pickMyself: some View {
-        Button(companion ? "I'll pick" : "Pick a terminal myself") { model.setupPickMyself() }
+        Button(companion ? String(localized: "I'll pick") : String(localized: "Pick a terminal myself")) { model.setupPickMyself() }
             .buttonStyle(WBLinkButtonStyle(font: .wbAction))
             .accessibilityIdentifier("setup-pick-myself")
     }
@@ -102,7 +105,7 @@ struct TripSetupView: View {
     /// `phone`, or `iPad`.
     static var device: String {
         #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone"
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : String(localized: "phone")
         #else
         "Mac"
         #endif
@@ -116,7 +119,7 @@ struct TripSetupView: View {
             SkyPanel(showsWave: false) {
                 // The text and the system's own progress indicator, never a moving boat (Reduce Motion or not).
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    title(companion ? "Finding your dock…" : "Finding your terminal…")
+                    title(companion ? String(localized: "Finding your dock…") : String(localized: "Finding your terminal…"))
                     ProgressView().accessibilityHidden(true)
                 }
             }
@@ -136,7 +139,7 @@ struct TripSetupView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Masthead(name: app) { EmptyView() }
-                title("Where do you catch the boat?").padding(.top, WB.Metric.mastheadToRoute)
+                title(String(localized: "Where do you catch the boat?")).padding(.top, WB.Metric.mastheadToRoute)
                 if let line {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Self.words(line, app: app))
@@ -184,9 +187,9 @@ struct TripSetupView: View {
     /// The one line above the list (owner copy). A refusal gets none.
     static func words(_ line: AppModel.FallbackLine, app: String) -> String {
         switch line {
-        case .approximate: "Your location is set to approximate, so \(app) can't tell which terminal is closest."
-        case .noFix: "Couldn't find you just now. Pick a terminal and \(app) will try again next time."
-        case .far: "You're a long way from the ferry right now. Pick the terminal you'll use."
+        case .approximate: String(localized: "Your location is set to approximate, so \(app) can't tell which terminal is closest.")
+        case .noFix: String(localized: "Couldn't find you just now. Pick a terminal and \(app) will try again next time.")
+        case .far: String(localized: "You're a long way from the ferry right now. Pick the terminal you'll use.")
         }
     }
 }
@@ -260,7 +263,7 @@ struct TripPickerSheet: View {
             .scrollContentBackground(.hidden)
             .background(WB.bg.ignoresSafeArea())
             .tint(WB.accent)
-            .navigationTitle(stop == .from ? "Leaving from" : "Going to")
+            .navigationTitle(stop == .from ? String(localized: "Leaving from") : String(localized: "Going to"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -269,9 +272,9 @@ struct TripPickerSheet: View {
     }
 
     private func closest(_ located: Located?, _ all: [Terminal]) -> String {
-        guard model.locationOn else { return "Location is off" }
+        guard model.locationOn else { return String(localized: "Location is off") }
         if let id = located?.terminal, let t = all.first(where: { $0.id == id }) { return t.name }
-        return "Not found yet"
+        return String(localized: "Not found yet")
     }
 
     private func row(_ t: Terminal, current: String) -> some View {

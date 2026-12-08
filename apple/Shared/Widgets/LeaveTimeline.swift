@@ -141,10 +141,10 @@ struct LeaveProvider: TimelineProvider {
 
     static let screenshotDemoKey = "WBWidgetDemo"
     /// The app's empty state, word for word (no app name in the widget).
-    static let emptyMessage = "Getting the timetable…"
+    static var emptyMessage: String { String(localized: "Getting the timetable…") }
     /// No trip known yet: the same words as Android's widget.
-    static let pickMessage = "Pick your terminal"
-    static let pickDetail = "Tap to choose where you catch the boat"
+    static var pickMessage: String { String(localized: "Pick your terminal") }
+    static var pickDetail: String { String(localized: "Tap to choose where you catch the boat") }
 
     static func demoEntry() -> LeaveEntry {
         let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("WhenBoatWidgetPreview"))

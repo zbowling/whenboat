@@ -50,8 +50,8 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         self.day = day
         self.leaveBy = leaveBy
         self.status = status
-        self.statusText = statusText ?? status ?? "leave \(leaveBy)"
-        self.spokenStatus = spokenStatus ?? status ?? "leave by \(spokenLeaveBy)"
+        self.statusText = statusText ?? status ?? String(localized: "leave \(leaveBy)", bundle: .module)
+        self.spokenStatus = spokenStatus ?? status ?? String(localized: "leave by \(spokenLeaveBy)", bundle: .module)
         self.struck = struck
         self.selected = selected
         self.armed = armed
@@ -79,8 +79,9 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// 7:32 AM` (docs/domain/connections.md, Screen readers). Never a separate
     /// focus stop.
     public var spokenLabel: String {
-        let head = ["\(spokenDeparture) ferry\(spokenDay)", spokenStatus, spokenArrival].compactMap { $0 }.joined(separator: ", ")
-        let reminder = armedAt.map { "Reminder set for \($0)" }
+        let ferry = String(localized: "\(spokenDeparture) ferry\(spokenDay)", bundle: .module)
+        let head = [ferry, spokenStatus, spokenArrival].compactMap { $0 }.joined(separator: ", ")
+        let reminder = armedAt.map { String(localized: "Reminder set for \($0)", bundle: .module) }
         guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: ", ") }
         return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: ". ")
     }

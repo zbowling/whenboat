@@ -77,8 +77,8 @@ struct Footnote: View {
     /// `live estimates` or `estimates delayed` while the overlay is on.
     nonisolated static func realtime(_ state: ClockState) -> String? {
         switch state.board.realtime.status {
-        case .fresh: "live estimates"
-        case .stale: "estimates delayed"
+        case .fresh: String(localized: "live estimates")
+        case .stale: String(localized: "estimates delayed")
         default: nil
         }
     }

@@ -23,7 +23,7 @@ enum Woodstock {
 
     /// `Towards Oakland`, `Towards Alameda`.
     static func label(_ way: FixedPair.Way) -> String {
-        way == .outbound ? "Towards Oakland" : "Towards Alameda"
+        way == .outbound ? String(localized: "Towards Oakland") : String(localized: "Towards Alameda")
     }
 
     /// The way a state shows (nil for any other pair, which Woodstock never shows).

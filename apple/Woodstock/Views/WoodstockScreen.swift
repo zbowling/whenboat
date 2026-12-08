@@ -293,6 +293,6 @@ struct DockRoute: View {
 /// is in About.
 enum WoodstockFooter {
     static func content(_ s: ClockState) -> Footnote.Content {
-        Footnote.content(s, operatorWords: [s.synthetic ? "Demo timetable" : nil, Footnote.realtime(s)])
+        Footnote.content(s, operatorWords: [s.synthetic ? String(localized: "Demo timetable") : nil, Footnote.realtime(s)])
     }
 }

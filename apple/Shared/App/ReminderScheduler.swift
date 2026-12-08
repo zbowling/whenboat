@@ -92,11 +92,11 @@ final class ReminderScheduler {
         plan: ReminderPlan, board: DepartureBoard, sailing: Sailing, access: Int, margin: Int, sound: ReminderSound, now: Date
     ) async -> Outcome {
         switch plan.result {
-        case .tooLate: return .tooLate(plan.text.message ?? "Time to leave now")
-        case .cancelled, .unknownSailing: return .cancelled(plan.text.message ?? "This sailing is no longer available")
+        case .tooLate: return .tooLate(plan.text.message ?? String(localized: "Time to leave now"))
+        case .cancelled, .unknownSailing: return .cancelled(plan.text.message ?? String(localized: "This sailing is no longer available"))
         case .armed: break
         }
-        guard let fireAt = plan.fireAt, fireAt > now else { return .tooLate("Time to leave now") }
+        guard let fireAt = plan.fireAt, fireAt > now else { return .tooLate(String(localized: "Time to leave now")) }
         guard await requestPermission() else { return .denied }
 
         let reminder = ArmedReminder(
@@ -112,7 +112,10 @@ final class ReminderScheduler {
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
             return .armedSilently(
-                "Alert set for \(WBTime.full(fireAt, board.timeZone, .device)) — sounds are off for \(AppConfig.current.appName) in Settings"
+                String(
+                    localized:
+                        "Alert set for \(WBTime.full(fireAt, board.timeZone, .device)) — sounds are off for \(AppConfig.current.appName) in Settings"
+                )
             )
         }
         return .armed(confirmation: plan.text.confirmation ?? "")
@@ -128,7 +131,7 @@ final class ReminderScheduler {
     /// The OS request for a leave alert.
     nonisolated static func request(_ r: ArmedReminder, trigger: AlertTrigger) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = r.title ?? "Time to leave for the ferry"
+        content.title = r.title ?? String(localized: "Time to leave for the ferry")
         content.body = r.body ?? ""
         content.sound = r.sound == .horn ? UNNotificationSound(named: hornSound) : nil
         content.interruptionLevel = .timeSensitive
@@ -254,7 +257,8 @@ final class ReminderScheduler {
         if !allowed, !pass.outcome.isEmpty {
             pass.found.notices.append(
                 ReminderNotice(
-                    id: "permission", message: "Notifications are off for \(AppConfig.current.appName), so your leave alerts can't sound.",
+                    id: "permission",
+                    message: String(localized: "Notifications are off for \(AppConfig.current.appName), so your leave alerts can't sound."),
                     action: .turnOnNotifications))
         }
         return pass.found

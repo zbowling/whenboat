@@ -77,7 +77,7 @@ public struct RouteView: View {
             }
             .accessibilityElement(children: onChooseFrom == nil ? .ignore : .contain)
             .accessibilityLabel(onChooseFrom == nil ? spoken : "")
-            .accessibilityHint(onChooseRoute == nil ? "" : "Choose terminals")
+            .accessibilityHint(onChooseRoute == nil ? "" : String(localized: "Choose terminals", bundle: .module))
             if let onFlip { FlipButton(from: from, to: to, action: onFlip) }
         }
     }
@@ -97,13 +97,14 @@ public struct RouteView: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(spokenCaption.map { "\($0). " } ?? "")\(spokenFrom ?? "From \(from)")")
-            .accessibilityHint("Changes where you're leaving from.")
+            .accessibilityLabel(
+                (spokenCaption.map { "\($0). " } ?? "") + (spokenFrom ?? String(localized: "From \(from)", bundle: .module)))
+            .accessibilityHint(Text("Changes where you're leaving from.", bundle: .module))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-from")
             Button(action: onTo) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("To").wbLabelStyle()
+                    Text("To", bundle: .module).wbLabelStyle()
                     Text(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
@@ -111,8 +112,8 @@ public struct RouteView: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("To \(to)")
-            .accessibilityHint("Changes where you're going.")
+            .accessibilityLabel(String(localized: "To \(to)", bundle: .module))
+            .accessibilityHint(Text("Changes where you're going.", bundle: .module))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-to")
         }
@@ -126,19 +127,21 @@ public struct RouteView: View {
     /// `EVENING · AUTOMATIC · FROM`: the engine's caption, then the label.
     /// When it wraps, it breaks at a dot and the dot isn't drawn, so `FROM`
     /// never starts a line with an orphaned `·`.
-    private var fromLabel: String { [caption, "From"].compactMap { $0 }.joined(separator: DotSeparatedText.separator) }
+    private var fromLabel: String {
+        [caption, String(localized: "From", bundle: .module)].compactMap { $0 }.joined(separator: DotSeparatedText.separator)
+    }
 
     /// "Evening · Automatic. From … to …": the route is one element.
     private var spoken: String {
         let lead = caption.map { "\($0.capitalized). " } ?? ""
-        return "\(lead)From \(from) to \(to)"
+        return lead + String(localized: "From \(from) to \(to)", bundle: .module)
     }
 
     private var stops: some View {
         VStack(alignment: .leading, spacing: 2) {
             DotSeparatedText(fromLabel).wbLabelStyle()
             Text(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
-            Text("To").wbLabelStyle().padding(.top, 4)
+            Text("To", bundle: .module).wbLabelStyle().padding(.top, 4)
             Text(to).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -299,9 +302,9 @@ public struct MiniRoute: View {
         Group {
             if labels {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("From").wbLabelStyle()
+                    Text("From", bundle: .module).wbLabelStyle()
                     name(from)
-                    Text("To").wbLabelStyle().padding(.top, 3)
+                    Text("To", bundle: .module).wbLabelStyle().padding(.top, 3)
                     name(to)
                 }
                 .padding(.leading, 20)
@@ -316,7 +319,7 @@ public struct MiniRoute: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("From \(from) to \(to)")
+        .accessibilityLabel(String(localized: "From \(from) to \(to)", bundle: .module))
     }
 
     private func name(_ text: String) -> some View {
@@ -350,8 +353,8 @@ public struct FlipButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Switch direction")
-        .accessibilityHint("Shows \(to) to \(from)")
+        .accessibilityLabel(Text("Switch direction", bundle: .module))
+        .accessibilityHint(String(localized: "Shows \(to) to \(from)", bundle: .module))
         #if !os(watchOS)
         .keyboardShortcut(.space, modifiers: [])
         #endif

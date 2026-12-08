@@ -15,7 +15,7 @@
 | `es` | Spanish (Latin American, informal `tú`) | Español | Apple `es`, Android `values-es` |
 | `zh-Hant` | Chinese, Traditional script | 繁體中文 | Apple `zh-Hant`, Android `values-zh-rTW` + `values-zh-rHK` (or `b+zh+Hant`) |
 | `zh-Hans` | Chinese, Simplified script | 简体中文 | Apple `zh-Hans`, Android `values-zh` / `values-zh-rCN` (or `b+zh+Hans`) |
-| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` if needed, Android `values-tl` + `values-fil` |
+| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` (same strings: iOS names the language Filipino, `fil`, and a `fil` preference doesn't match a `tl` bundle), Android `values-tl` + `values-fil` |
 | `vi` | Vietnamese | Tiếng Việt | Apple `vi`, Android `values-vi` |
 
 **Why both Chinese scripts.** Most of the Bay Area's Chinese-speaking
@@ -220,3 +220,4 @@ natural; Vietnamese without pronouns where possible).
 | Swift and Kotlin engines | generated catalog data only | Not wired: they still build English text in code. Next: read `engineCatalog`, take `lang`, pass `l10n/cases.json` |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
 | whenboat.com (`web/site`): home, beta pages, 404 | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock still English. |
+| Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |

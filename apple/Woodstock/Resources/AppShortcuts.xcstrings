@@ -1,0 +1,214 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Next shuttle in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Próxima lancha en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Susunod na shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Susunod na shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Chuyến tàu đưa đón kế tiếp trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看下一班接驳船"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}查看下一班接駁船"
+            ]
+          }
+        }
+      }
+    },
+    "Remind me for the next shuttle in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Recuérdame la próxima lancha en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan ako sa susunod na shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan ako sa susunod na shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhắc tôi chuyến tàu đưa đón kế tiếp trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我下一班接驳船"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我下一班接駁船"
+            ]
+          }
+        }
+      }
+    },
+    "Remind me to leave for the shuttle in ${applicationName}" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Recuérdame salir para la lancha en ${applicationName}"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan akong umalis para sa shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Paalalahanan akong umalis para sa shuttle sa ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhắc tôi đi đón tàu đưa đón trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我出发搭接驳船"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}提醒我出發搭接駁船"
+            ]
+          }
+        }
+      }
+    },
+    "When's the next shuttle in ${applicationName}?" : {
+      "localizations" : {
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "¿Cuándo sale la próxima lancha en ${applicationName}?"
+            ]
+          }
+        },
+        "fil" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ang susunod na shuttle sa ${applicationName}?"
+            ]
+          }
+        },
+        "tl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kailan ang susunod na shuttle sa ${applicationName}?"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Khi nào có chuyến tàu đưa đón kế tiếp trong ${applicationName}?"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}下一班接驳船是几点？"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}下一班接駁船是幾點？"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
