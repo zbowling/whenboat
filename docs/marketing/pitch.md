@@ -41,7 +41,8 @@ Everything that isn't built yet is labelled **Coming**
   footer and in the FAQ.
 - **Engine strings are quoted exactly.** `Leave in 12 min`, `Leave 5:00`,
   `Leave work by 5:00 · 5:20 ferry`, `Next option: leave 5:45`,
-  `Boat horn set for 5:00 PM`, `Timetable expired`, `Timetable times only`.
+  `Boat horn set for 5:00 PM`, `Timetable expired`,
+  `San Francisco Bay Ferry timetable`.
   Don't rephrase them (see [leave-time.md](../domain/leave-time.md)). Inside
   the embedded clock, every string comes from the engine. Strings from draft
   specs (`On track for the 5:20 ferry`, `Or keep going until 6:05 · 6:25
@@ -543,11 +544,15 @@ What it would *not* cover (for the owner):
 >
 > **What if a boat is late or cancelled?**
 > Today, WhenBoat won't know. Live updates aren't switched on yet, so it
-> shows timetable times and says so (`Timetable times only`). Check San
-> Francisco Bay Ferry's notices, especially in bad weather, on holidays and
-> for the last boat. When live updates arrive, a delay still won't give you
-> extra time, and a cancelled boat will drop out of the answer, along with
-> its alert.
+> shows timetable times, and the line under the answer says whose
+> (`San Francisco Bay Ferry timetable`). Check the operator's notices,
+> especially in bad weather, on holidays and for the last boat. When live
+> updates arrive, a delay still won't give you extra time, and a cancelled
+> boat will drop out of the answer, along with its alert.
+
+(As whenboat.com words it, `web/site/i18n/strings/en.ts`, 2026-12-08:
+the footnote names the operator's timetable, and the engine has no
+`Timetable times only` string.)
 
 The location answers are in
 [section 6, part B](#b-when-the-location-estimate-ships): "What does
@@ -668,7 +673,7 @@ line.
 | 32 | WhenBoat on the App Store for iPhone, iPad and Apple Watch, Woodstock for iPhone and iPad; Android "coming soon to Google Play" | `web/site/lib/stores.ts` (the App Store listings, live 2026-12-08; Google Play behind `SHOW_PLAY`), the words in `web/site/i18n/strings/<lang>.ts` (`stores`); `web/src/data/store-links.json` | OK: both App Store listings load (2026-12-08). Flip `SHOW_PLAY` only once both Play listings load. "Mac" is left out of the store line until the native Mac app is confirmed on the App Store ([site.md](site.md#store-links)). |
 | 33 | The full web board is at whenboat.app and works today | Owner decision (2026-12-06): board on whenboat.app; marketing, legal and support pages on whenboat.com; API on api.whenboat.com (`web/src/data/domains.json`, docs/platforms/web.md, the legal pages and the checklist all say so) | OK: the board was deployed at whenboat.app on 2026-12-06, from the bundled timetable. |
 | 34 | Independent; not affiliated with or endorsed by SF Bay Ferry, WETA, MTC or 511 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md); [web/src/pages/terms.md](../../web/src/pages/terms.md) | OK |
-| 35 | Live updates aren't on; the board says `Timetable times only` | web/src/pages/support.md; docs/platforms/web.md; checklist (511) | OK |
+| 35 | Live updates aren't on; the line under the answer says whose timetable it is (`San Francisco Bay Ferry timetable`) | web/src/pages/support.md; the engine's `operator.timetableOne`; checklist (511) | OK |
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live data needs written MTC authorization. |
 | 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
 | 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |

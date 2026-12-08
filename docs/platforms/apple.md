@@ -2362,7 +2362,9 @@ Every translation is a machine translation, unreviewed by native speakers.
 
 ### Engine language
 
-Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED OR RUN.
+Written 2026-12-08. CI (`apple` build-and-test on PR #5) built it and
+passed the English fixtures and `L10nFixtureTests`; no device run in
+another language yet (UNVERIFIED).
 
 - **The engine** (`WhenBoatKit`): `L10n` (`I18n.swift`) ports i18n.ts
   (`tr`, `formIndex`, `matchLanguage`, `vehicle`, `said`, `sentences`,
@@ -2392,6 +2394,15 @@ Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED OR RUN.
     content keeps the language it was posted in until the next update.
   - WhenBoatUI: the advisory banner's fixed words and the track foot's
     room for its label.
+- **The remembered trips** (`TripMemoryText`, Settings → Your timing):
+  the list's own words are chrome, so the app passes them in
+  (`TripMemoryWords.localized(lang:)` in `TimingSettingsSection.swift`,
+  from WhenBoat's or Woodstock's catalog, the same wording as Android's
+  `trip_row_*` strings); the times, the way there (`TravelMode.noun`), the
+  spoken route (`route.spoken`) and the day headings (`Monday, December 7` for
+  `en`, else `WBTime.absoluteDate`) are the engine's. English defaults
+  keep WhenBoatKit's tests in English
+  (`TripMemoryTextTests` checks Spanish).
 - **Chrome no longer reads engine words:** the Live Activity's demo mark
   is `LiveFace.demo` (the older build's face falls back to its English
   tags); row speech is the engine's whole `voice.row…` sentence
@@ -2401,8 +2412,8 @@ Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED OR RUN.
   key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
   fall back to `answer.leaveAt` and the headline in other languages;
   `HeadlineParts` splits English headlines only, so other languages show
-  a one-line headline), `TripMemoryText` (chrome, like the web's
-  ui-strings), `HeadsUp` (retired) and `CatchGlance` (tests only). The
+  a one-line headline), `HeadsUp` (retired) and `CatchGlance` (tests
+  only). The
   Live Activity view's tag join (`. `) and the reminder sheet's footnote
   join are still English punctuation.
 

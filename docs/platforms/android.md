@@ -2193,7 +2193,10 @@ the CI build is the first). Machine translations, unreviewed.
   the trip service (`AppLocales.wrap`), so widgets, the tile and
   notifications follow it too. No AppCompat: `MainActivity` is a
   `ComponentActivity`, and AppCompat's own pre-13 path only localizes
-  activities. Reset leaves the language alone (it is not an app setting).
+  activities. Reset puts the language back to `Automatic`, like every
+  other setting (`AppGraph.resetLanguage`: Android 13+ clears the per-app
+  language, Android 10–12 clear the `app_language` preference and the
+  Settings screen recreates its activity).
   Notification channel names follow the language (`Channels.relabel`:
   only name and description, the rider's sound and importance stay).
 - **The engine's language.** `currentEngineLanguage(context)`
@@ -2201,16 +2204,25 @@ the CI build is the first). Machine translations, unreviewed.
   `tl` or `vi`: the rider's pick, else the first supported system
   language by `:core matchLanguage` (localization.md's matching rule),
   else `en`. Every `:core` call that words something passes it (built
-  2026-12-08; lint only, not compiled or run here): pure models through
+  2026-12-08; CI built and tested it, no device run yet): pure models through
   `UiInputs.lang`, composables through `rememberEngineLanguage()`
   (`ui/ChromeWords.kt`), and off-screen work through
   `AppGraph.engineLanguage()` (reminders via `ReminderManager`'s `lang`,
   the live countdown and On my way via `LiveUpdate.settings`, the trip
   decision via `tripInput`, the heads-up, the sheet's lines). A language
-  change re-words everything: the activity recreates, `LanguageSection`
-  calls `AppGraph.languageChanged()` (`afterDataChange`: trip captions,
-  widgets, heads-up, live notification), and `SystemEventsReceiver`
-  handles `LOCALE_CHANGED` for the system language. The tile words itself
+  change re-words everything once the app's resources are in the new
+  language: `AppGraph.localesMaybeChanged()` compares the resources'
+  locales with the ones last worded and, when they differ, bumps
+  `languageVersion` (the main screen), relabels the channels and runs
+  `afterDataChange` (trip captions, widgets, heads-up, live
+  notification). `WhenBoatApplication.onConfigurationChanged` calls it
+  (the system language, and an Android 13+ pick, which `LocaleManager`
+  applies asynchronously), and so does `LanguageSection` (below 13 the
+  pick switches the resources at once, with no configuration change; on
+  13+ the call is a no-op until the configuration arrives).
+  `LanguageChangeTest` covers both paths in Robolectric; the Android 13+
+  timing on a device is UNVERIFIED. `SystemEventsReceiver` also handles
+  `LOCALE_CHANGED` (a process that wasn't running). The tile words itself
   each time it is shown. An armed reminder keeps the words it was armed
   with until the engine words it again (reconcile, delivery).
 - **Layout splits read the catalog.** `countdown` and `leaveParts` split
@@ -2224,11 +2236,13 @@ the CI build is the first). Machine translations, unreviewed.
   (English unchanged, other languages the engine's `ferry.*` keys); the
   timetable's heard estimate is `timetable_estimated_spoken`.
   `keepTimesTogether` and `DotSeparatedText` keep `p. m.`, `SA`, `CH` and
-  the other languages' units with their numbers.
-- **Not yet localized.** The advisory list's route for TalkBack still
-  swaps `→` for English `to`. Screenshot goldens and the a11y baseline
-  are English and must be re-recorded for the new Language rows in
-  Settings.
+  the other languages' units with their numbers. The advisory list's
+  route is the engine's `route.text`, heard as `route.spoken`
+  (`AdvisoryUi.routeSpoken`). A remembered trip's day heading is
+  `Monday, December 7` in US English for English (and every unsupported
+  phone language, which falls back to it), and the engine's
+  `absoluteDate` in the other languages, as on the web board
+  (`TripDayHeadingTest`).
 
 ## Platform differences
 

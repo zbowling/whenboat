@@ -79,10 +79,28 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | `Near you` in the Leaving from picker | yes | — | yes | — | yes |
 | Share a route (`from`/`to` link) | opens `whenboat://` links; no share button | — | opens `whenboat://` links; no share button | — | yes |
 | Telemetry | off | off | off | off | off |
+| Languages: English, Spanish, Chinese (Traditional and Simplified), Tagalog, Vietnamese ([localization.md](localization.md)) | yes (the system's per-app language) | yes | yes (Settings → Display → Language) | yes | yes (Settings → Language) |
 
 Not built anywhere: the App Clip (deferred to [ideas.md](ideas.md)),
 AppFunctions on Android (needs compileSdk 37), bike capacity or full
-racks, other languages. `Bus or another way` is the rider's own minutes.
+racks. `Bus or another way` is the rider's own minutes.
+
+**Localization (as of 2026-12-08).** Merged to `main` on 2026-12-08
+(PR #5), after build 4, so no shipped build has it and the sites are not
+redeployed with it. Six languages: English (the spec), Spanish, Chinese
+in Traditional and Simplified script, Tagalog (also Filipino) and
+Vietnamese. Every surface that words an answer reads the engine catalog
+(`service/fixtures/strings/`, generated into the TypeScript, Swift and
+Kotlin engines), and each surface's chrome has its own strings: the board
+and whenboat.com (home, beta pages, 404, hero clock), the Apple apps
+(iPhone, iPad, Mac and menu bar, watch, widgets, Live Activity, Siri,
+Woodstock) and both Android flavors (app, widget, tile, shortcuts,
+notifications). Not translated: the legal and support pages, the beta
+emails, and the screenshots. **Every translation is machine-made and
+needs a native speaker's review** before it is called done; CI built and
+tested the Apple and Android apps, and no device run in another language
+is recorded (UNVERIFIED). Status per surface:
+[localization.md](localization.md#status).
 
 ## Deployed where
 
