@@ -43,9 +43,9 @@ struct TimingSettingsSection: View {
                 .pickerStyle(.inline)
                 .accessibilityIdentifier("timing-pace")
             } header: {
-                Text("Your timing")
+                Text("Your timing").wbFormNote()
             } footer: {
-                Text(paceFooter.text).font(.wbZone)
+                Text(paceFooter.text).font(.wbZone).wbFormNote()
             }
             .onChange(of: model.settings.pace) { _, _ in announcePaceFooter() }
         }
@@ -54,7 +54,7 @@ struct TimingSettingsSection: View {
         Section {
             bufferStepper
         } footer: {
-            Text("Extra minutes at the \(place), in case the line gets long.").font(.wbZone)
+            Text("Extra minutes at the \(place), in case the line gets long.").font(.wbZone).wbFormNote()
         }
         if on {
             Section {
@@ -92,12 +92,14 @@ struct TimingSettingsSection: View {
                 }
                 #endif
                 memoryLink
+                // A row, a whole tap target tall and `blue` on the row (5.02:1); as a footer
+                // line it was 15 pt tall and 4.50:1 on the grouped ground (A11Y-IOS-02).
+                Link("About this data", destination: Self.travelDataURL(model.config))
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.locationFooter(app: app, place: place, companion: companion))
+                    Text(Self.locationFooter(app: app, place: place, companion: companion)).wbFormNote()
                     // The travel table's attribution beside the feature that uses it, as on Android.
-                    Text(Self.travelDataLine)
-                    Link("About this data", destination: Self.travelDataURL(model.config))
+                    Text(Self.travelDataLine).wbFormNote()
                 }
                 .font(.wbZone)
             }
@@ -119,7 +121,7 @@ struct TimingSettingsSection: View {
                 Button("Use \(app)'s estimate") { model.settings.terminals[from.id]?.ownTime = false }
             }
         } header: {
-            Text("Time to the \(place)")
+            Text("Time to the \(place)").wbFormNote()
         }
     }
 
@@ -268,7 +270,7 @@ struct TripMemoryView: View {
         }
         Form {
             if let pick {
-                Section("Your choice now") {
+                Section {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(pick.title).foregroundStyle(WB.ink)
                         Text(pick.detail).font(.wbZone).foregroundStyle(WB.ink2)
@@ -276,6 +278,8 @@ struct TripMemoryView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(pick.spoken)
+                } header: {
+                    Text("Your choice now").wbFormNote()
                 }
             }
             if rows.isEmpty, pick == nil {
@@ -283,7 +287,7 @@ struct TripMemoryView: View {
             }
             ForEach(localDates, id: \.self) { local in
                 let date = WBTime.longDate(local)
-                Section(TripMemoryText.heading(local, today: today)) {
+                Section {
                     ForEach(rows.filter { $0.date == date }) { row in
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.title).foregroundStyle(WB.ink)
@@ -294,18 +298,20 @@ struct TripMemoryView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(row.spoken)
                     }
+                } header: {
+                    Text(TripMemoryText.heading(local, today: today)).wbFormNote()
                 }
             }
             Section {
-                Button("Forget my trips", role: .destructive) { confirm = true }
+                // In the tint, as on Android: the system red is 3.57:1 on a light row (A11Y-IOS-04); the confirmation is the guard.
+                Button("Forget my trips") { confirm = true }
                     .disabled(rows.isEmpty && pick == nil)
                     .accessibilityIdentifier("memory-forget")
             } footer: {
-                Text(Self.footer(app: app, companion: model.config.fixedPair != nil)).font(.wbZone)
+                Text(Self.footer(app: app, companion: model.config.fixedPair != nil)).font(.wbZone).wbFormNote()
             }
         }
-        .formStyle(.grouped)
-        .font(.wbBody)
+        .wbForm()
         .tint(WB.accent)
         .navigationTitle("Trips \(app) remembers")
         #if os(iOS)

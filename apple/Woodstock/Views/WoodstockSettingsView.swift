@@ -25,7 +25,7 @@ struct WoodstockSettingsView: View {
         NavigationStack {
             Form {
                 TimingSettingsSection(companion: true)
-                Section("Leave alerts") {
+                Section {
                     Picker("Sound", selection: $model.settings.reminderSound) {
                         Text("Boat horn").tag(ReminderSound.horn)
                         Text("Quiet").tag(ReminderSound.quiet)
@@ -48,11 +48,13 @@ struct WoodstockSettingsView: View {
                         }
                         .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
                     }
+                } header: {
+                    Text("Leave alerts").wbFormNote()
                 }
                 Section {
                     WaveMotionToggle()
                 } header: {
-                    Text("Display")
+                    Text("Display").wbFormNote()
                 } footer: {
                     WaveMotionToggle.footer
                 }
@@ -63,33 +65,35 @@ struct WoodstockSettingsView: View {
                     }
                     Link("Privacy policy", destination: model.config.site("privacy"))
                 } header: {
-                    Text("Privacy")
+                    Text("Privacy").wbFormNote()
                 } footer: {
                     if Telemetry.available {
                         Text(
                             "Off unless you turn it on. Once a day per route: which two terminals, the app version and platform. Our server adds an approximate area from the network address and doesn't store the address. No account, no ID, no precise location."
-                        ).font(.wbZone)
+                        ).font(.wbZone).wbFormNote()
                     }
                 }
-                Section("About") {
-                    LabeledContent("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
+                Section {
+                    WBValueRow("\(Woodstock.name) \(Woodstock.byline)", value: model.config.appVersion)
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
                     Text(([attribution] + ["Not affiliated with San Francisco Bay Ferry."]).compactMap { $0 }.joined(separator: " "))
                         .font(.wbZone).foregroundStyle(WB.ink2)
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))
+                } header: {
+                    Text("About").wbFormNote()
                 }
                 Section {
-                    Button("Reset \(model.config.appName)", role: .destructive) { confirmReset = true }
+                    // In the tint, not the system red (3.57:1 on a light row, A11Y-IOS-04); the confirmation is the guard.
+                    Button("Reset \(model.config.appName)") { confirmReset = true }
                 } footer: {
                     Text(
                         "Removes reminders, your timing, the remembered direction, preferences and the downloaded timetable from this device; the timetable that comes with \(model.config.appName) is put back."
-                    ).font(.wbZone)
+                    ).font(.wbZone).wbFormNote()
                 }
             }
-            .formStyle(.grouped)
-            .font(.wbBody)
+            .wbForm()
             .tint(WB.accent)
             .navigationTitle("Settings")
             .toolbar {

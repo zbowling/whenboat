@@ -13,6 +13,7 @@ struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.terminalLabels) private var labels
+    @Environment(\.dynamicTypeSize) private var typeSize
     let showsClose: Bool
     /// The advisory banner above the list. Off in the right-hand column, where
     /// the banner above the answer beside it serves both.
@@ -20,48 +21,77 @@ struct TimetableView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Timetable").font(.wbTitle).foregroundStyle(WB.ink).accessibilityAddTraits(.isHeader)
-                Spacer()
+            if scrollsTitle {
+                // At accessibility sizes Done has its own line, and the title
+                // block is the list's first row, so it scrolls away and leaves
+                // the screen to the rows (A11Y-IOS-06, A11Y-IOS-07).
                 if showsClose {
-                    Button("Done") { dismiss() }
-                        .buttonStyle(WBLinkButtonStyle())
-                        .keyboardShortcut(.cancelAction)
-                }
-            }
-            .padding(.horizontal, WB.Metric.gutter)
-            .padding(.top, showsClose ? 20 : 28)
-            if let s = model.state {
-                Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
-                    .font(.wbSubtitle).foregroundStyle(WB.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Spacer()
+                        done
+                    }
                     .padding(.horizontal, WB.Metric.gutter)
-                    .padding(.top, 2)
-                // Synthetic data always shows the visible marker (the footnote's
-                // source of truth, `schedule.synthetic`), as on Android.
-                if s.synthetic {
-                    Text("Demo timetable")
-                        .font(.wbFootnote).foregroundStyle(WB.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, WB.Metric.gutter)
-                        .padding(.top, 4)
-                        .accessibilityIdentifier("timetable-demo-marker")
+                    .padding(.top, 8)
                 }
-                if showsAdvisory, let item = model.advisories.banner {
-                    AdvisoryNotice(
-                        banner: item, moreLabel: model.advisories.moreLabel,
-                        onOpenList: { model.presentedSheet = .notices },
-                        onDismiss: { model.dismissAdvisory(item) }
-                    )
-                    .padding(.horizontal, WB.Metric.gutter)
-                    .padding(.top, 14)
-                    .id(item.dismissKey)
-                }
-                list(s)
+            } else {
+                titleBlock
             }
+            if let s = model.state { list(s) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(WB.bg)
+    }
+
+    /// The title block scrolls with the list at accessibility text sizes.
+    private var scrollsTitle: Bool { typeSize.isAccessibilitySize }
+
+    private var done: some View {
+        Button("Done") { dismiss() }
+            .buttonStyle(WBLinkButtonStyle())
+            .keyboardShortcut(.cancelAction)
+    }
+
+    /// `Timetable` (with Done beside it at the usual sizes), the route,
+    /// `Demo timetable` and the advisory.
+    @ViewBuilder private var titleBlock: some View {
+        HStack(alignment: .firstTextBaseline) {
+            // One word on one line: at the largest sizes it shrinks a little
+            // rather than break as `Timetabl` / `e` (A11Y-IOS-06).
+            Text("Timetable").font(.wbTitle).foregroundStyle(WB.ink)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            if showsClose, !scrollsTitle { done }
+        }
+        .padding(.horizontal, WB.Metric.gutter)
+        .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : 28)
+        if let s = model.state {
+            Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
+                .font(.wbSubtitle).foregroundStyle(WB.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, WB.Metric.gutter)
+                .padding(.top, 2)
+            // Synthetic data always shows the visible marker (the footnote's
+            // source of truth, `schedule.synthetic`), as on Android.
+            if s.synthetic {
+                Text("Demo timetable")
+                    .font(.wbFootnote).foregroundStyle(WB.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, WB.Metric.gutter)
+                    .padding(.top, 4)
+                    .accessibilityIdentifier("timetable-demo-marker")
+            }
+            if showsAdvisory, let item = model.advisories.banner {
+                AdvisoryNotice(
+                    banner: item, moreLabel: model.advisories.moreLabel,
+                    onOpenList: { model.presentedSheet = .notices },
+                    onDismiss: { model.dismissAdvisory(item) }
+                )
+                .padding(.horizontal, WB.Metric.gutter)
+                .padding(.top, 14)
+                .id(item.dismissKey)
+            }
+        }
     }
 
     private func list(_ s: ClockState) -> some View {
@@ -88,6 +118,13 @@ struct TimetableView: View {
         let inset = EdgeInsets(top: 0, leading: WB.Metric.gutter, bottom: 0, trailing: WB.Metric.gutter)
         return ScrollViewReader { proxy in
             List {
+                if scrollsTitle {
+                    VStack(alignment: .leading, spacing: 0) { titleBlock }
+                        .padding(.bottom, 4)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(WB.bg)
+                        .listRowSeparator(.hidden)
+                }
                 // The engine's note, once at the top of the list (under the
                 // subtitle and any advisory, before the first section header)
                 // whenever a listed row has a connection: whose reading it is,
@@ -144,13 +181,7 @@ struct TimetableView: View {
                             .accessibilityHint("Remind me to leave for this ferry")
                         }
                     } header: {
-                        Text(header(date, s))
-                            .wbLabelStyle()
-                            .padding(.top, 18)
-                            .padding(.bottom, 2)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .listRowInsets(inset)
-                            .accessibilityAddTraits(.isHeader)
+                        dayHeader(header(date, s))
                     }
                 }
             }
@@ -159,6 +190,20 @@ struct TimetableView: View {
             .environment(\.defaultMinListRowHeight, 0)
             .onAppear { if let f = model.focusedSailingId { proxy.scrollTo(f, anchor: .center) } }
         }
+    }
+
+    /// A day's header, pinned while its rows scroll under it: on the page's
+    /// own ground, edge to edge, so the rows never show through its words (A11Y-IOS-05).
+    private func dayHeader(_ text: String) -> some View {
+        Text(text)
+            .wbLabelStyle()
+            .padding(.top, 18)
+            .padding(.bottom, 2)
+            .padding(.horizontal, WB.Metric.gutter)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WB.bg)
+            .listRowInsets(EdgeInsets())
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// `today · Mon Dec 7` (shown uppercase), or just the date further out.
