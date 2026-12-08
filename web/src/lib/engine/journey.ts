@@ -2,9 +2,12 @@
 // quiet line above FROM, `You · 0.6 mi away · 15 min walk`. Engine strings,
 // built by hand so every platform renders them identically; the same in 12 h
 // and 24 h. Pinned by service/fixtures/labels/cases.json `distanceUnits`,
-// `hereDistances`, `legLabels` and `youLines`.
+// `hereDistances`, `legLabels`, `youLocations` and `youLines` (the distance
+// itself: near/cases.json `crow`, near.ts `journeyCrowMm`).
 
+import type { Grant } from "./near";
 import { type FootnoteBasis, floorWon, pacePercent, type Said, scaleMinutes } from "./pace";
+import { type Fix, TRAVEL_LIMITS, type TravelMode } from "./travel";
 
 export type DistanceUnits = "mi" | "km";
 
@@ -53,11 +56,18 @@ const minutes = (n: number) => (n === 1 ? "1 minute" : `${n} minutes`);
 /**
  * The journey line's minutes: the one number the leave time used, without
  * `from here` or `at your pace`. `15 min walk`, `at least 14 min walk`, `14
- * min drive`, `15 min to the terminal` (the rider's own way only), `at least
- * 18 min to the terminal`. Null for a held estimate, a usual time that isn't
- * the rider's own way, and at the terminal.
+ * min drive`, `15 min to the terminal`, `at least 18 min to the terminal`.
+ * A usual time shows only for the rider's own way or when the same fix gave
+ * a band to FROM (`hereBand`), so a learned look never drops the leg. Null
+ * for a held estimate, a usual time with no estimate from here, and at the
+ * terminal.
  */
-export function legLabel(basis: FootnoteBasis, ownWay: boolean, accessTo: "terminal" | "dock"): Said | null {
+export function legLabel(
+  basis: FootnoteBasis,
+  ownWay: boolean,
+  hereBand: boolean,
+  accessTo: "terminal" | "dock",
+): Said | null {
   switch (basis.kind) {
     case "band": {
       if (basis.from !== null) return null;
@@ -71,10 +81,14 @@ export function legLabel(basis: FootnoteBasis, ownWay: boolean, accessTo: "termi
         text: `at least ${basis.minutes} min to the ${accessTo}`,
         spoken: `at least ${minutes(basis.minutes)} to the ${accessTo}`,
       };
-    case "usual":
-      return ownWay
-        ? { text: `${basis.minutes} min to the ${accessTo}`, spoken: `${minutes(basis.minutes)} to the ${accessTo}` }
-        : null;
+    case "usual": {
+      if (!ownWay && !hereBand) return null;
+      const n = basis.minutes;
+      // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
+      if (!ownWay && basis.source === "learned" && basis.mode !== null)
+        return { text: `${n} min ${basis.mode}`, spoken: `${possessive(n)} ${basis.mode}` };
+      return { text: `${n} min to the ${accessTo}`, spoken: `${minutes(n)} to the ${accessTo}` };
+    }
     case "atTerminal":
       return null;
   }
@@ -82,6 +96,29 @@ export function legLabel(basis: FootnoteBasis, ownWay: boolean, accessTo: "termi
 
 /** What the app knows about the fix the leave time used. */
 export type YouLocation = "fresh" | "old" | "approximate" | "off";
+
+/**
+ * Whether the fix the leave time used still counts for the line, by the
+ * travel lookup's own gates in its order (labels/cases.json `youLocations`),
+ * and the last instant it does (`until`, null unless fresh): the board
+ * redraws just after it, so the line goes with the fix.
+ */
+export function youLocation(input: { grant: Grant; fix: Fix | null; mode: TravelMode; now: number }): {
+  location: YouLocation;
+  until: number | null;
+} {
+  const { grant, fix, mode, now } = input;
+  const not = (location: YouLocation) => ({ location, until: null });
+  if (grant === "denied") return not("off");
+  if (grant === "approximate") return not("approximate");
+  if (!fix || !(fix.accuracyMeters > 0)) return not("old");
+  const k = TRAVEL_LIMITS[mode];
+  if (fix.observedAt > now + k.futureToleranceSeconds * 1000) return not("old");
+  if (now - Math.min(fix.observedAt, now) > k.maxAgeSeconds * 1000) return not("old");
+  if (k.movingAboveMps !== null && fix.speedMps !== null && fix.speedMps > k.movingAboveMps) return not("old");
+  if (Math.ceil(2 * fix.accuracyMeters) > k.maxRadiusMeters) return not("approximate");
+  return { location: "fresh", until: fix.observedAt + k.maxAgeSeconds * 1000 };
+}
 
 export interface YouLineInput {
   location: YouLocation;
@@ -94,6 +131,8 @@ export interface YouLineInput {
   units: DistanceUnits;
   basis: FootnoteBasis;
   ownWay: boolean;
+  /** The same fix gave a band to FROM in the answer's mode, used or not (legLabel). */
+  hereBand: boolean;
   accessTo: "terminal" | "dock";
   /** FROM's name, for what a screen reader hears. */
   from: string;
@@ -120,7 +159,7 @@ export function youLine(input: YouLineInput): { line: YouLine | null; spokenFrom
   if (!Number.isFinite(input.crowMm)) return hidden;
   if (basis.kind === "atTerminal" || (basis.kind === "band" && basis.from !== null)) return hidden;
   const distance = hereDistance(input.crowMm, input.units);
-  const leg = legLabel(basis, input.ownWay, input.accessTo);
+  const leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo);
   const spoken = leg ? `${distance.spoken}, ${leg.spoken}` : distance.spoken;
   return {
     line: {

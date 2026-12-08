@@ -90,7 +90,8 @@ export interface TripHere {
   /**
    * The journey line's inputs from the fix the leave time used (here.ts
    * `journey`): how that fix counts, the straight line from it to FROM in
-   * mm, whether it is at TO, and when it stops counting. In memory only.
+   * mm, whether it gave a band in the chosen mode, whether it is at TO, and
+   * the last instant it counts. In memory only.
    */
   journey: TripJourney;
 }
@@ -99,12 +100,20 @@ export interface TripHere {
 export interface TripJourney {
   location: YouLocation;
   crowMm: number | null;
+  /** The same fix gave a band to FROM in the chosen mode (journey.ts `legLabel`). */
+  hereBand: boolean;
   atTo: boolean;
-  /** The instant the fix stops counting (the board redraws then), or null. */
+  /** The last instant the fix counts (the board redraws just after), or null. */
   until: number | null;
 }
 
-const JOURNEY_OFF: TripJourney = Object.freeze({ location: "off", crowMm: null, atTo: false, until: null });
+const JOURNEY_OFF: TripJourney = Object.freeze({
+  location: "off",
+  crowMm: null,
+  hereBand: false,
+  atTo: false,
+  until: null,
+});
 
 export interface HereDeps {
   provider: LocationProvider;

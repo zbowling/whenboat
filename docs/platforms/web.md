@@ -964,22 +964,28 @@ leg into the FROM ring, and three blue dots fading out after TO.
 - **Strings:** the engine's `youLine` (journey.ts), drawn by `drawJourney`
   in `main.ts` from the same render as the answer. The engine's text is
   split on its ` · ` parts only so a wrap falls between them (`.you-part`
-  is `nowrap`); nothing is added, `You` included.
+  is `nowrap`, `You` at weight 500); nothing is added, `You` included.
+  Each part after the first carries its ` · ` in a fixed-width `.you-sep`,
+  and `.you-flow` starts that width to the left inside `overflow: hidden`,
+  so the ` · ` that starts a wrapped line is clipped: no line ends or
+  starts with a dangling dot (as on Apple and Android).
 - **Inputs:** the leg's basis is the answer's own `travelBasis` (answer.ts:
   the footnote's basis, so the leg is always the footnote's number);
   `atFrom` is the plan's `commute.atFrom` or the answer's `atTerminal`;
   `ownWay` is `Getting there` = `other` for FROM (`terminalSide`);
   everything about the fix comes from `HereState.journey` through
-  `TripHere.journey`: `fresh` while the travel lookup would still take the
-  current fix (120 s for a walk, 90 s for a drive or the drive floor;
-  `TRAVEL_LIMITS`), `old` with no fix or an older one, `approximate` for a
-  fix too rough for the lookup (the browser has no approximate grant to
-  read), `off` with the switch off, unsupported or the browser's no; the
-  straight line from that fix to FROM's nearest walk point (near.ts
-  `crowMm`, now exported; none without the travel table, or past its
-  60 km axis limit); and `atTo` (the gate test on TO). The board redraws at
-  the instant the fix stops counting (`journey.until`), so the line goes
-  then; between fixes the distance never changes.
+  `TripHere.journey`: journey.ts `youLocation` (labels/cases.json
+  `youLocations`) on the current fix with the limits of the lookup the
+  answer's number came from (drive for a drive estimate or the drive
+  floor, else walk; the browser has no approximate grant to read, and the
+  switch off, unsupported or the browser's no is `off`); the straight line
+  from that fix to FROM's nearest walk point (near.ts `journeyCrowMm`,
+  near/cases.json `crow`: none without the travel table, or past its 60 km
+  axis limit); `hereBand` (the same fix gave a band in the chosen mode,
+  which keeps the leg on a usual time the answer kept over it); and `atTo`
+  (the gate test on TO). The board redraws just after the last instant the
+  fix counts (`journey.until` + 1 ms), so the line goes then; between
+  fixes the distance never changes.
 - **Units:** the region of `navigator.language` through
   `Intl.Locale#maximize` (`en-CA` → km, `en-US` and a bare `en` → miles),
   into `distanceUnits`. No setting (owner question J5).

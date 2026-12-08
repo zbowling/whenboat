@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceUnits, hereDistance, legLabel, youLine } from "../src/lib/engine/journey";
+import { distanceUnits, hereDistance, legLabel, youLine, youLocation } from "../src/lib/engine/journey";
 import type { FootnoteBasis } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import { loadJSON } from "./fixtures";
@@ -21,7 +21,19 @@ describe("journey line: the distance", () => {
 
 describe("journey line: the leg", () => {
   for (const c of doc.legLabels.cases)
-    it(c.id, () => expect(legLabel(basisOf(c.basis), c.ownWay, c.accessTo)).toEqual(c.expect));
+    it(c.id, () => expect(legLabel(basisOf(c.basis), c.ownWay, c.hereBand, c.accessTo)).toEqual(c.expect));
+});
+
+describe("journey line: whether the fix still counts", () => {
+  for (const c of doc.youLocations.cases)
+    it(c.id, () => {
+      const fix = c.fix === null ? null : { ...c.fix, observedAt: parseInstant(c.fix.observedAt) };
+      const got = youLocation({ grant: c.grant, fix, mode: c.mode, now: parseInstant(c.now) });
+      expect(got).toEqual({
+        location: c.expect.location,
+        until: c.expect.until === null ? null : parseInstant(c.expect.until),
+      });
+    });
 });
 
 describe("journey line: the line and what FROM says", () => {
