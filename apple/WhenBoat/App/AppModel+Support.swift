@@ -188,6 +188,16 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate, @unc
 }
 
 extension AppModel {
+    /// A terminal Spotlight opened (`OpenTerminalIntent`): shown like a
+    /// tapped alert's pair, for a moment, never a pick. Navigation only.
+    func takeOpenRequest() {
+        guard let pair = IntentOpen.take() else { return }
+        show(from: pair.from, to: pair.to)
+        #if os(macOS)
+        MenuBarContextMenu.shared.openMain()
+        #endif
+    }
+
     /// whenboat://board?from=…&to=…, whenboat://commute, whenboat://sailing/<id>?from=…&to=… and
     /// whenboat://remind/<id>?from=…&to=…. A URL only navigates: it never starts a trip or location.
     func open(_ url: URL) {

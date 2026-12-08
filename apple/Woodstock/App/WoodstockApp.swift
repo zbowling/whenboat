@@ -7,8 +7,9 @@ import WhenBoatUI
 /// Shuttle alone (docs/design/woodstock.md). The same model, engine,
 /// reminders, advisories and background refresh as WhenBoat's iPhone and iPad
 /// app; only the screen around the answer differs. No watch, Mac, Live
-/// Activity, controls or App Intents in v1 (the `WOODSTOCK` build condition
-/// leaves them out of the shared code).
+/// Activity, controls or WhenBoat's App Intents in v1 (the `WOODSTOCK` build
+/// condition leaves them out of the shared code); its own two App Shortcuts
+/// are `Woodstock/Intents` (owner, build 4).
 @main
 struct WoodstockApp: App {
     @State private var model = AppModel()

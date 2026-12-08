@@ -140,7 +140,7 @@ struct ReminderSheet: View {
                         }
                     }
                 } else {
-                    Text("That sailing is no longer in the timetable.")
+                    Text(Voice.sailingGone)
                 }
             }
             .formStyle(.grouped)
@@ -238,7 +238,7 @@ struct OutcomeText: View {
         case .armedSilently(let text): line(text, "bell.slash", .wbNote)
         case .denied:
             VStack(alignment: .leading, spacing: 4) {
-                line("Notifications are off for \(model.config.appName), so no alert was set.", "exclamationmark.triangle", .wbNote)
+                line(Voice.notificationsOff(appName: model.config.appName), "exclamationmark.triangle", .wbNote)
                 #if os(iOS)
                 Button("Open Settings") {
                     if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }

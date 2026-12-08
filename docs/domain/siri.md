@@ -1,10 +1,11 @@
 # Siri, Shortcuts and Spotlight (phase 1)
 
 **Status:** spec and engine built (fixtures `service/fixtures/siri/cases.json`,
-Swift, Kotlin and TypeScript engines pass them). The Apple intents that use
-them are phase 1 of the owner-approved Siri work for build 4; check
-[../platforms/apple.md](../platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls)
-for what is wired up. Android and the web use none of these strings yet,
+Swift, Kotlin and TypeScript engines pass them), and the Apple intents use
+them (phase 1 of the owner-approved Siri work for build 4):
+[../platforms/apple.md](../platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls).
+Verified in `swift test` and on an iPhone 17 simulator (iOS 27.2) through
+Apple's AppIntentsTesting; nothing yet on a device or by voice. Android and the web use none of these strings yet,
 but their engines pass the same fixtures, so a later assistant surface
 starts from the same words.
 
@@ -29,7 +30,9 @@ timetable on the device, with no network and no location.
 | "Remind me for the next shuttle in Woodstock" | Woodstock's remind intent | the planner's confirmation, [with the route](#reminders) |
 
 Apple allows ten App Shortcuts per app and **one optional parameter per
-phrase** (HIG, App Shortcuts). WhenBoat uses six. The phrases say "ferry"
+phrase** (HIG, App Shortcuts). WhenBoat uses five (the one-terminal phrases
+are phrases of Next ferries' shortcut), Woodstock two; every phrase names
+the app (`AppShortcutsTests`). The phrases say "ferry"
 or "boat"; Woodstock's say "shuttle". Engine answers keep the noun `ferry`
 in both apps until the owner decides the shuttle noun
 ([woodstock.md](../design/woodstock.md#pending-owner-decisions)).
@@ -112,7 +115,7 @@ message }`.
   device's timetable lists for that pair departing on today's and the next
   six terminal-local dates.
 - **Pick (owner question 1 below):** `remembered` (the rider's usual other
-  end for `fixed`, from the trip memory on this device) when it is one of
+  end for `fixed`) when it is one of
   `options`, even with no sailings (its own answer then says so honestly);
   otherwise the option with the most sailings, ties by name in code-unit
   order (the pickers' order). `pick` is null only when `options` is empty.
@@ -127,6 +130,14 @@ message }`.
   data never is.
 
 The intent then answers for the pair with the answer dialog and `also`.
+
+**Where `remembered` comes from (Apple, `IntentAnswers.remembered`).**
+Intents never read the trip memory, which stays in the app
+(`TripFileTests`), so the intent reads what the widgets read: the trip
+decision's legs (the latest first), then the setup's pair. A leg or pair
+the same way first (from `fixed` for `from`), then the way back: from work,
+the usual other end is home. Not fixture-pinned (no other engine has the
+decision file); `IntentAnswersTests` pins it, with the `sailings` count.
 
 **NextFerriesIntent fix.** Today it falls back to the rider's own trip
 when only one end is set or both ends are the same. Now:
@@ -214,7 +225,10 @@ privacy change (for example a later "…to Oakland" phrase).
 ## Spotlight
 
 Terminals are indexed (`IndexedEntity`) and open the app on that terminal
-(`OpenIntent`). Only terminals: public catalog data. Never sailings,
+(`OpenIntent`): from it to `terminalChoice`'s pick for `from`, shown for a
+moment like a tapped alert's pair (never a pick; `Back to my commute`
+returns). Indexed only for the real timetable, never in demo mode, again
+when the catalog's terminals change. Only terminals: public catalog data. Never sailings,
 departure times, trips, reminders or history (a stale indexed time could be
 read as an answer without the engine's rounding). The index stays on the
 device.
@@ -238,11 +252,21 @@ memory already on the device; nothing is counted or logged.
    decisions in woodstock.md.
 3. **Cancel picks the next alert only.** Cancelling every alert at once
    could surprise a rider with alerts on two days.
+4. **A Woodstock app-name synonym** (research: "Woodstock" is a common word
+   Siri may mishear), for example `INAlternativeAppNames` "Woodstock
+   Shuttle". Not added.
+5. **Opening a terminal from Spotlight** shows the pair for a moment; making
+   it the rider's pick is the alternative.
+6. **The Mac control opens the app** (a menu-bar app) to arm the alert, so
+   permission, the horn sound and reconcile are the app's; running it in the
+   widget extension was not verified and is avoided.
 
 ## Next steps (not phase 1)
 
 - Android assistant (App Actions are going away with Assistant; AppFunctions
   needs the owner's privacy call), the watch's own Siri phrases, and
   `SnippetIntent` (a bell inside the Siri card, iOS 26).
-- `AppIntentsTesting` for intent-level tests.
+- Dialog-level intent tests: AppIntentsTesting (iOS 27) runs the intents
+  and queries Spotlight, but returns an intent's value, not its dialog; the
+  words are pinned in `swift test` instead (`IntentAnswersTests`).
 - "Last boat tonight" and "first boat tomorrow" phrases, fixtures first.

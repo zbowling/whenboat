@@ -2,10 +2,12 @@ import AppIntents
 import Foundation
 import WhenBoatKit
 
-// Siri, Shortcuts and Spotlight (App Shortcuts appear there by themselves).
-// Every answer comes from the timetable on this device, in the engine's words.
-// `SwitchDirectionIntent`, `RemindMeToLeaveIntent` and `SailingEntity` live in
-// Shared/App because the widget extension uses them too.
+// Siri, Shortcuts and Spotlight (docs/domain/siri.md). Every answer comes from
+// the timetable on this device, in the engine's words (`IntentAnswers`,
+// `Voice`), as `IntentDialog(full:supporting:)`: `full` when there's no
+// screen, `supporting` beside the snippet. `SwitchDirectionIntent`,
+// `RemindMeToLeaveIntent` and `SailingEntity` live in Shared/App because the
+// widget extension uses them too.
 
 /// "When should I leave for my ferry?"
 struct WhenToLeaveIntent: AppIntent {
@@ -16,23 +18,19 @@ struct WhenToLeaveIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let ctx = IntentContext.load()
-        let settings = ctx.settingsStore.load()
         // The trip the app would show (no saved commutes to choose between any more).
-        guard let state = ctx.state(settings: settings) else {
-            return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable), view: NeedsTimetableSnippet())
-        }
-        // Spoken: the engine's accessibility sentence. Shown: the panel.
-        return .result(
-            dialog: IntentDialog(stringLiteral: state.answer.spoken),
-            view: AnswerSnippet(state: state))
+        let reply = IntentAnswers.whenToLeave(ctx.inputs(settings: ctx.settingsStore.load()))
+        return .result(dialog: IntentDialog(reply.dialog), view: IntentSnippet(reply.shown, ctx: ctx))
     }
 }
 
-/// The next few sailings, with when to leave for each.
+/// The next few sailings, with when to leave for each. With only one
+/// terminal ("Next ferry from Larkspur"), the engine picks the other end
+/// (`Voice.terminalChoice`) and names the others.
 struct NextFerriesIntent: AppIntent {
     static let title: LocalizedStringResource = "Next ferries"
     static let description = IntentDescription(
-        "Lists the next sailings and when to leave for each, for your trip or for two terminals you choose.")
+        "Lists the next sailings and when to leave for each, for your trip, for two terminals you choose, or from one terminal.")
     static let openAppWhenRun = false
 
     @Parameter(title: "From", description: "Leave both terminals empty for your trip.")
@@ -43,36 +41,44 @@ struct NextFerriesIntent: AppIntent {
 
     static var parameterSummary: some ParameterSummary { Summary("Next ferries from \(\.$from) to \(\.$to)") }
 
-    /// Rows in the snippet; the spoken answer reads the first three.
-    static let rows = 4
+    init() {}
+    init(from: TerminalEntity?, to: TerminalEntity? = nil) {
+        self.from = from
+        self.to = to
+    }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
         let ctx = IntentContext.load()
-        let settings = ctx.settingsStore.load()
-        var chosen: ClockState?
-        if let from, let to, from.id != to.id {
-            let usual = TripSurface.usual(
-                settings: settings, decision: ctx.decisionStore.load(), from: from.id, catalog: ctx.store.terminals)
-            chosen = ClockState.make(
-                settings: settings, store: ctx.store, now: ctx.now,
-                leg: TripLeg(at: ctx.now, from: from.id, to: to.id, minutes: usual.minutes, mode: usual.mode))
-        }
-        guard let state = chosen ?? ctx.state(settings: settings) else {
-            return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable), view: NeedsTimetableSnippet())
-        }
-        let armed = Set(ArmedReminder.load(from: ctx.defaults).map(\.key))
-        let rows = state.rows(limit: Self.rows, armed: armed, now: ctx.now)
-        let spoken =
-            rows.isEmpty
-            ? [state.answer.text.headline, state.answer.text.detail].joined(separator: ". ")
-            : rows.prefix(3).map(\.spoken).joined(separator: ". ")
-        return .result(
-            dialog: IntentDialog(stringLiteral: "\(state.from.shortName) → \(state.to.shortName). \(spoken)."),
-            view: FerriesSnippet(state: state, rows: rows))
+        let reply = IntentAnswers.nextFerries(ctx.inputs(settings: ctx.settingsStore.load()), from: from?.id, to: to?.id)
+        return .result(dialog: IntentDialog(reply.dialog), view: IntentSnippet(reply.shown, ctx: ctx))
     }
 }
 
+/// "Cancel my boat alert": the next leave alert still ahead, removed the way
+/// the sheet's `Remove reminder` removes it (its countdown ends too). Only
+/// that one (docs/domain/siri.md owner question 3).
+struct CancelReminderIntent: AppIntent {
+    static let title: LocalizedStringResource = "Cancel my boat alert"
+    static let description = IntentDescription("Removes your next leave alert. Any later ones stay set.")
+    static let openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let text = await ReminderActions.cancelNext()
+        return .result(dialog: IntentDialog(VoiceDialog.said(text)))
+    }
+}
+
+#if os(iOS)
+// Runs in the app's process, which alone can end the alert's Live Activity.
+extension CancelReminderIntent: LiveActivityIntent {}
+#endif
+
+/// Siri phrases (iPhone and iPad; "App Shortcuts aren't supported in macOS",
+/// where the intents run from Shortcuts and Spotlight). Apple allows ten App
+/// Shortcuts and one optional parameter per phrase; every phrase names the
+/// app (`AppShortcutsTests`).
 struct WhenBoatShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -92,7 +98,15 @@ struct WhenBoatShortcuts: AppShortcutsProvider {
             phrases: [
                 "Next ferries in \(.applicationName)",
                 "Show the next boats in \(.applicationName)",
+                "Next ferry from \(\.$from) in \(.applicationName)",
+                "When's the next boat from \(\.$from) in \(.applicationName)?",
             ], shortTitle: "Next ferries", systemImageName: "list.bullet")
+        AppShortcut(
+            intent: CancelReminderIntent(),
+            phrases: [
+                "Cancel my boat alert in \(.applicationName)",
+                "Cancel my leave alert in \(.applicationName)",
+            ], shortTitle: "Cancel my boat alert", systemImageName: "bell.slash")
         AppShortcut(
             intent: SwitchDirectionIntent(),
             phrases: [

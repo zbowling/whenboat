@@ -6,6 +6,37 @@ import WhenBoatUI
 // boat on the wave for the answer, plain rows for the list. Strings come from
 // the engine verbatim.
 
+/// What an intent shows beside its dialog (`IntentAnswers.Shown`).
+struct IntentSnippet: View {
+    let shown: IntentAnswers.Shown
+    let rows: [SailingRowData]
+
+    /// Rows in the list snippet; the spoken answer reads the first three (`Voice.spokenRows`).
+    static let rowLimit = 4
+
+    @MainActor
+    init(_ shown: IntentAnswers.Shown, ctx: IntentContext) {
+        self.shown = shown
+        if case .rows(let s) = shown {
+            let armed = Set(ArmedReminder.load(from: ctx.defaults).map(\.key))
+            rows = s.rows(limit: Self.rowLimit, armed: armed, now: ctx.now)
+        } else {
+            rows = []
+        }
+    }
+
+    var body: some View {
+        switch shown {
+        case .answer(let s): AnswerSnippet(state: s)
+        case .rows(let s): FerriesSnippet(state: s, rows: rows)
+        case .message(let text): MessageSnippet(text: text)
+        }
+    }
+}
+
+/// The route as the engine writes it: `San Francisco → Alameda Seaplane`.
+private func routeText(_ s: ClockState) -> String { Labels.routeLine(from: s.from, to: s.to).text }
+
 /// The answer, as on the main screen but sized for a snippet.
 struct AnswerSnippet: View {
     let state: ClockState
@@ -14,7 +45,7 @@ struct AnswerSnippet: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(state.from.shortName) → \(state.to.shortName)")
+                    Text(routeText(state))
                         .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                     Spacer(minLength: 8)
                     if state.synthetic {
@@ -39,7 +70,7 @@ struct FerriesSnippet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(state.from.shortName) → \(state.to.shortName)")
+            Text(routeText(state))
                 .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                 .padding(.bottom, 4)
             if rows.isEmpty {
@@ -60,10 +91,13 @@ struct FerriesSnippet: View {
     }
 }
 
-/// Nothing on this device yet (the bundle couldn't be read).
-struct NeedsTimetableSnippet: View {
+/// One engine sentence: no timetable on this device yet, the same terminal
+/// twice, a pair no boat joins.
+struct MessageSnippet: View {
+    let text: String
+
     var body: some View {
-        Text(IntentContext.needsTimetable)
+        Text(text)
             .font(.wbNext).foregroundStyle(WB.ink)
             .padding(WB.Metric.panelPaddingSide)
             .frame(maxWidth: .infinity, alignment: .leading)

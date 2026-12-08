@@ -580,7 +580,9 @@ shuttle in Woodstock?" and "Remind me for the next shuttle in Woodstock",
 with Woodstock's own `AppShortcutsProvider`. Their words are the engine's
 (`Voice.shuttle`, `Voice.reminded`, [../domain/siri.md](../domain/siri.md)):
 the data's short names and the noun `ferry`, as every engine string here.
-No controls.
+No controls. Built (`Woodstock/Intents`): spoken only, no snippet (no new
+layouts), a `SiriTipView` in Settings above Display, no app-name synonym
+yet (owner question in siri.md).
 
 The next shuttle's Live Activity and Android live update (live-activity.md
 decision 13a, "Woodstock: the next shuttle") are built in the shared code
