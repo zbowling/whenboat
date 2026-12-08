@@ -377,16 +377,16 @@ STORED[4] = {
 };
 STORED[5] = { ...STORED[4], schema: 5, waveMotion: false };
 
-describe("wb:prefs: every stored schema reaches schema 6 with the same commute", () => {
+describe("wb:prefs: every stored schema reaches schema 7 with the same commute", () => {
   it("has a stored shape for every schema before this one", () => {
-    expect(PREFS_SCHEMA).toBe(6);
+    expect(PREFS_SCHEMA).toBe(7);
     expect(LEGACY_SCHEMA).toBe(5);
     expect(Object.keys(STORED).map(Number)).toEqual([0, 1, 2, 3, 4, 5]);
   });
   it.each([0, 1, 2, 3, 4, 5])("schema %i", (schema) => {
     const { prefs, trip } = migrate(STORED[schema], CTX);
     expect(prefs).toMatchObject({
-      schema: 6,
+      schema: 7,
       useLocation: false,
       pace: "usual",
       bufferMinutes: 5,
@@ -454,7 +454,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     expect(kv.getItem("wb:override")).toBeNull();
     expect(loadAsked(kv)).toBeNull();
     expect(loadPick(kv)).toBeNull();
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 6, estimateFromLocation: false });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, estimateFromLocation: false });
   });
   it("location already on: the ask counts as shown at the moment of the update", () => {
     const kv = new MemoryKV();
@@ -478,11 +478,11 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     kv.setItem("wb:route", JSON.stringify({ from: F, to: S }));
     const m = boot(kv);
     expect(m.prefs).toMatchObject({ bufferMinutes: 5, terminals: {}, useLocation: false });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 6, bufferMinutes: 5 });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, bufferMinutes: 5 });
     expect(loadLastRoute(kv)).toEqual({ from: F, to: S });
     expect(loadTrips(kv)).toEqual([]);
   });
-  it("a browser with nothing stored is a new rider: no buffer, and nothing is written until they do something", () => {
+  it("a browser with nothing stored is a new rider: the default 5-minute buffer, and nothing is written until they do something", () => {
     const kv = new MemoryKV();
     // What every boot writes before the preferences are read (the timetable cache) is no sign of an old rider.
     kv.setItem("wb:cache:schema", "1");
@@ -493,8 +493,8 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     // The first thing of theirs that is stored (a trip picked) writes the preferences first,
     // so the next boot never takes them for a rider of the old build with its 5-minute margin.
     saveLastRoute(m.page, { from: F, to: S });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 6, bufferMinutes: 0 });
-    expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 0 }, trip: null });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, bufferMinutes: 5 });
+    expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 5 }, trip: null });
     // The cache alone never does.
     const other = new MemoryKV();
     boot(other).page.setItem("wb:cache:day:v1:2026-12-07", "{}");
@@ -526,7 +526,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     );
     const again = boot(kv);
     expect(again.trip).not.toBeNull();
-    expect(again.prefs).toMatchObject({ schema: 6, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
+    expect(again.prefs).toMatchObject({ schema: 7, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
     expect(loadTrips(kv)).toEqual([real]);
   });
   it("another tab's save in the old shape never re-migrates this running tab: the rider's settings here stay", () => {

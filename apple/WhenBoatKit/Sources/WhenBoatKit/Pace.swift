@@ -63,7 +63,10 @@ public enum PaceConstants {
     public static let typedChoices = [5, 10, 15, 20, 30, 45, 60]
     /// A learned usual time needs estimates on this many dates to stand alone.
     public static let usualDates = 5
-    public static let bufferDefaultMinutes = 0
+    /// `Arrive early` on a new install, Reset, or settings without the key (WhenBoat).
+    public static let bufferDefaultMinutes = 5
+    /// Woodstock's own: its short shuttle needs little, so 2 (owner decision 2026-12-07).
+    public static let woodstockBufferDefaultMinutes = 2
     public static let bufferMinMinutes = 0
     public static let bufferMaxMinutes = 30
     /// A below-usual basis applies only to boats leaving within this.

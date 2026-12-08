@@ -1128,7 +1128,11 @@ a simulator.
   (`atTheTerminalLapsesWithItsFix`).
 - **Your timing** (`TimingSettingsSection`, both apps): `Your pace` (three
   steps, with the engine's `From here now: 21 min → 17 min` when there is
-  an estimate), `Arrive early` (0 to 30, default 0; a migrated margin above
+  an estimate), `Arrive early` (0 to 30, default 5 in WhenBoat and 2 in
+  Woodstock, `UserSettings.newInstallBufferMinutes` from the bundle's
+  `WBVariant`; a 0 stored at schema 3 (build 3, default 0) becomes that
+  default once, as `SettingsCodec.toV4` takes the blob to schema 4, and any
+  other stored value, or a 0 chosen since, is kept; a migrated margin above
   30 is kept and the stepper reaches it), `Getting there` (Walk, Bike, Walk or
   drive, Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
   `figure.walk`, `bicycle`, `arrow.triangle.branch`, `car`, `bus`; a UI
@@ -1215,7 +1219,8 @@ a simulator.
   (`… 12 minute walk away, you picked this.`), and has `Forget my trips`,
   which also clears the pick and the decision, on the watch too. The
   estimate's floor has no words yet (owner copy, as on Android).
-- **Storage.** Settings schema 3 in the App Group defaults (backed up, as
+- **Storage.** Settings schema 4 (schema 3 plus the one-time `Arrive
+  early` reset, `SettingsCodec.toV4`) in the App Group defaults (backed up, as
   before): `useLocation`, `pace`, `bufferMinutes`, `gettingThere`,
   `gettingThereAsked`, `terminals` (typed minutes, `ownTime` and, from
   migration only, `drove` per terminal) and `seed` (the trip with nothing else to go on), with the

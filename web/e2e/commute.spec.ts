@@ -380,7 +380,7 @@ test("a saved commute from the build before: the same answer, the ask once, and 
   await expect(page.locator("#moved-note")).toBeHidden();
   const prefs = (await stored(page, "wb:prefs")) as Record<string, unknown>;
   expect(prefs).toMatchObject({
-    schema: 6,
+    schema: 7,
     bufferMinutes: 5,
     useLocation: false,
     moved: null,

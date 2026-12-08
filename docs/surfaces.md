@@ -388,7 +388,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   terminal or the engine's candidates).
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
   `LocationSettings.kt`, `TripSettings.kt`, `TripSetup.kt`; storage
-  `app/settings/` (schema 7, `AppSettings.fresh()` has `tripModel = true`).
+  `app/settings/` (schema 8, `AppSettings.fresh()` has `tripModel = true`).
   `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words
   from `core/PaceText.kt` and `TripMemory.kt`.

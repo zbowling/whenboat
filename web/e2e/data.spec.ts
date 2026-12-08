@@ -158,7 +158,7 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
   // Try again, with the API back.
   api.setOffline(false);
   await page.locator("#retry").click();
-  await expect(headline(page)).toHaveText("Leave in 22 min");
+  await expect(headline(page)).toHaveText("Leave in 17 min"); // 10 + the default 5 before the 5:20
   await expect(page.locator("#status")).toBeHidden();
 });
 

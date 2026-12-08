@@ -71,7 +71,7 @@ struct MigrationFixtureTests {
         let pair = (browse?["pair"] as? [String: Any]).map { TripPair(from: $0["from"] as! String, to: $0["to"] as! String) }
         return LegacyCommuteSettings(
             commutes: commutes, defaultCommuteId: i["defaultCommuteId"] as? String, browse: pair, browsing: i["browsing"] as! Bool,
-            browseMinutes: browse?["accessMinutes"] as? Int ?? 10, browseMarginMinutes: browse?["marginMinutes"] as? Int ?? 0,
+            browseMinutes: browse?["accessMinutes"] as? Int ?? 10, browseMarginMinutes: browse?["marginMinutes"] as? Int,
             dockMinutes: i["dockMinutes"] as? [String: Int], headsUp: i["headsUp"] as! Bool, locationOn: i["useLocation"] as! Bool,
             browseMode: TravelMode(rawValue: browse?["mode"] as? String ?? "walk") ?? .walk,
             firstIsDefault: i["firstIsDefault"] as! Bool)

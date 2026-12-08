@@ -77,6 +77,8 @@ All 2026-12-06, in order:
    ignore red lights)", "or something fun". And below it an explicit
    **buffer**: extra minutes to arrive early ("because maybe the line gets
    long"), **default 0**. No typed-minute steppers as the normal control.
+   (2026-12-07: "the default 'arrive early' on every platform should be
+   5 minutes"; see [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07).)
 4. **"We should just ask for location."** One clear ask with the reason, as
    part of setup. The typed screen is only the fallback for a rider who
    refuses, and the app never nags.
@@ -100,7 +102,7 @@ go from there (or back where you came from today), with a leave time worked
 out from where you are. One tap changes it and the app learns from the
 change. Settings has two friendly controls: **your pace**, which scales
 WhenBoat's estimate and can never drop below a physically possible floor,
-and **arrive early**, a buffer in minutes that starts at 0. The app keeps a
+and **arrive early**, a buffer in minutes that starts at 5. The app keeps a
 small **trip memory** on the device (which terminals, roughly when, which
 terminal you were nearest and about how many minutes away; never
 coordinates), which is also what lets widgets, the watch and a rider with
@@ -249,14 +251,14 @@ labels, owner copy:
 | Setting | Stored | Default | Notes |
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
-| `Arrive early` | `bufferMinutes`, 0…30 | **0** | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` |
+| `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**; owner decisions 2026-12-07, was 0) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once (owner decision 2026-12-08; [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)). |
 | `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
 | `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
 
 A rider who never opens Settings gets: location as answered in setup, the
-middle pace, no buffer, a walk.
+middle pace, `Arrive early` at 5 (Woodstock 2), a walk.
 
 **With location off, Settings is three rows**: `Time to the terminal` (one
 row), `Arrive early`, and `Use my location` with `Trips WhenBoat
@@ -1397,14 +1399,17 @@ that calls where the rider stands (stop order UNVERIFIED).
 
 ### The buffer
 
-One number for the app, `bufferMinutes`, default 0. It's added to every
+One number for the app, `bufferMinutes`, default 5 (Woodstock 2; owner
+decisions 2026-12-07, was 0). It's added to every
 leave-by, never scaled by the pace and never changed by location. On the
 way it's what makes "be there by" earlier than departure. At the terminal
 it isn't applied. It replaces every margin: the commute margins, the browse
 margin and Woodstock's.
 
 **Pinned:** a stored buffer that is null or negative counts as 0, in
-`leaveBy` and in the footnote. One above 30 (the picker's top) is **not**
+`leaveBy` and in the footnote. (That's the engine's guard. The default
+belongs to the settings: a new install, Reset, or a stored blob without
+the key reads 5, or 2 in Woodstock, before the engine sees it.) One above 30 (the picker's top) is **not**
 clamped: it can only make a leave-by earlier, so it passes through and the
 footnote shows it.
 
@@ -1431,7 +1436,8 @@ This page keeps every rounding rule and adds these bounds:
 8. **A drive estimate needs the rider's word.** Until they've chosen `Walk
    or drive` or `Drive`, the estimate is the walk, or the usual time with
    the drive figure only as a floor under it.
-9. **A buffer of 0 is the owner's choice**, and it's safe only because
+9. **A buffer of 0 is the rider's choice** (the default is 5 since
+   2026-12-07; it was the owner's 0 before), and it's safe only because
    everything above it is padded: the upper bound is rounded up and padded
    (cell diagonal, fix age, crossing delay, worst gate). With the `quick`
    pace and no buffer, a rider is trusting the floor. That's the rider's
@@ -1878,9 +1884,11 @@ after?".
   ferry`, at the rider's pace.
 - **At the dock:** `Departs in 8 min` / `You're at the dock · 8:48 ferry`.
 - **Settings:** `Your timing` is the same `Your pace` and `Arrive early`.
-  The buffer starts at 0 (today's margin is 2; a rider who has one keeps
-  it). Without location, `Time to the dock` per dock, default 10 (today's
-  8 + 2, so nobody's leave time moves later; UNVERIFIED).
+  `Arrive early` defaults to 2 in Woodstock (it was 0; WhenBoat's is 5;
+  owner decision 2026-12-07, question 21), the same as today's margin, and
+  a rider who already has a margin keeps it. Without location, `Time to the
+  dock` per dock, default 10 (today's 8 + 2, so nobody's leave time moves
+  later; UNVERIFIED).
 - **Widgets** follow the [decision](#widgets-the-watch-and-the-mac), so
   they turn around for the way back. (Today they follow the last tap.)
 - **On the way:** not in v1 (live-activity.md's decision 13b), so
@@ -2225,7 +2233,7 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
 | a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row). Unchanged by bike estimates (travel-time.md "Bike" B4): a bike commuter keeps their own minutes until they opt in (`migration` `bike-legs-keep-their-minutes`) |
 | the legs' modes | `gettingThere`: `walk` or `drive` when every walk or drive leg agrees, else `auto` (a rider with a drive leg has already said they drive). `gettingThereAsked` is true whenever a walk or drive leg exists. |
-| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it). **A rider who already has a margin keeps it; only new installs start at 0** (recommended; owner question 5). Pinned 2026-12-07 (Cross-platform parity). |
+| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it), 0 included. **A rider who already has a margin keeps it; only new installs start at the default** (5 since 2026-12-07, Woodstock 2; recommended; owner question 5). With no margin stored anywhere (a guard: every platform passes its browse margin), the default 5, in Woodstock too (the guard is variant-blind and unreachable; `no-margin-anywhere`). Pinned 2026-12-07 (Cross-platform parity). |
 | `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |
 | `Estimate from my location` off | the ask is shown once, on the first launch after the update |
 | other commutes | their legs write their terminals too: a terminal two legs leave from keeps the **longest** time (a tie keeps the seed commute's), with `drove` when any leg from it drove; the commutes themselves are dropped and listed |
@@ -2912,11 +2920,11 @@ Every doc changed by this page carries the label **"owner decision
 | "Location never picks the direction" | travel-time.md "Other end", "Interactions: Commutes" | Location picks the FROM terminal across all terminals, and memory picks TO. Never during a trip, never over a manual pick. |
 | "Location **never makes a leave-by later than the typed one**" | travel-time.md "Goal", "The basis and the hold", decision 8 | There's no typed time for a rider with location. The estimate, scaled by the pace, is the basis; it gives more time than the rider's usual time only from a **firm, current** fix, for boats within 90 minutes, never below the floor. |
 | A located result is in memory only; nothing derived from location is stored | travel-time.md "In memory only" | The **trip memory** stores terminal ids (the trip's and the one the rider was nearest), 15-minute times and the estimate's minutes, on the device, outside backups ([Trip memory](#trip-memory)); the decision, outside backups, goes to widgets and the rider's own watch. Coordinates, accuracy, distances and fix times are still never stored. |
-| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0**. A rider who already has a margin keeps their number. |
+| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0** (2026-12-06), then **5** (owner decision 2026-12-07; Woodstock **2**, owner decision the same day). A rider who already has a margin keeps their number. |
 | "Commute: home and work terminals, ISO days, morning and evening windows" | leave-time.md "Direction" | No commutes, windows, days, home or work. One function, `chooseTrip`. |
 | Per-window typed minutes; browse minutes | leave-time.md "Inputs" | A typed time only for a rider without location, or who gets there by bike, bus or another way, or (for a migrated rider) until five days of estimates replace it ([Without an estimate](#without-an-estimate-your-usual-time)). |
 | The routine heads-up (one per window) | leave-time.md "Direction"; `HeadsUp.swift`, `HeadsUp.kt` | Retired in v1 ([Migration](#8-migration-from-todays-commutes)). |
-| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0. |
+| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0, then 2 (owner decision 2026-12-07). |
 | On the way: `Be there in 14 min` (an earlier draft's recommendation) | live-activity.md wording decisions 2 and 3 | `You have 14 min`, with one line under it ([section 5](#5-on-the-way)). |
 
 
@@ -3265,6 +3273,75 @@ both platforms"):
   like any other: missing data never removes it (leave-time.md,
   Reconcile, rule 2).
 
+## Arrive early defaults to 5 (owner decision 2026-12-07)
+
+The owner: "the default 'arrive early' on every platform should be 5
+minutes". Built on iPhone, iPad, Mac, Apple Watch, Android and the web
+board from one constant, `constants.buffer.default` = 5 in
+[`pace/cases.json`](../../service/fixtures/pace/cases.json)
+(`PaceConstants.bufferDefaultMinutes`, `PaceTuning.BUFFER_DEFAULT_MINUTES`,
+`PACE.buffer.default`). A new rider's footnote reads `10 min to the
+terminal + 5 min early`, and every leave-by is 5 minutes earlier than with
+0 (conservative: never later).
+
+**A 0 stored before this change becomes the default once** (owner
+decision 2026-12-08: "reset 0 to 5 for beta 3 users"). The old default was
+0 and no platform could tell an untouched 0 from a chosen one, so the
+owner chose the reset: on the first load of the new build, a stored
+`bufferMinutes` of exactly 0 from the earlier schema becomes the variant's
+default (5; Woodstock 2, its own default, never WhenBoat's 5). Any other
+stored value is kept. The marker is the settings schema version, bumped
+for this step and written in the same save as the value, so the reset
+never runs twice: a rider who chooses 0 afterwards keeps 0. Reading is
+pure, so every reader of an old blob (the app, widgets, intents, the
+Live Activity, the watch) reads the same default until the next save
+writes it. A rider migrating from saved commutes at the same time skips
+the reset: their buffer already follows today's rule, where a 0 is a
+margin they chose (the old browse margin defaulted to 5).
+
+| Case | Apple (`UserSettings`, schema 3 → 4, `SettingsCodec.toV4`) | Android (`AppSettings`, schema 7 → 8, `SettingsMigrations.v7ToV8`) | Web board (`wb:prefs`, schema 6 → 7, `migrate`) |
+|---|---|---|---|
+| A new install (nothing stored) | 5 (Woodstock 2) | 5 (Woodstock 2) | 5 |
+| Reset (`Reset WhenBoat`, `Reset all data`, `Reset WhenBoat on this device`; `Forget my trips` erases the trip memory, never the settings) | 5 (Woodstock 2) | 5 (Woodstock 2) | 5 |
+| A stored 0 at the earlier schema (build 3, or the board before 2026-12-08) | 5 (Woodstock 2), once | 5 (Woodstock 2), once | 5, once |
+| A 0 the rider chose after the reset (stored at the new schema) | kept | kept | kept |
+| A stored 3 or 45 | kept | kept | kept |
+| A stored blob without the key | 5 (Woodstock 2) | 5 (Woodstock 2; `SettingsSerializer.withBufferDefault`) | 5 |
+| A stored value that isn't a number (`"x"`) | the default, other settings kept (tolerant decode) | the default, but the whole file fails to decode and is replaced by `AppSettings.fresh()`, so every other setting is lost too (as before this change) | the default, other settings kept (`sanitize`) |
+| A rider migrating from saved commutes in this build (Apple schema 1–2, Android v6 or earlier, web schema 5 or earlier) | their largest margin (unchanged), 0 included; no reset | the same | the same |
+| A rider whose commutes were already migrated (build 3, or the board at schema 6) with a margin of 0 | 5 (Woodstock 2), once: the 0 is stored at the earlier schema, so the rule above applies | the same | the same |
+| No margin stored anywhere (a migration guard; every platform passes its browse margin, so no rider reaches it) | 5, Woodstock too | 5, Woodstock too | 5 |
+
+Settings migration is per platform (each has its own schema numbers and
+storage), so it is outside the shared fixtures and pinned by unit tests:
+`ArriveEarlyDefaultTests` (Apple), `TripMigrationTest` (Android) and
+`test/location.test.ts` (web). A downgrade to a build with the earlier
+schema that then saves a 0 is reset again on the next upgrade; that is
+accepted. On Apple build 3 keeps a stored schema 4 when it saves, so only
+Android (a side-loaded older build, `adb install -d`) and the web (a
+rollback, or a tab left open from before the update that saves at schema 6)
+can reach it. The engine's own guard is unchanged: `leaveBy` and
+`travelFootnote` read a null or negative buffer as 0, because the settings
+layer supplies the default before the engine sees it.
+
+**Woodstock defaults to 2.** The owner: "for woodstock there is no reason
+to arrive early typically. maybe do 1 minute.", then "2 minutes is fine"
+(2026-12-07). It shares the setting and, before this change, the
+constant, so it now has its own: `constants.buffer.woodstockDefault` = 2
+(`PaceConstants.woodstockBufferDefaultMinutes`, read through
+`UserSettings.newInstallBufferMinutes` from the bundle's `WBVariant`;
+Android's `Variant.Woodstock.bufferDefaultMinutes`). It takes the same
+cases as the table: a new install, Reset or a blob without the key reads 2
+in Woodstock, and so does a 0 stored before the change (once); any other
+stored value is kept. Owner question 21, decided.
+
+Fixtures changed deliberately: the constants (`default` 0 → 5, new
+`woodstockDefault` 2); migration rule (6) (with no margin anywhere, the
+default instead of 0) with two new cases, `no-margin-anywhere` (5) and
+`zero-margins-everywhere-kept` (0); and the notes of `buffer-null-is-zero`
+and `buffer-null-is-none`, whose expectations stay 0 and no segment. No
+other case relied on the default: every case passes its buffer.
+
 ## Owner questions
 
 Only what changes what a rider sees. The study page shows 1 to 6, 9, 14
@@ -3302,9 +3379,11 @@ and 16.
    want? "Never saves your location", "never saves where you are" and
    "nothing leaves this phone" can't stay under either choice. Kept for 8
    weeks, with `Forget my trips`.
-5. **The buffer.** `Arrive early`, default 0, and shown as ` + 5 min early`
-   in the footnote. Riders who already have a margin keep it
-   (recommended), or does everyone go to 0?
+5. **The buffer.** `Arrive early`, default 5 since 2026-12-07 (it was 0;
+   Woodstock 2, question 21), and shown as ` + 5 min early` in the
+   footnote. Riders who already have a margin keep it (recommended), or
+   does everyone go to 0? (A stored 0 from before the change becomes the
+   default once: question 20, decided 2026-12-08.)
 6. **Getting there, and never assuming a car.** New riders start at
    `Walk`. The first time the walk is over 25 minutes the answer still uses
    the walk, and one quiet `Not walking?` beside the footnote opens `Walk
@@ -3371,6 +3450,22 @@ and 16.
     Vallejo gets their trip from memory and the time of day, never `NEAR
     YOU`, until they are closer. Raising the cap (`constants.line.capMeters`)
     widens "closest" for everyone.
+20. **Riders who never touched `Arrive early` before the default became 5**
+    (2026-12-07). Decided 2026-12-08: "reset 0 to 5 for beta 3 users".
+    A 0 stored before the change becomes the variant's default once (5;
+    Woodstock 2) on Apple, Android and, for parity, the web board; any
+    other stored value is kept, and a 0 chosen afterwards stays
+    ([Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)).
+    The cost the owner accepted: a build 3 rider who had deliberately
+    chosen 0 is moved to 5 once and has to choose 0 again.
+21. **Woodstock's default too?** Decided 2026-12-07: "2 minutes is fine".
+    WhenBoat's default is 5; Woodstock's own is 2
+    (`constants.buffer.woodstockDefault`), its short shuttle's old margin.
+    A 0 stored before the change becomes Woodstock's 2, never WhenBoat's
+    5 (question 20). One unreachable path differs: migration rule (6)'s guard (no margin
+    stored anywhere) is engine-level and variant-blind, so it reads
+    WhenBoat's 5 in Woodstock too; every platform passes a browse margin,
+    so no rider gets it.
 
 ## Deferred
 

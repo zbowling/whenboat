@@ -66,7 +66,10 @@ export const PACE = {
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
   usualDates: 5,
-  buffer: { default: 0, min: 0, max: 30 },
+  // `Arrive early` for a rider with nothing stored: 5 (owner decision 2026-12-07). Woodstock has its own
+  // 2 on the apps (owner decision 2026-12-07); the board has no Woodstock variant, so `woodstockDefault` is only
+  // here to match the fixtures.
+  buffer: { default: 5, woodstockDefault: 2, min: 0, max: 30 },
   hereHorizonMinutes: 90,
   holdKeepMinutes: 15,
 } as const;

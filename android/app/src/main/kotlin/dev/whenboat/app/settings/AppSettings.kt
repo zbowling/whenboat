@@ -2,10 +2,12 @@
 // version. This is the only file that backup rules include.
 package dev.whenboat.app.settings
 
+import dev.whenboat.app.Variant
 import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.CommuteWindow
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Override
+import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.accessTotal
 import dev.whenboat.core.engine.validateCommute
@@ -14,7 +16,7 @@ import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 
-const val SETTINGS_SCHEMA_VERSION = 7
+const val SETTINGS_SCHEMA_VERSION = 8
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -203,8 +205,14 @@ data class AppSettings(
     val useLocation: Boolean = false,
     /** `Your pace`: a step id of `:core` PaceSteps (`quick`, `usual`, `unhurried`); an unknown one counts as 100%. */
     val pace: String = "usual",
-    /** `Arrive early`: minutes added to every leave-by, 0…30; a new install starts at 0. */
-    val bufferMinutes: Int = 0,
+    /**
+     * `Arrive early`: minutes added to every leave-by, 0…30. A new install
+     * ([fresh]) starts at the variant's default (WhenBoat 5, Woodstock 2). A
+     * 0 stored at v7 (when the default was 0) becomes that default once
+     * (`SettingsMigrations` v7 to v8); any other stored value, and a 0 chosen
+     * since, is the rider's and is kept.
+     */
+    val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
     /** `Getting there`: `walk`, `auto`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. */
     val gettingThere: String = "walk",
     /** The rider has answered `Not walking?` once. */
@@ -227,8 +235,9 @@ data class AppSettings(
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()
 
     companion object {
-        /** A new install, Reset, or an unreadable file: the commute model with every default. */
-        fun fresh(): AppSettings = AppSettings(tripModel = true)
+        /** A new install, Reset, or an unreadable file: the commute model with every default ([variant]'s buffer). */
+        fun fresh(variant: Variant = Variant.current): AppSettings =
+            AppSettings(tripModel = true, bufferMinutes = variant.bufferDefaultMinutes)
     }
 }
 

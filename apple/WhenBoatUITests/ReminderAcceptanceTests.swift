@@ -560,9 +560,9 @@ final class TimetableConnectionTests: XCTestCase {
 /// Reset puts every choice back to its default and stores that at once, and
 /// Settings says nothing about route counts: no telemetry in v1 (owner
 /// decision 2026-12-06, `Telemetry.available` is false), so no switch, no
-/// footer, no Reset sentence and no line in the privacy summary. The boarding
-/// margin goes from its default 5 min to 6, then Reset: 5 again, and still 5
-/// on the next launch. Real data, on whatever the simulator holds: a Reset
+/// footer, no Reset sentence and no line in the privacy summary. `Arrive
+/// early` goes from its default 5 min to 6, then Reset: 5 again (the default
+/// since 2026-12-07), and still 5 on the next launch. Real data, on whatever the simulator holds: a Reset
 /// first gives the known defaults.
 @MainActor
 final class SettingsResetTests: XCTestCase {
@@ -581,20 +581,20 @@ final class SettingsResetTests: XCTestCase {
         expectNoRouteCounts(app)
         resetEverything(app)
 
-        var margin = marginStepper(app, minutes: 0)
+        var margin = marginStepper(app, minutes: 5)
         scroll(app, to: margin, up: false)
         margin.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Increment")).firstMatch.tap()
-        XCTAssertTrue(marginStepper(app, minutes: 1).waitForExistence(timeout: 5), "arrive 1 min early")
+        XCTAssertTrue(marginStepper(app, minutes: 6).waitForExistence(timeout: 5), "arrive 6 min early")
 
         resetEverything(app)
-        margin = marginStepper(app, minutes: 0)
+        margin = marginStepper(app, minutes: 5)
         scroll(app, to: margin, up: false)
-        XCTAssertTrue(margin.exists, "back to 0 min after Reset")
+        XCTAssertTrue(margin.exists, "back to the default 5 min after Reset")
 
         app.terminate()
         app = openSettings()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10))
-        XCTAssertTrue(marginStepper(app, minutes: 0).waitForExistence(timeout: 5), "the next launch finds the default")
+        XCTAssertTrue(marginStepper(app, minutes: 5).waitForExistence(timeout: 5), "the next launch finds the default")
         expectNoRouteCounts(app)
 
         // The privacy summary names only the timetable requests.
