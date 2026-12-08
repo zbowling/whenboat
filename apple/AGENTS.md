@@ -157,7 +157,11 @@ its flows).
 - `Shared/App/` is compiled into the app and the widget extension (config,
   reminder scheduler, Live Activity attributes and adapter, `StopTripIntent`,
   the intents the widgets and the control use). Keep it free of app-only
-  types; app-only intents live in `WhenBoat/Intents/`. Live Activity
+  types; app-only intents live in `WhenBoat/Intents/`. What intents read
+  and do without intent types (`IntentContext`, `ReminderActions`) is
+  `Shared/App/IntentSupport.swift`, which Woodstock compiles too; which
+  state and words each answer uses is WhenBoatKit's `IntentAnswers`
+  (docs/domain/siri.md; `IntentAnswersTests`, `AppShortcutsTests`). Live Activity
   strings come from `LiveContent.make` and intent strings from the engine,
   never from the views.
 - The Live Activity ([docs/platforms/apple.md](../docs/platforms/apple.md#live-activity-and-dynamic-island-ios),
@@ -334,7 +338,8 @@ its flows).
   shuttle's docks gives their empty state, never the catalog's first route
   that `make` falls back to (WhenBoat passes nil and keeps it). The
   `WOODSTOCK` build condition leaves WhenBoat-only surfaces (On my way
-  trips and their location, intents, watch bridge) out of shared files;
+  trips and their location, WhenBoat's intents, watch bridge) out of shared
+  files; Woodstock's own two App Shortcuts are `Woodstock/Intents`;
   Woodstock's next-shuttle Live Activity is compiled but off (decision 13a). Shared views take colors from the `WB` roles
   (`accent`, `lead`, `dot`, `number`, `sea`, `wave`, `routeLine`, `boat`,
   `boatEdge`), never `WB.blue`, unless the view is WhenBoat-only; in

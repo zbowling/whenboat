@@ -199,14 +199,13 @@ final class AppModel {
         #if DEBUG
         Diagnostics.openURLIfAsked(self)
         #endif
-        #if !WOODSTOCK
-        // An App Intent that ran in this process (Siri, Shortcuts, the control)
-        // changed settings or reminders: show it. (Woodstock has no intents in v1.)
+        // An App Intent that ran in this process (Siri, Shortcuts, the control,
+        // Spotlight; Woodstock's two App Shortcuts) changed settings or
+        // reminders, or asked to open a terminal: show it.
         let center = NotificationCenter.default
         intentObserver = center.addObserver(forName: .whenBoatIntentChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.intentChanged() }
         }
-        #endif
         #if os(iOS)
         liveActivitiesChanged()
         #endif
@@ -279,12 +278,17 @@ final class AppModel {
     private func activate() async {
         reloadSettings()
         takePendingPick()
+        takeOpenRequest()
         recompute()
         if !config.demo {
             let stale = store.state.lastSync.map { now.timeIntervalSince($0) > 3 * 3600 } ?? true
             if stale || store.isEmpty { await refresh() }
         }
         await afterDataChange()
+        #if !WOODSTOCK
+        // Spotlight's terminals and the "Next ferry from ‹terminal›" values, when the catalog changed.
+        await TerminalIndex.update(store.terminals, demo: config.demo)
+        #endif
         #if os(iOS)
         // A leave alert armed for a boat more than 8 hours away gets its Live
         // Activity once it comes within reach (only the foreground app can start one).
@@ -358,6 +362,7 @@ final class AppModel {
     private func intentChanged() {
         reloadSettings()
         takePendingPick()
+        takeOpenRequest()
         #if os(iOS)
         liveActivitiesChanged()
         #endif
@@ -468,7 +473,7 @@ final class AppModel {
 
     func armReminder(sailingId: String, access: Int, margin: Int, sound: ReminderSound) async -> ReminderScheduler.Outcome {
         guard let s = state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) else {
-            return .failed("That sailing is no longer in the timetable")
+            return .failed(Voice.sailingGone)
         }
         let now = config.clock.now()
         let plan = ReminderPlanner.plan(

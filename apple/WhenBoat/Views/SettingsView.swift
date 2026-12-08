@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
@@ -6,6 +7,8 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
+    /// The Siri tip until the rider closes it (it comes back with the sheet).
+    @State private var siriTip = true
 
     var body: some View {
         @Bindable var model = model
@@ -34,6 +37,13 @@ struct SettingsView: View {
                 } header: {
                     Text("Leave alerts")
                 }
+                #if os(iOS)
+                // How riders find the phrases (HIG, App Shortcuts: tips). Phrases are iPhone and iPad only.
+                Section {
+                    if siriTip { SiriTipView(intent: WhenToLeaveIntent(), isVisible: $siriTip) }
+                    ShortcutsLink()
+                }
+                #endif
                 Section {
                     Picker("Clock", selection: $model.settings.clock) {
                         Text("Follow system").tag(UserSettings.ClockPreference.system)

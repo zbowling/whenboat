@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
@@ -17,6 +18,8 @@ struct WoodstockSettingsView: View {
     /// Settings (this sheet's own `Turn on notifications` goes there), so it
     /// is read again each time the app comes back, with the sheet still open.
     @State private var notificationsOff = false
+    /// The Siri tip until the rider closes it (it comes back with the sheet).
+    @State private var siriTip = true
 
     private let pair = Woodstock.pair
 
@@ -48,6 +51,10 @@ struct WoodstockSettingsView: View {
                         }
                         .swipeActions { Button("Remove", role: .destructive) { model.removeReminder(key: r.key) } }
                     }
+                }
+                if siriTip {
+                    // How riders find "When's the next shuttle in Woodstock?" (HIG, App Shortcuts: tips).
+                    Section { SiriTipView(intent: NextShuttleIntent(), isVisible: $siriTip) }
                 }
                 Section {
                     WaveMotionToggle()

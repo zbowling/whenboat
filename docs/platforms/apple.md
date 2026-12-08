@@ -905,34 +905,66 @@ All answers come from the timetable on this device; none of them reaches
 the network. The App Shortcuts appear in Spotlight and the Shortcuts app by
 themselves.
 
-**Phase 1 (build 4, owner-approved):** the rules and every string Siri says
-(the route, `IntentDialog(full:supporting:)`, the one-terminal phrase,
-cancelling an alert, the sailing entity's title and subtitle, the failure
-messages, Woodstock's next shuttle) are specified in
-[../domain/siri.md](../domain/siri.md) and built in WhenBoatKit's `Voice`
-(pinned by `siri/cases.json`). The table below is what the intents do
-today; update it as they move onto `Voice`.
+**Phase 1 (build 4, owner-approved), built:** the rules and every string
+Siri says are specified in [../domain/siri.md](../domain/siri.md) and built
+in WhenBoatKit's `Voice` (pinned by `siri/cases.json`). Which state and
+which words each intent uses is `IntentAnswers` (WhenBoatKit,
+`IntentAnswersTests`), from what an intent may read: settings, the trip
+decision, the timetable, the injected instant; never location or the trip
+memory. Every answer is `IntentDialog(full:supporting:)` (`full` without a
+screen, `supporting` beside the snippet). `Shared/App/IntentSupport.swift`
+holds `IntentContext`, `ReminderActions` (remind and cancel) and the open
+request, with no intent types, so Woodstock compiles it alone.
 
 | Intent | What it does | Where it runs |
 |---|---|---|
-| `WhenToLeaveIntent` | For the trip the app would show (the decision file). Speaks the engine's spoken answer (`Answer.spoken`) and shows `AnswerSnippet`: the route, the answer in the panel's type, the wave and the boat | app |
-| `NextFerriesIntent` (optional From and To `TerminalEntity`) | The next sailings as rows (`FerriesSnippet`); speaks the first three as `5:20 PM ferry, leave by 5:00 PM` | app |
-| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says the planner's confirmation (`Boat horn set for 6:40 AM`) only after the OS accepted it | app process on iOS (`LiveActivityIntent`), also from the control |
-| `SwitchDirectionIntent` | The other way of the trip shown: `TripSurface.flipped` rewrites the decision file and leaves a pending pick for the app (`aFlipOutsideTheAppReversesTheLeg`) | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
+| `WhenToLeaveIntent` | For the trip the app would show (the decision file): the answer dialog (`San Francisco to Alameda Seaplane. Leave in 12 minutes. …`) and `AnswerSnippet` (the engine's route line, the answer in the panel's type, the wave and the boat) | app |
+| `NextFerriesIntent` (optional From and To `TerminalEntity`) | Neither: the trip's rows (`FerriesSnippet`), heard as `{route}. 5:20 PM ferry, leave by 5:00 PM. …` (three rows). Both: that pair's rows. One (the "Next ferry from ‹terminal›" phrase): `terminalChoice` picks the other end and the answer dialog adds `Boats from San Francisco also go to …` (`AnswerSnippet`). The same terminal twice or a pair no boat joins is said (`MessageSnippet`); never the rider's own trip (the old fallback) | app |
+| `RemindMeToLeaveIntent` (optional `SailingEntity`) | Arms the leave alert for the next catchable boat (or the chosen ferry) with the rider's usual time and buffer for that terminal (`TripSurface.plan`), shows the Live Activity, and says `Voice.reminded` (`San Francisco to Alameda Seaplane. Boat horn set for 6:40 AM.`) only after the OS accepted it; no boat: the answer dialog; permission off: `Voice.notificationsOff` | app process on iOS (`LiveActivityIntent`), also from the control; on the Mac it opens the app (`openAppWhenRun`), so the Mac control never arms from the widget extension |
+| `CancelReminderIntent` | "Cancel my boat alert": `Voice.cancelChoice` picks the next armed alert still ahead; the scheduler's `remove(key:)` (as `Remove reminder`), its countdown ended, then `Leave alert removed for the 5:20 PM ferry from … to … .` and how many remain, or `No leave alert is set.` | app process on iOS (`LiveActivityIntent`) |
+| `SwitchDirectionIntent` | The other way of the trip shown: `TripSurface.flipped` rewrites the decision file and leaves a pending pick for the app (`aFlipOutsideTheAppReversesTheLeg`); says the answer dialog for the flipped trip | widget extension from the widget's ↕︎; app from Siri/Shortcuts |
+| `OpenTerminalIntent` (`OpenIntent`) | Spotlight's terminal result: the app shows that terminal to the pick (`IntentAnswers.openPair`) for a moment (`AppModel.takeOpenRequest`, never a pick); the Mac brings the window forward | app |
 
 Entities: `TerminalEntity` (`EntityStringQuery` over the local terminal
-catalog), `SailingEntity` (the next
-catchable sailings; ids are the board's sailing ids, read back with
-`SailingAddress`). Terminals are **not** donated to the Spotlight index
-(no `IndexedEntity`); Spotlight finds the App Shortcuts.
+catalog, and an `IndexedEntity`: the only thing in the Spotlight index,
+names only, refreshed by `TerminalIndex.update` on activation when the
+catalog's terminals change, never in demo mode, with
+`updateAppShortcutParameters()` for the phrase's values), `SailingEntity`
+(the next catchable sailings; ids are the board's sailing ids, read back
+with `SailingAddress`; title and subtitle from `Voice.sailingEntity`; never
+indexed). `AppShortcutsTests` checks the sources: providers, limits, the app
+name in every phrase, terminals the only indexed type, no hand-built words.
 
-App Shortcuts phrases: "When should I leave for my ferry in WhenBoat?",
-"Remind me for the next boat in WhenBoat", "Next ferries in WhenBoat",
-"Switch direction in WhenBoat" (two phrases each).
+App Shortcuts (5 of 10): "When should I leave for my ferry in WhenBoat?",
+"Remind me for the next boat in WhenBoat", "Next ferries in WhenBoat" (with
+"Next ferry from ‹terminal› in WhenBoat"), "Cancel my boat alert in
+WhenBoat", "Switch direction in WhenBoat" (two or more phrases each).
+Settings (iPhone and iPad) shows a `SiriTipView` for the first and a
+`ShortcutsLink`.
 
-**Control** (`RemindNextBoatControl`, iOS 18): a `ControlWidgetButton` for
-`RemindMeToLeaveIntent` labelled "Remind me for the next boat" with the bell
-symbol. The first tap asks for notification permission in context.
+**Control** (`RemindNextBoatControl`, iOS 18 and macOS 26): a
+`ControlWidgetButton` for `RemindMeToLeaveIntent` labelled "Remind me for
+the next boat" with the bell symbol. The first tap asks for notification
+permission in context. On the Mac (`if #available(macOS 26.0, *)` in the
+widget bundle) the intent opens the menu-bar app and runs there.
+**UNVERIFIED:** the Mac control in Control Center (needs a signed build on
+macOS 26+), the watch mirroring the iPhone control.
+
+**Woodstock** (`Woodstock/Intents/WoodstockIntents.swift`): its own
+`WoodstockShortcuts` with two shortcuts, "When's the next shuttle in
+Woodstock?" (`NextShuttleIntent`: `Voice.shuttle`, both ways with the one
+the app shows first, spoken only, no snippet) and "Remind me for the next
+shuttle in Woodstock" (`RemindNextShuttleIntent`: `ReminderActions.remind`
+for the way shown; no countdown, decision 13a). No controls, entities or
+Spotlight. Its Settings shows a `SiriTipView`.
+
+**Verified** (iPhone 17 simulator, iOS 27.2, 2026-12-07, through
+AppIntentsTesting in `SiriTests` and `WoodstockSiriTests`): Spotlight finds
+the real timetable's terminals; opening Harbor Bay shows Harbor Bay → San
+Francisco; the one-terminal, rider's-trip, when-to-leave and cancel intents
+and Woodstock's next shuttle run; both Settings show the tip. The spoken
+words were not heard (AppIntentsTesting returns no dialog); `swift test`
+pins them.
 
 An intent that runs inside the app posts `whenBoatIntentChanged`, and the
 app reloads its settings and reminders; the app also reloads settings from

@@ -199,8 +199,9 @@ targets:
   # WhenBoatUI and the app's model, views and services file by file (never a
   # copy). `WBVariant: woodstock` selects the Harbor-night palette and the
   # fixed pair at runtime; the WOODSTOCK build condition leaves WhenBoat-only
-  # surfaces (On my way trips and their location, App Intents, controls, the
-  # watch bridge) out of the shared files. Its Live Activity (the next
+  # surfaces (On my way trips and their location, WhenBoat's App Intents,
+  # controls, the watch bridge) out of the shared files. Its own two App
+  # Shortcuts live in Woodstock/Intents (owner, build 4). Its Live Activity (the next
   # shuttle's countdown, decision 13a) is compiled but off until the owner
   # approves it. Its own App Group: group.com.whenboat.woodstock.
   Woodstock:
@@ -229,6 +230,9 @@ targets:
       - path: WhenBoat/Views/WaveMotionToggle.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
+      # What its two App Shortcuts read and do (Woodstock/Intents; owner, build 4):
+      # no WhenBoat intent, entity or control comes with it.
+      - path: Shared/App/IntentSupport.swift
       # The next shuttle's Live Activity (decision 13a): countdown only, no trips, no location;
       # off until the owner approves it (LiveFeatures.woodstockCountdown).
       - path: Shared/App/LiveActivities.swift
@@ -327,6 +331,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).uitests
+        # AppIntentsTesting (SiriTests) is iOS 27+: weak, so the bundle still loads on older simulators.
+        OTHER_LDFLAGS: $(inherited) -weak_framework AppIntentsTesting
         TEST_TARGET_NAME: WhenBoat
         GENERATE_INFOPLIST_FILE: YES
 
@@ -344,6 +350,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(WB_BUNDLE_PREFIX).woodstock.uitests
+        # AppIntentsTesting (SiriTests) is iOS 27+: weak, so the bundle still loads on older simulators.
+        OTHER_LDFLAGS: $(inherited) -weak_framework AppIntentsTesting
         TEST_TARGET_NAME: Woodstock
         GENERATE_INFOPLIST_FILE: YES
 

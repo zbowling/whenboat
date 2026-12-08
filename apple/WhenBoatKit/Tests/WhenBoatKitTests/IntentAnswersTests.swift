@@ -1,0 +1,180 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+/// What the App Intents answer (`IntentAnswers`, docs/domain/siri.md), on the
+/// synthetic demo network at the screenshot instant (Mon 2026-12-07 4:48 PM):
+/// the NextFerriesIntent fix (never the rider's trip for one or two named
+/// terminals), the one-terminal pick with what the device can read, and
+/// Woodstock's both-ways answer. The words themselves are pinned by the siri
+/// fixtures (`VoiceFixtureTests`); these pin which state and which words.
+@Suite("Intent answers")
+struct IntentAnswersTests {
+    static let now = DemoData.screenshotInstant
+    static let sf = "sf-ferry-building"
+
+    static func store(_ network: DemoData.Network = .bay, at now: Date = now) -> SnapshotStore {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ia-\(UUID().uuidString)"))
+        DemoData.install(into: store, now: now, network: network)
+        return store
+    }
+
+    static func inputs(
+        _ settings: UserSettings = UserSettings(), decision: TripDecision? = nil, store: SnapshotStore = store()
+    ) -> IntentAnswers.Inputs {
+        var s = settings
+        s.clock = .h12
+        return IntentAnswers.Inputs(
+            settings: s, store: store, decision: decision, now: now, appName: "WhenBoat", deviceTimeZone: DemoData.zone)
+    }
+
+    static func state(_ r: IntentAnswers.Reply) -> ClockState? {
+        switch r.shown {
+        case .answer(let s), .rows(let s): s
+        case .message: nil
+        }
+    }
+
+    static func message(_ r: IntentAnswers.Reply) -> String? {
+        if case .message(let m) = r.shown { m } else { nil }
+    }
+
+    // MARK: When to leave
+
+    @Test func whenToLeaveIsTheAnswerDialogForTheTripShown() throws {
+        let i = Self.inputs()
+        let shown = try #require(i.shown)
+        let r = IntentAnswers.whenToLeave(i)
+        #expect(Self.state(r)?.route == shown.route)
+        #expect(r.dialog == Voice.answer(shown.answer, from: shown.from, to: shown.to, demo: true))
+        #expect(r.dialog.full.hasSuffix(" Demo timetable."), "invariant 6: the voice says Demo too")
+    }
+
+    @Test func noTimetableAsksToOpenTheApp() {
+        let empty = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ia-\(UUID().uuidString)"))
+        let i = Self.inputs(store: empty)
+        for r in [IntentAnswers.whenToLeave(i), IntentAnswers.nextFerries(i, from: nil, to: nil), IntentAnswers.shuttle(i)] {
+            #expect(Self.message(r) == "Open WhenBoat once to download the timetable.")
+            #expect(r.dialog.full == r.dialog.supporting)
+        }
+    }
+
+    // MARK: Next ferries: the fix
+
+    @Test func neitherEndIsTheRidersTripAsRows() throws {
+        let i = Self.inputs()
+        let shown = try #require(i.shown)
+        let r = IntentAnswers.nextFerries(i, from: nil, to: nil)
+        guard case .rows(let s) = r.shown else { Issue.record("rows"); return }
+        #expect(s.route == shown.route)
+        let rows = Engine.rows(board: s.board, now: Self.now, plan: s.plan, style: s.style)
+        #expect(r.dialog == Voice.nextFerries(answer: s.answer, rows: rows, board: s.board, now: Self.now, style: s.style, demo: true))
+    }
+
+    @Test func theSameTerminalTwiceIsSaidNeverTheRidersTrip() {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: "oakland", to: "oakland")
+        #expect(Self.message(r) == "From and To are both Oakland. Choose two different terminals.")
+    }
+
+    @Test func aPairNoBoatJoinsIsSaid() {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: "alameda-seaplane", to: "oakland")
+        #expect(Self.message(r) == "The timetable on this device has no boats from Alameda Seaplane to Oakland.")
+    }
+
+    @Test func twoEndsAnswerThatPairWithTheirRows() throws {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: "oakland", to: Self.sf)
+        guard case .rows(let s) = r.shown else { Issue.record("rows"); return }
+        #expect(s.from.id == "oakland" && s.to.id == Self.sf)
+        #expect(r.dialog.full.hasPrefix("Oakland to San Francisco. "))
+    }
+
+    // MARK: One terminal named
+
+    /// Mon Dec 7 to Sun Dec 13: weekdays 5 × the weekday times, the weekend 2 × the weekend times.
+    @Test func optionsCountTodayAndTheNextSixDays() {
+        let options = IntentAnswers.options(fixed: Self.sf, end: .from, store: Self.store(), now: Self.now)
+        #expect(options.map(\.terminal.id) == ["alameda-seaplane", "harbor-bay", "main-street-alameda", "oakland"], "the pickers' order")
+        #expect(options.map(\.sailings) == [5 * 9 + 2 * 4, 5 * 3, 5 * 5 + 2 * 2, 5 * 5 + 2 * 2])
+        let to = IntentAnswers.options(fixed: "oakland", end: .to, store: Self.store(), now: Self.now)
+        #expect(to.map(\.terminal.id) == ["main-street-alameda", Self.sf])
+    }
+
+    @Test func onlyFromPicksTheMostServedAndNamesTheOthers() throws {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: Self.sf, to: nil)
+        guard case .answer(let s) = r.shown else { Issue.record("answer"); return }
+        #expect(s.from.id == Self.sf && s.to.id == "alameda-seaplane")
+        let also = "Boats from San Francisco also go to Main Street Alameda, Oakland and 1 more."
+        #expect(r.dialog.full == "San Francisco to Alameda Seaplane. \(s.answer.spoken) \(also) Demo timetable.")
+        #expect(!r.dialog.supporting.contains(also), "the snippet's line never carries the others")
+    }
+
+    @Test func theRidersUsualOtherEndWins() throws {
+        let leg = TripLeg(at: Self.now.addingTimeInterval(-3600), from: Self.sf, to: "oakland", minutes: 10, mode: nil)
+        let i = Self.inputs(decision: TripDecision(madeAt: Self.now, timeline: [leg]))
+        let r = IntentAnswers.nextFerries(i, from: Self.sf, to: nil)
+        #expect(Self.state(r)?.to.id == "oakland")
+        #expect(r.dialog.full.contains("Boats from San Francisco also go to Alameda Seaplane, Main Street Alameda and 1 more."))
+    }
+
+    /// The setup's pair, read both ways: from work, the usual other end is home.
+    @Test func theSetupPairIsRememberedBothWays() {
+        var s = UserSettings()
+        s.seed = TripPair(from: "alameda-seaplane", to: Self.sf)
+        #expect(IntentAnswers.remembered(fixed: Self.sf, end: .from, settings: s, decision: nil, catalog: nil) == "alameda-seaplane")
+        #expect(IntentAnswers.remembered(fixed: "alameda-seaplane", end: .from, settings: s, decision: nil, catalog: nil) == Self.sf)
+        #expect(IntentAnswers.remembered(fixed: Self.sf, end: .to, settings: s, decision: nil, catalog: nil) == "alameda-seaplane")
+        #expect(IntentAnswers.remembered(fixed: "oakland", end: .from, settings: s, decision: nil, catalog: nil) == nil)
+        // The decision's legs come before the setup's pair, the latest leg first.
+        let legs = [
+            TripLeg(at: Self.now, from: Self.sf, to: "harbor-bay", minutes: 10, mode: nil),
+            TripLeg(at: Self.now, from: Self.sf, to: "oakland", minutes: 10, mode: nil),
+        ]
+        let d = TripDecision(madeAt: Self.now, timeline: legs)
+        #expect(IntentAnswers.remembered(fixed: Self.sf, end: .from, settings: s, decision: d, catalog: nil) == "oakland")
+    }
+
+    @Test func onlyToNamesWhereBoatsComeFrom() throws {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: nil, to: "oakland")
+        let s = try #require(Self.state(r))
+        // A tie (29 each) goes to the first name in the pickers' order.
+        #expect(s.from.id == "main-street-alameda" && s.to.id == "oakland")
+        #expect(r.dialog.full.contains("Boats to Oakland also come from San Francisco."))
+    }
+
+    @Test func oneDestinationNamesNoOthers() throws {
+        let r = IntentAnswers.nextFerries(Self.inputs(), from: "harbor-bay", to: nil)
+        let s = try #require(Self.state(r))
+        #expect(s.to.id == Self.sf)
+        #expect(r.dialog.full == "Harbor Bay to San Francisco. \(s.answer.spoken) Demo timetable.")
+    }
+
+    @Test func spotlightOpensFromTheTerminalToThePick() {
+        let i = Self.inputs()
+        #expect(IntentAnswers.openPair(Self.sf, i) == TripPair(from: Self.sf, to: "alameda-seaplane"))
+        #expect(IntentAnswers.openPair("harbor-bay", i) == TripPair(from: "harbor-bay", to: Self.sf))
+        #expect(IntentAnswers.openPair("nowhere", i) == nil)
+    }
+
+    // MARK: Woodstock
+
+    @Test func theShuttleSaysBothWaysTheShownOneFirst() throws {
+        let now = DemoData.waterShuttleInstant
+        var s = DemoData.waterShuttleSettings(UserSettings())
+        s.clock = .h12
+        let store = Self.store(.waterShuttle, at: now)
+        let i = IntentAnswers.Inputs(
+            settings: s, store: store, decision: nil, now: now, appName: "Woodstock", only: .waterShuttle, deviceTimeZone: DemoData.zone)
+        let shown = try #require(i.shown)
+        #expect(shown.from.id == FixedPair.waterShuttle.a, "Towards Oakland, as the app shows it")
+        let r = IntentAnswers.shuttle(i)
+        let out = "Alameda Bohol Circle to Jack London Water Shuttle. "
+        let back = "Jack London Water Shuttle to Alameda Bohol Circle. "
+        #expect(r.dialog.full.hasPrefix(out) && r.dialog.full.contains(back))
+        #expect(r.dialog.supporting.hasPrefix(out) && r.dialog.supporting.contains(back))
+        #expect(r.dialog.full.hasSuffix(" Demo timetable.") && r.dialog.full.components(separatedBy: "Demo timetable.").count == 2)
+        // With the side known (not from Siri today: intents read no location), only the way from it.
+        let at = IntentAnswers.shuttle(i, at: FixedPair.waterShuttle.b)
+        #expect(at.dialog.full.hasPrefix(back) && !at.dialog.full.contains(out))
+    }
+}
