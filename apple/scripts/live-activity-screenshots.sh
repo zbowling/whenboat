@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # The Live Activity (docs/domain/live-activity.md) on a fresh iPhone 17
 # simulator, demo mode: each state on the Lock Screen and in the Dynamic
-# Island (compact, then expanded), WhenBoat then Woodstock's next shuttle,
-# after the two button flows (`On my way` → `Stop`; Woodstock's `Show on Lock
-# Screen`). The system timers run on the real clock from each state's instant.
-# Screenshots land in build/live-activity-screenshots/<state>/.
+# Island (compact, then expanded), after the button flow (`On my way` →
+# `Stop`) and Woodstock's check that it offers none yet (decision 13a waits
+# for the owner). Then the key states again in dark, at 24-hour time and at
+# the largest text the activity allows (xxLarge). The system timers run on
+# the real clock from each state's instant; the status bar (and the Lock
+# Screen's clock) is pinned to it. Screenshots land in
+# build/live-activity-screenshots/<state>/.
 #
 #   apple/scripts/live-activity-screenshots.sh          # creates, runs, deletes the simulator
 #   KEEP=1 apple/scripts/live-activity-screenshots.sh   # keeps it for inspection
@@ -66,7 +69,7 @@ W="WoodstockUITests/LiveActivityScreens"
 D=2026-12-07
 # The button flows first, before any activity is left from a state.
 run on-my-way-flow "$WB_RUN" "${D}T16:58:00-08:00" "$T/testOnMyWayStartsATrip"
-run woodstock-flow "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testShowOnLockScreenUnderTheAnswer"
+run woodstock-flow "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testShowOnLockScreenIsOffInWoodstock"
 # state <name> <status-bar time> <launch arguments>
 state() { run "$1" "$WB_RUN" "$2" "$T/testLiveActivityState" TEST_RUNNER_WB_LIVE="$1" TEST_RUNNER_WB_LIVE_ARGS="$3"; }
 state countdown "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
@@ -77,10 +80,16 @@ state on-track "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLiv
 state might-make "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip close"
 state cannot-next-boat "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
 state arrived "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived"
-run woodstock-next-shuttle "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testLiveActivityState" \
-  TEST_RUNNER_WB_LIVE=woodstock-next-shuttle TEST_RUNNER_WB_LIVE_ARGS="-WBFixedNow 2026-12-08T17:10:00-08:00 -WBDemoLive show"
-run woodstock-switch "$WS_RUN" 2026-12-08T17:17:00-08:00 "$W/testLiveActivityState" \
-  TEST_RUNNER_WB_LIVE=woodstock-switch TEST_RUNNER_WB_LIVE_ARGS="-WBFixedNow 2026-12-08T17:10:00-08:00 -WBDemoLive show -WBDemoLiveAt 2026-12-08T17:17:00-08:00"
+# Dark, 24-hour time and the largest text size the activity allows.
+xcrun simctl ui "$phone" appearance dark
+state countdown-dark "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
+state cannot-next-boat-dark "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
+xcrun simctl ui "$phone" appearance light
+state countdown-24h "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBClock h24"
+xcrun simctl ui "$phone" content_size extra-extra-large
+state countdown-xxlarge "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
+state cannot-next-boat-xxlarge "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
+xcrun simctl ui "$phone" content_size large
 # Last: its final content stays on the Lock Screen until the boat's arrival.
 state ended "${D}T17:20:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived -WBDemoLiveAt ${D}T17:20:00-08:00"
 echo "Screenshots: $RESULTS"

@@ -29,19 +29,22 @@ struct CatchLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     if let arrival = face.arrival {
                         Text(arrival.line.text)
-                            .font(.helvetica(fixed: 15, .bold).monospacedDigit())
+                            .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                             .foregroundStyle(WB.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
+                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                             .padding(.trailing, 6)
                             .padding(.top, 4)
                             .accessibilityLabel(arrival.line.spoken)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    // The route is left out so it fits; the Lock Screen and VoiceOver carry it.
+                    // The route is left out so it fits; the Lock Screen and VoiceOver carry it. The tags
+                    // stay: every presentation that writes a clock time also says `Demo timetable` or the zone.
                     LiveBody(attributes: context.attributes, state: s, face: face, bigSize: 34, headlineSize: 28, island: true)
                         .padding(.horizontal, 6)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 }
             } compactLeading: {
                 LiveCompactLeading(face: face)
@@ -105,20 +108,20 @@ struct LiveLockScreen: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(attributes.routeLabel ?? face.route.text)
-                    .font(.helvetica(14, .medium, relativeTo: .footnote))
-                    .foregroundStyle(WB.ink2)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    // The route keeps its room; the tags truncate after `Demo timetable`.
-                    .layoutPriority(1)
-                    .accessibilityLabel(attributes.routeLabel ?? face.route.spoken)
-                Spacer(minLength: 8)
-                if face.tags.isEmpty {
-                    LiveButton(attributes: attributes, state: state, face: face)
-                } else {
-                    LiveTags(face: face)
+            if face.tags.count > 1 {
+                // Two tags or more (`Demo timetable · Demo location`) get their own line: a tag never truncates.
+                route
+                LiveTags(face: face).padding(.top, 1)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    // The route truncates first; the tag (the visible demo marker) never does.
+                    route
+                    Spacer(minLength: 8)
+                    if face.tags.isEmpty {
+                        LiveButton(attributes: attributes, state: state, face: face)
+                    } else {
+                        LiveTags(face: face).fixedSize().layoutPriority(1)
+                    }
                 }
             }
             LiveBody(
@@ -132,6 +135,15 @@ struct LiveLockScreen: View {
         .padding(.bottom, 12)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
+
+    private var route: some View {
+        Text(attributes.routeLabel ?? face.route.text)
+            .font(.helvetica(14, .medium, relativeTo: .footnote))
+            .foregroundStyle(WB.ink2)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .accessibilityLabel(attributes.routeLabel ?? face.route.spoken)
+    }
 }
 
 /// The big row, the two lines and the bar: shared by the Lock Screen and the expanded island.
@@ -144,34 +156,50 @@ struct LiveBody: View {
     let island: Bool
     var buttonBelow = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     /// The claim or the `cannot` sentence is bold; so is the `Next:` line under it.
     private var claimShown: Bool { face.claim != .none }
+
+    /// The drop order at larger text (docs/domain/live-activity.md "When it
+    /// doesn't fit"): the bar first, then `lines[1]` when it's a caption, a
+    /// `Then …` line or an old-boat line. Never the claim, the `cannot`
+    /// sentence or the `Next:` line under it. Whether the 160 pt fit holds on
+    /// a device at each size is UNVERIFIED (probe P11).
+    /// In the island the tags take the bar's room (the island's height is fixed; the words carry everything).
+    private var showsBar: Bool { typeSize < .xLarge && !(island && !face.tags.isEmpty) }
+    private var showsSecond: Bool { typeSize < .xxLarge || face.claim == .cannot }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                LiveBigRow(state: state, face: face, size: bigSize, headlineSize: headlineSize)
+                // On the Lock Screen the answer keeps its room: the timer never truncates; the arrival shrinks first.
+                // In the island the button keeps its own (it never wraps).
+                LiveBigRow(state: state, face: face, size: bigSize, headlineSize: headlineSize).layoutPriority(island ? 0 : 1)
                 Spacer(minLength: 6)
                 if island {
                     LiveButton(attributes: attributes, state: state, face: face)
                 } else if let arrival = face.arrival {
                     Text(arrival.line.text)
-                        .font(.helvetica(fixed: 15, .bold).monospacedDigit())
+                        .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                         .foregroundStyle(WB.ink)
                         .lineLimit(1)
-                        .fixedSize()
+                        .minimumScaleFactor(0.7)
                         .accessibilityHidden(true)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
                 if let first = face.lines[0] {
-                    LiveLineText(state: state, line: first, size: 15, weight: claimShown ? .bold : .medium, color: WB.ink)
+                    LiveLineText(
+                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: WB.ink)
                 }
-                if face.lines.count > 1, let second = face.lines[1] {
+                if face.lines.count > 1, let second = face.lines[1], showsSecond || buttonBelow {
                     HStack(alignment: .firstTextBaseline) {
-                        LiveLineText(
-                            state: state, line: second, size: 14, weight: face.claim == .cannot ? .bold : .regular,
-                            color: face.claim == .cannot ? WB.ink : WB.ink2)
+                        if showsSecond {
+                            LiveLineText(
+                                state: state, line: second, size: 14, style: .footnote, weight: face.claim == .cannot ? .bold : .regular,
+                                color: face.claim == .cannot ? WB.ink : WB.ink2)
+                        }
                         if buttonBelow {
                             Spacer(minLength: 6)
                             LiveButton(attributes: attributes, state: state, face: face)
@@ -183,8 +211,11 @@ struct LiveBody: View {
             // One element for the words under the big row: the engine's sentence, which never says a duration.
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(face.spoken)
-            if face.phase != .ended, let progress = face.progress {
-                LiveBar(state: state, face: face, progress: progress).padding(.top, 8)
+            if island, !face.tags.isEmpty {
+                LiveTags(face: face).padding(.top, 2)
+            }
+            if showsBar, face.phase != .ended, let progress = face.progress {
+                LiveBar(state: state, face: face, progress: progress).padding(.top, buttonBelow ? 10 : 8)
             }
         }
     }
@@ -197,19 +228,23 @@ struct LiveBigRow: View {
     let face: LiveFace
     let size: CGFloat
     let headlineSize: CGFloat
+    /// The number and the headline scale with Dynamic Type (capped by the
+    /// presentation at xxLarge), as the app's number does.
+    @ScaledMetric(relativeTo: .largeTitle) private var scale: CGFloat = 1
 
     var body: some View {
+        let s = min(scale, 1.3)
         switch face.big {
         case .lead(let lead, let target):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(lead.text).font(.helvetica(fixed: 17, .medium)).foregroundStyle(WB.lead)
-                LiveTimerText(target: state.wall(target), size: size)
+                Text(lead.text).font(.helvetica(17, .medium, relativeTo: .body)).foregroundStyle(WB.lead)
+                LiveTimerText(target: state.wall(target), size: size * s)
             }
             // The lead's words, then the system timer's own reading: always current.
             .accessibilityElement(children: .combine)
         case .headline(let headline):
-            Text(headline.text, innerTracking: -0.02 * headlineSize)
-                .font(.helvetica(fixed: headlineSize, .bold))
+            Text(headline.text, innerTracking: -0.02 * headlineSize * s)
+                .font(.helvetica(fixed: headlineSize * s, .bold))
                 .foregroundStyle(WB.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -243,6 +278,7 @@ struct LiveLineText: View {
     let state: LiveActivityState
     let line: LiveLine
     let size: CGFloat
+    let style: Font.TextStyle
     let weight: WBType.Weight
     let color: Color
 
@@ -256,7 +292,7 @@ struct LiveLineText: View {
                 Text(line.text)
             }
         }
-        .font(.helvetica(fixed: size, weight).monospacedDigit())
+        .font(.helvetica(size, weight, relativeTo: style).monospacedDigit())
         .foregroundStyle(color)
         .lineLimit(2)
         .minimumScaleFactor(0.85)
@@ -271,8 +307,9 @@ struct LiveTags: View {
         Text(face.tags.map(\.text).joined(separator: " · "))
             .font(.helvetica(12, relativeTo: .caption2))
             .foregroundStyle(WB.ink2)
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            // A tag is the visible demo or zone marker: it wraps, never truncates.
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(face.tags.map(\.spoken).joined(separator: ". "))
     }
 }
@@ -290,24 +327,42 @@ struct LiveButton: View {
         if state.follow.trip?.located == true, !state.stopLocation, face.phase != .ended {
             #if !WOODSTOCK
             Button(intent: StopTripIntent(key: attributes.key)) {
-                Text("Stop").font(.helvetica(fixed: 14, .medium))
+                Text("Stop").font(.helvetica(14, .medium, relativeTo: .footnote)).lineLimit(1).fixedSize()
             }
             .buttonStyle(.bordered)
             .tint(WB.accent)
+            .tapTarget()
             #endif
         } else if face.onMyWay, let url = CatchLiveActivity.remindURL(attributes, face) {
             let prominent = face.phase == .leaveNow || state.follow.rolls.contains { $0.reason == .lastCall }
             Link(destination: url) {
                 Text("On my way")
-                    .font(.helvetica(fixed: 14, .bold))
+                    .font(.helvetica(14, .bold, relativeTo: .footnote))
+                    .lineLimit(1)
+                    .fixedSize()
                     .foregroundStyle(prominent ? WB.panel : WB.accent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(Capsule().fill(prominent ? WB.accent : Color.clear))
                     .overlay(Capsule().stroke(WB.accent, lineWidth: prominent ? 0 : 1.2))
+                    .tapTarget()
             }
         }
     }
+}
+
+extension View {
+    /// A 44 pt tall tap area around a smaller capsule, without taking more of
+    /// the 160 pt layout (the frame's extra height is padded back out). Whether
+    /// the Lock Screen honors the larger area on a device is UNVERIFIED.
+    fileprivate func tapTarget() -> some View {
+        frame(minHeight: 44).contentShape(Rectangle()).padding(.vertical, -8)
+    }
+}
+
+extension LiveFace {
+    /// Demo data (`Demo timetable`, `Demo location`): every presentation marks it.
+    var isDemo: Bool { tags.contains { $0.text.hasPrefix("Demo") } }
 }
 
 /// The thin track with the dock at its trailing end (docs/domain/live-activity.md
@@ -326,7 +381,9 @@ struct LiveBar: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
             GeometryReader { geo in
-                let track = max(1, geo.size.width - Self.dockWidth - 4)
+                // A widget's flexible timer can hand down a width that isn't finite: never place by it.
+                let width = geo.size.width.isFinite ? geo.size.width : 0
+                let track = max(1, width - Self.dockWidth - 4)
                 ZStack(alignment: .leading) {
                     fill.frame(width: track)
                     ForEach(Array(progress.marks.enumerated()), id: \.offset) { _, mark in
@@ -350,7 +407,7 @@ struct LiveBar: View {
             .frame(height: 18)
             if let boarding = face.boarding {
                 Text(boarding.text)
-                    .font(.helvetica(fixed: 12, .medium))
+                    .font(.helvetica(12, .medium, relativeTo: .caption))
                     .foregroundStyle(WB.ink2)
                     .accessibilityHidden(true)
             }
@@ -361,8 +418,8 @@ struct LiveBar: View {
     @ViewBuilder private var fill: some View {
         let start = state.wall(progress.start), end = state.wall(progress.end)
         if reduceMotion {
-            // Static at the last update's fraction.
-            ProgressView(value: fraction(face.compact?.timer?.start ?? progress.start))
+            // Static at the last update's fraction (the instant it was posted).
+            ProgressView(value: state.stillFraction(progress))
                 .progressViewStyle(.linear).tint(WB.accent)
         } else {
             ProgressView(timerInterval: start...max(start, end), countsDown: false) {
@@ -389,11 +446,12 @@ struct LiveCompactLeading: View {
     var body: some View {
         HStack(spacing: 4) {
             LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 24, height: 14)
-            if face.tags.contains(where: { $0.text.hasPrefix("Demo") }) {
+            if face.isDemo {
                 Text("DEMO").font(.helvetica(fixed: 9, .bold)).foregroundStyle(WB.ink2)
             }
         }
         .padding(.leading, 2)
+        // Spoken with the timer (`LiveSpoken`), the tags included.
         .accessibilityHidden(true)
     }
 }
@@ -431,7 +489,7 @@ struct LiveCompactTimer: View {
     var body: some View {
         Group {
             if let text = face.compact?.text {
-                Text(text.text).accessibilityLabel(text.spoken)
+                Text(text.text).accessibilityLabel(LiveSpoken.withTags(face, Text(verbatim: text.spoken)))
             } else if let timer = face.compact?.timer {
                 let target = state.wall(timer.target)
                 let start = min(state.wall(timer.start), target)
@@ -459,18 +517,31 @@ struct LiveMinimal: View {
     var body: some View {
         Group {
             if let text = face.compact?.text {
-                Text(text.text).font(.helvetica(fixed: 12, .bold)).foregroundStyle(WB.ink).accessibilityLabel(text.spoken)
+                VStack(spacing: 0) {
+                    Text(text.text).font(.helvetica(fixed: face.isDemo ? 10 : 12, .bold))
+                    if face.isDemo { Text("DEMO").font(.helvetica(fixed: 6, .bold)) }
+                }
+                .foregroundStyle(WB.ink)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(LiveSpoken.withTags(face, Text(verbatim: text.spoken)))
             } else if let timer = face.compact?.timer {
                 let target = state.wall(timer.target)
                 let start = min(state.wall(timer.start), target)
                 ProgressView(timerInterval: start...target, countsDown: false) {
                     EmptyView()
                 } currentValueLabel: {
-                    LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 14, height: 10)
+                    // Demo data: `DEMO` in the ring in place of the glyph (the ring still counts).
+                    if face.isDemo {
+                        Text("DEMO").font(.helvetica(fixed: 7, .bold)).foregroundStyle(WB.ink)
+                    } else {
+                        LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 14, height: 10)
+                    }
                 }
                 .progressViewStyle(.circular)
                 .tint(WB.accent)
                 .accessibilityLabel(LiveSpoken.timer(face, timer, start: start, target: target))
+            } else if face.isDemo {
+                Text("DEMO").font(.helvetica(fixed: 8, .bold)).foregroundStyle(WB.ink).accessibilityLabel(face.spoken)
             } else {
                 LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 18, height: 12).accessibilityLabel(face.spoken)
             }
@@ -509,8 +580,15 @@ struct LiveWatch: View {
 enum LiveSpoken {
     static func timer(_ face: LiveFace, _ timer: LiveTimer, start: Date, target: Date) -> Text {
         let digits = Text(timerInterval: start...target, countsDown: true)
-        guard case .lead(let lead, let at) = face.big, at == timer.target else { return digits }
-        return Text(verbatim: lead.spoken + " ") + digits
+        guard case .lead(let lead, let at) = face.big, at == timer.target else { return withTags(face, digits) }
+        return withTags(face, Text(verbatim: lead.spoken + " ") + digits)
+    }
+
+    /// The tags' spoken form after the label (`Demo timetable`): VoiceOver
+    /// hears the demo marker where a sighted rider sees `DEMO`.
+    static func withTags(_ face: LiveFace, _ label: Text) -> Text {
+        guard !face.tags.isEmpty else { return label }
+        return label + Text(verbatim: ". " + face.tags.map(\.spoken).joined(separator: ". "))
     }
 }
 #endif
