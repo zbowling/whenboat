@@ -39,7 +39,7 @@ surface breaks it. If you add a surface, put it in every row.
 | **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer. The Mac menu-bar label shows `12 min` under an hour. | Widgets, complications and the Quick Settings tile show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
 | **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. The boarding caption is `Likely boarding` with the engine's warning glyph before it (`track.boarding.glyph`), no time, on all of them. | Widgets, Live Activity, watch, Siri, the menu-bar label (they keep the static `WaveFoot`). whenboat.com's hero clock has no track yet. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` |
 | **Advisory banner** | The main screen (above the answer panel) and the full timetable's list, on both apps and the web board. | Widgets, Lock Screen, Live Activity, the Android countdown and tile, the watch and complications, the Mac menu bar (label and popover), notifications, intents. | [domain/advisories.md](domain/advisories.md#presentation); `AdvisoryModelTests`, Android `AdvisoryTest`, `web/e2e/advisory.spec.ts` |
-| **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. Walk, bike and drive are estimated (`Getting there`; bike from the travel table's bike layer, B1 to B11 in travel-time.md "Bike"); `Bus or another way` is the rider's own minutes. A fix counts only if it was taken after the ask (Android and Apple; the web's `maximumAge: 0`). | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
+| **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. Walk, bike and drive are estimated (`Getting there`; bike from the travel table's bike layer, B1 to B11 in travel-time.md "Bike"); `Bus or another way` is the rider's own minutes. `Getting there` is in Settings and, on Apple's iPhone and iPad main screens (both products), the mode row under the route ([design/mode-picker.md](design/mode-picker.md)), under one rule. A fix counts only if it was taken after the ask (Android and Apple; the web's `maximumAge: 0`). | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
 | **Journey line** (`You · 0.6 mi away · 15 min walk` above FROM, and the dots fading out after TO) | The main screen's route block: iPhone, iPad, Android, both WhenBoat and WS, and the web board; the line only with a fresh precise fix (the Mac window has none, so it draws the dots alone). | Widgets, Lock Screen, Live Activity, the watch and complications, the Mac menu bar (label and popover), the Android countdown and tile, notifications, intents. | `JourneyFixtureTests`, `JourneyWiringTests`, Android `JourneyFixtureTest`, `JourneyModelTest`, `web/test/journey.test.ts`, `web/e2e/journey.spec.ts` |
 | **Arrivals** (`arrives 5:45`) | WhenBoat's main rows and full timetable (Apple, Android, web), and the departed row (`departed · arrives 5:00`). | WS, widgets, the watch, the Live Activity, intents, notifications, the menu-bar title. | `ArrivalRowTests`, Android `ArrivalsModelTest` |
 | **Shuttle-to-ferry connections** | The full timetable only, both products. | Everywhere else, including the answer and the main rows. | `TimetableConnectionTests.onlyTheTimetableShowsConnections`, `ConnectionsTest`, `web/test/timetable-connections.test.ts` |
@@ -90,7 +90,8 @@ Views render `ClockState` and `Answer`; they never compute.
   `TripMemoryText`, `Pace` labels.
 - **Code:** `apple/WhenBoat/App/WhenBoatApp.swift` (`RootView` picks
   `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`
-  (`ClockScreen`, `WideClockScreen`, `ClockPanel`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
+  (`ClockScreen`, `WideClockScreen`, `ClockPanel`, `GettingThereRow`; the
+  mode row is `UI/TravelModeRow.swift`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
   `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`, `LanguageSection.swift`
   (Settings → Language: the system's per-app language; chrome strings in each target's
   `Localizable.xcstrings`, [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device));
@@ -124,7 +125,7 @@ boat and follows the next boat until the rider scrolls (the web's rule;
 `UI/TimetableCentering.swift`, `TimetableCenteringTests`, UI
 `TimetableScrollTests`, `apple/scripts/timetable-screenshots.sh`); the Mac
 window's does the same, a Mac wheel counting as the rider's. Location works
-as on iPhone. Screenshots:
+as on iPhone, and so does the mode row (in the left column, under the route). Screenshots:
 `docs/screenshots/ipad/`. WS on iPad: same as its iPhone app.
 
 ### Mac: window, menu-bar popover, menu-bar label
@@ -140,7 +141,7 @@ as on iPhone. Screenshots:
   track.
 - **Other:** `Mac/MenuBarContextMenu.swift` (right-click menu),
   `Mac/WindowVisibility.swift` (drives realtime and advisory polling).
-- **Parity:** no location on the Mac, ever. No advisory banner in the
+- **Parity:** no location on the Mac, ever, so no mode row. No advisory banner in the
   popover or label. Only `docs/screenshots/mac/menu-bar-popover.png` has
   been captured (agents can't capture the Mac screen).
 

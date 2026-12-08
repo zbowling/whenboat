@@ -1163,8 +1163,34 @@ a simulator.
   range and no `no estimate from here` beside it. The drive floor beyond
   the walk table applies to every one of today's boats at any hour, and the
   reminder sheet defaults to it too. Any `Getting there` choice in Settings
-  sets `gettingThereAsked`. `Not walking?` follows the footnote while the engine's `askMode`
-  holds and opens the `Getting there` choices (Bike among them); any choice ends it.
+  or the mode row sets `gettingThereAsked`. `Not walking?` is gone: the
+  mode row answers it (the kit's `askMode` stays, unread by the app).
+- **The mode row** ([design/mode-picker.md](../design/mode-picker.md),
+  built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s five
+  choices as glyphs under the route (WhenBoat: the route block → 16 → row
+  → 24 → panel; Woodstock: the dock route → 12 → row → 24 → panel; at
+  accessibility sizes after the route, below the panel). `TravelModeRow`
+  (WhenBoatUI, iOS and macOS only; `symbol` is Settings' glyph too) draws
+  it: five equal 44 pt segments at the panel's margins, the chosen one a
+  `panel` capsule with a 1.5 pt `accent` ring (`blue` | Woodstock `ink`),
+  the others `ink2`, glyphs 20 pt scaling to xxxLarge (`glyphCap`), no
+  labels. VoiceOver hears a segmented `Getting there` picker of the
+  engine's labels (`accessibilityRepresentation`, identifier
+  `getting-there`). It shows under Settings' own rule,
+  `AppModel.choosesGettingThere` (the wish, the grant and Precise
+  Location; never the Mac or the menu-bar popover). `GettingThereRow`
+  (`ClockScreen.swift`, shared with Woodstock) shows
+  `AppModel.shownGettingThere` (`Bus or another way` at a FROM with
+  `ownTime`) and writes through `AppModel.chooseGettingThere` (Settings'
+  write, plus clearing FROM's `ownTime` for any other way, in one settings
+  write). `Bus or another way` asks `Time to {FROM}` (a
+  `confirmationDialog` with Settings' `typedChoices` and Cancel) when FROM
+  has no typed minutes, or when tapped again. Debug `-WBOwnTime
+  <terminal>` marks a demo terminal as reached your own way. Tests:
+  `LocationTests` (`testGettingThereRow`, `…BusAsksTheTime`,
+  `…AtAnOwnTimeTerminal`, `…AtTheLargestText`, and the row's absence with
+  location off), `WoodstockLocationTests.testGettingThereRowUnderTheDockRoute`,
+  `AccessibilityAuditTests.testMainLocationOn` (audits with the row on screen).
 - **Bike** (travel-time.md "Bike", both apps). `Getting there` → `Bike`
   estimates the ride from the travel table's bike layer exactly as walk
   and drive: the band (`9 min bike ride from here`, its pace and hold),
