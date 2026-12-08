@@ -4,6 +4,7 @@ package dev.whenboat.app
 
 import android.app.Application
 import android.content.Context
+import android.os.LocaleList
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.util.Log
@@ -36,6 +37,7 @@ import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
+import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.locale.currentEngineLanguage
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
@@ -531,18 +533,53 @@ class AppGraph(
     /** Bumped on every language change, so the main screen words itself again at once. */
     val languageVersion = MutableStateFlow(0)
 
+    /** The locales the app's own resources resolved to when everything was last worded. */
+    private var wordedLocales: LocaleList = app.resources.configuration.locales
+
+    /**
+     * Anything that may have changed the app's language calls this: the
+     * Application's configuration changes (a system language change, and an
+     * Android 13+ pick, which LocaleManager applies asynchronously, so its
+     * configuration change is the moment the app's resources are in the new
+     * language) and an in-app pick below Android 13 (applied at once, with no
+     * configuration change). It words everything again only when the app's
+     * resources now resolve to other locales, so nothing is worded from
+     * resources still in the old language and one change is handled once.
+     */
+    fun localesMaybeChanged() {
+        val now = app.resources.configuration.locales
+        synchronized(this) {
+            if (now == wordedLocales) return
+            wordedLocales = now
+        }
+        languageChanged()
+    }
+
     /**
      * The app's language changed (the rider's pick in Settings, or the
-     * system's): the trip decision's captions, the widgets, the heads-up and
-     * the live notification word themselves again. An armed reminder keeps
-     * the words it was armed with until the engine words it again (reconcile,
-     * delivery). The tile words itself each time it is shown.
+     * system's): the main screen, the trip decision's captions, the widgets,
+     * the channel names, the heads-up and the live notification word
+     * themselves again. An armed reminder keeps the words it was armed with
+     * until the engine words it again (reconcile, delivery). The tile words
+     * itself each time it is shown. Only through [localesMaybeChanged].
      */
-    fun languageChanged() {
+    private fun languageChanged() {
         languageVersion.value += 1
-        // Android 10–12 get no configuration change for an in-app pick: relabel here.
         Channels.relabel(app)
         scope.launch { afterDataChange() }
+    }
+
+    /**
+     * Reset puts the language back to the system's, like every other
+     * setting: Android 13+ clears the per-app language (its configuration
+     * change words everything again), Android 10–12 clear the `app_language`
+     * preference and switch the app's resources now (the Settings screen
+     * recreates its activity; Android 13+ recreates it itself).
+     */
+    fun resetLanguage() {
+        if (AppLocales.chosen(app) == AppLanguage.System) return
+        AppLocales.set(app, AppLanguage.System)
+        localesMaybeChanged()
     }
 
     fun clockFormat(s: AppSettings): ClockFormat =
@@ -693,6 +730,7 @@ class AppGraph(
      * queued for when there is a connection.
      */
     suspend fun resetAll() {
+        resetLanguage()
         setDemo(null)
         here.clear()
         live.reminders.clearAll()
@@ -744,8 +782,9 @@ open class WhenBoatApplication :
         super.onConfigurationChanged(newConfig)
         // A system language change resets the application's resources below Android 13: put the pick back.
         AppLocales.reapply(this)
-        // Channel names follow the app's language (only their names and descriptions change).
-        Channels.relabel(this)
+        // The resources are in the new configuration now: if the language changed (the system's, or an
+        // Android 13+ pick), the screen, widgets and channel names word themselves again, once.
+        graph.localesMaybeChanged()
     }
 
     override fun onCreate() {

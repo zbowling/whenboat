@@ -170,7 +170,7 @@ internal fun ResetDialog(
  * (the phone's language) or one of the app's languages, each in its own
  * name. Android 13+ keeps the choice with the system (also under system
  * Settings → Apps → Language); Android 10–12 keep it on this device
- * (locale/AppLanguage.kt). Not app settings: Reset leaves it.
+ * (locale/AppLanguage.kt). Reset puts it back to the phone's language.
  */
 @Composable
 internal fun LanguageSection() {
@@ -184,8 +184,10 @@ internal fun LanguageSection() {
             Choice(label, language == chosen) {
                 if (language != chosen) {
                     AppLocales.set(context, language, context.findActivity())
-                    // Widgets, the heads-up and the live notification follow the new language.
-                    context.graph.languageChanged()
+                    // Below Android 13 the resources switched just now: the widgets, the heads-up and the live
+                    // notification follow at once. Android 13+ applies the pick later, and its configuration
+                    // change does the same then (WhenBoatApplication.onConfigurationChanged).
+                    context.graph.localesMaybeChanged()
                 }
             }
         }

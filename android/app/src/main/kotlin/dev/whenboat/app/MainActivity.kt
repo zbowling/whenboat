@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,6 +59,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.locale.AppLanguage
 import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
@@ -450,7 +452,13 @@ private fun Root(vm: AppViewModel) {
                         onMakeDefault = { id -> vm.editor.update { it.copy(defaultCommuteId = id) } },
                         update = vm.editor::update,
                         onSyncNow = vm::syncNow,
-                        onReset = { vm.editor.resetAll {} },
+                        onReset = {
+                            // Below Android 13 nothing remakes the screen when Reset undoes a language pick: do it here.
+                            val remake =
+                                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU &&
+                                    AppLocales.chosen(context) != AppLanguage.System
+                            vm.editor.resetAll { if (remake) (context as? Activity)?.recreate() }
+                        },
                         onDemo = vm.editor::setDemo,
                         onLocation = onLocation,
                         onRefreshLocation = { vm.here.refreshAccess() },
