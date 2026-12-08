@@ -19,6 +19,12 @@ fun isEngineLanguage(lang: String): Boolean = lang in engineCatalog
 
 private fun table(lang: String): Map<String, String> = engineCatalog[lang] ?: engineCatalog.getValue(ENGLISH)
 
+/** A key's raw template, placeholders unfilled. */
+internal fun template(
+    lang: String,
+    key: String,
+): String = table(lang)[key] ?: error("no engine string $key in $lang")
+
 /**
  * The plural form a value takes: `one` when its first run of ASCII digits is
  * the whole number 1 (`1`, `1:20`, `01:20`, `下午1:20`), `other` otherwise
@@ -82,7 +88,9 @@ fun fill(
  * The first supported language among the rider's preferred ones
  * (docs/localization.md, "Matching"): `zh-TW`, `zh-HK`, `zh-MO` and any
  * `zh-Hant…` → `zh-Hant`; any other `zh…` → `zh-Hans`; `fil…`, `tl…` → `tl`;
- * `es…` → `es`; `vi…` → `vi`; `en…` → `en`. None: `en`.
+ * `es…` → `es`; `vi…` → `vi`; `en…` → `en`. None: `en`. An explicit
+ * `Hans` script wins over a region (`zh-Hans-HK` is Simplified), as
+ * Android's own resource matching reads it.
  */
 fun matchLanguage(preferred: List<String>): String = preferred.firstNotNullOfOrNull(::matchOne) ?: ENGLISH
 
@@ -91,7 +99,7 @@ private val TRADITIONAL = setOf("hant", "tw", "hk", "mo")
 private fun matchOne(raw: String): String? {
     val parts = raw.lowercase().replace('_', '-').split("-")
     return when (parts.first()) {
-        "zh" -> if (parts.drop(1).any { it in TRADITIONAL }) "zh-Hant" else "zh-Hans"
+        "zh" -> if ("hans" !in parts && parts.drop(1).any { it in TRADITIONAL }) "zh-Hant" else "zh-Hans"
         "fil", "tl" -> "tl"
         "es" -> "es"
         "vi" -> "vi"

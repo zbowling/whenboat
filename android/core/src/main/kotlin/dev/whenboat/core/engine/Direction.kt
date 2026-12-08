@@ -141,6 +141,12 @@ fun chooseDirection(
 /** `MORNING` / `EVENING`: the direction's name in captions. */
 val Direction.captionName: String get() = if (this == Direction.Morning) "MORNING" else "EVENING"
 
+/** [captionName] in [lang]: the name its captions start with (`MAÑANA`, `早上`). */
+fun Direction.captionName(lang: String): String {
+    val key = if (this == Direction.Morning) "direction.morning.automatic" else "direction.evening.automatic"
+    return tr(lang, key).substringBefore(" · ")
+}
+
 /** The caption for a route the rider picked themselves, not a commute's automatic one. */
 const val BROWSING_CAPTION = "BROWSING"
 

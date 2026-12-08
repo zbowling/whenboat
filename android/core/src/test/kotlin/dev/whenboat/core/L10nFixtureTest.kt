@@ -3,7 +3,10 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.AdvisoryLabels
 import dev.whenboat.core.engine.CONNECTIONS_NOTE
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
+import dev.whenboat.core.engine.LayoutFigure
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.Plan
@@ -17,14 +20,18 @@ import dev.whenboat.core.engine.WAVE_MOTION_LABEL
 import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.advisoryLabels
 import dev.whenboat.core.engine.alternativeLabel
+import dev.whenboat.core.engine.captionName
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.connectionsNote
+import dev.whenboat.core.engine.countdownLayout
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.engineLanguages
 import dev.whenboat.core.engine.firstSentence
 import dev.whenboat.core.engine.formIndex
 import dev.whenboat.core.engine.fullTime
+import dev.whenboat.core.engine.glanceLeave
+import dev.whenboat.core.engine.glanceLeaveLayout
 import dev.whenboat.core.engine.matchLanguage
 import dev.whenboat.core.engine.paceEffect
 import dev.whenboat.core.engine.parseInstant
@@ -44,6 +51,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 
 /**
  * service/fixtures/l10n/cases.json: the engine's text in each language, run
@@ -231,6 +239,7 @@ class L10nFixtureTest {
         assertEquals("zh-Hant", matchLanguage(listOf("zh_MO")))
         assertEquals("zh-Hans", matchLanguage(listOf("zh-CN")))
         assertEquals("zh-Hans", matchLanguage(listOf("zh")))
+        assertEquals("zh-Hans", matchLanguage(listOf("zh-Hans-HK")))
         assertEquals("tl", matchLanguage(listOf("fil-PH")))
         assertEquals("tl", matchLanguage(listOf("tl")))
         assertEquals("vi", matchLanguage(listOf("vi-VN")))
@@ -277,6 +286,32 @@ class L10nFixtureTest {
         assertEquals("Sal a las 6:50 a. m.", firstSentence("es", "Sal a las 6:50 a. m. Otra opción."))
         assertEquals("Leave in 12 minutes", firstSentence("en", "Leave in 12 minutes. Leave by 5:00 PM."))
         assertEquals("12 分鐘後出發", firstSentence("zh-Hant", "12 分鐘後出發。17:00 前出發。"))
+    }
+
+    @Test
+    fun `layouts split the engine's words in every language and rejoin exactly`() {
+        val en = countdownLayout("Leave in 1 hr 15 min")!!
+        assertEquals("Leave in", en.lead)
+        assertEquals(listOf(LayoutFigure("1", "hr"), LayoutFigure("15", "min")), en.figures)
+        assertEquals("Sal en", countdownLayout("Sal en 12 min", "es")!!.lead)
+        assertEquals(listOf(LayoutFigure("2", "giờ")), countdownLayout("Đi sau 2 giờ", "vi")!!.figures)
+        assertNull(countdownLayout("12 分鐘後出發", "zh-Hant"))
+        assertNull(countdownLayout("Leave now"))
+        assertNull(countdownLayout("Leave at 6:50"))
+        assertNull(countdownLayout("Leave in 12 min", "es"))
+        assertEquals("Leave" to "5:00", glanceLeaveLayout(glanceLeave("en", "5:00")))
+        assertEquals("Sal a las" to "5:00", glanceLeaveLayout(glanceLeave("es", "5:00"), "es"))
+        assertNull(glanceLeaveLayout(glanceLeave("zh-Hans", "5:00"), "zh-Hans"))
+        assertNull(glanceLeaveLayout("Leave now"))
+        for (d in Direction.entries) assertEquals(d.captionName, d.captionName(ENGLISH))
+        assertEquals("MAÑANA", Direction.Morning.captionName("es"))
+        for (lang in engineLanguages) {
+            val c = countdownLayout(tr(lang, "answer.leaveInHrMin", "h" to 1, "m" to 5), lang) ?: continue
+            assertEquals(
+                tr(lang, "answer.leaveInHrMin", "h" to 1, "m" to 5),
+                (listOf(c.lead) + c.figures.map { "${it.number} ${it.unit}" }).joinToString(" "),
+            )
+        }
     }
 
     private fun DateStatus.wire() = Fixtures.json.encodeToJsonElement(DateStatus.serializer(), this).str
