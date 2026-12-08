@@ -448,12 +448,7 @@ class LiveTrips(
         val demo: TravelDemo,
     )
 
-    /**
-     * travelBand for one end. A drive's parking and walk to the gate is always
-     * the table's (null), as the main screen plans it (`tripHereRoute`): the
-     * commute model has no parking setting, and a migrated rider's stored
-     * browse-era parking is never read (it could only make a claim rosier).
-     */
+    /** travelBand for one end ([tripLiveBand]). */
     @Suppress("LongParameterList") // travelBand's inputs.
     private fun band(
         table: TravelTable?,
@@ -462,32 +457,13 @@ class LiveTrips(
         fix: Fix,
         now: Instant,
         previous: Band?,
-    ): Looked =
-        when (val l = travelBand(table, terminal, mode, fix, now, null, previous)) {
-            is TravelLookup.Off -> {
-                Looked(null, null, l.reason, TravelDemo(table = table?.synthetic == true, location = fix.injected))
-            }
-
-            is TravelLookup.Found -> {
-                val b = l.band
-                val paced = paceBand(table, terminal, mode, fix, null, previous, b)
-                Looked(
-                    LiveBand(
-                        loMinutes = b.loMinutes,
-                        hiMinutes = b.hiMinutes,
-                        reachMinutes = b.reachMinutes,
-                        floorMinutes = paced?.floorMinutes ?: minOf(b.hiMinutes, b.loMinutes + TravelTuning.AGE_PAD_MINUTES),
-                        observedAt = b.observedAt,
-                        confident = b.confident,
-                        precise = paced?.precise == true,
-                        agrees = paced?.agrees == true,
-                    ),
-                    b,
-                    null,
-                    l.demo,
-                )
-            }
+    ): Looked {
+        val (l, live) = tripLiveBand(table, terminal, mode, fix, now, previous)
+        return when (l) {
+            is TravelLookup.Off -> Looked(null, null, l.reason, TravelDemo(table = table?.synthetic == true, location = fix.injected))
+            is TravelLookup.Found -> Looked(live, l.band, null, l.demo)
         }
+    }
 
     // ── The content ──
 
@@ -704,4 +680,37 @@ class LiveTrips(
         const val ACTION_STOP = "dev.whenboat.app.action.TRIP_STOP"
         const val ACTION_LOOK = "dev.whenboat.app.action.TRIP_LOOK"
     }
+}
+
+/**
+ * A trip's travelBand to [terminal] for one fix, and the engine's band for it.
+ * A drive's parking and walk to the gate is always the table's (null), as the
+ * main screen plans it (`tripHereRoute`): the commute model has no parking
+ * setting, and a migrated rider's stored browse-era parking is never read (it
+ * could only make a claim rosier).
+ */
+@Suppress("LongParameterList") // travelBand's inputs.
+internal fun tripLiveBand(
+    table: TravelTable?,
+    terminal: String,
+    mode: TravelMode,
+    fix: Fix,
+    now: Instant,
+    previous: Band?,
+): Pair<TravelLookup, LiveBand?> {
+    val l = travelBand(table, terminal, mode, fix, now, null, previous)
+    if (l !is TravelLookup.Found) return l to null
+    val b = l.band
+    val paced = paceBand(table, terminal, mode, fix, null, previous, b)
+    return l to
+        LiveBand(
+            loMinutes = b.loMinutes,
+            hiMinutes = b.hiMinutes,
+            reachMinutes = b.reachMinutes,
+            floorMinutes = paced?.floorMinutes ?: minOf(b.hiMinutes, b.loMinutes + TravelTuning.AGE_PAD_MINUTES),
+            observedAt = b.observedAt,
+            confident = b.confident,
+            precise = paced?.precise == true,
+            agrees = paced?.agrees == true,
+        )
 }

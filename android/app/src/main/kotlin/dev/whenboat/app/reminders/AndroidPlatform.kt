@@ -114,6 +114,11 @@ class AndroidNotificationGate(
         return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
+    /** The system can still ask for notifications: API 33+ and the permission isn't granted. */
+    fun canAsk(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
     override fun backgroundRestricted(): Boolean = context.getSystemService(ActivityManager::class.java).isBackgroundRestricted
 
     /** Sounds whose alerts can't be heard now: every one with notifications off, or a blocked channel. */

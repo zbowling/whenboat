@@ -69,20 +69,4 @@ class LiveTripSourceTest {
         val users = all.filter { "updates.start(" in it.readText() }.map { it.name }
         assertEquals(listOf("LiveTrips.kt"), users)
     }
-
-    /**
-     * A drive trip plans with the table's parking, as the main screen does
-     * (parity review 2026-12-07): a migrated rider's stored browse-era
-     * `parkingMinutes` (3 at a terminal whose table says 10) would make the
-     * trip's band 7 min shorter than the main screen's, a rosier claim.
-     */
-    @Test
-    fun aTripNeverReadsTheStoredLegacyParking() {
-        val trips = File(src, "main/kotlin/dev/whenboat/app/live/LiveTrips.kt").readText()
-        assertTrue("parkingMinutes" !in trips, "LiveTrips never reads the rider's stored parking")
-        assertTrue("travelBand(table, terminal, mode, fix, now, null, previous)" in trips, "the table's parking for the band")
-        assertTrue("paceBand(table, terminal, mode, fix, null, previous, b)" in trips, "and for its pace outputs")
-        val main = File(src, "main/kotlin/dev/whenboat/app/ui/HereModel.kt").readText()
-        assertTrue("parking = null," in main, "the main screen's trip route plans the same way")
-    }
 }

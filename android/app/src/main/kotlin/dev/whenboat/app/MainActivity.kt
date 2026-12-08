@@ -228,11 +228,13 @@ private fun Root(vm: AppViewModel) {
     BackHandler(enabled = stack.size > 1) { vm.nav.pop() }
 
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.sheets.arm() }
-    // `Show on Lock Screen` and `On my way` post a notification too: the same ask first, then the action whatever the answer.
+    // `Show on Lock Screen` and `On my way` post a notification too: the same ask first, then the action only when
+    // allowed. After Don't allow the sheet offers neither (`liveOffer`), so the tap never silently does nothing.
     var afterAsk by remember { mutableStateOf<(() -> Unit)?>(null) }
     val liveNotificationPermission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            afterAsk?.invoke()
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            vm.sheets.liveAskAnswered(granted)
+            if (granted) afterAsk?.invoke()
             afterAsk = null
         }
     val withNotifications = { action: () -> Unit ->
@@ -518,7 +520,8 @@ private fun Root(vm: AppViewModel) {
             val cannot = remember(main, clockTick, st, settings) { vm.sheets.cannotLine(st) }
             val onLockScreen by vm.sheets.onLockScreen.collectAsStateWithLifecycle()
             val onTrip by vm.sheets.onTrip.collectAsStateWithLifecycle()
-            val live = remember(main, clockTick, st, settings, onLockScreen, onTrip) { vm.sheets.liveOffer(st) }
+            val liveAsk by vm.sheets.liveAsk.collectAsStateWithLifecycle()
+            val live = remember(main, clockTick, st, settings, onLockScreen, onTrip, liveAsk) { vm.sheets.liveOffer(st) }
             ReminderSheet(
                 view =
                     SheetView(
