@@ -219,10 +219,10 @@ so every language runs the same steps. Outputs are RGB PNGs with no alpha.
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1290×2796) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
-| 1 | `answer`: `Leave in 10 min` on foot from Alameda Point (`You · 0.3 mi away · 25 min walk`) | `answer`, the same |
-| 2 | `reminder`: the reminder sheet (boat horn, alert time, On my way) | `bike`: the journey line by bike from Alameda's West End |
-| 3 | `lock-screen`: the alert set, the Live Activity on the Lock Screen | `reminder`: the sheet |
-| 4 | `bike`: the journey line by bike from the West End (`1.2 mi away · 19 min bike ride`) | `live-update`: the alert set, the live countdown in the shade |
+| 1 | `answer`: `Leave in 11 min` on foot from Alameda Point (`You · 0.3 mi away`) | `answer`, the same (`25 min walk`) |
+| 2 | `reminder`: the reminder sheet (boat horn, alert time, On my way) | `bike`: the journey line by bike from Alameda's West End (`19 min bike ride`) |
+| 3 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen | `reminder`: the sheet |
+| 4 | `bike`: the journey line by bike, a mile from Larkspur | `live-update`: the alert set, the live countdown in the shade |
 | 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget |
 | 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable |
 
@@ -256,6 +256,16 @@ Known limits (2026-12-08):
   draws an overridden date as if the year were 2000), so `lock-screen` runs
   on the real clock (`STORE_LOCK_NOW=live`, the default): run the script
   during service hours, or the Live Activity has no boat to count down to.
+- The journey line names the way (`17 min bike ride`) for a time learned on
+  an earlier day, or on a terminal's very first look; otherwise it reads
+  `25 min to the terminal`, and always on the rider's own trip (the one set
+  up first) (the trip memory's rules, [surfaces.md](../surfaces.md)). So on
+  Apple the test visits each scene's terminal the day before, as a regular
+  rider would have: the bike scene reads `17 min bike ride` and `Your
+  usual`; the answer, on the setup trip, reads `25 min to the terminal`. It
+  also waits until the answer leaves from the scene's terminal: a launch
+  can first show the trip back towards it until the confirming fix lands
+  (the 1.1 "open where you are" fix).
 - Android widgets and the reminder's planning follow the typed trip, not
   location: the widget can say `Leave 9:55` while the main screen, from
   where you are, says `Leave here by 9:46` (by design for widgets,

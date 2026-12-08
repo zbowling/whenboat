@@ -71,10 +71,11 @@ IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 
 # The story, in order (the files are numbered by it). Each name is a
 # `StoreScreenshots.Scene`; `dark` runs last, on its own, with the simulator
-# in dark appearance. WhenBoat's: the answer on foot from Alameda, the
-# reminder sheet, the alert set and the Live Activity on the Lock Screen, the
-# journey line by bike (the alert still set), Golden Gate Ferry's Larkspur
-# timetable, and Larkspur in dark mode.
+# in dark appearance, and `lock-screen` last on the real clock. WhenBoat's:
+# the answer on foot from Alameda Point, the reminder sheet, the alert set
+# and the Live Activity on the Lock Screen, the journey line by bike a mile
+# from Larkspur, Golden Gate Ferry's Larkspur timetable, and Larkspur in dark
+# mode.
 # TODO(mode picker): when the main-screen travel-mode picker merges, put
 # `mode-picker` after `answer` in the WhenBoat lists (iPhone and iPad).
 scenes_for() { # <app> <device>
@@ -197,8 +198,14 @@ run_ios() { # <app> <device>
     xcrun simctl bootstatus "$udid" -b >/dev/null
     xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$lang"
     xcrun simctl spawn "$udid" defaults write -g AppleLocale -string "$locale"
-    xcrun simctl shutdown "$udid" 2>/dev/null || true
-    until xcrun simctl list devices | grep "$udid" | grep -q Shutdown; do sleep 2; done
+    # A shutdown asked for too early is refused: ask until the device is down.
+    local tries=0
+    until xcrun simctl list devices | grep "$udid" | grep -q Shutdown; do
+      xcrun simctl shutdown "$udid" 2>/dev/null || true
+      tries=$((tries + 1))
+      [ $tries -lt 90 ] || die "simulator $udid won't shut down"
+      sleep 2
+    done
     xcrun simctl bootstatus "$udid" -b >/dev/null
     xcrun simctl privacy "$udid" grant location "$bundle" 2>/dev/null || true
     local res="$OUT/raw/$tag" light=() lock=() dark=()

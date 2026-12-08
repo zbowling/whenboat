@@ -43,8 +43,10 @@ final class StoreScreenshots: XCTestCase {
     enum Spot {
         /// Alameda Point, a walk from Seaplane Lagoon.
         static let alamedaPoint = CLLocation(latitude: 37.7760, longitude: -122.2930)
-        /// Alameda's West End (Webster Street): a ride to Seaplane Lagoon.
-        static let westEnd = CLLocation(latitude: 37.7716, longitude: -122.2775)
+        /// A mile north of the Larkspur terminal: a ride to it. Another terminal than
+        /// `answer`'s, so the bike leg is that terminal's first look and the journey
+        /// line names the ride (`13 min bike ride`), not a remembered time.
+        static let larkspurRide = CLLocation(latitude: 37.9594, longitude: -122.5101)
         /// Larkspur, a walk from the Golden Gate Ferry terminal.
         static let larkspur = CLLocation(latitude: 37.9470, longitude: -122.5110)
         /// Alameda Landing, near the water shuttle's Alameda dock.
@@ -56,13 +58,13 @@ final class StoreScreenshots: XCTestCase {
     enum Scene: String {
         /// WhenBoat: the answer from where you are, on foot (`Leave in 14 min`, the journey line).
         case answer
-        /// The journey line by bike (`You · 1.2 mi away · 8 min bike ride`).
+        /// The journey line by bike, a mile from Larkspur (`You · 1 mi away · 13 min bike ride`).
         case bike
         /// Reserved for the main-screen travel-mode picker (not merged yet): skipped until it is built.
         case modePicker = "mode-picker"
         /// The reminder sheet: boat horn, the alert time, On my way.
         case reminder
-        /// A leave alert set, then the Live Activity on the Lock Screen (iPhone, WhenBoat only).
+        /// The Live Activity on the Lock Screen (`Show on Lock Screen`; iPhone, WhenBoat only).
         case lockScreen = "lock-screen"
         /// The full timetable, on Golden Gate Ferry's Larkspur trip (WhenBoat) or the shuttle (Woodstock).
         case timetable
@@ -95,6 +97,14 @@ final class StoreScreenshots: XCTestCase {
         var arguments: [String] = []
         /// Runs on the real clock unless `WB_STORE_LOCK_NOW=pinned`.
         var liveClock = false
+        /// The terminal the answer must leave from before the shot (timetable
+        /// data, the same in every language); nil for Woodstock's fixed pair.
+        var from: String?
+    }
+
+    enum Terminal {
+        static let seaplane = "Alameda Seaplane Lagoon Ferry Terminal"
+        static let larkspur = "Larkspur Ferry Terminal"
     }
 
     private func setup(_ scene: Scene) -> Setup {
@@ -102,14 +112,17 @@ final class StoreScreenshots: XCTestCase {
         // Woodstock's scenes keep to Towards Oakland, from Alameda Landing.
         let oakland = walk + ["-WBWay", "outbound"]
         switch scene {
-        case .answer: return Setup(location: Spot.alamedaPoint, arguments: walk)
-        case .bike, .modePicker: return Setup(location: Spot.westEnd, arguments: ["-WBGettingThere", "bike"])
+        case .answer: return Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
+        case .bike, .modePicker: return Setup(location: Spot.larkspurRide, arguments: ["-WBGettingThere", "bike"], from: Terminal.larkspur)
         case .reminder:
             return woodstock
-                ? Setup(location: Spot.alamedaLanding, arguments: oakland) : Setup(location: Spot.alamedaPoint, arguments: walk)
-        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: true)
+                ? Setup(location: Spot.alamedaLanding, arguments: oakland)
+                : Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
+        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: true, from: Terminal.seaplane)
         case .timetable, .dark:
-            return woodstock ? Setup(location: Spot.alamedaLanding, arguments: oakland) : Setup(location: Spot.larkspur, arguments: walk)
+            return woodstock
+                ? Setup(location: Spot.alamedaLanding, arguments: oakland)
+                : Setup(location: Spot.larkspur, arguments: walk, from: Terminal.larkspur)
         case .towardsOakland: return Setup(location: Spot.alamedaLanding, arguments: oakland)
         case .towardsAlameda: return Setup(location: Spot.jackLondon, arguments: walk + ["-WBWay", "inbound"])
         }
@@ -158,19 +171,60 @@ final class StoreScreenshots: XCTestCase {
     /// Launches with the run's language, clock and the scene's place, past the
     /// first-run ask, and waits until the answer is for that place.
     private func launch(_ s: Setup) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.terminate()
         let moved = lastLocation.map { $0.distance(from: s.location) > 50 } ?? true
         lastLocation = s.location
-        XCUIDevice.shared.location = XCUILocation(location: s.location)
-        let language = env["WB_STORE_LANGUAGE"] ?? "en"
-        let locale = env["WB_STORE_LOCALE"] ?? "en_US"
         let now = env["WB_STORE_NOW"] ?? "2026-12-08T09:28:00-08:00"
+        // The journey line names the way (`25 min walk`) only for a time this
+        // device learned on an earlier day (`pastDate`); a look from today alone
+        // reads `25 min to the terminal`. So the first visit to each terminal and
+        // way happens the day before, as a regular rider's would have.
+        let key = "\(s.from ?? "-")|\(s.arguments.joined(separator: " "))"
+        if s.from != nil, !s.liveClock, !learned.contains(key), let yesterday = Self.dayBefore(now) {
+            // A fresh install's first visit is its setup: one more visit learns the time.
+            for _ in 0..<(learned.isEmpty ? 2 : 1) {
+                let app = open(s, clock: ["-WBStartNow", yesterday])
+                hold(s.location, seconds: 8)
+                // Leave as a rider does (to the Home Screen), so the visit is saved.
+                XCUIDevice.shared.press(.home)
+                sleep(3)
+                app.terminate()
+            }
+            learned.insert(key)
+        }
         // The clock starts at `now` and runs (`-WBStartNow`, Debug): a pinned clock
         // (`-WBFixedNow`) can't space the confirming fix 20 s after the first, so the
         // app would never settle on the terminal you're at. `live`: the real clock, for
         // the Lock Screen, whose own clock ignores the status-bar override on iOS 27.2.
         let clock = s.liveClock && env["WB_STORE_LOCK_NOW"] != "pinned" ? [] : ["-WBStartNow", now]
+        let app = open(s, clock: clock)
+        // Then the journey line, and on a new place the estimate settling.
+        hold(s.location, seconds: Int(moved ? 12 : 4) * slow)
+        return app
+    }
+
+    /// Terminal and launch arguments visited the day before (`launch`).
+    private var learned: Set<String> = []
+
+    /// `2026-12-08T09:28:00-08:00` → `2026-12-07T09:28:00-08:00`.
+    static func dayBefore(_ instant: String) -> String? {
+        let f = ISO8601DateFormatter()
+        guard let date = f.date(from: instant), instant.count >= 25 else { return nil }
+        let offset = String(instant.suffix(6))
+        let sign = offset.hasPrefix("-") ? -1 : 1
+        let parts = offset.dropFirst().split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, let zone = TimeZone(secondsFromGMT: sign * (parts[0] * 3600 + parts[1] * 60)) else { return nil }
+        f.timeZone = zone
+        return f.string(from: date.addingTimeInterval(-86_400))
+    }
+
+    /// Launches with the run's language and `clock` at the scene's place, past the
+    /// first-run ask, until the answer leaves from the scene's terminal.
+    private func open(_ s: Setup, clock: [String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        XCUIDevice.shared.location = XCUILocation(location: s.location)
+        let language = env["WB_STORE_LANGUAGE"] ?? "en"
+        let locale = env["WB_STORE_LOCALE"] ?? "en_US"
         app.launchArguments =
             ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-WBClock", "h12"] + clock + s.arguments
         app.launch()
@@ -205,8 +259,14 @@ final class StoreScreenshots: XCTestCase {
                 break
             }
         }
-        // A new place: the first fix, then the confirming one (`nearHold`), then the journey line.
-        hold(s.location, seconds: Int(moved ? 30 : 6) * slow)
+        // The answer leaves from the terminal you're at: a launch can first show
+        // the trip back towards it until the confirming fix (`nearHold`) lands.
+        if let from = s.from {
+            let fromButton = app.buttons["route-from"]
+            held = 0
+            while !(fromButton.exists && fromButton.label.contains(from)), held < 120 { hold(s.location, seconds: 2) }
+            if !(fromButton.exists && fromButton.label.contains(from)) { dump(app, "not-from-\(from)") }
+        }
         return app
     }
 
@@ -230,14 +290,17 @@ final class StoreScreenshots: XCTestCase {
 
     /// Sets a leave alert from the sheet, then shows the Live Activity on the Lock Screen.
     private func lockScreen(_ app: XCUIApplication) {
-        let set = waitFor(app, "reminder-set-alert", 20)
-        set.tap()
-        // Notifications: `Allow` is the alert's second button in every language.
-        allowSystemAlert(preferring: 1)
-        sleep(2)
+        // `Show on Lock Screen` alone: no leave alert, so no alert banner can
+        // land on the shot when the real clock reaches the leave time.
         let show = app.buttons["reminder-show-lock-screen"]
-        if show.waitForExistence(timeout: 4) { show.tap() }
-        sleep(2)
+        if show.waitForExistence(timeout: 20) {
+            show.tap()
+        } else {
+            waitFor(app, "reminder-set-alert", 5).tap()
+            // Notifications: `Allow` is the alert's second button in every language.
+            allowSystemAlert(preferring: 1)
+        }
+        sleep(3)
         XCUIDevice.shared.press(.home)
         sleep(2)
         XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
