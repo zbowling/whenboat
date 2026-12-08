@@ -150,7 +150,11 @@ fun woodstockUiState(
         direction = direction,
         fromLabel = Docks.label(direction.from, fromName),
         toLabel = Docks.label(direction.to, toName),
-        spokenRoute = "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
+        // With the journey line, FROM is the engine's spokenFrom given the same dock words.
+        spokenRoute =
+            shown?.journey?.takeIf { it.line != null }?.spokenFrom(Docks.spoken(direction.from, fromName))?.let {
+                "$it, to ${Docks.spoken(direction.to, toName)}."
+            } ?: "From ${Docks.spoken(direction.from, fromName)}, to ${Docks.spoken(direction.to, toName)}.",
         footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote),
         footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote),
         footerLinks = footnoteLinks(shown?.answer?.footnote.orEmpty()),

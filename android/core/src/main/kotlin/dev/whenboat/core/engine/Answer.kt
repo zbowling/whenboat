@@ -163,6 +163,12 @@ data class Answer(
     val spoken: String = "",
     /** The commute model's `atTerminal` state: `Departs in 8 min`, rows with the arrival only, no leave-by. */
     val atTerminal: Boolean = false,
+    /**
+     * The commute model's travel basis, the one number the footnote names
+     * (the journey line's leg is worded from it, so the two always agree);
+     * null for a commute-era plan and at the gate.
+     */
+    val travel: TravelBasis? = null,
 )
 
 /** Whole seconds, rounded toward negative infinity ([Duration.getSeconds] floors). */
@@ -592,6 +598,7 @@ fun computeAnswer(
                         ?.let(::parseInstant)
                 },
             footnote = footnote.segments,
+            travel = footnote.basis,
         )
     return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here))
 }
