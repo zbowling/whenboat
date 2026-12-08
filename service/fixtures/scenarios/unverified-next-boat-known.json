@@ -1,0 +1,160 @@
+{
+  "id": "unverified-next-boat-known",
+  "title": "Unknown coverage with a later day's boat is unverified and names that boat, never no service",
+  "now": "2026-12-07T21:00:00-08:00",
+  "deviceTimeZone": "America/Los_Angeles",
+  "plan": {
+    "accessMinutes": 15,
+    "marginMinutes": 5,
+    "placeLabel": "work",
+    "mode": "walk",
+    "parkingMinutes": null,
+    "ownMinutes": true,
+    "accessTo": "terminal"
+  },
+  "here": null,
+  "board": {
+    "apiVersion": 1,
+    "region": "sfbay",
+    "timeZone": "America/Los_Angeles",
+    "from": {
+      "id": "sf-ferry-building",
+      "name": "San Francisco Ferry Building",
+      "shortName": "San Francisco"
+    },
+    "to": {
+      "id": "alameda-seaplane",
+      "name": "Alameda Seaplane Lagoon Ferry Terminal",
+      "shortName": "Alameda Seaplane"
+    },
+    "generatedAt": "2026-12-01T00:00:00Z",
+    "schedule": {
+      "version": "fixture-1",
+      "synthetic": true,
+      "source": {
+        "id": "fixture",
+        "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+        "feedVersion": "fixture-1",
+        "url": null
+      },
+      "coverage": null
+    },
+    "realtime": {
+      "status": "none",
+      "observedAt": null,
+      "fetchedAt": null
+    },
+    "dates": [
+      {
+        "date": "2026-12-07",
+        "status": "unknown"
+      },
+      {
+        "date": "2026-12-08",
+        "status": "unknown"
+      }
+    ],
+    "sailings": [
+      {
+        "id": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+        "serviceDate": "2026-12-08",
+        "tripId": "T0710",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T07:10:00-08:00",
+        "scheduledArrival": "2026-12-08T07:35:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      },
+      {
+        "id": "fx:2026-12-08:T0810:sf-ferry-building:alameda-seaplane",
+        "serviceDate": "2026-12-08",
+        "tripId": "T0810",
+        "routeId": "FX",
+        "scheduledDeparture": "2026-12-08T08:10:00-08:00",
+        "scheduledArrival": "2026-12-08T08:35:00-08:00",
+        "predictedDeparture": null,
+        "predictionObservedAt": null,
+        "status": "scheduled",
+        "boarding": "normal",
+        "alighting": "normal",
+        "alertIds": []
+      }
+    ],
+    "alerts": []
+  },
+  "expect": {
+    "state": "unverified",
+    "primary": {
+      "sailingId": "fx:2026-12-08:T0710:sf-ferry-building:alameda-seaplane",
+      "leaveBy": "2026-12-08T06:50:00-08:00",
+      "secondsRemaining": 35400
+    },
+    "next": {
+      "sailingId": "fx:2026-12-08:T0810:sf-ferry-building:alameda-seaplane",
+      "leaveBy": "2026-12-08T07:50:00-08:00"
+    },
+    "missed": null,
+    "estimate": "none",
+    "text": {
+      "h12": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "Timetable unverified",
+        "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM"
+      },
+      "h24": {
+        "notes": [],
+        "zoneNote": null,
+        "next": null,
+        "headline": "Timetable unverified",
+        "detail": "Next: tomorrow 07:10 ferry · leave by 06:50"
+      }
+    },
+    "nextChange": "2026-12-08T00:00:00.000-08:00",
+    "spoken": {
+      "h12": "Timetable unverified. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM.",
+      "h24": "Timetable unverified. Next: tomorrow 07:10 ferry, leave by 06:50."
+    },
+    "footnoteSegments": {
+      "h12": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ],
+      "h24": [
+        {
+          "kind": "plan",
+          "text": "Walk 15 min + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "operator",
+          "text": null,
+          "url": null
+        }
+      ]
+    },
+    "footnoteSpoken": {
+      "h12": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ],
+      "h24": [
+        "Walk 15 minutes, plus 5 minutes' margin",
+        null
+      ]
+    }
+  }
+}

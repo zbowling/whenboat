@@ -898,6 +898,19 @@
       }
     },
     {
+      "scenario": "unverified-next-boat-known",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
       "scenario": "after-midnight-gtfs-over-24h",
       "expect": {
         "mode": "countdown",
