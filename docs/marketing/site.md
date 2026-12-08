@@ -345,7 +345,8 @@ Apache-2.0 (class-variance-authority) asks for its license text.
   - `--on-blue` = `--bg`.
   - `--control` is ink2 mixed toward the page: #8490A1 light, #5B6D84 dark,
     3:1 or better. It colors the stepper outlines and the switch's off
-    track.
+    track. It is defined in `src/styles/tokens.css`, shared with the
+    board's fields and steppers (`docs/design/tokens.md`, "Derived roles").
 - The components are Button (the CTA through `buttonVariants`, the steppers
   and the flip), Separator (hairlines, rendered at build time only, so no
   Separator code reaches the browser) and Switch (the pin). The FAQ is
