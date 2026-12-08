@@ -93,6 +93,7 @@ struct PaceFixtureTests {
         #expect(PaceConstants.typedChoices == c["typedChoices"] as! [Int])
         #expect(PaceConstants.usualDates == c["usualDates"] as! Int)
         #expect(PaceConstants.bufferDefaultMinutes == buffer["default"] as! Int)
+        #expect(PaceConstants.woodstockBufferDefaultMinutes == buffer["woodstockDefault"] as! Int)
         #expect(PaceConstants.bufferMinMinutes == buffer["min"] as! Int)
         #expect(PaceConstants.bufferMaxMinutes == buffer["max"] as! Int)
         #expect(PaceConstants.hereHorizonMinutes == c["hereHorizonMinutes"] as! Int)

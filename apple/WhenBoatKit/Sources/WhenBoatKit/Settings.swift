@@ -96,9 +96,11 @@ public struct UserSettings: Codable, Hashable, Sendable {
     }
     /// `Your pace`: a step id of `Pace.steps` (not a label).
     public var pace: String = TripDefaults.pace
-    /// `Arrive early`, whole minutes. 0 on a new install; a migrated rider
-    /// keeps their old margin, whatever it was.
-    public var bufferMinutes: Int = PaceConstants.bufferDefaultMinutes
+    /// `Arrive early`, whole minutes. A new install, Reset or a blob without
+    /// the key starts at `newInstallBufferMinutes` (5; Woodstock 2). A stored
+    /// value, 0 included, is the rider's and is kept: a saved blob can't tell
+    /// an untouched 0 from a chosen one. A migrated rider keeps their old margin.
+    public var bufferMinutes: Int = Self.newInstallBufferMinutes
     /// `Getting there`: `walk`, `auto`, `drive` or `other` (`GettingThere`).
     public var gettingThere: String = GettingThere.walk.rawValue
     /// The rider has answered `Not walking?` once.
@@ -119,6 +121,19 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var pendingTripMigration: TripSetup.Pending?
 
     public init() {}
+
+    /// `Arrive early` for a rider with nothing stored: WhenBoat's
+    /// `PaceConstants.bufferDefaultMinutes` (5), or Woodstock's own (2) in the
+    /// Woodstock app and its widgets, the only bundles whose Info.plist sets
+    /// `WBVariant: woodstock` (read as WhenBoatUI's `WBVariant` reads it).
+    public static let newInstallBufferMinutes: Int =
+        newInstallBufferMinutes(variant: Bundle.main.object(forInfoDictionaryKey: "WBVariant") as? String)
+
+    /// The default for a bundle's `WBVariant` value: Woodstock's for
+    /// `woodstock`, WhenBoat's for anything else (none, or `whenboat`).
+    static func newInstallBufferMinutes(variant: String?) -> Int {
+        variant == "woodstock" ? PaceConstants.woodstockBufferDefaultMinutes : PaceConstants.bufferDefaultMinutes
+    }
 
     /// Tolerant decoding: a missing key keeps its default, so adding a field
     /// never wipes a rider's saved commutes. Structural changes go in

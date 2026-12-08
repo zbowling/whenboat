@@ -86,7 +86,10 @@ public struct LegacyCommuteSettings: Hashable, Sendable {
     /// True while the rider is browsing a pair instead of following a commute.
     public var browsing: Bool
     public var browseMinutes: Int
-    public var browseMarginMinutes: Int
+    /// The browse margin every other route used; nil when no browse settings
+    /// were ever stored (a guard: every build has one), so the buffer is the
+    /// new-install default rather than a 0 the rider never chose.
+    public var browseMarginMinutes: Int?
     /// A single-route companion's minutes to each dock (Woodstock), else nil.
     public var dockMinutes: [String: Int]?
     public var headsUp: Bool
@@ -100,7 +103,7 @@ public struct LegacyCommuteSettings: Hashable, Sendable {
 
     public init(
         commutes: [LegacyCommute], defaultCommuteId: String?, browse: TripPair?, browsing: Bool, browseMinutes: Int,
-        browseMarginMinutes: Int, dockMinutes: [String: Int]?, headsUp: Bool, locationOn: Bool, browseMode: TravelMode = .walk,
+        browseMarginMinutes: Int?, dockMinutes: [String: Int]?, headsUp: Bool, locationOn: Bool, browseMode: TravelMode = .walk,
         walkSamples: Int = 0, firstIsDefault: Bool = true
     ) {
         self.commutes = commutes; self.defaultCommuteId = defaultCommuteId; self.browse = browse; self.browsing = browsing
@@ -299,9 +302,11 @@ public enum TripSetup {
             asked = true
         }
 
-        // The buffer: the largest margin anywhere (every commute leg, and the browse margin every other route used).
-        let margins = legacy.commutes.flatMap { [$0.morning.marginMinutes, $0.evening.marginMinutes] } + [legacy.browseMarginMinutes]
-        let buffer = margins.max() ?? 0
+        // The buffer: the largest margin anywhere (every commute leg, and the browse margin every other route used),
+        // 0 included: a margin the rider had is kept. With none ever stored, the new-install default.
+        var margins = legacy.commutes.flatMap { [$0.morning.marginMinutes, $0.evening.marginMinutes] }
+        if let browse = legacy.browseMarginMinutes { margins.append(browse) }
+        let buffer = margins.max() ?? PaceConstants.bufferDefaultMinutes
 
         if legacy.headsUp { notes.append(headsUpRetired) }
         if legacy.walkSamples > 0 { dropped.append("walkSamples") }

@@ -480,7 +480,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     expect(loadLastRoute(kv)).toEqual({ from: F, to: S });
     expect(loadTrips(kv)).toEqual([]);
   });
-  it("a browser with nothing stored is a new rider: no buffer, and nothing is written until they do something", () => {
+  it("a browser with nothing stored is a new rider: the default 5-minute buffer, and nothing is written until they do something", () => {
     const kv = new MemoryKV();
     // What every boot writes before the preferences are read (the timetable cache) is no sign of an old rider.
     kv.setItem("wb:cache:schema", "1");
@@ -491,8 +491,8 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     // The first thing of theirs that is stored (a trip picked) writes the preferences first,
     // so the next boot never takes them for a rider of the old build with its 5-minute margin.
     saveLastRoute(m.page, { from: F, to: S });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 6, bufferMinutes: 0 });
-    expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 0 }, trip: null });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 6, bufferMinutes: 5 });
+    expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 5 }, trip: null });
     // The cache alone never does.
     const other = new MemoryKV();
     boot(other).page.setItem("wb:cache:day:v1:2026-12-07", "{}");

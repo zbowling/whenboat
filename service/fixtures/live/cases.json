@@ -11711,7 +11711,7 @@
       },
       {
         "id": "countdown-buffer-0-before-leave-by",
-        "note": "Buffer 0 (commute-model.md's default), plan 15 + 0: last call max(17:05, 17:20 − 16) = leave-by, so there is no Leave now phase and the leave post's fallback is the switch (Pinned 12): otherwise iOS would keep counting to a boat the rider's minutes no longer reach.",
+        "note": "A rider's chosen buffer of 0, plan 15 + 0: last call max(17:05, 17:20 − 16) = leave-by, so there is no Leave now phase and the leave post's fallback is the switch (Pinned 12): otherwise iOS would keep counting to a boat the rider's minutes no longer reach.",
         "input": {
           "board": "B0",
           "follow": {

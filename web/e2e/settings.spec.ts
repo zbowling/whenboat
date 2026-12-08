@@ -21,8 +21,8 @@ const foot = (page: Page) => page.locator("#assume");
 
 test("every change acts at once and is saved as it's made: Done and Escape only close", async ({ page }) => {
   const { problems } = await openBoard(page, { path: LINK });
-  // A new visitor: 10 minutes to the terminal and no buffer.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // A new visitor: 10 minutes to the terminal and the default 5 early (2026-12-07).
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await page.locator("#open-settings").click();
   const settings = page.locator("#settings");
   await expect(settings.locator(".sheet-note")).toHaveText(
@@ -30,17 +30,17 @@ test("every change acts at once and is saved as it's made: Done and Escape only 
   );
   await expect(settings.getByRole("button", { name: "Save" })).toHaveCount(0);
   await expect(settings.getByRole("button", { name: "Cancel" })).toHaveCount(0);
-  await expect(early(page)).toHaveValue("0");
-  await early(page).fill("5");
-  // Behind the open dialog the board has already moved, and the choice is stored.
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  expect((await storedPrefs(page))?.bufferMinutes).toBe(5);
+  await expect(early(page)).toHaveValue("5");
+  await early(page).fill("8");
+  // Behind the open dialog the board has already moved, and the choice is stored: 5:20 − 10 − 8.
+  await expect(detail(page)).toHaveText("Leave by 5:02 · 5:20 ferry");
+  expect((await storedPrefs(page))?.bufferMinutes).toBe(8);
   await page.keyboard.press("Escape");
   await expect(settings).toBeHidden();
-  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
-  await expect(foot(page)).toHaveText("10 min to the terminal + 5 min early · Demo timetable");
+  await expect(detail(page)).toHaveText("Leave by 5:02 · 5:20 ferry");
+  await expect(foot(page)).toHaveText("10 min to the terminal + 8 min early · Demo timetable");
   await page.locator("#open-settings").click();
-  await expect(early(page)).toHaveValue("5");
+  await expect(early(page)).toHaveValue("8");
   await settings.getByRole("button", { name: "Done" }).click();
   await expect(settings).toBeHidden();
   await expect(page.locator("#open-settings")).toBeFocused();
@@ -102,9 +102,10 @@ test("with location off, Your timing is three rows: the terminal's time, Arrive 
     "60 minutes",
   ]);
   await time.selectOption("20");
-  await expect(headline(page)).toHaveText("Leave in 12 min");
-  await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
-  await expect(foot(page)).toHaveText("20 min to the terminal · Demo timetable");
+  // 20 and the default 5 early: 5:20 − 25.
+  await expect(headline(page)).toHaveText("Leave in 7 min");
+  await expect(detail(page)).toHaveText("Leave by 4:55 · 5:20 ferry");
+  await expect(foot(page)).toHaveText("20 min to the terminal + 5 min early · Demo timetable");
   expect((await storedPrefs(page))?.terminals).toEqual({ "sf-ferry-building": { typedMinutes: 20, ownTime: false } });
   // Another terminal has its own time: the row follows the trip on screen.
   await page.locator("#s-done").click();

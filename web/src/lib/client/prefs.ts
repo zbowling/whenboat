@@ -170,7 +170,13 @@ export function legTotal(l: Pick<Leg, "mode" | "minutes" | "includesParkingAndWa
 const LEGACY_BROWSE = { accessMinutes: 10, marginMinutes: 5, mode: "walk", parkingMinutes: null } as const;
 const DEFAULT_PACE = PACES.find((p) => p.default)?.id ?? "usual";
 
-/** A new rider: location off until they answer the ask, the middle pace, no buffer, a walk. */
+/**
+ * A new rider: location off until they answer the ask, the middle pace,
+ * `Arrive early` at 5 (the engine's default), a walk. A stored buffer, 0
+ * included, is the rider's and is kept: only a visitor with nothing stored,
+ * Reset (`resetPrefs`), or a stored value that isn't a number takes this
+ * default. `Forget my trips` erases the trip memory, never `wb:prefs`.
+ */
 export function defaultPrefs(): Prefs {
   return {
     schema: PREFS_SCHEMA,

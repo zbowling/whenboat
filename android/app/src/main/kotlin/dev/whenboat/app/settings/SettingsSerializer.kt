@@ -21,6 +21,7 @@ package dev.whenboat.app.settings
 
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
+import dev.whenboat.app.Variant
 import dev.whenboat.app.data.StoreJson
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonElement
@@ -142,7 +143,7 @@ object SettingsSerializer : Serializer<AppSettings> {
         if (text.isBlank()) return defaultValue
         return try {
             val raw: JsonElement = StoreJson.parseToJsonElement(text)
-            StoreJson.decodeFromJsonElement(AppSettings.serializer(), SettingsMigrations.migrate(raw.jsonObject))
+            StoreJson.decodeFromJsonElement(AppSettings.serializer(), withBufferDefault(SettingsMigrations.migrate(raw.jsonObject)))
         } catch (e: SerializationException) {
             throw CorruptionException("Unreadable settings", e)
         } catch (e: IllegalArgumentException) {
@@ -151,6 +152,21 @@ object SettingsSerializer : Serializer<AppSettings> {
             throw CorruptionException("Unreadable settings", e)
         }
     }
+
+    /**
+     * A file without `bufferMinutes` (every v7 file has it; a hand-edited or
+     * newer one may not) never stored one: the variant's new-install default,
+     * as [AppSettings.fresh]. A stored value, 0 included, is kept.
+     */
+    internal fun withBufferDefault(
+        obj: JsonObject,
+        variant: Variant = Variant.current,
+    ): JsonObject =
+        if ("bufferMinutes" in obj) {
+            obj
+        } else {
+            JsonObject(obj + ("bufferMinutes" to JsonPrimitive(variant.bufferDefaultMinutes)))
+        }
 
     override suspend fun writeTo(
         t: AppSettings,

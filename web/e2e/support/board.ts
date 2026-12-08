@@ -44,6 +44,13 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
   return { api, problems };
 }
 
+/**
+ * A rider who set `Arrive early` to 0. A stored value is kept, 0 included;
+ * the default is 5 since 2026-12-07, so this keeps a scenario on the boat it
+ * was written for when the buffer isn't what it tests.
+ */
+export const ARRIVE_EARLY_0 = { schema: 6, bufferMinutes: 0 } as const;
+
 export const headline = (page: Page) => page.locator("#headline");
 
 /**

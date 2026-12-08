@@ -16,7 +16,8 @@
     ],
     "usualDates": 5,
     "buffer": {
-      "default": 0,
+      "default": 5,
+      "woodstockDefault": 2,
       "min": 0,
       "max": 30
     },
@@ -6975,7 +6976,7 @@
     ]
   },
   "leaveBy": {
-    "description": "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; it starts at 0. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
+    "description": "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; a new install starts at constants.buffer.default, 5 (Woodstock at buffer.woodstockDefault, 2), and a stored value, 0 included, is the rider's and is kept. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
     "cases": [
       {
         "id": "quick",
@@ -7043,7 +7044,7 @@
       },
       {
         "id": "buffer-null-is-zero",
-        "note": "A settings blob without the key.",
+        "note": "No buffer passed (settings decode a missing key to the default, so this is only a guard): never the default, never later.",
         "effectiveDeparture": "2026-12-07T17:20:00-08:00",
         "travelMinutes": 21,
         "bufferMinutes": null,
@@ -7815,7 +7816,7 @@
       },
       {
         "id": "buffer-null-is-none",
-        "note": "A settings blob without the key: no buffer segment.",
+        "note": "No buffer passed: no buffer segment (a settings blob without the key decodes to the default before it gets here).",
         "basis": {
           "kind": "band",
           "mode": "walk",

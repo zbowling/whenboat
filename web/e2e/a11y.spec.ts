@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
-import { expectDefaultPair, headline, openBoard } from "./support/board";
+import { ARRIVE_EARLY_0, expectDefaultPair, headline, openBoard } from "./support/board";
 import { answerFix, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
@@ -67,7 +67,8 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await stubGeolocation(page, { state: "prompt" });
     await serveTravelTable(page);
-    await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+    // A rider who set Arrive early to 0 (kept; the default is 5), so the 5:20 is still in reach.
+    await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane", prefs: ARRIVE_EARLY_0 });
     // Opened by a link: the quiet action under the route, never the card.
     await expect(page.locator("#ask")).toBeHidden();
     expect(await seriousViolations(page)).toEqual([]);

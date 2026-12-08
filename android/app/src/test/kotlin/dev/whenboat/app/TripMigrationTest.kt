@@ -8,6 +8,7 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.tripFromCommutes
+import dev.whenboat.core.engine.PaceTuning
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -48,6 +49,8 @@ class TripMigrationTest {
 
     private fun v6(body: String) = """{"schemaVersion":6,$body}"""
 
+    private val settingsV7 = """{"schemaVersion":7,"tripModel":true,"bufferMinutes":0,"pace":"usual"}"""
+
     @Test
     fun aNewInstallIsTheCommuteModelWithNothingCarried() =
         runTest {
@@ -57,8 +60,28 @@ class TripMigrationTest {
             assertNull(s.seed)
             assertFalse(s.useLocation)
             assertEquals("usual", s.pace)
-            assertEquals(0, s.bufferMinutes)
+            // `Arrive early`: WhenBoat 5, Woodstock its own 2 (this test runs under both flavors).
+            assertEquals(Variant.current.bufferDefaultMinutes, s.bufferMinutes)
             assertEquals("walk", s.gettingThere)
+        }
+
+    @Test
+    fun aStoredBufferIsKeptEvenZeroAndOnlyAMissingOneTakesTheDefault() =
+        runTest {
+            assertEquals(5, PaceTuning.BUFFER_DEFAULT_MINUTES)
+            assertEquals(2, PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES)
+            assertEquals(5, AppSettings.fresh(Variant.WhenBoat).bufferMinutes)
+            assertEquals(2, AppSettings.fresh(Variant.Woodstock).bufferMinutes)
+            // A saved file can't tell an untouched 0 from a chosen one, so every stored value is kept.
+            for (stored in listOf(0, 3, 45)) {
+                val s = read(settingsV7.replace("\"bufferMinutes\":0", "\"bufferMinutes\":$stored"))
+                assertEquals(stored, s.bufferMinutes, "stored $stored")
+            }
+            // A v7 file without the key never stored one: the variant's new-install default.
+            val without = StoreJson.parseToJsonElement(settingsV7.replace("\"bufferMinutes\":0,", "")).jsonObject
+            assertEquals(5, SettingsSerializer.withBufferDefault(without, Variant.WhenBoat)["bufferMinutes"].toString().toInt())
+            assertEquals(2, SettingsSerializer.withBufferDefault(without, Variant.Woodstock)["bufferMinutes"].toString().toInt())
+            assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7.replace("\"bufferMinutes\":0,", "")).bufferMinutes)
         }
 
     @Test
