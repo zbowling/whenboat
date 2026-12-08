@@ -20,7 +20,7 @@ import {
   nearHold,
   nearestTerminal,
 } from "../engine/near";
-import { chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
+import { beyondWalkBasis, chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
 import {
   type Band,
   type BandDetail,
@@ -232,7 +232,7 @@ export class HereState {
     // `auto` keeps the visit's first mode for a terminal; any setting keeps its mode while the band has expired.
     const mode: TravelMode | "none" =
       route.setting === "auto" && kept ? kept : fresh.mode !== "none" ? fresh.mode : (kept ?? "none");
-    return { mode, askMode: fresh.askMode, walkBand, driveBand };
+    return { mode, askMode: fresh.askMode, walkBand, driveBand, bikeBand };
   }
 
   /**
@@ -450,10 +450,18 @@ export class HereState {
     now: number,
   ): { location: YouLocation; crowMm: number | null; hereBand: boolean; atTo: boolean; until: number | null } {
     const fix = this.#latest?.fix ?? null;
-    const { mode, walkBand, driveBand } = this.#choose(route, now);
-    // Beyond the walk table the drive band sets the floor, so a drive's limits apply; a bike estimate uses the
-    // bike's; else the walk's (the stricter).
-    const drives = mode === "drive" || (mode === "none" && driveBand !== null && walkBand === null);
+    const { mode, walkBand, driveBand, bikeBand } = this.#choose(route, now);
+    // The lookup the answer's number came from (labels `youLocations` `mode`): a drive estimate, or the drive
+    // floor when it sets the leave time (the walk setting beyond the walk table, as `view`'s `beyondWalkDrive`
+    // and commute.ts apply it), counts the fix by the drive's limits; a bike estimate by the bike's; else the
+    // walk's (the stricter), which includes Bike or `Bus or another way` far from every bike and walk point.
+    const floor =
+      mode === "none" &&
+      askableWalk(route.setting) &&
+      walkBand === null &&
+      driveBand !== null &&
+      beyondWalkBasis({ usual: route.T, driveBand, pace: route.pace }).source === "driveFloor";
+    const drives = mode === "drive" || floor;
     const { location, until } = youLocation({
       grant: access === "denied" ? "denied" : "precise",
       fix,
@@ -470,7 +478,9 @@ export class HereState {
     return {
       location,
       crowMm: crow,
-      hereBand: mode === "walk" ? walkBand !== null : mode === "drive" ? driveBand !== null : false,
+      // The same fix gave a band in the chosen mode, bike included (Apple `used?.pace`, Android `chosen().band`).
+      hereBand:
+        (mode === "walk" ? walkBand : mode === "drive" ? driveBand : mode === "bike" ? bikeBand : null) !== null,
       atTo: this.fresh(now) && this.#at === route.to,
       until,
     };

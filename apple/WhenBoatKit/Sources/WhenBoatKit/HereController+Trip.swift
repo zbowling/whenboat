@@ -262,10 +262,15 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
-        // The lookup the answer's number came from: a drive estimate or the drive floor counts the fix by the drive's
-        // limits, a bike estimate by the bike's; else the walk's (the stricter).
+        // The lookup the answer's number came from (labels `youLocations` `mode`): a drive estimate, or the drive
+        // floor when it sets the leave time (EngineTrip `tripRows`: no chosen mode and the drive figure beats the
+        // usual time), counts the fix by the drive's limits, a bike estimate by the bike's; else the walk's (the
+        // stricter), as on Android and the web.
+        let floorWins =
+            choice.mode == nil
+            && beyond.map { Pace.beyondWalkBasis(usual: t, driveBand: $0, pace: settings.pace).source == .driveFloor } == true
         let you = Journey.youLocation(
-            grant: .precise, fix: fix, mode: beyond != nil ? .drive : (choice.mode ?? .walk), now: now)
+            grant: .precise, fix: fix, mode: floorWins ? .drive : (choice.mode ?? .walk), now: now)
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         return TripHere(
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
