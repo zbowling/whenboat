@@ -233,7 +233,11 @@ fun paceEffect(
     return Spoken(trMap(lang, "pace.$which", params), trMap(lang, "pace.spoken.$which", params))
 }
 
-/** [chooseMode]'s answer: the estimate to use ([mode] null: none), and [askMode], whether a long walk could be asked about (pinned by pace `chooseMode`; no screen asks since the `Getting there` row). */
+/**
+ * [chooseMode]'s answer: the estimate to use ([mode] null: none), and
+ * [askMode], whether a long walk could be asked about (pinned by pace
+ * `chooseMode`; no screen asks since the `Getting there` row).
+ */
 data class ModeChoice(
     val mode: TravelMode?,
     val askMode: Boolean,

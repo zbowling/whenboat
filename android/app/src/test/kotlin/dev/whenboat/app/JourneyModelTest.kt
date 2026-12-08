@@ -173,7 +173,8 @@ class JourneyModelTest {
         val words =
             mapOf(
                 ENGLISH to listOf("Leave here by 5:27", "33 min walk", "Leave by 5:27", "33 min to the terminal"),
-                "es" to listOf("Sal de aquí a más tardar a las 5:27", "33 min a pie", "Sal a más tardar a las 5:27", "33 min a la terminal"),
+                "es" to
+                    listOf("Sal de aquí a más tardar a las 5:27", "33 min a pie", "Sal a más tardar a las 5:27", "33 min a la terminal"),
                 "zh-Hant" to listOf("5:27 前從這裡出發", "步行 33 分鐘", "5:27 前出發", "到碼頭 33 分鐘"),
             )
         for ((lang, w) in words) {
