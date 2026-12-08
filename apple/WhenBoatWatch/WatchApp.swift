@@ -123,13 +123,24 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     func swap() {
         guard let swapped else { return }
-        setChoice(swapped)
+        choose(swapped.pair)
     }
 
-    func choose(_ pair: TripPair) { setChoice(WatchChoice(from: pair.from, to: pair.to, setAt: clock.now())) }
+    /// A swap or a pick. The phone's own trip clears the choice instead
+    /// (`WatchTrip.choosing`): swapping there and back follows the phone again.
+    func choose(_ pair: TripPair) {
+        let now = clock.now()
+        let settings = settingsStore.load()
+        let phoneTrip = WatchTrip.phoneTrip(settings: settings, store: store, phone: phoneDecision(settings, now: now), now: now)
+        setChoice(WatchTrip.choosing(pair, phoneTrip: phoneTrip, now: now))
+    }
 
     /// `Use iPhone's trip`.
     func usePhoneTrip() { setChoice(nil) }
+
+    /// Whether the screen shows the watch's own choice (`YOUR CHOICE`); false
+    /// for a stored choice the timetable no longer serves.
+    var showsOwnChoice: Bool { WatchTrip.shows(choice, state: state, catalog: store.terminals) }
 
     /// `Your trips`: the phone's decision and the seed, and their reverses.
     var usualTrips: [TripPair] {
@@ -249,49 +260,56 @@ final class WatchModel: NSObject, WCSessionDelegate {
     }
 }
 
-/// The short route (a button: the trip picker) with the swap button beside
-/// it, the answer (44 pt number with its unit), the detail and the next line,
-/// then the wave without the boat. Always the dark tokens.
+/// The short route (a button: the trip picker), the answer (44 pt number
+/// with its unit), the detail and the next line, then the wave without the
+/// boat. The swap sits in the top-leading corner (the system's toolbar slot,
+/// across from the time), so the route keeps the full width and the answer
+/// stays on the first screen. Always the dark tokens.
 struct WatchClockView: View {
     @Environment(WatchModel.self) private var model
     @State private var picking = false
 
     var body: some View {
-        ScrollView {
-            if let s = model.state {
-                VStack(alignment: .leading, spacing: 0) {
-                    // The text keeps the system's side margins so nothing slides under
-                    // the rounded corners; the wave below still runs edge to edge.
+        NavigationStack {
+            ScrollView {
+                if let s = model.state {
                     VStack(alignment: .leading, spacing: 0) {
-                        HStack(alignment: .center, spacing: 6) {
+                        // The text keeps the system's side margins so nothing slides under
+                        // the rounded corners; the wave below still runs edge to edge.
+                        VStack(alignment: .leading, spacing: 0) {
                             route(s)
-                            FlipButton(from: s.from.shortName, to: s.to.shortName) {
-                                WKInterfaceDevice.current().play(.click)
-                                model.swap()
+                            // Demo data is always marked, on the first screen (not below the scroll).
+                            if s.synthetic {
+                                Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
                             }
-                            .disabled(model.swapped == nil)
-                            .accessibilityIdentifier("watch-swap")
+                            AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
+                                .padding(.top, 6)
                         }
-                        // Demo data is always marked, on the first screen (not below the scroll).
-                        if s.synthetic {
-                            Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
-                        }
-                        AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
-                            .padding(.top, 6)
+                        .scenePadding(.horizontal)
+                        WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
                     }
-                    .scenePadding(.horizontal)
-                    WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                Text("Getting the timetable…")
-                    .font(.helvetica(15, .medium, relativeTo: .body))
-                    .foregroundStyle(WB.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .scenePadding(.horizontal)
+                } else {
+                    Text("Getting the timetable…")
+                        .font(.helvetica(15, .medium, relativeTo: .body))
+                        .foregroundStyle(WB.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .scenePadding(.horizontal)
+                }
+            }
+            .background(WB.bg.ignoresSafeArea())
+            .containerBackground(WB.bg, for: .navigation)
+            .toolbar {
+                if let s = model.state {
+                    ToolbarItem(placement: .topBarLeading) {
+                        WatchSwapButton(from: s.from.shortName, to: s.to.shortName, enabled: model.swapped != nil) {
+                            WKInterfaceDevice.current().play(.click)
+                            model.swap()
+                        }
+                    }
+                }
             }
         }
-        .background(WB.bg.ignoresSafeArea())
         .sheet(isPresented: $picking) { WatchTripPicker().environment(model) }
     }
 
@@ -306,7 +324,6 @@ struct WatchClockView: View {
                 Text("\(s.from.shortName) → \(s.to.shortName)")
                     .font(.helvetica(14, .medium, relativeTo: .footnote))
                     .foregroundStyle(WB.ink2)
-                    .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
@@ -318,5 +335,27 @@ struct WatchClockView: View {
         .accessibilityHint("Choose terminals")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("watch-route")
+    }
+}
+
+/// The swap: the iPhone's flip (↑↓, `Switch direction`, `Shows … to …`) as
+/// the watch's corner button. Off, it dims to the secondary ink: a route
+/// with no way back.
+struct WatchSwapButton: View {
+    let from: String
+    let to: String
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(.body, weight: .semibold))
+                .foregroundStyle(enabled ? WB.blue : WB.ink2.opacity(0.5))
+        }
+        .disabled(!enabled)
+        .accessibilityLabel("Switch direction")
+        .accessibilityHint("Shows \(to) to \(from)")
+        .accessibilityIdentifier("watch-swap")
     }
 }
