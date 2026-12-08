@@ -1,7 +1,11 @@
 # apple/ — AGENTS.md
 
 One Xcode project, `WhenBoat.xcodeproj`, is generated from `project.yml` by
-XcodeGen and committed. It contains:
+XcodeGen and committed. Every Apple surface (app, widgets, complications,
+control, Live Activity, Siri, menu bar, watch), with its engine inputs, code
+and tests, is in [docs/surfaces.md](../docs/surfaces.md); the cross-platform
+recipe is [docs/guides/add-a-feature.md](../docs/guides/add-a-feature.md).
+It contains:
 
 | Target | Platform | Sources |
 |---|---|---|
@@ -26,7 +30,13 @@ apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-wa
 apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
 apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key states on a new iPhone and iPad, light and dark
 apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, on a new iPhone 17
+apple/scripts/track-motion.sh        # the track in motion on a running clock (-WBStartNow), recorded on new simulators and cut into stills
+apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
 ```
+
+The acceptance scripts create their own simulators and delete them
+afterwards (`KEEP=1` keeps them); never reuse or change a simulator you
+didn't create.
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
 has the project open, re-saves the active `WhenBoatWatch.xcscheme` in its
@@ -80,7 +90,7 @@ its flows).
   Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
   (which includes terminal-local midnight) and never poll. Launch
   arguments: `-WBDemo YES`, `-WBFixedNow 2026-12-07T16:48:00-08:00`,
-  `-WBClock h24`, `-WBOpen timetable|reminder|settings|route|route-to`
+  `-WBClock h24`, `-WBOpen timetable|reminder|settings|route|route-to|notices`
   (Mac: `settings` opens the Settings window, `settings/timing-memory` or
   `settings/settings-privacy` at that page)
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed or
@@ -347,17 +357,12 @@ its flows).
 
 ## Several operators
 
-One region can hold several operators' boats (Golden Gate Ferry beside San
-Francisco Bay Ferry). The rules are the engine's, pinned by
-`service/fixtures/operators/cases.json`
-([leave-time.md](../docs/domain/leave-time.md#several-operators)): the board
-builder takes the catalog's terminals (their `operators` and `destinations`)
-and the manifest's `schedule.operators`; the footnote's operator words are
-`operatorLine` (`Golden Gate Ferry timetable`, `… usual schedule` on a
-carried-forward date); operator alerts show only on a pair with a realtime
-operator (`operatorAlerts`); a location estimate is used only to the gates
-the travel table holds (`locationApplies`; otherwise `pairHere` makes it
-`no estimate from here`, as for a terminal with no table). UI code never names an operator
-itself. Settings → About lists each operator's last date with
-`Labels.operatorRanges`. Screen-level tests on real two-operator data:
+One region can hold several operators' boats (Golden Gate Ferry, live
+since 2026-12-07, beside San Francisco Bay Ferry). The rules are written once
+in [leave-time.md](../docs/domain/leave-time.md#several-operators) and pinned
+by `service/fixtures/operators/cases.json`; the engine names (`pairOperators`,
+`operatorLine`, `operatorAlerts`, `locationApplies`) are in the feature
+skill's [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
+UI code never names an operator itself. Settings → About lists each
+operator's last date with `Labels.operatorRanges`. Screen-level tests on real two-operator data:
 `TwoOperatorStateTests` (not yet run in a simulator).

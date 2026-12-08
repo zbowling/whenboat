@@ -13,9 +13,15 @@ through trips, the Android QA fixes) and, before it, the reconcile,
 per-pair date status, shared labels, glance and native advisory banner
 work. Then, the same day, **Woodstock by WhenBoat**, the water-shuttle
 variant: [its own section](#woodstock-by-whenboat), plus the WhenBoat
-checks it touched. **GitHub Actions has not run on these changes yet**
-(nothing is pushed), so every result below is from the dev machine, its
-simulators or its emulators.
+checks it touched. Unless a row says CI, every result below is from the
+dev machine, its simulators or its emulators.
+
+**GitHub Actions** now runs on every push to `main` (one workflow per
+product). As of 2026-12-07: service and web green at `8b24545`; Android
+green at `b1c807a`; Apple green at build 3 (`2a077ba`) and red at
+`b1c807a` on one test, `HereLocationTests` `driveAsksAHundredMetres`,
+possibly timing-flaky (UNVERIFIED). Current state of the apps:
+[state.md](state.md).
 
 ## Shared spec (golden fixtures)
 
@@ -441,9 +447,9 @@ were not re-rendered.
   `/alerts` from a real service on any app.
 - **Release builds against `https://api.whenboat.com`** and App Links on
   `whenboat.com` (need the deployed API and `assetlinks.json`).
-- **GitHub Actions** on the 2026-12-06 changes, for every product. The
+- **GitHub Actions**: runs on `main` now (see the top of this page). The
   Android test-isolation fix (`TestWhenBoatApplication`) answers a flake
-  seen only on Linux CI, so it needs a few green runs there before it
+  seen only on Linux CI, so it needs a few more green runs there before it
   counts as fixed.
 - **The 13 weekend San Francisco → Oakland through boats against the
   operator's published weekend table.** The importer's output was checked

@@ -1,7 +1,7 @@
 # Motion and boat progress: spec draft
 
 > **DRAFT, revision 2, 2026-12-06. Not approved.** The engine half of
-> [§10](#10-engine-outputs-and-fixtures) is built on branch `motion-track`
+> [§10](#10-engine-outputs-and-fixtures) is built on `main` (shipped from TestFlight build 2)
 > (TypeScript `track.ts`, Swift `Track.swift`, Kotlin `Track.kt`), pinned
 > by `service/fixtures/track/cases.json`; see
 > [§10.8](#108-engine-as-built). **Apple (iPhone, iPad, Mac) and Android draw

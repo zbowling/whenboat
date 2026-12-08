@@ -18,6 +18,15 @@
                      every answer locally with its own engine, pinned by service/fixtures ──┘
 ```
 
+Not drawn above: the second operator's feed (Golden Gate Ferry, from the
+District's own GTFS, beside sfbayferry.com's); the timetable snapshot and
+travel-time table bundled in every app and in `web/public/data/`, so a
+fresh install answers offline; the Woodstock builds (same engine, same
+data); whenboat.com (`web/site`), whose only server code is the beta
+sign-up Worker (D1 and Cloudflare Email Service, never joined with app
+data). Every surface the clients draw, from widgets to the Live Activity,
+is in [surfaces.md](surfaces.md).
+
 ## Principles
 
 - **The service publishes data; clients compute.** Rider requests never
@@ -41,8 +50,8 @@
   the leave-time rules natively. The hand-written JSON fixtures in
   `service/fixtures/` keep them identical. This is deliberate: there's no
   shared runtime library and no fifth "common" product.
-- **No rider state on servers.** Commutes, access times, stopwatch samples
-  and reminders stay on the device, and v1 sends nothing about the rider:
+- **No rider state on servers.** Trip memory, the trip decision, access
+  times, pace and reminders stay on the device (location only in memory), and v1 sends nothing about the rider:
   no route counts (each platform's build flag is off). A later version may
   add an anonymous per-route daily count, opt-in only; see
   [privacy/telemetry.md](privacy/telemetry.md).
@@ -71,7 +80,10 @@
 
 | Concern | Apple | Android | Web | Service |
 |---|---|---|---|---|
-| Engine | `WhenBoatKit/Engine.swift` | `core/…/Engine.kt` | `src/lib/engine/answer.ts` | (board builder only) |
-| Offline board | `BoardBuilder.swift` | `core/…/BoardBuilder.kt` | `src/lib/engine/board.ts` | `src/lib/board.ts` |
+| Engine | `WhenBoatKit/Engine.swift` | `core/…/engine/Answer.kt` (+ `AnswerParts.kt`) | `src/lib/engine/answer.ts` | (board builder only) |
+| Offline board | `BoardBuilder.swift` | `core/…/engine/Board.kt` | `src/lib/engine/board.ts` | `src/lib/board.ts` |
 | Local cache | `SnapshotStore` (App Group) | app files dir | localStorage | — |
 | Reminders | `UNUserNotificationCenter` | `AlarmManager` + channel | page-open timer | — |
+
+Every other concern, file by file: the `whenboat-feature` skill's
+[platform map](../.agents/skills/whenboat-feature/references/platform-map.md).

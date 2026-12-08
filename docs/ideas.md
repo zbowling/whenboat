@@ -401,8 +401,10 @@ Control and keyboard access, and the new motion track. Added 2026-12-06.
 
 ## Already specified, not built
 
-See [README.md](README.md): the commute model, the Live Activity "On my
-way", share links, and connections beyond the timetable. The App Clip is
+See [README.md](README.md): share links (the apps open them but have no
+share button) and connections beyond the timetable. The commute model and
+the Live Activity's "On my way" were built in build 3 on their recommended
+options ([state.md](state.md)). The App Clip is
 deferred (above). Golden Gate Ferry has been live in production since
 2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one
 region").

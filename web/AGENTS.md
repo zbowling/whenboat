@@ -3,6 +3,9 @@
 Astro static site + offline-first departure board, deployed to Cloudflare
 Workers Static Assets. Architecture: `../docs/platforms/web.md`.
 
+The board's and whenboat.com's surfaces (engine inputs, code, tests) are in `../docs/surfaces.md`; the TypeScript engine here is the
+reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/guides/add-a-feature.md`.
+
 ## Commands (Node 24.22.3 via mise; run inside `web/`)
 
 - `npm ci` — install (npm 11 `allowScripts` gates install scripts; approve

@@ -1,5 +1,15 @@
 # The commute model: where you are, where you're going and your time to the terminal
 
+> **Built on its recommended options (2026-12-07, update to this banner):**
+> the apps (Apple and Android, WhenBoat and Woodstock) and the web board
+> run the commute model: the trip picked for you, trip memory and the
+> migration from saved commutes shipped in TestFlight build 3. The owner
+> has not yet approved the page or picked between its **(recommended)**
+> options, so it stays a draft; [Cross-platform parity](#cross-platform-parity-2026-12-07)
+> lists how the three builds were made the same, and
+> [state.md](../state.md) what is built where. Statements below that
+> nothing is built are from before that.
+>
 > **DRAFT, revision 3, 2026-12-06. Nothing on this page is approved to
 > build**, except the parts of [section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)
 > marked **Built**. It is one spec written around the owner's decisions of
@@ -21,8 +31,9 @@
 > description; the fixtures win. The readings pinned in the review of
 > 2026-12-07 are written into the sections below and marked **Pinned**; two
 > of them are new owner questions (18 and 19). The engines (TypeScript,
-> Swift and Kotlin) pass every case. No app or UI code is built from this
-> page yet.
+> Swift and Kotlin) pass every case. (When this was written no app or UI
+> code was built from this page; it has been since, as the first banner
+> says.)
 >
 > The study the owner picks from is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
@@ -1868,7 +1879,7 @@ the platform code.
 |---|---|---|
 | iOS `NSLocationWhenInUseUsageDescription`, WhenBoat (`apple/project.yml`) | "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." | "WhenBoat uses your location on this device to find your closest terminal and work out when you need to leave. Your location never leaves this device." |
 | the same, Woodstock | "… to the dock. Woodstock never sends or saves your location." | "Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device." |
-| Android rationale and `here_footer` | "WhenBoat uses your location on this device, only while it's open, to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window's own way of getting there. …" | the Settings footer in [Trip memory](#trip-memory), then "Travel times come from OpenStreetMap data." |
+| Android rationale and `here_footer` | "WhenBoat uses your location on this device, only while it's open (since build 3: "or during a trip you start with On my way"), to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location. Commutes use each window's own way of getting there. …" | the Settings footer in [Trip memory](#trip-memory), then "Travel times come from OpenStreetMap data." |
 | Android `here_toggle`, the web switch | `Estimate from my location` | `Use my location` |
 | Android Play "precise location" declaration | to estimate the time to the terminal | adds: to find the closest terminal |
 | the web board's Settings line | as the apps | as the apps, with "this browser" for "this phone" |

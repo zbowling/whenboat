@@ -1,0 +1,524 @@
+# Surface map: every place WhenBoat shows or speaks an answer
+
+> **As of `main` on 2026-12-07.** Update this page in the same change that
+> adds, moves or removes a surface. This page covers what each surface
+> shows, where its words come from, where its code and tests are, and how
+> it differs from the others. Layouts and type sizes are in
+> [design/surfaces.md](design/surfaces.md). The step-by-step recipe for a
+> change is [guides/add-a-feature.md](guides/add-a-feature.md).
+
+Path shorthand, used on this page only:
+
+| Short | Repo path |
+|---|---|
+| `Kit/` | `apple/WhenBoatKit/Sources/WhenBoatKit/` (Swift engine, no UI) |
+| `UI/` | `apple/WhenBoatKit/Sources/WhenBoatUI/` (tokens, shared SwiftUI views) |
+| `KitTests/` | `apple/WhenBoatKit/Tests/WhenBoatKitTests/` |
+| `core/` | `android/core/src/main/kotlin/dev/whenboat/core/engine/` (Kotlin engine) |
+| `app/` | `android/app/src/main/kotlin/dev/whenboat/app/` |
+| `appTest/` | `android/app/src/test/kotlin/dev/whenboat/app/` (WhenBoat flavor only) |
+| `wsTest/` | `android/app/src/testWoodstock/kotlin/dev/whenboat/app/woodstock/` |
+| `engine/` | `web/src/lib/engine/` (TypeScript engine, the reference) |
+| `client/` | `web/src/lib/client/` (the board's runtime) |
+| `fx/` | `service/fixtures/` (the golden fixtures, the spec) |
+
+**WS** = Woodstock by WhenBoat, the water-shuttle variant
+([design/woodstock.md](design/woodstock.md)).
+
+## Rules every surface follows
+
+These are the cross-surface rules. Each has a test that fails when a
+surface breaks it. If you add a surface, put it in every row.
+
+| Concern | Shown on | Never on | Guard |
+|---|---|---|---|
+| **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer. The Mac menu-bar label shows `12 min` under an hour. | Widgets, complications and the Quick Settings tile show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
+| **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. | Widgets, Live Activity, watch, Siri, the menu-bar label (they keep the static `WaveFoot`). whenboat.com's hero clock has no track yet. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` |
+| **Advisory banner** | The main screen (above the answer panel) and the full timetable's list, on both apps and the web board. | Widgets, Lock Screen, Live Activity, the Android countdown and tile, the watch and complications, the Mac menu bar (label and popover), notifications, intents. | [domain/advisories.md](domain/advisories.md#presentation); `AdvisoryModelTests`, Android `AdvisoryTest`, `web/e2e/advisory.spec.ts` |
+| **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
+| **Arrivals** (`arrives 5:45`) | WhenBoat's main rows and full timetable (Apple, Android, web), and the departed row (`departed · arrives 5:00`). | WS, widgets, the watch, the Live Activity, intents, notifications, the menu-bar title. | `ArrivalRowTests`, Android `ArrivalsModelTest` |
+| **Shuttle-to-ferry connections** | The full timetable only, both products. | Everywhere else, including the answer and the main rows. | `TimetableConnectionTests.onlyTheTimetableShowsConnections`, `ConnectionsTest`, `web/test/timetable-connections.test.ts` |
+| **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` (watch corner), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
+| **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. | — | scenario fixtures (`spoken`), `fx/glance/` |
+| **Refresh** | Every surface wakes at the engine's next text change (`nextTextChange`, `glanceNextChange`, `ClockState.nextRefresh`), which includes terminal-local midnight. | Nothing ticks every second. Countdowns outside the app are system timers. | `RefreshTests`, `fx/scenarios` `nextChange` |
+
+## Apple (iPhone, iPad, Mac, Watch)
+
+Targets are in `apple/project.yml`: `WhenBoat` (iOS 18 and macOS 15, one
+multiplatform target), `WhenBoatWidgets`, `WhenBoatWatch` (watchOS 11),
+`WhenBoatWatchWidgets`, `Woodstock`, `WoodstockWidgets`, and the UI test
+targets. The app's state is `AppModel` (`apple/WhenBoat/App/AppModel*.swift`).
+Views render `ClockState` and `Answer`; they never compute.
+
+### iPhone app (WhenBoat and WS)
+
+- **Shows:** the route and trip caption, the answer panel (headline,
+  detail, next line, zone note), the track, the next rows, the departed
+  row, the footnote, the advisory banner. Sheets: full timetable, reminder
+  sheet, notices, settings, first-run setup and the trip picker.
+- **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
+  `Kit/TripSurface.swift`), `TripChooser.choose` through `TripVisit`,
+  `ClockState.rows` (`Engine.rows`), `departedRow`, `footnote` /
+  `footnoteSpoken`, `track(now:)`, `nextRefresh(now:track:)`,
+  `Advisories.select`, `Labels.dateLine`, `Connections.timetable`,
+  `ReminderPlanner.plan`, `sheetAccessMinutes`, `Labels.alternative`,
+  `TripMemoryText`, `Pace` labels.
+- **Code:** `apple/WhenBoat/App/WhenBoatApp.swift` (`RootView` picks
+  `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`,
+  `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
+  `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`;
+  `AppModel+Trip.swift`, `+Location`, `+Notices`, `+Live`, `+Background`,
+  `+Support`; `UI/Components.swift` (`AnswerPanel`), `UI/Track*.swift`,
+  `UI/Rows.swift`. Location: `apple/WhenBoat/Services/CoreLocationProvider.swift`
+  (the only CoreLocation import) behind `Kit/HereController*.swift`.
+- **Tests:** `KitTests/FixtureTests.swift` (scenarios), `TripAnswerTests`,
+  `TripWiringTests`, `TripParityTests`, `HereChecksTests`, `ArrivalRowTests`,
+  `TrackTests`, `TrackedTextTests`, `LayoutTests`; UI tests in
+  `apple/WhenBoatUITests/` (`ReminderAcceptanceTests`, `LocationTests`,
+  `RoutePickerTests`, `TrackTests`) and `apple/WoodstockUITests/`.
+  Documentary screenshots: `docs/screenshots/ios/`, `docs/screenshots/woodstock/ios/`
+  (Apple has no pixel goldens).
+- **WS differs:** `apple/Woodstock/Views/WoodstockScreen.swift` (two halves
+  `Towards Oakland` / `Towards Alameda`, `FixedPair.Way`), Harbor-night
+  palette, dock labels from `apple/Woodstock/Shared/Woodstock.swift`, no
+  arrivals (`SailingRowData.showsArrivals`), no On my way, no URL scheme,
+  no intents, no watch. The engine runs through `TripScene.make(…, only:)`
+  and `TripSurface.state(…, only: .waterShuttle)`; with no shuttle data it
+  shows the empty state.
+
+### iPad app
+
+Same target and model. `RootView` uses `WideClockScreen` (two columns) on
+regular width; keyboard commands `WhenBoatCommands` (⌘R refresh, ⌘D switch
+direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
+`docs/screenshots/ipad/`. WS on iPad: same as its iPhone app.
+
+### Mac: window, menu-bar popover, menu-bar label
+
+- **Window:** `WideClockScreen`, hidden from the Dock unless "Show in Dock"
+  (`apple/WhenBoat/Mac/MacActivation.swift`). Settings open in their own
+  window.
+- **Popover:** `MenuBarPopover` = `ClockScreen(inPopover: true)`, 340 pt,
+  with the track; no splash sound in the popover.
+- **Label:** `MenuBarLabel` in `apple/WhenBoat/Mac/MenuBar.swift`: the mark
+  plus `ClockState.compactTitle` (`12 min`, `Leave 5:00`, `Leave now`);
+  accessibility label `answer.spoken`, tooltip `text.zoneNote`. Static, no
+  track.
+- **Other:** `Mac/MenuBarContextMenu.swift` (right-click menu),
+  `Mac/WindowVisibility.swift` (drives realtime and advisory polling).
+- **Parity:** no location on the Mac, ever. No advisory banner in the
+  popover or label. Only `docs/screenshots/mac/menu-bar-popover.png` has
+  been captured (agents can't capture the Mac screen).
+
+### Apple Watch app
+
+- **Shows:** the short route, the answer (44 pt number with its unit), the
+  detail and next line, a `WaveFoot` without the boat, `Demo timetable`.
+- **Engine:** `TripSurface.state` (or `demoState`), `UI` `AnswerText(compact)`.
+- **Code:** `apple/WhenBoatWatch/WatchApp.swift` (`WatchModel`,
+  `WatchClockView`); its own `SyncEngine`, realtime and
+  `apple/WhenBoatWatch/Timetable/` bundled snapshot; settings and the trip
+  decision arrive from the phone over WatchConnectivity
+  (`apple/WhenBoat/Services/WatchBridge.swift`).
+- **Tests:** `TripFileTests` (reads only the decision file),
+  `TrackSourceChecks`; screenshot `docs/screenshots/watch/app.png`.
+- **Parity:** no reminders, advisories, track, rows or route picker on
+  `main`. WhenBoat only.
+
+### Watch complications and Smart Stack
+
+- **Shows:** widget kind `WhenBoatLeave` in `accessoryRectangular`
+  (`Leave 5:00`, `5:20 ferry · Alameda Seaplane`, next line or zone note),
+  `accessoryInline` (`Leave 5:00 · 5:20 ferry`), `accessoryCircular`
+  (`LEAVE` over `5:00`), `accessoryCorner` (`5:00` with `Leave by`).
+- **Engine and code:** the same `apple/Shared/Widgets/WhenBoatWidget.swift`,
+  `WidgetParts.swift` and `LeaveTimeline.swift` (`LeaveProvider`) as the
+  phone widgets, compiled into `WhenBoatWatchWidgets` (the iOS-only parts
+  sit under `#if os(iOS)`).
+- **Smart Stack (watch and iOS):** no `WidgetRelevance` or configuration
+  intent. `LeaveEntry.relevance` in `LeaveTimeline.swift` scores
+  `120 − minutes`, only in the `leave` and `leaveNow` states.
+- **Tests:** `GlanceTests`, `GlanceFixtureTests` (`fx/glance/`).
+
+### iOS and macOS widgets (Home Screen, Lock Screen, desktop, Notification Center)
+
+- **Shows:** the absolute leave-by time, the ferry, the destination and the
+  next option; the large size adds four rows with `Labels.rowDay`. See
+  [design/surfaces.md](design/surfaces.md#widgets-iphone-ipad-mac-widgetkit-and-android-remoteviews)
+  for each size.
+- **Families:** iOS `systemSmall`, `systemMedium`, `systemLarge` (iPad
+  only), `accessoryRectangular`, `accessoryInline`, `accessoryCircular`;
+  macOS `systemSmall`, `systemMedium`, `systemLarge`.
+- **Engine:** `TripSurface.state` (decision file only, never trip memory
+  or location), the glance title and ferry (`Answer.absoluteTitle` and
+  `.ferry` in `Kit/Glance.swift`, pinned by `fx/glance/`), `Engine.nextTextChange`. `LeaveProvider` precomputes an
+  entry at each text change (leave-by + 1 s, local midnight, trip change,
+  row expiry, estimate expiry) and installs 10 bundled days if the store
+  is empty. With no decision or seed it shows "pick a trip".
+- **Interactive:** the medium and large widgets have a flip button,
+  `SwitchDirectionIntent` (`apple/Shared/App/SharedIntents.swift`) via
+  `TripSurface.flipped`.
+- **Code:** `apple/Shared/Widgets/WhenBoatWidget.swift` (`WhenBoatLeaveWidget`,
+  `WhenBoatWidgetBundle`), `WidgetParts.swift`, `LeaveTimeline.swift`.
+- **Tests:** `GlanceTests`, `TripFileTests`; UI `SurfaceScreenshots.swift`
+  (`testAddWidget`, `testFlipWidget`, `testHomeScreen`) with
+  `TEST_RUNNER_WB_SCREENSHOTS=1`.
+- **WS:** `apple/WoodstockWidgets/WoodstockWidget.swift` (kind
+  `WoodstockLeave`, same `LeaveProvider` with the fixed pair, same iOS
+  families). No flip button (`SharedIntents.swift` isn't compiled into it).
+  UI test `apple/WoodstockUITests/LockScreenWidget.swift`.
+
+### Control (Control Center, Lock Screen, Action button)
+
+- **Shows:** a button, "Remind me for the next boat"; the result is the
+  planner's confirmation (`Boat horn set for 5:00 PM`).
+- **Code:** `apple/Shared/Widgets/RemindControl.swift`
+  (`RemindNextBoatControl`, kind `com.whenboat.app.remind-next-boat`) →
+  `RemindMeToLeaveIntent` (a `LiveActivityIntent` that runs in the app
+  process) → `ReminderPlanner.plan`, `ReminderScheduler.arm`,
+  `LiveActivities.show`.
+- **Tests:** `SurfaceScreenshots.testControl`, `testTapSystemButton`.
+- **Parity:** WhenBoat only. Assigning it to the Action button is a system
+  feature of controls; it hasn't been tried (UNVERIFIED).
+
+### Live Activity and Dynamic Island (and On my way)
+
+- **Shows:** the Lock Screen view, the compact, minimal and expanded
+  island, and a stale fallback. The countdown is the system timer
+  (`Text.leaveTimer`). On my way adds `You have 14 min`, `On track for`,
+  `Might make`, `Can't walk to … in time`, then `Departs in`
+  ([domain/live-activity.md](domain/live-activity.md)).
+- **Engine:** `LiveContent.make` (`Kit/Live.swift`, `LiveMake.swift`,
+  `LiveEngine.swift`, `LiveWords.swift`, `LiveCountdown.swift`,
+  `LiveTrip.swift`), carried as `LiveActivityState` (under 4 KB) through
+  `LiveActivityRun.action` (`Kit/LiveActivityRun.swift`). Pinned by
+  `fx/live/cases.json`.
+- **Code:** views `apple/Shared/Widgets/CatchLiveActivity.swift`;
+  attributes `apple/Shared/App/LiveActivityAttributes.swift`; control
+  `apple/Shared/App/LiveActivities.swift` (local only, `pushType: nil`).
+  On my way: `apple/WhenBoat/App/LiveTripController.swift`,
+  `AppModel+Live.swift` (`LeaveAlertCategory`), location through
+  `CLBackgroundActivitySession` in `CoreLocationProvider` (`#if !WOODSTOCK`),
+  checked by `LiveTripGate.check` (`Kit/LiveTripRun.swift`) at most every
+  20 s; stop button `StopTripIntent` (`apple/Shared/App/LiveTripIntents.swift`).
+- **Starts:** from the reminder sheet (arming, or Show on Lock Screen), the
+  control or `RemindMeToLeaveIntent`, for a boat within 8 hours. On my way
+  starts only from a rider's tap (the sheet or the alert's `On my way`
+  action), never from a URL, intent, widget or background task.
+- **Tests:** `LiveFixtureTests`, `LiveActivityRunTests`,
+  `HereChecksTests.everyPresentationHasAStaleBranch`,
+  `HereChecksTests.noURLOrIntentStartsATrip`; UI `LiveActivityScreens.swift`;
+  `apple/scripts/live-activity-screenshots.sh`.
+- **WS:** compiled into `WoodstockWidgets`, with the link
+  `apple/Woodstock/Views/WoodstockLockScreenLink.swift`, but **off**:
+  `LiveFeatures.woodstockCountdown = false` (`Kit/LiveTripRun.swift`,
+  owner decision 13a). No On my way in WS.
+
+### Siri, App Shortcuts, App Intents, Spotlight
+
+- **Shows / speaks:** `When to leave` (dialog `answer.spoken`, snippet
+  `AnswerSnippet`), `Next ferries` (up to 3 rows' `.spoken`, snippet
+  `FerriesSnippet`), `Remind me to leave`, `Switch direction`;
+  `NeedsTimetableSnippet` when there is nothing to answer from.
+- **Engine:** `TripSurface.state`, offline, no location.
+- **Code:** `apple/WhenBoat/Intents/WhenToLeaveIntent.swift`
+  (`WhenToLeaveIntent`, `NextFerriesIntent`, `WhenBoatShortcuts`: 4 App
+  Shortcuts), `Intents/Entities.swift` (`TerminalEntity`),
+  `Intents/Snippets.swift`; shared `apple/Shared/App/SharedIntents.swift`
+  (`IntentContext`, `SwitchDirectionIntent`, `RemindMeToLeaveIntent`,
+  `SailingEntity`).
+- **Spotlight:** only the automatic App Shortcuts surfacing. No
+  CoreSpotlight or `IndexedEntity`.
+- **Tests:** `TripFileTests`, `TrackSourceChecks`; detail in
+  [platforms/apple.md](platforms/apple.md).
+- **Parity:** WhenBoat only. Android's nearest equivalents are the app
+  shortcuts; AppFunctions are not built.
+
+### Notifications and reminders (the horn)
+
+- **Shows:** the leave alert (`.timeSensitive`, sound `horn.caf`), with
+  the `On my way` action (`LeaveAlertCategory`); removal notices for a
+  cancelled boat; the confirmation line in the app.
+- **Engine:** `ReminderPlanner.plan`, `.reconcile` (incl. a renamed trip's
+  re-key), `.deliver`, `.confirmationHolds` (`Kit/Reminders.swift`);
+  storage `Kit/SavedReminders.swift`, `Kit/ReminderQueue.swift`. Legacy
+  heads-up `Kit/HeadsUp.swift` (no switch; only a migrated setting).
+- **Code:** `apple/Shared/App/ReminderScheduler.swift`; foreground delivery
+  `NotificationRouter` → `AppModel.presentation`; background refresh
+  `AppModel+Background.swift` (BGAppRefresh reconciles and reloads
+  widgets); horn preview `apple/WhenBoat/Services/HornPreview.swift`.
+- **Tests:** `ReminderTests`, `ReconcileTests`, `DeliverTests`,
+  `ReminderConfirmationTests`, `RenamedTripTests`, `SavedRemindersTests`,
+  `ReminderQueueTests`; UI `ReminderAcceptanceTests` and
+  `apple/scripts/reminder-acceptance.sh`.
+- **WS:** the same reminders and horn; no On my way action.
+
+### Links
+
+`whenboat://` (WhenBoat only), handled in `apple/WhenBoat/App/AppModel+Support.swift`:
+`board`, `commute` / `trip`, `sailing/<id>`, `remind/<id>`. A link never
+starts On my way and never persists browsing.
+
+## Android (phone)
+
+Two flavors of one app: `whenboat` (`com.whenboat.app`) and `woodstock`
+(`com.whenboat.woodstock`). Shared code asks `Variant.current`
+(`app/Variant.kt`); each flavor's `variant/VariantUi.kt` supplies the
+screens. Pure view models (`*Model.kt`, `WidgetUiState.kt`) feed Compose.
+Roborazzi goldens: `android/app/src/test/screenshots/` and
+`android/app/src/testWoodstock/screenshots/`.
+
+### Main screen
+
+- **Shows:** as the iPhone app: caption, answer panel, track, rows,
+  departed row, footnote, advisory banner.
+- **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
+  `nextTextChange`), `AnswerParts.kt` (`Answer.rows`, `footnote`,
+  `departedRow`), `Footnote.kt`, `Labels.kt`, `Trip.kt` / `TripDecision.kt` /
+  `TripMemory.kt` (`chooseTrip`, `pickTrip`, `setupState`,
+  `tripAnnouncement`), `Here.kt` / `Near.kt` / `Pace*.kt`, `Track.kt`,
+  `Advisory.kt` (`selectAdvisories`), `Board.kt` (`operatorAlerts`,
+  `locationApplies`), `Speech.kt`.
+- **Code:** `app/MainActivity.kt`, `app/ui/MainScreen.kt`, `MainModel.kt`,
+  `RouteModel.kt`, `RowParts.kt`, `Headlines.kt`, `FootnoteText.kt`,
+  `AppViewModel.kt`, `TripController.kt`, `TripSetup.kt`, `HereController.kt`,
+  `HereModel.kt`, `Track*.kt`, `AdvisoryBanner.kt`; `app/trips/`,
+  `app/here/` (`LocationSource.kt` is the only file that sees
+  `android.location.Location`), `app/data/Advisories.kt`.
+- **Tests:** `appTest/ModelTest.kt`, `AppViewModelTest`, `ScreenshotTest`
+  (`main_*`), `ArrivalsModelTest`, `Trip*Test`, `Here*Test`, `Track*Test`,
+  `AdvisoryTest`, `TwoOperator*Test`, `AccessibilityTest`.
+- **WS differs:** `android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt`
+  (direction switch, dock labels, `woodstockUiState`), no arrivals, no
+  rows or remind on the Monday no-service day. Tests `wsTest/WoodstockModelTest`,
+  `WoodstockScreenshotTest`, `WoodstockHere*Test`, `WoodstockTripTest`.
+
+### Full timetable
+
+- **Engine:** `computeAnswer(dayBoard).rows`, `dateLine`, `dayLabel`,
+  `connections`, `CONNECTIONS_NOTE`.
+- **Code:** `app/ui/TimetableScreen.kt`, `TimetableModel.kt`;
+  `app/data/ConnectionRules.kt` (the rule lives in the app until the
+  catalog publishes it).
+- **Tests:** `TimetableReviewTest`, `ConnectionsTest`,
+  `ConnectionScreenshotTest`; WS `WoodstockConnectionsTest`.
+
+### Reminder sheet
+
+- **Shows:** `Remind me to leave`, the access stepper, alternatives, the
+  cannot line, `Show on Lock Screen`, `On my way` (WhenBoat only).
+- **Engine:** `planReminder`, `sheetAccessMinutes`, `sheetCannotLine`,
+  `alternativeLabel`, `liveContent`.
+- **Code:** `app/ui/ReminderSheet.kt`, `ReminderSheetController.kt` (WS
+  countdown gated by `LiveFeatures.WOODSTOCK_COUNTDOWN` in
+  `app/live/LiveTripMode.kt`).
+- **Tests:** `HereReminderTest`, `LiveOfferNotificationsTest`; goldens
+  `reminder_sheet*`.
+
+### Settings and setup
+
+- **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
+  `LocationSettings.kt`, `TripSettings.kt`, `TripSetup.kt`; storage
+  `app/settings/` (schema 7, `AppSettings.fresh()` has `tripModel = true`).
+  `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
+- **Engine:** `operatorRanges` (About); the pace and trip-memory words
+  from `core/PaceText.kt` and `TripMemory.kt`.
+- **Tests:** `SettingsMigrationTest`, `LicensesTest`, `RouteCountsOffTest`;
+  WS `WoodstockSettingsScreen.kt`, `WoodstockLicensesTest`.
+
+### Home-screen widget (small 2×2 and medium)
+
+- **Shows:** `Leave 5:00`, `5:20 ferry`, the destination, the next option
+  or the zone note; never a countdown, advisory, arrival or connection.
+- **Engine:** `glanceText`, `glanceNextChange`, `spokenGlance`,
+  `answer.text.next` / `zoneNote`, through `widgetUiState` in
+  `app/ui/WidgetUiState.kt`. Follows the trip decision, never in-memory
+  location.
+- **Code:** `app/widget/Widget.kt` (`WidgetUpdater`, `LeaveWidgetProvider`;
+  no polling, redraw at `nextUpdate` with an exact alarm when allowed plus
+  a 10-minute backup); `res/layout/widget_{small,medium,preview}.xml`,
+  `res/xml/leave_widget_info.xml`, `res/xml-v31/leave_widget_info.xml`.
+- **Tests:** `ScreenshotTest` goldens `widget_*`, `WidgetHeadlineColourTest`,
+  `WidgetNumberClipTest`, `WidgetRouteGapTest`, `GlanceSurfacesTest`.
+- **App-side strings (not engine; keep in sync with Apple by hand):**
+  `Pick your terminal`, `Set up your commute`, `No timetable yet`, the
+  ` to {destination}` join, `Demo timetable`.
+- **WS:** `woodstockWidgetUiState` in `WoodstockWidget.kt` (`Towards
+  Oakland`, dock labels, always dark). Goldens in `testWoodstock`.
+
+### Quick Settings tile (WhenBoat only)
+
+- **Shows:** label = glance title (`Leave 5:00`), subtitle `5:20 ferry`;
+  active only while an alert is armed for that sailing; tap opens the
+  reminder sheet.
+- **Code:** `app/tile/LeaveTileService.kt`, `tileUiState` in
+  `app/ui/WidgetUiState.kt` (may use `remindTarget`).
+- **Tests:** `GlanceSurfacesTest`.
+
+### App shortcuts (WhenBoat only)
+
+- **Shows:** `Your trip`, `Your way back`, `Remind me for the next boat`
+  (ids `morning`, `evening`, `remind_next`).
+- **Code:** `android/app/src/main/res/xml/shortcuts.xml` (hard-coded
+  `targetPackage="com.whenboat.app"`), `app/shortcuts/Shortcuts.kt`
+  (`linkForFeature`, Assistant `OPEN_APP_FEATURE`).
+- **Tests:** `GlanceSurfacesTest` (package matches `applicationId`),
+  `DeepLinkTest`.
+- **Not built:** AppFunctions (need compileSdk 37;
+  [platforms/android.md](platforms/android.md)).
+
+### Live countdown / Live Update
+
+- **Shows:** `Leave by 5:00 · 5:20 ferry`, the route, a system chronometer
+  to leave-by; on Android 16 a `ProgressStyle` route line and a promoted
+  status-bar chip; on 10 to 15 the same notification without the style.
+- **Engine:** `liveContent` (`core/Live.kt`), `liveUpdateStartsAt`
+  (`core/GlanceText.kt`).
+- **Code:** `app/reminders/LiveUpdate.kt`, `LiveNotification.kt`
+  (`LiveNotification.parts`), `LiveSession.kt`.
+- **Starts:** when an alert is set, or 3 hours before leave-by, for the
+  soonest alert; or Show on Lock Screen. This differs from iOS (8 hours);
+  aligning them is an open owner decision.
+- **Tests:** `LiveNotificationTest`, `LiveNotificationScreenshotTest`
+  (`live_*`), `GlanceSurfacesTest`; WS `WoodstockLiveTest`.
+- **WS:** built but off (`WOODSTOCK_COUNTDOWN = false`); the WS manifest
+  also removes `POST_PROMOTED_NOTIFICATIONS`.
+
+### On my way trip notification (WhenBoat only)
+
+- **Shows:** the same words as the iOS Live Activity trip (`liveContent`).
+- **Code:** `app/live/LiveTrips.kt` (trip in memory), `TripGate.kt`,
+  `TripService.kt` (`location` foreground service, `START_NOT_STICKY`),
+  `TripReceiver.kt`, `LiveTripMode.kt`; the non-exported `.OnMyWay`
+  activity alias for the notification action.
+- **Starts:** only from a tap in the visible app (the sheet or the alert's
+  action), never from a link, tile, widget or worker.
+- **Tests:** `appTest/live/` (`LiveTripTest`, `LiveTripSourceTest`,
+  `LiveTripModeTest`, `LiveTripChosenTest`, `TripGateTest`); goldens
+  `live_trip_*`. Not yet run on a device or emulator.
+
+### Reminders and the horn
+
+- **Engine:** `planReminder`, `reminderKey`, `reconcile` (with re-key),
+  `deliver` (`core/Reminder.kt`).
+- **Code:** `app/reminders/ReminderManager.kt` (confirmation only after
+  AlarmManager accepts), `ReminderModels.kt`, `ReminderStore.kt`,
+  `Receivers.kt` (boot, time, time zone, package replaced, exact-alarm
+  permission), `Channels.kt`. Channels `leave_alerts` (horn),
+  `leave_alerts_quiet`, `heads_up` (retired, kept), `leave_countdown`,
+  `on_my_way`; created once, never deleted. Horn
+  `res/raw/whenboat_horn.wav` (generated by `make assets`).
+- **Tests:** `ReminderManagerTest`, `ReminderRekeyTest`, `AppGraphTest`.
+- **Retired:** the commute heads-up (`app/reminders/HeadsUp.kt`) runs only
+  for `headsUp && !tripModel`; new installs are `tripModel = true`.
+
+### Links
+
+`ui/Navigation.kt` `DeepLink.parse`: `board?from&to`, `sailing/{id}`,
+`commute/{evening|morning}`, `remind?sailing`. No verified https App Links
+in v1 (`service/test/unit/config.test.ts`). WS has no link scheme.
+
+### What the WS flavor removes
+
+`android/app/src/woodstock/AndroidManifest.xml` removes the `whenboat://`
+filter, the shortcuts, the tile, On my way (`TripService`, `TripReceiver`,
+`.OnMyWay`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`) and
+`POST_PROMOTED_NOTIFICATIONS`. `wsTest/WoodstockSurfacesTest` checks the
+merged manifest.
+
+## Web
+
+### Departure board (whenboat.app)
+
+- **Shows:** the route and trip caption (`#caption-text`, `#from`, `#to`,
+  `#flip`), the location ask card, the advisory banner (`#advisory`), the
+  answer panel (`#answer`, `#headline`, `#detail`, `#next`, `#notes`), the
+  track (`#sea`), rows with arrivals (`#rows`), the footnote (`#foot`,
+  spoken `#foot-heard`), the full timetable (`#timetable`, with its own
+  advisory and connections note), share, settings, notices.
+- **Engine:** every module in `engine/`: `answer.ts` (`computeAnswer`,
+  `nextTextChange`, `departedRow`, `footnotePlan`), `board.ts`, `trip.ts`,
+  `commute.ts`, `near.ts`, `pace.ts`, `travel.ts`, `track.ts`, `labels.ts`,
+  `advisory.ts`, `connections.ts`, `reminder.ts`, `time.ts`. It doesn't use
+  `live.ts` (no Live Activity on the web) or the glance fixtures.
+- **Code:** `web/src/pages/index.astro`; components
+  `web/src/components/{SettingsDialog,ReminderSheet,NoticesSheet,Mark}.astro`;
+  `client/main.ts` (orchestration, one scheduler at `nextTextChange`),
+  `client/model.ts`, `sync.ts`, `cache.ts`, `snapshot.ts` (bundled
+  fallback), `prefs.ts`, `trips.ts`, `route.ts` (share links: `from`/`to`
+  only), `advisories.ts`, `location.ts`, `here.ts`, `here-session.ts`,
+  `travel-table.ts`, `driver-defaults.ts`, `track-foot.ts`,
+  `track-motion.ts`, `settings-ui.ts`. Styles `web/src/styles/tokens.css`.
+- **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
+  family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
+  board, commute, connections, data, layout, location, operators, privacy,
+  screenshots, settings, sync, terminals, track). Screenshots
+  `docs/screenshots/web/`.
+- **Parity:** no WS variant. No widgets, no Live Activity, no On my way.
+
+### Board alerts ("Remind me to leave")
+
+- **Shows:** the reminder sheet labelled "While this page is open", the
+  armed line, the in-page alert with alternatives, the horn
+  (`web/public/sounds/horn.*`, captions `web/public/captions/horn.vtt`).
+- **Engine:** `planReminder`, `reconcile`, `deliver`, `alternativesAfter`.
+- **Code:** `client/alert.ts`, `client/reminder-ui.ts`,
+  `web/src/components/ReminderSheet.astro`.
+- **Parity (intentional):** works only while the page is open (one timer).
+  A system notification only if the site already has permission; the board
+  never asks for it.
+- **Tests:** `web/e2e/alert.spec.ts`, `web/test/client.test.ts`.
+
+### whenboat.com (marketing site)
+
+- **Hero clock:** `web/site/components/clock/LeaveClock.tsx` (the only
+  React island) through `web/site/lib/clock.ts`, which calls the web
+  engine's `computeAnswer` and `operatorLine` on the bundled snapshot.
+  Server-rendered at a pinned weekday labelled `Example: …`, then switched
+  to the real clock (`web/site/lib/clock-provider.ts`). No track yet.
+  Tests `web/site/test/clock.test.ts`, `web/site/e2e/clock.spec.ts`.
+- **Screenshots of the apps:** `web/site/components/{Device,Shot}.astro`
+  import from `docs/screenshots/`; `web/site/e2e/screens.spec.ts` pins ten
+  of them by hash (changing one runs the web checks).
+- **Private beta sign-up** (not an answer surface): the form posts to
+  `/api/beta`; Worker `web/site/worker/` (`beta.ts`, `store.ts` D1,
+  `email.ts` the only sender, `message.ts`); schema
+  `web/migrations/0001_beta_signups.sql`. Never joined with app data.
+  Runbook [marketing/beta-signup.md](marketing/beta-signup.md). Tests
+  `web/site/test/beta*.test.ts`, `web/site/e2e/beta.spec.ts`.
+- **Beta links:** `web/site/components/BetaLinks.astro` (TestFlight for
+  WhenBoat and Woodstock). Store links: `web/src/data/store-links.json`
+  (both `null`, so `whenboat.app/apps` says "not yet available").
+
+## Service (not a rider surface)
+
+The API and ingest publish data; they never compute a rider's answer.
+
+| Part | Code | Feeds which surfaces | Tests |
+|---|---|---|---|
+| API Worker `whenboat-api` | `service/src/api/app.ts`, contract `service/contracts/openapi.yaml` | every client's sync: manifest, terminals, day files, realtime, `/alerts` | `service/test/unit/api.test.ts`, `service/test/workers/` |
+| `/departures` (server board) | `service/src/lib/board.ts`, a copy of `engine/board.ts` | none of the apps (they build boards locally) | `fx/boards/`, `fx/operators/` |
+| `/alerts` + owner advisories | `service/src/lib/advisories.ts`, CLI `service/tools/advisory.ts` | the advisory banner on every app and the board | `fx/advisories/` `serve` |
+| Ingest Worker `whenboat-ingest` | `service/src/ingest/` (realtime cron; the static import runs in `.github/workflows/ingest.yml`) | the published timetable | `service/test/unit/ingest.test.ts` |
+| Bundled snapshot | `service/tools/bundle-snapshot.ts` → each app's bundle and `web/public/data/` | first launch and offline fallback everywhere | `service/test/unit/bundle.test.ts` |
+| Travel table | `service/tools/travel-table.ts`, `service/src/lib/travel/` | the estimate from where you are | `fx/travel/`, `travel-files.test.ts` |
+
+## Where engine words feed surfaces (quick index)
+
+| Engine output | Swift | Kotlin | TypeScript | Fixture | Surfaces |
+|---|---|---|---|---|---|
+| Answer (headline, detail, next, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app, watch, menu bar, Siri, board, whenboat.com |
+| Row words, departed row, footnote | `Engine.rows`, `departedRow`, footnote | `Answer.rows`, `departedRow`, `footnoteLine` | `rowStatus`, `departedRow`, `footnotePlan` | `scenarios/` | app, timetable, board |
+| Glance title and ferry | `absoluteTitle`, `ferry` (`Glance.swift`) | `glanceText` | — | `glance/` | widgets, complications, tile, Android countdown |
+| Live content | `LiveContent.make` | `liveContent` | `liveContent` | `live/` | Live Activity, Android countdown, On my way |
+| Track | `Engine.track` | `track` | `track` | `track/` | app panels, board |
+| Trip choice and captions | `TripChooser.choose`, `TripSurface` | `chooseTrip`, `tripCaption` | `chooseTrip`, `tripCaption` | `trip/`, `migration/` | app, widgets, watch, Siri, board |
+| Reminders | `ReminderPlanner` | `planReminder`, `reconcile`, `deliver` | same names | `reminders/` | sheet, notifications, control, board alerts |
+| Labels and operators | `Labels.*` | `Labels.kt` | `labels.ts` | `labels/`, `operators/` | timetable, sheet, footnote, About |
+| Advisories | `Advisories.select` | `selectAdvisories` | `selectAdvisories` | `advisories/` | main screen and timetable only |
+| Connections | `Connections.*` | `connections` | `connections` | `connections/` | timetable only |
+| From where you are | `Travel`, `Near`, `Pace` | `Travel.kt`, `Near.kt`, `Pace*.kt`, `Here.kt` | `travel.ts`, `near.ts`, `pace.ts` | `travel/`, `near/`, `pace/` | main screen, sheet, On my way, board |
+
+The full concern-by-platform table, including storage, sync and theme
+files, is the `whenboat-feature` skill's
+[platform map](../.agents/skills/whenboat-feature/references/platform-map.md).

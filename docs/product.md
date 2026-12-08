@@ -305,8 +305,8 @@ just do everything" didn't cover them ([§4](#4-principles)).
   timetable ([data-pipeline.md](data-pipeline.md)), including the
   Oakland–Alameda Water Shuttle, which works in WhenBoat as well as in
   Woodstock by WhenBoat.
-- **Golden Gate Ferry, since 2026-12-07** (in the config and the bundled
-  timetable; it reaches riders with the owner's next deploy): the Ferry
+- **Golden Gate Ferry, since 2026-12-07** (in the config, the bundled
+  timetable from build 3, and live on the production API the same day): the Ferry
   Building to and from Larkspur, Sausalito, Tiburon and Angel Island, from
   the District's own feed, credited "Timetable data from Golden Gate
   Ferry." ([data-pipeline.md](data-pipeline.md), "Several operators in one
@@ -320,18 +320,19 @@ just do everything" didn't cover them ([§4](#4-principles)).
 ## 8. Where the specs live
 
 Read each page's status banner before relying on it. Link new pages here
-and in [README.md](README.md) when they land.
+and in [README.md](README.md) when they land. What is built and shipped
+today: [state.md](state.md).
 
 | Spec | Covers |
 |---|---|
 | [domain/leave-time.md](domain/leave-time.md) | the rules and strings |
 | [domain/travel-time.md](domain/travel-time.md) | the estimate from where you are. Approved; three rules superseded by owner decisions of 2026-12-06 (direction from location, one-shot fixes, Live Activity never in v1), pending the commute-model spec and live-activity.md ([§4](#4-principles)) |
-| [domain/commute-model.md](domain/commute-model.md) | the ask for location, the trip picked for you (closest terminal, likely destination, trip memory), pace and buffer, arrival times. Draft spec, revision 3 |
-| [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Draft spec |
+| [domain/commute-model.md](domain/commute-model.md) | the ask for location, the trip picked for you (closest terminal, likely destination, trip memory), pace and buffer, arrival times. Draft spec, revision 3; built in every client on its recommended options (build 3), the owner's picks still open |
+| [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Draft spec; built on its recommended options (build 3) |
 | [domain/connections.md](domain/connections.md) | the shuttle-to-Oakland-ferry highlight. Draft spec |
 | [design/studies/motion/spec-draft.md](design/studies/motion/spec-draft.md) | boat-to-dock progress, the buoy |
 | [design/studies/plan-ahead/spec-draft.md](design/studies/plan-ahead/spec-draft.md) | keep going or wrap up; tomorrow |
-| Golden Gate Ferry plan (kept out of the repo until the operator's terms are confirmed) | Golden Gate Ferry data. Draft spec |
+| [data-pipeline.md](data-pipeline.md), "Several operators in one region" | Golden Gate Ferry data. Built and live since 2026-12-07 |
 | [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Draft spec |
 
 ---

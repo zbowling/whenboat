@@ -27,7 +27,14 @@ it quiet while making each surface feel finished.
 |---|---|---|
 | Apple | `apple/WhenBoatKit/Sources/WhenBoatUI/Theme.swift` (`WB.*`, `Font.wb*`) | Helvetica Neue via `Font.custom(_:size:relativeTo:)` so Dynamic Type works |
 | Android | `android/app/src/main/kotlin/dev/whenboat/app/ui/theme/WhenBoatTheme.kt`; widget colors in `res/values*/colors.xml` | Arimo, bundled in `res/font/` (Helvetica metrics; Helvetica can't be bundled) |
-| Web | CSS custom properties in the board's stylesheet | `"Helvetica Neue", Helvetica, Arial, sans-serif` |
+| Web | CSS custom properties in `web/src/styles/tokens.css` (whenboat.com: `web/site/styles/site.css`) | `"Helvetica Neue", Helvetica, Arial, sans-serif` |
+
+Woodstock by WhenBoat uses the same components with its Harbor-night
+palette ([docs/design/woodstock.md](../../../docs/design/woodstock.md)).
+Shared views read role tokens (`accent`, `lead`, `dot`, `number`, `sea`,
+`wave`, `routeLine`, `boat`, `boatEdge` on Apple; `lead`, `dot`, `num`,
+`sea`, `boat`, `boatEdge` on Android), never WhenBoat's blue directly,
+unless the view is WhenBoat-only.
 
 If a color or size you need isn't a token, the design probably doesn't need
 it. Ask before adding one, and if you do add it, add it on all three
@@ -39,14 +46,19 @@ platforms and in `tokens.md`.
   cards? Remove them.
 - One accent: blue. Is there a second accent color, or status shown by
   color alone? Fix it.
-- One playful element: the boat on the wave. Is there any other
-  decoration, such as flags, wheels, stamps, chips, badges, patterns or
-  gradients? Remove it.
+- One playful element: the boat on the wave, which on the app's answer
+  panel is the track (boats, the buoy, the pier, the lingering boat and the
+  tap wobble of the motion spec). Is there any other decoration, such as
+  flags, wheels, stamps, chips, badges, patterns or gradients? Remove it.
 - One typeface: Helvetica everywhere, except the logo.
 - Strings come from the engine, verbatim. Did you rephrase, abbreviate or
   add copy? Revert it.
-- Motion is one 200 ms cross-fade on a sailing change, and nothing under
-  reduced motion.
+- Motion: a 200 ms cross-fade on a sailing change, plus the track's
+  motion on the app's answer panel only (DRAFT, built:
+  `docs/design/studies/motion/spec-draft.md`; ambient drift and bob,
+  sail-offs, the playful wobble and splash). Nothing moves under reduced
+  motion or with Wave motion off; widgets, the Live Activity, the watch
+  and the menu-bar label stay static.
 - Accessibility sizes: the answer goes first, and nothing truncates.
 - Contrast: only token pairs, which are all measured AA.
 

@@ -41,5 +41,11 @@ build to Public beta.
 
 ## Status
 
-Build 1.0.0 (2) was uploaded and submitted for Beta App Review on
-2026-12-06 for all three products.
+| Build | Date | Notes |
+|---|---|---|
+| 1.0.0 (1) | 2026-12-06 | All three products; submitted for Beta App Review. |
+| 1.0.0 (2) | 2026-12-06 | All three products; uploaded and submitted for Beta App Review. |
+| 1.0.0 (3) | 2026-12-07 | `CURRENT_PROJECT_VERSION` 3 on `main` for TestFlight beta 3. Its upload and review status isn't recorded in the repo (UNVERIFIED). |
+
+What each build added: [../state.md](../state.md#build-and-beta-history).
+Update both tables when a build ships.

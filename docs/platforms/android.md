@@ -169,8 +169,9 @@ DRAFT spec, revision 2:
 "Little voyage", trimmed as its §16 recommends, with study B's outline boats
 and study A's fade-in-place at the switch. The pier and the buoy are the
 owner's picks of 2026-12-06 from the glyph board: Dock 1 "Plank pier to
-shore" and Buoy 1 "Lamp buoy", with the board's three pose rules. Built on
-branch `motion-track` for both flavors; not approved.
+shore" and Buoy 1 "Lamp buoy", with the board's three pose rules. Built for
+both flavors and on `main` since build 2; the spec is still a draft, not
+approved.
 
 - **Model.** `mainUiState` computes `:core track(answer, board, plan, now,
   clock, here)` with the answer's own inputs and keeps it as
@@ -1982,13 +1983,14 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
 | `POST_NOTIFICATIONS` | Leave alerts. Requested in context when setting a reminder. |
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
-| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. Both products. |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only for now: Woodstock's manifest removes it while its countdown (decision 13a) is off. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only (owner decision 2026-12-06): the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
-| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Estimate from my location`, off by default: asked together, only from that Settings switch, never at launch. One-shot fixes while the app is visible. Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
+| `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Estimate from my location`, off by default: asked together, only from that Settings switch, never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
 `uses-feature` `android.hardware.location.gps` and `.network` are
 `required="false"`. Never `ACCESS_BACKGROUND_LOCATION`, no location
-foreground service, no Play services, no maps and no third-party SDKs
+foreground service other than On my way's (WhenBoat only, started by the
+rider's tap), no Play services, no maps and no third-party SDKs
 (`HerePrivacyTest` checks the manifests and the build file). The Play
 precise-location declaration: [store-worksheet.md](../release/store-worksheet.md).
 
@@ -2082,7 +2084,9 @@ precise-location declaration: [store-worksheet.md](../release/store-worksheet.md
   location turned off shows the same row, which opens the location settings;
   the engine gets `denied` either way. There is no pull to refresh, so no
   fix on refresh. The fix is asked for while the activity is visible (any
-  screen), and the show event is the activity starting.
+  screen), and the show event is the activity starting. The one exception
+  is an On my way trip (WhenBoat only), which follows location from its
+  foreground service until the trip ends.
 - **The reminder sheet for a boat location says can't be made** (resolved
   2026-12-06, review S1) opens with the default from the hold, so the leave
   time has passed: the alert block says the cannot line (`:core

@@ -27,7 +27,8 @@ xcrun simctl io "iPhone 17" screenshot docs/screenshots/ios/<name>.png
 ```
 
 Launch arguments: `-WBDemo YES`, `-WBFixedNow <RFC3339>`, `-WBClock h12|h24`,
-`-WBOpen timetable|reminder|settings|setup`, `-WBDumpNotifications YES`
+`-WBOpen timetable|reminder|settings|route|route-to|notices`, `-WBSetup ask|fallback|done`
+(the first run), `-WBDumpNotifications YES`
 (debug builds), `-WBDemoCancel <tripId>` (debug: synthetic cancellation).
 
 iPad: same with `"iPad Pro 13-inch (M5)"` (two-column layout).

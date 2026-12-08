@@ -1,5 +1,11 @@
 # Surfaces beyond the main screen
 
+This page is the **layout** of each glanceable surface. Which surfaces exist
+(including the Control Center control, Siri and App Shortcuts, Smart Stack,
+On my way, notifications, Woodstock's surfaces and whenboat.com), what feeds
+each from the engine, and where its code and tests live:
+[../surfaces.md](../surfaces.md).
+
 Every glanceable surface follows one rule:
 
 - **If it can't promise minute updates, it shows the absolute leave-by
@@ -36,8 +42,8 @@ its complications, the Mac menu bar, notifications). See
 | Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data) |
 | Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent). It changes direction until the next window end, the same as in the app. |
 
-The deep link opens the commute (or the browsed pair) and never persists
-browsing.
+The deep link opens the trip the widget shows (or the browsed pair) and
+never persists browsing.
 
 ## Live Activity and Dynamic Island (iOS)
 
@@ -66,6 +72,15 @@ is cancelled. It runs on local updates only; there's no push server.
   Each data refresh re-plans it: an earlier estimate moves leave-by
   earlier, a delay never moves it later. Details:
   [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios).
+- **Rebuilt 2026-12-07 (build 3):** every word now comes from the shared
+  live content (`liveContent` / `LiveContent.make`, pinned by
+  `service/fixtures/live/cases.json`), with On my way's phases (`You have`,
+  `On track for`, `Might make`, `Can't walk to … in time`, `Departs in`).
+  Where the bullets above disagree with
+  [domain/live-activity.md](../domain/live-activity.md) or the fixtures,
+  those win; the exact layout as built is in
+  `apple/Shared/Widgets/CatchLiveActivity.swift` (UNVERIFIED against the
+  bullets above).
 
 ## Apple Watch
 
