@@ -5057,7 +5057,7 @@
     ]
   },
   "legLabels": {
-    "description": "legLabel(basis, ownWay, hereBand, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). hereBand: the fix the leave time used gave a band to FROM in the answer's mode (the travel lookup accepted it and the table estimates FROM from it), whether or not the answer used that band; false with no fix, a fix the lookup turned away, the rider's own way (no lookup) or beyond the walk table. basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive|bike ride}` (travel.ts `modeWord`, as the footnote), n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → when ownWay (the rider's own way there: `Bus or another way`, or the terminal's own typed time) `{n} min to the {terminal|dock}`; else, only when hereBand, the footnote's own words without `Your usual`: learned (mode set) `{n} min {walk|drive|bike ride}`, typed or default `{n} min to the {terminal|dock}` (the answer kept the usual time over a band from here that isn't firm, or the boat isn't near yet: the leg keeps its place, so it never drops a few seconds after a first look is learned); without hereBand null (a usual or learned time with no estimate from here, far away: nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`, `{n} minutes' bike ride`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
+    "description": "legLabel(basis, ownWay, hereBand, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). hereBand: the fix the leave time used gave a band to FROM in the answer's mode (the travel lookup accepted it and the table estimates FROM from it), whether or not the answer used that band; false with no fix, a fix the lookup turned away, the rider's own way (no lookup) or beyond the walk table. basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive|bike ride}` (travel.ts `modeWord`, as the footnote), n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → when ownWay (the rider's own way there: `Bus or another way`, or the terminal's own typed time) `{n} min to the {terminal|dock}`; else, only when hereBand, the footnote's own words without `Your usual`: learned with pastDate (mode set) `{n} min {walk|drive|bike ride}`, otherwise (learned from today's looks alone, typed or default) `{n} min to the {terminal|dock}`, as pace/cases.json `footnote` words it (the answer kept the usual time over a band from here that isn't firm, or the boat isn't near yet: the leg keeps its place, so it never drops a few seconds after a first look is learned); without hereBand null (a usual or learned time with no estimate from here, far away: nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`, `{n} minutes' bike ride`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
     "cases": [
       {
         "id": "walk",
@@ -5335,6 +5335,24 @@
         "expect": {
           "text": "39 min walk",
           "spoken": "39 minutes' walk"
+        }
+      },
+      {
+        "id": "usual-learned-today-only-with-a-band-from-here",
+        "note": "A first look learned seconds ago rests on today alone (pastDate false): the footnote says `49 min to the terminal` (pace `usual-learned-today-only`), so the leg does too, and it keeps its place.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 49,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": false
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "49 min to the terminal",
+          "spoken": "49 minutes to the terminal"
         }
       },
       {
@@ -6594,7 +6612,7 @@
       },
       {
         "id": "after-the-first-look",
-        "note": "The same fix a few seconds later, once the look is learned: the answer keeps `Your usual 39 min walk` over a band that isn't firm. The line doesn't change.",
+        "note": "The same fix a few seconds later, once the look is learned and a date before today gives the same 39 (pastDate): the answer keeps `Your usual 39 min walk` over a band that isn't firm. The line doesn't change.",
         "input": {
           "location": "fresh",
           "atFrom": false,
@@ -6621,6 +6639,37 @@
             "spoken": "1.1 miles away in a straight line, 39 minutes' walk"
           },
           "spokenFrom": "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes' walk"
+        }
+      },
+      {
+        "id": "after-the-first-look-on-the-first-day",
+        "note": "The same, but the 39 rests on today's look alone (pastDate false): the footnote says `39 min to the terminal`, so the leg does too, and the line keeps its leg.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 1770278,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 39,
+            "source": "learned",
+            "mode": "walk",
+            "pastDate": false
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 1.1 mi away · 39 min to the terminal",
+            "distance": "1.1 mi away",
+            "leg": "39 min to the terminal",
+            "spoken": "1.1 miles away in a straight line, 39 minutes to the terminal"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes to the terminal"
         }
       },
       {

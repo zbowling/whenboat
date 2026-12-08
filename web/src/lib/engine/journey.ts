@@ -87,8 +87,9 @@ export function legLabel(
     case "usual": {
       if (!ownWay && !hereBand) return null;
       const n = basis.minutes;
-      // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
-      if (!ownWay && basis.source === "learned" && basis.mode !== null)
+      // The footnote's own words without `Your usual`: a learned time with a date before today names its way there;
+      // one from today's looks alone, a typed or a default one doesn't.
+      if (!ownWay && basis.source === "learned" && basis.pastDate && basis.mode !== null)
         return { text: `${n} min ${modeWord(basis.mode)}`, spoken: `${possessive(n)} ${modeWord(basis.mode)}` };
       return { text: `${n} min to the ${accessTo}`, spoken: `${minutes(n)} to the ${accessTo}` };
     }

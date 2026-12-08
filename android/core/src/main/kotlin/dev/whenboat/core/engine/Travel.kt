@@ -165,6 +165,22 @@ object TravelTuning {
                 else -> WALK_MAX_AGE_SECONDS
             },
         )
+
+    /** The roughest fix the lookup takes: `⌈2 × accuracy⌉` at most this. */
+    fun maxRadiusMeters(mode: TravelMode): Long =
+        when (mode) {
+            TravelMode.Drive -> DRIVE_MAX_RADIUS_METERS
+            TravelMode.Bike -> BIKE_MAX_RADIUS_METERS
+            else -> WALK_MAX_RADIUS_METERS
+        }
+
+    /** A fix moving faster than this is turned away; null for a drive, which has no speed gate. */
+    fun movingAboveMps(mode: TravelMode): Double? =
+        when (mode) {
+            TravelMode.Drive -> null
+            TravelMode.Bike -> BIKE_MOVING_ABOVE_MPS
+            else -> WALK_MOVING_ABOVE_MPS
+        }
 }
 
 /** The OpenStreetMap attribution shown with any band label (ODbL). */
