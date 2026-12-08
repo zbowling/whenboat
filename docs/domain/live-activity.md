@@ -1817,9 +1817,33 @@ more than the evidence supports. Each is pinned by a test on each platform
   only while it shows that pair; `other` or a terminal with its own time, a
   trip without location. A drive rider's trip from a notification is never
   a walk (a false "can't" is the costly error). Owner decision 23.
-- **A drive trip's parking** is the rider's `Parking and walk to the gate`
-  (else the table's), as the main screen plans; the **pace** is the
-  rider's current one at every evaluation.
+  "The mode the main screen chose" is `chooseMode`'s, whatever the paced
+  basis is (iOS `TripHere.mode`; Android the mode of the main screen's
+  `here`, `shownChosenMode`), not whether the basis came from the band.
+- **The mode stays the tap's.** iOS keeps it with the activity
+  (`LiveActivityState.tripMode`: a mode, never a location), and a launch
+  (a Core Location relaunch included) resumes location only with it,
+  never with the settings at relaunch; a located trip whose mode wasn't
+  kept (an older build) is posted un-located instead of guessed
+  (`LiveTripSession.resume`). Android never restores a located trip after
+  its process ends, so its mode never changes either.
+- **A drive trip's parking** is the table's park-and-walk, as the main
+  screen plans in the commute model (it has no parking setting): a
+  migrated rider's stored browse-era `Parking and walk to the gate` is
+  never read, so a trip's band is never shorter than the main screen's;
+  the **pace** is the rider's current one at every evaluation.
+- **The minutes a trip plans with** are the ones the rider tapped with:
+  the sheet's stepper, or the alert's own. A countdown already running for
+  that boat with other minutes is replaced first (iOS), or takes the
+  sheet's (Android).
+- **Notifications or Live Activities off.** iOS offers On my way only
+  with Live Activities on. On Android, after the ask, a tap with
+  notifications not allowed changes nothing: the countdown stays, no trip
+  starts and `Show on Lock Screen` shows nothing (it could never be seen).
+- **No location before this device's setup ask.** In the commute model a
+  trip (and the main screen) reads location only once the device file's
+  `askedAt` is set, on both: a restore brings `useLocation` back without
+  the device file, and nothing runs behind `Where are you leaving from?`.
 - **On my way only when offered.** Every entry point evaluates the engine
   first and refuses (the plain countdown stays) when `offers.onMyWay` is
   false: a boat that won't sail (Pinned 22) or beyond the 90-minute horizon.
@@ -1827,7 +1851,15 @@ more than the evidence supports. Each is pinned by a test on each platform
   Remove). `Show on Lock Screen` is offered only while the alert can still
   be armed (before leave-by), on both.
 - **Removing a leave alert** ends that boat's countdown, whichever started
-  it (iOS shares one activity per boat), and never a trip. Owner decision 22.
+  it (iOS shares one activity per boat), and never a trip. After a
+  next-boat switch "that boat" is also the one the countdown follows now
+  (`LiveActivityRun.endsWithAlert`; Android `reminderRemoved`). Owner
+  decision 22.
+- **The arrival is said once.** When `lines[1]` already carries it (`Next:
+  6:05 ferry · arrives 6:30` after a `cannot` move), the island's corner,
+  the Lock Screen's column and the notification's text leave it out
+  (`LiveFace.arrivalShown`; Android `LiveNotification.parts`), as the
+  spoken sentence does.
 - **An ended or removed countdown** blocks only its own boat's alert from
   starting it again, never a different alert's (Android; iOS keys
   activities by boat already).
@@ -1849,7 +1881,10 @@ more than the evidence supports. Each is pinned by a test on each platform
   update (`LiveActivityState.postedAt`), so `Leave now` never shows an
   empty bar.
 - **iOS, the buttons:** a 44 pt tap area around the same capsule (whether
-  the Lock Screen honors the larger area is UNVERIFIED on a device).
+  the Lock Screen honors the larger area is UNVERIFIED on a device). With
+  tags on the route row the button moves under `lines[1]`, and its row is
+  drawn even when there is no `lines[1]` (a trip on track with no buffer),
+  so `Stop` never disappears.
 
 **Platform differences kept on purpose** (the platforms can't do the same):
 

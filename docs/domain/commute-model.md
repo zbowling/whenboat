@@ -2736,7 +2736,8 @@ kept in backed-up preferences.
     widgets and sent to the rider's own Apple Watch.
   - `docs/privacy/inventory.md`: two new rows (the device file; the
     decision file), each with its Apple, Android and web store and "not
-    backed up"; the watch row gains the decision.
+    backed up"; the watch row gains the decision. Done 2026-12-07, with
+    Android's live countdown session file as its own row.
   - Every "never sends or saves your location" becomes "your location stays
     on your device, and WhenBoat keeps no coordinates" with a link to the
     new section. Never "never saves where you are".
@@ -2907,6 +2908,35 @@ behavior or engine text):
   55 s in all (a fix in hand may wait for its confirming fix), then the
   list with `Couldn't find you just now`, on both apps (owner question F).
 
+**Made the same in a third pass (2026-12-07, after TestFlight build 3)**
+(platform tests, no shared fixture: none of it changes an engine rule or
+string; the trip-side items are in live-activity.md "Built: one rule on
+both platforms"):
+
+- **`Remind me to leave` on a day with no more boats.** The main screen's
+  panel offers it (and its tap) whenever the engine has a primary: on `No
+  more boats today` and `No boats today` that is the next day's boat, so a
+  rider can plan ahead. Never at the gate, and never on Woodstock's quiet
+  `noServiceToday` (woodstock.md "States"). Apple used to offer it only in
+  `leave` and `leaveNow` (`Answer.offersReminder`; Android
+  `MainUiState.remindable`).
+- **A widget's minutes** are the longer of the decision leg's and the
+  usual time now for every leg, typed or learned (Apple took the typed
+  time now for a typed leg, even when shorter). A lowered typed time shows
+  on a widget once the app writes the decision again.
+- **The zone note on glance surfaces.** Android's widgets (WhenBoat and
+  Woodstock) and the reminder sheet's alert block show the engine's `Times
+  in Pacific Time` when the device's zone isn't the timetable's, as Apple's
+  do.
+- **Woodstock's widget turns at the decision's next leg** on Android too
+  (its next update includes it, as WhenBoat's and Apple's shared timeline).
+- **The `Use my location` footer** ends with `Travel times come from
+  OpenStreetMap data.` and `About this data` on Apple too, and Woodstock's
+  says `which docks you travel between` on both (the owner copy's shape).
+- **No fix before this device's setup ask is answered** (`askedAt`), on
+  Android too: a restore brings `useLocation` back without the device
+  file, and nothing runs behind the ask (`locationSwitchOn`).
+
 **Deliberate platform idioms** (not differences in behavior):
 
 - The web board has no blocking `Finding…` and no fallback list: nothing
@@ -2914,7 +2944,8 @@ behavior or engine text):
   a quiet line under the route while a fix runs, and the migration note is
   a line that opens Settings rather than a dialog. Its one polite live
   region carries the announcement together with the answer's words.
-- Copy names the device: `this iPhone`, `this device`, `this browser`; and
+- Copy names the device: `this phone` (Apple, also on iPad and the Mac),
+  `this device` (Android), `this browser` (web); and
   Apple's copy adds `your Apple Watch` where Android and the web end at
   `your widgets`.
 
