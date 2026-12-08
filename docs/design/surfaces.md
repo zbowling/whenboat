@@ -88,9 +88,11 @@ is cancelled. It runs on local updates only; there's no push server.
   - **Decisions (owner):** the choice is local to the watch (a file in its
     App Group, never sent anywhere) and shows `YOUR CHOICE` over the route,
     as a pick does on the iPhone. It lasts until the phone sends a new trip
-    (a new automatic choice or a change on the phone), which then wins;
-    `Use iPhone's trip` clears it at once. Complications follow the watch's
-    current choice.
+    (a new automatic choice or a change on the phone), which then wins, or
+    until the phone's own timeline comes round to the chosen trip (a
+    morning swap to the way home ends at the phone's evening leg; owner,
+    2026-12-07); `Use iPhone's trip` clears it at once. Complications
+    follow the watch's current choice.
   - **Owner questions (open):** should the choice also lapse on its own
     like the phone's pick (2 hours unseen)? Should an explicit pick of the
     same trip on the phone win too? Is `Your trips` (at most four, reverses

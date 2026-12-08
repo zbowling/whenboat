@@ -63,7 +63,10 @@ struct WatchTripTests {
         // The demo types 15 min to the Ferry Building and 12 to the Seaplane Lagoon.
         let toSF = WatchChoice(from: Self.sf, to: Self.seaplane, setAt: now)
         let d = try #require(WatchTrip.decision(phone: phone, choice: toSF, settings: settings, catalog: store.terminals))
-        #expect(d.timeline.count == 1 && d.timeline[0].minutes == 15 && d.timeline[0].pair == toSF.pair)
+        #expect(d.timeline[0].minutes == 15 && d.timeline[0].pair == toSF.pair)
+        // SF → Seaplane is also the phone's evening leg, so the phone's legs follow from
+        // there (owner W7): the choice ends when the phone comes round to it.
+        #expect(d.timeline.dropFirst().allSatisfy { leg in phone.timeline.contains(leg) })
         // Elsewhere: the default time, as the phone's decision would have it.
         let other = WatchChoice(from: Self.harborBay, to: Self.sf, setAt: now)
         let o = try #require(WatchTrip.decision(phone: phone, choice: other, settings: settings, catalog: store.terminals))
@@ -101,6 +104,32 @@ struct WatchTripTests {
         #expect(later.route.from == eveningLeg.from && later.route.to == eveningLeg.to && later.caption == nil)
         // No phone trip known: every pick is the watch's own.
         #expect(WatchTrip.choosing(phoneTrip, phoneTrip: nil, now: now)?.pair == phoneTrip)
+    }
+
+    @Test func theChoiceEndsWhenThePhonesOwnTripComesRoundToIt() throws {
+        // Owner W7: a morning swap to the way home ends once the phone's evening leg is that trip.
+        let (settings, store, phone) = try Self.scene()
+        let now = TripWiring.morning
+        let morning = try #require(phone.leg(at: now))
+        let evening = try #require(phone.timeline.first { $0.at > now && $0.pair != morning.pair })
+        let choice = try #require(WatchTrip.choosing(evening.pair, phoneTrip: morning.pair, now: now))
+        // Before the evening leg: the watch's own choice, with its caption.
+        let before = evening.at.addingTimeInterval(-60)
+        #expect(!WatchTrip.ended(choice, phone: phone, now: before))
+        let held = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: before))
+        #expect(held.route.from == evening.from && held.caption == "YOUR CHOICE")
+        // From the evening leg: the phone has caught up, so no caption, and the app clears it.
+        let after = evening.at.addingTimeInterval(60)
+        #expect(WatchTrip.ended(choice, phone: phone, now: after))
+        let caught = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: after))
+        #expect(caught.route.from == evening.from && caught.route.to == evening.to && caught.caption == nil)
+        // Even with the file still on the wrist (a complication's later entry), the phone's
+        // later legs come back: the decision carries them after the caught-up leg.
+        let followed = try #require(WatchTrip.decision(phone: phone, choice: choice, settings: settings, catalog: store.terminals))
+        #expect(followed.timeline.contains { $0.at == evening.at && $0.pair == evening.pair })
+        // A choice the phone never reaches holds as before.
+        let other = WatchChoice(from: Self.oakland, to: Self.mainStreet, setAt: now)
+        #expect(!WatchTrip.ended(other, phone: phone, now: after))
     }
 
     @Test func theWatchShowsItsChoiceOnlyWhileItIsServedAndOnScreen() throws {

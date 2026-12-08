@@ -11,7 +11,8 @@ import Foundation
 // - it shows `YOUR CHOICE` (the engine's caption for a pick) and holds until
 //   the phone sends a new decision whose trip differs, which then wins;
 //   `Use iPhone's trip` clears it at once, and so does a swap or pick that
-//   lands on the phone's own trip (`choosing`);
+//   lands on the phone's own trip (`choosing`), and so does the phone's own
+//   timeline reaching the chosen trip (`caughtUp` / `ended`, owner W7);
 // - the complications read the same file, so they follow the watch's choice.
 //
 // The phone's decision and settings are all the watch has: `Your trips` comes
@@ -63,7 +64,27 @@ public enum WatchTrip {
         let usual = TripSurface.usual(settings: settings.following(catalog), decision: phone, from: pair.from, catalog: catalog)
         let leg = TripLeg(
             at: choice.setAt, from: pair.from, to: pair.to, minutes: usual.minutes, mode: usual.source == .learned ? usual.mode : nil)
+        // Once the phone's own timeline reaches the chosen trip, the phone has
+        // caught up: from that leg on the watch follows the phone again (the
+        // complications' later entries too, not only the app after `ended`).
+        if let phone, let caught = caughtUp(choice, phone: phone) {
+            return TripDecision(madeAt: choice.setAt, timeline: [leg] + phone.timeline.filter { $0.at >= caught.at })
+        }
         return TripDecision(madeAt: choice.setAt, timeline: [leg])
+    }
+
+    /// The phone's first leg after the choice was made that is the chosen
+    /// trip itself (owner decision W7, 2026-12-07): e.g. a morning swap to the
+    /// way home, then the phone's evening leg is that same trip.
+    public static func caughtUp(_ choice: WatchChoice, phone: TripDecision?) -> TripLeg? {
+        phone?.timeline.first { $0.at > choice.setAt && $0.pair == choice.pair }
+    }
+
+    /// Whether the choice has ended because the phone caught up by `now`:
+    /// the app then clears it, and `YOUR CHOICE` goes.
+    public static func ended(_ choice: WatchChoice?, phone: TripDecision?, now: Date) -> Bool {
+        guard let choice, let caught = caughtUp(choice, phone: phone) else { return false }
+        return caught.at <= now
     }
 
     /// The watch app's state: `TripSurface.state` on `decision(…)`, with
@@ -77,7 +98,7 @@ public enum WatchTrip {
         let followed = decision(phone: phone, choice: choice, settings: settings, catalog: catalog)
         guard var state = TripSurface.state(settings: settings, store: store, decision: followed, now: now, deviceTimeZone: deviceTimeZone)
         else { return nil }
-        if shows(choice, state: state, catalog: catalog) {
+        if !ended(choice, phone: phone, now: now), shows(choice, state: state, catalog: catalog) {
             state.caption = TripCaption.pick.caption
             state.spokenCaption = TripCaption.pick.spokenCaption
         }
