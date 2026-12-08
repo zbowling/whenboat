@@ -2,7 +2,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi, tuesdayInSnapshot } from "./support/api";
 import { ARRIVE_EARLY_0, expectDefaultPair, headline, openBoard } from "./support/board";
-import { answerFix, NEAR_GATE, serveTravelTable, stubGeolocation } from "./support/geo";
+import {
+  answerFix,
+  FAR_SHORE,
+  NEAR_GATE,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  tripStorage,
+} from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 const PAGES = ["/privacy", "/terms", "/licenses", "/support", "/apps", "/no-such-page"];
@@ -189,6 +197,30 @@ for (const scheme of ["light", "dark"] as const) {
       "Location is off for WhenBoat",
     );
     await expect(page.locator("#s-here-status-text")).toHaveAttribute("role", "status");
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+}
+
+// The mode row at the largest text (docs/design/mode-picker.md, Accessibility): the answer first,
+// then the route, then the row, with nothing new for axe, light and dark.
+for (const scheme of ["light", "dark"] as const) {
+  test(`axe: largest text with the mode row (${scheme})`, async ({ page }) => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 26 } });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await stubGeolocation(page, { state: "granted" });
+    await serveTravelTable(page);
+    await seedStorage(page, tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" } }));
+    await openBoard(page);
+    await answerFix(page, FAR_SHORE);
+    const row = page.getByRole("toolbar", { name: "Getting there" });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("button", { name: "Walk", exact: true })).toHaveAttribute("aria-pressed", "true");
+    const answer = (await page.locator("#answer").boundingBox())!;
+    const modes = (await page.locator("#modes").boundingBox())!;
+    expect(answer.y).toBeLessThan(modes.y);
+    expect(await noHorizontalScroll(page)).toBe(true);
+    await row.scrollIntoViewIfNeeded();
     expect(await seriousViolations(page)).toEqual([]);
   });
 }
