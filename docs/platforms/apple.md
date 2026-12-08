@@ -1634,7 +1634,13 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   updates for the main screen (a trip's continuous updates are the
   adapter's `TripLocationSource`, WhenBoat only); walk asks `kCLLocationAccuracyNearestTenMeters`, drive
   `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
-  `kCLLocationAccuracyBest`; 15 s timeout. `CLLocation` never leaves the
+  `kCLLocationAccuracyBest`; 15 s timeout. A fix is a reading taken at or
+  after its ask (`HereFix.taken`, as the web's `maximumAge: 0` and
+  Android's provider): if Core Location answers with a reading from before
+  the ask, it is skipped and one more `requestLocation()` follows a second
+  later, until a new reading or the 15 s timeout (2026-12-07, after Android's versionCode 3 spent its confirming fixes on
+  the platform's cached first reading; whether `requestLocation()` ever
+  returns such a reading is UNVERIFIED, so this is a guard). `CLLocation` never leaves the
   file: `HereFix.reading` makes integer microdegrees (`⌊deg × 1e6 + 0.5⌋`)
   and measures the age on the real clock (`WBClock.system`, never
   `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the

@@ -156,6 +156,16 @@ struct HereLocationTests {
         #expect(at(system.addingTimeInterval(-7), now: pinned)?.observedAt == pinned.addingTimeInterval(-7))
     }
 
+    /// A fix is a reading taken at or after its ask, never the OS's cached one (Android versionCode 3's `Couldn't find you`).
+    @Test func aReadingFromBeforeTheAskIsNeverAFix() {
+        let asked = WBTime.parse("2026-12-07T16:40:20-08:00")!
+        #expect(HereFix.taken(at: asked, forAskAt: asked))
+        #expect(HereFix.taken(at: asked.addingTimeInterval(1.5), forAskAt: asked))
+        // The first fix's reading, 20 s before the confirming ask.
+        #expect(!HereFix.taken(at: asked.addingTimeInterval(-20), forAskAt: asked))
+        #expect(!HereFix.taken(at: asked.addingTimeInterval(-0.001), forAskAt: asked))
+    }
+
     @Test func degreesBecomeMicrodegreesRoundedHalfUp() {
         #expect(HereFix.microdegrees(37.8123455) == 37_812_346)
         #expect(HereFix.microdegrees(-122.2765435) == -122_276_543)

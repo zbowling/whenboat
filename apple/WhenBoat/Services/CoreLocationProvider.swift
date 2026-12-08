@@ -7,6 +7,10 @@ import WhenBoatKit
 /// Apple row of "Opt-in and permissions"), iPhone and iPad only: When In Use
 /// only; one `requestLocation()` per fix for the main screen; walk asks ten
 /// metres, drive a hundred, and the one retry after a `rough` fix the best.
+/// A fix is a reading taken after it was asked for (`HereFix.taken`, as the
+/// web's `maximumAge: 0`): if Core Location answers with a reading from before
+/// the ask, it is skipped and one more `requestLocation()` follows a second
+/// later, until a new reading or the timeout (never continuous updates).
 /// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
 /// under Approximate Location there is no estimate.
 ///
@@ -33,6 +37,10 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     private let clock: WBClock
     private var permissionWaiters: [CheckedContinuation<LocationPermission, Never>] = []
     private var fixWaiter: CheckedContinuation<HereFix?, Never>?
+    /// When the pending fix was asked for, on the real clock: readings from before it are never its answer.
+    private var askedAt: Date?
+    /// The next one-shot request after a reading from before the ask.
+    private var retry: Task<Void, Never>?
     private var timeout: Task<Void, Never>?
     var onPermissionChange: (@MainActor () -> Void)?
     var injected: Bool { false }
@@ -69,6 +77,7 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
         }
         return await withCheckedContinuation { c in
             fixWaiter = c
+            askedAt = WBClock.system.now()
             manager.requestLocation()
             self.timeout = Task { [weak self] in
                 try? await Task.sleep(for: timeout)
@@ -84,8 +93,11 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     private func finish(_ fix: HereFix?) {
         timeout?.cancel()
         timeout = nil
+        retry?.cancel()
+        retry = nil
         guard let waiter = fixWaiter else { return }
         fixWaiter = nil
+        askedAt = nil
         // Also ends a pending `requestLocation()`.
         manager.stopUpdatingLocation()
         waiter.resume(returning: fix)
@@ -94,7 +106,18 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
     // MARK: CLLocationManagerDelegate (delivered on the main thread, where the manager was made)
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        guard fixWaiter != nil, let l = locations.last else { return }
+        guard fixWaiter != nil, let asked = askedAt else { return }
+        guard let l = locations.last(where: { HereFix.taken(at: $0.timestamp, forAskAt: asked) }) else {
+            // Only readings from before the ask (Core Location's cache): one more one-shot request a second later,
+            // until a new reading or the timeout. Never continuous updates.
+            retry?.cancel()
+            retry = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled, let self, self.fixWaiter != nil, self.askedAt == asked else { return }
+                self.manager.requestLocation()
+            }
+            return
+        }
         finish(
             HereFix.reading(
                 latitude: l.coordinate.latitude, longitude: l.coordinate.longitude, horizontalAccuracy: l.horizontalAccuracy,

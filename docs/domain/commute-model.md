@@ -610,7 +610,12 @@ First match first:
   fix confirms or replaces it.
 - **A confirming fix.** When a fix is waiting, the platform takes one more
   one-shot fix 20 s later while the main screen is visible, so a switch
-  takes about 20 s, not the 75 s refresh.
+  takes about 20 s, not the 75 s refresh. It must be a new reading, taken
+  after it was asked for (the web's `maximumAge: 0`): a platform's cached
+  reading is the first fix again, never 20 s after it, so it can never
+  confirm (Android versionCode 3 asked `getCurrentLocation`, which returns
+  a last location under 30 s old, and every first run between close
+  terminals ended `Couldn't find you just now`).
 - In memory only, with the travel hold's lifetime: dropped by a show more
   than 15 minutes after its last confirming fix, the switch going off,
   Reset and process death. Never restored. (What the rider looked at is
