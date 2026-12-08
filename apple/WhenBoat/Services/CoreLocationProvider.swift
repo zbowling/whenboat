@@ -6,7 +6,9 @@ import WhenBoatKit
 /// CoreLocation behind `LocationProvider` (docs/domain/travel-time.md, the
 /// Apple row of "Opt-in and permissions"), iPhone and iPad only: When In Use
 /// only; one `requestLocation()` per fix for the main screen; walk asks ten
-/// metres, drive a hundred, and the one retry after a `rough` fix the best.
+/// metres, drive a hundred, and the one retry the best (`HereController`
+/// asks it after a `rough` fix, and, finding the terminal, after one over
+/// 30 m near close terminals).
 /// A fix is a reading taken after it was asked for (`HereFix.taken`, as the
 /// web's `maximumAge: 0`): if Core Location answers with a reading from before
 /// the ask, it is skipped and one more `requestLocation()` follows a second

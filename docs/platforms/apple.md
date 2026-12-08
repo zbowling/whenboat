@@ -1634,7 +1634,38 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   updates for the main screen (a trip's continuous updates are the
   adapter's `TripLocationSource`, WhenBoat only); walk asks `kCLLocationAccuracyNearestTenMeters`, drive
   `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
-  `kCLLocationAccuracyBest`; 15 s timeout. A fix is a reading taken at or
+  `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
+  imprecise fix near close terminals gets that retry too** (2026-12-07,
+  `HereController.wantsPrecise`): with `findsTerminal`, a first fix that
+  `nearestTerminal` (or a companion's `nearerEnd`) calls `close` and not
+  `precise` (over `TravelConstants.preciseAccuracyMeters`, 30 m) is one the
+  near hold counts for nothing, so an indoor 40–150 m Wi-Fi answer (not
+  `rough`, a walk's 150 m) used to be kept and could end in `Couldn't find
+  you`. The retry asks best with its own 15 s timeout; the more accurate of
+  the two is the fix (the retry on a tie, the first when the retry is
+  rougher or brings nothing; this also holds after a `rough` fix). Far from
+  close terminals the first fix decides and nothing waits. Parity with
+  Android's walk request, which waits within its 15 s for 30 m or better
+  (Android waits on every walk request; Apple only where the near hold
+  needs it). `Finding your terminal…`'s 55 s cap
+  (`FindingWait.maxSeconds`) is unchanged, but it was sized for one request
+  per ask (15 s, 20 s, 15 s). With the retry an ask can take 30 s, so the
+  first ask, its retry, the 20 s wait, the confirming ask and its retry can
+  take up to 80 s, and they pass 55 s whenever the four requests add up to
+  more than 35 s, with or without a timeout (10 + 14 + 20 + 5 + 7 = 56 s).
+  Then `Couldn't find you just now` shows first, and a confirming fix that
+  lands later still moves to the main screen (`resolveFinding`). The same
+  was already true after two `rough` fixes. Whether Apple's cap should grow
+  is open (commute-model.md owner question F). Tests:
+  `HereFindPrecisionTests` (`anImpreciseFixNearCloseTerminalsGetsTheRetryAtBest`:
+  65 m then 8 m on each ask finds and confirms the terminal;
+  `aRougherRetryKeepsTheFirstFix`;
+  `farFromCloseTerminalsAnImpreciseFixGetsNoRetry`;
+  `notFindingTheTerminalAnImpreciseCloseFixGetsNoRetry`: a typed route's
+  band never waits; `aCompanionJudgesCloseByItsOwnTwoEnds`: Woodstock's
+  `nearerEnd` decides `close`). Not checked on a real iPhone: how often
+  `requestLocation()` at ten metres answers over 30 m indoors, and whether
+  best then gets under it, are UNVERIFIED. A fix is a reading taken at or
   after its ask (`HereFix.taken`, as the web's `maximumAge: 0` and
   Android's provider): if Core Location answers with a reading from before
   the ask, it is skipped and one more `requestLocation()` follows a second
@@ -1720,7 +1751,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   fixed clocks with normal, zero and negative ages and a pinned now; the
   switch, prompts, denied, approximate, a lapsed Allow Once, the rough
   retry, no fix, no table, pending and cancel on hide, the re-fix, the hold
-  across hide and show and its release, redaction), `HereRouteTests` (no
+  across hide and show and its release, redaction),
+  `HereFindPrecisionTests` (finding the terminal: the retry at best near
+  close terminals, a companion's own two ends), `HereRouteTests` (no
   fix for a bike window, a rough reading never counts as usable, a drive
   commute's own parking in its band), `HereDemoTests` (demo
   screens, every typed surface planning the typed answer with a hold in
