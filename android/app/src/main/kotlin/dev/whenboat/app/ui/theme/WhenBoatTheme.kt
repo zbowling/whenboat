@@ -305,7 +305,7 @@ data class WhenBoatType(
     val alertTime: TextStyle,
     /** Filled-button label. */
     val button: TextStyle,
-    /** The track's `5:20 likely boarding`, in `ink2` (motion spec §4.4). Capped by [trackLabelMax]. */
+    /** The track's `Likely boarding` (and its warning glyph), in `ink2` (motion spec §4.4). Capped by [trackLabelMax]. */
     val trackLabel: TextStyle,
     /** Largest the number may grow at any font scale. */
     val numberMax: Dp,

@@ -96,7 +96,7 @@ class TrackScreenshotTest {
         capture(name)
     }
 
-    /** 6:55 PM: the 8:10 is parked at the start (Leave in 55 min), the 7:00 waits at the pier: `7:00 likely boarding`. */
+    /** 6:55 PM: the 8:10 is parked at the start (Leave in 55 min), the 7:00 waits at the pier: `⚠ Likely boarding`. */
     @Test fun parkedAndBoarding() = panel("track_parked_boarding", "2026-12-07T18:55:00-08:00")
 
     /** 4:59:30 PM, `Leave now`: the 5:20 has stopped with its bow at the buoy. */
@@ -112,7 +112,7 @@ class TrackScreenshotTest {
     /** 5:00:00.001 PM, the switch: the 5:20 is an outline, its bow just past the buoy; the 6:05 is where the timetable puts it. */
     @Test fun pastLeaveTimeNextBoat() = panel("track_switch", "2026-12-07T17:00:00.001-08:00")
 
-    /** 5:12 PM: the outlined 5:20 at the berth with `5:20 likely boarding` in the reserved lane. */
+    /** 5:12 PM: the outlined 5:20 at the berth with `⚠ Likely boarding` (an `ink2` glyph, no time) in the lane. */
     @Test fun boarding() = panel("track_boarding", "2026-12-07T17:12:00-08:00")
 
     @Test fun boardingDark() = panel("track_boarding_dark", "2026-12-07T17:12:00-08:00", dark = true)

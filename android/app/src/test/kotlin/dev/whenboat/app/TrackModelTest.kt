@@ -36,6 +36,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.TRACK_BUOY_MIN_GAP
 import dev.whenboat.core.engine.TRACK_LEAVE_GAP
 import dev.whenboat.core.engine.TRACK_PASS_GAP
+import dev.whenboat.core.engine.TrackBoardingGlyph
 import dev.whenboat.core.engine.TrackMode
 import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.parseInstant
@@ -131,6 +132,7 @@ class TrackModelTest {
         assertEquals(12 * approach, buoy - gap - x, 0.01f)
         assertEquals(BoatLook.Solid, t.boats.single().look)
         assertNull(t.label)
+        assertNull(t.glyph)
     }
 
     @Test
@@ -177,6 +179,7 @@ class TrackModelTest {
         assertFalse("likely boarding" in s.spoken, "answer.spoken never changes")
         val t = footTarget(s.track!!, 361f, TrackVariant.WhenBoat)
         assertEquals("Likely boarding", t.label)
+        assertEquals(TrackBoardingGlyph.Warning, t.glyph, "the warning glyph goes before the label")
         val past = t.boats.first { it.id == id("1720") }
         assertEquals(BoatLook.Outline, past.look)
         assertEquals(t.xDock, past.x, 0.001f)
