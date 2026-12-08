@@ -23,6 +23,7 @@ import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.DirectionChoice
+import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
@@ -76,6 +77,8 @@ data class UiInputs(
     val driver: DriverDefaults = DriverDefaults.None,
     /** The commute model's device side (docs/domain/commute-model.md): only read when `settings.tripModel`. */
     val trips: TripsInputs = TripsInputs(),
+    /** The journey line's distance units, from the phone's region (the main screen only; [deviceDistanceUnits]). */
+    val units: DistanceUnits = DistanceUnits.Miles,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
@@ -329,15 +332,21 @@ fun operatorFootnote(
     return operatorLine(board, sailing?.serviceDate ?: localDate(now, board.timeZone))
 }
 
-/** The route as one spoken element: `Evening, automatic. From … to …`. */
+/**
+ * The route as one spoken element: `Evening, automatic. From … to …`. With
+ * the journey line, FROM is the engine's [spokenFrom] (`From San Francisco
+ * Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk, to …`).
+ */
 fun spokenRoute(
     caption: String,
     from: String,
     to: String,
+    spokenFrom: String? = null,
 ): String {
-    if (caption.isEmpty()) return "From $from to $to"
+    val route = if (spokenFrom != null) "$spokenFrom, to $to" else "From $from to $to"
+    if (caption.isEmpty()) return route
     val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
-    return "$said. From $from to $to"
+    return "$said. $route"
 }
 
 /** A direction's label for widgets: `EVENING`. */

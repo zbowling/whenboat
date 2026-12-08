@@ -17,6 +17,15 @@ public struct RouteView: View {
     var spokenCaption: String?
     var onChooseFrom: (() -> Void)?
     var onChooseTo: (() -> Void)?
+    /// The journey line (commute-model.md "The journey line"): the engine's
+    /// `You · 0.6 mi away · 15 min walk` above FROM, nil for today's route.
+    var you: YouLine?
+    /// What a screen reader hears on FROM: the engine's `spokenFrom` (`From
+    /// San Francisco Ferry Building, 0.6 miles away in a straight line, 15
+    /// minutes' walk`); nil is `From {name}`.
+    var spokenFrom: String?
+    /// The dots fading out after TO: the trip goes on past the ferry.
+    var continues = false
     @ScaledMetric(relativeTo: .caption2) private var labelLine: CGFloat = 13
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
@@ -30,17 +39,32 @@ public struct RouteView: View {
 
     /// Two stops, each a button named `From …` and `To …`: FROM is led by
     /// the engine's spoken caption (`Near you. From …`).
+    /// `journey`: the main screen's, the engine's `youLine` (the line above
+    /// FROM, when there is one, and what FROM is heard as), with the dots
+    /// after TO; nil draws neither (the menu-bar popover).
     public init(
         caption: String?, spokenCaption: String?, from: String, to: String, onFlip: (() -> Void)?, onChooseFrom: @escaping () -> Void,
-        onChooseTo: @escaping () -> Void
+        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil
     ) {
         self.init(caption: caption, from: from, to: to, onFlip: onFlip, onChooseRoute: nil)
         self.spokenCaption = spokenCaption
         self.onChooseFrom = onChooseFrom
         self.onChooseTo = onChooseTo
+        self.you = journey?.line
+        self.spokenFrom = journey?.spokenFrom
+        self.continues = journey != nil
     }
 
     public var body: some View {
+        // The You line spans the width above the stops (the flip button stays centred on them), and
+        // its leg runs down into the FROM dot.
+        VStack(alignment: .leading, spacing: 0) {
+            if onChooseFrom != nil, let you { YouRow(line: you, toFromDot: fromDotTop) }
+            stopsAndFlip
+        }
+    }
+
+    private var stopsAndFlip: some View {
         HStack(alignment: .center, spacing: 12) {
             Group {
                 if let onChooseFrom, let onChooseTo {
@@ -58,6 +82,9 @@ public struct RouteView: View {
         }
     }
 
+    /// The FROM dot's top inside the stop buttons: centred on the caption line.
+    private var fromDotTop: CGFloat { max(0, (WB.Metric.tapTarget - stopLine - labelLine) / 2 + labelLine / 2 - 6) }
+
     private func stopButtons(_ onFrom: @escaping () -> Void, _ onTo: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onFrom) {
@@ -70,7 +97,7 @@ public struct RouteView: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(spokenCaption.map { "\($0). " } ?? "")From \(from)")
+            .accessibilityLabel("\(spokenCaption.map { "\($0). " } ?? "")\(spokenFrom ?? "From \(from)")")
             .accessibilityHint("Changes where you're leaving from.")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-from")
@@ -91,7 +118,7 @@ public struct RouteView: View {
         }
         .padding(.leading, 30)
         .overlay(alignment: .leading) {
-            RouteLine(top: max(0, (WB.Metric.tapTarget - stopLine - labelLine) / 2 + labelLine / 2 - 6), bottom: max(0, stopLine / 2 + 2))
+            RouteLine(top: fromDotTop, bottom: max(0, stopLine / 2 + 2), continues: continues)
                 .frame(width: 18)
         }
     }
@@ -123,17 +150,22 @@ public struct RouteView: View {
     }
 }
 
-/// The transit-map line: hollow FROM dot, dashed line, filled TO dot.
+/// The transit-map line: hollow FROM dot, dashed line, filled TO dot, and
+/// with `continues` the dots fading out after TO (components.md "The journey
+/// line"): drawn below the TO dot, outside the line's frame, so they take no
+/// room.
 public struct RouteLine: View {
     var top: CGFloat
     var bottom: CGFloat
     var dot: CGFloat = 12
+    var continues = false
 
     /// `top` and `bottom` inset the dots, to center them on the first and last lines.
-    public init(top: CGFloat, bottom: CGFloat, dot: CGFloat = 12) {
+    public init(top: CGFloat, bottom: CGFloat, dot: CGFloat = 12, continues: Bool = false) {
         self.top = top
         self.bottom = bottom
         self.dot = dot
+        self.continues = continues
     }
 
     public var body: some View {
@@ -144,10 +176,99 @@ public struct RouteLine: View {
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
             Circle().fill(WB.sea).frame(width: dot, height: dot)
+                .overlay(alignment: .top) {
+                    if continues { FadingDots().offset(y: dot + FadingDots.gap) }
+                }
         }
         .padding(.top, top)
         .padding(.bottom, bottom)
         .accessibilityHidden(true)
+    }
+}
+
+/// After TO: three 3 pt `sea` dots, 6 pt apart, at 45 %, 25 % and 10 %. The
+/// trip goes on past the ferry; nothing names where. Static (Reduce Motion
+/// changes nothing), decorative and hidden from assistive tech.
+public struct FadingDots: View {
+    static let size: CGFloat = 3
+    static let pitch: CGFloat = 6
+    /// From the TO dot's edge to the first dot.
+    static let gap: CGFloat = 4.5
+    static let opacities: [Double] = [0.45, 0.25, 0.10]
+
+    public init() {}
+
+    public var body: some View {
+        VStack(spacing: Self.pitch - Self.size) {
+            ForEach(Self.opacities, id: \.self) { Circle().fill(WB.sea.opacity($0)).frame(width: Self.size, height: Self.size) }
+        }
+        .fixedSize()
+        .accessibilityHidden(true)
+    }
+}
+
+/// The journey line's first row (components.md "The journey line"): the
+/// engine's `You · 0.6 mi away · 15 min walk` in 13 pt `ink2` (`You` at
+/// weight 500), broken only between its parts (no dot at a break), with
+/// the dimmed You dot level with its first line and, when the line has a
+/// leg, a short dotted leg down into the FROM dot (none far away: nothing
+/// ties the rider to the terminal). Hidden from assistive tech: FROM speaks
+/// it (`spokenFrom`). `toFromDot` is how far the FROM dot's top sits below
+/// this row's bottom edge, less `gap`.
+public struct YouRow: View {
+    let line: YouLine
+    let toFromDot: CGFloat
+    @ScaledMetric(relativeTo: .footnote) private var firstLine: CGFloat = 16
+    /// Between this row and the FROM row.
+    @ScaledMetric(relativeTo: .footnote) private var gap: CGFloat = 10
+    static let dot: CGFloat = 8
+    static let column: CGFloat = 18
+
+    public init(line: YouLine, toFromDot: CGFloat) {
+        self.line = line
+        self.toFromDot = toFromDot
+    }
+
+    public var body: some View {
+        // `You` (the engine's first part) at weight 500, as the study sets it.
+        DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t })
+            .font(.wbZone)
+            .foregroundStyle(WB.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 30)
+            .overlay(alignment: .topLeading) {
+                GeometryReader { g in
+                    let centre = firstLine / 2
+                    let mid = Self.column / 2
+                    Circle()
+                        .fill(WB.ink2.opacity(0.6))
+                        .frame(width: Self.dot, height: Self.dot)
+                        .position(x: mid, y: centre)
+                    if line.leg != nil {
+                        LegPath(from: centre + Self.dot / 2 + 3, to: g.size.height + gap + toFromDot - 3, x: mid)
+                            .stroke(WB.ink2.opacity(0.6), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [0.5, 4]))
+                    }
+                }
+                .frame(width: Self.column)
+            }
+            .padding(.bottom, gap)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The dotted leg's path, from `from` to `to` down the column at `x`.
+struct LegPath: Shape {
+    var from: CGFloat
+    var to: CGFloat
+    var x: CGFloat
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        guard to > from else { return p }
+        p.move(to: CGPoint(x: x, y: from))
+        p.addLine(to: CGPoint(x: x, y: to))
+        return p
     }
 }
 

@@ -199,6 +199,8 @@ data class MainUiState(
     val est: TripEstimate? = null,
     /** The band the pace footer in Settings shows (`From here now: 21 min → 17 min.`). */
     val paceEffect: PaceEstimate? = null,
+    /** The journey line above FROM and FROM's spoken value (commute-model.md "The journey line"); null: today's route. */
+    val journey: JourneyUi? = null,
 )
 
 /**
@@ -500,6 +502,7 @@ fun mainUiState(
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second)
     val trackUi = trackUi(answer, board, route, inputs, located.second)
+    val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
     val boats = trackUi.track
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     val advisory = advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock)
@@ -541,7 +544,15 @@ fun mainUiState(
         browsingAwayFromCommute = browse != null && inputs.settings.commutes.isNotEmpty(),
         route = route,
         board = board,
-        nextChange = nextChange(answer, boats.nextChange, route, advisory, now, departedChanges(board, answer, route.plan, inputs)),
+        nextChange =
+            nextChange(
+                answer,
+                boats.nextChange,
+                route,
+                advisory,
+                now,
+                departedChanges(board, answer, route.plan, inputs) + listOfNotNull(journey?.takeIf { it.line != null }?.until),
+            ),
         hereRoute = located.first,
         here = located.second,
         tripModel = route.trip != null,
@@ -550,6 +561,7 @@ fun mainUiState(
         askMode = travel?.second?.askMode == true,
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
+        journey = journey,
     )
 }
 

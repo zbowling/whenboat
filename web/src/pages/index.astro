@@ -50,10 +50,31 @@ const choose = "Choose a terminal";
     <div class="clock-col">
       <div class="route-block" data-needs-js>
         <div class="route" role="group" aria-label="Route">
+          <!-- The journey line (docs/domain/commute-model.md "The journey
+               line"): the engine's `You · 0.6 mi away · 15 min walk` above
+               FROM, with a dimmed You dot and a dotted leg into the FROM dot
+               (no leg with no minutes). Filled by main.ts only with a fresh
+               fix away from both ends; hidden from assistive tech: the FROM
+               picker is described by #you-heard, the engine's spoken form. -->
+          <p class="you" id="you" aria-hidden="true" hidden>
+            <span class="you-mark">
+              <span class="you-dot"></span>
+              <span class="you-leg"></span>
+            </span>
+            <span class="you-text" id="you-text"></span>
+          </p>
+          <span id="you-heard" hidden></span>
           <span class="line" aria-hidden="true">
             <span class="dot from"></span>
             <span class="dash"></span>
             <span class="dot to"></span>
+            <!-- After TO the trip goes on: three dots fading out, static (no
+                 motion), decorative, naming nothing. -->
+            <span class="after">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
           </span>
           <div class="stops">
             <div class="stop">

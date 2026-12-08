@@ -37,11 +37,13 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
+import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.atFrom
 import dev.whenboat.core.engine.atTerminal
 import dev.whenboat.core.engine.bandUsable
 import dev.whenboat.core.engine.beyondWalkBasis
 import dev.whenboat.core.engine.chooseMode
+import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
@@ -53,6 +55,7 @@ import dev.whenboat.core.engine.paceHold
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.usualTakesLine
+import dev.whenboat.core.engine.youLocation
 import dev.whenboat.core.model.TravelTable
 import java.time.Instant
 
@@ -129,6 +132,23 @@ fun usualPlan(trip: TripSide): PacedPlan =
         drive = usualTakesLine(trip.usual.source, trip.usual.mode, trip.setting, ownTime = trip.ownTime, drove = trip.typedDrive),
     )
 
+/**
+ * The journey line's location side: the engine's `location` value, the
+ * straight line to FROM from the fix the leave time used (only when fresh),
+ * whether that fix gave a band in the chosen mode ([hereBand]), and whether
+ * the rider stands at TO. Memory only; prints redacted.
+ */
+class JourneyFix(
+    val location: YouLocation,
+    val crowMm: Long?,
+    val atTo: Boolean,
+    /** The last instant a fresh fix counts (:core youLocation): the line goes just after, if no newer fix has come. */
+    val until: Instant? = null,
+    val hereBand: Boolean = false,
+) {
+    override fun toString(): String = "JourneyFix(redacted)"
+}
+
 fun LocationAccess.grant(): LocationGrant =
     when (this) {
         LocationAccess.Precise -> LocationGrant.Precise
@@ -188,10 +208,15 @@ class HereState private constructor(
         ) = TripPart(near, at, atAt, bands, paced, off, answered, settled)
     }
 
-    /** The fix the bands come from, and how the demo marks them. */
+    /**
+     * The fix the bands come from, how the demo marks them, and the straight
+     * line from it to each terminal in the table (the journey line's `crowMm`,
+     * worked out once per fix; memory only, like the fix).
+     */
     private class Latest(
         val fix: Fix,
         val demo: TravelDemo,
+        val crows: Map<String, Long> = emptyMap(),
     )
 
     private val fix: Fix? get() = latest?.fix
@@ -239,7 +264,17 @@ class HereState private constructor(
                 .mapNotNull { (k, v) -> (v as? TravelLookup.Found)?.let { (k.terminal to k.mode) to it.band } }
                 .toMap()
         return copy(
-            latest = Latest(fix, TravelDemo(table = table?.synthetic == true, location = fix.injected)),
+            latest =
+                Latest(
+                    fix,
+                    TravelDemo(table = table?.synthetic == true, location = fix.injected),
+                    table
+                        ?.terminals
+                        ?.keys
+                        .orEmpty()
+                        .mapNotNull { t -> crowMm(table, t, fix)?.let { t to it } }
+                        .toMap(),
+                ),
             attempting = false,
             failure = null,
             lookups = emptyMap(),
@@ -491,6 +526,36 @@ class HereState private constructor(
             c.askMode,
             lookEstimate(gate.atFrom, c.mode, c.band?.estimate),
             c.band?.estimate,
+        )
+    }
+
+    /**
+     * What the journey line knows about the fix the leave time used for
+     * [route] (commute-model.md "The journey line"): :core youLocation on the
+     * lookup [mode] the answer's number came from, `off` without location
+     * ([wanted] is the rider's switch and a pair the table holds); with a
+     * fresh fix, the straight line from it to FROM (:core crowMm, null past
+     * 60 km on either axis) and whether it gave a band in the chosen mode.
+     * Whether the rider stands at TO is the gate test the answer's `atFrom`
+     * uses. The same fix as the estimate, never a newer one: the distance
+     * only changes when the leave time does.
+     */
+    fun journey(
+        route: HereRoute,
+        access: LocationAccess,
+        wanted: Boolean,
+        mode: TravelMode,
+        now: Instant,
+    ): JourneyFix {
+        val grant = if (wanted) access.grant() else LocationGrant.Denied
+        val you = youLocation(grant, fix, mode, now)
+        val fresh = you.location == YouLocation.Fresh
+        return JourneyFix(
+            you.location,
+            latest?.crows?.get(route.from).takeIf { fresh },
+            atTo = gateAt(now)?.let { it == route.to } == true,
+            until = you.until,
+            hereBand = fresh && route.trip?.let { chosen(route, it, now).band } != null,
         )
     }
 

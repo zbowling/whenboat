@@ -20,10 +20,12 @@ class HerePrivacyTest {
 
     private fun kotlin(dir: File) = dir.walk().filter { it.extension == "kt" }.toList()
 
-    /** The location code: the session, its state, the adapter and the table, and the screen model that feeds the engine. */
+    /** The location code: the session, its state, the adapter, the table, the screen model that feeds the engine, the journey line. */
     private val hereFiles: List<File> by lazy {
         kotlin(File(main, "kotlin/dev/whenboat/app/here")) +
-            listOf("HereModel.kt", "LocationSettings.kt", "FootnoteText.kt").map { File(main, "kotlin/dev/whenboat/app/ui/$it") } +
+            listOf("HereModel.kt", "LocationSettings.kt", "FootnoteText.kt", "JourneyModel.kt", "JourneyRail.kt").map {
+                File(main, "kotlin/dev/whenboat/app/ui/$it")
+            } +
             File(src, "debug/kotlin/dev/whenboat/app/data/DemoTravel.kt")
     }
 

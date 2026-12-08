@@ -129,6 +129,38 @@ final class LocationTests: XCTestCase {
         expect(app, "by 5:21 PM for the 6:05 PM ferry")
     }
 
+    /// The journey line (commute-model.md "The journey line"): drawn above
+    /// FROM and hidden from VoiceOver, which hears it on FROM as the engine's
+    /// `spokenFrom`, from the fix the leave time used. Far away: the
+    /// distance with no leg. (XCUITest's tree still lists the hidden drawn
+    /// line, so only FROM's label is checked.)
+    func testJourneyLineIsHeardOnFrom() throws {
+        let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
+        let from = app.buttons["route-from"]
+        XCTAssertTrue(from.waitForExistence(timeout: 10))
+        expect(app, "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes' walk")
+        attach(app, "journey-line")
+        app.terminate()
+        let far = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", "37340000,-121890000,10"])
+        XCTAssertTrue(far.buttons["route-from"].waitForExistence(timeout: 10))
+        expect(far, "From San Francisco Ferry Building, 42 miles away in a straight line")
+        XCTAssertTrue(far.buttons["route-from"].label.hasSuffix("42 miles away in a straight line"), "no leg far away")
+        attach(far, "journey-far-away")
+    }
+
+    /// At the largest text the route follows the answer panel: the line and
+    /// the dots after TO, scrolled into view.
+    func testJourneyLineAtTheLargestText() throws {
+        let app = launch(
+            now: "2026-12-07T16:48:00-08:00",
+            ["-WBFixedLocation", Self.demoLocation, "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let from = app.buttons["route-from"]
+        XCTAssertTrue(from.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !app.buttons["route-to"].isHittable { app.swipeUp() }
+        expect(app, "1.1 miles away in a straight line, 39 minutes' walk")
+        attach(app, "journey-largest")
+    }
+
     /// iOS denied location: the switch reads off (it shows the wish and the
     /// grant together) and Settings says why, with `Open Settings`; the main
     /// screen never nags and keeps the typed time's answer.

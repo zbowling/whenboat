@@ -172,6 +172,8 @@ class AppViewModel(
                     located,
                     driver = d,
                     trips = t,
+                    // Read each time: a region change in Settings applies at the next recompute.
+                    units = deviceDistanceUnits(),
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)

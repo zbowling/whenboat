@@ -19,3 +19,11 @@ fun String.forWrapping(): String = keepTimesTogether().replace(" · ", "$NBSP· 
  */
 fun String.keepPhrasesTogether(phrases: Collection<String>): String =
     phrases.sortedByDescending { it.length }.fold(this) { s, p -> s.replace(p, p.replace(" ", NBSP)) }
+
+/**
+ * Broken only after a middle dot, never inside a part: `You · 0.6 mi away ·
+ * 15 min walk` wraps after `You · 0.6 mi away ·`, never as `0.6 mi` / `away`
+ * (components.md, the journey line; JourneyRail's YouLineText doesn't draw
+ * the dot that ends a wrapped line).
+ */
+fun String.wholeParts(): String = split(" · ").joinToString("$NBSP· ") { it.replace(" ", NBSP) }

@@ -192,7 +192,11 @@ function layerView(table: TravelTable, id: string, mode: Exclude<TravelMode, "bi
   return { ...view, disc: { loMin, hiMin, hiMax } };
 }
 
-/** The straight line to the terminal's nearest WALK point, as travelBand measures it. */
+/**
+ * The straight line to the terminal's nearest WALK point, as travelBand
+ * measures it, in whole mm (Infinity past the axis limit or for a terminal
+ * the table doesn't list).
+ */
 function crowMm(table: TravelTable, id: string, fix: Fix): number {
   const t = table.terminals[id];
   if (!t) return Infinity;
@@ -206,6 +210,19 @@ function crowMm(table: TravelTable, id: string, fix: Fix): number {
     best = Math.min(best, isqrt(dxMm * dxMm + dyMm * dyMm));
   }
   return best;
+}
+
+/**
+ * The journey line's distance (near/cases.json `crow`; journey.ts
+ * `hereDistance` takes it): the straight line from the fix the leave time
+ * used to `id`'s nearest walk point, in whole mm. Null with no readable
+ * table, a terminal it doesn't list, or every walk point 60 km or more away
+ * on either axis, so the line is hidden there. In memory only.
+ */
+export function journeyCrowMm(table: TravelTable | null, id: string, fix: Fix): number | null {
+  if (!readable(table)) return null;
+  const crow = crowMm(table, id, fix);
+  return Number.isFinite(crow) ? crow : null;
 }
 
 const viewOf = (table: TravelTable, id: string, fix: Fix, r: number): View => ({

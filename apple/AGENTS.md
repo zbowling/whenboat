@@ -310,6 +310,22 @@ its flows).
   log, store, restore or put in the App Group anything location-derived.
   Demo mode injects a `Demo location` and a synthetic table (`DemoTravel`);
   Debug `-WBFixedLocation`, `-WBTravelTable` ([docs/platforms/apple.md](../docs/platforms/apple.md#from-where-you-are-location-iphone-and-ipad)).
+- The journey line (owner decision 2026-12-07, commute-model.md "The
+  journey line"): the main screen's route block only (iPhone, iPad, the Mac
+  window; Woodstock's `DockRoute`), never the menu-bar popover
+  (`ClockBody.showsJourney`), widgets, the watch, the Live Activity or
+  intents. `tripHere` adds the estimate's fix's `crowMm`
+  (`Journey.crowMm`), `you` and `youUntil` (`Journey.youLocation`), `atTo`
+  and `ownWay` to `TripHere`; `tripLocated` keeps them with the answer's
+  own `travelBasis` (the footnote's basis) and `hereBand` in
+  `ClockState.journey`, in memory only, and wakes just after `youUntil`; views read `ClockState.youLine(from:)`
+  (the engine's `Journey.youLine`) and draw `YouRow` above FROM and
+  `RouteLine(continues:)` (the `FadingDots` after TO). Units are
+  `DistanceUnits.current` (the phone's measurement system). The drawn line
+  and dots are `accessibilityHidden`; FROM (WhenBoat) or the route element
+  (Woodstock) speaks `spokenFrom`. `JourneyWiringTests`, and
+  `LocationTests`/`WoodstockLocationTests` `testJourneyLine…` (XCUITest
+  still lists hidden SwiftUI text, so only the spoken label is asserted).
 - Shuttle-to-ferry connections (docs/domain/connections.md) show in the full
   timetable only (`TimetableView`, both apps): `AppModel.recompute` keeps
   `Connections.timetable` (WhenBoatKit; the ferry boards from the same cached

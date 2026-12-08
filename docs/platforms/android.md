@@ -2032,6 +2032,38 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   there at once (`HereSession.moved`). The permission and the switch still
   apply.
 
+### The journey line (built 2026-12-07, Robolectric only)
+
+The main screen's route block (WhenBoat and the Woodstock flavor) carries
+the journey line
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
+[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+`You · 0.6 mi away · 15 min walk` above FROM, a dimmed You dot and a dotted
+leg into the FROM dot, and three `blue` dots fading out after TO
+(`JourneyRail`). Never on the widget, the tile, the live countdown or
+notifications.
+
+- **Strings:** `:core` `youLine` through `JourneyUi` (`JourneyModel.kt`);
+  `YouLineText` draws them with `You` at weight 500, breaking only after a
+  ` · ` and leaving the dot that ends a wrapped line undrawn (transparent,
+  so the layout never changes).
+- **Inputs:** `HereState.journey` gives `:core` `youLocation`
+  (labels/cases.json `youLocations`, on the lookup the answer's number came
+  from), the last instant the fix counts, `crowMm` to FROM (near/cases.json
+  `crow`, null past 60 km on an axis), `hereBand` (the same fix gave a band
+  in the chosen mode) and `atTo`. `journeyUi` pairs them with the answer's
+  own basis; the screen wakes just after the fix stops counting
+  (`JourneyUi.until`).
+- **Units:** the locale's country into `distanceUnits`.
+- **Accessibility:** the line and dots add no node; TalkBack hears FROM as
+  the engine's `spokenFrom` inside the route's one element.
+- **Privacy:** in memory only; `JourneyFix` and `JourneyUi` print redacted.
+- Tests: `:core` `JourneyFixtureTest`, `NearFixtureTest` (`crow`),
+  `CrowTest`; `:app` `JourneyModelTest`, `TripScreenshotTest` and
+  `WoodstockTripTest` goldens. The record run can reorder terminals in
+  unrelated goldens (`commute_editor`, `driver_commute_editor`,
+  `two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
+
 ## Permissions
 
 | Permission | Why |

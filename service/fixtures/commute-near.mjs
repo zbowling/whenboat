@@ -595,6 +595,26 @@ export function nearFixtures() {
         { id: "candidates-only", held: { terminal: null, candidates: [N, S], lastAt: null, confirmed: true, challenger: null, demo: NO_DEMO }, expect: { terminal: null, candidates: [N, S], confirmed: true, demo: NO_DEMO } },
       ],
     },
+    // The journey line's distance (commute-model.md "The journey line"; labels/cases.json `hereDistances`).
+    crow: {
+      description:
+        "crowMm(table, terminal, fix) → whole millimetres | null: the straight line from the fix to the terminal's nearest WALK point, the journey line's distance (labels/cases.json `hereDistances` takes it). For each walk point dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋ and dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋; a point with dyMm ≥ 60,000,000 or dxMm ≥ 60,000,000 (60 km north–south or east–west) is skipped before squaring; else isqrt(dxMm² + dyMm²); the smallest. Null with no table, an unknown apiVersion, a terminal the table doesn't list, or no walk point left, so the line is hidden past the limit on every platform (the largest distance it can show is about 85 km, 53 mi). Only the fix's latitude and longitude are read: whether the fix still counts is labels/cases.json `youLocations`. Computed on the device and never stored or sent.",
+      cases: [
+        { id: "on-the-gate", note: "n-dock's one walk point is its gate.", table: "direction", terminal: N, fix: fix(...N_GATE), expect: 0 },
+        { id: "north", note: "Δlat 5,397 µ°: ⌊5,397 × 10⁶ / 8994⌋ = 600,066.", table: "direction", terminal: N, fix: fix(N_GATE[0] + 5397, N_GATE[1]), expect: 600_066 },
+        { id: "both-axes", note: "Δlat 2,700, Δlon −3,400: dy ⌊2,700 × 10⁶ / 8994⌋ = 300,200, dx ⌊3,400 × 10⁶ / 11381⌋ = 298,743, isqrt(300,200² + 298,743²) = 423,517.", table: "direction", terminal: N, fix: fix(N_GATE[0] + 2700, N_GATE[1] - 3400), expect: 423_517 },
+        { id: "just-inside-north-south", note: "Δlat 539,639: dy 59,999,888 < 60,000,000.", table: "direction", terminal: N, fix: fix(N_GATE[0] + 539_639, N_GATE[1]), expect: 59_999_888 },
+        { id: "just-inside-south", note: "The same distance to the south: |Δlat|.", table: "direction", terminal: N, fix: fix(N_GATE[0] - 539_639, N_GATE[1]), expect: 59_999_888 },
+        { id: "at-the-limit-north-south", note: "Δlat 539,640: dy exactly 60,000,000, skipped, so no distance.", table: "direction", terminal: N, fix: fix(N_GATE[0] + 539_640, N_GATE[1]), expect: null },
+        { id: "just-inside-east-west", note: "Δlon 682,859: dx 59,999,912.", table: "direction", terminal: N, fix: fix(N_GATE[0], N_GATE[1] + 682_859), expect: 59_999_912 },
+        { id: "at-the-limit-east-west", note: "Δlon 682,860: dx exactly 60,000,000.", table: "direction", terminal: N, fix: fix(N_GATE[0], N_GATE[1] + 682_860), expect: null },
+        { id: "the-largest", note: "Just inside on both axes: isqrt(59,999,888² + 59,999,912²) = 84,852,672 (53 mi, 85 km).", table: "direction", terminal: N, fix: fix(N_GATE[0] + 539_639, N_GATE[1] + 682_859), expect: 84_852_672 },
+        { id: "another-coast", note: "New York: dy 325,027,796, dx 4,242,773,042, both past the limit; never `2486 mi away`.", table: "direction", terminal: N, fix: fix(40_712_800, -74_006_000), expect: null },
+        { id: "unknown-terminal", table: "direction", terminal: "nowhere", fix: fix(...N_GATE), expect: null },
+        { id: "future-format", note: "apiVersion 2: a format this reader doesn't know.", table: "futureFormat", terminal: N, fix: fix(...N_GATE), expect: null },
+        { id: "no-table", table: null, terminal: N, fix: fix(...N_GATE), expect: null },
+      ],
+    },
   };
 }
 

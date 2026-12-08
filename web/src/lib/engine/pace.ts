@@ -139,7 +139,8 @@ export const scaleMinutes = (band: PaceBandMinutes, percent: number): number =>
 export const pacedMinutes = (band: PaceBandMinutes, pace: string): number => scaleMinutes(band, pacePercent(pace));
 
 /** The floor won: the scaled estimate fell below it. */
-const floorWon = (band: PaceBandMinutes, percent: number) => band.floorMinutes > ceilDiv(band.hiMinutes * percent, 100);
+export const floorWon = (band: PaceBandMinutes, percent: number) =>
+  band.floorMinutes > ceilDiv(band.hiMinutes * percent, 100);
 
 export interface Said {
   text: string;

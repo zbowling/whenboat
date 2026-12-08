@@ -1033,6 +1033,63 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   the tab title, share links and the whenboat.com clock. `reconcile` and
   `deliver` never see location.
 
+### The journey line (built 2026-12-07, UNVERIFIED beyond headless Chromium)
+
+The board's route block carries the journey line
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
+[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+`You · 0.6 mi away · 26 min walk` above FROM, a dimmed You dot and a dotted
+leg into the FROM ring, and three blue dots fading out after TO.
+
+- **Strings:** the engine's `youLine` (journey.ts), drawn by `drawJourney`
+  in `main.ts` from the same render as the answer. The engine's text is
+  split on its ` · ` parts only so a wrap falls between them (`.you-part`
+  is `nowrap`, `You` at weight 500); nothing is added, `You` included.
+  Each part after the first carries its ` · ` in a fixed-width `.you-sep`,
+  and `.you-flow` starts that width to the left inside `overflow: hidden`,
+  so the ` · ` that starts a wrapped line is clipped: no line ends or
+  starts with a dangling dot (as on Apple and Android).
+- **Inputs:** the leg's basis is the answer's own `travelBasis` (answer.ts:
+  the footnote's basis, so the leg is always the footnote's number);
+  `atFrom` is the plan's `commute.atFrom` or the answer's `atTerminal`;
+  `ownWay` is `Getting there` = `other` for FROM (`terminalSide`);
+  everything about the fix comes from `HereState.journey` through
+  `TripHere.journey`: journey.ts `youLocation` (labels/cases.json
+  `youLocations`) on the current fix with the limits of the lookup the
+  answer's number came from (drive for a drive estimate or the drive
+  floor, else walk; the browser has no approximate grant to read, and the
+  switch off, unsupported or the browser's no is `off`); the straight line
+  from that fix to FROM's nearest walk point (near.ts `journeyCrowMm`,
+  near/cases.json `crow`: none without the travel table, or past its 60 km
+  axis limit); `hereBand` (the same fix gave a band in the chosen mode,
+  which keeps the leg on a usual time the answer kept over it); and `atTo`
+  (the gate test on TO). The board redraws just after the last instant the
+  fix counts (`journey.until` + 1 ms), so the line goes then; between
+  fixes the distance never changes.
+- **Units:** the region of `navigator.language` through
+  `Intl.Locale#maximize` (`en-CA` → km, `en-US` and a bare `en` → miles),
+  into `distanceUnits`. No setting (owner question J5).
+- **Accessibility:** `#you` is `aria-hidden`, and so is the route's line
+  column with the fading dots; the FROM `<select>` gets
+  `aria-describedby="you-heard"`, a `hidden` span holding the engine's
+  `line.spoken` (`0.6 miles away in a straight line, 26 minutes' walk`),
+  removed with the line. Focus order and targets are unchanged.
+- **Layout:** `.you` is the route grid's first row (spanning the line and
+  stops columns with its own 18 px | 1fr grid); the stops, line and swap
+  are row 2 (row 3 for the swap at very large text). The leg runs from
+  under the You dot to the FROM ring's centre, which is drawn over it. The
+  fading dots hang below the TO dot in the empty line column. Static, so
+  Reduce Motion changes nothing.
+- **Privacy:** the distance exists only in page memory and the element's
+  text; nothing new is stored, sent or logged.
+- Tests: `e2e/journey.spec.ts` (every state, worked by hand from the travel
+  fixtures' synthetic table), `test/location.test.ts` ("the journey line's
+  inputs"), `test/commute-answer.test.ts` (the answer's travel basis);
+  screenshots `journey-*` in the screenshots project.
+- Not built on the web: whenboat.com's hero clock (it never asks for
+  location). UNVERIFIED: VoiceOver/TalkBack reading of the description in
+  Safari and Chrome for Android; Safari and Firefox layout.
+
 ## Driver defaults (parking and the boarding line)
 
 Owner decision 2026-12-07, **provisional** (one real trip):

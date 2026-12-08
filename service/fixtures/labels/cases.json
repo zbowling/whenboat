@@ -4717,5 +4717,1823 @@
         "expect": 8
       }
     ]
+  },
+  "distanceUnits": {
+    "description": "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (owner question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
+    "cases": [
+      {
+        "id": "us",
+        "region": "US",
+        "expect": "mi"
+      },
+      {
+        "id": "gb",
+        "region": "GB",
+        "expect": "mi"
+      },
+      {
+        "id": "liberia",
+        "region": "LR",
+        "expect": "mi"
+      },
+      {
+        "id": "myanmar",
+        "region": "MM",
+        "expect": "mi"
+      },
+      {
+        "id": "lower-case",
+        "note": "Case doesn't matter.",
+        "region": "us",
+        "expect": "mi"
+      },
+      {
+        "id": "canada",
+        "region": "CA",
+        "expect": "km"
+      },
+      {
+        "id": "ireland",
+        "region": "IE",
+        "expect": "km"
+      },
+      {
+        "id": "australia",
+        "region": "AU",
+        "expect": "km"
+      },
+      {
+        "id": "un-m49",
+        "note": "A numeric region (Latin America) is not one of the four.",
+        "region": "419",
+        "expect": "km"
+      },
+      {
+        "id": "unknown-region-is-km",
+        "note": "A well-formed code that isn't one of the four.",
+        "region": "ZZ",
+        "expect": "km"
+      },
+      {
+        "id": "no-region",
+        "region": null,
+        "expect": "mi"
+      },
+      {
+        "id": "empty-region",
+        "region": "",
+        "expect": "mi"
+      }
+    ]
+  },
+  "hereDistances": {
+    "description": "hereDistance(crowMm, units) → { text, spoken }: how far FROM is in a straight line, from the fix the leave time used (near.ts `crowMm`: the great-circle distance in whole millimetres from the fix to the terminal's nearest walk point). Every rounding is to the nearest, half up, in integers. Miles (1 mi = 1,609,344 mm): under 0.1 mi (crowMm × 10 < 1,609,344) → `under 0.1 mi away`; else tenths = ⌊(crowMm × 10 + 804,672) / 1,609,344⌋; tenths < 100 → one decimal with no trailing `.0` (`0.6`, `1`, `2.8`, `9.9`); else whole miles ⌊(crowMm + 804,672) / 1,609,344⌋ (`10`, `41`). Kilometres: under 100 m (crowMm < 100,000) → `under 100 m away`; else hundreds = ⌊(crowMm + 50,000) / 100,000⌋; hundreds < 10 → `{hundreds × 100} m away` (`900 m away`); hundreds < 100 → kilometres to one decimal with no trailing `.0` (`1 km`, `1.5 km`, `9.9 km`); else whole kilometres ⌊(crowMm + 500,000) / 1,000,000⌋. No grouping separator (crowMm is at most about 85 km: near/cases.json `crow` skips walk points 60 km or more away on either axis, and the line is hidden without a distance; `the-largest` is the most it can say). Heard: `{d} miles away in a straight line` (`1 mile`, `under 0.1 miles`), `{n} metres` (`under 100 metres`), `{d} kilometres` (`1 kilometre`). The same in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "study-six-tenths",
+        "note": "0.6 mi exactly is 965,606.4 mm.",
+        "crowMm": 965606,
+        "units": "mi",
+        "expect": {
+          "text": "0.6 mi away",
+          "spoken": "0.6 miles away in a straight line"
+        }
+      },
+      {
+        "id": "zero",
+        "note": "Standing on the walk point, as far as the fix knows.",
+        "crowMm": 0,
+        "units": "mi",
+        "expect": {
+          "text": "under 0.1 mi away",
+          "spoken": "under 0.1 miles away in a straight line"
+        }
+      },
+      {
+        "id": "just-under-a-tenth",
+        "note": "0.1 mi is 160,934.4 mm.",
+        "crowMm": 160934,
+        "units": "mi",
+        "expect": {
+          "text": "under 0.1 mi away",
+          "spoken": "under 0.1 miles away in a straight line"
+        }
+      },
+      {
+        "id": "a-tenth",
+        "crowMm": 160935,
+        "units": "mi",
+        "expect": {
+          "text": "0.1 mi away",
+          "spoken": "0.1 miles away in a straight line"
+        }
+      },
+      {
+        "id": "just-below-half-to-one",
+        "note": "0.9499… mi rounds down.",
+        "crowMm": 1528876,
+        "units": "mi",
+        "expect": {
+          "text": "0.9 mi away",
+          "spoken": "0.9 miles away in a straight line"
+        }
+      },
+      {
+        "id": "half-up-to-one-mile",
+        "note": "0.95 mi (1,528,876.8 mm) rounds up, and `1.0` drops its `.0`.",
+        "crowMm": 1528877,
+        "units": "mi",
+        "expect": {
+          "text": "1 mi away",
+          "spoken": "1 mile away in a straight line"
+        }
+      },
+      {
+        "id": "one-mile",
+        "crowMm": 1609344,
+        "units": "mi",
+        "expect": {
+          "text": "1 mi away",
+          "spoken": "1 mile away in a straight line"
+        }
+      },
+      {
+        "id": "study-drive",
+        "note": "2.8 mi.",
+        "crowMm": 4506163,
+        "units": "mi",
+        "expect": {
+          "text": "2.8 mi away",
+          "spoken": "2.8 miles away in a straight line"
+        }
+      },
+      {
+        "id": "nine-point-nine",
+        "note": "9.94 mi.",
+        "crowMm": 15997000,
+        "units": "mi",
+        "expect": {
+          "text": "9.9 mi away",
+          "spoken": "9.9 miles away in a straight line"
+        }
+      },
+      {
+        "id": "whole-from-ten",
+        "note": "9.95 mi rounds to 100 tenths, so whole miles: 10.",
+        "crowMm": 16012973,
+        "units": "mi",
+        "expect": {
+          "text": "10 mi away",
+          "spoken": "10 miles away in a straight line"
+        }
+      },
+      {
+        "id": "whole-half-up",
+        "note": "10.5 mi exactly rounds up.",
+        "crowMm": 16898112,
+        "units": "mi",
+        "expect": {
+          "text": "11 mi away",
+          "spoken": "11 miles away in a straight line"
+        }
+      },
+      {
+        "id": "study-far-away",
+        "note": "41 mi.",
+        "crowMm": 65983104,
+        "units": "mi",
+        "expect": {
+          "text": "41 mi away",
+          "spoken": "41 miles away in a straight line"
+        }
+      },
+      {
+        "id": "metric-under-100-m",
+        "crowMm": 99999,
+        "units": "km",
+        "expect": {
+          "text": "under 100 m away",
+          "spoken": "under 100 metres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-100-m",
+        "crowMm": 100000,
+        "units": "km",
+        "expect": {
+          "text": "100 m away",
+          "spoken": "100 metres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-study-940-m",
+        "note": "940 m to the nearest 100.",
+        "crowMm": 940000,
+        "units": "km",
+        "expect": {
+          "text": "900 m away",
+          "spoken": "900 metres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-just-below-km",
+        "crowMm": 949999,
+        "units": "km",
+        "expect": {
+          "text": "900 m away",
+          "spoken": "900 metres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-half-up-to-km",
+        "note": "950 m rounds to 10 hundreds: `1 km`, never `1000 m` or `1.0 km`.",
+        "crowMm": 950000,
+        "units": "km",
+        "expect": {
+          "text": "1 km away",
+          "spoken": "1 kilometre away in a straight line"
+        }
+      },
+      {
+        "id": "metric-study-0-97-km",
+        "crowMm": 970000,
+        "units": "km",
+        "expect": {
+          "text": "1 km away",
+          "spoken": "1 kilometre away in a straight line"
+        }
+      },
+      {
+        "id": "metric-one-decimal-down",
+        "crowMm": 1449999,
+        "units": "km",
+        "expect": {
+          "text": "1.4 km away",
+          "spoken": "1.4 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-one-decimal-half-up",
+        "crowMm": 1450000,
+        "units": "km",
+        "expect": {
+          "text": "1.5 km away",
+          "spoken": "1.5 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-no-trailing-zero",
+        "crowMm": 2000000,
+        "units": "km",
+        "expect": {
+          "text": "2 km away",
+          "spoken": "2 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-nine-point-nine",
+        "crowMm": 9949999,
+        "units": "km",
+        "expect": {
+          "text": "9.9 km away",
+          "spoken": "9.9 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-whole-from-ten",
+        "crowMm": 9950000,
+        "units": "km",
+        "expect": {
+          "text": "10 km away",
+          "spoken": "10 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-whole-down",
+        "crowMm": 10499999,
+        "units": "km",
+        "expect": {
+          "text": "10 km away",
+          "spoken": "10 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-whole-half-up",
+        "crowMm": 10500000,
+        "units": "km",
+        "expect": {
+          "text": "11 km away",
+          "spoken": "11 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "metric-far-away",
+        "crowMm": 66000000,
+        "units": "km",
+        "expect": {
+          "text": "66 km away",
+          "spoken": "66 kilometres away in a straight line"
+        }
+      },
+      {
+        "id": "the-largest-miles",
+        "note": "near/cases.json `crow` `the-largest`, 84,852,672 mm: 52.7 mi, so whole miles.",
+        "crowMm": 84852672,
+        "units": "mi",
+        "expect": {
+          "text": "53 mi away",
+          "spoken": "53 miles away in a straight line"
+        }
+      },
+      {
+        "id": "the-largest-metric",
+        "crowMm": 84852672,
+        "units": "km",
+        "expect": {
+          "text": "85 km away",
+          "spoken": "85 kilometres away in a straight line"
+        }
+      }
+    ]
+  },
+  "legLabels": {
+    "description": "legLabel(basis, ownWay, hereBand, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). hereBand: the fix the leave time used gave a band to FROM in the answer's mode (the travel lookup accepted it and the table estimates FROM from it), whether or not the answer used that band; false with no fix, a fix the lookup turned away, the rider's own way (no lookup) or beyond the walk table. basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive}`, n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → when ownWay (the rider's own way there: `Bike, bus or another way`, or the terminal's own typed time) `{n} min to the {terminal|dock}`; else, only when hereBand, the footnote's own words without `Your usual`: learned (mode set) `{n} min {walk|drive}`, typed or default `{n} min to the {terminal|dock}` (the answer kept the usual time over a band from here that isn't firm, or the boat isn't near yet: the leg keeps its place, so it never drops a few seconds after a first look is learned); without hereBand null (a usual or learned time with no estimate from here, far away: nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "walk",
+        "basis": {
+          "kind": "band",
+          "mode": "walk",
+          "band": {
+            "hiMinutes": 15,
+            "floorMinutes": 10
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "15 min walk",
+          "spoken": "15 minutes' walk"
+        }
+      },
+      {
+        "id": "drive",
+        "note": "The drive figure already includes parking and the walk to the gate.",
+        "basis": {
+          "kind": "band",
+          "mode": "drive",
+          "band": {
+            "hiMinutes": 14,
+            "floorMinutes": 9
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "14 min drive",
+          "spoken": "14 minutes' drive"
+        }
+      },
+      {
+        "id": "quick-pace-has-no-pace-words",
+        "note": "max(14, ⌈21 × 80 / 100⌉) = 17; the footnote says `at your pace`, the line doesn't.",
+        "basis": {
+          "kind": "band",
+          "mode": "walk",
+          "band": {
+            "hiMinutes": 21,
+            "floorMinutes": 14
+          },
+          "pace": "quick",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "17 min walk",
+          "spoken": "17 minutes' walk"
+        }
+      },
+      {
+        "id": "floor-won",
+        "note": "⌈15 × 80 / 100⌉ = 12 is under the floor 14.",
+        "basis": {
+          "kind": "band",
+          "mode": "walk",
+          "band": {
+            "hiMinutes": 15,
+            "floorMinutes": 14
+          },
+          "pace": "quick",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "at least 14 min walk",
+          "spoken": "at least 14 minutes' walk"
+        }
+      },
+      {
+        "id": "one-minute",
+        "basis": {
+          "kind": "band",
+          "mode": "walk",
+          "band": {
+            "hiMinutes": 1,
+            "floorMinutes": 1
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "1 min walk",
+          "spoken": "1 minute's walk"
+        }
+      },
+      {
+        "id": "held-band-is-none",
+        "note": "The leave time used an earlier fix: the line never names it, even when the newest fix gave a band too.",
+        "basis": {
+          "kind": "band",
+          "mode": "walk",
+          "band": {
+            "hiMinutes": 15,
+            "floorMinutes": 10
+          },
+          "pace": "usual",
+          "from": "2026-12-07T16:40:00-08:00"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": null
+      },
+      {
+        "id": "drive-floor",
+        "basis": {
+          "kind": "driveFloor",
+          "minutes": 18
+        },
+        "ownWay": false,
+        "hereBand": false,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "at least 18 min to the terminal",
+          "spoken": "at least 18 minutes to the terminal"
+        }
+      },
+      {
+        "id": "own-way-typed",
+        "note": "`Bike, bus or another way`: the rider's own minutes.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 15,
+          "source": "typed",
+          "mode": null
+        },
+        "ownWay": true,
+        "hereBand": false,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "15 min to the terminal",
+          "spoken": "15 minutes to the terminal"
+        }
+      },
+      {
+        "id": "own-way-one-minute",
+        "basis": {
+          "kind": "usual",
+          "minutes": 1,
+          "source": "typed",
+          "mode": null
+        },
+        "ownWay": true,
+        "hereBand": false,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "1 min to the terminal",
+          "spoken": "1 minute to the terminal"
+        }
+      },
+      {
+        "id": "own-way-default-woodstock",
+        "note": "Woodstock says dock.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 10,
+          "source": "default",
+          "mode": null
+        },
+        "ownWay": true,
+        "hereBand": false,
+        "accessTo": "dock",
+        "expect": {
+          "text": "10 min to the dock",
+          "spoken": "10 minutes to the dock"
+        }
+      },
+      {
+        "id": "usual-typed-is-none",
+        "note": "A walker with no estimate from here: the typed time isn't tied to where they are.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 15,
+          "source": "typed",
+          "mode": null
+        },
+        "ownWay": false,
+        "hereBand": false,
+        "accessTo": "terminal",
+        "expect": null
+      },
+      {
+        "id": "usual-learned-is-none",
+        "note": "`Your usual 21 min walk` is from earlier days, and nothing from here backs it.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk"
+        },
+        "ownWay": false,
+        "hereBand": false,
+        "accessTo": "terminal",
+        "expect": null
+      },
+      {
+        "id": "usual-learned-with-a-band-from-here",
+        "note": "The answer kept the learned 39 over a band from here that isn't firm: the footnote's `Your usual 39 min walk` without `Your usual`.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 39,
+          "source": "learned",
+          "mode": "walk"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "39 min walk",
+          "spoken": "39 minutes' walk"
+        }
+      },
+      {
+        "id": "usual-learned-drive-with-a-band-from-here",
+        "basis": {
+          "kind": "usual",
+          "minutes": 21,
+          "source": "learned",
+          "mode": "drive"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "21 min drive",
+          "spoken": "21 minutes' drive"
+        }
+      },
+      {
+        "id": "usual-typed-with-a-band-from-here",
+        "note": "The typed time names no way of getting there, so the leg doesn't either.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 15,
+          "source": "typed",
+          "mode": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "15 min to the terminal",
+          "spoken": "15 minutes to the terminal"
+        }
+      },
+      {
+        "id": "usual-default-with-a-band-from-here-woodstock",
+        "basis": {
+          "kind": "usual",
+          "minutes": 10,
+          "source": "default",
+          "mode": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "dock",
+        "expect": {
+          "text": "10 min to the dock",
+          "spoken": "10 minutes to the dock"
+        }
+      },
+      {
+        "id": "usual-learned-one-minute",
+        "basis": {
+          "kind": "usual",
+          "minutes": 1,
+          "source": "learned",
+          "mode": "walk"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "1 min walk",
+          "spoken": "1 minute's walk"
+        }
+      },
+      {
+        "id": "at-terminal-is-none",
+        "basis": {
+          "kind": "atTerminal"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": null
+      }
+    ]
+  },
+  "youLocations": {
+    "description": "youLocation({ grant, fix, mode, now }) → { location, until }: whether the fix the leave time used still counts for the journey line, by the travel lookup's own gates in the same order (travel/cases.json `constants`; travel-time.md \"Lookup: fix → band\"), so the line shows exactly while the lookup would still take the fix. grant is the platform's: `denied` (location switched off for WhenBoat or the device, denied, or never asked) → `off`; `approximate` (a reduced-accuracy grant) → `approximate`; `precise` → the fix's gates. No fix → `old`. accuracyMeters missing or ≤ 0 → `old` (noFix); observedAt > now + futureToleranceSeconds (5) → `old`; now − min(observedAt, now) > maxAgeSeconds (walk 120, drive 90) → `old`; mode walk and speedMps > movingAboveMps (3.0; drive has none) → `old` (a walk estimate from a vehicle means nothing); ⌈2 × accuracyMeters⌉ > maxRadiusMeters (walk 300, drive 1500) → `approximate`; else `fresh`. mode is the lookup the answer's number came from: `drive` when the answer's chosen mode is drive (a drive estimate, or a usual time kept over a drive band) or it uses the drive floor (beyond the walk table, which includes a walk lookup that turned the fix away while the drive lookup took it), else `walk` (a walk estimate, the rider's own way, far away: the stricter limits). So a walker moving faster than 3 m/s keeps the line only while the drive floor from that fix sets the leave time, and loses it with the leave time's estimate otherwise. until is null unless `fresh`; then observedAt + maxAgeSeconds, the last instant the fix counts: a screen redraws just after it, so the line goes when the fix stops counting even with no other change (never a countdown in between). Instants are compared as instants.",
+    "cases": [
+      {
+        "id": "fresh-walk",
+        "note": "15 m, just now.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:42:00-08:00"
+        }
+      },
+      {
+        "id": "city-accuracy-walk",
+        "note": "45 m, the city's usual: r 90 ≤ 300, so it counts. The answer uses it too.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 45,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:42:00-08:00"
+        }
+      },
+      {
+        "id": "roughest-walk-that-counts",
+        "note": "150 m: r = 300, the walk limit.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 150,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:42:00-08:00"
+        }
+      },
+      {
+        "id": "too-rough-walk",
+        "note": "150.5 m: r = 301.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 150.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "approximate",
+          "until": null
+        }
+      },
+      {
+        "id": "roughest-drive-that-counts",
+        "note": "750 m: r = 1500, the drive limit.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 750,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "too-rough-drive",
+        "note": "750.5 m: r = 1501.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 750.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "approximate",
+          "until": null
+        }
+      },
+      {
+        "id": "walk-at-max-age",
+        "note": "Observed 16:38:00, now 16:40:00: 120 s is not past 120 s.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:40:00-08:00"
+        }
+      },
+      {
+        "id": "walk-past-max-age",
+        "note": "Observed 16:37:59: 121 s.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:37:59-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "drive-at-max-age",
+        "note": "A drive's fix counts for 90 s.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:30-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:40:00-08:00"
+        }
+      },
+      {
+        "id": "drive-past-max-age",
+        "note": "",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:29-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "future-within-tolerance",
+        "note": "5 s ahead of now: the clocks disagree a little. It counts until observedAt + 120 s.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:05-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:42:05-08:00"
+        }
+      },
+      {
+        "id": "future-beyond-tolerance",
+        "note": "6 s ahead.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:06-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "moving-walker",
+        "note": "3.1 m/s with no drive floor: the walk lookup turns it away, so the leave time has no estimate from it and the line goes too.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 3.1,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "moving-walker-on-the-drive-floor",
+        "note": "The same fix when the drive lookup took it and its floor sets the leave time: the drive's limits.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 3.1,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "walking-briskly",
+        "note": "3.0 m/s is not above 3.0.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 3,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:42:00-08:00"
+        }
+      },
+      {
+        "id": "moving-driver",
+        "note": "A drive has no speed gate.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 20,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "drive",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "stale-before-rough",
+        "note": "Stale and too rough: the lookup's order says stale first.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 400,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:37:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "moving-before-rough",
+        "note": "Moving and too rough: moving first.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 400,
+          "speedMps": 5,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "no-accuracy",
+        "note": "An accuracy of 0 is no fix.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 0,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "no-fix",
+        "note": "Pending: precise, no fix yet.",
+        "grant": "precise",
+        "fix": null,
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "approximate-grant",
+        "note": "A reduced-accuracy grant, whatever the fix says.",
+        "grant": "approximate",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "approximate",
+          "until": null
+        }
+      },
+      {
+        "id": "denied",
+        "note": "Off, denied or never asked: a kept fix never counts.",
+        "grant": "denied",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "walk",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "off",
+          "until": null
+        }
+      }
+    ]
+  },
+  "youLines": {
+    "description": "youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, hereBand, accessTo, from }) → { line: { text, distance, leg, spoken } | null, spokenFrom }: the quiet line above FROM on the main screen (iPhone, iPad, Mac window, Android, the web board, Woodstock), from the design review's A6 compact. location is labels `youLocations`' location for the fix the leave time used. atFrom is the answer's own at-the-terminal test (pace `atFrom`); atTo is near.ts `atTerminal` = TO (the rider stands at the other end). crowMm is near/cases.json `crow` from that same fix to FROM (null past 60 km on either axis, so far, far away has no line), null when there is none; basis, ownWay, hereBand and accessTo are legLabel's. line is null (today's route, unchanged) when location ≠ fresh, atFrom, atTo, crowMm is null, or basis is `atTerminal` or a held band (from set). Otherwise distance = hereDistance(crowMm, units).text, leg = legLabel(basis, ownWay, hereBand, accessTo)?.text, text = `You · {distance}` then ` · {leg}` when there is a leg (`You` is part of the engine string), spoken = the distance heard, then `, {leg heard}`. spokenFrom = `From {from}` then `, {spoken}` when there is a line: what a screen reader hears on the FROM stop, so the line and its dots are hidden from accessibility. The distance comes from the fix the leave time used and never counts down live: the platforms pass the estimate's crowMm, not a newer fix's. The same in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "walk",
+        "note": "Fresh precise fix, a walk estimate from here.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · 15 min walk",
+            "distance": "0.6 mi away",
+            "leg": "15 min walk",
+            "spoken": "0.6 miles away in a straight line, 15 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk"
+        }
+      },
+      {
+        "id": "drive",
+        "note": "Drive: 2.8 mi, 14 min with parking.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 4506163,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "drive",
+            "band": {
+              "hiMinutes": 14,
+              "floorMinutes": 9
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 2.8 mi away · 14 min drive",
+            "distance": "2.8 mi away",
+            "leg": "14 min drive",
+            "spoken": "2.8 miles away in a straight line, 14 minutes' drive"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 2.8 miles away in a straight line, 14 minutes' drive"
+        }
+      },
+      {
+        "id": "own-minutes",
+        "note": "`Bike, bus or another way`, location on.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": true,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · 15 min to the terminal",
+            "distance": "0.6 mi away",
+            "leg": "15 min to the terminal",
+            "spoken": "0.6 miles away in a straight line, 15 minutes to the terminal"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes to the terminal"
+        }
+      },
+      {
+        "id": "metric",
+        "note": "940 m, a metric region.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 940000,
+          "units": "km",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 12,
+              "floorMinutes": 8
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 900 m away · 12 min walk",
+            "distance": "900 m away",
+            "leg": "12 min walk",
+            "spoken": "900 metres away in a straight line, 12 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 900 metres away in a straight line, 12 minutes' walk"
+        }
+      },
+      {
+        "id": "metric-one-km",
+        "note": "0.97 km reads `1 km`.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 970000,
+          "units": "km",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 1 km away · 15 min walk",
+            "distance": "1 km away",
+            "leg": "15 min walk",
+            "spoken": "1 kilometre away in a straight line, 15 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 1 kilometre away in a straight line, 15 minutes' walk"
+        }
+      },
+      {
+        "id": "floor-won",
+        "note": "The quick pace, the floor wins.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 14
+            },
+            "pace": "quick",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · at least 14 min walk",
+            "distance": "0.6 mi away",
+            "leg": "at least 14 min walk",
+            "spoken": "0.6 miles away in a straight line, at least 14 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, at least 14 minutes' walk"
+        }
+      },
+      {
+        "id": "beyond-the-walk-table",
+        "note": "The drive figure as a floor under the usual time.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 14806965,
+          "units": "mi",
+          "basis": {
+            "kind": "driveFloor",
+            "minutes": 18
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 9.2 mi away · at least 18 min to the terminal",
+            "distance": "9.2 mi away",
+            "leg": "at least 18 min to the terminal",
+            "spoken": "9.2 miles away in a straight line, at least 18 minutes to the terminal"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 9.2 miles away in a straight line, at least 18 minutes to the terminal"
+        }
+      },
+      {
+        "id": "close-but-not-at-the-terminal",
+        "note": "Under 0.1 mi with a band that isn't firm: atFrom is false, so the line shows.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 90000,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 2,
+              "floorMinutes": 1
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · under 0.1 mi away · 2 min walk",
+            "distance": "under 0.1 mi away",
+            "leg": "2 min walk",
+            "spoken": "under 0.1 miles away in a straight line, 2 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, under 0.1 miles away in a straight line, 2 minutes' walk"
+        }
+      },
+      {
+        "id": "far-away-typed",
+        "note": "No estimate from here: the distance and no leg, so nothing ties the rider to the usual walk.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 65983104,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 41 mi away",
+            "distance": "41 mi away",
+            "leg": null,
+            "spoken": "41 miles away in a straight line"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 41 miles away in a straight line"
+        }
+      },
+      {
+        "id": "far-away-learned",
+        "note": "`Your usual 21 min walk` in the footnote; no leg here.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 65983104,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 21,
+            "source": "learned",
+            "mode": "walk"
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 41 mi away",
+            "distance": "41 mi away",
+            "leg": null,
+            "spoken": "41 miles away in a straight line"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 41 miles away in a straight line"
+        }
+      },
+      {
+        "id": "held-fix",
+        "note": "The leave time came from where you were at 4:40: hidden (the footnote says it).",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": "2026-12-07T16:40:00-08:00"
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "old-fix",
+        "note": "The newest fix is past what the lookup accepts.",
+        "input": {
+          "location": "old",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "at-the-terminal",
+        "note": "The answer says `You're at the terminal`.",
+        "input": {
+          "location": "fresh",
+          "atFrom": true,
+          "atTo": false,
+          "crowMm": 20000,
+          "units": "mi",
+          "basis": {
+            "kind": "atTerminal"
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "at-the-terminal-wins-over-a-band",
+        "note": "atFrom decides, whatever the basis says.",
+        "input": {
+          "location": "fresh",
+          "atFrom": true,
+          "atTo": false,
+          "crowMm": 20000,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 2,
+              "floorMinutes": 1
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "at-the-other-end",
+        "note": "Standing at TO: today's route until owner decision 16.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": true,
+          "crowMm": 5200000,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "location-off",
+        "note": "",
+        "input": {
+          "location": "off",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "approximate",
+        "note": "A reduced-accuracy grant.",
+        "input": {
+          "location": "approximate",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 15,
+              "floorMinutes": 10
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "no-distance",
+        "note": "A fresh fix with no walk point in reach (crowMm null).",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": null,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From San Francisco Ferry Building"
+        }
+      },
+      {
+        "id": "woodstock-walk",
+        "note": "Woodstock, towards Oakland.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 482803,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 6,
+              "floorMinutes": 4
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "dock",
+          "from": "Alameda Landing"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.3 mi away · 6 min walk",
+            "distance": "0.3 mi away",
+            "leg": "6 min walk",
+            "spoken": "0.3 miles away in a straight line, 6 minutes' walk"
+          },
+          "spokenFrom": "From Alameda Landing, 0.3 miles away in a straight line, 6 minutes' walk"
+        }
+      },
+      {
+        "id": "woodstock-own-minutes",
+        "note": "Woodstock says dock.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 482803,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 6,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": true,
+          "hereBand": false,
+          "accessTo": "dock",
+          "from": "Alameda Landing"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.3 mi away · 6 min to the dock",
+            "distance": "0.3 mi away",
+            "leg": "6 min to the dock",
+            "spoken": "0.3 miles away in a straight line, 6 minutes to the dock"
+          },
+          "spokenFrom": "From Alameda Landing, 0.3 miles away in a straight line, 6 minutes to the dock"
+        }
+      },
+      {
+        "id": "first-look",
+        "note": "Before the first look is learned: the band from here.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 1770278,
+          "units": "mi",
+          "basis": {
+            "kind": "band",
+            "mode": "walk",
+            "band": {
+              "hiMinutes": 39,
+              "floorMinutes": 30
+            },
+            "pace": "usual",
+            "from": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 1.1 mi away · 39 min walk",
+            "distance": "1.1 mi away",
+            "leg": "39 min walk",
+            "spoken": "1.1 miles away in a straight line, 39 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes' walk"
+        }
+      },
+      {
+        "id": "after-the-first-look",
+        "note": "The same fix a few seconds later, once the look is learned: the answer keeps `Your usual 39 min walk` over a band that isn't firm. The line doesn't change.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 1770278,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 39,
+            "source": "learned",
+            "mode": "walk"
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 1.1 mi away · 39 min walk",
+            "distance": "1.1 mi away",
+            "leg": "39 min walk",
+            "spoken": "1.1 miles away in a straight line, 39 minutes' walk"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 1.1 miles away in a straight line, 39 minutes' walk"
+        }
+      },
+      {
+        "id": "typed-usual-with-a-band-from-here",
+        "note": "The boat isn't near yet, so the answer uses the typed 15: the footnote's own words.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 965606,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 0.6 mi away · 15 min to the terminal",
+            "distance": "0.6 mi away",
+            "leg": "15 min to the terminal",
+            "spoken": "0.6 miles away in a straight line, 15 minutes to the terminal"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes to the terminal"
+        }
+      },
+      {
+        "id": "the-largest",
+        "note": "near/cases.json `crow` `the-largest`, with no estimate from here.",
+        "input": {
+          "location": "fresh",
+          "atFrom": false,
+          "atTo": false,
+          "crowMm": 84852672,
+          "units": "mi",
+          "basis": {
+            "kind": "usual",
+            "minutes": 15,
+            "source": "typed",
+            "mode": null
+          },
+          "ownWay": false,
+          "hereBand": false,
+          "accessTo": "terminal",
+          "from": "San Francisco Ferry Building"
+        },
+        "expect": {
+          "line": {
+            "text": "You · 53 mi away",
+            "distance": "53 mi away",
+            "leg": null,
+            "spoken": "53 miles away in a straight line"
+          },
+          "spokenFrom": "From San Francisco Ferry Building, 53 miles away in a straight line"
+        }
+      },
+      {
+        "id": "woodstock-at-the-dock",
+        "note": "",
+        "input": {
+          "location": "fresh",
+          "atFrom": true,
+          "atTo": false,
+          "crowMm": 10000,
+          "units": "mi",
+          "basis": {
+            "kind": "atTerminal"
+          },
+          "ownWay": false,
+          "hereBand": true,
+          "accessTo": "dock",
+          "from": "Alameda Landing"
+        },
+        "expect": {
+          "line": null,
+          "spokenFrom": "From Alameda Landing"
+        }
+      }
+    ]
   }
 }

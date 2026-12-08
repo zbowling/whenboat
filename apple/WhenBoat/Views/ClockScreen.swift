@@ -23,8 +23,8 @@ struct ClockScreen: View {
                     .padding(.leading, gutter)
                     .padding(.trailing, gutter - 4)
                     .padding(.top, inPopover ? 12 : 8)
-                // The menu-bar popover shows no advisories (docs/domain/advisories.md).
-                ClockBody(rowsLimit: 3, gutter: gutter, narrow: narrow, showsAdvisory: !inPopover)
+                // The menu-bar popover shows no advisories or journey line (advisories.md, design/surfaces.md).
+                ClockBody(rowsLimit: 3, gutter: gutter, narrow: narrow, showsAdvisory: !inPopover, showsJourney: !inPopover)
             }
             .padding(.bottom, 24)
         }
@@ -108,8 +108,8 @@ struct ClockBody: View {
     var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
-    /// The owner's advisory banner, directly above the answer panel.
-    var showsAdvisory = true
+    var showsAdvisory = true  // The owner's advisory banner, directly above the answer panel.
+    var showsJourney = true  // The journey line and the dots after TO (commute-model.md): main screen only.
 
     /// Sheets go through the environment's action when there is one (the Mac popover).
     private func show(_ sheet: AppModel.Sheet) {
@@ -143,8 +143,8 @@ struct ClockBody: View {
         VStack(alignment: .leading, spacing: 4) {
             RouteView(
                 caption: s.caption, spokenCaption: s.spokenCaption, from: s.from.name, to: s.to.name,
-                onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) }
-            )
+                onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
+                journey: showsJourney ? s.youLine() : nil)
             // One quiet line under a trip the app picked, until the rider's first pick or the third visit
             // (commute-model.md "The one-tap override"). Never a focus stop: the stops' hints already say it.
             if model.tripHintShows {

@@ -289,6 +289,8 @@ data class WhenBoatType(
     val stopName: TextStyle,
     /** `EVENING · AUTOMATIC · FROM`, `TO`, section headers: uppercase `ink2`. */
     val routeLabel: TextStyle,
+    /** The journey line above FROM (`You · 0.6 mi away · 15 min walk`), in `ink2`. Capped by [youLineMax]. */
+    val youLine: TextStyle,
     val rowTime: TextStyle,
     val rowLeave: TextStyle,
     val rowLeaveSelected: TextStyle,
@@ -319,6 +321,8 @@ data class WhenBoatType(
     val headlineMin: TextUnit,
     /** Route labels stop growing here (≈ AX2). */
     val routeLabelMax: Dp,
+    /** The journey line stops growing at AX2, as the route label does. */
+    val youLineMax: Dp,
     /** The track label stops growing at AX2, as the route label does. */
     val trackLabelMax: Dp,
 )
@@ -336,6 +340,7 @@ val WhenBoatTypography =
         remind = base.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = TNUM),
         stopName = base.copy(fontSize = 17.sp, lineHeight = 21.25.sp, fontWeight = FontWeight.Medium),
         routeLabel = base.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.08.em),
+        youLine = base.copy(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = TNUM),
         rowTime = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = TNUM),
         rowLeave = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, fontFeatureSettings = TNUM),
         rowLeaveSelected = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = TNUM),
@@ -353,6 +358,7 @@ val WhenBoatTypography =
         headlineMax = 64.dp,
         headlineMin = 28.sp,
         routeLabelMax = 20.dp,
+        youLineMax = 24.dp,
         trackLabelMax = 22.dp,
     )
 
