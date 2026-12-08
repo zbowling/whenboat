@@ -149,6 +149,15 @@ advisory banner").
   by nobody: don't ship it unheard.
   `res/raw/whenboat_splash.wav` is `web/brand/splash/splash.wav` (`make
   assets`; `TrackPlayfulTest` compares the bytes).
+- App chrome is in strings.xml in six languages (`values`, `-es`,
+  `-b+zh+Hant`, `-zh`, `-tl` = `-fil`, `-vi`; the Woodstock flavor too). A
+  new string goes into every folder with the same name and placeholders
+  (`LocalizationTest`, lint `MissingTranslation`); pure models get words
+  through `UiInputs.words` (`ui/ChromeWords.kt`), never an English literal.
+  The Language picker is `LanguageSection` (`locale/AppLanguage.kt`:
+  `LocaleManager` on 13+, `AppLocales.wrap` in `attachBaseContext` below);
+  `currentEngineLanguage(context)` is the engine's language id.
+  `../docs/platforms/android.md` "Languages (app chrome)".
 - Every rider-facing answer/notification string comes from `:core`; don't
   rephrase in UI. Engine changes must keep all fixtures green in h12 and h24.
 - WhenBoat (the `whenboat` flavor) is unchanged by Woodstock: its tests and
@@ -305,7 +314,8 @@ advisory banner").
   focuses on the way back; keyboard and D-pad only, as Compose keeps touch
   mode focus off buttons. Spoken counts use plurals ("1 minute").
 - Channels `leave_alerts`, `leave_alerts_quiet`, `heads_up` (retired, kept),
-  `leave_countdown`, `on_my_way` are created once, never deleted or recreated.
+  `leave_countdown`, `on_my_way` are created once, never deleted or recreated;
+  only their name and description follow the app's language (`Channels.relabel`).
 - `res/xml/shortcuts.xml` hard-codes `targetPackage="com.whenboat.app"`
   (resources can't use placeholders); `GlanceSurfacesTest` fails if it and
   `whenboat.applicationId` disagree.

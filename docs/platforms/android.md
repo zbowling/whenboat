@@ -2151,6 +2151,64 @@ rider's tap), no Play services, no maps and no third-party SDKs
 (`HerePrivacyTest` checks the manifests and the build file). The Play
 precise-location declaration: [store-worksheet.md](../release/store-worksheet.md).
 
+## Languages (app chrome)
+
+Started 2026-12-08 ([localization.md](../localization.md)). Built,
+Robolectric only (no device or emulator run yet; not yet built locally:
+the CI build is the first). Machine translations, unreviewed.
+
+- **Resources.** `res/values/strings.xml` is English and the spec for the
+  others: `values-es`, `values-b+zh+Hant` (Traditional: Android resolves
+  `zh-TW`, `zh-HK`, `zh-MO` and `zh-Hant*` to it by script),
+  `values-zh` (Simplified: every other Chinese, plain `zh` included),
+  `values-tl` and `values-fil` (identical; devices report Filipino as
+  `fil`), `values-vi`. The Woodstock flavor has the same folders under
+  `src/woodstock/res` for its own strings and the ones it rewords.
+  `translatable="false"` strings are never copied.
+- **Adding a string.** Add it to `values/strings.xml` (main, or the
+  Woodstock flavor's) and to every translated folder with the same name
+  and placeholders (`values-tl` and `values-fil` byte for byte), using the
+  glossary in localization.md. `LocalizationTest` fails on a missing or
+  extra name, different placeholders, or tl ≠ fil; lint's
+  `MissingTranslation` fails the build too. Plurals: `one`/`many`/`other`
+  in Spanish, `one`/`other` in Tagalog, only `other` in Chinese and
+  Vietnamese.
+- **Engine strings stay verbatim.** Answers, row words, notifications'
+  text, the footnote, `Wave motion` and every other `:core` string are
+  never in strings.xml; the engine's own catalog localizes them (a
+  separate change). Timetable data (terminal, route and operator names,
+  the operators' attribution) and the dock labels are never translated.
+- **Pure models.** `*Model.kt` and `WidgetUiState.kt` have no Context, so
+  the app's own words they need travel in `UiInputs.words`
+  (`ui/ChromeWords.kt`: English defaults for plain JVM tests,
+  `ChromeWords.from(resources)` on every surface; `LocalizationTest`
+  keeps the defaults equal to strings.xml).
+- **Language picker.** Settings → Display → `Language` in both flavors
+  (`LanguageSection`): `Automatic` and each language in its own name.
+  Android 13+ uses `LocaleManager` (the same setting as system Settings →
+  Apps → Language, listed from `res/xml/locales_config.xml` through
+  `android:localeConfig`). Android 10–12 keep the pick in one device-local
+  preference (`app_language`, not backed up) applied in
+  `attachBaseContext` of the application, `MainActivity`, the tile and
+  the trip service (`AppLocales.wrap`), so widgets, the tile and
+  notifications follow it too. No AppCompat: `MainActivity` is a
+  `ComponentActivity`, and AppCompat's own pre-13 path only localizes
+  activities. Reset leaves the language alone (it is not an app setting).
+  Notification channel names follow the language (`Channels.relabel`:
+  only name and description, the rider's sound and importance stay).
+- **The engine's language.** `currentEngineLanguage(context)`
+  (`locale/AppLanguage.kt`) returns `en`, `es`, `zh-Hant`, `zh-Hans`,
+  `tl` or `vi`: the rider's pick, else the first supported system
+  language by localization.md's matching rule, else `en`. Not yet passed
+  to `:core`.
+- **Not yet localized.** Strings the app parses or measures from the
+  engine's English (`leaveParts`' `Leave`, `MainModel`'s countdown regex,
+  `TrackFoot`'s `Likely boarding` width) fall back to one line when the
+  engine speaks another language; `operatorName`'s `Operator` fallback;
+  the retired heads-up's text. Screenshot goldens and the a11y baseline
+  are English and must be re-recorded for the new Language rows in
+  Settings.
+
 ## Platform differences
 
 - **Widget font.** The Pixel Launcher (API 36 emulator) renders RemoteViews

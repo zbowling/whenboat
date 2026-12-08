@@ -84,8 +84,10 @@ an hour-one variant for that.
   on the Mac the row explains the system setting.
 - **Android**: translated `strings.xml` per language, `locales_config.xml`
   for Android 13+'s per-app language, and a "Language" picker in Settings
-  using `AppCompatDelegate.setApplicationLocales` (works back to
-  Android 10, stored by the system, not by us).
+  (Display): `LocaleManager` on Android 13+ (stored by the system), and on
+  Android 10–12 one device-local preference applied to every context the
+  app creates, so widgets and notifications follow it (no AppCompat in the
+  app). Detail: [platforms/android.md](platforms/android.md#languages-app-chrome).
 
 ## Glossary (use these words on every surface)
 
@@ -130,4 +132,5 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| (filled in as each lands) | | |
+| Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run. Engine strings still English until the catalog lands |
+| (others filled in as each lands) | | |
