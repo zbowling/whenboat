@@ -192,19 +192,26 @@ Top to bottom, as in the study:
 1. [Masthead](#masthead)
 2. [Direction switch](#direction-switch)
 3. [Route block](#route-block): FROM, ride line, TO
-4. Advisory banner, when there is one (as in
+4. The `Getting there` mode row, while location is in use
+   ([mode-picker.md](mode-picker.md#woodstock): the same row as WhenBoat's,
+   in Woodstock's roles: the chosen capsule `panel` with an `ink` ring and
+   glyph, the others `ink2`; built 2026-12-08 on iPhone, iPad and Android)
+5. Advisory banner, when there is one (as in
    [components.md](components.md#notices-after-a-cancellation-and-similar), colors from the role table)
-5. Answer panel (identical structure; colors from the role table)
-6. Up to three rows, then `Full timetable`
-7. [Footer](#footer)
+6. Answer panel (identical structure; colors from the role table)
+7. Up to three rows, then `Full timetable`
+8. [Footer](#footer)
 
 Spacing. The new pieces use the study's spacing, and everything from the
 answer panel down keeps [tokens.md](tokens.md#space-and-shape)'s, so the
 shared components stay unchanged:
 
 - Masthead as WhenBoat's (44 tall). Masthead → switch 16, switch → route
-  24, route → panel 24 (WhenBoat's route → panel is 34). A banner sits
-  between the route and the panel with WhenBoat's spacing.
+  24, route → panel 24 (WhenBoat's route → panel is 34). With the mode
+  row on screen: route → row 16, row → panel 24, as WhenBoat's (one value
+  on every platform). A banner sits between the route (or the row) and the
+  panel with WhenBoat's spacing. At accessibility text sizes the switch
+  stays on top, and the dock route and the row follow the panel.
 - The switch has the panel's 16 pt side margins, so it lines up with the
   panel's edges. The route block uses the 24 pt gutter (16 at widths
   ≤ 360).
@@ -470,7 +477,8 @@ system.
 
 **As built (checked 2026-12-07).** Both apps' timing section is now
 WhenBoat's trip-model one, in Woodstock's words, so `Getting there` offers
-the same options as WhenBoat:
+the same options as WhenBoat (and so does the mode row on the main screen,
+under the same rule, writing the same setting):
 
 - **Apple:** `apple/Woodstock/Views/WoodstockSettingsView.swift` shows
   WhenBoat's `TimingSettingsSection(companion: true)` (listed in

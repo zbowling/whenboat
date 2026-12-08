@@ -252,7 +252,7 @@ labels, owner copy:
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
 | `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**; owner decisions 2026-12-07, was 0) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once (owner decision 2026-12-08; [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)). |
-| `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on. `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
+| `Getting there` | `gettingThere`: `walk`, `bike`, `auto`, `drive`, `other` | `walk` | Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Walk or drive` (walks when it's close, drives when it's far), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
 | `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
@@ -278,7 +278,7 @@ settings (backed up like today's settings)
   pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
   bufferMinutes      = 0…30
   gettingThere       = "walk" | "bike" | "auto" | "drive" | "other"     bike: built 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk
-  gettingThereAsked  = boolean                             the rider has answered `Not walking?` once
+  gettingThereAsked  = boolean                             the rider has chosen a way of getting there (Settings or the mode row; before 2026-12-08 also `Not walking?`)
   terminals          = { [terminalId]: { typedMinutes, ownTime, drove } }
                        typedMinutes: a time the rider chose, or one carried over by migration
                        ownTime: true when the rider gets to this terminal their own way (a migrated bike or bus leg); never an estimate there until they opt in
@@ -1167,6 +1167,7 @@ beyond the walk table (setting = walk, no usable walk band, a usable drive band)
 
 askMode = setting = walk AND NOT gettingThereAsked AND a drive band is usable
           AND (the walk band is usable with hi > 25 min, OR there is no usable walk band)
+          (still computed and pinned by pace/cases.json; nothing on screen uses it since the mode row, 2026-12-08)
 ```
 
 | Setting | Label | Line under it |
@@ -1182,22 +1183,27 @@ askMode = setting = walk AND NOT gettingThereAsked AND a drive band is usable
   bike or on a bus is never shown a leave time that only a driver could
   keep (invariant 4: round toward `Leave now`). A drive estimate is used
   only after the rider has said they drive: `Walk or drive` or `Drive`.
-- **The first time it's a long walk, the app offers the question, quietly.**
-  While `askMode` holds, the footnote is followed by one text action, `Not
-  walking?` (UI label): `38 min walk from here · Not walking?`. It opens
-  the four `Getting there` choices. One tap on `Walk or drive` and the
-  answer becomes the drive estimate at once, here and from then on. Any
-  choice there, `Walk` included, sets `gettingThereAsked` and the action
-  never comes back. No sheet opens by itself, and nothing covers the
-  answer.
+- **The choice is always one tap away: the mode row** (built 2026-12-08
+  on iPhone, iPad, Android and the web board, WhenBoat and Woodstock;
+  [design/mode-picker.md](../design/mode-picker.md)). Whenever Settings
+  shows `Getting there` (location in use: the wish, the grant, Precise
+  Location on Apple and Android), the main screen shows the same five
+  choices as glyphs in one row under the route, the current one in a
+  capsule, each named with the engine's label for assistive technology.
+  One tap on `Walk or drive` and the answer becomes the drive estimate at
+  once, here and from then on. A tap writes what Settings writes
+  (`gettingThere`, `gettingThereAsked`) and, away from `Bus or another
+  way`, clears FROM's `ownTime`; `Bus or another way` with no time of
+  FROM's own asks `Time to {FROM}`. It replaced `Not walking?`, the
+  one-time text action that followed the footnote while `askMode` held.
+  No sheet opens by itself, and nothing covers the answer.
 - **Until the rider answers, everything is the walk's.** The leave time,
   the rows and the reach classes use the walk table, so `Can't walk to the
   7:15 ferry in time` is true for the rider the app is assuming.
 - **Beyond the walk table** (a fix the walk grid doesn't cover) there is no
   walk estimate. The basis is the usual time, raised to the drive estimate
   when that is longer: here the drive figure can only add time, never
-  remove it. Footnote `at least 18 min to the terminal`, with `Not
-  walking?`.
+  remove it. Footnote `at least 18 min to the terminal`.
 - The footnote always names what was assumed (`21 min walk from here`,
   `18 min drive from here`), and tapping it opens `Getting there`.
 - Within a visit the mode doesn't flip back and forth: the travel hold's
@@ -1468,9 +1474,10 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 - The place word: `Leave here by 4:59` when `fromBand`, else `Leave by
   5:00`. `home` and `work` go with the commute settings (owner question 8).
 - Attribution and demo segments are as travel-time.md.
-- `Not walking?` follows the footnote while `askMode` holds
-  ([Getting there](#getting-there)). It's a UI label and a separate
-  control, never part of the engine string.
+- The footnote is the engine's string alone. The way of getting there is
+  switched by the mode row under the route
+  ([Getting there](#getting-there)), never by a control beside the
+  footnote (`Not walking?` went on 2026-12-08).
 
 ### The journey line (owner decision 2026-12-07)
 
@@ -2072,7 +2079,7 @@ for location permissions and do the same things"**.
   [trip memory](#trip-memory), the pick (with the terminal the rider was at
   when they picked) and when setup was shown. One file.
 - **Stored with settings (backed up as today):** the pace, the buffer,
-  `Getting there` and whether the rider has answered `Not walking?`, the
+  `Getting there` and whether the rider has chosen one, the
   switch (the rider's wish, never the OS grant) and typed times.
 - **Stored for widgets and the watch, outside backups:** the
   [decision](#widgets-the-watch-and-the-mac). It is sent to the rider's own
@@ -2141,9 +2148,10 @@ Settings at the largest text size (frames 4a and 4b).
   lines, the value, stepper or switch under it.
 - **Targets.** Every control is at least 44 × 44 pt (48 × 48 dp on
   Android), including the quiet text buttons, which look small: `Pick a
-  terminal myself`, `I'll pick`, `Not walking?`, `Not now`, `Open
+  terminal myself`, `I'll pick`, `Not now`, `Open
   Settings`, `Forget my trips`, `Done`, and the web board's `Use my
-  location` action. Two targets are never closer than 8 pt.
+  location` action, and each of the mode row's five segments (44 pt, 48
+  dp, 44 px). Two targets are never closer than 8 pt.
 - **Names match the words.** A control's accessible name starts with its
   visible label, so Voice Control and Voice Access work by saying what's
   on screen.
@@ -2193,7 +2201,7 @@ Settings at the largest text size (frames 4a and 4b).
 | **The route** | FROM and TO stops | button; name `From Alameda Seaplane Lagoon Ferry Terminal`, led by the caption's spoken form (`Near you.`); hint `Changes where you're leaving from.` (TO: `Changes where you're going.`) | The caption is part of the stop, never a separate focus stop. |
 | | the flip button | button, `Swap direction` | |
 | | the hint `Not your trip? Tap to change.` | hidden: the stops' hints already say it | Never a focus stop. |
-| | `Not walking?` | button, `Not walking? Change how you get there.` | Read after the footnote, as its own element. |
+| | the mode row | one group named `Getting there`: Apple a segmented picker, Android a selectable group of radio buttons, the web a toolbar of pressed buttons; each segment named with the engine's label (`Walk`, `Bike`, `Walk or drive`, `Drive`, `Bus or another way`), the current one selected; glyphs hidden | After the route (FROM, TO, swap), before the advisory and the panel; at accessibility sizes it follows the route below the panel. No announcement after a tap. |
 | **The picker sheet** | title | `Leaving from` or `Going to`, a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
 | | `Closest to me` | button; value the located terminal's name, else `Not found yet`, else `Location is off`; selected when no pick is live | Activating it with location off or lapsed asks, as a tap does. |
 | | `Near you`, `All terminals` | headings | So a rotor or heading navigation jumps between them. |
@@ -2884,8 +2892,9 @@ after each step.
       wait (it stays);
     - **a restore:** back up, erase, restore (or `simctl` with a copied
       settings blob and no device file): the ask appears once;
-    - a first fix a 40-minute walk from the terminal: the walk estimate and
-      `Not walking?`, never a drive; then `Walk or drive`;
+    - a first fix a 40-minute walk from the terminal: the walk estimate,
+      never a drive; then `Walk or drive` on the mode row (the drive at
+      once);
     - a look at 6:30 for a 9:00 boat with location off: the widget still
       shows the way out at 8:35 and turns at 9:00;
     - each pace on the same fix; the floor; a buffer;
@@ -3388,7 +3397,8 @@ and 16.
    `Walk`. The first time the walk is over 25 minutes the answer still uses
    the walk, and one quiet `Not walking?` beside the footnote opens `Walk
    or drive`, `Drive` and `Bike, bus or another way` (recommended; frame
-   4c). Or: the first time it's a long walk, show a one-time `Walking or
+   4c; built, then replaced on 2026-12-08 by the main screen's mode row,
+   [design/mode-picker.md](../design/mode-picker.md)). Or: the first time it's a long walk, show a one-time `Walking or
    driving?` choice in the panel before any answer. Not recommended: an
    automatic mode that drives whenever the walk is long, which gives a
    rider on foot or on a bus a leave time only a car could keep. Is 25

@@ -277,6 +277,15 @@ How they were made, and what to know:
   `dynamic-island-expanded` extras (mostly a stock Home Screen, `Mon 7`
   against the app's Tue Dec 8). `golden-gate-larkspur-main` is an optional
   swap for iPhone `04`; its status bar shows the location arrow.
+- **For the owner, the next build after 4:** the main screen gains the
+  `Getting there` mode row under the route whenever location is in use
+  (precise), and `Not walking?` is gone
+  ([../design/mode-picker.md](../design/mode-picker.md)). Shots taken
+  without location in use are unchanged. Any main-screen shot taken with
+  location in use (`golden-gate-larkspur-main` at least; which of the
+  others had it on is UNVERIFIED) no longer matches a build with the row:
+  reshoot it, or leave it out, before submitting that build. Nothing new is
+  collected or asked, so the privacy answers stay.
 
 The dev captures in `docs/screenshots/{ios,ipad,watch,mac,web}` are a
 different thing: mostly demo data at Mon 2026-12-07 16:48 PT, and some are

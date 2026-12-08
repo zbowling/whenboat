@@ -29,7 +29,16 @@ Nothing else in the docs says this, and it's the main trap.
 Unknown `gettingThere` values fall back to walk in all three engines
 (`service/fixtures/pace/cases.json`). Every settings UI renders the
 engine's option list (`GETTING_THERE` in `service/fixtures/commute-pace.mjs`
-pins it), so a new option appears in Settings with no UI string work.
+pins it), so a new option appears in Settings, and in the main screen's
+mode row ([design/mode-picker.md](../design/mode-picker.md)), with no UI
+string work. It does need a **glyph on all three platforms**: the row has
+no labels on screen, so the glyph is the whole visible choice (and a sixth
+segment still fits at 320: 48 each). The glyph maps are exhaustive, so
+the compiler finds them: Apple `TravelModeRow.symbol` (WhenBoatUI, also
+Settings' glyph), Android `gettingThereGlyph` (`ui/TripSettings.kt`,
+Settings and the row), and the web's `GLYPHS` in `web/src/pages/index.astro`
+(a `Record<GettingThere, …>`, so `astro check` fails until it has one;
+Android's line icon's own paths, drawn inline).
 
 ## Hard-coded walk/drive branches
 
@@ -88,7 +97,8 @@ it), or store the new value under a new key. Settings schemas: Swift 3
 
 1. **Spec.**
    - [commute-model.md](../domain/commute-model.md): "Getting there"
-     (`mode()`, the labels table, `askMode`), "Settings", "Stored shape",
+     (`mode()`, the labels table, `askMode`, the mode row), "Settings",
+     "Stored shape",
      the usual time, `atFrom`.
    - B only: [travel-time.md](../domain/travel-time.md): the lookup
      constants (`maxAge`, `maxRadius`, `maxSpread`, `noNetPad`, the
@@ -128,11 +138,16 @@ it), or store the new value under a new key. Settings schemas: Swift 3
      `android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt`,
      `web/src/components/SettingsDialog.astro` and
      `web/src/lib/client/settings-ui.ts`.
+   - The main screen's mode row: a glyph per platform (above); the row's
+     tests count five segments (Apple `LocationTests.testGettingThereRow`,
+     Android `TravelModeRowTest`, web `e2e/mode-row.spec.ts`) and need the
+     new one. Re-record the `getting-there-*` screenshots.
    - The main screen footnote, the reminder sheet, On my way
      (`AppModel+Live.swift`, `app/live/LiveTripMode.kt`).
    - Woodstock: Apple reuses `TimingSettingsSection(companion: true)` (it
      is in Woodstock's `sources` in `apple/project.yml`), so a new option
-     reaches WS automatically. Android WS shows `TimingSection` when
+     reaches WS automatically, and its mode row is the shared
+     `GettingThereRow`. Android WS shows `TimingSection` when
      `tripModel` is on, which every stored settings file is; the legacy
      `LocationSection` with only Walk/Drive (`browse.mode`) is reached only
      by code-built `AppSettings()` in tests.

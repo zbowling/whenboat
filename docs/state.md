@@ -66,7 +66,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Arrival times on rows | yes | — | yes | — | yes |
 | Shuttle-to-ferry connections (timetable only) | yes | yes | yes | yes | yes |
 | Advisory banner | yes | yes | yes | yes | yes |
-| `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | spec | spec | yes | yes | spec |
+| `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | iPhone, iPad | yes | yes | yes | yes |
 | Boat progress (the track) and playful touches; `Likely boarding` with the warning glyph | yes | yes | yes | yes | yes |
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
@@ -126,17 +126,13 @@ whether that happened is UNVERIFIED.
 | 3 | 2026-12-07 (Apple only on `main`) | Golden Gate Ferry; driver defaults (Alameda Seaplane parking and boarding line); the commute model (trip picked for you, trip memory, migration from saved commutes); playful touches; the Live Activity and Android countdown rebuilt on the shared live content, with On my way; Woodstock's countdown built but off; the Mac right-click menu and settings as sheets |
 | after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up |
 | 4 | 2026-12-08 (Apple build 4, Android `versionCode` 4) | Bike timing to the terminal on every platform (the travel table's bike layer, the pace, On my way, Woodstock); the track's `Likely boarding` caption with the engine's warning glyph; the watch's margins and its own choice (swap, trip picker, complications follow it); Siri phase 1 (every spoken answer from the engine, one terminal, cancel, Spotlight terminals, Woodstock's two shortcuts); the side timetable scrolling in place on the web, iPad and Mac; the journey line above FROM; Android's `Near you` and first-run terminals by name; `Your usual` only with a date before today; a `slug@source` travel-table key as more gates of its terminal; a location fix must be newer than the ask (Android and Apple) with a precise retry for a walk; the final App Store copy; accessibility audits of every screen in both apps (XCUITest on Apple, ATF on Android, light and dark, default and largest text) with the fixes they found, and 3:1 field outlines on the web board; `Arrive early` defaults to 5 whenever nothing is stored (a new install, Reset, or settings without the key; Woodstock 2), and a 0 stored before that (build 3's default, and the web board's) becomes the default once (owner decision 2026-12-08: Apple schema 4, Android v8, web schema 7); other stored values, and a 0 chosen since, are kept |
+| after 4, on `main` | 2026-12-08 | `Getting there` on the main screen: a row of five mode glyphs under the route on iPhone, iPad, Android and the web board, in WhenBoat and Woodstock and every language, replacing `Not walking?` ([design/mode-picker.md](design/mode-picker.md)) |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- `Getting there` on the main screen, a row of mode icons under the
-  route ([design/mode-picker.md](design/mode-picker.md)), replacing `Not
-  walking?`: built on Apple (iPhone and iPad, WhenBoat and Woodstock, in
-  all six languages; branch `mode-picker-v2-apple`, not merged); Android
-  and the web board on their own branches.
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).

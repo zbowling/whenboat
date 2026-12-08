@@ -69,6 +69,37 @@ screens are built and checked at 320 pt, AX2 and in dark).
   the chevrons, the swap button and `Not your trip? Tap to change.` stay.
   Rows keep no column headers.
 
+## Getting there row (the mode row)
+Built 2026-12-08 on iPhone, iPad, Android and the web board, in WhenBoat
+and Woodstock. Spec, rules and files:
+[mode-picker.md](mode-picker.md).
+
+- **When:** exactly when Settings shows `Getting there` (location in use:
+  the wish, the grant, Precise Location on Apple and Android). Never on
+  the Mac, the menu-bar popover, the watch, widgets or other glance
+  surfaces.
+- **Where:** directly under the route (WhenBoat) or the dock route
+  (Woodstock): route → row 16, row → panel 24; an advisory banner goes
+  between the row and the panel. At accessibility text sizes it follows
+  the route below the answer.
+- **Look:** five equal segments, one per `Getting there` choice in the
+  engine's order, spanning the answer panel's width (its 16 pt / 16 dp /
+  `--panel-inset` margins); 44 pt / 48 dp / 44 px tall; no track, dividers
+  or labels. Settings' glyph for each choice at 20 pt / 22 dp / 22 px,
+  unselected `ink2`. The current choice: a capsule inset 2 from the
+  segment's sides, filled `panel`, with a 1.5 inside ring and the glyph in
+  the accent role (`blue`; Woodstock `ink`). No motion, no haptics.
+- **A tap** writes what Settings writes, through the same call, and the
+  answer changes in place. The current segment does nothing, except `Bus
+  or another way`, which asks `Time to {FROM}` (Apple a popover from the
+  segment, Android a dialog of radio rows, the web Settings focused on the
+  time); choosing Bus at a FROM with no time of its own asks at once.
+- **Accessibility:** one group named `Getting there` (Apple a segmented
+  picker, Android a selectable group of radio buttons, the web a toolbar
+  with one tab stop and arrow keys that move without choosing); each
+  segment named with the engine's label; glyphs hidden; no announcement
+  after a tap.
+
 ## Answer panel
 - **Leave states:** lead `Leave in`, then the number with its unit (`12`
   `min`, `1` `hr` `15` `min`), then the detail and the next line. `Leave
