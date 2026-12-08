@@ -446,11 +446,9 @@ it's left out to keep the aside short. Don't name a store.
 
 Unchanged.
 
-> **OPTIONAL BLOCK. Leave it off the page unless the owner publishes the
-> source under an open-source license.** Today `LICENSE` is "all rights
-> reserved" and README says the license is not chosen. Don't name a license
-> here, and don't say "open source" until a license approved by the Open
-> Source Initiative is in the repo.
+> **OPTIONAL BLOCK. Leave it off the page until the owner publishes the
+> source.** `LICENSE` is Apache-2.0 since 2026-12-08, but the repository is
+> still private. Don't say "open source" here until the public repo exists.
 
 > ## Open source, so you can check our work.
 >
@@ -677,7 +675,7 @@ line.
 | 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built and "Coming soon" (not in any store). OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"), and clear "Woodstock" for trademark (it's also a well-known cartoon character and a festival). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. Still not on the page. |
-| 42 | Open source (optional block) | [LICENSE](../../LICENSE) (all rights reserved); README; checklist | OWNER TO CONFIRM: undecided. Publish the block only with a chosen license. |
+| 42 | Open source (optional block) | [LICENSE](../../LICENSE) (Apache-2.0); README; checklist | License chosen (Apache-2.0, 2026-12-08). Publish the block only once the repository is public. |
 | 43 | Footer attribution "Timetable data from San Francisco Bay Ferry" | `OPERATOR_ATTRIBUTION` in web/src/lib/config.ts (the service manifest's words, `service/src/regions/sfbay.ts`); web/src/pages/licenses.md; web/src/pages/terms.md (Attribution line) | OK, caveat: wording depends on the unverified data license (#6). The built footer takes the board's constant, so the two sites can't drift. terms.md still gives "Schedule data: San Francisco Bay Ferry" as an example in its reuse rules. |
 | 44 | Trip planners look for the quickest door-to-door trip; many don't plan for driving and parking; a poor bus connection can drop the ferry | The owner's experience ([product.md](../product.md#1-the-problem-ferry-first-commuters), owner direction 2026-12-06) | OK, caveat: an opinion, not a measured claim. Keep it general and hedged ("don't always", "many", "can"), and never name an app. |
 | 45 | A boat every 30 to 60 minutes (at commute times, depending on the route) | Bundled timetable `sb-2026-12-04-e226a46c`, weekday Tue 2026-12-08: median gap between departures 6–10 AM and 4–8 PM. Seaplane → SF 30 / 42, SF → Seaplane 55 / 50, Oakland → SF 40 / 65, SF → Oakland 35 / 65, Harbor Bay → SF 60 / 60, Richmond → SF 58 / 60, Vallejo → SF 75 / 40. | OK, caveat: true of most routes at commute times. Vallejo's morning and some evening gaps are longer, and outside commute hours gaps reach 1.5 to 3 hours. Never write "every 30 minutes". Re-check when the timetable changes. |

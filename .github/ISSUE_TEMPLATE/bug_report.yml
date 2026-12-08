@@ -1,0 +1,60 @@
+name: Bug report
+description: WhenBoat showed a wrong answer, crashed, or looked broken.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't include your home or work address, exact location, or anything else personal.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where did it happen?
+      multiple: true
+      options:
+        - iPhone
+        - iPad
+        - Mac (window or menu bar)
+        - Apple Watch
+        - Widget, Lock Screen or Live Activity
+        - Android app
+        - Android widget or reminder
+        - Web board (whenboat.app)
+        - whenboat.com
+        - Woodstock by WhenBoat
+        - API or data
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version, timetable and OS
+      description: On Android, Settings → About shows the app version. On iPhone, iPad and Mac, TestFlight or the App Store shows it, and WhenBoat's Settings → About shows the timetable version.
+      placeholder: "WhenBoat 1.0.0 (4), timetable sfbay-0e64bb2d, iOS 27.2"
+  - type: input
+    id: route
+    attributes:
+      label: Route and time
+      description: The terminals, and the date and time you looked (with time zone).
+      placeholder: "Oakland → San Francisco, Tue 4:52 PM PT"
+  - type: textarea
+    id: saw
+    attributes:
+      label: What WhenBoat showed
+      description: The exact words, e.g. "Leave in 12 min · 5:20 ferry". A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: And where that came from (the operator's timetable, the boat you caught).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …

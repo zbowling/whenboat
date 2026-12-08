@@ -102,6 +102,9 @@ make assets          # brand assets from web/brand into every platform
 
 - Each product owns its lockfile; there are no cross-product imports. Small
   duplicated logic is fine because the fixtures keep the copies honest.
+- Record anything a rider or contributor would notice under **Unreleased**
+  in [CHANGELOG.md](CHANGELOG.md) (Keep a Changelog). Contributor-facing
+  rules (DCO sign-off, PR checklist) are in [CONTRIBUTING.md](CONTRIBUTING.md).
 - CI lives in `.github/workflows/`, one workflow per product, path-filtered.
   GitHub Actions is the canonical build.
 - Docs: put a short summary in the nearest AGENTS.md and the detail in

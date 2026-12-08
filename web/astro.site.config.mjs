@@ -16,7 +16,8 @@
 // Build flags:
 //   SHOW_OSS=true   render the "Open source" block and a footer link to
 //                   SOURCE_URL (required with it). Default: off; the code is
-//                   all rights reserved until the owner picks a license.
+//                   Apache-2.0, but the repository stays private until the
+//                   owner publishes it (docs/release/open-source.md).
 //   SITE_NOW=<ISO>  the build clock the hero's pinned weekday is derived from
 //                   (default: the real time; tests and screenshots pin it).
 import react from "@astrojs/react";
