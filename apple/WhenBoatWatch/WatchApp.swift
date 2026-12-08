@@ -210,17 +210,22 @@ struct WatchClockView: View {
         ScrollView {
             if let s = model.state {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("\(s.from.shortName) → \(s.to.shortName)")
-                        .font(.helvetica(14, .medium, relativeTo: .footnote))
-                        .foregroundStyle(WB.ink2)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                    // Demo data is always marked, on the first screen (not below the scroll).
-                    if s.synthetic {
-                        Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+                    // The text keeps the system's side margins so nothing slides under
+                    // the rounded corners; the wave below still runs edge to edge.
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("\(s.from.shortName) → \(s.to.shortName)")
+                            .font(.helvetica(14, .medium, relativeTo: .footnote))
+                            .foregroundStyle(WB.ink2)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        // Demo data is always marked, on the first screen (not below the scroll).
+                        if s.synthetic {
+                            Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
+                        }
+                        AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
+                            .padding(.top, 6)
                     }
-                    AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
-                        .padding(.top, 6)
+                    .scenePadding(.horizontal)
                     WaveFoot(showsBoat: false, height: 18).padding(.top, 6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,6 +234,7 @@ struct WatchClockView: View {
                     .font(.helvetica(15, .medium, relativeTo: .body))
                     .foregroundStyle(WB.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .scenePadding(.horizontal)
             }
         }
         .background(WB.bg.ignoresSafeArea())
