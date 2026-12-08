@@ -22,10 +22,18 @@ id, `aud` = `appstoreconnect-v1`, under 20 minutes), a new one per request.
 | `screenshots` | `GET …/appScreenshotSets`, `POST /v1/appScreenshotSets`, `DELETE /v1/appScreenshots/{id}`, `POST /v1/appScreenshots`, the upload operations it returns, then `PATCH /v1/appScreenshots/{id}` (`uploaded`, MD5 `sourceFileChecksum`) | Yes; every set ended `COMPLETE` |
 | raw `PATCH` | `/v1/appStoreVersionLocalizations/{id}` (description, keywords, promotional text), `/v1/appStoreReviewDetails/{id}` (notes), `/v1/appStoreVersions/{id}` (`releaseType: MANUAL`) | Yes |
 
-Not done through the API: App Privacy "Publish" and submitting an App
-Store version for review ("Add for Review", "Submit"). The owner does both
-in App Store Connect. The API route for submission (`reviewSubmissions`)
-has never been tried.
+Submitting an App Store version for review works through the API (build 4,
+2026-12-08): `POST /v1/reviewSubmissions` (`platform`, the app), `POST
+/v1/reviewSubmissionItems` (the submission and the `appStoreVersion`), then
+`PATCH /v1/reviewSubmissions/{id}` with `submitted: true`; the answer is
+`WAITING_FOR_REVIEW`. App Store Connect may already hold a draft submission
+(`READY_FOR_REVIEW`) per platform: reuse it. **Check the attached build
+first** (`GET /v1/appStoreVersions/{id}/build`): submitting with the old
+build attached sends the old build. To pull one back, `PATCH` it with
+`canceled: true`; the version shows `DEVELOPER_REJECTED` (your own cancel,
+not Apple's), then `PREPARE_FOR_SUBMISSION`, ready to attach and resubmit.
+In zsh, `set -- $pair` doesn't split words: loop over explicit arguments.
+App Privacy "Publish" stays in the web UI.
 
 Display types used for screenshots: `APP_IPHONE_67`, `APP_IPHONE_61`,
 `APP_IPAD_PRO_3GEN_129` and `APP_DESKTOP` (Mac).
