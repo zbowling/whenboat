@@ -5,6 +5,7 @@
 // types or times everything.
 package dev.whenboat.app.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -177,6 +179,7 @@ fun CommuteEditor(
                         snapshot.terminal(draft.work)?.shortName.orEmpty(),
                     ),
                 startLabel = stringResource(R.string.leave_home_window),
+                spokenIn = R.string.in_morning,
                 w = draft.morning,
                 clock = clock,
                 elapsedMillis = elapsedMillis,
@@ -192,6 +195,7 @@ fun CommuteEditor(
                         snapshot.terminal(draft.home)?.shortName.orEmpty(),
                     ),
                 startLabel = stringResource(R.string.leave_work_window),
+                spokenIn = R.string.in_evening,
                 w = draft.evening,
                 clock = clock,
                 elapsedMillis = elapsedMillis,
@@ -249,7 +253,7 @@ fun CommuteEditor(
     }
 }
 
-/** A day toggle: `panel` with a check when on, a hairline outline when off. Never a solid blue block. */
+/** A day toggle: `panel` with a check when on, a `control` outline when off. Never a solid blue block. */
 @Composable
 private fun QuietChip(
     label: String,
@@ -278,8 +282,8 @@ private fun QuietChip(
             FilterChipDefaults.filterChipBorder(
                 enabled = true,
                 selected = selected,
-                borderColor = WB.colors.rule,
-                selectedBorderColor = WB.colors.rule,
+                borderColor = WB.colors.control,
+                selectedBorderColor = WB.colors.control,
             ),
     )
 }
@@ -333,13 +337,17 @@ private fun Problems(problems: List<String>) {
 private fun fieldColors() =
     OutlinedTextFieldDefaults.colors(
         focusedBorderColor = WB.colors.blue,
-        unfocusedBorderColor = WB.colors.rule,
+        // A field's outline is its only edge: `control` (3:1), never the 1.2:1 hairline.
+        unfocusedBorderColor = WB.colors.control,
         cursorColor = WB.colors.blue,
         focusedLabelColor = WB.colors.blue,
         unfocusedLabelColor = WB.colors.ink2,
         focusedTextColor = WB.colors.ink,
         unfocusedTextColor = WB.colors.ink,
     )
+
+/** TalkBack's words for a text action, in place of its visible text. */
+private fun Modifier.spoken(words: String): Modifier = semantics { contentDescription = words }
 
 @Composable
 private fun Group(title: String) {
@@ -350,10 +358,16 @@ private fun Group(title: String) {
 private fun Radio(
     label: String,
     selected: Boolean,
+    /** What TalkBack calls it, when [label] alone repeats a radio of the other window (`Drive, evening`). */
+    spoken: String? = null,
     onSelect: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+            .then(if (spoken == null) Modifier else Modifier.semantics { contentDescription = spoken }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(
@@ -424,6 +438,12 @@ internal fun WindowSettings.parkingApart(driving: DrivingDefaults): WindowSettin
 private fun WindowEditor(
     title: String,
     startLabel: String,
+    /**
+     * `%1$s, morning`: what TalkBack hears for each of this window's controls, so
+     * the morning's and the evening's never read alike (the screen shows them
+     * under the window's heading, which a swipe doesn't announce).
+     */
+    @StringRes spokenIn: Int,
     w: WindowSettings,
     clock: ClockFormat,
     elapsedMillis: () -> Long,
@@ -432,49 +452,57 @@ private fun WindowEditor(
     from: String,
     onChange: (WindowSettings) -> Unit,
 ) {
+    val resources = LocalResources.current
+    val spoken = { label: String -> resources.getString(spokenIn, label) }
     Group(title)
     FlowRow(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
         Text(startLabel, Modifier.weight(1f).align(Alignment.CenterVertically), style = WB.type.body, color = WB.colors.ink)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TimeButton(w.start, clock, stringResource(R.string.window_starts)) { onChange(w.copy(start = it)) }
+            TimeButton(w.start, clock, stringResource(R.string.window_starts), spoken) { onChange(w.copy(start = it)) }
             // The dash is for the eye; each time says what it sets.
             Text("–", Modifier.padding(horizontal = 4.dp).clearAndSetSemantics {}, color = WB.colors.ink2)
-            TimeButton(w.end, clock, stringResource(R.string.window_ends)) { onChange(w.copy(end = it)) }
+            TimeButton(w.end, clock, stringResource(R.string.window_ends), spoken) { onChange(w.copy(end = it)) }
         }
     }
     Label(stringResource(R.string.getting_to_terminal), Modifier.padding(top = 12.dp))
     Column(Modifier.selectableGroup()) {
-        AccessMode.entries.forEach { m -> Radio(m.label(), w.mode == m) { onChange(w.copy(mode = m)) } }
+        AccessMode.entries.forEach { m ->
+            val label = m.label()
+            Radio(label, w.mode == m, spoken(label)) { onChange(w.copy(mode = m)) }
+        }
     }
-    Stepper(stringResource(R.string.minutes_by, w.mode.wire), w.minutes, "min", { onChange(w.copy(minutes = it)) }, min = 0)
+    val minutesBy = stringResource(R.string.minutes_by, w.mode.wire)
+    Stepper(minutesBy, w.minutes, "min", { onChange(w.copy(minutes = it)) }, min = 0, spokenLabel = spoken(minutesBy))
     if (w.mode == AccessMode.Drive) {
         Text(stringResource(R.string.drive_question), Modifier.padding(top = 8.dp), style = WB.type.body, color = WB.colors.ink)
         Column(Modifier.selectableGroup()) {
-            Radio(stringResource(R.string.yes), w.includesParkingAndWalk == true) { onChange(w.copy(includesParkingAndWalk = true)) }
-            Radio(
-                stringResource(R.string.no_add_minutes),
-                w.includesParkingAndWalk == false,
-            ) {
+            val yes = stringResource(R.string.yes)
+            Radio(yes, w.includesParkingAndWalk == true, spoken(yes)) { onChange(w.copy(includesParkingAndWalk = true)) }
+            val no = stringResource(R.string.no_add_minutes)
+            Radio(no, w.includesParkingAndWalk == false, spoken(no)) {
                 // Starts at the terminal's usual parking and saves it. Without a table no number is saved
                 // until the stepper moves: the typed minutes count the 5 it shows, and a band the table's.
                 onChange(w.parkingApart(driving))
             }
         }
         if (w.includesParkingAndWalk == false) {
+            val parking = stringResource(R.string.parking_minutes)
             Stepper(
-                stringResource(R.string.parking_minutes),
+                parking,
                 w.parkingAndWalkMinutes ?: DEFAULT_PARKING_AND_WALK_MINUTES,
                 "min",
                 { onChange(w.copy(parkingAndWalkMinutes = it)) },
+                spokenLabel = spoken(parking),
             )
             w.usualAbove(driving)?.let { DriverHelp(stringResource(R.string.usual_parking_help, from, it)) }
         }
     }
     if (w.mode == AccessMode.Walk) {
-        WalkEstimator(w, onChange)
-        WalkTimer(w, elapsedMillis, onChange)
+        WalkEstimator(w, spoken, onChange)
+        WalkTimer(w, elapsedMillis, spoken, onChange)
     }
-    Stepper(stringResource(R.string.boarding_margin), w.marginMinutes, "min", { onChange(w.copy(marginMinutes = it)) })
+    val margin = stringResource(R.string.boarding_margin)
+    Stepper(margin, w.marginMinutes, "min", { onChange(w.copy(marginMinutes = it)) }, spokenLabel = spoken(margin))
     val total = w.totalAccessMinutes + w.marginMinutes
     // Only where the engine adds it. The total then names both plans, so it agrees with the main screen.
     val line = w.lineAdded(driving)
@@ -503,6 +531,8 @@ private fun TimeButton(
     clock: ClockFormat,
     /** `Window starts`: what this time sets, for TalkBack and the picker's title. */
     what: String,
+    /** Names the window for TalkBack: `Window starts, morning`. */
+    spoken: (String) -> String,
     onPick: (String) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -511,7 +541,7 @@ private fun TimeButton(
         time.keepTimesTogether(),
         { open = true },
         Modifier.clearAndSetSemantics {
-            contentDescription = "$what, $time"
+            contentDescription = "${spoken(what)}, $time"
             role = Role.Button
             onClick {
                 open = true
@@ -542,11 +572,13 @@ private fun TimeButton(
 @Composable
 private fun WalkEstimator(
     w: WindowSettings,
+    spoken: (String) -> String,
     onChange: (WindowSettings) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(w.walkPathMeters != null) }
     if (!open) {
-        TextLink(stringResource(R.string.estimate_walk), { open = true }, style = WB.type.body)
+        val estimate = stringResource(R.string.estimate_walk)
+        TextLink(estimate, { open = true }, Modifier.spoken(spoken(estimate)), style = WB.type.body)
         return
     }
     Label(stringResource(R.string.estimate_walk), Modifier.padding(top = 8.dp))
@@ -563,7 +595,8 @@ private fun WalkEstimator(
     )
     Column(Modifier.selectableGroup()) {
         listOf(null, COMFORTABLE_KMH.toDouble(), BRISK_KMH.toDouble()).forEach { pace ->
-            Radio(pace?.let { "${it.toInt()} km/h" } ?: stringResource(R.string.pace_unknown), w.walkPaceKmh == pace) {
+            val label = pace?.let { "${it.toInt()} km/h" } ?: stringResource(R.string.pace_unknown)
+            Radio(label, w.walkPaceKmh == pace, spoken(label)) {
                 onChange(w.copy(walkPaceKmh = pace))
             }
         }
@@ -572,9 +605,10 @@ private fun WalkEstimator(
     Text(est.text, Modifier.padding(vertical = 6.dp), style = WB.type.body, color = WB.colors.ink)
     if (est.kind != WalkEstimateKind.AskMinutes) {
         listOfNotNull(est.minMinutes, est.maxMinutes).distinct().forEach { m ->
-            TextLink(stringResource(R.string.use_minutes, m), {
+            val use = stringResource(R.string.use_minutes, m)
+            TextLink(use, {
                 onChange(w.copy(minutes = m, walkPathMeters = meters.toIntOrNull()))
-            }, style = WB.type.body)
+            }, Modifier.spoken(spoken(use)), style = WB.type.body)
         }
     }
 }
@@ -584,6 +618,7 @@ private fun WalkEstimator(
 private fun WalkTimer(
     w: WindowSettings,
     elapsedMillis: () -> Long,
+    spoken: (String) -> String,
     onChange: (WindowSettings) -> Unit,
 ) {
     var startedAt by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -602,35 +637,40 @@ private fun WalkTimer(
     when {
         startedAt != null -> {
             Text(fmt(elapsed), style = WB.type.detail, color = WB.colors.ink)
-            TextLink(stringResource(R.string.stop), {
+            val stop = stringResource(R.string.stop)
+            TextLink(stop, {
                 pending = (elapsedMillis() - startedAt!!) / 1000
                 startedAt = null
-            })
+            }, Modifier.spoken(spoken(stop)))
         }
 
         pending != null -> {
             Text(stringResource(R.string.sample_result, fmt(pending!!)), style = WB.type.body, color = WB.colors.ink)
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                TextLink(stringResource(R.string.save_sample), {
+                val save = stringResource(R.string.save_sample)
+                TextLink(save, {
                     onChange(w.copy(walkSamplesSeconds = w.walkSamplesSeconds + pending!!))
                     pending =
                         null
-                })
-                TextLink(stringResource(R.string.discard), { pending = null }, color = WB.colors.ink2)
+                }, Modifier.spoken(spoken(save)))
+                val discard = stringResource(R.string.discard)
+                TextLink(discard, { pending = null }, Modifier.spoken(spoken(discard)), color = WB.colors.ink2)
             }
         }
 
         else -> {
-            TextLink(stringResource(R.string.start_timing), {
+            val start = stringResource(R.string.start_timing)
+            TextLink(start, {
                 startedAt = elapsedMillis()
                 elapsed = 0
-            }, style = WB.type.body)
+            }, Modifier.spoken(spoken(start)), style = WB.type.body)
         }
     }
     w.walkSamplesSeconds.forEachIndexed { i, s ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(fmt(s), Modifier.weight(1f), style = WB.type.body, color = WB.colors.ink)
-            TextLink(stringResource(R.string.remove), {
+            val remove = stringResource(R.string.remove)
+            TextLink(remove, {
                 onChange(
                     w.copy(
                         walkSamplesSeconds =
@@ -640,7 +680,7 @@ private fun WalkTimer(
                             },
                     ),
                 )
-            }, style = WB.type.footnote, color = WB.colors.ink2)
+            }, Modifier.spoken(spoken("$remove ${fmt(s)}")), style = WB.type.footnote, color = WB.colors.ink2)
         }
     }
     suggestedMinutes(w.walkSamplesSeconds)?.let { m ->
@@ -649,6 +689,9 @@ private fun WalkTimer(
             style = WB.type.footnote,
             color = WB.colors.ink2,
         )
-        if (m != w.minutes) TextLink(stringResource(R.string.use_minutes, m), { onChange(w.copy(minutes = m)) }, style = WB.type.body)
+        if (m != w.minutes) {
+            val use = stringResource(R.string.use_minutes, m)
+            TextLink(use, { onChange(w.copy(minutes = m)) }, Modifier.spoken(spoken(use)), style = WB.type.body)
+        }
     }
 }

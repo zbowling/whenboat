@@ -1861,8 +1861,10 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   off for WhenBoat`, also after a restore, which brings back the switch
   but not the permission) or Precise Location off (`Precise Location is
   off`). The footer is the owner's copy (Woodstock says Woodstock and the
-  dock, and has no commutes) and ends with `About this data`
-  (whenboat.com/licenses#travel). The main screen never nags.
+  dock, and has no commutes). `About this data`
+  (whenboat.com/licenses#travel) is the section's last row, a whole tap
+  target tall (build 4 accessibility audit, A11Y-IOS-02; it was a 15 pt
+  footer link). The main screen never nags.
 - **Permission.** When In Use only, never Always. Background location
   only during a WhenBoat trip the rider started with On my way (owner
   decision 2026-12-06: `UIBackgroundModes` gains `location` in WhenBoat

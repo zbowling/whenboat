@@ -89,7 +89,8 @@ fun ReminderSheet(
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.size(width = 32.dp, height = 4.dp).background(WB.colors.rule, WB.shapes.circle))
+            // In `control`, a control's edge (3:1 on the sheet), not the `rule` hairline.
+            Box(Modifier.size(width = 32.dp, height = 4.dp).background(WB.colors.control, WB.shapes.circle))
         }
         ReminderSheetContent(view, onEdit, onArm, onRemove, onPickAlternative, live)
     }

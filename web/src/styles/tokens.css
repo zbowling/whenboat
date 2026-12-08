@@ -14,6 +14,13 @@
   --accent: var(--blue);
   /* Dialog scrim, derived from the tokens (not a new color). */
   --scrim: color-mix(in srgb, var(--ink) 38%, transparent);
+  /* Control outlines (text, number and time fields, the picker faces, the
+     steppers, whenboat.com's switch and checkboxes), derived from the
+     tokens (not a new color): ink2 toward the page, the lightest mix that
+     keeps WCAG 1.4.11's 3:1 against bg and panel. `rule` stays the hairline
+     between rows; it is 1.2:1 and can't outline a control. Light #8490A1
+     3.2:1 on bg, 3.0:1 on panel; increased contrast #667385 4.8 / 4.4. */
+  --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
 
   --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
@@ -51,6 +58,9 @@
     --blue: #6eaeff;
     --rule: #17304d;
     --scrim: color-mix(in srgb, var(--bg) 72%, transparent);
+    /* Dark #5B6D84 3.4:1 on bg, 3.1:1 on panel; increased contrast
+       #79808B 5.3 / 4.4. */
+    --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
   }
 }
 
