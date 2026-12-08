@@ -664,8 +664,8 @@ validate). `Your timing`:
 - `Getting there` (Walk, Bike, Walk or drive, Drive, Bus or another way:
   the engine's `GETTING_THERE`), only with location on. WhenBoat never
   assumes a car: a new rider walks. Like Walk and Drive, the choices are
-  words only, no icons (the apps' `bicycle` / `directions_bike` glyph has
-  no counterpart here);
+  words only, no icons (the apps draw a quiet glyph beside each choice in
+  Settings; the board has none: owner question B14 in travel-time.md);
 - `Use my location` and its status rows ([below](#from-where-you-are-location)),
   with one line under it while location is off (`Your location stays in
   this browser.`) and the whole of what location does once it is in use;

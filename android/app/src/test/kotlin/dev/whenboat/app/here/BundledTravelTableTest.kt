@@ -91,6 +91,35 @@ class BundledTravelTableTest {
         assertNull(checkedTravelTable(bytes, side))
     }
 
+    /** A half pair (a bike layer without its boarding minutes) or a bike layer not in minutes refuses the whole table. */
+    @Test
+    fun aMalformedBikeLayerIsNoTable() {
+        fun deflated(table: dev.whenboat.core.model.TravelTable): ByteArray {
+            val json =
+                dev.whenboat.app.data.WireJson
+                    .encodeToString(
+                        dev.whenboat.core.model.TravelTable
+                            .serializer(),
+                        table,
+                    )
+            val out = ByteArrayOutputStream()
+            DeflaterOutputStream(out, Deflater(Deflater.BEST_COMPRESSION, true)).use { it.write(json.toByteArray()) }
+            return out.toByteArray()
+        }
+
+        fun each(change: (dev.whenboat.core.model.TravelTerminal) -> dev.whenboat.core.model.TravelTerminal) =
+            DemoTravel.table.copy(terminals = DemoTravel.table.terminals.mapValues { (_, t) -> change(t) })
+        assertNotNull(decodeTravelTable(deflated(DemoTravel.table).inputStream()), "the well-formed table decodes")
+        val noMinutes = each { it.copy(bikeBoardingMinutes = null) }
+        assertNull(decodeTravelTable(deflated(noMinutes).inputStream()), "bike without bikeBoardingMinutes")
+        val noLayer = each { it.copy(bike = null) }
+        assertNull(decodeTravelTable(deflated(noLayer).inputStream()), "bikeBoardingMinutes without bike")
+        val metres = each { t -> t.copy(bike = t.bike?.copy(unit = 50)) }
+        assertNull(decodeTravelTable(deflated(metres).inputStream()), "a bike layer not in minutes")
+        val beforeBike = each { it.copy(bike = null, bikeBoardingMinutes = null) }
+        assertNotNull(decodeTravelTable(deflated(beforeBike).inputStream()), "a table built before bike still decodes")
+    }
+
     @Test
     fun aMissingTableIsNoTable() =
         runTest {

@@ -3,8 +3,10 @@ package dev.whenboat.app
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.data.DemoTravel
 import dev.whenboat.app.data.DriverDefaults
+import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.here.grant
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
@@ -28,11 +30,15 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripSource
+import dev.whenboat.core.engine.UsualSource
+import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.parseInstant
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -54,6 +60,11 @@ import kotlin.test.assertTrue
  * the usual time now.
  */
 class TripReviewTest {
+    private companion object {
+        const val OAKLAND = "oakland"
+        const val HARBOR_BAY = "harbor-bay"
+    }
+
     private val at1648 = Demo.now
     private val at0625 = parseInstant("2026-12-07T06:25:00-08:00")
     private val seeded = TripDemo.located.copy(seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF))
@@ -175,6 +186,24 @@ class TripReviewTest {
         val t2 = at1648.plusSeconds(20)
         val second = inputs.here!!.state.located(fix(TripDemo.downtown, t2), DemoTravel.table, route, t2, LocationAccess.Precise.grant())
         assertNull(second.confirmDue(route, t2))
+    }
+
+    // --- The other end (the engine's other-end rule) -----------------------
+
+    @Test
+    fun aRideBesideTheOtherEndCarriesItsBandToTheEngine() {
+        // A trip from Harbor Bay to Oakland by bike, the fix at Oakland's gate: the band to FROM is
+        // a ride the length of Alameda, and the band to TO (the other end) is the shorter one.
+        val side = TripSide(GettingThere.Bike, true, UsualTime(10, UsualSource.Typed, null), "usual")
+        val route = HereRoute(HARBOR_BAY, OAKLAND, TravelMode.Bike, 10, false, null, true, side)
+        val atOakland = DemoLocation(37_795_400, -122_279_500, 10.0)
+        val grant = LocationAccess.Precise.grant()
+        val state = HereState.Empty.attempting().located(fix(atOakland, at1648), DemoTravel.table, route, at1648, grant)
+        val here = assertNotNull(state.travel(route, LocationAccess.Precise, true, at1648).here)
+        assertEquals(TravelMode.Bike, here.mode)
+        val band = assertNotNull(here.band)
+        val other = assertNotNull(here.other, "Apple and the web pass the band to the other end; so must Android")
+        assertTrue(other.hiMinutes < band.reachMinutes, "${other.hiMinutes} vs ${band.reachMinutes}")
     }
 
     // --- Migration never moves a leave-by later ----------------------------
