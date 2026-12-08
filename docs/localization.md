@@ -1,0 +1,133 @@
+# Localization
+
+> Started 2026-12-08 at the owner's ask: "translate the whole app. Chinese,
+> Spanish, Tagalog, and Vietnamese (the most popular languages in the Bay
+> Area) ... Same with the marketing page. Language selector too."
+> Every translation here is a **machine translation** (written by an agent)
+> and is **unreviewed by native speakers**. Get a native-speaker pass per
+> language before calling it final; until then each language is "beta".
+
+## Languages
+
+| Id (catalog, web) | Language | Shown in the selector as | Platform folders |
+|---|---|---|---|
+| `en` | English (base, the spec) | English | Apple `en`, Android `values` |
+| `es` | Spanish (Latin American, informal `tú`) | Español | Apple `es`, Android `values-es` |
+| `zh-Hant` | Chinese, Traditional script | 繁體中文 | Apple `zh-Hant`, Android `values-zh-rTW` + `values-zh-rHK` (or `b+zh+Hant`) |
+| `zh-Hans` | Chinese, Simplified script | 简体中文 | Apple `zh-Hans`, Android `values-zh` / `values-zh-rCN` (or `b+zh+Hans`) |
+| `tl` | Tagalog / Filipino | Tagalog | Apple `tl` and `fil` if needed, Android `values-tl` + `values-fil` |
+| `vi` | Vietnamese | Tiếng Việt | Apple `vi`, Android `values-vi` |
+
+**Why both Chinese scripts.** Most of the Bay Area's Chinese-speaking
+riders read Traditional (San Francisco's Language Access Ordinance, BART
+and SFMTA publish Traditional), and a growing share reads Simplified.
+Both are cheap once one exists: the wording is the same, only script and a
+few words differ. Traditional is listed first.
+
+**Matching.** A rider's preferred languages pick the first supported one:
+`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant*` → `zh-Hant`; any other `zh*` →
+`zh-Hans`; `fil*`, `tl*` → `tl`; `es*` → `es`; `vi*` → `vi`; else `en`.
+
+## What is never translated
+
+- Product names: **WhenBoat**, **Woodstock by WhenBoat**, **Woodstock**.
+- Data from the timetable: operator, route, terminal and stop names.
+- Owner-written advisory text (shown verbatim; only its label
+  "WhenBoat advisory" is translated, [advisories.md](domain/advisories.md)).
+- Legal pages (privacy, terms) stay English, with a one-line note in each
+  language that the English text governs.
+- Numbers use ASCII digits everywhere.
+
+## Engine strings: one catalog, three engines
+
+Invariant 2 still holds: the engine produces every rider-facing answer
+string and UI code renders it verbatim. The engine's English templates
+move into one catalog per language, `service/fixtures/strings/<id>.json`
+(English is the spec; the others must have exactly the same keys and
+placeholders). `make fixtures` generates each engine's copy (TypeScript,
+Swift, Kotlin), checked in, and `--check` fails if any is out of date.
+Engines take the language as an input next to `clock`; `en` is the default
+so every existing English fixture is unchanged. Localized fixture cases pin
+a sample of answers per language, written by hand from the catalog.
+
+Dates and times come from the catalog too, never from the platform's
+locale data, so the three engines stay identical:
+
+| | en | es | zh-Hant | zh-Hans | tl | vi |
+|---|---|---|---|---|---|---|
+| main-screen time, h12 | `5:20` | `5:20` | `5:20` | `5:20` | `5:20` | `5:20` |
+| with day period, h12 | `5:20 PM` | `5:20 p. m.` | `下午5:20` | `下午5:20` | `5:20 PM` | `5:20 CH` (`SA` for AM) |
+| h24 | `17:20` | `17:20` | `17:20` | `17:20` | `17:20` | `17:20` |
+| today / tomorrow | `today` / `tomorrow` | `hoy` / `mañana` | `今天` / `明天` | `今天` / `明天` | `ngayon` / `bukas` | `hôm nay` / `ngày mai` |
+| weekday | `Mon` | `lun` | `週一` | `周一` | `Lun` | `T2` (`CN` Sunday) |
+| date | `Mon Dec 14` | `lun 14 dic` | `12月14日 週一` | `12月14日 周一` | `Lun, Dis 14` | `T2, 14/12` |
+
+Templates are whole sentences per variant (no gluing English fragments
+like `" tomorrow"` or `" on Mon"`), because word order differs per
+language. Spanish needs `a la 1:20` but `a las 5:20`; the catalog may carry
+an hour-one variant for that.
+
+## App and page chrome
+
+- **Web board** (whenboat.app): its own string table per language in
+  `web/src`, the language picked by `navigator.languages`, overridable in
+  Settings (stored on the device in `localStorage`, nothing sent anywhere).
+  `<html lang>` follows the choice.
+- **whenboat.com**: static pages per language at `/` (English), `/es/`,
+  `/zh-hant/`, `/zh-hans/`, `/tl/`, `/vi/`, with `hreflang` links and a
+  language menu. No automatic redirect.
+- **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
+  and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
+  `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
+  "Language" row in Settings that opens the system's per-app language page
+  (iOS/iPadOS Settings → WhenBoat → Language), Apple's recommended way;
+  on the Mac the row explains the system setting.
+- **Android**: translated `strings.xml` per language, `locales_config.xml`
+  for Android 13+'s per-app language, and a "Language" picker in Settings
+  using `AppCompatDelegate.setApplicationLocales` (works back to
+  Android 10, stored by the system, not by us).
+
+## Glossary (use these words on every surface)
+
+| English | es | zh-Hant | zh-Hans | tl | vi |
+|---|---|---|---|---|---|
+| ferry | ferry (el) | 渡輪 | 渡轮 | ferry | phà |
+| boat | barco | 船 | 船 | barko | phà / chuyến |
+| sailing (one departure) | salida | 班次 | 班次 | biyahe | chuyến |
+| Leave in 12 min | Sal en 12 min | 12 分鐘後出發 | 12 分钟后出发 | Umalis sa loob ng 12 min | Đi sau 12 phút |
+| Leave now | Sal ahora | 現在出發 | 现在出发 | Umalis na ngayon | Đi ngay |
+| leave by 5:20 | sal a más tardar a las 5:20 | 5:20 前出發 | 5:20 前出发 | umalis bago mag-5:20 | đi trước 5:20 |
+| terminal | terminal (la) | 碼頭 | 码头 | terminal | bến phà |
+| dock (Woodstock) | muelle | 碼頭 | 码头 | daungan | bến |
+| timetable | horario | 時刻表 | 时刻表 | iskedyul | lịch phà |
+| verified timetable | horario verificado | 已核實的時刻表 | 已核实的时刻表 | beripikadong iskedyul | lịch phà đã xác minh |
+| reminder | recordatorio | 提醒 | 提醒 | paalala | lời nhắc |
+| commute | trayecto | 通勤 | 通勤 | commute | đi làm |
+| work / home | trabajo / casa | 公司 / 家 | 公司 / 家 | trabaho / bahay | chỗ làm / nhà |
+| min / hr | min / h | 分鐘 / 小時 | 分钟 / 小时 | min / oras | phút / giờ |
+| est. 5:28 | est. 5:28 | 預計 5:28 | 预计 5:28 | tantiya 5:28 | dự kiến 5:28 |
+| arrives 5:45 | llega 5:45 | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
+| cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
+| walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
+| parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |
+| boarding line | fila para abordar | 登船排隊 | 登船排队 | pila sa pagsakay | hàng chờ lên phà |
+| N min early (margin) | N min antes | 提前 N 分鐘 | 提前 N 分钟 | N min na mas maaga | sớm N phút |
+| location / from here | ubicación / desde aquí | 位置 / 從這裡 | 位置 / 从这里 | lokasyon / mula rito | vị trí / từ đây |
+| Settings | Ajustes | 設定 | 设置 | Mga Setting | Cài đặt |
+| Language | Idioma | 語言 | 语言 | Wika | Ngôn ngữ |
+| Demo (synthetic data) | Demo | 示範 | 演示 | Demo | Demo |
+| WhenBoat advisory | Aviso de WhenBoat | WhenBoat 公告 | WhenBoat 公告 | Abiso ng WhenBoat | Thông báo của WhenBoat |
+| water shuttle | lancha | 水上接駁船 | 水上接驳船 | water shuttle | tàu đưa đón |
+| live countdown | cuenta regresiva en vivo | 即時倒數 | 实时倒计时 | live na countdown | đếm ngược trực tiếp |
+| widget | widget | 小工具 | 小组件 | widget | tiện ích |
+| private beta | beta privada | 私人測試版 | 私人测试版 | private beta | bản thử nghiệm riêng |
+
+Tone: short, calm and friendly, like the English. Imperatives to the rider
+(`tú` in Spanish; no honorific particles in Tagalog beyond what reads
+natural; Vietnamese without pronouns where possible).
+
+## Status
+
+| Surface | Languages | Review |
+|---|---|---|
+| (filled in as each lands) | | |
