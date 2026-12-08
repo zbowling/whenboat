@@ -5,8 +5,9 @@ import Testing
 @testable import WhenBoatUI
 
 // The full timetable's own scroll area (`TimetableCentering`): which row it
-// centers, that a tick or new data never moves it, that the rider's scroll
-// is kept, and that a new trip centers again.
+// centers, that a tick or new data never moves it, that it follows the next
+// boat until the rider scrolls, that the rider's scroll is kept, and that a
+// new trip centers again.
 @Suite struct TimetableCenteringTests {
     private let sfAlameda = TimetableCentering.Key(from: "sf", to: "alameda")
     private let alamedaSF = TimetableCentering.Key(from: "alameda", to: "sf")
@@ -40,11 +41,27 @@ import Testing
         #expect(c.update(key: sfAlameda, target: "6:05") == .init(id: "6:05", animated: false))
     }
 
-    @Test func aTickOrNewDataNeverMovesIt() {
+    @Test func aTickOrNewDataWithTheSameBoatNeverMovesIt() {
         var c = TimetableCentering()
         _ = c.update(key: sfAlameda, target: "5:20")
-        // The 5:20 leaves: the answer moves on, the list stays where it is.
+        #expect(c.update(key: sfAlameda, target: "5:20") == nil)
+        #expect(c.update(key: sfAlameda, target: "5:20") == nil)
+    }
+
+    /// The web board's rule too: untouched, the list follows the next boat.
+    @Test func untouchedItGlidesOnWhenTheBoatSails() {
+        var c = TimetableCentering()
+        _ = c.update(key: sfAlameda, target: "5:20")
+        #expect(c.update(key: sfAlameda, target: "6:05") == .init(id: "6:05", animated: true))
         #expect(c.update(key: sfAlameda, target: "6:05") == nil)
+        #expect(c.isCentering("6:05"))
+    }
+
+    @Test func onceScrolledTheBoatSailingDoesntPullItBack() {
+        var c = TimetableCentering()
+        _ = c.update(key: sfAlameda, target: "5:20")
+        c.riderScrolled()
+        #expect(!c.isCentering("5:20"))
         #expect(c.update(key: sfAlameda, target: "6:05") == nil)
     }
 

@@ -12,11 +12,13 @@ import WhenBoatUI
 ///
 /// The list is its own scroll area under the heading, so days of rows never
 /// lengthen the screen (beside the answer it's as tall as the window). It
-/// opens with the answer's boat centered, and centers again only when the
-/// trip changes (`TimetableCentering`): a tick or new data never moves it,
-/// and neither does anything once the rider has scrolled. Day headers stay
-/// pinned while their rows pass under them; a short fade at an edge says
-/// there's more that way. Under Reduce Motion every move is a jump.
+/// opens with the answer's boat centered (a tapped alert's sailing first),
+/// follows the next boat until the rider scrolls, and centers again when
+/// the trip changes (`TimetableCentering`, the web board's rule): a tick or
+/// new data with the same boat never moves it. Day headers stay pinned,
+/// opaque, while their rows pass under them (that edge needs no fade); a
+/// short fade at the bottom says there's more. Under Reduce Motion every
+/// move is a jump. docs/platforms/apple.md "The timetable's own scroll area".
 struct TimetableView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -28,6 +30,9 @@ struct TimetableView: View {
     var showsAdvisory = true
     @State private var centering = TimetableCentering()
     @State private var edges = ScrollEdges()
+    /// Rows on screen and whether a scroll is ours: read while centering,
+    /// never drawn, so a reference the view doesn't observe.
+    @State private var scroll = ScrollNotes()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -161,6 +166,8 @@ struct TimetableView: View {
                             .listRowSeparator(.hidden)
                             .accessibilityHint("Remind me to leave for this ferry")
                             .accessibilityIdentifier("timetable-row-\(r.sailing.id)")
+                            .onAppear { scroll.onScreen.insert(r.sailing.id) }
+                            .onDisappear { scroll.onScreen.remove(r.sailing.id) }
                         }
                     } header: {
                         dayHeader(date, s)
@@ -176,20 +183,35 @@ struct TimetableView: View {
     }
 
     /// The list's own scroll area: the centering, the rider's scroll that
-    /// ends it, and the edge fades.
+    /// ends it, and the bottom fade.
     private func scrolling(_ proxy: ScrollViewProxy, _ center: CenterInput) -> TimetableScrolling {
         TimetableScrolling(
             edges: edges,
+            scroll: scroll,
             onEdges: { edges = $0 },
             onRiderScroll: { centering.riderScrolled() },
             onCenter: {
                 guard let move = centering.update(key: center.key, target: center.target) else { return }
+                scroll.ours += 1
+                defer { scroll.ours -= 1 }
                 // One pass for the list to lay out its new rows before the scroll.
                 await Task.yield()
-                if move.animated, !reduceMotion {
+                let glide = move.animated && !reduceMotion
+                if glide {
                     withAnimation(.easeInOut(duration: 0.35)) { proxy.scrollTo(move.id, anchor: .center) }
                 } else {
                     proxy.scrollTo(move.id, anchor: .center)
+                }
+                // On first appearance a List may not have laid out a row far
+                // down yet (tomorrow's sailing from a tapped alert), and the
+                // scroll lands short: try again until the row is on screen,
+                // for about a second, unless the rider takes over or the
+                // trip changes (which cancels this task).
+                try? await Task.sleep(for: .milliseconds(glide ? 400 : 60))
+                for _ in 0..<12 {
+                    guard !Task.isCancelled, centering.isCentering(move.id), !scroll.onScreen.contains(move.id) else { return }
+                    proxy.scrollTo(move.id, anchor: .center)
+                    try? await Task.sleep(for: .milliseconds(80))
                 }
             },
             center: center)
@@ -222,11 +244,21 @@ private struct CenterInput: Equatable {
     var target: String?
 }
 
+/// What the centering reads but never draws: the rows on screen (a scroll
+/// that landed short tries again) and whether a scroll in flight is ours.
+@MainActor
+private final class ScrollNotes {
+    var onScreen: Set<String> = []
+    /// Centerings in flight (a cancelled one may end after the next began).
+    var ours = 0
+}
+
 /// See `TimetableView.scrolling`: a drag, a flick, the wheel or the trackpad
 /// is the rider's place from then on; `.task(id:)` runs the centering on
 /// open and whenever its input changes.
 private struct TimetableScrolling: ViewModifier {
     let edges: ScrollEdges
+    let scroll: ScrollNotes
     let onEdges: (ScrollEdges) -> Void
     let onRiderScroll: () -> Void
     let onCenter: () async -> Void
@@ -238,37 +270,63 @@ private struct TimetableScrolling: ViewModifier {
                 if phase == .interacting || phase == .tracking { onRiderScroll() }
             }
             .onScrollGeometryChange(for: ScrollEdges.self, of: ScrollEdges.init) { _, new in onEdges(new) }
-            .overlay(alignment: .top) { EdgeFade(edge: .top).opacity(edges.above ? 1 : 0) }
-            .overlay(alignment: .bottom) { EdgeFade(edge: .bottom).opacity(edges.below ? 1 : 0) }
+            .modifier(WheelScrolls(scroll: scroll, onRiderScroll: onRiderScroll))
+            .overlay(alignment: .bottom) { BottomFade().opacity(edges.below ? 1 : 0) }
             .task(id: center) { await onCenter() }
     }
 }
 
-/// Whether the list has rows out of sight above or below.
+/// Whether the list has rows out of sight below. (Above, the pinned opaque
+/// day header already sits at the edge, so a fade there would never show.)
 private struct ScrollEdges: Equatable {
-    var above = false
     var below = false
 
     init() {}
 
     init(_ g: ScrollGeometry) {
-        above = g.visibleRect.minY > 1
         below = g.visibleRect.maxY < g.contentSize.height - 1
     }
 }
 
-/// A short fade into the background at the list's edge: there's more this
-/// way. Decorative: never hit-tested, never read.
-private struct EdgeFade: View {
-    let edge: VerticalEdge
+/// A mouse's wheel on the Mac may scroll without an interacting phase:
+/// there, the offset moving while the content keeps its height and no
+/// centering is in flight is the rider's scroll too. Elsewhere, nothing.
+private struct WheelScrolls: ViewModifier {
+    let scroll: ScrollNotes
+    let onRiderScroll: () -> Void
 
+    /// The scroll offset and the content's height.
+    struct Spot: Equatable {
+        var y: CGFloat
+        var height: CGFloat
+
+        init(_ g: ScrollGeometry) {
+            y = g.contentOffset.y
+            height = g.contentSize.height
+        }
+    }
+
+    private func moved(_ old: Spot, _ new: Spot) {
+        if scroll.ours == 0, old.height == new.height, abs(old.y - new.y) > 0.5 { onRiderScroll() }
+    }
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.onScrollGeometryChange(for: Spot.self, of: Spot.init, action: moved)
+        #else
+        content
+        #endif
+    }
+}
+
+/// A short fade into the background at the list's bottom: there's more
+/// below. Decorative: never hit-tested, never read.
+private struct BottomFade: View {
     var body: some View {
-        LinearGradient(
-            colors: [WB.bg, WB.bg.opacity(0)], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top
-        )
-        .frame(height: edge == .top ? 14 : 28)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        LinearGradient(colors: [WB.bg, WB.bg.opacity(0)], startPoint: .bottom, endPoint: .top)
+            .frame(height: 28)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

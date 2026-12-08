@@ -643,6 +643,41 @@ rows (status is per pair), and today's boats that have all left are the
 rows' own departed handling, not a line. The reminder sheet names offered
 sailings with `Labels.alternative` (`Use the 6:05 PM ferry`).
 
+### The timetable's own scroll area
+
+Built 2026-12-07 with the web board's version (docs/platforms/web.md "The
+timetable beside the answer"). `TimetableView` is its own `List` under the
+heading: beside the answer on iPad and in the Mac window it is as tall as
+the window, and on iPhone it fills the sheet.
+
+- **Which row** (`TimetableCentering.target`): a tapped alert's sailing
+  when listed, else the answer's boat, else the first row.
+- **When it moves** (`TimetableCentering.update`, the web's
+  `CenterPolicy` rule): on open (a jump), on a new trip or a new tapped
+  alert (a glide), and, until the rider scrolls, when that row changes
+  (the boat sailed; a glide). The same row again (a tick, new data) never
+  moves it. Under Reduce Motion every move is a jump.
+- **Landing far down.** On first appearance a `List` may not have laid out
+  a far row yet, so after the scroll the view checks that the row has
+  appeared and scrolls again every 80 ms for about a second, unless the
+  rider scrolls or the trip changes. `TimetableScrollTests` covers it with
+  tomorrow's last boat opened from an alert in the iPhone sheet.
+- **The rider's scroll**: a drag, flick or trackpad scroll
+  (`onScrollPhaseChange` `.interacting`/`.tracking`). On the Mac a mouse's
+  wheel may not report a phase, so there the offset moving while the
+  content keeps its height and no centering is in flight also counts. That
+  Mac path is UNVERIFIED (the Mac window wasn't run).
+- **Look.** Day headers are pinned, opaque and edge to edge. A short fade
+  at the bottom marks more below. There is no top fade: the pinned header
+  always covers that edge, so it could never show.
+- **Accessibility.** Beside the answer the column is one region named
+  `Timetable`, led by its heading. On the Mac that is UNVERIFIED.
+- **Centring mostly clamps.** The list holds no departed rows (the boat
+  you're on aside), so the answer's boat is row 1 or 2 and the list stays
+  at the top. Centring does visible work for a tapped alert's sailing
+  further down. The web board lists today's departed rows above the next
+  boat, so it centres there.
+
 ### Connections (shuttle to ferry)
 
 Built 2026-12-06 from [../domain/connections.md](../domain/connections.md)

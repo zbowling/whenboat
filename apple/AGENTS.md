@@ -26,7 +26,7 @@ apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-wa
 apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
 apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key states on a new iPhone and iPad, light and dark
 apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, on a new iPhone 17
-apple/scripts/timetable-screenshots.sh # the side timetable's own scroll area (TimetableScrollTests) on a new iPad, light and dark
+apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark
 ```
 
 Commit `WhenBoat.xcodeproj` exactly as XcodeGen writes it. Xcode, while it
@@ -103,15 +103,11 @@ its flows).
   doesn't read as false; `ProjectConfigTests`).
 - `SavedReminders` judges "already due" on the injected clock
   (`AppConfig.current.clock`), never on a `now` captured before an await.
-- The full timetable (`TimetableView`) is its own scroll area, beside the
-  answer on iPad and the Mac window and in the iPhone sheet: it opens with
-  the answer's boat centered (a tapped alert's sailing first) and centers
-  again only when the trip changes (`TimetableCentering`,
-  `TimetableCenteringTests`); a tick, new data or the rider's scroll never
-  moves it, Reduce Motion makes every move a jump, day headers stay pinned
-  and opaque, and a short fade marks an edge with more. Beside the answer
-  it's one region named `Timetable`. Like Android, it lists no boat that
-  has left except the boat you're on.
+- The full timetable (`TimetableView`) is its own scroll area. It opens
+  on the answer's boat (a tapped alert's sailing first) and follows it until
+  the rider scrolls; only a new trip moves it after that, and a tick never
+  does. This is the web board's rule (`TimetableCentering`). Rules and tests:
+  `../docs/platforms/apple.md` "The timetable's own scroll area".
 - Woodstock's `Full timetable` lists the boat you're on (no arrival, with
   its connection line); its main screen doesn't.
 - The timetable cache is excluded from backups; settings and reminders are
