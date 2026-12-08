@@ -42,7 +42,10 @@ Before any user-visible change, read [docs/product.md](docs/product.md)
 5. **Offline-first, no server state about riders.** No accounts, IDs,
    addresses or server-side profiles. v1 sends no telemetry (each platform's
    build flag is off). If it comes back, it is one anonymous route count per
-   day and opt-in only: off until the rider turns it on. See
+   day and opt-in only: off until the rider turns it on. The apps stay
+   account-free; whenboat.com's private-beta email list (D1) is separate
+   and never joined with app data
+   ([docs/marketing/beta-signup.md](docs/marketing/beta-signup.md)). See
    [docs/privacy/](docs/privacy/).
 6. **Synthetic data is labelled.** `schedule.synthetic: true` always shows
    a visible "Demo" marker. Production never serves synthetic data.

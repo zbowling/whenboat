@@ -67,14 +67,15 @@ before previewing or deploying.
 pages rendered from the same Markdown as the board. Tailwind v4, React and
 shadcn/ui are used there only. Details: [`../docs/marketing/site.md`](../docs/marketing/site.md).
 
-| Command                    | What it does                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm run dev:site`         | Astro dev server for the site (http://localhost:4322)                                           |
-| `npm run build:site`       | Static build into `dist-site/` (also run by `npm run build`)                                    |
-| `npm run preview:site`     | Serve `dist-site/` with `wrangler dev -c wrangler.site.jsonc` (real `_headers`, 404)            |
-| `npm run check:site`       | `astro check` for the site (also run by `npm run check`)                                        |
-| `npm run test:site`        | Playwright: the clock against the engine, the screenshots, CSP, pages, accessibility            |
-| `npm run screenshots:site` | Regenerate `docs/screenshots/site/` (build clock and browser clock at 16:48 PT, Mon 2026-12-07) |
+| Command                    | What it does                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run dev:site`         | Astro dev server for the site (http://localhost:4322)                                                   |
+| `npm run build:site`       | Static build into `dist-site/` (also run by `npm run build`)                                            |
+| `npm run preview:site`     | Serve `dist-site/` with `wrangler dev -c wrangler.site.jsonc` (real `_headers`, 404)                    |
+| `npm run check:site`       | `astro check` for the site (also run by `npm run check`)                                                |
+| `npm run test:site`        | Playwright: the clock against the engine, the screenshots, CSP, pages, accessibility                    |
+| `npm run screenshots:site` | Regenerate `docs/screenshots/site/` (build clock and browser clock at 16:48 PT, Mon 2026-12-07)         |
+| `npm run types:site`       | `wrangler types` for the site's Worker (`site/worker/worker-configuration.d.ts`) after a binding change |
 
 Build flags: `SHOW_OSS=true SOURCE_URL=https://…` renders the open-source
 block (off by default); `SITE_NOW=<ISO>` sets the day the hero's weekday
@@ -85,6 +86,11 @@ bundled timetable ends (the build warns six weeks ahead). `SITE_PORT=<port>`
 runs `test:site` and `screenshots:site` on another port (default 8792).
 Every site build (and `dev:site`) first cuts the home page's screenshot
 crops from `../docs/screenshots/` (`site/scripts/crops.mjs`).
+
+The site's one Worker script (`site/worker/`, `/api/*` only) is the
+private-beta sign-up: D1, Cloudflare Email Service, and the owner's
+`site/scripts/beta-retry-welcomes.mjs` and `beta-send-update.mjs` (dry run
+by default). Runbook: [`../docs/marketing/beta-signup.md`](../docs/marketing/beta-signup.md).
 
 The build writes `dist-site/third-party-notices.txt`: the copyright notice
 and license text of every package in the browser bundle, taken from
