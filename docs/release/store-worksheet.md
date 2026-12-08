@@ -116,7 +116,7 @@ Analytics.
   - `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`: optional, off by
     default; asked only when the rider turns on Settings → From where you
     are → `Estimate from my location`, never at launch. A one-shot fix while
-    the app is open estimates the walk or drive to the terminal from a
+    the app is open estimates the walk, bike ride or drive to the terminal from a
     travel-time table bundled in the app; the position stays in memory on
     the device and is never sent, saved or logged. No
     `ACCESS_BACKGROUND_LOCATION`, no location foreground service, no Play
