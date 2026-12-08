@@ -1,0 +1,256 @@
+package dev.whenboat.app
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.ui.GettingThereRow
+import dev.whenboat.app.ui.LocationUi
+import dev.whenboat.app.ui.MainActions
+import dev.whenboat.app.ui.MainScreen
+import dev.whenboat.app.ui.TerminalChoice
+import dev.whenboat.app.ui.TimingSection
+import dev.whenboat.app.ui.TravelModeRow
+import dev.whenboat.app.ui.TripSettingsUi
+import dev.whenboat.app.ui.choosingGettingThere
+import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.withTypedMinutes
+import dev.whenboat.core.engine.GettingThere
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The main screen's `Getting there` row (docs/design/mode-picker.md): five
+ * radio buttons named with the engine's labels in a group named `Getting
+ * there`, the whole 48 dp segment the target; a tap writes what Settings
+ * writes and the answer follows at once; `Bus or another way` without a
+ * typed time asks `Time to {FROM}`; an own-time FROM shows Bus and a tap on
+ * Walk clears it. On the demo timetable, the demo's synthetic travel table
+ * and an injected fix at 4:48 PM on Mon 2026-12-07.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = "w393dp-h1200dp-xxhdpi")
+class TravelModeRowTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val labels = listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way")
+    private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+
+    // ── The control ──
+
+    @Test
+    fun fiveRadioButtonsInAGroupNamedGettingThere() {
+        val chosen = mutableListOf<GettingThere>()
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Walk, { chosen += it }) } }
+        val group = compose.onNodeWithContentDescription("Getting there").fetchSemanticsNode()
+        assertTrue(SemanticsProperties.SelectableGroup in group.config, "a selectable group")
+        val segments = compose.onAllNodes(radio).fetchSemanticsNodes()
+        assertEquals(labels, segments.map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() })
+        segments.forEach { n ->
+            val h = with(compose.density) { n.size.height.toDp() }
+            val w = with(compose.density) { n.size.width.toDp() }
+            assertTrue(h >= 48.dp && w >= 48.dp, "a 48 dp target: $w × $h")
+        }
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        labels.drop(1).forEach { compose.onNodeWithContentDescription(it).assertIsNotSelected() }
+        compose.onNodeWithContentDescription("Drive").performClick()
+        assertEquals(listOf(GettingThere.Drive), chosen)
+    }
+
+    /** Five segments still fit at 320 dp (and at 200 % text: the glyphs are in dp). */
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-xxhdpi")
+    fun fiveFitAtTheNarrowestWidth() {
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Bike, {}) } }
+        compose.onAllNodes(radio).fetchSemanticsNodes().forEach { n ->
+            assertTrue(with(compose.density) { n.size.width.toDp() } >= 48.dp)
+        }
+    }
+
+    // ── What a tap does ──
+
+    private data class Taps(
+        val chosen: MutableList<GettingThere> = mutableListOf(),
+        val typed: MutableList<Int> = mutableListOf(),
+    )
+
+    private fun row(
+        current: GettingThere,
+        fromMinutes: Int?,
+    ): Taps {
+        val t = Taps()
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                GettingThereRow(current, "San Francisco Ferry Building", fromMinutes, { t.chosen += it }, { t.typed += it }, 16.dp)
+            }
+        }
+        return t
+    }
+
+    @Test
+    fun tappingTheChosenSegmentDoesNothing() {
+        val t = row(GettingThere.Walk, null)
+        compose.onNodeWithContentDescription("Walk").performClick()
+        assertEquals(emptyList(), t.chosen)
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    /** Bus with no typed time: the mode at once, then Settings' own `Time to` list; a choice writes the minutes. */
+    @Test
+    fun busWithoutATypedTimeAsksForOne() {
+        val t = row(GettingThere.Walk, null)
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        assertEquals(listOf(GettingThere.Other), t.chosen)
+        compose.onNodeWithText("Time to San Francisco Ferry Building").assertExists()
+        listOf(5, 10, 15, 20, 30, 45, 60).forEach { compose.onNode(hasText("$it min") and isSelectable()).assertExists() }
+        // The default 10 until the rider says otherwise.
+        compose.onNode(hasText("10 min") and isSelectable()).assertIsSelected()
+        compose.onNodeWithText("20 min").performClick()
+        assertEquals(listOf(20), t.typed)
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    /** Cancel keeps the mode (with the default 10) and writes no time. */
+    @Test
+    fun cancelKeepsTheMode() {
+        val t = row(GettingThere.Walk, null)
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(listOf(GettingThere.Other), t.chosen)
+        assertEquals(emptyList(), t.typed)
+    }
+
+    @Test
+    fun busWithATypedTimeJustChoosesIt() {
+        val t = row(GettingThere.Walk, 40)
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        assertEquals(listOf(GettingThere.Other), t.chosen)
+        compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+
+    /** The chosen Bus opens the list again to change the time, its own 40 among the choices, and writes nothing else. */
+    @Test
+    fun theChosenBusChangesTheTime() {
+        val t = row(GettingThere.Other, 40)
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        assertEquals(emptyList(), t.chosen)
+        compose.onNode(hasText("40 min") and isSelectable()).assertIsSelected()
+        compose.onNodeWithText("15 min").performClick()
+        assertEquals(listOf(15), t.typed)
+    }
+
+    // ── On the main screen, with the engine ──
+
+    private var settings by mutableStateOf(TripDemo.located)
+
+    private fun state() = mainUiState(TripDemo.inputs(Demo.now, settings = settings, spot = TripDemo.downtown), null)
+
+    private var inSettings by mutableStateOf(false)
+
+    /** The main screen recomputed from [settings], the row writing them as TripController does; or `Your timing`. */
+    private fun screen(start: AppSettings = TripDemo.located) {
+        settings = start
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                if (inSettings) {
+                    val ends = listOf(TerminalChoice(TripDemo.SF, "San Francisco"))
+                    TimingSection(settings, LocationUi(LocationAccess.Precise, trips = TripSettingsUi(terminals = ends)), {}, {}, {}, {}, 0)
+                    return@WhenBoatTheme
+                }
+                val m = state()
+                MainScreen(
+                    m,
+                    syncing = false,
+                    reduceMotion = true,
+                    actions =
+                        MainActions(
+                            onGettingThere = { g -> settings = settings.choosingGettingThere(g, m.route?.from?.id) },
+                            onTypedTime = { min -> settings = settings.withTypedMinutes(m.route!!.from.id, min) },
+                        ),
+                )
+            }
+        }
+    }
+
+    /** Walk by default; Drive moves the selection and the answer follows (`… drive from here`); Settings agrees. */
+    @Test
+    fun aTapChangesTheAnswer() {
+        screen()
+        compose.onNodeWithContentDescription("Getting there").assertExists()
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        assertTrue("walk from here" in state().footnote, state().footnote)
+        compose.onNodeWithContentDescription("Drive").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Drive").assertIsSelected()
+        compose.onNodeWithContentDescription("Walk").assertIsNotSelected()
+        assertTrue("drive from here" in state().footnote, state().footnote)
+        assertEquals(GettingThere.Drive.wire, settings.gettingThere)
+        assertTrue(settings.gettingThereAsked)
+        // Settings shows the same choice next time it opens.
+        inSettings = true
+        compose.waitForIdle()
+        compose.onNode(hasText("Drive") and isSelectable()).assertIsSelected()
+        compose.onNode(hasText("Walk") and isSelectable()).assertIsNotSelected()
+    }
+
+    /** Bus with no typed time asks `Time to San Francisco Ferry Building`; 20 min is the answer's. */
+    @Test
+    fun busAsksTheTimeAndTheAnswerUsesIt() {
+        screen()
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithText("Time to ${state().fromName}").assertExists()
+        compose.onNodeWithText("20 min").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Bus or another way").assertIsSelected()
+        assertTrue(state().footnote.startsWith("20 min to the terminal"), state().footnote)
+    }
+
+    /** A FROM reached the rider's own way shows Bus; Walk clears it, and the estimate from here is back. */
+    @Test
+    fun walkAtAnOwnTimeFromClearsIt() {
+        screen(TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(typedMinutes = 12, ownTime = true))))
+        compose.onNodeWithContentDescription("Bus or another way").assertIsSelected()
+        assertTrue(state().footnote.startsWith("12 min to the terminal"), state().footnote)
+        compose.onNodeWithContentDescription("Walk").performClick()
+        compose.waitForIdle()
+        assertFalse(settings.terminals.getValue(TripDemo.SF).ownTime)
+        assertEquals(12, settings.terminals.getValue(TripDemo.SF).typedMinutes, "the typed minutes stay")
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        assertTrue("walk from here" in state().footnote, state().footnote)
+    }
+
+    /** No row with location off, and `Not walking?` is gone everywhere. */
+    @Test
+    fun noRowWithLocationOff() {
+        screen(TripDemo.located.copy(useLocation = false))
+        assertNull(state().gettingThere)
+        compose.onAllNodes(radio).assertCountEquals(0)
+        compose.onAllNodesWithText("Not walking?").assertCountEquals(0)
+    }
+}

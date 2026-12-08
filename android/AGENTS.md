@@ -370,8 +370,13 @@ advisory banner").
   from-terminal in it, the estimate is `noTable` and no fix is asked for.
   Bike reads the table's optional bike layer (none: `noTable`, the usual
   time, never a walk or drive figure); a terminal with `ownTime` is `Bus or
-  another way` to the location side (`tripSide`); `Not walking?` opens the
-  `Getting there` choices (`GettingTherePicker`), never a drive at once.
+  another way` to the location side (`tripSide`). The main screen's
+  `Getting there` row (`ui/TravelModeRow.kt`, both flavors, under the route;
+  docs/design/mode-picker.md) shows while `MainUiState.gettingThere` is
+  non-null (location on and precise, Settings' own rule), writes what
+  Settings writes (`choosingGettingThere`, which also clears an own-time
+  FROM) and asks `Time to {FROM}` for `Bus or another way` without a typed
+  time. It replaced `Not walking?` and `GettingTherePicker`.
 - No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means

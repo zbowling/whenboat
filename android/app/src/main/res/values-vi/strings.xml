@@ -235,7 +235,6 @@
     <string name="trip_near_you">Gần bạn</string>
     <string name="trip_all_terminals">Tất cả các bến</string>
     <string name="trip_hint">Không phải chuyến của bạn? Nhấn để đổi.</string>
-    <string name="trip_not_walking">Không đi bộ?</string>
     <string name="trip_pace">Tốc độ của bạn</string>
     <string name="trip_pace_footer">Bạn đến bến phà nhanh cỡ nào. %1$s</string>
     <string name="trip_pace_scales">WhenBoat điều chỉnh ước tính theo vị trí của bạn.</string>

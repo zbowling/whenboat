@@ -237,7 +237,6 @@
     <string name="trip_near_you">Malapit sa iyo</string>
     <string name="trip_all_terminals">Lahat ng terminal</string>
     <string name="trip_hint">Hindi ito ang biyahe mo? I-tap para palitan.</string>
-    <string name="trip_not_walking">Hindi naglalakad?</string>
     <string name="trip_pace">Ang bilis mo</string>
     <string name="trip_pace_footer">Gaano ka kabilis makarating sa terminal. %1$s</string>
     <string name="trip_pace_scales">Inaayon ng WhenBoat ang tantiya nito mula sa kinaroroonan mo.</string>

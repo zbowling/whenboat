@@ -7,12 +7,14 @@ import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
+import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.BROWSING_CAPTION
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.PaceEstimate
@@ -199,8 +201,17 @@ data class MainUiState(
     val spokenCaption: String? = null,
     /** `Not your trip? Tap to change.`: until the rider's first pick or the third visit. */
     val hint: Boolean = false,
-    /** `Not walking?`: a long walk a drive estimate could answer, asked once. */
+    /** `Not walking?`: a long walk a drive estimate could answer, asked once (the engine's; the row answers it). */
     val askMode: Boolean = false,
+    /**
+     * The `Getting there` row under the route (docs/design/mode-picker.md):
+     * shown exactly when Settings shows `Getting there` (location in use,
+     * precise), else null. The choice the answer uses: `Bus or another way`
+     * for a FROM the rider reaches their own way, else the setting.
+     */
+    val gettingThere: GettingThere? = null,
+    /** FROM's typed time (`Time to …`), null when it has none of its own: the row's `Bus or another way` asks for one. */
+    val fromMinutes: Int? = null,
     /** The estimate from here a look may remember (hi and floor minutes and a mode: never where). */
     val est: TripEstimate? = null,
     /** The band the pace footer in Settings shows (`From here now: 21 min → 17 min.`). */
@@ -604,6 +615,8 @@ fun mainUiState(
         spokenCaption = route.tripChoice?.spokenCaption,
         hint = route.trip != null && inputs.trips.hint,
         askMode = travel?.second?.askMode == true,
+        gettingThere = route.trip?.setting?.takeIf { inputs.trips.locationOn },
+        fromMinutes = inputs.settings.typedTime(route.from.id)?.typedMinutes,
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
         journey = journey,

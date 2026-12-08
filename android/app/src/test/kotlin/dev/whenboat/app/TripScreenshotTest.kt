@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -50,6 +51,7 @@ import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.tripRows
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
@@ -148,6 +150,40 @@ class TripScreenshotTest {
     @Test
     @Config(fontScale = 2f)
     fun aWalkAwayLargeText() = main("trip_main_walk_away_font_200", TripDemo.inputs(at1648, spot = TripDemo.downtown))
+
+    // ── The `Getting there` row (docs/design/mode-picker.md): Drive chosen, a drive from about 1.4 km away ──
+
+    private val driving = TripDemo.located.copy(gettingThere = GettingThere.Drive.wire, gettingThereAsked = true)
+
+    private fun driveAway() = TripDemo.inputs(at1648, settings = driving, spot = TripDemo.downtown)
+
+    @Test fun gettingThere() = main("trip_main_getting_there", driveAway())
+
+    @Test fun gettingThereDark() = main("trip_main_getting_there_dark", driveAway(), dark = true)
+
+    /** At 200 % text the answer comes first and the route and the row follow it; the glyphs stay 22 dp. */
+    @Test
+    @Config(fontScale = 2f, qualifiers = "w393dp-h1700dp-xxhdpi")
+    fun gettingThereLargeText() = main("trip_main_getting_there_font_200", driveAway())
+
+    /** Five segments at 320 dp, 49 dp each, edge to edge with the panel. */
+    @Test
+    @Config(qualifiers = "w320dp-h852dp-xxhdpi")
+    fun gettingThereNarrow() = main("trip_main_getting_there_w320", driveAway())
+
+    /** `Bus or another way` with no typed time: Settings' `Time to San Francisco Ferry Building` list, at once. */
+    @Test
+    fun gettingThereBusAsksTheTime() {
+        val state = mainUiState(TripDemo.inputs(at1648, spot = TripDemo.downtown), null)
+        compose.setContent {
+            WhenBoatTheme(
+                dark = false,
+                highContrast = false,
+            ) { MainScreen(state, syncing = false, reduceMotion = true, actions = MainActions()) }
+        }
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/trip_main_getting_there_bus_time.png", roborazziOptions = options)
+    }
 
     /**
      * TalkBack hears the journey line as part of the route's one element, in

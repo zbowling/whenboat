@@ -1,9 +1,15 @@
 package dev.whenboat.app.woodstock
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -263,6 +269,49 @@ class WoodstockTripTest {
         val inputs = scene(inland, byBike)
         val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
         capture("trip_bike_dark", dark = true) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    // --- The `Getting there` row (docs/design/mode-picker.md, Woodstock) ---
+
+    private val driving = located.copy(gettingThere = "drive", gettingThereAsked = true)
+
+    private fun gettingThere(
+        name: String,
+        dark: Boolean,
+    ) {
+        val inputs = scene(aWalkAway, driving)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
+        capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
+    }
+
+    @Test fun gettingThereLight() = gettingThere("trip_getting_there", dark = false)
+
+    @Test fun gettingThereDark() = gettingThere("trip_getting_there_dark", dark = true)
+
+    /**
+     * The same five choices under the dock route and above the panel, in the engine's words; `Bus or another way`
+     * asks the time to the dock by its label, as Woodstock's Settings rows do.
+     */
+    @Test
+    fun theRowSitsUnderTheDockRoute() {
+        val inputs = scene(aWalkAway)
+        val main = mainUiState(inputs, null)
+        val ui = woodstockUiState(main, inputs.settings, inputs.snapshot, inputs.now)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions())
+            }
+        }
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        val labels = compose.onAllNodes(radio).fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
+        assertEquals(listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"), labels)
+        compose.onNodeWithContentDescription("Walk").assertIsSelected()
+        val route = compose.onNodeWithContentDescription(ui.spokenRoute).fetchSemanticsNode().boundsInRoot
+        val row = compose.onNodeWithContentDescription("Getting there").fetchSemanticsNode().boundsInRoot
+        val panel = compose.onNodeWithContentDescription(main.panelSpoken).fetchSemanticsNode().boundsInRoot
+        assertTrue(route.bottom <= row.top && row.bottom <= panel.top, "route $route, row $row, panel $panel")
+        compose.onNodeWithContentDescription("Bus or another way").performClick()
+        compose.onNodeWithText("Time to Alameda Landing").assertExists()
     }
 
     /** `Your timing` with location on: the same `Getting there` list as WhenBoat's, Bike chosen. */

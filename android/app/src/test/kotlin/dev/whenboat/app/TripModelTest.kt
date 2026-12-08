@@ -9,6 +9,7 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.tripSide
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
@@ -240,5 +241,36 @@ class TripModelTest {
     fun anAnswerIsAlwaysAnEngineAnswer() {
         val m = main(TripDemo.inputs(at0700, settings = seeded))
         assertTrue(m.answer?.state == AnswerState.Leave || m.answer?.state == AnswerState.LeaveNow)
+    }
+
+    // ── The `Getting there` row (docs/design/mode-picker.md, "When it shows") ──
+
+    /** Exactly when Settings shows `Getting there`: location on and precise. Off, denied or approximate: no row. */
+    @Test
+    fun theRowShowsOnlyWithLocationInUse() {
+        assertEquals(GettingThere.Walk, main(TripDemo.inputs(at1648, spot = TripDemo.downtown)).gettingThere)
+        val off = TripDemo.located.copy(useLocation = false)
+        assertNull(main(TripDemo.inputs(at1648, settings = off, spot = TripDemo.downtown)).gettingThere)
+        assertNull(main(TripDemo.inputs(at1648, spot = TripDemo.downtown, access = LocationAccess.Denied)).gettingThere)
+        assertNull(main(TripDemo.inputs(at1648, spot = TripDemo.downtown, access = LocationAccess.Approximate)).gettingThere)
+    }
+
+    /** It stays while location is in use even when the mode changes nothing on screen: at the gate, far away, no fix yet. */
+    @Test
+    fun theRowStaysWhenTheModeChangesNothing() {
+        val drive = TripDemo.located.copy(gettingThere = GettingThere.Drive.wire)
+        assertEquals(GettingThere.Drive, main(TripDemo.inputs(at1648, settings = drive, spot = TripDemo.atSf)).gettingThere)
+        assertEquals(GettingThere.Walk, main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway)).gettingThere)
+        assertEquals(GettingThere.Walk, main(TripDemo.inputs(at0700, settings = seeded)).gettingThere)
+    }
+
+    /** A FROM the rider reaches their own way shows `Bus or another way`, as the engine uses it; its typed time rides along. */
+    @Test
+    fun anOwnTimeFromShowsBus() {
+        val own = TripDemo.located.copy(terminals = mapOf(TripDemo.SF to TerminalTime(typedMinutes = 12, ownTime = true)))
+        val m = main(TripDemo.inputs(at1648, settings = own, spot = TripDemo.downtown))
+        assertEquals(GettingThere.Other, m.gettingThere)
+        assertEquals(12, m.fromMinutes)
+        assertNull(main(TripDemo.inputs(at1648, spot = TripDemo.downtown)).fromMinutes, "no typed time of its own")
     }
 }

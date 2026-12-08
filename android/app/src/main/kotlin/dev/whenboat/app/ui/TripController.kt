@@ -13,8 +13,10 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.currentTrips
+import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.trips.StoredHint
 import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.trips.tripInput
@@ -561,10 +563,24 @@ class TripController(
         }
     }
 
-    /** `Not walking?` answered, or `Getting there` changed. */
-    fun gettingThere(choice: GettingThere) {
+    /** The main screen's `Getting there` row ([choosingGettingThere]), then everything follows as after Settings. */
+    fun gettingThere(
+        choice: GettingThere,
+        from: String? = null,
+    ) {
         scope.launch {
-            profile.value.settings.update { it.copy(gettingThere = choice.wire, gettingThereAsked = true) }
+            profile.value.settings.update { it.choosingGettingThere(choice, from) }
+            g.afterDataChange(profile.value)
+        }
+    }
+
+    /** The row's `Time to {FROM}` dialog ([withTypedMinutes]). */
+    fun typedMinutes(
+        terminal: String,
+        minutes: Int,
+    ) {
+        scope.launch {
+            profile.value.settings.update { it.withTypedMinutes(terminal, minutes) }
             g.afterDataChange(profile.value)
         }
     }
@@ -579,3 +595,31 @@ class TripController(
         scope.launch { profile.value.settings.update { s -> s.copy(carryOver = s.carryOver?.copy(seen = true)) } }
     }
 }
+
+/**
+ * The write Settings' `Getting there` makes (`gettingThere`,
+ * `gettingThereAsked`). Any choice but `Bus or another way` also clears
+ * [from]'s `ownTime`, Settings' `Use WhenBoat's estimate`: a rider who picks a
+ * way there at a terminal they reach their own way asked for an estimate
+ * (docs/design/mode-picker.md, "What a tap does").
+ */
+internal fun AppSettings.choosingGettingThere(
+    choice: GettingThere,
+    from: String?,
+): AppSettings {
+    val estimate =
+        from?.let { f ->
+            terminals[f]?.takeIf { it.ownTime && choice != GettingThere.Other }?.let { f to it.copy(ownTime = false) }
+        }
+    return copy(
+        gettingThere = choice.wire,
+        gettingThereAsked = true,
+        terminals = if (estimate != null) terminals + estimate else terminals,
+    )
+}
+
+/** [terminal]'s typed minutes, as Settings' `Time to` row writes them (a carried-over time becomes the terminal's own). */
+internal fun AppSettings.withTypedMinutes(
+    terminal: String,
+    minutes: Int,
+): AppSettings = copy(terminals = terminals + (terminal to (typedTime(terminal) ?: TerminalTime()).copy(typedMinutes = minutes)))

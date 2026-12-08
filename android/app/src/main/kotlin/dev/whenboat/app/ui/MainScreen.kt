@@ -1,8 +1,9 @@
 // Calm v3 main screen (docs/design/README.md): masthead, route with the dashed
 // ferry line, the sky answer panel with its track (the wave, the boats, the
 // buoy and the pier: TrackFoot.kt), up to three rows, "Full timetable" and the
-// footnote. At accessibility font sizes the answer panel comes first, directly
-// under the masthead.
+// footnote. With location in use, the `Getting there` row sits under the route
+// (TravelModeRow.kt). At accessibility font sizes the answer panel comes
+// first, directly under the masthead, and the route and the row follow it.
 package dev.whenboat.app.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -183,15 +184,17 @@ private fun MainContent(
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
+            ModeRow(state, gutter, actions)
         } else {
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
+            val row = ModeRow(state, gutter, actions)
             if (banner != null) {
                 Spacer(Modifier.height(Space.routeToBanner))
                 AdvisoryBanner(banner, gutter, advisoryActions)
                 Spacer(Modifier.height(Space.bannerToPanel))
             } else {
-                Spacer(Modifier.height(Space.routeToPanel))
+                Spacer(Modifier.height(if (row) ROW_TO_PANEL else Space.routeToPanel))
             }
             AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
         }
@@ -215,10 +218,8 @@ private fun MainContent(
                 state.footnoteLinks,
                 style = WB.type.footnote,
                 color = WB.colors.ink2,
-                modifier = Modifier.padding(top = 12.dp, bottom = if (state.askMode) 0.dp else 24.dp),
+                modifier = Modifier.padding(top = 12.dp, bottom = 24.dp),
             )
-            // A long walk a drive estimate could answer: asked once, after the footnote.
-            if (state.askMode) TextLink(stringResource(R.string.trip_not_walking), actions.onNotWalking, Modifier.padding(bottom = 24.dp))
         }
     }
 }
@@ -289,6 +290,26 @@ private fun Masthead(
             )
         }
     }
+}
+
+/** The route → the `Getting there` row, and the row → the answer panel (mode-picker.md, Placement). */
+private val ROUTE_TO_ROW = 16.dp
+private val ROW_TO_PANEL = 24.dp
+
+/**
+ * The `Getting there` row under the route, the answer panel's width, when
+ * location is in use ([MainUiState.gettingThere]); true when it is shown.
+ */
+@Composable
+private fun ModeRow(
+    state: MainUiState,
+    gutter: Dp,
+    actions: MainActions,
+): Boolean {
+    val current = state.gettingThere ?: return false
+    Spacer(Modifier.height(ROUTE_TO_ROW))
+    GettingThereRow(current, state.fromName, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, gutter - Space.panelOutset)
+    return true
 }
 
 /** Between the You line and FROM's caption: room for the dotted leg (components.md, the journey line). */

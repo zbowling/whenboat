@@ -1,7 +1,8 @@
 // Woodstock by WhenBoat's main screen, study D "Harbor night"
 // (docs/design/woodstock.md, "The screen"): the masthead with `by WhenBoat`,
 // the direction switch in place of the route pickers, the route block with
-// the dock labels, then WhenBoat's own advisory banner, answer panel, rows and
+// the dock labels, the `Getting there` row while location is in use
+// (docs/design/mode-picker.md), then WhenBoat's own advisory banner, answer panel, rows and
 // notices (the shared composables, in Woodstock's colours), `Full timetable ›`
 // and the footer `8 min to the dock + 2 min margin`. On a day with no boats
 // (Monday) the panel is quiet, as in the study: no rows, no `Remind me to
@@ -75,6 +76,7 @@ import dev.whenboat.app.ui.AdvisoryBanner
 import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
+import dev.whenboat.app.ui.GettingThereRow
 import dev.whenboat.app.ui.JourneyMarks
 import dev.whenboat.app.ui.JourneyRail
 import dev.whenboat.app.ui.MainActions
@@ -103,6 +105,10 @@ import dev.whenboat.app.ui.theme.fixedSize
 private val MASTHEAD_TO_SWITCH = 16.dp
 private val SWITCH_TO_ROUTE = 24.dp
 private val ROUTE_TO_PANEL = 24.dp
+
+/** The dock route → the `Getting there` row (12; 16 at accessibility sizes, where the row follows the panel). */
+private val ROUTE_TO_ROW = 12.dp
+private val ROUTE_TO_ROW_LARGE = 16.dp
 
 /** Between the two stops, where the ride line (`7 min ride`) goes once the engine has it. */
 private val BETWEEN_STOPS = 10.dp
@@ -203,9 +209,11 @@ fun WoodstockMainScreen(
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter)
+                        ModeRow(ui, gutter, actions, ROUTE_TO_ROW_LARGE)
                     } else {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
                         RouteBlock(ui, gutter)
+                        ModeRow(ui, gutter, actions, ROUTE_TO_ROW)
                         if (banner != null) {
                             Spacer(Modifier.height(Space.routeToBanner))
                             AdvisoryBanner(banner, gutter, advisoryActions)
@@ -241,6 +249,25 @@ fun WoodstockMainScreen(
             }
         }
     }
+}
+
+/**
+ * The `Getting there` row under the dock route, the answer panel's width,
+ * when location is in use (mode-picker.md, Woodstock). Its `Time to` dialog
+ * is titled with the dock's label (`Time to Alameda Landing`), as Settings'
+ * rows are. The row → panel gap is the route's own 24.
+ */
+@Composable
+private fun ModeRow(
+    ui: WoodstockUiState,
+    gutter: Dp,
+    actions: MainActions,
+    above: Dp,
+) {
+    val state = ui.main ?: return
+    val current = state.gettingThere ?: return
+    Spacer(Modifier.height(above))
+    GettingThereRow(current, ui.fromLabel, state.fromMinutes, actions.onGettingThere, actions.onTypedTime, gutter - Space.panelOutset)
 }
 
 /**

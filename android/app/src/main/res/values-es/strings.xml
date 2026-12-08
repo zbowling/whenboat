@@ -239,7 +239,6 @@
     <string name="trip_near_you">Cerca de ti</string>
     <string name="trip_all_terminals">Todas las terminales</string>
     <string name="trip_hint">¿No es tu viaje? Toca para cambiarlo.</string>
-    <string name="trip_not_walking">¿No vas a pie?</string>
     <string name="trip_pace">Tu ritmo</string>
     <string name="trip_pace_footer">Qué tan rápido llegas a la terminal. %1$s</string>
     <string name="trip_pace_scales">WhenBoat ajusta su cálculo desde donde estás.</string>

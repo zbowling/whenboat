@@ -292,7 +292,6 @@
     <string name="trip_near_you">Near you</string>
     <string name="trip_all_terminals">All terminals</string>
     <string name="trip_hint">Not your trip? Tap to change.</string>
-    <string name="trip_not_walking">Not walking?</string>
     <string name="trip_pace">Your pace</string>
     <string name="trip_pace_footer">How fast you get to the terminal. %1$s</string>
     <string name="trip_pace_scales">WhenBoat scales its estimate from where you are.</string>

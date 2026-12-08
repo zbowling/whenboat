@@ -7,14 +7,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,7 +24,6 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
-import dev.whenboat.app.ui.GettingTherePicker
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -205,20 +203,26 @@ class BikeTripTest {
         }
     }
 
-    // ── Getting there, and `Not walking?` ──
+    // ── Getting there ──
 
-    /** `Not walking?` opens the choices (Bike second), never a drive at once; a tap on any one answers it. */
+    /**
+     * The main screen's `Getting there` row (mode-picker.md) shows Bike chosen, second of the engine's five, and
+     * `Not walking?` is gone: the row answers it.
+     */
     @Test
-    fun notWalkingOpensTheChoices() {
-        var chosen: GettingThere? = null
-        compose.setContent {
-            WhenBoatTheme(dark = false, highContrast = false) { GettingTherePicker(GettingThere.Walk, { chosen = it }, {}) }
-        }
+    fun theRowShowsBike() {
         assertEquals(listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"), GettingThere.entries.map { it.label })
-        compose.onNodeWithText("Walk").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected"))
-        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/bike_getting_there_picker.png", roborazziOptions = options)
-        compose.onNodeWithText("Bike").performClick()
-        assertEquals(GettingThere.Bike, chosen)
+        val m = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
+        assertEquals(GettingThere.Bike, m.gettingThere)
+        compose.setContent {
+            WhenBoatTheme(
+                dark = false,
+                highContrast = false,
+            ) { MainScreen(m, syncing = false, reduceMotion = true, actions = MainActions()) }
+        }
+        compose.onNodeWithContentDescription("Bike").assertIsSelected()
+        compose.onNodeWithContentDescription("Walk").assertIsNotSelected()
+        compose.onAllNodesWithText("Not walking?").assertCountEquals(0)
     }
 
     /** `Your timing` with location on and Bike chosen, and a ride in the remembered trips. */

@@ -235,7 +235,6 @@
     <string name="trip_near_you">你附近</string>
     <string name="trip_all_terminals">所有码头</string>
     <string name="trip_hint">不是你的行程？点按即可更改。</string>
-    <string name="trip_not_walking">不是步行？</string>
     <string name="trip_pace">你的速度</string>
     <string name="trip_pace_footer">你到码头的速度。%1$s</string>
     <string name="trip_pace_scales">WhenBoat 会根据你所在的位置调整估算。</string>

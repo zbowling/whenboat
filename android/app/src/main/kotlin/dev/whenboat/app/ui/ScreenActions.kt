@@ -7,6 +7,7 @@ import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.model.DepartureBoard
@@ -26,8 +27,10 @@ data class MainActions(
     val onDismissNotice: (String) -> Unit = {},
     /** Woodstock's direction switch: show this pair (and remember it on the device). */
     val onDirection: (BrowseRoute) -> Unit = {},
-    /** The commute model's `Not walking?`: the rider drives. */
-    val onNotWalking: () -> Unit = {},
+    /** The `Getting there` row under the route: the same write as Settings' (and an own-time FROM's estimate back). */
+    val onGettingThere: (GettingThere) -> Unit = {},
+    /** The row's `Time to {FROM}` dialog: FROM's typed minutes, as Settings' `Time to` row writes them. */
+    val onTypedTime: (Int) -> Unit = {},
     /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle (decision 13a). */
     val onShowOnLockScreen: () -> Unit = {},
 )
