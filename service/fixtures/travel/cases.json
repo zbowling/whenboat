@@ -1,5 +1,5 @@
 {
-  "description": "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (bike, transit, other), noTable, future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
+  "description": "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. A terminal may carry an optional `bike` layer (minutes, unit 1, the walk layer's shape) with its `bikeBoardingMinutes` (travel-time.md \"Bike\", the format change): t-dock has one, t-shore doesn't (a table built before bike). decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (transit, other), noTable (also: mode bike and the terminal has no bike layer), future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
   "constants": {
     "walk": {
       "maxAgeSeconds": 120,
@@ -18,6 +18,16 @@
       "maxRadiusMeters": 1500,
       "maxSpreadMinutes": 45,
       "noNetPadMinutes": 2
+    },
+    "bike": {
+      "maxAgeSeconds": 90,
+      "agePadMinutes": 3,
+      "futureToleranceSeconds": 5,
+      "movingAboveMps": 12,
+      "maxRadiusMeters": 600,
+      "maxSpreadMinutes": 30,
+      "noNetPadMinutes": 2,
+      "crowMetresPerMinute": 500
     },
     "confident": {
       "preciseAccuracyMeters": 30,
@@ -58,6 +68,7 @@
           "parkAndWalkMinutes": 10,
           "approachDelayMinutes": 1,
           "crossingDelayMinutes": 2,
+          "bikeBoardingMinutes": 1,
           "walk": {
             "pointsE6": [
               [
@@ -103,6 +114,31 @@
             "unit": 1,
             "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
             "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
+          },
+          "bike": {
+            "pointsE6": [
+              [
+                37797500,
+                -122395700
+              ],
+              [
+                37797500,
+                -122392900
+              ]
+            ],
+            "originE6": [
+              37790000,
+              -122400000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "BgYGBgcHBwj/////////////////////AAAAAAEC/v4AAAAAAQL+/gEB/wECAwMEAgEBAgIDBAQBAgIDAwQEBQ==",
+            "hi": "HyAfICAgISH/////////////////////BAICBAUG/v4FBAQFBgf+/gYF/wYHBwgJCAcGCAkhIgsKCQgJCiIjDQ=="
           },
           "line": [
             {
@@ -195,6 +231,7 @@
           "parkAndWalkMinutes": 10,
           "approachDelayMinutes": 1,
           "crossingDelayMinutes": 2,
+          "bikeBoardingMinutes": 1,
           "walk": {
             "pointsE6": [
               [
@@ -240,6 +277,31 @@
             "unit": 1,
             "lo": "//8HCAkK/wYFBgcIBQMCAwYIBAIAAgQGBQMEAwX+BwUGBQf+",
             "hi": "//8QEhQW/w4MDhA0DAgGCA40CgYDBgoODAkJCQz+EA0ODRD+"
+          },
+          "bike": {
+            "pointsE6": [
+              [
+                37797500,
+                -122395700
+              ],
+              [
+                37797500,
+                -122392900
+              ]
+            ],
+            "originE6": [
+              37790000,
+              -122400000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "BgYGBgcHBwj/////////////////////AAAAAAEC/v4AAAAAAQL+/gEB/wECAwMEAgEBAgIDBAQBAgIDAwQEBQ==",
+            "hi": "HyAfICAgISH/////////////////////BAICBAUG/v4FBAQFBgf+/gYF/wYHBwgJCAcGCAkhIgsKCQgJCiIjDQ=="
           },
           "line": [
             {
@@ -599,6 +661,180 @@
         }
       },
       {
+        "id": "t-dock-bike",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "expect": {
+          "rows": 8,
+          "cols": 8,
+          "lo": [
+            [
+              6,
+              6,
+              6,
+              6,
+              7,
+              7,
+              7,
+              8
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              2,
+              254,
+              254
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1,
+              2,
+              254,
+              254
+            ],
+            [
+              1,
+              1,
+              255,
+              1,
+              2,
+              3,
+              3,
+              4
+            ],
+            [
+              2,
+              1,
+              1,
+              2,
+              2,
+              3,
+              4,
+              4
+            ],
+            [
+              1,
+              2,
+              2,
+              3,
+              3,
+              4,
+              4,
+              5
+            ]
+          ],
+          "hi": [
+            [
+              31,
+              32,
+              31,
+              32,
+              32,
+              32,
+              33,
+              33
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              4,
+              2,
+              2,
+              4,
+              5,
+              6,
+              254,
+              254
+            ],
+            [
+              5,
+              4,
+              4,
+              5,
+              6,
+              7,
+              254,
+              254
+            ],
+            [
+              6,
+              5,
+              255,
+              6,
+              7,
+              7,
+              8,
+              9
+            ],
+            [
+              8,
+              7,
+              6,
+              8,
+              9,
+              33,
+              34,
+              11
+            ],
+            [
+              10,
+              9,
+              8,
+              9,
+              10,
+              34,
+              35,
+              13
+            ]
+          ]
+        }
+      },
+      {
         "id": "t-shore-walk",
         "table": "synthetic",
         "terminal": "t-shore",
@@ -681,7 +917,7 @@
     ]
   },
   "lookup": {
-    "description": "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Then lo = max(lo, reach), hi = max(hi, lo).",
+    "description": "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Bike (minutes, like drive; parking and the approach delay are never read): reach = max(loC, ⌊crowM/500⌋) (the table's fast-rider bound, and 30 km/h in a straight line), lo = reach + bikeBoardingMinutes, hi = hiC + bikeBoardingMinutes + agePad 3 + crossing delay; bike's maxAge is 90 s, its moving cutoff 12 m/s, maxRadius 600 m, maxSpread 30 min, noNetPad 2 min, and its crowReach for `confident` is ⌊crowM/500⌋. Then lo = max(lo, reach), hi = max(hi, lo).",
     "cases": [
       {
         "id": "gate-one-cell",
@@ -1858,8 +2094,52 @@
         }
       },
       {
-        "id": "bike-not-estimated",
-        "note": "Only walk and drive have tables.",
+        "id": "transit-not-estimated",
+        "note": "Transit has no table (bike has one since 2026-12-07).",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "transit",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "notEstimated",
+          "band": null
+        }
+      },
+      {
+        "id": "other-not-estimated",
+        "note": "Nor does another way.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "other",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "notEstimated",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-gate-one-cell",
+        "note": "Gate A, accuracy 20 m: r 40, one cell (3,1) bike lo 0 hi 2. crowM 0. reach max(0, 0) = 0; lo 0 + boarding 1 = 1; hi 2 + boarding 1 + agePad 3 + crossing 2 = 8 (the approach delay 1 is a drive's and isn't read). Precise, not barrier-dominated: confident.",
         "table": "synthetic",
         "terminal": "t-dock",
         "mode": "bike",
@@ -1875,7 +2155,443 @@
         "parking": null,
         "previous": null,
         "expect": {
-          "off": "notEstimated",
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 8,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-ignores-parking",
+        "note": "The rider's parking minutes are a drive's: the same band as bike-gate-one-cell.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": 5,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 8,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-age-90-s-band",
+        "note": "Bike maxAge is 90 s (as drive): 90 s is not more.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 8,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:38:30-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-age-90.001-s-stale",
+        "note": "90.001 s > 90 s.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:29.999-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "stale",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-speed-12-band",
+        "note": "12.0 m/s (43 km/h) is not above the bike cutoff; a walk's 3 m/s cutoff never applies to a bike.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": 12,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 8,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-speed-12.01-moving",
+        "note": "Above 12 m/s the fix is from something faster than a bike: moving.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": 12.01,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "moving",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-accuracy-300-band",
+        "note": "r 600, the bike limit (±5397 µ° by ±6829 µ°): rows 3–7 by cols 0–4, the pond (5,2) ignored; loC 0, hiC 10. The fix's own cell is the pond, so hiC 10 + noNetPad 2 = 12; spread 12. Gate B 542,028 mm → max(0, 542 − 600) = 0 m. reach 0; lo 1; hi 12 + 1 + 3 + 2 = 18. Not precise, no previous: not confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37802375,
+          "lonE6": -122392900,
+          "accuracyMeters": 300,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 18,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-accuracy-300.5-rough",
+        "note": "r = ⌈601⌉ = 601 > 600.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37802375,
+          "lonE6": -122392900,
+          "accuracyMeters": 300.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "rough",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-centre-in-water-pads-hi",
+        "note": "The fix is in water (2,1), beside (3,1) bike lo 0 hi 2: hiC 2 + noNetPad 2 = 4. Gate A 100,066 mm → 100 − 40 = 60 m. reach max(0, ⌊60/500⌋ 0) = 0; lo 1; hi 4 + 6 = 10.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37796600,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 1,
+            "hiMinutes": 10,
+            "reachMinutes": 0,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-fenced-cell-no-route",
+        "note": "The disk reaches (4,6), 254 in the bike layer too.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37800125,
+          "lonE6": -122383100,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-spread-30-band",
+        "note": "Rows 5–6 of col 5: (5,5) 3/7, (6,5) 3/33, spread 30, not over the bike's 30. Gate B 1,006,340 mm → 1006 − 40 = 966 m. reach max(3, ⌊966/500⌋ 1) = 3; lo 4; hi 33 + 6 = 39. 966 < 1000 but reach 3 is not over 3 × max(1, 1): not barrier-dominated, so precise is enough.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37803500,
+          "lonE6": -122384325,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 4,
+            "hiMinutes": 39,
+            "reachMinutes": 3,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-spread-31-barrier",
+        "note": "Rows 5–6 of col 6: (5,6) 3/8, (6,6) 4/34: 34 − 3 = 31 > 30.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37803500,
+          "lonE6": -122381475,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "barrier",
+          "band": null
+        }
+      },
+      {
+        "id": "bike-straight-line-floor",
+        "note": "Cell (7,0) bike lo 1 hi 10. Gate A 1,072,534 mm → 1072 − 40 = 1032 m. reach max(1, ⌊1032/500⌋ 2) = 2: the 30 km/h straight line raises the table's 1; lo 3; hi 10 + 6 = 16. crowM ≥ 1000: confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37806875,
+          "lonE6": -122398575,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 3,
+            "hiMinutes": 16,
+            "reachMinutes": 2,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-estuary-trap",
+        "note": "650 m across the water from gate A: cell (0,1) bike lo 6 hi 32 (round by the tube). 610 m. reach max(6, ⌊610/500⌋ 1) = 6; lo 7; hi 32 + 6 = 38, never the 1–2 min the straight line suggests. Barrier-dominated (610 < 1000, 6 > 3 × 1) with no previous: not confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 7,
+            "hiMinutes": 38,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": false,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-estuary-trap-agreeing",
+        "note": "The same fix with a previous bike band 30 s older and the same reach: precise and agreeing, so confident.",
+        "table": "synthetic",
+        "terminal": "t-dock",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": {
+          "loMinutes": 7,
+          "hiMinutes": 38,
+          "reachMinutes": 6,
+          "observedAt": "2026-12-07T16:39:30-08:00",
+          "confident": false
+        },
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 7,
+            "hiMinutes": 38,
+            "reachMinutes": 6,
+            "observedAt": "2026-12-07T16:40:00-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "bike-no-layer-no-table",
+        "note": "t-shore has no bike layer (a table built before bike): noTable for bike, never a walk or drive figure. Its walk is unchanged (estuary-trap-to-the-other-end).",
+        "table": "synthetic",
+        "terminal": "t-shore",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37791650,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noTable",
           "band": null
         }
       },
@@ -2196,7 +2912,7 @@
     ]
   },
   "labels": {
-    "description": "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …`, `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking.",
+    "description": "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive|bike ride} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …` (`bike ride` for bike), `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking; the bike label's, the minute to wheel the bike aboard (bikeBoardingMinutes).",
     "cases": [
       {
         "id": "walk",
@@ -2303,6 +3019,97 @@
           "h24": {
             "text": "11–21 min drive from here",
             "spoken": "11 to 21 minutes' drive from here"
+          }
+        }
+      },
+      {
+        "id": "bike",
+        "mode": "bike",
+        "loMinutes": 4,
+        "hiMinutes": 9,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "4–9 min bike ride from here",
+            "spoken": "4 to 9 minutes' bike ride from here"
+          },
+          "h24": {
+            "text": "4–9 min bike ride from here",
+            "spoken": "4 to 9 minutes' bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-equal-bounds",
+        "mode": "bike",
+        "loMinutes": 8,
+        "hiMinutes": 8,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "8 min bike ride from here",
+            "spoken": "8 minutes' bike ride from here"
+          },
+          "h24": {
+            "text": "8 min bike ride from here",
+            "spoken": "8 minutes' bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-one-minute",
+        "mode": "bike",
+        "loMinutes": 1,
+        "hiMinutes": 1,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "1 min bike ride from here",
+            "spoken": "1 minute's bike ride from here"
+          },
+          "h24": {
+            "text": "1 min bike ride from here",
+            "spoken": "1 minute's bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-lo-zero",
+        "note": "Only with a terminal whose bikeBoardingMinutes is 0.",
+        "mode": "bike",
+        "loMinutes": 0,
+        "hiMinutes": 6,
+        "from": null,
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "up to 6 min bike ride from here",
+            "spoken": "up to 6 minutes' bike ride from here"
+          },
+          "h24": {
+            "text": "up to 6 min bike ride from here",
+            "spoken": "up to 6 minutes' bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "held-bike",
+        "mode": "bike",
+        "loMinutes": 4,
+        "hiMinutes": 9,
+        "from": "2026-12-07T16:40:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "h12": {
+            "text": "4–9 min bike ride from where you were at 4:40",
+            "spoken": "4 to 9 minutes' bike ride from where you were at 4:40 PM"
+          },
+          "h24": {
+            "text": "4–9 min bike ride from where you were at 16:40",
+            "spoken": "4 to 9 minutes' bike ride from where you were at 16:40"
           }
         }
       },

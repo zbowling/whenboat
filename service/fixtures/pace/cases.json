@@ -50,13 +50,19 @@
     ]
   },
   "gettingThere": {
-    "note": "Owner question 6 (recommended: start at walk, never assume a car). label and line are UI copy.",
+    "note": "Owner question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md owner question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged).",
     "options": [
       {
         "id": "walk",
         "label": "Walk",
         "line": null,
         "default": true
+      },
+      {
+        "id": "bike",
+        "label": "Bike",
+        "line": null,
+        "default": false
       },
       {
         "id": "auto",
@@ -72,14 +78,14 @@
       },
       {
         "id": "other",
-        "label": "Bike, bus or another way",
+        "label": "Bus or another way",
         "line": "You choose the time.",
         "default": false
       }
     ]
   },
   "floor": {
-    "description": "bandFloor({ mode, loMinutes, hiMinutes, reachMinutes, crossingDelayMinutes, approachDelayMinutes, parkingMinutes }) → floorMinutes. walk: min(hi, lo + agePad 3 + crossingDelayMinutes). drive: min(hi, reach + parking + agePad 3 + approachDelayMinutes), parking being the minutes the band's hi used (the rider's, or the table's parkAndWalkMinutes). Everything a fast rider can't beat. When the engines fold it into travelBand it is the band's floorMinutes; until then it takes the band's parts as inputs.",
+    "description": "bandFloor({ mode, loMinutes, hiMinutes, reachMinutes, crossingDelayMinutes, approachDelayMinutes, parkingMinutes, bikeBoardingMinutes }) → floorMinutes. walk: min(hi, lo + agePad 3 + crossingDelayMinutes). drive: min(hi, reach + parking + agePad 3 + approachDelayMinutes), parking being the minutes the band's hi used (the rider's, or the table's parkAndWalkMinutes). bike: min(hi, reach + bikeBoardingMinutes + agePad 3 + crossingDelayMinutes) (travel-time.md \"Bike\"; parking and the approach delay are a drive's and are never read; bikeBoardingMinutes is absent, read as 0, on walk and drive cases). Everything a fast rider can't beat. When the engines fold it into travelBand it is the band's floorMinutes; until then it takes the band's parts as inputs.",
     "cases": [
       {
         "id": "walk-floor-keeps-pads",
@@ -200,6 +206,45 @@
         "approachDelayMinutes": 1,
         "parkingMinutes": 10,
         "expect": 9
+      },
+      {
+        "id": "bike-floor-keeps-boarding",
+        "note": "travel `bike-gate-one-cell` (1–8, reach 0, boarding 1, crossing 2, approach 1): min(8, 0 + 1 + 3 + 2) = 6. The approach delay and parking are a drive's.",
+        "mode": "bike",
+        "loMinutes": 1,
+        "hiMinutes": 8,
+        "reachMinutes": 0,
+        "crossingDelayMinutes": 2,
+        "approachDelayMinutes": 1,
+        "parkingMinutes": 5,
+        "bikeBoardingMinutes": 1,
+        "expect": 6
+      },
+      {
+        "id": "bike-office",
+        "note": "A ride of 4–14, reach 3, boarding 1, no crossing delay: 3 + 1 + 3 = 7.",
+        "mode": "bike",
+        "loMinutes": 4,
+        "hiMinutes": 14,
+        "reachMinutes": 3,
+        "crossingDelayMinutes": 0,
+        "approachDelayMinutes": 0,
+        "parkingMinutes": null,
+        "bikeBoardingMinutes": 1,
+        "expect": 7
+      },
+      {
+        "id": "bike-capped-by-hi",
+        "note": "reach 1 + 1 + 3 + 2 = 7, but never above hi 5.",
+        "mode": "bike",
+        "loMinutes": 2,
+        "hiMinutes": 5,
+        "reachMinutes": 1,
+        "crossingDelayMinutes": 2,
+        "approachDelayMinutes": 0,
+        "parkingMinutes": null,
+        "bikeBoardingMinutes": 1,
+        "expect": 5
       }
     ]
   },
@@ -564,7 +609,7 @@
     ]
   },
   "mode": {
-    "description": "chooseMode({ setting, walkBand, driveBand, gettingThereAsked }) → { mode: walk | drive | none, askMode }. walkBand and driveBand are the usable bands or null; only hiMinutes is read, unscaled (the 25-minute line is on the estimate, not on the rider's pace). walk → walk when there's a walk band, else none. auto → walk when the walk band's hi ≤ 25, else drive when there's a drive band, else walk when there's a walk band, else none. drive → drive or none. other → none. A setting this build doesn't know is walk: WhenBoat never assumes a car. askMode (`Not walking?`) = setting is walk AND NOT gettingThereAsked AND there's a drive band AND (walk hi > 25 OR no walk band). Not pinned here: keeping `auto`'s first mode for a visit, which is the platform's hold key.",
+    "description": "chooseMode({ setting, walkBand, driveBand, bikeBand, gettingThereAsked }) → { mode: walk | drive | bike | none, askMode }. walkBand, driveBand and bikeBand are the usable bands or null (bikeBand absent reads as null); only hiMinutes is read, unscaled (the 25-minute line is on the estimate, not on the rider's pace). bike → bike when there's a bike band, else none: never the walk or the drive figure (the usual time; travel-time.md \"Bike\"); walk, auto and drive never read the bike band. walk → walk when there's a walk band, else none. auto → walk when the walk band's hi ≤ 25, else drive when there's a drive band, else walk when there's a walk band, else none. drive → drive or none. other → none. A setting this build doesn't know is walk: WhenBoat never assumes a car. askMode (`Not walking?`) = setting is walk AND NOT gettingThereAsked AND there's a drive band AND (walk hi > 25 OR no walk band). Not pinned here: keeping `auto`'s first mode for a visit, which is the platform's hold key.",
     "cases": [
       {
         "id": "mode-default-short-walk",
@@ -788,7 +833,7 @@
       },
       {
         "id": "mode-other",
-        "note": "Bike, bus or another way: the typed time.",
+        "note": "Bus or another way: the typed time.",
         "setting": "other",
         "walkBand": {
           "hiMinutes": 5
@@ -797,6 +842,95 @@
           "hiMinutes": 12
         },
         "gettingThereAsked": false,
+        "expect": {
+          "mode": "none",
+          "askMode": false
+        }
+      },
+      {
+        "id": "mode-bike",
+        "note": "Bike: the bike band, whatever the walk and the drive.",
+        "setting": "bike",
+        "walkBand": {
+          "hiMinutes": 21
+        },
+        "driveBand": {
+          "hiMinutes": 9
+        },
+        "bikeBand": {
+          "hiMinutes": 9
+        },
+        "gettingThereAsked": true,
+        "expect": {
+          "mode": "bike",
+          "askMode": false
+        }
+      },
+      {
+        "id": "mode-bike-no-bike-band",
+        "note": "Bike with no usable bike band (noTable in a table built before bike, noRoute, stale…): the usual time, never the walk or the drive figure.",
+        "setting": "bike",
+        "walkBand": {
+          "hiMinutes": 21
+        },
+        "driveBand": {
+          "hiMinutes": 9
+        },
+        "bikeBand": null,
+        "gettingThereAsked": true,
+        "expect": {
+          "mode": "none",
+          "askMode": false
+        }
+      },
+      {
+        "id": "mode-bike-never-asks",
+        "note": "askMode is for the walk setting only: a rider on Bike has answered.",
+        "setting": "bike",
+        "walkBand": {
+          "hiMinutes": 40
+        },
+        "driveBand": {
+          "hiMinutes": 12
+        },
+        "bikeBand": {
+          "hiMinutes": 14
+        },
+        "gettingThereAsked": false,
+        "expect": {
+          "mode": "bike",
+          "askMode": false
+        }
+      },
+      {
+        "id": "mode-walk-ignores-bike",
+        "note": "Walk never reads the bike band; the long walk still offers `Not walking?` (which lists Bike).",
+        "setting": "walk",
+        "walkBand": {
+          "hiMinutes": 26
+        },
+        "driveBand": {
+          "hiMinutes": 18
+        },
+        "bikeBand": {
+          "hiMinutes": 9
+        },
+        "gettingThereAsked": false,
+        "expect": {
+          "mode": "walk",
+          "askMode": true
+        }
+      },
+      {
+        "id": "mode-auto-ignores-bike",
+        "note": "Walk or drive never rides: no walk or drive band is none, whatever the bike band.",
+        "setting": "auto",
+        "walkBand": null,
+        "driveBand": null,
+        "bikeBand": {
+          "hiMinutes": 9
+        },
+        "gettingThereAsked": true,
         "expect": {
           "mode": "none",
           "askMode": false
@@ -882,7 +1016,7 @@
     ]
   },
   "usual": {
-    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace }) → { minutes, source: typed | default | learned, mode }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base; locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. The footnote reads `Your usual …` only for learned.",
+    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace }) → { minutes, source: typed | default | learned, mode }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; bike: bike; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md owner question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. The footnote reads `Your usual …` only for learned.",
     "cases": [
       {
         "id": "usual-default",
@@ -2912,7 +3046,7 @@
       },
       {
         "id": "usual-mode-other",
-        "note": "Bike, bus or another way: the typed time.",
+        "note": "Bus or another way: the typed time.",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -3951,6 +4085,782 @@
         }
       },
       {
+        "id": "usual-bike-learned",
+        "note": "Bike and five dates of bike estimates: the longest, 10 (floor 7).",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 10,
+          "source": "learned",
+          "mode": "bike"
+        }
+      },
+      {
+        "id": "usual-bike-learned-quick",
+        "note": "The same at the quick pace: max(7, 8) = 8.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "quick",
+        "expect": {
+          "minutes": 8,
+          "source": "learned",
+          "mode": "bike"
+        }
+      },
+      {
+        "id": "usual-bike-replaces-typed",
+        "note": "Five bike dates replace a typed 20 (owner question 18's rule, as for walk).",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 20,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 10,
+          "source": "learned",
+          "mode": "bike"
+        }
+      },
+      {
+        "id": "usual-bike-one-date-raises",
+        "note": "One bike date of 10 over a typed 8: an estimate may only add time.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 8,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 10,
+          "source": "learned",
+          "mode": "bike"
+        }
+      },
+      {
+        "id": "usual-bike-ignores-walks",
+        "note": "Bike and five dates of walk estimates: no date counts, the default.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 20,
+              "floor": 13
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 6,
+              "floor": 4
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 10,
+          "source": "default",
+          "mode": null
+        }
+      },
+      {
+        "id": "usual-walk-ignores-bikes",
+        "note": "Walk and five dates of bike estimates: no date counts.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 10,
+          "source": "default",
+          "mode": null
+        }
+      },
+      {
+        "id": "usual-auto-ignores-bikes",
+        "note": "Walk or drive never takes a bike date.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "auto",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 15,
+              "ownTime": false
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "expect": {
+          "minutes": 15,
+          "source": "typed",
+          "mode": null
+        }
+      },
+      {
+        "id": "usual-bike-own-time",
+        "note": "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md owner question B4), at every pace.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "bike",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 12,
+              "ownTime": true
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 8,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 10,
+              "floor": 7
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 7,
+              "floor": 5
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "bike",
+              "hi": 9,
+              "floor": 6
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "quick",
+        "expect": {
+          "minutes": 12,
+          "source": "typed",
+          "mode": null
+        }
+      },
+      {
         "id": "usual-equal-hi-larger-floor",
         "note": "Two of the five dates have hi 21, with floors 18 and 14: the larger floor is kept, so the quick pace gives max(18, 17) = 18, not 17.",
         "terminal": "sf-ferry-building",
@@ -4089,6 +4999,32 @@
         }
       },
       {
+        "id": "bike",
+        "note": "A bike estimate keeps its mode.",
+        "atFrom": false,
+        "mode": "bike",
+        "band": {
+          "hiMinutes": 9,
+          "floorMinutes": 7
+        },
+        "expect": {
+          "mode": "bike",
+          "hi": 9,
+          "floor": 7
+        }
+      },
+      {
+        "id": "bike-at-the-gate",
+        "note": "At the gate by bike: no estimate.",
+        "atFrom": true,
+        "mode": "bike",
+        "band": {
+          "hiMinutes": 8,
+          "floorMinutes": 6
+        },
+        "expect": null
+      },
+      {
         "id": "at-the-gate-with-a-band",
         "note": "At the gate on a firm 0–4 band: no estimate, not 4.",
         "atFrom": true,
@@ -4132,7 +5068,7 @@
       },
       {
         "id": "another-way",
-        "note": "Bike, bus or another way: no estimate, whatever band is passed.",
+        "note": "Bus or another way: no estimate, whatever band is passed.",
         "atFrom": false,
         "mode": "none",
         "band": {
@@ -6522,7 +7458,7 @@
     ]
   },
   "usualLine": {
-    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (owner question). `walk` and `Bike, bus or another way` never take it unless drove. A missing terminal counts as { ownTime: false, drove: false }.",
+    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (owner question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
     "cases": [
       {
         "id": "learned-drive",
@@ -6639,8 +7575,33 @@
         "expect": true
       },
       {
+        "id": "typed-bike",
+        "note": "A typed time under Bike: no line.",
+        "usual": {
+          "source": "typed",
+          "mode": null
+        },
+        "gettingThere": "bike",
+        "terminal": {
+          "ownTime": false,
+          "drove": false
+        },
+        "expect": false
+      },
+      {
+        "id": "learned-bike",
+        "note": "A learned bike time: no line.",
+        "usual": {
+          "source": "learned",
+          "mode": "bike"
+        },
+        "gettingThere": "bike",
+        "terminal": null,
+        "expect": false
+      },
+      {
         "id": "typed-other",
-        "note": "Bike, bus or another way: the rider's own door-to-gate number, no line.",
+        "note": "Bus or another way: the rider's own door-to-gate number, no line.",
         "usual": {
           "source": "typed",
           "mode": null
@@ -6814,6 +7775,38 @@
         }
       },
       {
+        "id": "bike-band-today",
+        "note": "A bike band at 12 below T 25 at a drove terminal, the 5:20 inside the horizon: the bike's minutes and no line (drives only for a drive band).",
+        "today": true,
+        "basis": 12,
+        "T": 25,
+        "source": "band",
+        "bandMode": "bike",
+        "usualDrives": true,
+        "effectiveDeparture": "2026-12-07T17:20:00-08:00",
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": {
+          "minutes": 12,
+          "drives": false
+        }
+      },
+      {
+        "id": "bike-band-past-horizon",
+        "note": "The same band for the 7:00, past 90 minutes: T, with T's own line.",
+        "today": true,
+        "basis": 12,
+        "T": 25,
+        "source": "band",
+        "bandMode": "bike",
+        "usualDrives": true,
+        "effectiveDeparture": "2026-12-07T19:00:00-08:00",
+        "now": "2026-12-07T16:48:00-08:00",
+        "expect": {
+          "minutes": 25,
+          "drives": true
+        }
+      },
+      {
         "id": "usual-today",
         "note": "No estimate: T and its own line.",
         "today": true,
@@ -6832,7 +7825,7 @@
     ]
   },
   "refixAt": {
-    "description": "refixAt({ setting, walkBand, driveBand, gateFixAt }) → instant | null: when the next one-shot fix is due while the main screen stays visible (commute-model.md `When fixes are taken`; travel-time.md's refresh before a band expires). walkBand and driveBand are the usable bands to FROM ({ observedAt, hiMinutes }) or null; gateFixAt is the observedAt of the fix that made atTerminal say FROM when no band did, else null. The band the answer uses: setting other → none (only show and pull to refresh take fixes); else chooseMode's mode band; with mode none and setting walk, the drive band (beyond the walk table, its floor raises the basis). Its fix is due at observedAt + maxAge(mode) − 45 s (walk 120 s → 75 s, drive 90 s → 45 s). A gate fix is due at gateFixAt + 120 − 45 s, whatever the setting, so `You're at the terminal` doesn't lapse while the rider stands there. The earlier of the two; null with neither. Confirming fixes (20 s) and the platform's floor of one fix timeout are separate.",
+    "description": "refixAt({ setting, walkBand, driveBand, bikeBand, gateFixAt }) → instant | null (bikeBand absent reads as null): when the next one-shot fix is due while the main screen stays visible (commute-model.md `When fixes are taken`; travel-time.md's refresh before a band expires). walkBand and driveBand are the usable bands to FROM ({ observedAt, hiMinutes }) or null; gateFixAt is the observedAt of the fix that made atTerminal say FROM when no band did, else null. The band the answer uses: setting other → none (only show and pull to refresh take fixes); else chooseMode's mode band; with mode none and setting walk, the drive band (beyond the walk table, its floor raises the basis). Its fix is due at observedAt + maxAge(mode) − 45 s (walk 120 s → 75 s, drive and bike 90 s → 45 s). A gate fix is due at gateFixAt + 120 − 45 s, whatever the setting, so `You're at the terminal` doesn't lapse while the rider stands there. The earlier of the two; null with neither. Confirming fixes (20 s) and the platform's floor of one fix timeout are separate.",
     "cases": [
       {
         "id": "walk-band",
@@ -6929,7 +7922,7 @@
       },
       {
         "id": "other-band-ignored",
-        "note": "Bike, bus or another way: no re-fix for a band.",
+        "note": "Bus or another way: no re-fix for a band.",
         "setting": "other",
         "walkBand": {
           "observedAt": "2026-12-07T16:48:00-08:00",
@@ -6949,6 +7942,67 @@
         "walkBand": null,
         "driveBand": null,
         "gateFixAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:49:15-08:00"
+      },
+      {
+        "id": "bike-band",
+        "note": "Bike: 45 s after the bike band's fix (maxAge 90 s).",
+        "setting": "bike",
+        "walkBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 21
+        },
+        "driveBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 9
+        },
+        "bikeBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 9
+        },
+        "gateFixAt": null,
+        "expect": "2026-12-07T16:48:45-08:00"
+      },
+      {
+        "id": "bike-without-a-bike-band",
+        "note": "Bike with only walk and drive bands: no estimate, no re-fix.",
+        "setting": "bike",
+        "walkBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 21
+        },
+        "driveBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 9
+        },
+        "bikeBand": null,
+        "gateFixAt": null,
+        "expect": null
+      },
+      {
+        "id": "bike-at-the-gate",
+        "note": "At a gate cell with no band, by bike: the gate's 75 s.",
+        "setting": "bike",
+        "walkBand": null,
+        "driveBand": null,
+        "bikeBand": null,
+        "gateFixAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:49:15-08:00"
+      },
+      {
+        "id": "walk-ignores-the-bike-band",
+        "note": "Walk refreshes the walk band; an earlier bike band is never read.",
+        "setting": "walk",
+        "walkBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 21
+        },
+        "driveBand": null,
+        "bikeBand": {
+          "observedAt": "2026-12-07T16:47:30-08:00",
+          "hiMinutes": 9
+        },
+        "gateFixAt": null,
         "expect": "2026-12-07T16:49:15-08:00"
       },
       {
@@ -7076,7 +8130,7 @@
     ]
   },
   "footnote": {
-    "description": "travelFootnote({ basis, bufferMinutes, accessTo, timeZone }) → { text: { h12, h24 }, spoken: { h12, h24 } } | null: the footnote's travel segment, one number, the one the leave time used. basis.kind: `band` { mode, band: { hiMinutes, floorMinutes }, pace, from }: n = pacedMinutes; `{n} min {walk|drive} from here` at 100% (or an unknown step), `… from here at your pace` at another step, `at least {n} min … from here` when the floor won (floor > ⌈hi × percent / 100⌉); from is null for `from here` or the held band's observedAt for `from where you were at {time}` (no day period on screen, one when heard; the held form never adds `at your pace`). `usual` { minutes, source, mode }: learned → `Your usual {n} min {walk|drive}`; typed or default → `{n} min to the {terminal|dock}`. `driveFloor` { minutes } (beyond the walk table) → `at least {n} min to the {terminal|dock}`. `atTerminal` → null (no travel segment, and no buffer). A buffer above 0 adds ` + {b} min early`; null and negative count as 0, as in leaveBy. Heard: `{n} minutes' walk …` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`), `, plus {b} minutes early` (`1 minute early`). Attribution, operator and demo segments are as travel-time.md and not part of this string.",
+    "description": "travelFootnote({ basis, bufferMinutes, accessTo, timeZone }) → { text: { h12, h24 }, spoken: { h12, h24 } } | null: the footnote's travel segment, one number, the one the leave time used. basis.kind: `band` { mode, band: { hiMinutes, floorMinutes }, pace, from }: n = pacedMinutes; `{n} min {walk|drive|bike ride} from here` at 100% (or an unknown step), `… from here at your pace` at another step, `at least {n} min … from here` when the floor won (floor > ⌈hi × percent / 100⌉); from is null for `from here` or the held band's observedAt for `from where you were at {time}` (no day period on screen, one when heard; the held form never adds `at your pace`). `usual` { minutes, source, mode }: learned → `Your usual {n} min {walk|drive|bike ride}`; typed or default → `{n} min to the {terminal|dock}`. `driveFloor` { minutes } (beyond the walk table) → `at least {n} min to the {terminal|dock}`. `atTerminal` → null (no travel segment, and no buffer). A buffer above 0 adds ` + {b} min early`; null and negative count as 0, as in leaveBy. Heard: `{n} minutes' walk …` (`1 minute's walk`; `{n} minutes' bike ride …`), `{n} minutes to the terminal` (`1 minute`), `, plus {b} minutes early` (`1 minute early`). Attribution, operator and demo segments are as travel-time.md and not part of this string.",
     "cases": [
       {
         "id": "estimate-middle-pace",
@@ -7453,6 +8507,191 @@
           "spoken": {
             "h12": "at least 13 minutes' drive from here",
             "h24": "at least 13 minutes' drive from here"
+          }
+        }
+      },
+      {
+        "id": "bike",
+        "note": "A bike ride of 4–9, floor 7.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 9,
+            "floorMinutes": 7
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "9 min bike ride from here",
+            "h24": "9 min bike ride from here"
+          },
+          "spoken": {
+            "h12": "9 minutes' bike ride from here",
+            "h24": "9 minutes' bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-quick",
+        "note": "80%: max(7, 7.2 → 8) = 8.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 9,
+            "floorMinutes": 7
+          },
+          "pace": "quick",
+          "from": null
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "8 min bike ride from here at your pace",
+            "h24": "8 min bike ride from here at your pace"
+          },
+          "spoken": {
+            "h12": "8 minutes' bike ride from here at your pace",
+            "h24": "8 minutes' bike ride from here at your pace"
+          }
+        }
+      },
+      {
+        "id": "bike-floor-won",
+        "note": "4–7 floor 7 at 80%: 5.6 → 6 is under the floor.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 7,
+            "floorMinutes": 7
+          },
+          "pace": "quick",
+          "from": null
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "at least 7 min bike ride from here",
+            "h24": "at least 7 min bike ride from here"
+          },
+          "spoken": {
+            "h12": "at least 7 minutes' bike ride from here",
+            "h24": "at least 7 minutes' bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-one-minute",
+        "note": "Singular.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 1,
+            "floorMinutes": 1
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "1 min bike ride from here",
+            "h24": "1 min bike ride from here"
+          },
+          "spoken": {
+            "h12": "1 minute's bike ride from here",
+            "h24": "1 minute's bike ride from here"
+          }
+        }
+      },
+      {
+        "id": "bike-held",
+        "note": "A held bike estimate from 4:40.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 9,
+            "floorMinutes": 7
+          },
+          "pace": "usual",
+          "from": "2026-12-07T16:40:00-08:00"
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "9 min bike ride from where you were at 4:40",
+            "h24": "9 min bike ride from where you were at 16:40"
+          },
+          "spoken": {
+            "h12": "9 minutes' bike ride from where you were at 4:40 PM",
+            "h24": "9 minutes' bike ride from where you were at 16:40"
+          }
+        }
+      },
+      {
+        "id": "bike-with-a-buffer",
+        "note": "A buffer of 5.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 9,
+            "floorMinutes": 7
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "bufferMinutes": 5,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "9 min bike ride from here + 5 min early",
+            "h24": "9 min bike ride from here + 5 min early"
+          },
+          "spoken": {
+            "h12": "9 minutes' bike ride from here, plus 5 minutes early",
+            "h24": "9 minutes' bike ride from here, plus 5 minutes early"
+          }
+        }
+      },
+      {
+        "id": "usual-learned-bike",
+        "note": "Learned from bike rides.",
+        "basis": {
+          "kind": "usual",
+          "minutes": 10,
+          "source": "learned",
+          "mode": "bike"
+        },
+        "bufferMinutes": 0,
+        "accessTo": "terminal",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "text": {
+            "h12": "Your usual 10 min bike ride",
+            "h24": "Your usual 10 min bike ride"
+          },
+          "spoken": {
+            "h12": "Your usual 10 minutes' bike ride",
+            "h24": "Your usual 10 minutes' bike ride"
           }
         }
       },
@@ -7915,7 +9154,7 @@
     ]
   },
   "atFrom": {
-    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bike, bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
+    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode is drive or bike AND band.reachMinutes = 0))) OR atTerminal = from. A bike's lo includes the minute to wheel it aboard, so its test is reach 0, as a drive's. firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
     "cases": [
       {
         "id": "walk-firm-lo-0",
@@ -8037,8 +9276,59 @@
         }
       },
       {
+        "id": "bike-reach-0",
+        "note": "A bike's lo includes the boarding minute, so its test is reach 0.",
+        "mode": "bike",
+        "band": {
+          "precise": true,
+          "agrees": true,
+          "loMinutes": 1,
+          "reachMinutes": 0
+        },
+        "atTerminal": null,
+        "from": "sf-ferry-building",
+        "expect": {
+          "atFrom": true,
+          "suppressReach": false
+        }
+      },
+      {
+        "id": "bike-reach-1",
+        "note": "reach 1.",
+        "mode": "bike",
+        "band": {
+          "precise": true,
+          "agrees": true,
+          "loMinutes": 2,
+          "reachMinutes": 1
+        },
+        "atTerminal": null,
+        "from": "sf-ferry-building",
+        "expect": {
+          "atFrom": false,
+          "suppressReach": false
+        }
+      },
+      {
+        "id": "bike-reach-0-not-firm",
+        "note": "Precise, no agreeing previous: not firm.",
+        "mode": "bike",
+        "band": {
+          "precise": true,
+          "agrees": false,
+          "loMinutes": 1,
+          "reachMinutes": 0
+        },
+        "atTerminal": null,
+        "from": "sf-ferry-building",
+        "expect": {
+          "atFrom": false,
+          "suppressReach": false
+        }
+      },
+      {
         "id": "another-way-with-a-zero-band",
-        "note": "Bike, bus or another way with a firm zero band still passed in: a band never counts for mode none.",
+        "note": "Bus or another way with a firm zero band still passed in: a band never counts for mode none.",
         "mode": "none",
         "band": {
           "precise": true,
@@ -8067,7 +9357,7 @@
       },
       {
         "id": "at-the-gate-another-way",
-        "note": "Bike, bus or another way has no band; atTerminal still answers.",
+        "note": "Bus or another way has no band; atTerminal still answers.",
         "mode": "none",
         "band": null,
         "atTerminal": "sf-ferry-building",

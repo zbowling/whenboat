@@ -1,6 +1,6 @@
 {
   "id": "here-off-not-estimated",
-  "title": "Near departure for a way of getting there with no table (bike, transit, other): typed times and today's footnote, never `no estimate from here`",
+  "title": "Near departure for a way of getting there with no table (transit, other): typed times and today's footnote, never `no estimate from here`",
   "now": "2026-12-07T16:48:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {

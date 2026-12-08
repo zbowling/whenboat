@@ -820,6 +820,9 @@ const NEXT_CHANGE = {
   "here-commute-farther": "2026-12-07T16:30:00.001-08:00",
   "here-typed-with-reach": "2026-12-07T16:30:00.001-08:00",
   "here-drive": "2026-12-07T16:40:00.001-08:00",
+  "here-bike": "2026-12-07T16:40:00.001-08:00",
+  // The headline's minute (24 → 23) comes before the bike band's expiry (17:14:00.001 + 90 s + 1 ms = 17:15:30.002).
+  "here-bike-cannot": "2026-12-07T17:15:00.001-08:00",
   "here-held": "2026-12-07T16:43:00.001-08:00",
   "here-band-expired": "2026-12-07T17:10:00.001-08:00",
   "here-off-segment": "2026-12-07T16:48:00.001-08:00",
@@ -1022,7 +1025,7 @@ const FOOTNOTES = { "shuttle-monday-no-boats-today": footnote(PLAN_WALK_10, OPER
 // (docs/domain/commute-model.md section 4, "Arrival"): `arrives 5:45` (h24
 // `arrives 17:45`, heard `arrives at 5:45 PM`), timetable only. None (null)
 // on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …`
-// and `can't walk|drive there in time`. ARRIVES holds each sailing's arrival
+// and `can't walk|drive|bike there in time`. ARRIVES holds each sailing's arrival
 // words, written by hand next to its board; a row of a sailing that isn't
 // listed fails the build.
 const arrives = (h12, h24, heardH12) => ({
@@ -1136,6 +1139,8 @@ const DEPARTED = {
   "here-denied-ignores-hold": ON_1635,
   "here-departs-today-by-estimate": NO_DEPARTED, // 23:25: the 20:10 arrived at 20:35
   "here-drive": ON_1635,
+  "here-bike": ON_1635,
+  "here-bike-cannot": NO_DEPARTED,
   "here-held": ON_1635,
   "here-last-boat-slack": NO_DEPARTED, // 22:20: the 19:00 arrived at 19:25
   "here-no-more-today-note": NO_DEPARTED,
@@ -2667,7 +2672,7 @@ Object.assign(ARRIVES, {
 });
 const WOODSTOCK_DOCK = dockPlan(8, 2);
 // Off because location isn't in use (travel-time.md "Off and fallbacks", first
-// row): `denied`, `approximate` and `notEstimated` (bike, transit, other) are
+// row): `denied`, `approximate` and `notEstimated` (transit, other) are
 // the switch-off case, so the answer is exactly the typed one: basis T, a hold
 // with the current key counts as none, and no `no estimate from here`.
 const offTyped = (id, offReason, title) => ({
@@ -2900,6 +2905,31 @@ scenarios.push(
     },
   },
   {
+    id: "here-bike",
+    title: "Browsing by bike, 11–21 min from the terminal (the minute to wheel the bike aboard included): the same times as walking, with the bike label",
+    now: at(MON, "16:40"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ mode: "bike", band: hband(11, 21, 6, at(MON, "16:40")), held: holdOf(SF.id, "bike", 10, 21, hband(11, 21, 6, at(MON, "16:40"))) }),
+    expect: {
+      ...FARTHER,
+      ...footnote(seg("plan", "11–21 min bike ride from here + 5 min margin", "11 to 21 minutes' bike ride from here, plus 5 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+    },
+  },
+  {
+    id: "here-bike-cannot",
+    title: "here-cannot by bike: a confident fix at 17:14:00.001 with a 6-minute reach arrives at 17:20:00.001, after the 5:20 leaves: Can't bike to the 5:20 in time, and its row says can't bike there in time",
+    now: at(MON, "17:14:30"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({ mode: "bike", band: hband(11, 21, 6, at(MON, "17:14:00.001")), held: holdOf(SF.id, "bike", 10, 21, hband(11, 21, 6, at(MON, "17:14:00.001"))) }),
+    expect: {
+      ...after1720(1470, IN_24, ["Can't bike to the 5:20 ferry in time"], ["Can't bike to the 17:20 ferry in time"], "Can't bike to the 5:20 PM ferry in time.", "Can't bike to the 17:20 ferry in time."),
+      ...footnote(seg("plan", "11–21 min bike ride from here + 5 min margin", "11 to 21 minutes' bike ride from here, plus 5 minutes' margin"), OPERATOR_SEG, OSM_SEG),
+      rows: ROWS_26(unusableRow(T1720, "can't bike there in time")),
+    },
+  },
+  {
     id: "here-held",
     title: "Held at 21 from a 4:40 fix; a closer band (8–15) at 16:42:30 never lowers it, and the footnote names where the 21 came from",
     now: at(MON, "16:43"),
@@ -2985,7 +3015,7 @@ scenarios.push(
   },
   offTyped("here-off-denied", "denied", "Near departure with location denied: the switch-off case, so typed times and today's footnote, never `no estimate from here`"),
   offTyped("here-off-approximate", "approximate", "Near departure with only approximate location: typed times and today's footnote, never `no estimate from here`"),
-  offTyped("here-off-not-estimated", "notEstimated", "Near departure for a way of getting there with no table (bike, transit, other): typed times and today's footnote, never `no estimate from here`"),
+  offTyped("here-off-not-estimated", "notEstimated", "Near departure for a way of getting there with no table (transit, other): typed times and today's footnote, never `no estimate from here`"),
   heldButOff("here-denied-ignores-hold", "denied", "Held at 21 from a 4:40 band, then location is denied: denied is the switch-off case, so the hold counts as none and the answer is the typed one (5:20 by 5:05)"),
   heldButOff("here-approximate-ignores-hold", "approximate", "Held at 21 from a 4:40 band, then only approximate location: the hold counts as none and the answer is the typed one (5:20 by 5:05)"),
   {
@@ -3324,9 +3354,19 @@ const cannotCase = (id, title, now, boardV, here, sailingId, h12, h24) => ({
 const CANNOT_HERE = browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001")));
 reminders.sheetCannot = {
   description:
-    "sheetCannotLine(board, sailingId, plan, here, now, clock) → string | null: the reminder sheet's cannot line. For a sailing whose main-screen row (the answer's rows at now, with here) is `cannot` (`can't walk there in time`, `can't drive there in time`): rule 2's note for it with full times (`Can't walk to the 5:20 PM ferry in time`, plus ` · est. 5:22 PM` when a fresh estimate moved it). null for any other row (tight, catchable, another sailing) and without here. The sheet shows it in place of `Time to leave now` (its too-late line), which would contradict the row, and keeps it after the rider's own minutes arm the alert: it takes no armed reminder. The sheet works it out from the live now and here, as the main screen's rows are, never once when it opens.",
+    "sheetCannotLine(board, sailingId, plan, here, now, clock) → string | null: the reminder sheet's cannot line. For a sailing whose main-screen row (the answer's rows at now, with here) is `cannot` (`can't walk there in time`, `can't drive there in time`, `can't bike there in time`): rule 2's note for it with full times (`Can't walk to the 5:20 PM ferry in time`, plus ` · est. 5:22 PM` when a fresh estimate moved it). null for any other row (tight, catchable, another sailing) and without here. The sheet shows it in place of `Time to leave now` (its too-late line), which would contradict the row, and keeps it after the rider's own minutes arm the alert: it takes no armed reminder. The sheet works it out from the live now and here, as the main screen's rows are, never once when it opens.",
   cases: [
     cannotCase("sheet-cannot", "here-cannot: the 5:20's row says can't walk there in time, and so does its sheet", at(MON, "17:14:30"), baseBoard(), CANNOT_HERE, T1720, "Can't walk to the 5:20 PM ferry in time", "Can't walk to the 17:20 ferry in time"),
+    cannotCase(
+      "sheet-cannot-bike",
+      "here-bike-cannot: the 5:20's row says can't bike there in time, and so does its sheet",
+      at(MON, "17:14:30"),
+      baseBoard(),
+      hereState({ mode: "bike", band: hband(11, 21, 6, at(MON, "17:14:00.001")), held: holdOf(SF.id, "bike", 10, 21, hband(11, 21, 6, at(MON, "17:14:00.001"))) }),
+      T1720,
+      "Can't bike to the 5:20 PM ferry in time",
+      "Can't bike to the 17:20 ferry in time",
+    ),
     cannotCase("sheet-cannot-other-sailing", "The same instant, the 6:05's sheet: its row is catchable, so no cannot line", at(MON, "17:14:30"), baseBoard(), CANNOT_HERE, T1805, null, null),
     cannotCase("sheet-cannot-no-here", "The same instant without location: no reach class, no cannot line", at(MON, "17:14:30"), baseBoard(), null, T1720, null, null),
     cannotCase("sheet-cannot-unconfident", "here-cannot-unconfident: only a confident band can say can't, so the row is tight and the sheet has no cannot line", at(MON, "17:14:30"), baseBoard(), browseHeld(hband(11, 21, 6, at(MON, "17:14:00.001"), false)), T1720, null, null),
@@ -4902,6 +4942,35 @@ const DOCK_DRIVE_HI = [
   [12, 9, 9, 9, 12, X],
   [16, 13, 14, 13, 16, X],
 ];
+// t-dock, bike (docs/domain/travel-time.md "Bike"): the walk layer's 8 × 8
+// grid (same origin and step), minutes (unit 1), its points the two walk gates
+// (the region config's default bike access points). lo is the table's reach
+// (bike_lo, a fast rider); hi the realistic ride with the hill pad. The far
+// shore (row 0) is round by the tube; (5,2) is the pond and (3,6)–(4,7) the
+// fenced yard, as for walk. Across the tracks the realistic ride detours in
+// cols 5–6 of row 6 and above (hi 33–35), so a disk over rows 5–6 is a spread
+// of exactly 30 in col 5 and 31 in col 6. (7,0) has lo 1: a path the fast
+// profile rides in about 2 minutes, which the 30 km/h straight line raises.
+const DOCK_BIKE_LO = [
+  [6, 6, 6, 6, 7, 7, 7, 8], // row 0: the far shore, round by the tube
+  [W, W, W, W, W, W, W, W], // row 1: the estuary
+  [W, W, W, W, W, W, W, W], // row 2: the estuary
+  [0, 0, 0, 0, 1, 2, X, X], // row 3: the waterfront, gates A and B
+  [0, 0, 0, 0, 1, 2, X, X], // row 4
+  [1, 1, W, 1, 2, 3, 3, 4], // row 5: the pond
+  [2, 1, 1, 2, 2, 3, 4, 4], // row 6: north of the tracks
+  [1, 2, 2, 3, 3, 4, 4, 5], // row 7
+];
+const DOCK_BIKE_HI = [
+  [31, 32, 31, 32, 32, 32, 33, 33],
+  [W, W, W, W, W, W, W, W],
+  [W, W, W, W, W, W, W, W],
+  [4, 2, 2, 4, 5, 6, X, X],
+  [5, 4, 4, 5, 6, 7, X, X],
+  [6, 5, W, 6, 7, 7, 8, 9],
+  [8, 7, 6, 8, 9, 33, 34, 11],
+  [10, 9, 8, 9, 10, 34, 35, 13],
+];
 // t-shore, the route's other end on the far shore: one gate (37791400,
 // −122395800) in walk cell (1,1); walk 3 × 4 from (37788500, −122400500), drive
 // 2 × 2 from (37786800, −122401600) with its point (37791500, −122395700) in (1,1).
@@ -4945,9 +5014,12 @@ const TRAVEL_TABLE = {
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 1,
       crossingDelayMinutes: 2,
+      bikeBoardingMinutes: 1,
       walk: ttLayer([GATE_A, GATE_B], [37790000, -122400000], [2250, 2850], 50, DOCK_WALK_LO, DOCK_WALK_HI),
       drive: ttLayer([[37797600, -122394300]], [37784000, -122411000], [4500, 5700], 1, DOCK_DRIVE_LO, DOCK_DRIVE_HI),
+      bike: ttLayer([GATE_A, GATE_B], [37790000, -122400000], [2250, 2850], 1, DOCK_BIKE_LO, DOCK_BIKE_HI),
     },
+    // No bike layer: a terminal from a table built before bike (TRAVEL_VERSION 4). Bike there is noTable.
     "t-shore": {
       e6PerKm: [8994, 11381],
       dropOffMinutes: 1,
@@ -4977,10 +5049,11 @@ const FAR_FIX = (accuracyMeters) => ttFix(37806875, -122398575, accuracyMeters);
 
 const travel = {
   description:
-    "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (bike, transit, other), noTable, future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
+    "Travel time from where you are (docs/domain/travel-time.md). Clients: Apple, Android, web. tables.synthetic is a hand-written synthetic table in the shipped format (the JSON inside sfbay-travel.deflate); tables.futureFormat is the same with apiVersion 2. A terminal may carry an optional `bike` layer (minutes, unit 1, the walk layer's shape) with its `bikeBoardingMinutes` (travel-time.md \"Bike\", the format change): t-dock has one, t-shore doesn't (a table built before bike). decode: each layer's base64 lo and hi, one byte per cell, row-major (index = row × cols + col; row 0 the southernmost, col 0 the westernmost), equal the readable rows. lookup: travelBand(table, terminal, mode, fix, now, parking, previous) → { off: reason, band: null } or { off: null, band }, by the integer rule in travel-time.md \"Lookup: fix → band\", checked in this order: notEstimated (transit, other), noTable (also: mode bike and the terminal has no bike layer), future, stale, moving, rough, outOfArea, noRoute, noNetwork, barrier. labels: the band labels, displayed and spoken. hold: holdBasis sequences. `constants` lists the pinned tuning (UNVERIFIED): engines hard-code it, and the cases pin each value at its boundary.",
   constants: {
     walk: { maxAgeSeconds: 120, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: 3, maxRadiusMeters: 300, maxSpreadUnits: 40, noNetPadUnits: 4 },
     drive: { maxAgeSeconds: 90, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: null, maxRadiusMeters: 1500, maxSpreadMinutes: 45, noNetPadMinutes: 2 },
+    bike: { maxAgeSeconds: 90, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: 12, maxRadiusMeters: 600, maxSpreadMinutes: 30, noNetPadMinutes: 2, crowMetresPerMinute: 500 },
     confident: { preciseAccuracyMeters: 30, agreeOlderSeconds: 20, agreeReachMinutes: 2, barrierCrowMeters: 1000, barrierReachFactor: 3 },
     hereHorizonMinutes: 90,
     holdKeepMinutes: 15,
@@ -4993,13 +5066,14 @@ const travel = {
     cases: [
       { id: "t-dock-walk", table: "synthetic", terminal: "t-dock", mode: "walk", expect: { rows: 8, cols: 8, lo: DOCK_WALK_LO, hi: DOCK_WALK_HI } },
       { id: "t-dock-drive", table: "synthetic", terminal: "t-dock", mode: "drive", expect: { rows: 6, cols: 6, lo: DOCK_DRIVE_LO, hi: DOCK_DRIVE_HI } },
+      { id: "t-dock-bike", table: "synthetic", terminal: "t-dock", mode: "bike", expect: { rows: 8, cols: 8, lo: DOCK_BIKE_LO, hi: DOCK_BIKE_HI } },
       { id: "t-shore-walk", table: "synthetic", terminal: "t-shore", mode: "walk", expect: { rows: 3, cols: 4, lo: SHORE_WALK_LO, hi: SHORE_WALK_HI } },
       { id: "t-shore-drive", table: "synthetic", terminal: "t-shore", mode: "drive", expect: { rows: 2, cols: 2, lo: SHORE_DRIVE_LO, hi: SHORE_DRIVE_HI } },
     ],
   },
   lookup: {
     description:
-      "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Then lo = max(lo, reach), hi = max(hi, lo).",
+      "Inputs: table (a key of tables, or null for no table), terminal, mode, fix { latE6, lonE6, accuracyMeters, speedMps (null: unknown), observedAt, injected }, now, parking (the rider's parking minutes for drive, or null for the table's parkAndWalkMinutes), previous (the last usable band for this terminal and mode, or null). Every band from this synthetic table has demo.table true; an injected fix gives demo.location true. Notes: r = ⌈2 × accuracy⌉; d = ⌈r × e6PerKm / 1000⌉ µ°; ⌊a/b⌋ is floor division; crow distances are to the nearest access point, in mm, floored at each step; crowM = max(0, ⌊crowMm / 1000⌋ − r). Walk: reach = max(⌊3·loC/10⌋, ⌊3·crowM/500⌋), lo = max(⌊loC/2⌋, ⌊crowM/100⌋), hi = ⌈3·hiC/4⌉ + agePad 3 + crossing delay. Drive: reach = max(loC, ⌊3·crowM/5000⌋), lo = reach + drop-off, hi = hiC + parking + agePad 3 + approach delay. Bike (minutes, like drive; parking and the approach delay are never read): reach = max(loC, ⌊crowM/500⌋) (the table's fast-rider bound, and 30 km/h in a straight line), lo = reach + bikeBoardingMinutes, hi = hiC + bikeBoardingMinutes + agePad 3 + crossing delay; bike's maxAge is 90 s, its moving cutoff 12 m/s, maxRadius 600 m, maxSpread 30 min, noNetPad 2 min, and its crowReach for `confident` is ⌊crowM/500⌋. Then lo = max(lo, reach), hi = max(hi, lo).",
     cases: [
       look("gate-one-cell", "Gate A, accuracy 20 m: r 40, ±360 µ° by ±456 µ°, one cell (3,1) lo 0 hi 8. crowM = max(0, 0 − 40) = 0. reach 0; lo 0; hi ⌈24/4⌉ 6 + agePad 3 + crossing 2 = 11. Not barrier-dominated (reach 0), precise: confident.", "walk", GATE_FIX, GATE_BAND),
       look("edge-belongs-to-the-north-cell", "On the edge between water row 2 and row 3 (lat 37796750): the fix is in (3,2), a data cell, so no pad. Disk (2,2) 255 ignored, (3,2) lo 0 hi 9. Gate B 83,388 mm → 83 − 40 = 43 m. reach 0; lo 0; hi ⌈27/4⌉ 7 + 5 = 12 (in the south cell the pad would give ⌈39/4⌉ 10 + 5 = 15).", "walk", ttFix(37796750, -122392900), ttBand(0, 12, 0, true)),
@@ -5043,7 +5117,43 @@ const travel = {
       look("drive-rider-parking", "The rider's own 5 min of parking: hi = 9 + 5 + 3 + 1 = 18. Drop-off is only in lo.", "drive", DRIVE_FIX, ttBand(6, 18, 4, false), { parking: 5 }),
       look("estuary-trap", "650 m across the water from gate A: cell (0,1) lo 58 hi 72. 650,433 mm → 650 − 40 = 610 m. reach max(⌊174/10⌋ 17, ⌊1830/500⌋ 3) = 17; lo max(⌊58/2⌋ 29, 6) = 29; hi ⌈216/4⌉ 54 + 5 = 59, never the 4–8 min the straight line suggests. Barrier-dominated (610 < 1000, 17 > 3 × 3) with no previous: not confident.", "walk", TRAP_FIX, ttBand(29, 59, 17, false)),
       look("estuary-trap-to-the-other-end", "The same fix to t-shore, the route's other end: its gate's cell (1,1) lo 0 hi 4; crow 29,151 mm → max(0, 29 − 40) = 0. reach 0; lo 0; hi ⌈12/4⌉ 3 + 3 + crossing 0 = 6.", "walk", TRAP_FIX, ttBand(0, 6, 0, true), { terminal: "t-shore" }),
-      look("bike-not-estimated", "Only walk and drive have tables.", "bike", GATE_FIX, ttOff("notEstimated")),
+      look("transit-not-estimated", "Transit has no table (bike has one since 2026-12-07).", "transit", GATE_FIX, ttOff("notEstimated")),
+      look("other-not-estimated", "Nor does another way.", "other", GATE_FIX, ttOff("notEstimated")),
+      // Bike (travel-time.md "Bike"): t-dock's bike layer, boarding 1, crossing delay 2, agePad 3.
+      look("bike-gate-one-cell", "Gate A, accuracy 20 m: r 40, one cell (3,1) bike lo 0 hi 2. crowM 0. reach max(0, 0) = 0; lo 0 + boarding 1 = 1; hi 2 + boarding 1 + agePad 3 + crossing 2 = 8 (the approach delay 1 is a drive's and isn't read). Precise, not barrier-dominated: confident.", "bike", GATE_FIX, ttBand(1, 8, 0, true)),
+      look("bike-ignores-parking", "The rider's parking minutes are a drive's: the same band as bike-gate-one-cell.", "bike", GATE_FIX, ttBand(1, 8, 0, true), { parking: 5 }),
+      look("bike-age-90-s-band", "Bike maxAge is 90 s (as drive): 90 s is not more.", "bike", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:38:30") }), ttBand(1, 8, 0, true, { observedAt: at(MON, "16:38:30") })),
+      look("bike-age-90.001-s-stale", "90.001 s > 90 s.", "bike", ttFix(37797500, -122395700, 20, { observedAt: at(MON, "16:38:29.999") }), ttOff("stale")),
+      look("bike-speed-12-band", "12.0 m/s (43 km/h) is not above the bike cutoff; a walk's 3 m/s cutoff never applies to a bike.", "bike", ttFix(37797500, -122395700, 20, { speedMps: 12 }), ttBand(1, 8, 0, true)),
+      look("bike-speed-12.01-moving", "Above 12 m/s the fix is from something faster than a bike: moving.", "bike", ttFix(37797500, -122395700, 20, { speedMps: 12.01 }), ttOff("moving")),
+      look(
+        "bike-accuracy-300-band",
+        "r 600, the bike limit (±5397 µ° by ±6829 µ°): rows 3–7 by cols 0–4, the pond (5,2) ignored; loC 0, hiC 10. The fix's own cell is the pond, so hiC 10 + noNetPad 2 = 12; spread 12. Gate B 542,028 mm → max(0, 542 − 600) = 0 m. reach 0; lo 1; hi 12 + 1 + 3 + 2 = 18. Not precise, no previous: not confident.",
+        "bike",
+        ttFix(37802375, -122392900, 300),
+        ttBand(1, 18, 0, false),
+      ),
+      look("bike-accuracy-300.5-rough", "r = ⌈601⌉ = 601 > 600.", "bike", ttFix(37802375, -122392900, 300.5), ttOff("rough")),
+      look("bike-centre-in-water-pads-hi", "The fix is in water (2,1), beside (3,1) bike lo 0 hi 2: hiC 2 + noNetPad 2 = 4. Gate A 100,066 mm → 100 − 40 = 60 m. reach max(0, ⌊60/500⌋ 0) = 0; lo 1; hi 4 + 6 = 10.", "bike", ttFix(37796600, -122395700), ttBand(1, 10, 0, true)),
+      look("bike-fenced-cell-no-route", "The disk reaches (4,6), 254 in the bike layer too.", "bike", ttFix(37800125, -122383100), ttOff("noRoute")),
+      look(
+        "bike-spread-30-band",
+        "Rows 5–6 of col 5: (5,5) 3/7, (6,5) 3/33, spread 30, not over the bike's 30. Gate B 1,006,340 mm → 1006 − 40 = 966 m. reach max(3, ⌊966/500⌋ 1) = 3; lo 4; hi 33 + 6 = 39. 966 < 1000 but reach 3 is not over 3 × max(1, 1): not barrier-dominated, so precise is enough.",
+        "bike",
+        ttFix(37803500, -122384325),
+        ttBand(4, 39, 3, true),
+      ),
+      look("bike-spread-31-barrier", "Rows 5–6 of col 6: (5,6) 3/8, (6,6) 4/34: 34 − 3 = 31 > 30.", "bike", ttFix(37803500, -122381475), ttOff("barrier")),
+      look("bike-straight-line-floor", "Cell (7,0) bike lo 1 hi 10. Gate A 1,072,534 mm → 1072 − 40 = 1032 m. reach max(1, ⌊1032/500⌋ 2) = 2: the 30 km/h straight line raises the table's 1; lo 3; hi 10 + 6 = 16. crowM ≥ 1000: confident.", "bike", FAR_FIX(20), ttBand(3, 16, 2, true)),
+      look(
+        "bike-estuary-trap",
+        "650 m across the water from gate A: cell (0,1) bike lo 6 hi 32 (round by the tube). 610 m. reach max(6, ⌊610/500⌋ 1) = 6; lo 7; hi 32 + 6 = 38, never the 1–2 min the straight line suggests. Barrier-dominated (610 < 1000, 6 > 3 × 1) with no previous: not confident.",
+        "bike",
+        TRAP_FIX,
+        ttBand(7, 38, 6, false),
+      ),
+      look("bike-estuary-trap-agreeing", "The same fix with a previous bike band 30 s older and the same reach: precise and agreeing, so confident.", "bike", TRAP_FIX, ttBand(7, 38, 6, true), { previous: prevBand(7, 38, 6, at(MON, "16:39:30")) }),
+      look("bike-no-layer-no-table", "t-shore has no bike layer (a table built before bike): noTable for bike, never a walk or drive figure. Its walk is unchanged (estuary-trap-to-the-other-end).", "bike", TRAP_FIX, ttOff("noTable"), { terminal: "t-shore" }),
       look("unknown-terminal-no-table", "The terminal isn't in the table.", "walk", GATE_FIX, ttOff("noTable"), { terminal: "t-nowhere" }),
       look("future-format-no-table", "apiVersion 2 is unknown to this reader.", "walk", GATE_FIX, ttOff("noTable"), { table: "futureFormat" }),
       look("no-table", "No table loaded.", "walk", GATE_FIX, ttOff("noTable"), { table: null }),
@@ -5058,7 +5168,7 @@ const travel = {
   },
   labels: {
     description:
-      "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …`, `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking.",
+      "bandLabel(band, mode, from, timeZone, clock). from is null for `from here`, or the held band's observedAt for `from where you were at {time}` (the time without a day period on screen, with one when heard; h24 `16:40`). `{lo}–{hi} min {walk|drive|bike ride} …` (an en dash); equal bounds `{n} min …`; lo 0 `up to {hi} min …`. Heard: `{lo} to {hi} minutes' walk …` (`bike ride` for bike), `{n} minutes' …`, `1 minute's …`, `up to {hi} minutes' …`. The drive label's numbers already include drop-off and parking; the bike label's, the minute to wheel the bike aboard (bikeBoardingMinutes).",
     cases: [
       { id: "walk", mode: "walk", loMinutes: 11, hiMinutes: 21, from: null, timeZone: PT, expect: sp({ text: "11–21 min walk from here", spoken: "11 to 21 minutes' walk from here" }) },
       { id: "walk-equal-bounds", mode: "walk", loMinutes: 14, hiMinutes: 14, from: null, timeZone: PT, expect: sp({ text: "14 min walk from here", spoken: "14 minutes' walk from here" }) },
@@ -5066,6 +5176,22 @@ const travel = {
       { id: "one-minute", mode: "walk", loMinutes: 1, hiMinutes: 1, from: null, timeZone: PT, expect: sp({ text: "1 min walk from here", spoken: "1 minute's walk from here" }) },
       { id: "plural-follows-the-upper-bound", mode: "walk", loMinutes: 1, hiMinutes: 5, from: null, timeZone: PT, expect: sp({ text: "1–5 min walk from here", spoken: "1 to 5 minutes' walk from here" }) },
       { id: "drive", mode: "drive", loMinutes: 11, hiMinutes: 21, from: null, timeZone: PT, expect: sp({ text: "11–21 min drive from here", spoken: "11 to 21 minutes' drive from here" }) },
+      { id: "bike", mode: "bike", loMinutes: 4, hiMinutes: 9, from: null, timeZone: PT, expect: sp({ text: "4–9 min bike ride from here", spoken: "4 to 9 minutes' bike ride from here" }) },
+      { id: "bike-equal-bounds", mode: "bike", loMinutes: 8, hiMinutes: 8, from: null, timeZone: PT, expect: sp({ text: "8 min bike ride from here", spoken: "8 minutes' bike ride from here" }) },
+      { id: "bike-one-minute", mode: "bike", loMinutes: 1, hiMinutes: 1, from: null, timeZone: PT, expect: sp({ text: "1 min bike ride from here", spoken: "1 minute's bike ride from here" }) },
+      { id: "bike-lo-zero", note: "Only with a terminal whose bikeBoardingMinutes is 0.", mode: "bike", loMinutes: 0, hiMinutes: 6, from: null, timeZone: PT, expect: sp({ text: "up to 6 min bike ride from here", spoken: "up to 6 minutes' bike ride from here" }) },
+      {
+        id: "held-bike",
+        mode: "bike",
+        loMinutes: 4,
+        hiMinutes: 9,
+        from: at(MON, "16:40"),
+        timeZone: PT,
+        expect: sp(
+          { text: "4–9 min bike ride from where you were at 4:40", spoken: "4 to 9 minutes' bike ride from where you were at 4:40 PM" },
+          { text: "4–9 min bike ride from where you were at 16:40", spoken: "4 to 9 minutes' bike ride from where you were at 16:40" },
+        ),
+      },
       {
         id: "held-evening",
         mode: "walk",
@@ -6632,6 +6758,8 @@ const TRACK_SCENARIOS = {
     nextChange: at(MON, "16:30:00.001"),
   }),
   "here-drive": TK_FARTHER,
+  "here-bike": TK_FARTHER,
+  "here-bike-cannot": tkPast1720Boarding("cannot", "Can't bike to the 5:20 PM ferry in time.", "Can't bike to the 17:20 ferry in time."),
   "here-held": tkTrack({ mark: 16, boats: [tkBoat(T1720, "primary", "approaching", 27, TK_1720)], nextChange: at(MON, "16:43:00.001") }),
   // 5:10:00, the exact first instant of boarding.
   "here-band-expired": tkTrack({
@@ -8822,13 +8950,13 @@ for (const s of scenarios) {
 }
 emit("scenarios/index.json", {
   description:
-    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode, status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout), each with its arrival, and departed: the boat you're on, or null.",
+    "Leave-time golden scenarios. Every client must pass every case. Inputs: now, deviceTimeZone, plan, here and board. plan = { accessMinutes, marginMinutes, placeLabel, mode, parkingMinutes, ownMinutes, accessTo }: mode is the commute window's way of getting there (walk, bike, drive, transit, other), null while browsing and in Woodstock; parkingMinutes is the part of a drive's accessMinutes that is parking and the walk to the gate, or null; ownMinutes is true for a commute window and a Woodstock dock time; accessTo is `terminal`, or `dock` in Woodstock. here is null (no location: the answer is exactly today's) or the in-memory location state of docs/domain/travel-time.md: { mode (walk | drive | bike), status (pending | off | band), offReason, band, other, held, demo }, each band { loMinutes, hiMinutes, reachMinutes, observedAt, confident }, held { key: { terminal, mode, T }, basisMinutes, band } as holdBasis left it; a hold counts as none when its key isn't the current from-terminal, mode and T, or while here is off for denied, approximate or notEstimated (the switch-off case: basis T). expect pins state, primary, next, missed (the sailing rule 2's note is about, when that note shows), estimate, text (h12, h24), nextChange, spoken (spokenAnswer, h12 and h24), footnoteSegments and footnoteSpoken (the engine's footnote, in order: plan, at most one `here` segment, the `operator` placeholder for the platform's own segments, which stay as each platform has them and are not pinned, the attribution with its url, the demo markers; footnoteSpoken is null at the operator), and, where listed, rows: the status words of the main screen's rows, one for every sailing still in port (retainUntil > now) in board order (how many a surface shows is layout), each with its arrival, and departed: the boat you're on, or null.",
   rules: {
     spoken:
       "Kotlin's core/engine/Speech.kt. Leave states: the headline in words (`Leave in 12 minutes`, `Leave in 1 minute`, `Leave in 1 hour 15 minutes`, `Leave in 2 hours`, `Leave now`, `Leave at 6:50 AM`); `{Leave here by | Leave {place} by | Leave by} {leave-by} for the {departure} ferry`; `Next option: leave at {t}` or `Last boat of the day`; the notes; the zone note. Other states: the headline, the detail, the next line, the notes, the zone note. Every time carries its day period in 12 h (`5:20 PM`; 24 h `17:20`), and ` · ` becomes `, `. Parts are joined with `. ` and end with `.`.",
     footnote:
       "plan: when the answer's primary uses a from-here basis (near, basis > T, and it departs today), `{held label} + {margin} min margin`, the held label reading `from here` when the held band is the current usable band and `from where you were at {time}` otherwise; else the typed plan, `{Walk|Bike|Drive|Transit|Other} {minutes} min[ + {parking} min parking] + {margin} min margin` for a commute window (minutes = accessMinutes − parkingMinutes) or `{accessMinutes} min to the {terminal|dock} + {margin} min margin` (labels footnotePlans). here, at most one: the current band's bare label when the plan is typed and a reach class is shown; `no estimate from here` when near, here.status is off for an attempt that gave nothing (any offReason but denied, approximate and notEstimated) and no hold is in effect. Then the operator placeholder. The attribution `© OpenStreetMap contributors` (https://www.openstreetmap.org/copyright) if and only if a band label is shown. Then `Demo location` (here.demo.location and a location segment is shown) and `Demo travel times` (here.demo.table and a band label is shown). Spoken: `{n} to {m} minutes' walk from here, plus 5 minutes' margin`, `Walk 15 minutes, plus 5 minutes' margin`, `No estimate from here`, `Copyright OpenStreetMap contributors`.",
-    rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T. Each row also has arrival and arrivalSpoken (docs/domain/commute-model.md section 4): labels arrivalLabel in row style (`arrives 5:45`, heard `arrives at 5:45 PM`), from the timetable's scheduledArrival only; null on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …` and `can't … there in time`. How a surface joins status and arrival (` · `) is layout.",
+    rows: "For each sailing still in port, in order: `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at {to.shortName}`; with location, a reach class: `leave now · might make it` (heard `leave now, might make it`), `can't walk there in time`, `can't drive there in time`, `can't bike there in time`; `past leave time` when its leave-by has passed; else `leave {leave-by}` (heard `leave by {leave-by with day period}`). Today's sailings use the from-here basis while near; other days use T. Each row also has arrival and arrivalSpoken (docs/domain/commute-model.md section 4): labels arrivalLabel in row style (`arrives 5:45`, heard `arrives at 5:45 PM`), from the timetable's scheduledArrival only; null on `cancelled`, `skips this stop`, `no boarding here`, `no drop-off at …` and `can't … there in time`. How a surface joins status and arrival (` · `) is layout.",
     departed:
       "The boat you're on: the latest usable sailing (scheduled, boarding and alighting not none, non-null arrivalLabel) no longer in port (retainUntil ≤ now) whose scheduledArrival is after now, by (effective departure, scheduled departure, id); null when there is none. { sailingId, status `departed`, spoken `departed`, arrival, arrivalSpoken }. A boat still in port (a fresh later estimate) keeps its own row instead. The same with or without location; it never changes the answer.",
     line:
