@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0136083A98AB13AC16CC8231 /* CoreLocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A652A150AFBE6E9D43E6B338 /* CoreLocationProvider.swift */; };
 		0158AF37D0D0FEA312962D27 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F0D1DDCB25473B494AB5788A /* Localizable.xcstrings */; };
+		022A55C4EC65DAF110099994 /* GettingThereRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */; };
 		062B73861B177188CF71EFA4 /* SceneSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1167705DCB9BD08173638724 /* SceneSupport.swift */; };
 		07CA69B8A94C347591F707EC /* SurfaceScreenshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D42FE54C4F822C84F047B47 /* SurfaceScreenshots.swift */; };
 		07CE5A786B23090C06EC8435 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA185594DCDA7940BEA121 /* AppConfig.swift */; };
@@ -106,6 +107,7 @@
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		938950C1543A17C92371FF31 /* AccessibilityAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */; };
 		93AED4F9798DB15A1397AFE4 /* WhenBoat.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9677388E7659F08FD24A96D0 /* WhenBoat.app */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		954D5CBEB6965CC52FF38752 /* GettingThereRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */; };
 		955F176D94BEDF90FD9D9FBD /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 811AFAF39302F90267DC5D6E /* AppShortcuts.xcstrings */; };
 		99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E824C1E1F614E2D71FBC6F /* RemindControl.swift */; };
 		9AF85ACCCFB4D28806F74971 /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
@@ -333,6 +335,7 @@
 		6F18001B08454F01644970D5 /* ReminderSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSheet.swift; sourceTree = "<group>"; };
 		6F858C0462C28DC19700C32F /* WhenBoat-iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "WhenBoat-iOS.entitlements"; sourceTree = "<group>"; };
 		7199BC8331EB2AA25324B062 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GettingThereRow.swift; sourceTree = "<group>"; };
 		7437035B458B41DF2F94EA27 /* WoodstockFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockFlowTests.swift; sourceTree = "<group>"; };
 		754D6EF753EF65F1FACCF8B7 /* sfbay-snapshot.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "sfbay-snapshot.json"; sourceTree = "<group>"; };
 		761330A62BA1B41D226F41D1 /* MacActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacActivation.swift; sourceTree = "<group>"; };
@@ -695,6 +698,7 @@
 			children = (
 				947A7F5AEEB1E8ED79170242 /* ClockScreen.swift */,
 				EDE909B6260B4AD9821BF4A6 /* Footnote.swift */,
+				71C98DC5DECD4B231E5D8F58 /* GettingThereRow.swift */,
 				C5FDFCF88C7546D893003A0B /* LanguageSection.swift */,
 				A31A6482B65DA8041A9CEA4A /* NoticesView.swift */,
 				6F18001B08454F01644970D5 /* ReminderSheet.swift */,
@@ -1205,6 +1209,7 @@
 				0136083A98AB13AC16CC8231 /* CoreLocationProvider.swift in Sources */,
 				4C00E461A76B7FA98424FE99 /* Diagnostics.swift in Sources */,
 				B8CB94E937ADCA1E2767E7D4 /* Footnote.swift in Sources */,
+				022A55C4EC65DAF110099994 /* GettingThereRow.swift in Sources */,
 				3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */,
 				9AF85ACCCFB4D28806F74971 /* IntentSupport.swift in Sources */,
 				7DE00F3549FF36C6C03B7892 /* LanguageSection.swift in Sources */,
@@ -1314,6 +1319,7 @@
 				69723C94F83E1D3F599F71D5 /* Diagnostics.swift in Sources */,
 				DF81626A39ADF7A24C4125F0 /* Entities.swift in Sources */,
 				D891AD9578C247F1A0B8F432 /* Footnote.swift in Sources */,
+				954D5CBEB6965CC52FF38752 /* GettingThereRow.swift in Sources */,
 				92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */,
 				410A338BF1D823D7366EFC9F /* IntentSupport.swift in Sources */,
 				CDDBD5F71EE595025872EF66 /* LanguageSection.swift in Sources */,

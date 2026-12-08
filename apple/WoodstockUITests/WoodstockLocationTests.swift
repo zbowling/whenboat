@@ -82,8 +82,9 @@ final class WoodstockLocationTests: XCTestCase {
         XCTAssertFalse(element(app, "Your pace").exists, "no pace without an estimate to scale")
         attach(app, "location-settings-off")
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        // The pace and the way of getting there arrive above the switch and push it down the form.
-        expect(app, "Getting there")
+        // The pace and the way of getting there arrive above the switch and push it down the form
+        // (the form's own picker: the main screen's mode row, also `Getting there`, appears behind the sheet).
+        XCTAssertTrue(app.collectionViews.firstMatch.descendants(matching: .any)["timing-getting-there"].waitForExistence(timeout: 10))
         XCTAssertEqual(scrollTo(app, app.switches["Use my location"]).value as? String, "1")
         attach(app, "location-settings-on")
         app.buttons["Done"].tap()

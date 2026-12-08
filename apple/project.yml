@@ -216,6 +216,7 @@ targets:
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockScreen.swift
+      - path: WhenBoat/Views/GettingThereRow.swift
       - path: WhenBoat/Views/Footnote.swift
       - path: WhenBoat/Views/NoticesView.swift
       - path: WhenBoat/Views/ReminderSheet.swift
