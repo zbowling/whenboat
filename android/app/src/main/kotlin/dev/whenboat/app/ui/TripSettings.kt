@@ -276,13 +276,16 @@ private fun ChoiceWithLine(
 }
 
 /** Each `Getting there` choice's glyph, as Apple's `TimingSettingsSection.symbol` (a UI choice; the words are the engine's). */
-internal fun gettingThereGlyph(g: GettingThere): ImageVector =
+internal fun gettingThereGlyph(
+    g: GettingThere,
+    bold: Boolean = false,
+): ImageVector =
     when (g) {
-        GettingThere.Walk -> WhenBoatIcons.Walk
-        GettingThere.Bike -> WhenBoatIcons.Bike
-        GettingThere.Auto -> WhenBoatIcons.Branch
-        GettingThere.Drive -> WhenBoatIcons.Car
-        GettingThere.Other -> WhenBoatIcons.Bus
+        GettingThere.Walk -> if (bold) WhenBoatIcons.WalkBold else WhenBoatIcons.Walk
+        GettingThere.Bike -> if (bold) WhenBoatIcons.BikeBold else WhenBoatIcons.Bike
+        GettingThere.Auto -> if (bold) WhenBoatIcons.BranchBold else WhenBoatIcons.Branch
+        GettingThere.Drive -> if (bold) WhenBoatIcons.CarBold else WhenBoatIcons.Car
+        GettingThere.Other -> if (bold) WhenBoatIcons.BusBold else WhenBoatIcons.Bus
     }
 
 /**

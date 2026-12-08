@@ -50,8 +50,12 @@ private val CAPSULE = RoundedCornerShape(percent = 50)
 private val CAPSULE_INSET = 2.dp
 private val RING = 1.5.dp
 
-/** The glyph, in dp: it does not follow the font scale, so five always fit at 320 dp. */
-private val GLYPH = 22.dp
+/**
+ * The glyph, in dp, in the row's heavier line (WhenBoatIcons' `…Bold`): the
+ * visual size and weight of Apple's 20 pt SF Symbols in its row. It does not
+ * follow the font scale, so five always fit at 320 dp, inside 48 dp targets.
+ */
+private val GLYPH = 31.dp
 
 /**
  * The five segments, [current] in a `panel` capsule with an accent ring and
@@ -94,7 +98,7 @@ internal fun TravelModeRow(
                     )
                 }
                 Icon(
-                    gettingThereGlyph(g),
+                    gettingThereGlyph(g, bold = true),
                     contentDescription = null,
                     tint = if (selected) WB.colors.blue else WB.colors.ink2,
                     modifier = Modifier.size(GLYPH),
