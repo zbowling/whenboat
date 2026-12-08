@@ -268,6 +268,21 @@ export interface TerminalAccess {
    * 2026-12-07).
    */
   line?: LineWindow[];
+  /**
+   * Where bikes board (a bike gate or the bike line's entrance): bike rides
+   * route to each point, and the table takes lo = min and hi = max over them
+   * (docs/domain/travel-time.md "Bike"). Null or absent: the walk gates (B1,
+   * the default until the owner surveys a terminal's bike entrance). Empty:
+   * no bike may be ridden there in the graph, and the bike layer is "no
+   * estimate" in every cell, as a walk-only terminal's drive layer is.
+   */
+  bike?: AccessPoint[] | null;
+  /**
+   * Bike: dismount and wheel the bike to the bike line, added to both bounds
+   * of the bike band as drop-off and parking are to a drive's. Absent: 1.
+   * PROVISIONAL (owner question B1a).
+   */
+  bikeBoardingMinutes?: number;
   /** Date the points were last checked against their sources (YYYY-MM-DD). */
   checked: string;
 }

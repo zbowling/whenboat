@@ -13,8 +13,12 @@
 import { clockTime, fullTime } from "./time";
 import type { Clock, LineWindow, PlanLine } from "./types";
 
-/** The modes the table estimates. Bike, transit and other keep typed minutes. */
-export type TravelMode = "walk" | "drive";
+/**
+ * The modes the table estimates. Transit and other keep typed minutes. Bike
+ * reads the table's optional bike layer (docs/domain/travel-time.md "Bike");
+ * a terminal without one is `noTable` for bike.
+ */
+export type TravelMode = "walk" | "drive" | "bike";
 
 /** Why a lookup gave no band (checked in this order; `denied`, `approximate` and `noFix` come from the platform). */
 export type OffReason =
@@ -32,9 +36,9 @@ export type OffReason =
   | "denied"
   | "approximate";
 
-/** One layer of a terminal's grid: walk (path metres in units of 50 m) or drive (minutes). */
+/** One layer of a terminal's grid: walk (path metres in units of 50 m), drive or bike (minutes). */
 export interface TravelLayer {
-  /** Access points (walk: every gate; drive: one point), `[latE6, lonE6]`. Only for the straight-line floor. */
+  /** Access points (walk and bike: every gate; drive: one point), `[latE6, lonE6]`. Only for the straight-line floor. */
   pointsE6: [number, number][];
   /** South-west corner of cell (0, 0), `[latE6, lonE6]`. */
   originE6: [number, number];
@@ -57,8 +61,12 @@ export interface TravelTerminal {
   crossingDelayMinutes: number;
   /** The terminal's boarding-line allowance, by window ("Driver defaults"); absent: none. */
   line?: LineWindow[];
+  /** Dismount and wheel the bike to the bike line; present exactly when `bike` is ("Bike", B1). */
+  bikeBoardingMinutes?: number;
   walk: TravelLayer;
   drive: TravelLayer;
+  /** The optional bike layer (minutes); absent in a table built before bike. */
+  bike?: TravelLayer;
 }
 
 /** The JSON inside `sfbay-travel.deflate`. */
@@ -124,10 +132,10 @@ interface ModeLimits {
   maxAgeSeconds: number;
   agePadMinutes: number;
   futureToleranceSeconds: number;
-  /** Walk only: a walk estimate from a vehicle means nothing. */
+  /** Walk and bike: an estimate from something faster means nothing. */
   movingAboveMps: number | null;
   maxRadiusMeters: number;
-  /** In table units (walk: 50 m; drive: minutes). */
+  /** In table units (walk: 50 m; drive and bike: minutes). */
   maxSpread: number;
   /** Added to hiC when the fix's own cell has no network. In table units. */
   noNetPad: number;
@@ -152,7 +160,19 @@ export const TRAVEL_LIMITS: Readonly<Record<TravelMode, ModeLimits>> = {
     maxSpread: 45,
     noNetPad: 2,
   },
+  bike: {
+    maxAgeSeconds: 90,
+    agePadMinutes: 3,
+    futureToleranceSeconds: 5,
+    movingAboveMps: 12,
+    maxRadiusMeters: 600,
+    maxSpread: 30,
+    noNetPad: 2,
+  },
 };
+
+/** Bike's straight-line reach: 30 km/h, 500 m a minute (docs/domain/travel-time.md "Lookup (bike)"). */
+export const BIKE_CROW_METRES_PER_MINUTE = 500;
 
 export const CONFIDENT = {
   preciseAccuracyMeters: 30,
@@ -233,7 +253,7 @@ const NO_NETWORK = 255;
 
 // ─── Lookup: fix → band ───
 
-const isTravelMode = (m: string): m is TravelMode => m === "walk" || m === "drive";
+export const isTravelMode = (m: string): m is TravelMode => m === "walk" || m === "drive" || m === "bike";
 
 /**
  * A fix to a band of minutes to `terminal`, or `off` with the reason
@@ -258,7 +278,8 @@ export function travelBand(args: {
 /**
  * What the commute model reads of a band beside its minutes
  * (docs/domain/commute-model.md, "The floor"): `floorMinutes`, everything a
- * fast rider can't beat (walk `min(hi, lo + agePad + crossingDelay)`, drive
+ * fast rider can't beat (walk `min(hi, lo + agePad + crossingDelay)`, bike
+ * `min(hi, reach + bikeBoarding + agePad + crossingDelay)`, drive
  * `min(hi, reach + parking + agePad + approachDelay)`), and the two halves
  * of `confident` the lookup already works out: `precise` (accuracy ≤ 30 m)
  * and `agrees` (an agreeing previous band at least 20 s older).
@@ -288,7 +309,9 @@ export function travelBandDetail(args: {
   if (!isTravelMode(mode)) return off("notEstimated");
   // No table, a format this reader doesn't know, or a terminal it doesn't list.
   const t = table?.apiVersion === TRAVEL_API_VERSION ? table.terminals[terminal] : undefined;
-  if (!table || !t) return off("noTable");
+  // A table built before bike has no bike layer: no table for bike, never a walk or drive figure.
+  const layer = t?.[mode];
+  if (!table || !t || !layer) return off("noTable");
   if (!(fix.accuracyMeters > 0)) return off("noFix");
   const k = TRAVEL_LIMITS[mode];
 
@@ -299,7 +322,6 @@ export function travelBandDetail(args: {
   const r = Math.ceil(2 * fix.accuracyMeters);
   if (r > k.maxRadiusMeters) return off("rough");
 
-  const layer = t[mode];
   const grid = decodeLayer(layer);
   const [perKmLat, perKmLon] = t.e6PerKm;
   const [originLat, originLon] = layer.originE6;
@@ -350,6 +372,13 @@ export function travelBandDetail(args: {
     reach = Math.max(floorDiv(loC * 3, 10), crowReach);
     lo = Math.max(floorDiv(loC, 2), floorDiv(crowM, 100));
     hi = ceilDiv(hiC * 3, 4) + k.agePadMinutes + t.crossingDelayMinutes;
+  } else if (mode === "bike") {
+    // Parking, drop-off and the approach delay are a drive's and never read.
+    const boarding = t.bikeBoardingMinutes ?? 0;
+    crowReach = floorDiv(crowM, BIKE_CROW_METRES_PER_MINUTE);
+    reach = Math.max(loC, crowReach);
+    lo = reach + boarding;
+    hi = hiC + boarding + k.agePadMinutes + t.crossingDelayMinutes;
   } else {
     crowReach = floorDiv(crowM * 3, 5000);
     reach = Math.max(loC, crowReach);
@@ -371,7 +400,9 @@ export function travelBandDetail(args: {
   const beat =
     mode === "walk"
       ? lo + k.agePadMinutes + t.crossingDelayMinutes
-      : reach + (parking ?? t.parkAndWalkMinutes) + k.agePadMinutes + t.approachDelayMinutes;
+      : mode === "bike"
+        ? reach + (t.bikeBoardingMinutes ?? 0) + k.agePadMinutes + t.crossingDelayMinutes
+        : reach + (parking ?? t.parkAndWalkMinutes) + k.agePadMinutes + t.approachDelayMinutes;
   return {
     lookup: {
       off: null,
@@ -396,6 +427,9 @@ export const bandUsable = (band: Band | null | undefined, mode: TravelMode, now:
 
 const minutesWord = (n: number) => (n === 1 ? "minute's" : "minutes'");
 
+/** The noun after the minutes: `walk`, `drive`, `bike ride` (owner question B6). */
+export const modeWord = (mode: TravelMode): string => (mode === "bike" ? "bike ride" : mode);
+
 /**
  * `11–21 min walk from here`, `14 min walk from here`, `up to 6 min walk
  * from here`, `… drive …`; with `from` (the held band's fix time) `… from
@@ -412,7 +446,8 @@ export function bandLabel(
   clock: Clock,
 ): { text: string; spoken: string } {
   const { loMinutes: lo, hiMinutes: hi } = band;
-  const where = (t: string) => (from === null ? `${mode} from here` : `${mode} from where you were at ${t}`);
+  const word = modeWord(mode);
+  const where = (t: string) => (from === null ? `${word} from here` : `${word} from where you were at ${t}`);
   const text = lo === hi ? `${hi} min` : lo === 0 ? `up to ${hi} min` : `${lo}–${hi} min`;
   const spoken =
     lo === hi

@@ -49,7 +49,8 @@ function layerOk(x: unknown): boolean {
  * Shape check; anything off means "no table" (the engine's `noTable`), never
  * a half-read one. A table in a format this reader doesn't know is no table
  * either. Every layer is decoded and size-checked here, so a lookup never
- * meets a layer it can't read.
+ * meets a layer it can't read. A table built before bike (no bike layer)
+ * reads as before; bike there is the engine's `noTable`.
  */
 export function parseTravelTable(x: unknown, region: string): TravelTable | null {
   if (!isRecord(x) || x.apiVersion !== TRAVEL_API_VERSION || x.region !== region) return null;
@@ -60,6 +61,13 @@ export function parseTravelTable(x: unknown, region: string): TravelTable | null
       if (!minutes(m)) return null;
     if (t.line !== undefined && !(Array.isArray(t.line) && t.line.every(lineWindow))) return null;
     if (!layerOk(t.walk) || !layerOk(t.drive)) return null;
+    // The optional bike layer ("Bike", Format): with its boarding minutes, never one without the other, in minutes.
+    if ((t.bike === undefined) !== (t.bikeBoardingMinutes === undefined)) return null;
+    if (
+      t.bike !== undefined &&
+      !(minutes(t.bikeBoardingMinutes) && layerOk(t.bike) && isRecord(t.bike) && t.bike.unit === 1)
+    )
+      return null;
   }
   return x as unknown as TravelTable;
 }

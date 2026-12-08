@@ -147,6 +147,60 @@ object WhenBoatIcons {
         lineIcon("speaker", "M4.5 9.5v5h3.5l4.5 4v-13l-4.5 4Z", "M15.5 9a4 4 0 0 1 0 6", "M18 6.5a7.5 7.5 0 0 1 0 11", width = 1.6f)
     val Plus = lineIcon("plus", "M6 12h12M12 6v12", width = 1.9f)
     val Close = lineIcon("close", "M6.5 6.5l11 11M17.5 6.5l-11 11", width = 1.7f)
+
+    // `Getting there` (travel-time.md "Bike" B4): the same glyph for each choice as Apple's
+    // TimingSettingsSection (figure.walk, bicycle, arrow.triangle.branch, car, bus), in this set's line style.
+
+    /** A walker, as `figure.walk`. */
+    val Walk =
+        lineIcon(
+            "walk",
+            "M14.2 4.2a1.7 1.7 0 1 1-3.4 0a1.7 1.7 0 1 1 3.4 0Z",
+            "M12 8.5l-1.6 6.2 3 2.8 1 4",
+            "M10.4 14.7l-2.2 6.3",
+            "M12 8.5l-3.2 2.4v3",
+            "M12 8.5l2.2 2.8 3 .9",
+            width = 1.7f,
+        )
+
+    /** A bicycle, as `bicycle` (Material `directions_bike`): two wheels and a diamond frame. */
+    val Bike =
+        lineIcon(
+            "bike",
+            "M9.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+            "M21.6 16a3.6 3.6 0 1 1-7.2 0a3.6 3.6 0 1 1 7.2 0Z",
+            "M6 16l3.6-6.8h6.6L18 16",
+            "M6 16h5.6l4.6-6.8",
+            "M11.6 16L9 7.2",
+            "M7.6 7.2h3",
+            "M16.2 9.2l-.8-2.6h2.2",
+            width = 1.6f,
+        )
+
+    /** A fork with two arrowheads, as `arrow.triangle.branch`: walk when it's close, drive when it's far. */
+    val Branch = lineIcon("branch", "M12 21v-6.5L6.5 9", "M12 14.5L17.5 9", "M6.5 13.2V9h4.2", "M17.5 13.2V9h-4.2", width = 1.7f)
+
+    /** A car, as `car`. */
+    val Car =
+        lineIcon(
+            "car",
+            "M4.5 12.5l1.8-5h11.4l1.8 5",
+            "M3.5 12.5h17v4.5h-17Z",
+            "M6 17v2.5M18 17v2.5",
+            "M6.8 14.8h1.2M16 14.8h1.2",
+            width = 1.6f,
+        )
+
+    /** A bus, as `bus`: Bus or another way. */
+    val Bus =
+        lineIcon(
+            "bus",
+            "M5.5 6.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v11h-13Z",
+            "M5.5 11.5h13",
+            "M7.5 17.5v2.5M16.5 17.5v2.5",
+            "M8.5 14.5h.1M15.4 14.5h.1",
+            width = 1.6f,
+        )
 }
 
 // ---- The mark, the wave and the boat ------------------------------------------

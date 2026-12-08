@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
@@ -57,7 +60,6 @@ import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.Pick
-import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.paceEffect
@@ -134,12 +136,14 @@ private fun dayHeading(
 
 /**
  * The remembered trips, newest first, in the spec's words (commute-model.md
- * "Trip memory", owner copy; every word is a string resource, none is the
- * engine's): `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM ·
- * boat around 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away ·
- * you picked this`, each under its day's heading. Terminal names and minutes
- * only: there is nothing else in an entry. NOT YET an engine function (no
- * fixture pins the list), so the other platforms may word it differently.
+ * "Trip memory", owner copy; every word is a string resource except the
+ * engine's word for the way there, `TravelMode.word`):
+ * `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM · boat around
+ * 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked
+ * this` (`9 min bike ride away` by bike), each under its day's heading.
+ * Terminal names and minutes only: there is nothing else in an entry. NOT
+ * YET an engine function (no fixture pins the list); Apple and the web use
+ * the same words.
  */
 fun tripRows(
     memory: List<TripEntry>,
@@ -151,7 +155,6 @@ fun tripRows(
     // Full names, as the spec's example and the other platforms print them.
     fun name(id: String) = snapshot.terminal(id)?.name ?: id
     return memory.sortedWith(compareByDescending<TripEntry> { it.date }.thenByDescending { it.lastAt }).map { e ->
-        val drive = e.est?.mode == TravelMode.Drive
         // Exactly one, in the spec's order: you picked this, WhenBoat's guess, from your old commute.
         val source =
             when {
@@ -168,8 +171,9 @@ fun tripRows(
                 e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock)) },
                 e.near?.let { res.getString(R.string.trip_row_nearest, name(it)) },
             )
-        val away = e.est?.let { res.getString(if (drive) R.string.trip_row_drive else R.string.trip_row_walk, it.hi) }
-        val awaySpoken = e.est?.let { res.getString(if (drive) R.string.trip_row_drive_spoken else R.string.trip_row_walk_spoken, it.hi) }
+        // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`), as on Apple and the web.
+        val away = e.est?.let { res.getString(R.string.trip_row_away, it.hi, it.mode.word) }
+        val awaySpoken = e.est?.let { res.getString(R.string.trip_row_away_spoken, it.hi, it.mode.word) }
         TripRowUi(
             title = "${name(e.from)} → ${name(e.to)}",
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),
@@ -225,12 +229,13 @@ private fun Footer(text: String) {
     Text(text, Modifier.padding(top = 4.dp, bottom = 4.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
 }
 
-/** A radio row with a second line (`I'm quick` / `I walk fast and don't hang about.`). */
+/** A radio row with a second line (`I'm quick` / `I get going and don't hang about.`). */
 @Composable
 private fun ChoiceWithLine(
     label: String,
     line: String?,
     selected: Boolean,
+    glyph: ImageVector? = null,
     onSelect: () -> Unit,
 ) {
     Row(
@@ -242,12 +247,24 @@ private fun ChoiceWithLine(
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
         )
+        // A quiet glyph beside the words (decorative: the label says it).
+        glyph?.let { Icon(it, contentDescription = null, tint = WB.colors.ink2, modifier = Modifier.padding(start = 12.dp).size(20.dp)) }
         Column(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) {
             Text(label, style = WB.type.body, color = WB.colors.ink)
             line?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
         }
     }
 }
+
+/** Each `Getting there` choice's glyph, as Apple's `TimingSettingsSection.symbol` (a UI choice; the words are the engine's). */
+internal fun gettingThereGlyph(g: GettingThere): ImageVector =
+    when (g) {
+        GettingThere.Walk -> WhenBoatIcons.Walk
+        GettingThere.Bike -> WhenBoatIcons.Bike
+        GettingThere.Auto -> WhenBoatIcons.Branch
+        GettingThere.Drive -> WhenBoatIcons.Car
+        GettingThere.Other -> WhenBoatIcons.Bus
+    }
 
 /**
  * `Arrive early   −  0 min  +`, with the spec's button labels. The value is
@@ -421,7 +438,9 @@ internal fun TimingSection(
         Subheader(stringResource(R.string.trip_getting_there))
         Column(Modifier.selectableGroup()) {
             GettingThere.entries.forEach { g ->
-                ChoiceWithLine(g.label, g.line, getting == g) { update { it.copy(gettingThere = g.wire, gettingThereAsked = true) } }
+                ChoiceWithLine(g.label, g.line, getting == g, gettingThereGlyph(g)) {
+                    update { it.copy(gettingThere = g.wire, gettingThereAsked = true) }
+                }
             }
         }
     }

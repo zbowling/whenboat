@@ -200,6 +200,18 @@ export function migrationFixtures() {
         },
         { settings: { terminals: { [S]: t(12, true), [F]: t(18), [V]: t(20) } } },
       ),
+      c(
+        "bike-legs-keep-their-minutes",
+        "Bike estimates (travel-time.md \"Bike\", owner question B4) change nothing here: a commute ridden both ways keeps both typed times as the rider's own (ownTime), so no estimate replaces them until the rider taps `Use WhenBoat's estimate` on a row. No walk or drive leg: walk, not asked (choosing Bike in Getting there is the rider's own step).",
+        { commutes: [commute({ evening: leg(18, 5, "bike", "16:00", "19:30") })] },
+        { settings: { terminals: { [S]: t(12, true), [F]: t(18, true) }, gettingThereAsked: false } },
+      ),
+      c(
+        "bike-legs-with-location-on",
+        "The same with location on: still the typed times (ownTime), whatever the bike layer would say.",
+        { commutes: [commute({ evening: leg(18, 5, "bike", "16:00", "19:30") })], useLocation: true },
+        { settings: { useLocation: true, terminals: { [S]: t(12, true), [F]: t(18, true) }, gettingThereAsked: false }, setupShown: true },
+      ),
       c("heads-up-on", "The routine heads-up was on: the one-time note.", { headsUp: true }, { headsUpNote: true }),
       c(
         "window-across-midnight",

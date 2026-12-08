@@ -62,21 +62,22 @@ public enum LiveTripGate {
     }
 
     /// Whether a trip On my way starts can read location: the switch, a
-    /// precise grant, a walk or drive, and an iPhone (owner decision 14: no
+    /// precise grant, a walk, bike or drive, and an iPhone (owner decision 14: no
     /// trips with location on iPad). Otherwise it is a trip without location.
     public static func canLocate(switchOn: Bool, precise: Bool, mode: TravelMode?, phone: Bool) -> Bool {
         switchOn && precise && mode != nil && phone
     }
 }
 
-/// The way of getting there a trip reads location for: walk or drive, from the
-/// setting; `auto` follows the estimate the main screen chose; anything else
-/// (bike, transit, other, a terminal with its own time) has none.
+/// The way of getting there a trip reads location for: walk, bike or drive,
+/// from the setting; `auto` follows the estimate the main screen chose;
+/// anything else (transit, other, a terminal with its own time) has none.
 public enum LiveTripMode {
     public static func mode(gettingThere: String, ownTime: Bool, chosen: TravelMode?) -> TravelMode? {
         guard !ownTime else { return nil }
         switch GettingThere(setting: gettingThere) {
         case .walk: return .walk
+        case .bike: return .bike
         case .drive: return .drive
         case .auto: return chosen
         case .other: return nil
@@ -134,7 +135,8 @@ public struct LiveTripBands: Sendable, LocationRedacted {
         let floor = Pace.bandFloor(
             mode: mode, loMinutes: b.loMinutes, hiMinutes: b.hiMinutes, reachMinutes: b.reachMinutes,
             crossingDelayMinutes: t.crossingDelayMinutes, approachDelayMinutes: t.approachDelayMinutes,
-            parkingMinutes: mode == .drive ? t.parkAndWalkMinutes : nil)
+            parkingMinutes: mode == .drive ? t.parkAndWalkMinutes : nil,
+            bikeBoardingMinutes: mode == .bike ? t.bikeBoardingMinutes : nil)
         let agrees =
             last.map {
                 WBTime.millis($0.observedAt) <= WBTime.millis(b.observedAt) - Int64(TravelConstants.agreeOlderSeconds) * 1000
@@ -251,40 +253,40 @@ public enum LiveFeatures {
 
 /// Debug-only scripted trips for demo mode, screenshots and UI tests (never
 /// OS location): a band chosen so the engine gives the named claim for the
-/// followed boat at `now`, tagged `Demo location` and `Demo travel times`.
+/// followed boat at `now`, tagged `Demo location` and `Demo travel times`,
+/// for the trip's way of getting there (a ride's `lo` keeps the minute to
+/// wheel the bike aboard; a bike never arrives from its band, so `arrived`
+/// by bike shows On track at reach 0).
 public enum LiveDemoTrip: String, CaseIterable, Sendable {
     case onTrack, close, cannot, arrived
 
     /// `face` is the content without location at `now` (its be-there-by and end).
-    public func scripted(face: LiveFace, now: Date) -> (LiveHere, LiveMemory) {
+    public func scripted(face: LiveFace, now: Date, mode: TravelMode = .walk) -> (LiveHere, LiveMemory) {
         let toG = max(0, Int(face.beThereBy.timeIntervalSince(now) / 60))
         let toR = max(0, Int(face.endAt.timeIntervalSince(now) / 60))
         let demo = TravelDemo(table: true, location: true)
+        let aboard = mode == .bike ? 1 : 0
         func band(lo: Int, hi: Int, reach: Int) -> LiveBand {
-            LiveBand(
-                loMinutes: lo, hiMinutes: hi, reachMinutes: reach, floorMinutes: min(hi, lo + TravelConstants.layer(.walk).agePadMinutes),
+            let lo = max(lo, aboard)
+            return LiveBand(
+                loMinutes: lo, hiMinutes: hi, reachMinutes: reach, floorMinutes: min(hi, lo + TravelConstants.layer(mode).agePadMinutes),
                 observedAt: now, confident: true, precise: true, agrees: true)
         }
+        func here(_ b: LiveBand) -> LiveHere { LiveHere(mode: mode, status: .band, band: b, demo: demo) }
         switch self {
         case .onTrack:
             let hi = max(1, toG - 2)
-            return (
-                LiveHere(mode: .walk, status: .band, band: band(lo: max(0, hi - 5), hi: hi, reach: max(0, hi - 7)), demo: demo),
-                LiveMemory()
-            )
+            return (here(band(lo: max(0, hi - 5), hi: hi, reach: max(0, hi - 7))), LiveMemory())
         case .close:
             let hi = toG + 3
             let reach = max(0, min(toR - 2, hi - 4))
-            return (LiveHere(mode: .walk, status: .band, band: band(lo: reach + 1, hi: hi, reach: reach), demo: demo), LiveMemory())
+            return (here(band(lo: reach + 1, hi: hi, reach: reach)), LiveMemory())
         case .cannot:
             let reach = toR + 4
             let seen = LiveMemory.Seen(sailingId: face.sailingId, observedAt: now.addingTimeInterval(-30))
-            return (
-                LiveHere(mode: .walk, status: .band, band: band(lo: reach + 2, hi: reach + 10, reach: reach), demo: demo),
-                LiveMemory(cannotSeen: seen)
-            )
+            return (here(band(lo: reach + 2, hi: reach + 10, reach: reach)), LiveMemory(cannotSeen: seen))
         case .arrived:
-            return (LiveHere(mode: .walk, status: .band, band: band(lo: 0, hi: 3, reach: 0), demo: demo), LiveMemory())
+            return (here(band(lo: 0, hi: 3, reach: 0)), LiveMemory())
         }
     }
 }

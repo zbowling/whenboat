@@ -1,9 +1,10 @@
 // Pure aggregation for the travel table (docs/domain/travel-time.md
-// "Precompute pipeline", steps 5–10): tree edges become samples, samples are
-// binned into cells, and the walk and drive cell rules turn cell statistics
-// into `lo`/`hi` bytes. No I/O: tools/lib/travel-build.ts feeds it.
+// "Precompute pipeline", steps 5–10, and "Routing and the precompute (bike)"):
+// tree edges become samples, samples are binned into cells, and the walk,
+// drive and bike cell rules turn cell statistics into `lo`/`hi` bytes. No
+// I/O: tools/lib/travel-build.ts feeds it.
 
-import { DRIVE, MAX_DATA, NO_ESTIMATE, NO_NETWORK, SAMPLE_STEP_M, WALK, type TravelMode } from "./constants.ts";
+import { BIKE, DRIVE, MAX_DATA, NO_ESTIMATE, NO_NETWORK, SAMPLE_STEP_M, WALK, type TravelMode } from "./constants.ts";
 import {
   ceilDiv,
   cellIndex,
@@ -27,7 +28,9 @@ export class CellStats {
   readonly maxD: Float64Array;
   /** Smallest path milliseconds (rounded down). */
   readonly minT: Float64Array;
-  /** Largest path milliseconds × traffic factor in tenths (rounded up). */
+  /** Largest path milliseconds (rounded up), with no factor: bike's straddle test reads it. */
+  readonly maxT: Float64Array;
+  /** Largest path milliseconds × the mode's factor in tenths (rounded up): drive's traffic factor, bike's hill factor; walk doesn't read it. */
   readonly maxTf: Float64Array;
   /** 1 when a sample is within the layer's margin of the routing limit. */
   readonly near: Uint8Array;
@@ -65,6 +68,7 @@ export class CellStats {
     this.minD = new Float64Array(this.cells).fill(Number.POSITIVE_INFINITY);
     this.maxD = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.minT = new Float64Array(this.cells).fill(Number.POSITIVE_INFINITY);
+    this.maxT = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.maxTf = new Float64Array(this.cells).fill(Number.NEGATIVE_INFINITY);
     this.near = new Uint8Array(this.cells);
     this.bridge = new Uint8Array(this.cells);
@@ -128,17 +132,23 @@ export class CellStats {
     const dHi = ceilDiv(dNum, n);
     const tLo = floorDiv(tNum, n);
     const tHi = ceilDiv(tNum, n);
-    // Freeway-dominated when the whole path averages ≥ 55 km/h: 3600·d ≥ 55·t (d in m, t in ms).
+    // Drive: freeway-dominated when the whole path averages ≥ 55 km/h: 3600·d ≥ 55·t (d in m, t in ms).
+    // Bike: the hill factor on every ride.
     const fast = tNum > 0 && 3600 * dNum >= DRIVE.freewayKmh * tNum;
-    const tf = ceilDiv(tNum * (fast ? DRIVE.freewayFactorTenths : DRIVE.otherFactorTenths), n);
+    const factor =
+      this.mode === "bike" ? BIKE.hillFactorTenths : fast ? DRIVE.freewayFactorTenths : DRIVE.otherFactorTenths;
+    const tf = ceilDiv(tNum * factor, n);
     this.minD[i] = Math.min(this.minD[i] ?? Number.POSITIVE_INFINITY, dLo);
     this.maxD[i] = Math.max(this.maxD[i] ?? Number.NEGATIVE_INFINITY, dHi);
     this.minT[i] = Math.min(this.minT[i] ?? Number.POSITIVE_INFINITY, tLo);
+    this.maxT[i] = Math.max(this.maxT[i] ?? Number.NEGATIVE_INFINITY, tHi);
     this.maxTf[i] = Math.max(this.maxTf[i] ?? Number.NEGATIVE_INFINITY, tf);
     const near =
       this.mode === "walk"
         ? dHi >= WALK.distanceLimitM - WALK.nearLimitM
-        : tHi >= (DRIVE.timeLimitS - DRIVE.nearLimitS) * 1000;
+        : this.mode === "bike"
+          ? tHi >= (BIKE.timeLimitS - BIKE.nearLimitS) * 1000
+          : tHi >= (DRIVE.timeLimitS - DRIVE.nearLimitS) * 1000;
     if (near) this.near[i] = 1;
     if (bridge) this.bridge[i] = 1;
   }
@@ -352,6 +362,80 @@ export function driveLayer(presence: Uint8Array, car: CellStats, carLo: CellStat
     const [cLo, cHi] = driveCell(presence[i] === 1, car, carLo, i);
     lo[i] = cLo;
     hi[i] = cHi;
+  }
+  return { lo, hi };
+}
+
+/** One bike point's two trees. */
+export interface BikePointStats {
+  bike: CellStats;
+  bikeLo: CellStats;
+}
+
+/**
+ * Bike cell for one bike point: `[lo, hi]` in minutes, or a code in both.
+ * `lo = max(0, floor(min t / 60 s) − 1)` over `bike_lo` and `bike` (the reach
+ * bound; the −1 covers the cell); `hi = ceil((1.2 × max t_bike + 75 s) / 60 s)`.
+ * No presence: 255. Presence but no `bike` sample, a sample within 5 min of
+ * the time limit, or a snap onto network the profile can't route from: 254.
+ * A cell whose own `bike` rides differ by more than `straddleS` (the
+ * realistic tree's largest time minus its smallest, margin included) holds
+ * two pieces of network a short ride apart only by a long way round, such as
+ * both shores of the Oakland estuary: 254, because its `lo` would come from
+ * one shore and its `hi` from the other.
+ * No toll-bridge boxes: a span bikes may not use is never in a bike tree.
+ */
+export function bikePointCell(presence: boolean, point: BikePointStats, i: number): [number, number] {
+  if (!presence) return [NO_NETWORK, NO_NETWORK];
+  const { bike, bikeLo } = point;
+  if (!bike.sampled(i)) return [NO_ESTIMATE, NO_ESTIMATE];
+  if (bike.near[i] === 1 || bikeLo.near[i] === 1) return [NO_ESTIMATE, NO_ESTIMATE];
+  if (bike.unreachable[i] === 1 || bikeLo.unreachable[i] === 1) return [NO_ESTIMATE, NO_ESTIMATE];
+  if ((bike.maxT[i] ?? 0) - (bike.minT[i] ?? 0) > BIKE.straddleS * 1000) return [NO_ESTIMATE, NO_ESTIMATE];
+  const minT = Math.min(bike.minT[i] ?? Number.POSITIVE_INFINITY, bikeLo.minT[i] ?? Number.POSITIVE_INFINITY);
+  const maxTf = bike.maxTf[i] ?? Number.POSITIVE_INFINITY;
+  const lo = Math.max(0, floorDiv(minT, 60_000) - BIKE.loSlackMin);
+  // maxTf is ms × hill factor in tenths; the pad is added in the same tenths.
+  const hi = ceilDiv(maxTf + BIKE.hiPadS * 1000 * 10, 10 * 60_000);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi > MAX_DATA) return [NO_ESTIMATE, NO_ESTIMATE];
+  return [lo, hi];
+}
+
+/** The bike layer: per bike point, then `lo` = min and `hi` = max over points; 254 for any point is 254. */
+export function bikeLayer(presence: Uint8Array, points: readonly BikePointStats[]): LayerBytes {
+  if (points.length === 0) throw new Error("bike layer needs at least one bike point");
+  return combinePoints(presence, points.length, (k, i) => {
+    const p = points[k];
+    if (!p) throw new Error(`bike point ${k}`);
+    return bikePointCell(presence[i] === 1, p, i);
+  });
+}
+
+/** Per-point cells combined: `lo` = min and `hi` = max; 255 when any point says 255, else 254 when any says 254. */
+function combinePoints(presence: Uint8Array, n: number, cell: (k: number, i: number) => [number, number]): LayerBytes {
+  const cells = presence.length;
+  const lo = new Uint8Array(cells);
+  const hi = new Uint8Array(cells);
+  for (let i = 0; i < cells; i++) {
+    let cLo = Number.POSITIVE_INFINITY;
+    let cHi = Number.NEGATIVE_INFINITY;
+    let code = 0;
+    for (let k = 0; k < n; k++) {
+      const [gLo, gHi] = cell(k, i);
+      if (gLo === NO_NETWORK) code = NO_NETWORK;
+      else if (gLo === NO_ESTIMATE) code = Math.max(code, NO_ESTIMATE);
+      else {
+        cLo = Math.min(cLo, gLo);
+        cHi = Math.max(cHi, gHi);
+      }
+    }
+    if (code === NO_NETWORK || code === NO_ESTIMATE) {
+      lo[i] = code;
+      hi[i] = code;
+    } else {
+      lo[i] = cLo;
+      hi[i] = cHi;
+    }
   }
   return { lo, hi };
 }

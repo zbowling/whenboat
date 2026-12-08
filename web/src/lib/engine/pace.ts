@@ -32,7 +32,7 @@ export interface PaceStep {
 
 /** Owner question 1: label set A, plain (recommended), three steps. */
 export const PACES: readonly PaceStep[] = [
-  { id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", default: false },
+  { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
   {
     id: "unhurried",
@@ -43,9 +43,9 @@ export const PACES: readonly PaceStep[] = [
   },
 ];
 
-export type GettingThere = "walk" | "auto" | "drive" | "other";
+export type GettingThere = "walk" | "bike" | "auto" | "drive" | "other";
 
-/** Owner question 6 (recommended: start at walk, never assume a car). */
+/** Owner question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4. */
 export const GETTING_THERE: readonly {
   id: GettingThere;
   label: string;
@@ -53,9 +53,10 @@ export const GETTING_THERE: readonly {
   default: boolean;
 }[] = [
   { id: "walk", label: "Walk", line: null, default: true },
+  { id: "bike", label: "Bike", line: null, default: false },
   { id: "auto", label: "Walk or drive", line: "Walk when it's close, drive when it's far.", default: false },
   { id: "drive", label: "Drive", line: null, default: false },
-  { id: "other", label: "Bike, bus or another way", line: "You choose the time.", default: false },
+  { id: "other", label: "Bus or another way", line: "You choose the time.", default: false },
 ];
 
 /** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
@@ -75,6 +76,8 @@ export const PACE = {
 const ceilDiv = (a: number, b: number) => -Math.floor(-a / b);
 const minutesOf = (n: number) => (n === 1 ? "1 minute's" : `${n} minutes'`);
 const plural = (n: number, unit: string) => (n === 1 ? `${n} ${unit}` : `${n} ${unit}s`);
+/** `walk`, `drive`, `bike ride` (travel.ts `modeWord`). */
+const modeWord = (mode: TravelMode) => (mode === "bike" ? "bike ride" : mode);
 
 /** A step id this build doesn't know is 100%. */
 export const pacePercent = (pace: string): number => PACES.find((p) => p.id === pace)?.percent ?? 100;
@@ -103,9 +106,10 @@ export interface PaceBand extends PaceBandMinutes {
 export const firm = (band: Pick<PaceBand, "precise" | "agrees">) => band.precise && band.agrees;
 
 /**
- * Everything a fast rider can't beat: the fix's age, the crossing delay and,
- * for a drive, parking. `parkingMinutes` is what the band's `hi` used (the
- * rider's, or the table's park-and-walk minutes).
+ * Everything a fast rider can't beat: the fix's age, the crossing delay,
+ * for a bike the minute to wheel it aboard and, for a drive, parking.
+ * `parkingMinutes` is what the band's `hi` used (the rider's, or the table's
+ * park-and-walk minutes); a bike never reads it, nor the approach delay.
  */
 export function bandFloor(args: {
   mode: TravelMode;
@@ -115,11 +119,15 @@ export function bandFloor(args: {
   crossingDelayMinutes: number;
   approachDelayMinutes: number;
   parkingMinutes: number | null;
+  /** The terminal's bike boarding minutes (bike only; absent: 0). */
+  bikeBoardingMinutes?: number | null;
 }): number {
   const beat =
     args.mode === "walk"
       ? args.loMinutes + PACE.agePadMinutes + args.crossingDelayMinutes
-      : args.reachMinutes + (args.parkingMinutes ?? 0) + PACE.agePadMinutes + args.approachDelayMinutes;
+      : args.mode === "bike"
+        ? args.reachMinutes + (args.bikeBoardingMinutes ?? 0) + PACE.agePadMinutes + args.crossingDelayMinutes
+        : args.reachMinutes + (args.parkingMinutes ?? 0) + PACE.agePadMinutes + args.approachDelayMinutes;
   return Math.min(args.hiMinutes, beat);
 }
 
@@ -156,23 +164,29 @@ export function paceEffect(band: PaceBandMinutes | null, pace: string): Said | n
 
 // ─── Getting there ───
 
+/** A stored `gettingThere` this build knows, else the walk: WhenBoat never assumes a car. */
+export const knownGettingThere = (setting: string): GettingThere =>
+  setting === "bike" || setting === "auto" || setting === "drive" || setting === "other" ? setting : "walk";
+
 /**
  * Which estimate to use, and whether to offer `Not walking?`. Only
  * `hiMinutes` is read, unscaled. A setting this build doesn't know is the
- * walk: WhenBoat never assumes a car.
+ * walk: WhenBoat never assumes a car. Bike uses the bike band or none, never
+ * the walk or the drive figure; the other settings never read the bike band.
  */
 export function chooseMode(args: {
   setting: string;
   walkBand: { hiMinutes: number } | null;
   driveBand: { hiMinutes: number } | null;
+  bikeBand?: { hiMinutes: number } | null;
   gettingThereAsked: boolean;
 }): { mode: TravelMode | "none"; askMode: boolean } {
   const { walkBand, driveBand } = args;
-  const setting: GettingThere =
-    args.setting === "auto" || args.setting === "drive" || args.setting === "other" ? args.setting : "walk";
+  const setting = knownGettingThere(args.setting);
   const longWalk = walkBand !== null && walkBand.hiMinutes > PACE.autoWalkMaxMinutes;
   let mode: TravelMode | "none";
   if (setting === "other") mode = "none";
+  else if (setting === "bike") mode = args.bikeBand ? "bike" : "none";
   else if (setting === "drive") mode = driveBand ? "drive" : "none";
   else if (setting === "auto") mode = walkBand && !longWalk ? "walk" : driveBand ? "drive" : walkBand ? "walk" : "none";
   else mode = walkBand ? "walk" : "none";
@@ -239,9 +253,16 @@ export function usualMinutes(args: {
   if (own?.ownTime === true || settings.gettingThere === "other") return base;
   if (!settings.locationOn && typed !== null) return base;
 
-  // A setting this build doesn't know counts as walk, as in chooseMode.
+  // A setting this build doesn't know counts as walk, as in chooseMode. Bike learns from bike dates only.
+  const setting = knownGettingThere(settings.gettingThere);
   const gives = (mode: TravelMode) =>
-    settings.gettingThere === "auto" ? true : settings.gettingThere === "drive" ? mode === "drive" : mode === "walk";
+    setting === "auto"
+      ? mode === "walk" || mode === "drive"
+      : setting === "drive"
+        ? mode === "drive"
+        : setting === "bike"
+          ? mode === "bike"
+          : mode === "walk";
   const counted = memory.filter((e) => e.from === terminal && e.est !== null && gives(e.est.mode));
   const dates = [...new Set(counted.map((e) => e.date))].sort().reverse().slice(0, PACE.usualDates);
   if (dates.length === 0) return base;
@@ -406,35 +427,40 @@ export function rowTravel(args: {
 }
 
 /** How long a band (and a gate fix, the walk's) stays usable, and the re-fix's lead before that. */
-const MAX_AGE_MS: Record<TravelMode, number> = { walk: 120_000, drive: 90_000 };
+const MAX_AGE_MS: Record<TravelMode, number> = { walk: 120_000, drive: 90_000, bike: 90_000 };
 const REFIX_LEAD_MS = 45_000;
 
 /**
  * When the next one-shot fix is due while the screen stays visible
  * (pace/cases.json `refixAt`): before the band the answer uses expires
  * (beyond the walk table, the drive band whose floor it uses), and before a
- * gate fix with no band goes stale. Bike, bus or another way refreshes only
- * the gate. Null: none is due.
+ * gate fix with no band goes stale. Bus or another way refreshes only the
+ * gate; Bike refreshes its own band only (no walk or drive band stands in).
+ * Null: none is due.
  */
 export function refixAt(args: {
   setting: string;
   walkBand: { observedAt: number; hiMinutes: number } | null;
   driveBand: { observedAt: number; hiMinutes: number } | null;
+  bikeBand?: { observedAt: number; hiMinutes: number } | null;
   gateFixAt: number | null;
 }): number | null {
   const { setting, walkBand, driveBand, gateFixAt } = args;
+  const bikeBand = args.bikeBand ?? null;
   const dues: number[] = [];
   if (setting !== "other") {
-    const { mode } = chooseMode({ setting, walkBand, driveBand, gettingThereAsked: true });
-    const known = setting === "auto" || setting === "drive" ? setting : "walk";
+    const { mode } = chooseMode({ setting, walkBand, driveBand, bikeBand, gettingThereAsked: true });
+    const known = knownGettingThere(setting);
     const used: { band: { observedAt: number }; mode: TravelMode } | null =
       mode === "walk" && walkBand
         ? { band: walkBand, mode }
         : mode === "drive" && driveBand
           ? { band: driveBand, mode }
-          : mode === "none" && known === "walk" && driveBand
-            ? { band: driveBand, mode: "drive" }
-            : null;
+          : mode === "bike" && bikeBand
+            ? { band: bikeBand, mode }
+            : mode === "none" && known === "walk" && driveBand
+              ? { band: driveBand, mode: "drive" }
+              : null;
     if (used) dues.push(used.band.observedAt + MAX_AGE_MS[used.mode] - REFIX_LEAD_MS);
   }
   if (gateFixAt !== null) dues.push(gateFixAt + MAX_AGE_MS.walk - REFIX_LEAD_MS);
@@ -497,13 +523,13 @@ export function travelFootnote(args: {
     const paceWords = percent !== 100 && least === "" ? " at your pace" : "";
     const where = (time: string | null) => (time === null ? `from here${paceWords}` : `from where you were at ${time}`);
     said = {
-      text: `${least}${n} min ${basis.mode} ${where(basis.from === null ? null : clockTime(basis.from, timeZone, clock))}`,
-      spoken: `${least}${minutesOf(n)} ${basis.mode} ${where(basis.from === null ? null : fullTime(basis.from, timeZone, clock))}`,
+      text: `${least}${n} min ${modeWord(basis.mode)} ${where(basis.from === null ? null : clockTime(basis.from, timeZone, clock))}`,
+      spoken: `${least}${minutesOf(n)} ${modeWord(basis.mode)} ${where(basis.from === null ? null : fullTime(basis.from, timeZone, clock))}`,
     };
   } else if (basis.kind === "usual" && basis.source === "learned" && basis.mode !== null) {
     said = {
-      text: `Your usual ${basis.minutes} min ${basis.mode}`,
-      spoken: `Your usual ${minutesOf(basis.minutes)} ${basis.mode}`,
+      text: `Your usual ${basis.minutes} min ${modeWord(basis.mode)}`,
+      spoken: `Your usual ${minutesOf(basis.minutes)} ${modeWord(basis.mode)}`,
     };
   } else {
     const least = basis.kind === "driveFloor" ? "at least " : "";
@@ -547,6 +573,8 @@ export function atFrom(args: {
   const byBand =
     band !== null &&
     firm(band) &&
+    // A bike's band never says "at the gate": its reach 0 is anything within about 500 m and may
+    // come from a cell across the water. A bike is at the terminal only through atTerminal.
     ((mode === "walk" && band.loMinutes === 0) || (mode === "drive" && band.reachMinutes === 0));
   return { atFrom: byBand || atTerminal === from, suppressReach: atTerminal !== null && atTerminal !== from };
 }

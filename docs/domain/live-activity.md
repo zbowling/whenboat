@@ -7,6 +7,17 @@
 > / `Can't walk to … in time`. This settles open decisions 2 and 3. The
 > track marks match commute-model.md: buoy = be there by, pier = departure.
 >
+> **2026-12-07, built: bike.** A trip by bike reads location like walk and
+> drive ([travel-time.md "Bike"](travel-time.md#bike)): `Can't bike to the
+> 5:20 ferry in time`, maxAge 90 s, and **never** an arrival from the bike
+> band, as a drive: a bike's reach 0 is anything within about 500 m in a
+> straight line, and a 250 m bike cell could hold both shores of the
+> Oakland estuary, so a rider still riding along the far waterfront would
+> have lost the trip (review 2026-12-07). The trip keeps reading location
+> until departure. Pinned by `live/cases.json` `trip-bike-*` (6 cases,
+> `trip-bike-reach-0-not-arrived` and `trip-bike-reach-0-across-the-water`
+> among them; 110 in all), which the three engines pass.
+>
 > **Fixtures exist (2026-12-07):** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
 > 104 hand-written cases from `service/fixtures/live-content.mjs`, built on
 > every **(recommended)** option below and the settled wording. Where this
@@ -425,14 +436,15 @@ a UI label, not an engine string.
 
 A trip starts **without location** (layer 1 only: `You have`, no claims,
 no arrival detection) when the switch is off, the grant isn't precise, the
-mode isn't walk or drive, the platform is iPad (owner decision 14), or on
+mode isn't walk, bike (specced 2026-12-07) or drive, the platform is iPad (owner decision 14), or on
 Android when exact alarms aren't allowed. It starts **with location**
 otherwise:
 
 - **iOS:** a `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`,
   in `CoreLocationProvider` only. Configuration: `.automotiveNavigation`
   for drive; for walk `.fitness` or `.otherNavigation`, whichever probe P1
-  finds better for cadence, stationary pauses and battery (UNVERIFIED).
+  finds better for cadence, stationary pauses and battery (UNVERIFIED); for
+  bike `.fitness` (a ride; UNVERIFIED, the same probe).
   `.maritime` doesn't apply: the rider isn't on the boat.
 - **Android:** a foreground service of type `location`, started from the
   visible activity (or the notification action, UNVERIFIED), with
@@ -517,7 +529,8 @@ maxAge(mode)`, status `band`, not the other end):
 ```
 hiA        = max(band.lo + agePad(mode), band.hi + A)     the adjustment moves the travel part only
 cannotRaw  = band.observedAt + band.reach > R + slack     the approved test, unchanged, strict
-arrived    = mode = walk AND band.precise AND band.agrees AND band.lo = 0
+arrived    = band.precise AND band.agrees AND (mode = walk AND band.lo = 0 OR mode = bike AND band.reach = 0)
+                                                          (bike: specced 2026-12-07; its lo holds the minute to wheel it aboard; never drive)
 cannot     = band.precise AND band.agrees AND cannotRaw
              AND memory.cannotSeen = { s, at } with at ≤ band.observedAt − 20 s     two precise fixes
 onTrack    = band.confident AND band.observedAt + hiA ≤ G
@@ -971,15 +984,15 @@ owner decides) or `shuttle` (Woodstock, if decided). Examples use the 5:20
 | next, none today | `Last boat of the day` | same | same | existing |
 | claim, onTrack | `On track for the 5:20 ferry` | `On track for the 17:20 ferry` | `On track for the 5:20 PM ferry` | new |
 | claim, close | `Might make the 5:20 ferry` | `Might make the 17:20 ferry` | `Might make the 5:20 PM ferry` | new (rule 2's tight line without `if you leave now`: the rider has left) |
-| claim, cannot | `Can't walk to the 5:20 ferry in time` / `Can't drive to …` | `… 17:20 …` | `Can't walk to the 5:20 PM ferry in time` | existing |
+| claim, cannot | `Can't walk to the 5:20 ferry in time` / `Can't drive to …` / `Can't bike to …` | `… 17:20 …` | `Can't walk to the 5:20 PM ferry in time` | existing (bike: specced 2026-12-07) |
 | claim, arrived | `You're at the terminal` | same | `You're at the terminal for the 5:20 PM ferry` | new |
 | note, lastCall roll (plain) | `Past your leave time for the 5:20 ferry` | `… 17:20 …` | `Past your leave time for the 5:20 PM ferry` | existing |
 | note, cancelled roll | `5:20 ferry cancelled` · `5:20 ferry skips this stop` · `5:20 ferry · no boarding here` · `5:20 ferry · no drop-off at Alameda Seaplane` | `17:20 …` | `5:20 PM ferry cancelled` (and so on) | existing (`CatchGlance`) |
 | gone | `That sailing is no longer in the timetable` | same | same | existing (reconcile) |
 | boarding | `Likely boarding` | same | `The 5:20 PM ferry is likely boarding` | motion draft |
 | compact | `Now` | same | `Leave now` | new |
-| short (watch) | `On track` · `Might make it` · `Can't walk to the 5:20` · `Can't drive to the 5:20` | `… 17:20` | `On track` · `Might make it` · `Can't walk to the 5:20 PM ferry in time` | new |
-| alert title | `Can't walk to the 5:20 PM` / `Can't drive to the 5:20 PM` | `Can't walk to the 17:20` | — | new |
+| short (watch) | `On track` · `Might make it` · `Can't walk to the 5:20` · `Can't drive to the 5:20` · `Can't bike to the 5:20` | `… 17:20` | `On track` · `Might make it` · `Can't walk to the 5:20 PM ferry in time` | new |
+| alert title | `Can't walk to the 5:20 PM` / `Can't drive to the 5:20 PM` / `Can't bike to the 5:20 PM` | `Can't walk to the 17:20` | — | new |
 | alert body | `Next: 6:05 PM ferry · arrives 6:30 PM`; none today: `Next: tomorrow 7:10 AM ferry · leave by 6:50 AM` | `Next: 18:05 ferry · arrives 18:30` | — | new; existing |
 | tags | `Demo timetable` · `Demo location` · `Demo travel times` · `Times in Pacific Time` | same | same | existing |
 
@@ -1814,7 +1827,7 @@ more than the evidence supports. Each is pinned by a test on each platform
   new boat's own armed alert sets its floor (`LiveActivityRun.alert(_:sailingId:)`).
 - **Which way a trip reads location for**, from the settings at the tap,
   for every entry point (the sheet, the countdown's and the horn's On my
-  way): `walk` and `drive` as set; `auto` the mode the main screen chose,
+  way): `walk`, `bike` (specced 2026-12-07) and `drive` as set; `auto` the mode the main screen chose,
   only while it shows that pair; `other` or a terminal with its own time, a
   trip without location. A drive rider's trip from a notification is never
   a walk (a false "can't" is the costly error). Owner decision 23.

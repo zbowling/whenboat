@@ -1495,6 +1495,84 @@
       }
     },
     {
+      "scenario": "here-bike",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 16,
+        "leaveMark": 0.7333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 30,
+            "progress": 0.5,
+            "dockAt": "2026-12-07T17:10:00-08:00",
+            "boardingEnd": "2026-12-07T17:20:00-08:00",
+            "departsAt": "2026-12-07T17:20:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T16:40:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "here-bike-cannot",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 16,
+        "leaveMark": 0.7333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "cannot",
+            "phase": "boarding",
+            "minutesToDock": 0,
+            "progress": 1,
+            "dockAt": "2026-12-07T17:10:00-08:00",
+            "boardingEnd": "2026-12-07T17:20:00-08:00",
+            "departsAt": "2026-12-07T17:20:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 40,
+            "progress": 0.3333,
+            "dockAt": "2026-12-07T17:55:00-08:00",
+            "boardingEnd": "2026-12-07T18:05:00-08:00",
+            "departsAt": "2026-12-07T18:05:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": {
+          "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "label": {
+            "h12": "5:20 likely boarding",
+            "h24": "17:20 likely boarding"
+          },
+          "spoken": {
+            "h12": "The 5:20 PM ferry is likely boarding",
+            "h24": "The 17:20 ferry is likely boarding"
+          }
+        },
+        "panelSpoken": {
+          "h12": "Leave in 24 minutes. Leave here by 5:39 PM for the 6:05 PM ferry. Next option: leave at 6:34 PM. Can't bike to the 5:20 PM ferry in time. The 5:20 PM ferry is likely boarding.",
+          "h24": "Leave in 24 minutes. Leave here by 17:39 for the 18:05 ferry. Next option: leave at 18:34. Can't bike to the 17:20 ferry in time. The 17:20 ferry is likely boarding."
+        },
+        "nextChange": "2026-12-07T17:15:00.001-08:00"
+      }
+    },
+    {
       "scenario": "here-held",
       "expect": {
         "mode": "countdown",

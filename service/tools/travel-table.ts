@@ -11,7 +11,7 @@
 //
 //   common: [--region sfbay] [--gh http://localhost:8989] [--routing DIR] [--concurrency 8]
 //
-// build    snap check, trees, ferry check, samples, presence, fill, cells, validation;
+// build    snap check, trees, ferry check, samples, presence, fill, cells (walk, drive, bike), validation;
 //          writes {region}-travel.deflate, .json (sidecar) and -travel-table.json into
 //          --out (default service/.data/travel, git-ignored). A complete build also
 //          writes the sidecar to service/travel/{region}-travel.json, the committed
@@ -38,7 +38,7 @@ import { copyFileSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFi
 import { join, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { checkTable, isNoEstimateLayer, type TravelTable, type TravelTerminal } from "../src/lib/travel/format.ts";
-import { DRIVE, PIPELINE_CONSTANTS, travelCredits, VALIDATION, WALK } from "../src/lib/travel/constants.ts";
+import { BIKE, DRIVE, PIPELINE_CONSTANTS, travelCredits, VALIDATION, WALK } from "../src/lib/travel/constants.ts";
 import { e6PerKm } from "../src/lib/travel/grid.ts";
 import { SPT_COLUMNS } from "../src/lib/travel/spt.ts";
 import { regionById } from "../src/regions/index.ts";
@@ -163,7 +163,7 @@ async function connect(): Promise<GraphHopper> {
   }
   if (info.version !== "11.1") fail(`GraphHopper ${info.version}, expected 11.1`);
   const names = info.profiles.map((p) => p.name);
-  const missing = [...PROFILES.walk, ...PROFILES.drive].filter((p) => !names.includes(p));
+  const missing = [...PROFILES.walk, ...PROFILES.drive, ...PROFILES.bike].filter((p) => !names.includes(p));
   if (missing.length > 0)
     fail(`the server has no ${missing.join(", ")} profile: start it with service/travel/graphhopper.yml`);
   return gh;
@@ -192,9 +192,15 @@ async function validate(gh: GraphHopper, table: TravelTable, walks: readonly Gat
   const graph = [];
   const board = boardMetres(walks);
   for (const slug of Object.keys(table.terminals).sort())
-    for (const mode of ["walk", "drive"] as const) {
+    for (const mode of ["walk", "drive", "bike"] as const) {
       // A walk-only terminal has no drive estimate to compare: its drive layer is 254 everywhere.
       const term = table.terminals[slug];
+      if (mode === "bike" && !term?.bike) continue;
+      // A terminal no bike reaches (`bike: []`) has no bike estimate to compare either.
+      if (mode === "bike" && term?.bike && isNoEstimateLayer(term.bike)) {
+        log(`validate ${slug} bike: no bike reaches it, nothing to compare`);
+        continue;
+      }
       if (mode === "drive" && term && isNoEstimateLayer(term.drive)) {
         log(`validate ${slug} drive: walk-only (no road reaches it), nothing to compare`);
         continue;
@@ -239,6 +245,7 @@ function summary(sidecar: TravelSidecar, written: string): Record<string, unknow
       groundTruth: {
         walks: v.groundTruth.walks,
         drives: v.groundTruth.drives,
+        rides: v.groundTruth.rides,
         complete: v.groundTruth.complete,
         failures: v.groundTruth.failures.length,
       },
@@ -283,7 +290,7 @@ async function build(): Promise<void> {
     gateWalks.push(...t.gateWalks);
     ferryRows += t.ferryRows;
     log(
-      `${slug}: walk ${JSON.stringify(t.report.cells.walk)}, drive ${JSON.stringify(t.report.cells.drive)} in ${((Date.now() - started) / 1000).toFixed(0)} s`,
+      `${slug}: walk ${JSON.stringify(t.report.cells.walk)}, drive ${JSON.stringify(t.report.cells.drive)}, bike ${JSON.stringify(t.report.cells.bike)} in ${((Date.now() - started) / 1000).toFixed(0)} s`,
     );
   }
   const pickedAccess = picked.flatMap((s) => (region.access?.[s] ? [region.access[s]] : []));
@@ -313,12 +320,15 @@ async function build(): Promise<void> {
           columns: SPT_COLUMNS,
           walkDistanceLimitM: WALK.distanceLimitM,
           driveTimeLimitS: DRIVE.timeLimitS,
+          bikeTimeLimitS: BIKE.timeLimitS,
           // SPTResource 11.1 traverses edge-based when the profile has turn costs (car does).
           traversal: {
             foot: "node-based",
             foot_lo: "node-based",
             car: "edge-based (turn costs)",
             car_lo: "node-based",
+            bike: "node-based",
+            bike_lo: "node-based",
           },
         },
       },
@@ -373,6 +383,8 @@ async function snapsOnly(): Promise<void> {
       for (const profile of PROFILES.walk) out.push(await snapCheck(ctx, slug, "walk", p, i, profile, perKm));
     if (a.drive)
       for (const profile of PROFILES.drive) out.push(await snapCheck(ctx, slug, "drive", a.drive, 0, profile, perKm));
+    for (const [i, p] of (a.bike ?? a.walk).entries())
+      for (const profile of PROFILES.bike) out.push(await snapCheck(ctx, slug, "bike", p, i, profile, perKm));
   }
   console.log(JSON.stringify(out, null, 2));
   if (out.some((s) => !s.ok)) fail("a snap moved more than the limit");
@@ -411,7 +423,7 @@ function ship(): void {
   if (!sidecar.partial) writeAtomic(provenancePath(), sidecarText(sidecar));
   if (sidecar.ownerPending)
     log(
-      `shipping with owner checks open: ground truth ${v.groundTruth.walks}/${VALIDATION.groundTruthWalks} walks, ${v.groundTruth.drives}/${VALIDATION.groundTruthDrives} drives; landmarks unplaced ${sidecar.ownerPending.landmarks.unplaced.join(", ") || "none"}; unset ${sidecar.ownerPending.landmarks.unset.map((u) => u.id).join(", ") || "none"}`,
+      `shipping with owner checks open: ground truth ${v.groundTruth.walks}/${VALIDATION.groundTruthWalks} walks, ${v.groundTruth.drives}/${VALIDATION.groundTruthDrives} drives, ${v.groundTruth.rides}/${VALIDATION.groundTruthRides} rides; landmarks unplaced ${sidecar.ownerPending.landmarks.unplaced.join(", ") || "none"}; unset ${sidecar.ownerPending.landmarks.unset.map((u) => u.id).join(", ") || "none"}`,
     );
   const root = join(SERVICE_ROOT, "..");
   for (const d of TRAVEL_DESTINATIONS) {

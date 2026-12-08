@@ -11,7 +11,7 @@
 
 import type { MigratedTrip } from "../engine/commute";
 import { fullTime, zonedInstant } from "../engine/time";
-import type { TravelMode } from "../engine/travel";
+import { isTravelMode, modeWord, type TravelMode } from "../engine/travel";
 import type { Entry, TripPick } from "../engine/trip";
 import { TRIP } from "../engine/trip";
 import type { Clock } from "../engine/types";
@@ -39,13 +39,8 @@ function entry(x: unknown): Entry | null {
   if (typeof x.date !== "string" || !DATE.test(x.date) || !slug(x.from) || !slug(x.to) || x.from === x.to) return null;
   if (!minuteOfDay(x.firstAt) || !minuteOfDay(x.lastAt)) return null;
   const e = x.est;
-  const mode: TravelMode | null = isRecord(e)
-    ? e.mode === "walk"
-      ? "walk"
-      : e.mode === "drive"
-        ? "drive"
-        : null
-    : null;
+  // `walk`, `drive` or `bike` (travel-time.md "Bike"); a mode this build doesn't know drops the estimate, not the entry.
+  const mode: TravelMode | null = isRecord(e) && typeof e.mode === "string" && isTravelMode(e.mode) ? e.mode : null;
   const est =
     isRecord(e) && mode && whole(e.hi, 600) && whole(e.floor, 600) ? { mode, hi: e.hi, floor: e.floor } : null;
   return {
@@ -150,7 +145,7 @@ export function applyMigration(kv: KV, trip: MigratedTrip, now: number): void {
 export interface EntryWords {
   /** `Alameda Seaplane Lagoon → San Francisco` */
   title: string;
-  /** `around 6:45 AM · boat around 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked this` */
+  /** `around 6:45 AM · boat around 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked this` (`12 min bike ride away` by bike) */
   detail: string;
   /** One sentence for a screen reader: `… to …, around 6:45 AM, …, 12 minute walk away, you picked this.` */
   spoken: string;
@@ -189,8 +184,9 @@ export function entryWords(e: Entry, name: (id: string) => string, timeZone: str
   if (e.est) {
     // The estimate as it was kept, in the page's words (commute-model.md, "Trip memory"): its minutes and the
     // way of getting there. Its floor isn't shown: beside the minutes it read as arithmetic.
-    parts.push(`${e.est.hi} min ${e.est.mode} away`);
-    said.push(`${e.est.hi} minute ${e.est.mode} away`);
+    // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`).
+    parts.push(`${e.est.hi} min ${modeWord(e.est.mode)} away`);
+    said.push(`${e.est.hi} minute ${modeWord(e.est.mode)} away`);
   }
   const how = e.picked ? "you picked this" : e.guessed ? "WhenBoat’s guess" : e.seeded ? "from your old commute" : null;
   if (how) {

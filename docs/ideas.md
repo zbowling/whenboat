@@ -91,6 +91,12 @@ Verified parking rules by terminal (checked 2026-12-06):
 
 ### Bikes
 
+**Built 2026-12-07: bike timing to the terminal.** `Bike` in `Getting
+there` is estimated from where you are like walk and drive (the travel
+table's bike layer, the pace, On my way, the widgets' usual time and the
+web board): [travel-time.md "Bike"](domain/travel-time.md#bike). What
+follows stays an idea: nothing models bike capacity or full racks.
+
 Some sailings can't take any more bikes (first-come, first-served; crew cut
 off bike boarding once designated stowage is full for egress safety). No live
 count exists, so any note can only say "often full", never a count.
@@ -404,7 +410,8 @@ Control and keyboard access, and the new motion track. Added 2026-12-06.
 See [README.md](README.md): share links (the apps open them but have no
 share button) and connections beyond the timetable. The commute model and
 the Live Activity's "On my way" were built in build 3 on their recommended
-options ([state.md](state.md)). The App Clip is
+options ([state.md](state.md)). Bike timing to the terminal is built
+(2026-12-07, above under Bikes). The App Clip is
 deferred (above). Golden Gate Ferry has been live in production since
 2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one
 region").

@@ -26,7 +26,12 @@ extension LiveEngine {
     func classify(_ b: LiveSailing, _ band: LiveBand, _ memory: LiveMemory) -> (LiveClaim, LiveMemory) {
         let raw = cannotRaw(b, band)
         let observed = liveMs(band.observedAt)
-        if here?.mode == .walk && band.precise && band.agrees && band.loMinutes == 0 { return (.arrived, LiveMemory()) }
+        // Walk at lo 0 only. Never a drive (parking and the walk are ahead), and never a bike: its
+        // reach 0 is anything within about 500 m and may come from a cell across the water.
+        let firm = band.precise && band.agrees
+        if firm && here?.mode == .walk && band.loMinutes == 0 {
+            return (.arrived, LiveMemory())
+        }
         var after = LiveMemory()
         if band.precise && raw {
             let seen = memory.cannotSeen

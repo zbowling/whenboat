@@ -116,8 +116,9 @@ class, also for `noMoreToday`), in this order:
    - tight: `Might make the 5:20 ferry if you leave now`;
    - cannot (a confident band whose running bound, counted from the fix,
      arrives after `retainUntil`, plus 5 min on the day's last boat): `Can't
-     walk to the 5:20 ferry in time` or `Can't drive to the 5:20 ferry in
-     time`;
+     walk to the 5:20 ferry in time`, `Can't drive to the 5:20 ferry in
+     time` or, by bike (specced 2026-12-07, travel-time.md "Bike"), `Can't
+     bike to the 5:20 ferry in time`;
    - no reach class, but the deadline came from location: `Past your leave
      time for the 5:20 ferry`.
 
@@ -176,7 +177,7 @@ listed).
     Alameda Seaplane`;
   - with location, a reach class: `leave now · might make it` (heard `leave
     now, might make it`), `can't walk there in time`, `can't drive there in
-    time`;
+    time`, `can't bike there in time`;
   - `past leave time`;
   - otherwise `leave 5:00` (heard `leave by 5:00 PM`).
 - **Arrival** on each row (owner decision 2026-12-06,

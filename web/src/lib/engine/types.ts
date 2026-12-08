@@ -106,12 +106,12 @@ export interface PlanLine {
 export type PlanFootnote =
   | {
       kind: "band";
-      mode: "walk" | "drive";
+      mode: "walk" | "drive" | "bike";
       band: { hiMinutes: number; floorMinutes: number };
       pace: string;
       from: number | null;
     }
-  | { kind: "usual"; minutes: number; source: "typed" | "default" | "learned"; mode: "walk" | "drive" | null }
+  | { kind: "usual"; minutes: number; source: "typed" | "default" | "learned"; mode: "walk" | "drive" | "bike" | null }
   | { kind: "driveFloor"; minutes: number }
   | { kind: "atTerminal" };
 

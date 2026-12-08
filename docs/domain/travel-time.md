@@ -41,6 +41,20 @@
 > two numbers, the version and the sidecar moved. See
 > [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
 >
+> **2026-12-07, built: bike.** Bike is an estimated way of getting there,
+> like walk and drive, from an optional bike layer in the same table. See
+> [Bike](#bike): the decisions B1 to B6 are built as defaults and listed as
+> owner questions (B1 to B15). Built: the fixtures, the three engines, the
+> pipeline (`TRAVEL_VERSION` 6, the `bike` and `bike_lo` profiles in the
+> fresh graph `graph-travel-v5`), the table (**`tt-261205-c541f28d`**, 174,462 B
+> deflated, shipped with `ship --owner-pending`), and `Getting there` and
+> On my way on Apple, Android and the web board, in WhenBoat and
+> Woodstock. After the review of the first bike table
+> (`tt-261205-50579de0`, not released) a bike's band never says "at the
+> terminal" or "arrived", a bike cell that holds both shores of the water
+> is 254, and the upper bound is tuned down (hill factor 1.2, 75 s cell
+> pad): [Review 2026-12-07](#review-2026-12-07-the-first-bike-table).
+>
 > It is a **beta**: every automated check passed (format, size, checksums,
 > ferry, snaps, gate walks, graph consistency at every terminal and mode
 > that has estimates), but the owner's ground truth (30 walks, 10 drives)
@@ -93,7 +107,8 @@ major point is fixed below. Where a fix was changed or narrowed, a
 
 - Answer "when do I leave **from here**?" using the phone's current
   position, with no network request and no map.
-- Give two bounds for walking or driving from here to the terminal:
+- Give two bounds for walking, biking or driving from here to the terminal
+  (bike: [Bike](#bike), specced 2026-12-07):
   - the **upper bound** sets the leave-by (conservative);
   - a **running lower bound**, counted from the moment of the fix, is the
     only thing that can say a boat **can't be made**.
@@ -457,6 +472,9 @@ Inside the deflate:
     a shared terminal. Readers look terminals up by slug and never list the
     keys, so an entry they don't know is never read;
   - a walk-only terminal's `drive` layer is 254 in every cell.
+- **Built 2026-12-07: bike.** A terminal may carry an optional `bike`
+  layer (minutes) with its `bikeBoardingMinutes`, inside `apiVersion` 1 for
+  the same reason: [Format (bike)](#format-bike).
 
 **Review:** the two reviews proposed opposite meanings for 254 and 255.
 This spec follows the accuracy review: 255 keeps its old "nothing here"
@@ -468,6 +486,7 @@ meaning, so the first draft's ignore rule still holds for water.
 |---|---|---|---|
 | walk | about 125 m | 8 km square centred on the terminal (±4 km) | 4,096 |
 | drive | about 500 m | 40 km square centred on the drive point (±20 km) | 6,400 |
+| bike (specced, [Bike](#bike)) | about 250 m | 16 km square centred on the terminal (±8 km) | 4,096 |
 
 - Size: about **85–150 KB deflated** for all 11 terminals (UNVERIFIED):
   - 85 KB came from a smooth synthetic field;
@@ -491,7 +510,7 @@ meaning, so the first draft's ignore rule still holds for water.
   - the md5 of the extract actually used, and its PBF data date;
   - the GraphHopper version and the jar's sha1;
   - every config and custom model file (`foot`, `foot_lo`, `car`,
-    `car_lo`, `no_ferry`);
+    `car_lo`, `no_ferry`; with bike, `bike_lo` and `no_private_bike`);
   - the access points, buffers, delays and bridge boxes;
   - every pipeline constant;
   - `TRAVEL_VERSION`.
@@ -974,7 +993,9 @@ Then to minutes:
 - Also `off`:
   - `noTable`: no table, an unknown `apiVersion`, or the terminal isn't in
     the table;
-  - `notEstimated`: mode `bike`, `transit` or `other`;
+  - `notEstimated`: mode `transit` or `other` (bike has its own layer since
+    the 2026-12-07 spec, [Lookup (bike)](#lookup-bike); a terminal without
+    one is `noTable` for bike);
   - `denied`, `approximate`: passed through by the platform.
 - The result is
   `{ loMinutes, hiMinutes, reachMinutes, observedAt: obs, confident, demo: { table, location } }`.
@@ -1014,6 +1035,8 @@ age, and drive `maxAge` is already 90 s.
 | straight-line floor | 10 km/h (reach), 6 km/h (label) | 100 km/h |
 | `confident` | accuracy ≤ 30 m, or an agreeing previous band ≥ 20 s older (reach ±2 min); both when barrier-dominated | same |
 
+Bike's constants are in [Lookup (bike)](#lookup-bike).
+
 Approximate location always fails `maxRadius`, so it gives no estimate:
 
 - iOS reduced accuracy is about 1–20 km;
@@ -1028,7 +1051,7 @@ The answer (`leave-time.md`) gains one optional input. With
 
 ```
 here = {
-  mode:   "walk" | "drive",
+  mode:   "walk" | "drive" | "bike",            // bike: specced 2026-12-07, [Bike](#bike)
   status: "pending" | "off" | "band",
   offReason,                                    // when status = off
   band:   Band | null,                          // to the route's from-terminal
@@ -1179,6 +1202,7 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
   | reach class `tight` | `Might make the 5:20 ferry if you leave now` |
   | reach class `cannot`, walk | `Can't walk to the 5:20 ferry in time` |
   | reach class `cannot`, drive | `Can't drive to the 5:20 ferry in time` |
+  | reach class `cannot`, bike | `Can't bike to the 5:20 ferry in time` |
   | no reach class, `basis > T` | `Past your leave time for the 5:20 ferry` (not "usual": the deadline came from location) |
   | no reach class, `basis = T` | `Past your usual leave time for the 5:20 ferry` (as today) |
 
@@ -1189,7 +1213,8 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
   (`lastChance` is an owner decision).
 - Row status for today's rows with a reach class:
   - `leave now · might make it` (tight);
-  - `can't walk there in time` or `can't drive there in time` (cannot).
+  - `can't walk there in time`, `can't drive there in time` or `can't bike
+    there in time` (cannot).
 
   Other rows are unchanged.
 
@@ -1262,7 +1287,7 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 
 | Situation | Basis | Reach | Footnote "here" segment |
 |---|---|---|---|
-| Switch off; mode bike, transit or other; `denied`; `approximate` | `T` (a hold in memory counts as none) | none | none (as today) |
+| Switch off; mode transit or other; `denied`; `approximate` | `T` (a hold in memory counts as none) | none | none (as today) |
 | Switch on, first fix still coming (`pending`, at most 15 s) | `T`, or the hold | none | none |
 | Attempt done, not usable, nothing held | `T` | none | `no estimate from here` (only when `near`) |
 | Usable band | the hold, when `near` | from `band.reach`, `cannot` only if confident | plan label, or the bare label when `T` wins and a reach class shows |
@@ -1666,6 +1691,519 @@ answer's boat only.
   motion spec,
   [question 27](../design/studies/motion/spec-draft.md#14-owner-questions).
 
+## Bike
+
+> **Owner request 2026-12-07: bike timing to the terminal, estimated from
+> where you are exactly like walk and drive.** The band from the table, the
+> pace and the buffer, the terminal picked for you, On my way with location
+> (the iPhone Live Activity and the Android trip notification), the widgets'
+> usual time and the web board. It is for people who ride to the ferry, so
+> it has to feel right to them: the ride's own minutes, a minute to wheel
+> the bike aboard, no car-park arithmetic, and never a walker's or a
+> driver's figure in its place.
+>
+> **Built: all of it.** This section, the fixtures (`service/fixtures/`,
+> listed under [Fixtures](#fixtures-bike)), the engines (TypeScript,
+> Kotlin, Swift), the region config, the pipeline, the table **`tt-261205-c541f28d`**
+> (shipped `--owner-pending`: no timed ride exists yet) and the platforms'
+> screens, on the default decisions B1 to B6 below, each of which is also
+> an [owner question](#owner-questions-bike). Every number in this section
+> is UNVERIFIED tuning, and `bikeBoardingMinutes` is PROVISIONAL, until
+> timed rides replace them (none of the 10 owner-timed rides exists).
+
+### Decisions (built as the defaults; each is an owner question)
+
+- **B1. The bike comes aboard.** Bikes ride free on San Francisco Bay Ferry
+  and Golden Gate Ferry (the owner's statement; each operator's current
+  policy and its capacity per boat are UNVERIFIED, and capacity is not
+  modelled). So the ride ends where bikes board, and the
+  only extra is getting the bike there:
+  - **Bike access points** per terminal, in the region config: where bikes
+    board (a bike gate or the bike line's entrance). **Default: the walk
+    gates**, so every terminal has bike points with no new survey.
+  - **`bikeBoardingMinutes`** per terminal: dismount and wheel the bike to
+    the bike line. **Default 1, PROVISIONAL.** It is added to the bike
+    band's lower and upper bounds, as drop-off and parking are to a
+    drive's.
+  - **No lock-up option in v1.** A rider who locks the bike at the terminal
+    and walks on has a walk to the gate the table doesn't know; they pick
+    `Bus or another way` and type their minutes (question B1b).
+- **B2. Routing: GraphHopper's own bike model.** The realistic profile
+  `bike` is the built-in `bike.json` plus `no_private_bike.json` and
+  `no_ferry.json`: it keeps one-ways and bike access, pushes where OSM says
+  to dismount, and never crosses a bridge span bikes may not use (there is
+  no such edge in a bike tree, so no bridge box is needed). The lower-bound
+  profile `bike_lo` is a fast rider: a constant 25 km/h (an e-bike's
+  assisted speed, UNVERIFIED), `distance_influence: 0`, every way a bike may
+  use in either direction, private ways allowed, like `foot_lo` and
+  `car_lo`. **Hills:** the local GraphHopper setup has no elevation (the
+  committed config sets no `graph.elevation.provider`, and the built graph's
+  encoded values include no slope), so the climb is **UNVERIFIED** and the
+  upper bound is padded instead (`hillFactor` 1.5, below). Adding elevation
+  needs a download (SRTM or CGIAR tiles) and is question B2b.
+- **B3. The table: an optional bike layer, `apiVersion` stays 1.** See
+  [Format (bike)](#format-bike). Old app builds (beta 2 and 3) and every
+  older reader keep working; `TRAVEL_VERSION` goes to 5; the graph is built
+  in a **fresh folder**, `graph-travel-v5` (the existing `graph-travel` is
+  never deleted). Attribution is unchanged: `© OpenStreetMap contributors`.
+- **B4. Bike is a choice wherever the rider says how they get there.**
+  `Getting there` gains **`Bike`** (SF Symbol `bicycle`, Material
+  `directions_bike`), listed second, after `Walk`; `Bike, bus or another
+  way` becomes **`Bus or another way`** (its stored id, `other`, is
+  unchanged). A rider whose saved commute rode a bike **keeps their own
+  minutes**: migration already marks that terminal `ownTime`
+  ([commute-model.md section 8](commute-model.md#8-migration-from-todays-commutes)),
+  and the estimate replaces them only when the rider taps `Use WhenBoat's
+  estimate` on its row (pinned by `migration` `bike-legs-keep-their-minutes`
+  and `pace` `usual-bike-own-time`). Engine strings, in the place of the
+  walk's and drive's: `4–9 min bike ride from here`, `Can't bike to the 5:20
+  ferry in time`, `can't bike there in time`, and the existing typed
+  `Bike 12 min + 5 min margin` and `Leave by 5:00 · 5:20 ferry`.
+- **B5. Woodstock offers Bike too.** The water shuttle carries bikes, and
+  Woodstock's `Getting there` is the same list as WhenBoat's (one shared
+  settings section on Apple and one list on Android, from `pace/cases.json`
+  `gettingThere`; the Android list is UNVERIFIED), so adding Bike there is
+  the same one line. Both docks get
+  bike layers like every terminal.
+- **B6. Docs.** This section; commute-model.md and live-activity.md where
+  they list modes (amended in the same change). When the platforms are
+  built: the privacy pages say "walk, bike or drive" where they enumerate
+  (nothing else changes in substance: it is the same on-device estimate),
+  the platform pages, and [ideas.md](../ideas.md) moves bike timing to built
+  and keeps the bike-rack capacity ideas as ideas.
+
+### Region config (bike)
+
+`TerminalAccess` (`service/src/regions/types.ts`) gains two optional fields,
+so it is in the table's version hash:
+
+```ts
+"oakland": {
+  walk: [ … ],
+  bike: null,                 // null or absent: the walk gates (B1). Else AccessPoint[] from the allowed sources (osm, survey, gtfs)
+  bikeBoardingMinutes: 1,     // dismount and wheel the bike to the bike line. PROVISIONAL (B1); absent: 1
+  …
+}
+```
+
+- Every tabled entry gets a bike layer, `slug@source` entries included.
+  **Angel Island's is 254 in every cell** (`bike: []` in the region
+  config): neither bike profile snaps anywhere on the island in the local
+  graph (both snap the dock 1.2 km away, on the Tiburon shore). Bikes are
+  allowed on the island's perimeter road and riders bring them on the
+  boats, so this is a gap, not a rule; the likely cause is GraphHopper's
+  `prepare.min_network_size` 200 dropping the island's small bike network,
+  or its OSM bicycle tags (UNVERIFIED, owner question B13). Bike there
+  keeps the usual time, as at a terminal with no table.
+- Placeholder `bikeBoardingMinutes`: **1 at every terminal**, PROVISIONAL.
+  The Ferry Building's gates and Larkspur's long pier may need 2 (owner to
+  time one boarding at each).
+
+### Format (bike)
+
+Additive inside `apiVersion` 1, like `line`:
+
+```json
+"oakland": {
+  "e6PerKm": [8994, 11381],
+  "dropOffMinutes": 2, "parkAndWalkMinutes": 10, "approachDelayMinutes": 0, "crossingDelayMinutes": 2,
+  "bikeBoardingMinutes": 1,
+  "walk":  { … },
+  "drive": { … },
+  "bike":  { "pointsE6": [[lat, lon], …], "originE6": [lat, lon], "stepE6": [2250, 2847], "rows": 64, "cols": 64, "unit": 1, "lo": "<base64>", "hi": "<base64>" }
+}
+```
+
+- **`bike`**: a layer of the usual shape. Cells in **minutes** (`unit` 1),
+  as drive; `lo` is the reach bound from `bike_lo`, `hi` the realistic ride
+  with its pads. `pointsE6` lists the bike points (several, like walk
+  gates), used only for the straight-line floor. Grid `BIKE_GRID`: 64 × 64
+  cells of about 250 m, a 16 km square (±8 km) centred on the terminal
+  (UNVERIFIED coverage, question B9). The codes 254 and 255 mean what they
+  mean in every layer.
+- **`bikeBoardingMinutes`**: an integer ≥ 0, written after `line` (or after
+  `crossingDelayMinutes` when there's no line), and present exactly when
+  `bike` is. Key order: `e6PerKm`, the four minute fields, `line`?,
+  `bikeBoardingMinutes`?, `walk`, `drive`, `bike`?.
+- **Why `apiVersion` stays 1.** Every reader already shipped ignores a key
+  it doesn't know, checked in the code: the web's `parseTravelTable`
+  (`web/src/lib/client/travel-table.ts`) checks the fields it knows and
+  passes the object through; Swift's `TravelTerminal.init(from:)` reads a
+  keyed container of its own `CodingKeys`; Android decodes with `WireJson`
+  (`ignoreUnknownKeys = true`, `android/app/.../data/Json.kt`). Beta 2 and 3
+  carry their own bundled table and never read a newer one; the web board
+  and the plain copies on whenboat.com get the new file, and an older board
+  script still in a browser reads walk and drive exactly as before.
+- **New readers:** mode `bike` with no `bike` layer at that terminal is
+  `off(noTable)` (a table built before bike), never a walk or drive figure
+  (`travel` `bike-no-layer-no-table`). `checkTable` (service) and
+  `parseTravelTable` refuse a terminal with `bike` but no
+  `bikeBoardingMinutes` or the other way round, a bike layer whose `unit`
+  isn't 1 or whose grid isn't `BIKE_GRID`, and the usual code mismatches.
+- **Size:** bike adds 16 × 4,096 × 2 bytes before base64. Scaled from the
+  built table (123,511 B deflated for 16 entries), about 165–190 KB in all,
+  under the 200 KB budget (UNVERIFIED until the build; question B10).
+- **Version:** `TRAVEL_VERSION` 5. The hash already covers every config and
+  custom-model file and every constant, so `no_private_bike.json`,
+  `bike_lo.json`, the bike constants and the bike access points all move the
+  version; the built-in `bike.json` is pinned by the jar's sha1.
+
+### Routing and the precompute (bike)
+
+```yaml
+graphhopper:
+  graph.location: graph-travel-v5                       # a fresh folder (new encoded values); never delete graph-travel
+  graph.encoded_values: …the walk and drive list…, bike_access|block_private=false, bike_average_speed, bike_priority, bike_road_access, bike_network, roundabout, get_off_bike, smoothness
+  profiles:
+    - { name: bike,    custom_model_files: [bike.json, no_private_bike.json, no_ferry.json] }
+    - { name: bike_lo, custom_model_files: [bike_lo.json, no_ferry.json] }
+  profiles_ch: [ …, { profile: bike }, { profile: bike_lo } ]
+```
+
+The exact encoded values the 11.1 built-in `bike.json` needs are
+UNVERIFIED (the import fails loudly when one is missing). The two new files:
+
+- `no_private_bike.json`: `{"priority":[{"if":"bike_road_access == PRIVATE","multiply_by":"0"}]}`.
+- `bike_lo.json`: `{"distance_influence":0, "priority":[{"if":"!bike_access && !backward_bike_access","multiply_by":"0"}], "speed":[{"if":"true","limit_to":"25"}]}`.
+  The `backward_` form (both directions, so a one-way never lengthens the
+  lower bound: a rider may walk the bike against it) is UNVERIFIED syntax in
+  11.1; if it isn't accepted, `bike_lo` keeps one-ways and the reach's
+  `− 1` and the 30 km/h straight line stay the only slack (validation
+  checks `reach ≤ truth`).
+
+Steps, as walk's and drive's:
+
+1. **Snap check** of every bike point under `bike` and `bike_lo` (25 m).
+2. **Trees:** one `/spt` per bike point per profile, `time_limit=3600`
+   (seconds: an hour at 25 km/h is far beyond ±8 km). About two calls per
+   walk gate (UNVERIFIED count).
+3. **Ferry check, samples, presence and fill** as walk's, with a 50 m
+   `/route` lattice (UNVERIFIED, between walk's 25 m and drive's 125 m).
+4. **Bike cell** (per point, then combined like walk's gates: `lo` min,
+   `hi` max, 254 if any point gives 254):
+   - no presence: `255`;
+   - presence but no `bike` sample, or any sample within 5 min of the time
+     limit: `254`;
+   - `lo = max(0, floor(min t_lo / 60 s) − 1)` from `bike_lo` (the −1 covers
+     the cell);
+   - `hi = ceil((hillFactor × max t_bike + 75 s) / 60 s)`, `hillFactor` 1.2
+     with no elevation (UNVERIFIED, B2b and B7), 75 s half a cell's diagonal
+     (177 m) at about 8.5 km/h, a rider wheeling to the street; `hi > 253`
+     gives `254`. The first bike table used 1.5 and 150 s: its upper bound
+     read as walking pace beside the terminals (see the review below).
+     GraphHopper's own pushing sections (a dock approach OSM says to walk)
+     are in `t_bike` already, so they are scaled by the factor too
+     (UNVERIFIED how much that adds at the Ferry Building).
+   - **Straddle:** a cell whose own `bike` rides differ by more than
+     `straddleS` 480 s (the realistic tree's largest time in the cell minus
+     its smallest, the 40 m margin included) is `254`. Such a cell holds two
+     pieces of network a short ride apart only by a long way round, such as
+     both shores of the Oakland estuary at the Jack London and Bohol Circle
+     docks: its `lo` would come from one shore and its `hi` from the other.
+     A 250 m cell with its margin is under 0.5 km across, about 2 min at
+     GraphHopper's bike speeds and 6 min wheeled (UNVERIFIED). Walk cells
+     (125 m) keep their own barrier rule; drive is unchanged.
+   - No bridge boxes: a toll bridge with a bike path (the Bay Bridge's east
+     span to Yerba Buena Island; the Richmond–San Rafael path, its status
+     UNVERIFIED) is ridden as OSM maps it.
+5. **Validation:**
+   - graph consistency per terminal for bike, with `bike` for `hi` and
+     `bike_lo` for `lo` and reach, against the same targets;
+   - **ground truth:** at least 10 owner-timed rides (UNVERIFIED count),
+     including climbs (Vallejo, Sausalito, Tiburon, San Francisco) and both
+     Woodstock docks; `reach ≤ truth`, `lo ≤ truth` and `hi ≥ truth` for an
+     everyday rider;
+   - **landmarks** (two-sided, UNVERIFIED): Bohol Circle dock →
+     `jack-london-water-shuttle` by bike is a band whose reach is ≥ 5 min
+     (through the Posey Tube or round by a bridge, never the 650 m straight
+     line; whether OSM lets bikes use the tube's walkway is UNVERIFIED);
+     Treasure Island → `sf-ferry-building` by bike is `off(noRoute)`; a
+     point 150 m inland on each terminal's own shore has bike `hi` ≤ 6 min.
+   - `ship --owner-pending` names the open bike ground truth like the
+     walk's and drive's.
+   - **Across the water (CI, no routing):** `bikeShoreProblems` fails a
+     table with a bike cell at `lo` 0 and `hi` 12 min or more that holds a
+     walk cell (its centre in the bike cell) needing 1.5 km or more: a cell
+     the straddle rule missed. A `lo` of 1, or a short `hi`, is not tested:
+     `bike_lo` honestly takes ways a walker can't (the Cross Alameda Trail
+     at Seaplane Lagoon is 0.5 km by bike and 1.8 km on foot).
+
+### Lookup (bike)
+
+The same integer rule as walk and drive, with bike's own minutes (pinned by
+`travel/cases.json` `lookup`, the `bike-*` cases):
+
+```
+reach = max(loC, floorDiv(crowM, 500))                                     the table's fast-rider bound; 30 km/h in a straight line
+lo    = reach + bikeBoardingMinutes
+hi    = hiC + bikeBoardingMinutes + agePad + crossingDelayMinutes          trains block a bike as they block a walker
+then  lo = max(lo, reach); hi = max(hi, lo)
+crowReach (confident) = floorDiv(crowM, 500)
+floorMinutes (commute-model.md) = min(hi, reach + bikeBoardingMinutes + agePad + crossingDelayMinutes)
+```
+
+- Parking, drop-off and the approach delay are a drive's and are never
+  read; the rider's parking stepper never reaches a bike band.
+- `notEstimated` is now `transit` and `other` only.
+
+| | bike |
+|---|---|
+| `maxAge` | 90 s (as drive: a rider covers ground fast) |
+| `agePad` | 3 min (k 2) |
+| future tolerance | 5 s |
+| `moving` cutoff | speed > 12.0 m/s (43 km/h: a car or a train, not a bike) |
+| `maxRadius` | 600 m (accuracy ≤ 300 m) |
+| `maxSpread` | 30 min |
+| `noNetPad` | 2 min |
+| reach pace | table `lo` (`bike_lo`, 25 km/h), straight line 30 km/h |
+| label lower | reach + `bikeBoardingMinutes` |
+| upper | table `hi` (realistic ride × hill factor + cell pad) + boarding + age pad + crossing delay |
+| `confident` | as walk and drive |
+
+All of it UNVERIFIED tuning (question B7).
+
+### Engine rules and strings (bike)
+
+Everything in [Engine rules](#engine-rules) holds with `mode` `bike`: the
+horizon, the hold (its key includes the mode), the reach classes and
+`cannot`, the other-end rule, the footnote and the reminder sheet. Bike
+never takes the driver's boarding line (`lineMinutes` is a drive's).
+
+| Where | h12 display | Spoken |
+|---|---|---|
+| band label | `4–9 min bike ride from here`; equal `8 min bike ride from here`; `1 min bike ride from here`; lo 0 (only with `bikeBoardingMinutes` 0) `up to 6 min bike ride from here` | `4 to 9 minutes' bike ride from here`; `8 minutes' bike ride …`; `1 minute's bike ride …`; `up to 6 minutes' bike ride …` |
+| band label, held | `4–9 min bike ride from where you were at 4:40` | `… at 4:40 PM` |
+| footnote plan, band | `11–21 min bike ride from here + 5 min margin` | `11 to 21 minutes' bike ride from here, plus 5 minutes' margin` |
+| note 2, cannot | `Can't bike to the 5:20 ferry in time` | `Can't bike to the 5:20 PM ferry in time` |
+| row, cannot | `can't bike there in time` | the same |
+| reminder sheet, cannot | `Can't bike to the 5:20 PM ferry in time` | |
+| typed plan (unchanged) | `Bike 12 min + 5 min margin` | `Bike 12 minutes, plus 5 minutes' margin` |
+
+The commute model's forms ([commute-model.md section 3](commute-model.md#footnote-engine-strings)):
+`9 min bike ride from here`, `8 min bike ride from here at your pace`,
+`at least 7 min bike ride from here`, `9 min bike ride from where you were
+at 4:40`, `Your usual 10 min bike ride`. On the way
+([live-activity.md](live-activity.md)): `Can't bike to the 5:20 ferry in
+time`, short `Can't bike to the 5:20`, alert title `Can't bike to the 5:20
+PM`.
+
+### The commute model and On my way (bike)
+
+- **`Getting there`** gains `bike`. `chooseMode`: bike → the bike band when
+  it is usable, else **none** (the usual time): never the walk or the drive
+  figure, as `drive` never falls back to the walk. Walk, `Walk or drive`
+  and Drive never read the bike band. `Not walking?` keeps its condition and
+  now lists Bike among the choices.
+- **The usual time** learns from bike estimates only under Bike (`dates`:
+  bike → bike), and a terminal marked `ownTime` keeps its typed minutes.
+- **The floor** keeps the boarding minute, the age pad and the crossing
+  delay. **At the terminal** a bike is at the gate only through
+  `atTerminal` (the walk gates, within 100 m), never from its band: a
+  bike's reach 0 is anything within about 500 m in a straight line (the
+  30 km/h floor; `bike_lo`'s 25 km/h gives 0 under 2 min), and the first
+  bike table's reach 0 also came up across the estuary (pace `atFrom`
+  `bike-reach-0`, `bike-reach-0-across-the-water`, `bike-at-the-gate`).
+- **Re-fix** 45 s after the bike band's fix (maxAge 90 s). **No boarding
+  line** on a bike's usual time or rows.
+- **On my way:** a trip reads location for `bike` as set (live-activity.md
+  "Which way a trip reads location for"); iOS asks `CLLocationUpdate`'s
+  `.fitness` configuration for a ride (UNVERIFIED, probe P1 as for walk),
+  Android the same request as walk. The claims use the bike band: maxAge
+  90 s and `Can't bike to …`. **A bike never latches `arrived`** from its
+  band, as a drive doesn't: the trip keeps location until departure
+  (`trip-bike-reach-0-not-arrived`, `trip-bike-reach-0-across-the-water`).
+- **A build that doesn't know `bike`** (beta 3 after a downgrade, or a
+  settings blob synced to an older web board) reads the stored
+  `gettingThere: "bike"` as walk, as it reads any unknown value: the
+  longest estimate, never a car.
+
+### Surfaces (bike)
+
+- **Typed-only surfaces** stay typed-only: widgets, the watch, the Mac, the
+  tile, intents and the Live Activity before a trip use the usual time, which
+  under Bike may be learned from bike estimates (`Your usual 10 min bike
+  ride`).
+- **The web board** uses the same table file and engine; its `Getting there`
+  gains Bike.
+- **Woodstock** (B5): Bike in the same `Getting there`, bike layers for both
+  docks; the other-end rule applies to bikes as to walkers.
+- **Privacy:** no new permission, network call, store or SDK. The trip
+  memory's `est.mode` may be `bike` (it already stores a mode). The privacy
+  pages change only where they enumerate ways of getting there.
+
+### Fixtures (bike)
+
+Hand-written, additive (no walk or drive expectation changed):
+
+- `travel`: `constants.bike`; t-dock gains `bikeBoardingMinutes` 1 and a
+  `bike` layer (the walk grid, minutes), t-shore has none; `decode`
+  `t-dock-bike`; `lookup` `bike-*` (16) plus `transit-not-estimated` and
+  `other-not-estimated` in place of `bike-not-estimated`; `labels` `bike`,
+  `bike-equal-bounds`, `bike-one-minute`, `bike-lo-zero`, `held-bike`.
+- `pace`: `gettingThere` (Bike; `Bus or another way`), and bike cases in
+  `floor`, `mode`, `usual`, `lookEstimate`, `usualLine`, `rowTravel`,
+  `refixAt`, `footnote` and `atFrom`.
+- `near`: `tables.directionWithBike` and four cases: direction never reads a
+  bike layer.
+- `trip` `recordLook` (`first-look-by-bike`, `larger-walk-replaces-bike`),
+  `migration` (`bike-legs-keep-their-minutes`, `bike-legs-with-location-on`),
+  `live` (`trip-bike-*`, six), scenarios `here-bike` and `here-bike-cannot`
+  with their track entries, reminders `sheet-cannot-bike`.
+
+### What the engines must implement (build order)
+
+1. **Engines** (TypeScript, Kotlin, Swift), until every case above passes:
+   the bike layer and `bikeBoardingMinutes` in the table types and readers
+   (`noTable` without a layer); `travelBand` for `bike` with its constants;
+   the bike band label; `bike` in `here.mode`, rule 2's note, the row
+   status and `sheetCannotLine`; `chooseMode`, `usualMinutes`, `bandFloor`,
+   `atFrom`, `refixAt`, `usualTakesLine`, `rowTravel`, `lookEstimate` and
+   `travelFootnote` for bike; `liveContent` for a bike trip (maxAge 90 s,
+   `Can't bike …`, never an arrival from the band); `nearerEnd`, `nearestTerminal` and
+   `atTerminal` unchanged (they must ignore the bike layer).
+2. **Service:** `TerminalAccess.bike` and `bikeBoardingMinutes`,
+   `BIKE_GRID`, the bike constants, `checkTable`, the aggregation for bike
+   cells (unit-tested with a synthetic SPT CSV), the CLI's bike trees,
+   `TRAVEL_VERSION` 5, `graph-travel-v5`, and the bike landmarks and ground
+   truth; after the review, `TRAVEL_VERSION` 6 (the straddle rule) and the
+   across-the-water check.
+3. **The owner runs the build** on the local GraphHopper and ships the
+   table (`ship --owner-pending` until the bike ground truth exists).
+4. **Platforms:** `Bike` in `Getting there` on Apple, Android and the web
+   (WhenBoat and Woodstock), the On my way mode, demo injection, and the
+   docs in B6.
+
+### Owner questions (bike)
+
+- **B1.** Bikes come aboard (built). **B1a:** `bikeBoardingMinutes` 1 at
+  every terminal (PROVISIONAL), or more at the Ferry Building and Larkspur?
+  **B1b:** a lock-up option later (`I lock my bike at the terminal`: the
+  ride to the racks plus a walk to the gate)? Not in v1.
+- **B2.** GraphHopper's bike model, a 25 km/h lower bound, one-ways kept
+  for the upper bound only (built). **B2b:** download elevation (SRTM/CGIAR,
+  a few hundred MB, UNVERIFIED) so the climbs are routed rather than padded
+  (by 1.2 since the review; the first table's 1.5 read as walking pace)?
+- **B3.** An optional layer inside `apiVersion` 1 (built), not a new table
+  file or version path.
+- **B4.** `Bike` second in `Getting there`, `other` relabelled `Bus or
+  another way` (built). **B4b:** should choosing Bike also clear `ownTime`
+  at terminals whose migrated leg was a bike (built: no; the row's `Use
+  WhenBoat's estimate` does)?
+- **B5.** Bike in Woodstock (built: one list).
+- **B6.** The label word: `bike ride` (built: `9 min bike ride from here`,
+  `Can't bike to …`), or `by bike` / `cycle`?
+- **B7.** The tuning: maxAge 90 s, `moving` above 12 m/s, maxRadius 600 m,
+  spread 30 min, noNetPad 2 min, 30 km/h straight line, the hill factor
+  (1.5, then **1.2** after the review), the cell pad (150 s, then **75 s**)
+  and the straddle limit (**480 s**). The measured bands are in the
+  [review](#review-2026-12-07-the-first-bike-table): a handful of timed
+  rides should settle them before tuning is called done.
+- **B12.** At the terminal by bike (built: only the walk gates' 100 m
+  `atTerminal` says so, never the bike band; and On my way by bike never
+  latches `arrived`, so it keeps location to departure, as a drive). Would
+  the owner rather have a bike arrival at the gate (the walk gate test on
+  the trip's own fixes)? It needs a new input to the live engine.
+- **B13.** Angel Island has no bike estimate (`bike: []`): find why neither
+  bike profile snaps on the island (`prepare.min_network_size`, OSM tags)
+  and add it, or leave it?
+- **B14.** Glyphs in `Getting there` (built: a quiet glyph beside each of
+  the five choices in both apps' Settings, SF Symbols on Apple and the
+  app's own line icons on Android; the web board and both apps'
+  `Not walking?` dialogs show the labels alone). Or only Bike's, or none?
+- **B15.** Bike cells that hold both shores are 254 (built: no estimate
+  there, the usual time). Or the spec's later "refinement of cells that
+  straddle a barrier" (finer bike cells near the water)?
+- **B8.** `Walk or drive` stays walk-or-drive (built). A `Walk or bike`
+  mode is not proposed.
+- **B9.** Coverage ±8 km at about 250 m (built in the format), or ±6 km to
+  save space?
+- **B10.** If the built table passes 200 KB deflated: raise the budget to
+  250 KB, or shrink the bike grid (B9)?
+- **B11.** Bike capacity per boat (full bike racks) stays an idea, not a
+  rule (built: nothing models it).
+
+### Review 2026-12-07: the first bike table
+
+The first bike table, `tt-261205-50579de0` (built and copied into the
+apps, never released), was reviewed against the code and the table itself.
+What it found, and what changed:
+
+- **"At the terminal" and "arrived" from a bike band (blocker).** The
+  engines treated a firm bike reach 0 as at the gate (basis 0) and, on the
+  way, as arrived (location stops). A bike's reach 0 is anything within
+  about 500 m in a straight line (515 m at most terminals and 652 m at the
+  Ferry Building's Golden Gate entry, measured on that table), and three
+  250 m bike cells held both shores of the Oakland estuary: Oakland's
+  (30,33) was 0–23 min although the Alameda Landing land in it is a 3.5 km
+  walk away; Jack London's (31,30) was 0–30 (the Bohol landmark's
+  failure); Bohol Circle's (32,32) was 0–24 and held the Jack London dock.
+  **Fixed:** spec and fixtures first (pace `atFrom`, live `trip-bike-*`),
+  then the three engines: a bike is at the gate only through `atTerminal`,
+  and never arrives from its band.
+- **Cells across the water (major).** **Fixed in the pipeline**: the
+  straddle rule (`TRAVEL_VERSION` 6) makes such a cell 254, the Bohol
+  landmark is a real check again (`reachMinutesAtLeastOrOff` 5), two new
+  two-sided landmarks cover Oakland from the Alameda Landing shore and
+  Bohol Circle from the Jack London dock, and CI's `bikeShoreProblems`
+  catches a straddle the rule missed (it finds all three in the first
+  table). In the realistic tree those cells spread 633 to 951 s; the cells
+  near the docks on one shore spread 315 s at most.
+- **An upper bound that read as walking pace (major).** At 10 m accuracy
+  the first table gave, for example, `2–19 min bike ride` 1 km from the
+  Ferry Building (a real ride is about 5 min: GraphHopper's own bike route
+  is 4.8–5.6 min to its three gates), and its cells 130–180 m from the
+  gates had hi 8–12 min, at or above the walk's 4 km/h figure. **Changed:**
+  the hill factor 1.5 → 1.2 and the cell pad 150 s → 75 s (B7), and a
+  `same-shore-by-bike-*` landmark at each terminal (150 m from the gate,
+  hi ≤ 9 min: the spec's 6 can't hold, since a 250 m cell's hi covers its
+  farthest corner and every bike point; the new table gives 5 to 9) now
+  fails the build when the bound drifts back up. The new
+  table's sample bands are below. The 3 min age pad and the 1 min boarding
+  stay: they are engine constants, pinned by fixtures.
+- **Docs, parity and copy (minor):** the status notes, Angel Island, the
+  privacy inventory and the store text (`walk, bike or drive`), ideas.md;
+  Android now passes the other end's band (the other-end rule) and refuses
+  a malformed bike layer at load, as Apple and the web do; the glyph and
+  `Not walking?` decisions are B14; the `I'm quick` line is mode-neutral
+  (`I get going and don't hang about.`); the licenses page no longer says
+  no road reaches Angel Island.
+
+Sample bands on **`tt-261205-c541f28d`** (web engine, 10 m accuracy, age 0, pace
+`About right`; `bike` is the band label's `lo–hi` including the boarding
+minute, the 3 min age pad and the crossing delay; UNVERIFIED: no timed
+ride yet):
+
+| From | walk (`tt-261205-c541f28d`) | bike (first table) | bike (`tt-261205-c541f28d`) |
+|---|---|---|---|
+| SF Ferry Building, 300 m SW | 2–17 (reach 1) | 1–15 (reach 0) | 1–12 (reach 0) |
+| SF Ferry Building, 1 km SW | 9–28 (reach 5) | 2–19 (reach 1) | 2–15 (reach 1) |
+| SF Ferry Building, 2 km SW | 19–43 (reach 11) | 4–25 (reach 3) | 4–20 (reach 3) |
+| Oakland, 1 km N | 9–33 (reach 5) | 2–20 (reach 1) | 2–16 (reach 1) |
+| Oakland, 2 km N | 21–50 (reach 12) | 5–26 (reach 4) | 5–21 (reach 4) |
+| Main Street Alameda, 1 km E | 13–44 (reach 8) | 2–23 (reach 1) | 2–18 (reach 1) |
+| Main Street Alameda, 2 km SE | 25–50 (reach 15) | 5–24 (reach 4) | 5–19 (reach 4) |
+| Seaplane, 1 km E | 11–31 (reach 6) | 2–17 (reach 1) | 2–14 (reach 1) |
+| Seaplane, 2 km E | 21–47 (reach 12) | 4–23 (reach 3) | 4–18 (reach 3) |
+| Larkspur, 2 km W | 20–48 (reach 12) | 4–35 (reach 3) | off: noRoute |
+| Jack London dock (Woodstock), at the dock | 0–14 (reach 0) | 1–33 (reach 0) | off: noRoute |
+| Jack London dock, 150 m W | 1–15 (reach 0) | 1–33 (reach 0) | off: noRoute |
+| Bohol Circle dock (Woodstock), at the dock | off: noRoute | 1–28 (reach 0) | off: noRoute |
+| Bohol Circle dock, 150 m S | 1–15 (reach 0) | 1–15 (reach 0) | 1–12 (reach 0) |
+
+For comparison, GraphHopper's own bike route (its flat speeds, no factor)
+from the 1 km point is 4.8–5.6 min to the Ferry Building's three gates,
+and 5.0 min from Oakland's 1 km point; the band's `hi` also covers the
+farthest corner of its 250 m cell, every bike point, the 3 min age pad and
+the boarding minute. `noRoute` rows are bike cells the straddle rule left
+254 (at the Jack London dock, and 2 km west of Larkspur, why there is
+UNVERIFIED);
+the rider there keeps the usual time, and at a dock `atTerminal` still
+says `You're at the dock`. A bike's reach 0 still covers about 515 m
+(619 m and 652 m at the Ferry Building's two entries), which is why it is
+never read as the gate. Bike coverage moved from 25,879 to 24,694 data
+cells over all terminals (about 4.6% became 254), and within 1 km of a
+terminal by at most 5 cells (Larkspur).
+
 ## Text (new engine strings)
 
 Main-screen times have no day period in h12; h24 swaps in `17:20`. Spoken
@@ -1679,11 +2217,13 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 | note 2, tight | `Might make the 5:20 ferry if you leave now` (+ ` · est. 5:28`) | `Might make the 5:20 PM ferry if you leave now` (+ `, est. 5:28 PM`) |
 | note 2, cannot, walk | `Can't walk to the 5:20 ferry in time` | `Can't walk to the 5:20 PM ferry in time` |
 | note 2, cannot, drive | `Can't drive to the 5:20 ferry in time` | `Can't drive to the 5:20 PM ferry in time` |
+| note 2, cannot, bike | `Can't bike to the 5:20 ferry in time` | `Can't bike to the 5:20 PM ferry in time` |
 | note 2, band basis, no reach | `Past your leave time for the 5:20 ferry` | `Past your leave time for the 5:20 PM ferry` |
 | row, tight | `leave now · might make it` | `leave now, might make it` |
-| row, cannot | `can't walk there in time` / `can't drive there in time` | the same |
+| row, cannot | `can't walk there in time` / `can't drive there in time` / `can't bike there in time` | the same |
 | band label, walk | `11–21 min walk from here`; equal bounds `14 min walk from here`; `lo` 0 `up to 6 min walk from here` | `11 to 21 minutes' walk from here`; `14 minutes' walk from here`; `1 minute's walk from here`; `up to 6 minutes' walk from here` |
 | band label, drive | `11–21 min drive from here` (drop-off and parking included) | `11 to 21 minutes' drive from here` |
+| band label, bike | `4–9 min bike ride from here` (the boarding minute included) | `4 to 9 minutes' bike ride from here` |
 | band label, held | `11–21 min walk from where you were at 4:40` (h24 `16:40`) | `11 to 21 minutes' walk from where you were at 4:40 PM` |
 | footnote plan, band | `{band label} + 5 min margin` | `{spoken band label}, plus 5 minutes' margin` |
 | footnote plan, typed (existing, moved) | `Walk 15 min + 5 min margin`; `10 min to the terminal + 5 min margin`; Woodstock `8 min to the dock + 2 min margin` | `Walk 15 minutes, plus 5 minutes' margin`; `10 minutes to the terminal, plus 5 minutes' margin`; `8 minutes to the dock, plus 2 minutes' margin` |
@@ -1717,7 +2257,12 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 
 - **Commutes.**
   - Each window uses its own `mode` and minutes. `walk` and `drive` get
-    estimates; `bike`, `transit` and `other` keep typed minutes (no table).
+    estimates; `bike`, `transit` and `other` keep typed minutes. A saved
+    window that bikes stays the rider's own minutes, as migration keeps them
+    (`ownTime`, [Bike](#bike) B4): bike estimates come only through `Getting
+    there` = `Bike` (engines built 2026-12-07; the Apple and Android route
+    for a saved window keeps bike typed-only, pinned by their
+    `aCommuteThatBikes…` and `HereReminderTest` cases).
   - `ownMinutes` is true, so a commuter at their usual origin or closer
     sees no change.
   - Location never flips the direction and never changes captions or
@@ -2113,8 +2658,9 @@ Store labels:
   19. **Estuary trap:** a fix on the far shore, 650 m from `t-dock`, walk,
       gives `lo ≥ 29` and `reach ≥ 17`, never the 4–8 min a straight line
       would suggest.
-  20. Mode `bike`: `notEstimated`. An unknown terminal, or `apiVersion` 2:
-      `noTable`.
+  20. Mode `transit` or `other`: `notEstimated`. An unknown terminal, or
+      `apiVersion` 2: `noTable`. (Mode `bike` was `notEstimated` until the
+      2026-12-07 spec; its cases are in [Fixtures (bike)](#fixtures-bike).)
   21. Any lookup on the synthetic table gives `demo.table: true`. An
       injected fix gives `demo.location: true`.
   22. `confident`:
@@ -2270,11 +2816,11 @@ unless noted. `held` is given when it's not simply the band's candidate.
    in-memory checks (logs, containers, backups, network, process death).
 8. **Privacy, store, licenses and site copy**, in the same change as step
    7.
-9. **Later:**
-   - bike (the web board UI moved into v1: owner decision 2026-12-06,
-     see the platform table);
+9. **Later** (bike is built: [Bike](#bike); the web board UI moved into
+   v1 by owner decision 2026-12-06, see the platform table):
    - reminder notices;
-   - refinement of cells that straddle a barrier;
+   - refinement of cells that straddle a barrier (bike cells that hold
+     both shores are 254 for now: [Bike](#bike), B15);
    - off-peak drive bounds;
    - a slower-walker setting;
    - a table versioned through R2.
@@ -2385,12 +2931,12 @@ unless noted. `held` is given when it's not simply the band's candidate.
       Alameda Access Project is adding a Webster-side path).
     - Bundled only, or also versioned in R2?
 16. **Later features.**
-    - Bike estimates. Any new estimated mode (bike, scooter) needs its own
-      `maxAge`, `maxRadius`, `maxSpread`, `noNetPad` and `moving` rule (the
-      3 m/s cutoff is walk-only, and a bike or scooter goes faster), an
-      accuracy setting on each platform, a routing profile with a license
-      review, a table-size check, and probably a `TRAVEL_API_VERSION` bump.
-      All UNVERIFIED and for the owner; the agent-side steps are in
+    - Bike estimates: specced with fixtures 2026-12-07 ([Bike](#bike),
+      owner questions B1 to B11).
+    - Another estimated mode (a scooter) needs its own `maxAge`,
+      `maxRadius`, `maxSpread`, `noNetPad` and `moving` rule, as bike got,
+      plus a routing profile with a license review and a table-size check;
+      the agent-side steps are in
       [guides/travel-mode.md](../guides/travel-mode.md).
     - An in-app "move alert earlier" notice for an armed reminder when the
       leave-by from here is earlier.

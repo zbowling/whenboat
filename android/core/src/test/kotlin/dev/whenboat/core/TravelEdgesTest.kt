@@ -25,7 +25,8 @@ class TravelEdgesTest {
     private fun look(
         t: TravelTable = table,
         fix: Fix = gate,
-    ) = travelBand(t, "t-dock", TravelMode.Walk, fix, now, parking = null, previous = null)
+        mode: TravelMode = TravelMode.Walk,
+    ) = travelBand(t, "t-dock", mode, fix, now, parking = null, previous = null)
 
     @Test
     fun theSyntheticTableEstimatesAtTheGate() {
@@ -41,6 +42,20 @@ class TravelEdgesTest {
         assertEquals(TravelLookup.Off(OffReason.NoTable), look(table.copy(terminals = mapOf("t-dock" to short))))
         val noScale = dock.copy(e6PerKm = listOf(8994))
         assertEquals(TravelLookup.Off(OffReason.NoTable), look(table.copy(terminals = mapOf("t-dock" to noScale))))
+    }
+
+    /** A bike layer comes with its boarding minutes, in minutes (travel-time.md "Format (bike)"); else bike has no table. */
+    @Test
+    fun aHalfBikePairOrABikeLayerNotInMinutesIsNoTableForBike() {
+        assertIs<TravelLookup.Found>(look(mode = TravelMode.Bike))
+        val dock = table.terminals.getValue("t-dock")
+        val noBoarding = dock.copy(bikeBoardingMinutes = null)
+        val noTable = TravelLookup.Off(OffReason.NoTable)
+        assertEquals(noTable, look(table.copy(terminals = mapOf("t-dock" to noBoarding)), mode = TravelMode.Bike))
+        val inMetres = dock.copy(bike = dock.bike!!.copy(unit = 50))
+        assertEquals(noTable, look(table.copy(terminals = mapOf("t-dock" to inMetres)), mode = TravelMode.Bike))
+        // The walk is untouched by a bad bike layer.
+        assertIs<TravelLookup.Found>(look(table.copy(terminals = mapOf("t-dock" to inMetres))))
     }
 
     @Test

@@ -20,6 +20,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.LiveBand
 import dev.whenboat.core.engine.LiveCannotSeen
+import dev.whenboat.core.engine.LiveClaim
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
@@ -41,6 +42,7 @@ import org.robolectric.shadows.ShadowSystem
 import java.io.File
 import java.time.Duration
 import java.time.Instant
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
@@ -77,7 +79,7 @@ class LiveNotificationScreenshotTest {
         clock: ClockFormat = ClockFormat.H12,
     ): Pair<LiveStatus, LiveContent> {
         val board = LiveUpdate.board(snap, Demo.reminder.fromId, Demo.reminder.toId, follow.sailingId, now)
-        val r = liveContent(board, follow, now, settings.copy(clock = clock), null, here, memory)
+        val r = liveContent(board, follow, now, settings.copy(clock = clock, mode = here?.mode ?: settings.mode), null, here, memory)
         return r.status to assertNotNull(r.content)
     }
 
@@ -89,7 +91,10 @@ class LiveNotificationScreenshotTest {
         observed: Instant,
     ) = LiveBand(lo, hi, reach, minOf(hi, lo + 3), observed, confident = true, precise = true, agrees = true)
 
-    private fun here(b: LiveBand) = LiveHere(TravelMode.Walk, HereStatus.Band, band = b, demo = TravelDemo())
+    private fun here(
+        b: LiveBand,
+        mode: TravelMode = TravelMode.Walk,
+    ) = LiveHere(mode, HereStatus.Band, band = b, demo = TravelDemo())
 
     private fun trip(located: Boolean = true) = LiveFollow(s520, trip = LiveTrip(at("17:00:00"), located))
 
@@ -196,6 +201,33 @@ class LiveNotificationScreenshotTest {
             here(band(11, 21, 6, at("17:14:00.001"))),
             LiveMemory(LiveCannotSeen(s520, at("17:13:30"))),
         ).let { (s, c) -> capture("trip_cannot", at("17:14:30"), s, c, trip = true) }
+
+    /** On my way by bike (travel-time.md "Bike"): the engine's `Can't bike to the 5:20 ferry in time`. */
+    @Test fun cannotByBike() =
+        result(
+            at("17:14:30"),
+            trip(),
+            here(band(10, 19, 9, at("17:14:00.001")), TravelMode.Bike),
+            LiveMemory(LiveCannotSeen(s520, at("17:13:30"))),
+        ).let { (s, c) ->
+            assertEquals(
+                "Can't bike to the 5:20 ferry in time",
+                c.face.lines
+                    .firstOrNull()
+                    ?.text,
+            )
+            capture("trip_bike_cannot", at("17:14:30"), s, c, trip = true)
+        }
+
+    /**
+     * A bike at a firm reach 0 is not at the gate (reach 0 is anything within about 500 m, and a
+     * bike cell can hold both shores of the estuary): the trip stays On track and keeps location.
+     */
+    @Test fun nearTheTerminalByBike() =
+        result(at("17:12:00"), trip(), here(band(1, 3, 0, at("17:12:00")), TravelMode.Bike)).let { (s, c) ->
+            assertEquals(LiveClaim.OnTrack, c.face.claim)
+            capture("trip_bike_near_terminal", at("17:12:00"), s, c, trip = true)
+        }
 
     @Test fun atTheTerminal() =
         result(at("17:12:00"), trip(), here(band(0, 3, 0, at("17:12:00")))).let { (s, c) ->

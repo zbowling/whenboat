@@ -124,7 +124,7 @@ test("location already on, a long walk away: the walk estimate, and Not walking?
   expect(nw.height).toBeGreaterThanOrEqual(44);
   expect(nw.margin).toBe("-12px");
   await demo(page, "3-granted-far-away");
-  // It opens the four choices; any choice answers it for good.
+  // It opens the five choices; any choice answers it for good.
   await notWalking.click();
   const settings = page.locator("#settings");
   await expect(settings.getByRole("radio", { name: "Walk", exact: true })).toBeFocused();

@@ -11,7 +11,7 @@
 //    on, the grant `granted` and no usable band;
 // 3. a new from-terminal, mode or parking on screen, the same way;
 // 4. while visible, at `band.observedAt + maxAge − 45 s` (75 s walk, 45 s
-//    drive), until a re-fix brings no new band.
+//    drive or bike), until a re-fix brings no new band.
 //
 // Never from a sync, a poll or the alert timer on their own (a render they
 // cause asks only when it puts a new from-terminal, mode or parking on screen,

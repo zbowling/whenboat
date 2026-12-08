@@ -89,7 +89,11 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   table lists no terminals, except the tap's one call while the grant
   isn't `granted` (the only way a browser asks).
   whenboat.com never asks (`geolocation=()`); the board's
-  `_headers` say `geolocation=(self)`.
+  `_headers` say `geolocation=(self)`. Bike (`Getting there` → Bike) is the
+  same estimate from the table's optional bike layer: the engine picks the
+  band and words it (`16 min bike ride from here`,
+  `can't bike there in time`); no bike layer means the usual time, never a
+  walk or drive figure.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`
