@@ -554,18 +554,26 @@ At most one label. It goes to the first boat in this order whose phase is
 (`xDock + 19`), so it grows leftward and never reaches the pier or the
 panel's rounded corner.
 
-- Type: 12/15 Medium `ink2` (5.1:1 on the light panel), tabular figures,
-  as the engine gives it. It scales with Caption 1, capped at AX2 (as the
-  route label is), and wraps to two lines rather than truncate.
+- Type: 12/15 Medium `ink2` (5.1:1 on the light panel), as the engine
+  gives it: the engine's `boarding.glyph` (`warning`, a small outlined
+  triangle with an exclamation mark, drawn in the label's own color and
+  size, never a color emoji, hidden from screen readers) and then
+  `Likely boarding`, with no time (owner, 2026-12-07). It scales with
+  Caption 1, capped at AX2 (as the route label is), and wraps to two lines
+  rather than truncate, the glyph staying with `Likely`.
 - Its top is at y 28 in the foot: 6 pt below the lowest point the drifting
   wave reaches (22), and clear of the buoy at a trough.
 - **The lane is always reserved**, in `countdown` and `rest` alike, so the
   panel, the rows and their tap targets never move when a label comes or
   goes. Its height follows the text size, never whether a label is
   showing: `28 + lines × line height + 5`, where `lines` is 2 when the
-  widest possible label (`00:00 likely boarding`, tabular figures) can't
-  fit between the text inset (22) and the bow at that width and size, and
-  1 otherwise. Use `@ScaledMetric` on Apple, sp on Android and em on the
+  label (the glyph, its gap and `Likely boarding`) can't fit between the
+  text inset (22) and the bow at that width and size, and 1 otherwise.
+  Apple and Android measure the words and add a glyph allowance in ems of
+  the label's size: Apple 1.6 em (`TrackLane.glyphEms`, the SF Symbol and
+  a space), Android 1.35 em (a 1.05 em icon and a 0.3 em gap). The web
+  measures a hidden copy of the glyph (a 1.1 em SVG, 0.3 em gap) and the
+  words together. Use `@ScaledMetric` on Apple, sp on Android and em on the
   web. Check it at AX2 on a 320 pt screen.
 - The cost: the wave no longer meets the panel's bottom; there's one lane
   of panel under it ([question 12](#14-owner-questions)).

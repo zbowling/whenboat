@@ -806,7 +806,13 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
   time, never the estimate).
 - **`boarding`:** `Likely boarding` while `boardingFrom ≤ now < endAt` for
   the followed boat (both edges exact, as in the motion draft). Spoken
-  `The 5:20 PM ferry is likely boarding`.
+  `The 5:20 PM ferry is likely boarding`. No warning glyph here, on
+  purpose: the in-app track draws the engine's `track.boarding.glyph`
+  before the same words (owner, 2026-12-07, in place of the time), but
+  the Live Activity and the Android live notification keep the caption as
+  bare text. Their compact glyph slot already says what the number counts
+  to, and a second small symbol in a lock-screen row would compete with
+  it. Adding one means a `glyph` field in `live/cases.json` first.
 - **`compact`** (Dynamic Island compact and minimal, the Android chip and
   small icon): its glyph says what the number counts to, so the meaning
   never changes without a visible sign.
@@ -1033,7 +1039,8 @@ small pier) at the trailing end. It's drawn with
   reaches the dock when boarding likely starts and stays full after its
   end (UNVERIFIED that a finished `ProgressView(timerInterval:)` holds),
   matching the in-app track, where the boat docks at boarding start and
-  sits under `Likely boarding`. The hollow **buoy** marks `leaveBy`, as
+  sits under `Likely boarding` (here without the track's warning glyph;
+  see `boarding` above). The hollow **buoy** marks `leaveBy`, as
   in the motion draft: when the fill reaches it, it's time to leave. The
   boat rides the fill's head if probe P8 allows a custom style in a Live
   Activity; otherwise it waits at the dock.
