@@ -14,18 +14,23 @@ of both apps on Google Play. 1.1 adds:
   language setting ([../../localization.md](../../localization.md));
 - **Getting there on the main screen**: a row of icons under the route
   (walk, bike, walk or drive, drive, bus or another way), shown while
-  location is in use (the mode-row design spec, `docs/design/mode-picker.md`
-  once it lands);
-- opening on the terminal (or Woodstock's dock) you're at, never on a trip
-  back towards it;
+  location is in use ([../../design/mode-picker.md](../../design/mode-picker.md));
+- with location on, the trip the app opens on no longer heads back toward
+  where you are (rule 5 of the trip engine: an automatic trip never heads
+  towards where the rider plainly is, read from a fix on land at walking
+  pace or slower);
 - smaller fixes.
 
-**Not on `main` yet (2026-12-08):** the Getting there row and the
-open-where-you-are fix are in progress. The copy describes them as
-designed. Before applying, check both against the 1.1 build and drop or
-reword their bullets (and the What's New lines) if either slips. The rest
-describes build 4 plus the translations, and now says bike estimates
-(build 4 has them; the 1.0 copy said "walk or drive").
+**On `main` and in 1.1 (2026-12-08):** the Getting there row (Apple,
+Android, the web board) and the open-where-you-are fix (rule 5) are both on
+`main` and in the 1.1 build (Apple 1.1.0 build 5, Android versionCode 5).
+The What's New and release-notes line says only what rule 5 does: the app
+"no longer opens on a trip heading back toward where you are". It doesn't
+promise the app opens on the terminal you're at (an earlier draft's "never
+on a trip back to it" read as that, and the first fix can still be
+pending). Check the copy against the build before applying. The rest
+describes build 4 plus the translations, and says bike estimates (build 4
+has them; the 1.0 copy said "walk or drive").
 
 ## Files
 
