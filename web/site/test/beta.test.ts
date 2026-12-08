@@ -67,7 +67,7 @@ function world(opts: { email?: "ok" | "missing" | "throws"; cap?: number } = {})
     },
     confirmPage: (path) =>
       Promise.resolve(
-        `<!-- ${path} --><form method="post" action="/api/beta/unsubscribe"><input type="hidden" name="token" value="${TOKEN_SLOT}"></form>`,
+        `<!-- ${path} --><form method="post" action="/api/beta/unsubscribe"><input type="hidden" name="token" value="${TOKEN_SLOT}"></form><a href="/api/beta/unsubscribe?token=${TOKEN_SLOT}&lang=es">Español</a>`,
       ),
     sender: { from: "beta@whenboat.com", fromName: "WhenBoat", replyTo: "hello@whenboat.com" },
     siteUrl: ORIGIN,
@@ -462,6 +462,8 @@ describe("unsubscribe", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const html = await res.text();
     expect(html).toContain(`value="${TOKEN}"`);
+    // The language menu goes back through the Worker with the same token.
+    expect(html).toContain(`?token=${TOKEN}&lang=es`);
     expect(html).not.toContain(TOKEN_SLOT);
     expect(w.db.rows()[0]!.unsubscribed_at).toBeNull();
   });

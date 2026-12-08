@@ -130,6 +130,8 @@ class LocalizationTest {
         assertEquals(AppLanguage.Tagalog, AppLanguage.ofTag("fil-PH"))
         assertEquals(AppLanguage.System, AppLanguage.ofTag(null))
         assertEquals(AppLanguage.System, AppLanguage.ofTag("fr"))
+        assertEquals(AppLanguage.English, AppLanguage.ofTag("en-GB"))
+        assertEquals(AppLanguage.System, AppLanguage.ofTag("fr"))
     }
 
     private fun stringIn(

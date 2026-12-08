@@ -40,7 +40,11 @@ enum class AppLanguage(
             if (tag.isNullOrEmpty()) {
                 System
             } else {
-                entries.firstOrNull { it.tag != null && engineLanguage(it.tag) == engineLanguage(tag) }
+                // engineLanguage maps every unsupported tag to `en`: only an English tag is English.
+                val lang = engineLanguage(tag)
+                val primary = tag.lowercase().substringBefore('-').substringBefore('_')
+                val supported = lang != "en" || primary == "en"
+                entries.firstOrNull { it.tag != null && supported && engineLanguage(it.tag) == lang }
                     ?: System
             }
     }

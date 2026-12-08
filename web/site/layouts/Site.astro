@@ -9,6 +9,7 @@ import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
 import LangMenu from "../components/LangMenu.astro";
 import { STRINGS } from "../i18n";
 import { LANGS, LOCALES, pathIn, type Lang } from "../i18n/locales";
+import { TOKEN_SLOT } from "../worker/beta";
 
 interface Props {
   title: string;
@@ -34,7 +35,14 @@ const locale = LOCALES[lang];
 const path = page ? pathIn(lang, page) : Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
 const canonical = notFound || noindex ? null : new URL(path, Astro.site);
 // Every language's copy of this page, for hreflang (indexed pages only) and the menu.
-const copies = LANGS.map((l) => ({ lang: l, href: pathIn(l, page ?? "/") }));
+// The unsubscribe confirm page is served by the Worker with the token in
+// place of TOKEN_SLOT: its language links go back through the Worker so
+// the token survives a language switch.
+const copyHref = (l: Lang) =>
+  page === "/beta/unsubscribe"
+    ? `/api/beta/unsubscribe?token=${TOKEN_SLOT}${l === "en" ? "" : `&lang=${l}`}`
+    : pathIn(l, page ?? "/");
+const copies = LANGS.map((l) => ({ lang: l, href: copyHref(l) }));
 const alternates = canonical && page ? copies : [];
 const home = pathIn(lang, "/");
 // The legal and support pages are English only; on a translated page their links say so (hreflang).
