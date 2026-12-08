@@ -36,7 +36,12 @@ enum class AppLanguage(
     companion object {
         /** The picker's choice for a stored or system-reported tag; an unknown tag is [System]. */
         fun ofTag(tag: String?): AppLanguage =
-            if (tag.isNullOrEmpty()) System else entries.firstOrNull { it.tag != null && engineLanguage(it.tag) == engineLanguage(tag) } ?: System
+            if (tag.isNullOrEmpty()) {
+                System
+            } else {
+                entries.firstOrNull { it.tag != null && engineLanguage(it.tag) == engineLanguage(tag) }
+                    ?: System
+            }
     }
 }
 
@@ -60,18 +65,34 @@ private val TRADITIONAL_REGIONS = setOf("TW", "HK", "MO")
  */
 fun supportedLanguage(locale: Locale): String? =
     when (locale.language) {
-        "zh" ->
+        "zh" -> {
             when {
                 locale.script.equals("Hant", ignoreCase = true) -> EngineLanguages.ZH_HANT
                 locale.script.equals("Hans", ignoreCase = true) -> EngineLanguages.ZH_HANS
                 locale.country.uppercase(Locale.ROOT) in TRADITIONAL_REGIONS -> EngineLanguages.ZH_HANT
                 else -> EngineLanguages.ZH_HANS
             }
-        "fil", "tl" -> EngineLanguages.TL
-        "es" -> EngineLanguages.ES
-        "vi" -> EngineLanguages.VI
-        "en" -> EngineLanguages.EN
-        else -> null
+        }
+
+        "fil", "tl" -> {
+            EngineLanguages.TL
+        }
+
+        "es" -> {
+            EngineLanguages.ES
+        }
+
+        "vi" -> {
+            EngineLanguages.VI
+        }
+
+        "en" -> {
+            EngineLanguages.EN
+        }
+
+        else -> {
+            null
+        }
     }
 
 /** [supportedLanguage] for a BCP 47 tag (`zh-TW`, `fil-PH`); `en` when it isn't supported. */
@@ -143,8 +164,8 @@ object AppLocales {
      * pick. Android 13+ (and no pick) return [base] unchanged.
      */
     fun wrap(base: Context): Context {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
-        val tag = storedTag(base) ?: return base
+        // Android 13+ applies the pick itself, and reads nothing here.
+        val tag = (if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) storedTag(base) else null) ?: return base
         val config = Configuration(base.resources.configuration)
         config.setLocales(LocaleList.forLanguageTags(tag))
         return base.createConfigurationContext(config)

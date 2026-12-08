@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine translation, unreviewed by native speakers (docs/localization.md).
+     Same names, order and placeholders as values/strings.xml. -->
+<resources>
+    <string name="no_data_body">Woodstock descarga el horario del ferry una vez y después funciona sin conexión. Nunca muestra horas que no pueda verificar.</string>
+    <string name="armed_inexact">Aviso puesto hacia las %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarlo hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
+    <string name="armed_restricted">Aviso puesto para las %1$s, pero el uso de batería de Woodstock está restringido, así que Android retiene el aviso hasta que abras la app.</string>
+    <string name="notifications_off">Las notificaciones de Woodstock están desactivadas, así que no se puso ningún recordatorio.</string>
+    <string name="status_notifications_off">Las notificaciones de Woodstock están desactivadas.</string>
+    <string name="status_restricted">El uso de batería de Woodstock está restringido, así que los avisos no pueden sonar hasta que abras la app.</string>
+    <string name="notification_settings_explain">Sonido y vibración de los avisos para salir</string>
+    <string name="reset_explain">Borra de este dispositivo tus recordatorios, tus ajustes y los viajes que Woodstock recuerda, incluidos tus tiempos hasta cada muelle, y vuelve a poner el horario que viene con Woodstock.</string>
+    <string name="widget_label">Salir para el ferry</string>
+    <string name="widget_description">Cuándo salir para el ferry, según el horario guardado en este dispositivo.</string>
+    <string name="woodstock_by">por WhenBoat</string>
+    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+    <string name="time_to_dock">Tiempo hasta %1$s</string>
+    <string name="margin">Margen</string>
+    <string name="not_affiliated">Sin afiliación con San Francisco Bay Ferry.</string>
+    <string name="here_mode">Cómo llegas</string>
+    <string name="here_location_off">La ubicación está desactivada para Woodstock</string>
+    <string name="here_footer">Woodstock usa tu ubicación en este dispositivo, solo mientras está abierta, para calcular cuánto tardas en llegar al muelle. Woodstock nunca envía ni guarda tu ubicación. Los tiempos de viaje vienen de datos de OpenStreetMap.</string>
+    <string name="trip_ask_headline">¿De qué lado estás?</string>
+    <string name="trip_ask_reason">Woodstock puede saber de qué muelle estás más cerca y cuándo tienes que salir.</string>
+    <string name="trip_ask_pick">Lo elijo yo</string>
+    <string name="trip_finding">Buscando tu muelle…</string>
+    <string name="trip_pick_title">¿De qué lado estás?</string>
+    <string name="trip_pick_approximate">Tu ubicación está en aproximada, así que Woodstock no puede saber qué muelle está más cerca.</string>
+    <string name="trip_pick_no_fix">No pudimos ubicarte ahora. Elige un muelle y Woodstock lo intentará de nuevo la próxima vez.</string>
+    <string name="trip_pick_far">Ahora estás lejos de la lancha. Elige el muelle que vas a usar.</string>
+    <string name="trip_pick_footer">Puedes cambiarlo cuando quieras con el selector.</string>
+    <string name="trip_all_terminals">Muelles</string>
+    <string name="trip_pace_footer">Qué tan rápido llegas al muelle. %1$s</string>
+    <string name="trip_pace_scales">Woodstock ajusta su cálculo desde donde estás.</string>
+    <string name="trip_buffer_spoken">Llegar antes al muelle</string>
+    <string name="trip_buffer_footer">Minutos extra en el muelle, por si la fila se hace larga.</string>
+    <string name="trip_time_to_terminal">Tiempo hasta el muelle</string>
+    <string name="trip_privacy_footer">Woodstock usa tu ubicación en este dispositivo mientras está abierta, para saber de qué muelle estás más cerca y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué muelles viajas, más o menos cuándo, de qué muelle estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado. El viaje que elige aparece en tus widgets.</string>
+    <string name="trip_memory">Viajes que Woodstock recuerda</string>
+    <string name="trip_memory_footer">Se guardan en este dispositivo durante 8 semanas. No están en tus copias de seguridad. Nunca se envían a WhenBoat ni a nadie más. El próximo viaje que Woodstock elige de estos aparece en tus widgets.</string>
+    <string name="trip_guess">Lo que calcula Woodstock</string>
+    <string name="trip_note_body">Woodstock ahora elige tu lado por ti, y tus tiempos se conservan como tu tiempo habitual hasta cada muelle.</string>
+    <string name="towards_oakland">Hacia Oakland</string>
+    <string name="towards_alameda">Hacia Alameda</string>
+</resources>

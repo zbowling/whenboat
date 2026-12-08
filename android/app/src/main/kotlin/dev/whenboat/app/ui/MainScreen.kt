@@ -317,7 +317,8 @@ private fun Route(
     val marks = remember { JourneyMarks() }
     val line = state.journey?.line
     val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
-    val spoken = spokenRoute(caption, state.fromName, state.toName, state.journey?.takeIf { line != null }?.spokenFrom(state.fromName), rememberChromeWords())
+    val heardFrom = state.journey?.takeIf { line != null }?.spokenFrom(state.fromName)
+    val spoken = spokenRoute(caption, state.fromName, state.toName, heardFrom, rememberChromeWords())
     val chooseLabel = stringResource(R.string.change_route)
     Row(
         Modifier

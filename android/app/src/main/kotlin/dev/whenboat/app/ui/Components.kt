@@ -491,7 +491,7 @@ fun Stepper(
         Text(label, Modifier.weight(1f).padding(end = 8.dp), style = WB.type.body, color = WB.colors.ink)
         // The value is each button's state, so TalkBack says the new value after every press ("1 minute", "15 minutes").
         val spokenValue = pluralStringResource(R.plurals.minutes_spoken, value, value)
-    val spokenState = stringResource(R.string.stepper_value, spokenLabel, spokenValue)
+        val spokenState = stringResource(R.string.stepper_value, spokenLabel, spokenValue)
         CircleButton(
             WhenBoatIcons.Minus,
             stringResource(R.string.stepper_less, spokenLabel),

@@ -235,7 +235,12 @@ fun SettingsScreen(
 
             // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
-            Text(timetableSummary(snapshot, LocalContext.current.resources), Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink)
+            Text(
+                timetableSummary(snapshot, LocalContext.current.resources),
+                Modifier.padding(vertical = 4.dp),
+                style = WB.type.note,
+                color = WB.colors.ink,
+            )
             if (!snapshot.synthetic) {
                 SettingsRow(
                     stringResource(R.string.update_now),
@@ -245,7 +250,12 @@ fun SettingsScreen(
                     enabled = !syncing,
                 )
             }
-            Text(attribution(snapshot, LocalContext.current.resources), Modifier.padding(vertical = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(
+                attribution(snapshot, LocalContext.current.resources),
+                Modifier.padding(vertical = 8.dp),
+                style = WB.type.zoneNote,
+                color = WB.colors.ink2,
+            )
             SettingsRow(
                 stringResource(R.string.privacy_policy),
                 { uri.openUri(BuildConfig.PRIVACY_URL) },
@@ -313,16 +323,15 @@ internal fun timetableSummary(
     s: TimetableSnapshot,
     res: Resources? = null,
 ): String {
-    val m = s.manifest ?: return res?.getString(R.string.summary_none) ?: "No timetable downloaded yet."
+    val m = s.manifest ?: return res.text(R.string.summary_none, "No timetable downloaded yet.")
     val cov = m.schedule.coverage
     val range =
         cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" }
-            ?: res?.getString(R.string.summary_coverage_unknown)
-            ?: "coverage unknown"
+            ?: res.text(R.string.summary_coverage_unknown, "coverage unknown")
     val days = s.days.keys.sorted()
     val cached =
         if (days.isEmpty()) {
-            res?.getString(R.string.summary_no_days) ?: "no days saved"
+            res.text(R.string.summary_no_days, "no days saved")
         } else {
             val first = absoluteDate(days.first())
             val last = absoluteDate(days.last())
@@ -333,7 +342,7 @@ internal fun timetableSummary(
     val ranges = operatorRanges(m.schedule.operators, s.synthetic)
     val name =
         if (s.synthetic) {
-            res?.getString(R.string.summary_demo) ?: "Demo timetable (synthetic)"
+            res.text(R.string.summary_demo, "Demo timetable (synthetic)")
         } else {
             s.sourceName() ?: m.schedule.source.name
         }
@@ -345,6 +354,12 @@ internal fun timetableSummary(
         res?.getString(R.string.summary_verified, name, version, range, cached) ?: "$name · version $version · verified $range · $cached"
     }
 }
+
+/** [res]' words for [id], or the English ones without resources (plain JVM tests). */
+private fun Resources?.text(
+    id: Int,
+    english: String,
+): String = this?.getString(id) ?: english
 
 /** The one attribution wording, as the service manifest gives it (service/src/regions/sfbay.ts) and the web shows it. */
 internal const val FALLBACK_ATTRIBUTION = "Timetable data from San Francisco Bay Ferry."
