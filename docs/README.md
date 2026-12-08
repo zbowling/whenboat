@@ -28,6 +28,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
        case for a new travel mode (bike, scooter): the three mode types,
        the hard-coded walk/drive branches and what older builds do with a
        new value.
+   - [How agents work here](guides/agent-workflows.md): one worktree per
+     branch, the build, review, fix and verify stages, running verify,
+     integrating branches, recording owner decisions and the pitfalls.
 3. **Domain**
    - [Leave-time rules](domain/leave-time.md): states, exact strings,
      direction, reminders, estimates, offline boards.
