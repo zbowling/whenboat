@@ -514,7 +514,10 @@ merged manifest.
   answer panel (`#answer`, `#headline`, `#detail`, `#next`, `#notes`), the
   track (`#sea`), rows with arrivals (`#rows`), the footnote (`#foot`,
   spoken `#foot-heard`), the journey line (`#you`, FROM heard through
-  `#you-heard`), the full timetable (`#timetable`, with its own advisory
+  `#you-heard`), the mode row under the route (`#modes`, `Getting there`
+  as five glyphs, shown exactly when Settings shows `Getting there`:
+  `locationInUse` in `settings-ui.ts`; [design/mode-picker.md](design/mode-picker.md)),
+  the full timetable (`#timetable`, with its own advisory
   and connections note; beside the answer it scrolls in place and follows
   the next boat until the rider scrolls, `client/tt-scroll.ts`), share,
   settings, notices.
@@ -537,8 +540,8 @@ merged manifest.
   `track-motion.ts`, `tt-scroll.ts`, `settings-ui.ts`. Styles `web/src/styles/tokens.css`.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
   family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
-  board, commute, connections, data, journey, layout, location, operators,
-  language, privacy, screenshots, settings, sync, terminals,
+  board, commute, connections, data, journey, language, layout, location,
+  mode-row, operators, privacy, screenshots, settings, sync, terminals,
   timetable-scroll, track). Screenshots
   `docs/screenshots/web/`.
 - **Language:** `client/i18n.ts` picks it (the browser's languages, or

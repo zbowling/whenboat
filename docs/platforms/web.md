@@ -986,10 +986,11 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   (which still opens the sheet, with the cannot line and the next boats),
   and `past leave time` with no reach words for a rider standing at
   another terminal. A coarse fix, a timeout or a missing table gives no
-  estimate and no comment: the usual time and its footnote. `Not walking?`
-  (heard as `Not walking? Change how you get there.`) shows once beside a
-  long walk estimate for a rider who has never chosen a way of getting
-  there; it opens Settings on the five choices.
+  estimate and no comment: the usual time and its footnote. The way of
+  getting there is chosen on the board itself, in [the mode
+  row](#the-mode-row-getting-there-on-the-board) under the route;
+  `Not walking?` is gone (the engine's `askMode` is still computed and
+  shown nowhere).
 - **Reminder sheet.** The travel minutes start at the engine's
   `sheetAccessMinutes` for the plan on screen (the estimate and the line
   when one is in use), with the estimate's caption under them while they
@@ -1089,6 +1090,65 @@ leg into the FROM ring, and three blue dots fading out after TO.
 - Not built on the web: whenboat.com's hero clock (it never asks for
   location). UNVERIFIED: VoiceOver/TalkBack reading of the description in
   Safari and Chrome for Android; Safari and Firefox layout.
+
+### The mode row: Getting there on the board
+
+Built 2026-12-08 from [design/mode-picker.md](../design/mode-picker.md);
+UNVERIFIED beyond headless Chromium (VoiceOver, TalkBack, Safari and
+Firefox not tried).
+
+- **What.** `#modes` in `index.astro`, the last thing in `.route-block`:
+  a `role="toolbar"` named `Getting there` with five
+  `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
+  order, each named by a visually hidden span with the engine's label
+  (`Walk`, `Bike`, `Walk or drive`, `Drive`, `Bus or another way`). The
+  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Branch,
+  Car, Bus), the same paths and stroke widths, inline at 22 px and
+  `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
+  new choice fails `astro check` until it has one.
+- **When.** Exactly when Settings shows `Getting there`:
+  `locationInUse` in `settings-ui.ts` (the wish, the ask answered, no
+  refusal, the browser's grant), which `showTiming` and `drawModes`
+  (`main.ts`) both call. Only with a trip on screen and a timetable to show
+  it from (hidden in the no-route and first-load states). It stays while
+  location is in use whatever the fix says (far, stale, none yet, at the
+  terminal), so the answer never jumps under the rider's thumb.
+- **What it shows.** The setting FROM uses (`settingFor`): `Bus or another
+  way` where the rider reaches FROM their own way (`ownTime`), as the
+  journey line and the footnote say.
+- **A tap** (`chooseMode` in `main.ts`) is Settings' write through
+  `setPrefs` (`gettingThere`, `gettingThereAsked: true`), and the board
+  redraws at once. Away from an own-time FROM it also clears `ownTime`
+  (`terminalsWith`, the write Settings' `Use WhenBoat's estimate` makes; the
+  typed minutes stay). The chosen segment does nothing, except `Bus or
+  another way`: with no time of FROM's own (typed or carried over), or
+  tapped again, it opens Settings with focus on `Time to {FROM}`
+  (`settings.open("time")`); closing it keeps the default 10.
+- **Keyboard.** One tab stop: the pressed segment, or the focused one while
+  focus is in the row. Left/Right (mirrored under `dir="rtl"`), Home and
+  End move focus and never choose; Enter or Space (the button's own)
+  chooses. Nothing is announced after a tap.
+- **Look** (`board.css` `.modes`): five equal columns across the answer
+  panel's width (its inset), 44 px tall, no track or dividers. Unselected
+  glyphs `ink2` (`ink` on hover); the chosen one is a capsule 2 px in from
+  the segment's sides in `panel` with a 1.5 px inset ring and the glyph in
+  `--accent`. No motion. Forced colours: `ButtonText`, the chosen in
+  `Highlight` with a 2 px border. Route → row 20 (the spec says 16; at 16
+  the dots fading out after TO touched the capsule's ring under `Walk`),
+  row → panel 24, a banner between them keeps its own 28/16. At large text
+  (the `17em` query) the row moves with the route below the answer; the
+  glyphs follow page zoom, not the text size.
+- **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; five segments
+  in the engine's order, Walk pressed, 44 px, the panel's edges, row →
+  panel 24; a tap changes the footnote and Settings agrees both ways; Bus
+  with no time opens `Time to San Francisco Ferry Building`, `20` gives
+  `20 min to the terminal`, Escape keeps 10, a typed time opens nothing; an
+  own-time FROM shows Bus and `Walk` clears it; the keyboard; 320 px with
+  no horizontal scroll; the largest text). `test/mode-row.test.ts`
+  (`locationInUse`). `e2e/a11y.spec.ts` runs axe with the row on screen,
+  light and dark. `e2e/commute.spec.ts` and `e2e/location.spec.ts` check
+  the row where they checked `Not walking?`. Screenshots
+  `getting-there-{light,dark,320,large-text,desktop}.png`.
 
 ## Driver defaults (parking and the boarding line)
 
@@ -1350,7 +1410,7 @@ of it runs in headless Chromium and Node only (not on a real device).
   for `another way`, the status's `fresh`).
 - `e2e/commute.spec.ts`: the ask card (no focus, no prompt, nothing
   stored until a tap); `Use my location` at a terminal (`NEAR YOU`, the
-  gate); a long walk and `Not walking?`; far from every terminal; refused;
+  gate); a long walk and the mode row; far from every terminal; refused;
   `Not now`; a share link; the way back in the evening; a pick and
   `Closest to me`; the pace and the buffer in Settings; the memory list
   and `Forget my trips`; a migrated commute (the same answer, the ask
