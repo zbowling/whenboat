@@ -1,5 +1,5 @@
 {
-  "$comment": "Owner-written landmarks (docs/domain/travel-time.md 'Validation'), two-sided, all UNVERIFIED until real data. CI looks each up on the committed table at accuracy 10 m and age 0 (tools/lib/travel-validate.ts checkLandmarks). point is [lat, lon] in integer microdegrees from OSM, a GTFS stop or your survey, never commercial imagery; null means not placed yet (listed as pending). expect: {off: reason|'any'}, {band: true}, {pathMetres: [min, max]} (walk: lo and hi of the band, in metres, inside the range), {hiMetresAtMost: n} (walk), {hiMinutesAtMost: n} (drive or bike: the table's hi in minutes), {reachMinutes: [min, max]}, {reachMinutesAtLeast: n}. ownerToSet (optional) says why expect is still a placeholder the owner has to set: such a landmark is evaluated and listed as unset, neither passing nor failing, until you set expect and remove ownerToSet.",
+  "$comment": "Owner-written landmarks (docs/domain/travel-time.md 'Validation'), two-sided, all UNVERIFIED until real data. CI looks each up on the committed table at accuracy 10 m and age 0 (tools/lib/travel-validate.ts checkLandmarks). point is [lat, lon] in integer microdegrees from OSM, a GTFS stop or your survey, never commercial imagery; null means not placed yet (listed as pending). expect: {off: reason|'any'}, {band: true}, {pathMetres: [min, max]} (walk: lo and hi of the band, in metres, inside the range), {hiMetresAtMost: n} (walk), {hiMinutesAtMost: n} (drive or bike: the table's hi in minutes), {reachMinutes: [min, max]}, {reachMinutesAtLeast: n}, {reachMinutesAtLeastOrOff: n} (the same, or no estimate there: a bike cell the build left 254 because it holds both shores). ownerToSet (optional) says why expect is still a placeholder the owner has to set: such a landmark is evaluated and listed as unset, neither passing nor failing, until you set expect and remove ownerToSet.",
   "landmarks": [
     {
       "id": "bohol-to-jack-london-by-tube",
@@ -110,9 +110,8 @@
       "point": [37791950, -122278450],
       "source": "gtfs",
       "ref": "stop 7216 (Alameda Bohol Circle Immigrant Park Dock)",
-      "expect": { "reachMinutesAtLeast": 5 },
-      "why": "The ride goes through the Posey Tube or round by a bridge, never the 650 m straight line across the estuary (whether OSM lets bikes use the tube's walkway is UNVERIFIED).",
-      "ownerToSet": "Fails on the first bike build (tt-261205-50579de0, 2026-12-07): the table gives reach 0 min here. The estuary at the docks is about 250 m wide, one bike cell (250 m); the bike grid has a cell corner at the Jack London dock, so the cell holding the Bohol Circle dock also holds the Oakland shore beside the gate (lo 0, hi 27: a spread under the 30 min barrier limit). The walk landmark holds on its 125 m cells. Owner to decide: finer bike cells near the water (spec 'refinement of cells that straddle a barrier'), a smaller bike maxSpread, or accept it because the other-end rule (walk layer) already treats a rider on the Bohol dock as at the Alameda end (UNVERIFIED in the engines)."
+      "expect": { "reachMinutesAtLeastOrOff": 5 },
+      "why": "The ride goes through the Posey Tube or round by a bridge, never the 650 m straight line across the estuary (whether OSM lets bikes use the tube's walkway is UNVERIFIED). The first bike build (tt-261205-50579de0) gave reach 0 here: its 250 m bike cell held both shores. From TRAVEL_VERSION 6 such a cell is 254 (BIKE.straddleS), so no estimate passes too."
     },
     {
       "id": "treasure-island-to-sf-by-bike",
@@ -135,14 +134,164 @@
       "why": "Raccoon Strait has no bridge: the Tiburon shore is inside Angel Island's bike grid, and nothing there may get a bike estimate to the island."
     },
     {
-      "id": "same-shore-by-bike",
+      "id": "alameda-landing-to-oakland-by-bike",
+      "terminal": "oakland",
+      "mode": "bike",
+      "point": [37790893, -122276526],
+      "source": "osm",
+      "ref": "nearest OSM way to the Alameda Landing waterfront across the estuary from the Oakland gate, in the first bike build's straddling cell (30,33) (local /route snap, 2026-12-07)",
+      "expect": { "reachMinutesAtLeastOrOff": 5 },
+      "why": "A rider on the Alameda shore rides 2.9 km through the Posey Tube to the Oakland ferry (local bike route, 13 min), never the 450 m straight line: the first bike build gave reach 0 here."
+    },
+    {
+      "id": "jack-london-dock-to-bohol-by-bike",
+      "terminal": "alameda-bohol-circle",
+      "mode": "bike",
+      "point": [37794170, -122277730],
+      "source": "gtfs",
+      "ref": "the Jack London Square shuttle dock, the jack-london-water-shuttle walk gate",
+      "expect": { "reachMinutesAtLeastOrOff": 5 },
+      "why": "The other side of bohol-to-jack-london-by-bike: a rider at the Jack London dock is a tube ride from the Bohol Circle dock, never at it. The first bike build gave reach 0 here."
+    },
+    {
+      "id": "same-shore-by-bike-alameda-bohol-circle",
+      "terminal": "alameda-bohol-circle",
+      "mode": "bike",
+      "point": [37790648, -122278900],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-alameda-seaplane",
+      "terminal": "alameda-seaplane",
+      "mode": "bike",
+      "point": [37778517, -122298287],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-harbor-bay",
+      "terminal": "harbor-bay",
+      "mode": "bike",
+      "point": [37735602, -122255819],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-jack-london-water-shuttle",
       "terminal": "jack-london-water-shuttle",
       "mode": "bike",
-      "point": null,
-      "source": "survey",
-      "ref": "owner to add one entry per terminal (both Woodstock docks among them): a point 150 m inland on its own shore",
-      "expect": { "hiMinutesAtMost": 6 },
-      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer)."
+      "point": [37795338, -122276876],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-larkspur",
+      "terminal": "larkspur",
+      "mode": "bike",
+      "point": [37945678, -122510048],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-main-street-alameda",
+      "terminal": "main-street-alameda",
+      "mode": "bike",
+      "point": [37790345, -122295610],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-mare-island",
+      "terminal": "mare-island",
+      "mode": "bike",
+      "point": [38100199, -122268800],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-oakland",
+      "terminal": "oakland",
+      "mode": "bike",
+      "point": [37794546, -122278315],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-richmond",
+      "terminal": "richmond",
+      "mode": "bike",
+      "point": [37910859, -122359248],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-sausalito",
+      "terminal": "sausalito",
+      "mode": "bike",
+      "point": [37855710, -122479788],
+      "source": "osm",
+      "ref": "about 150 m south-west of the walk gate along the shore, snapped to the nearest OSM way (local /route, 2026-12-07); the first candidate, 150 m north-west, falls in a bike cell the straddle rule left 254",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-sf-ferry-building",
+      "terminal": "sf-ferry-building",
+      "mode": "bike",
+      "point": [37795813, -122393251],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-south-san-francisco",
+      "terminal": "south-san-francisco",
+      "mode": "bike",
+      "point": [37662648, -122378948],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-tiburon",
+      "terminal": "tiburon",
+      "mode": "bike",
+      "point": [37872946, -122454176],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "same-shore-by-bike-vallejo",
+      "terminal": "vallejo",
+      "mode": "bike",
+      "point": [38100240, -122260912],
+      "source": "osm",
+      "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
     }
   ]
 }

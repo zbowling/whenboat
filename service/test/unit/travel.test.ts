@@ -756,17 +756,45 @@ describe("bike cell rule", () => {
     return stats;
   };
 
-  it("from a synthetic /spt CSV: lo = max(0, floor(min t / 60 s) − 1) over bike_lo and bike; hi = ceil((1.5 × max t_bike + 150 s) / 60 s)", () => {
+  it("from a synthetic /spt CSV: lo = max(0, floor(min t / 60 s) − 1) over bike_lo and bike; hi = ceil((1.2 × max t_bike + 75 s) / 60 s)", () => {
     // bike: 5:00 → 5:12 over the edge (samples 5:04, 5:08, 5:12); bike_lo (25 km/h): 3:00 → 3:07.2 (3:02.4 first).
     const bike = tree(300_000, 312_000);
     const bikeLo = tree(180_000, 187_200);
     expect(bike.count[idx(40, 40)]).toBe(3);
-    // lo = floor(182.4 s / 60) − 1 = 2; hi = ceil((1.5 × 312 s + 150 s) / 60) = ceil(10.3) = 11.
-    expect(bikePointCell(true, { bike, bikeLo }, idx(40, 40))).toEqual([2, 11]);
-    // The root cell (t 0): lo 0, hi = ceil(150 / 60) = 3, the cell pad alone.
+    // lo = floor(182.4 s / 60) − 1 = 2; hi = ceil((1.2 × 312 s + 75 s) / 60) = ceil(7.49) = 8.
+    expect(bikePointCell(true, { bike, bikeLo }, idx(40, 40))).toEqual([2, 8]);
+    // The root cell (t 0): lo 0, hi = ceil(75 / 60) = 2, the cell pad alone.
     const root = cellIndex(g, GATE[0], GATE[1]);
-    expect(bikePointCell(true, { bike, bikeLo }, root)).toEqual([0, 3]);
-    expect([BIKE.hillFactorTenths, BIKE.hiPadS, BIKE.timeLimitS, BIKE.unitMin]).toEqual([15, 150, 3_600, 1]);
+    expect(bikePointCell(true, { bike, bikeLo }, root)).toEqual([0, 2]);
+    expect([BIKE.hillFactorTenths, BIKE.hiPadS, BIKE.straddleS, BIKE.timeLimitS, BIKE.unitMin]).toEqual([
+      12, 75, 480, 3_600, 1,
+    ]);
+  });
+
+  it("a cell whose own bike rides differ by more than straddleS (both shores of the estuary) is 254", () => {
+    /** One cell, two samples: the near shore at `near` ms, the far shore (the long way round) at `far` ms. */
+    const shores = (near: number, far: number): CellStats => {
+      const stats = new CellStats(g, "bike");
+      const [aLat, aLon] = inBike(40, 40, 0.2, 0.2);
+      const [bLat, bLon] = inBike(40, 40, 0.8, 0.8);
+      for (const r of parseSptCsv(
+        csv(line({ lat: aLat, lon: aLon, timeMs: near }), line({ lat: bLat, lon: bLon, timeMs: far, node: 2 })),
+      ))
+        stats.addRow(r);
+      return stats;
+    };
+    const lo = shores(0, 0);
+    // 0 s and 480 s apart: kept, lo 0 from the near shore, hi ceil((1.2 × 480 + 75) / 60) = 11.
+    expect(bikePointCell(true, { bike: shores(0, 480_000), bikeLo: lo }, idx(40, 40))).toEqual([0, 11]);
+    // 480.001 s apart: two shores, no estimate (never `lo` from one and `hi` from the other).
+    expect(bikePointCell(true, { bike: shores(0, 480_001), bikeLo: lo }, idx(40, 40))).toEqual([
+      NO_ESTIMATE,
+      NO_ESTIMATE,
+    ]);
+    // The test reads the realistic tree only: bike_lo's spread never makes a cell 254.
+    expect(bikePointCell(true, { bike: shores(60_000, 120_000), bikeLo: shores(0, 900_000) }, idx(40, 40))).toEqual([
+      0, 4,
+    ]);
   });
 
   it("255 without presence; 254 with presence but no bike sample, near the hour's limit, or a snap it can't route from", () => {
@@ -790,8 +818,8 @@ describe("bike cell rule", () => {
     const farther = { bike: tree(600_000, 612_000), bikeLo: tree(360_000, 367_200) };
     const presence = new Uint8Array(BIKE_GRID.rows * BIKE_GRID.cols).fill(1);
     const both = bikeLayer(presence, [near, farther]);
-    // lo from the nearer point (2), hi from the farther: ceil((1.5 × 612 + 150) / 60) = ceil(17.8) = 18.
-    expect([both.lo[idx(40, 40)], both.hi[idx(40, 40)]]).toEqual([2, 18]);
+    // lo from the nearer point (2), hi from the farther: ceil((1.2 × 612 + 75) / 60) = ceil(13.49) = 14.
+    expect([both.lo[idx(40, 40)], both.hi[idx(40, 40)]]).toEqual([2, 14]);
     const blind = { bike: new CellStats(g, "bike"), bikeLo: new CellStats(g, "bike") };
     const withBlind = bikeLayer(presence, [near, blind]);
     expect([withBlind.lo[idx(40, 40)], withBlind.hi[idx(40, 40)]]).toEqual([NO_ESTIMATE, NO_ESTIMATE]);

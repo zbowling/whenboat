@@ -30,6 +30,7 @@ import {
   type TravelSidecar,
 } from "../../tools/lib/travel-files.ts";
 import {
+  bikeShoreProblems,
   checkGroundTruth,
   checkLandmarks,
   nearMask,
@@ -41,7 +42,7 @@ import {
   type ValidationReport,
 } from "../../tools/lib/travel-validate.ts";
 import { SERVICE_ROOT } from "./feeds.ts";
-import { fakeTable, fakeTerminal, noise } from "./travel-helpers.ts";
+import { fakeTable, fakeTerminal, noise, type Fill } from "./travel-helpers.ts";
 
 const REPO = join(SERVICE_ROOT, "..");
 const tmp = mkdtempSync(join(tmpdir(), "whenboat-travel-"));
@@ -592,6 +593,26 @@ describe("owner landmarks and ground truth", () => {
           why: "",
         },
         {
+          id: "bike-reach-or-off-over-water",
+          terminal: "jack-london-water-shuttle",
+          mode: "bike",
+          point: inCell(5, 20),
+          source: "osm",
+          ref: "",
+          expect: { reachMinutesAtLeastOrOff: 5 },
+          why: "No estimate passes.",
+        },
+        {
+          id: "bike-reach-or-off-band",
+          terminal: "jack-london-water-shuttle",
+          mode: "bike",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { reachMinutesAtLeastOrOff: 5 },
+          why: "A band must still reach 5 min.",
+        },
+        {
           id: "bike-hi",
           terminal: "jack-london-water-shuttle",
           mode: "bike",
@@ -624,14 +645,33 @@ describe("owner landmarks and ground truth", () => {
       ],
     };
     const r = checkLandmarks(shore, file);
-    expect(r.checked).toBe(7);
+    expect(r.checked).toBe(9);
     expect(r.pending).toEqual(["pending"]);
     expect(r.skipped).toEqual(["elsewhere"]);
     expect(r.failures).toEqual([
       { id: "too-far", problem: "hi 1500 m > 1000 m" },
       { id: "bike-reach", problem: "reach 4 min < 5" },
+      { id: "bike-reach-or-off-band", problem: "reach 4 min < 5" },
     ]);
     expect(r.passed).toBe(false);
+  });
+
+  it("bikeShoreProblems: a bike cell at lo 0 with a long hi over a walk cell 1.5 km away is a cell across the water", () => {
+    // Bike cell (32, 32) holds walk cells (32..33, 32..33); walk (33, 33) is the far shore (2,000 m).
+    const walkFar: Fill = (r, c) => (r === 33 && c === 33 ? [40, 50] : [2, 10]);
+    const table = (bike: Fill) =>
+      fakeTable({ "jack-london-water-shuttle": fakeTerminal(GATE, walkFar, () => [5, 12], [GATE], bike) });
+    const straddle: Fill = (r, c) => (r === 32 && c === 32 ? [0, 20] : [4, 9]);
+    expect(bikeShoreProblems(table(straddle))).toEqual([
+      "jack-london-water-shuttle: bike cell (32,32) is 0–20 min, and a walk cell in it needs 2000 m (a bike cell across the water)",
+    ]);
+    // A short hi there is a bike-only link a walker can't use, not a straddle; nor is lo 1.
+    expect(bikeShoreProblems(table((r, c) => (r === 32 && c === 32 ? [0, 8] : [4, 9])))).toEqual([]);
+    expect(bikeShoreProblems(table((r, c) => (r === 32 && c === 32 ? [1, 20] : [4, 9])))).toEqual([]);
+    // The build left it 254: nothing to report.
+    expect(bikeShoreProblems(table((r, c) => (r === 32 && c === 32 ? [NO_ESTIMATE, NO_ESTIMATE] : [4, 9])))).toEqual(
+      [],
+    );
   });
 
   it("ground truth needs 30 walks, 10 drives (half at peak) and 10 rides over every terminal, and fails a bound unless excepted", () => {
