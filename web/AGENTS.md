@@ -102,6 +102,22 @@ Workers Static Assets. Architecture: `../docs/platforms/web.md`.
   reminder sheet or an alert. The shown line is `aria-hidden`; it is heard
   in the row button's label, or from a `.vh` span in a row with no button
   (`../docs/platforms/web.md` "Connections in the timetable").
+- The timetable beside the answer (from 720 px; `client/tt-scroll.ts`,
+  built 2026-12-07, UNVERIFIED on real devices): `#tt-days` is its own
+  scroll area inside `#tt-frame`, the column sticky and at most the
+  window's height less the masthead, so days of rows never lengthen the
+  page. It centres `centerTarget(rows)` (the answer's row, else the first
+  row not `departed`) on open and on every new trip (`from|to`); untouched,
+  it stays on that boat (a tick finds it there, so nothing moves); once the
+  rider scrolls (wheel, touch, keys, the scrollbar, focus moving in, a
+  notification's day) only a new trip moves it. A new trip glides in,
+  except under Reduce Motion; opening jumps. Day headings are sticky; the
+  fades are `data-above`/`data-below` on the frame and `data-stuck` on
+  the pinned heading (none in forced colours). There the list is a
+  focusable `group` named by `#tt-title`; under 720 px it has none of that
+  and stays part of the page as before. Display only: never an input to
+  the answer, rows or alert. Pinned by `test/tt-scroll.test.ts` and
+  `e2e/timetable-scroll.spec.ts`.
 - Arrivals (`../docs/domain/commute-model.md` section 4): each row shows
   the engine's `arrival` after its words (`leave 5:00 · arrives 5:45`; the
   join is layout, `.lw` in `board.css`, wrapping whole with its dot
