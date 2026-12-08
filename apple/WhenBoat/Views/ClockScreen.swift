@@ -230,14 +230,14 @@ struct ClockPanel: View {
         Group {
             // Woodstock (a fixed pair) is quiet on a day with no trips; WhenBoat offers the next boat's every day.
             if let p = s.answer.primary, s.answer.offersReminder(quiet: model.config.fixedPair != nil) {
-                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, track: track) {
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, track: track) {
                     remindAction(s, p.sailing).padding(.top, 4)
                     #if WOODSTOCK && os(iOS)
                     WoodstockLockScreenLink(state: s, sailing: p.sailing)
                     #endif
                 }
             } else {
-                AnswerPanel(answer: s.answer, style: s.style, narrow: narrow, footSpacing: waveGap, track: track)
+                AnswerPanel(answer: s.answer, style: s.style, lang: s.lang, narrow: narrow, footSpacing: waveGap, track: track)
             }
         }
         .padding(.horizontal, WB.Metric.panelMargin)

@@ -149,7 +149,7 @@ struct AnswerPanelSizeTests {
             ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone))
         #expect(state.answer.text.headline == "Leave in 12 min")
         let seen = Seen()
-        let panel = AnswerPanel(answer: state.answer, style: state.style) { SizeProbe(seen: seen) }
+        let panel = AnswerPanel(answer: state.answer, style: state.style, lang: state.lang) { SizeProbe(seen: seen) }
         _ = height(panel, at: .accessibility5)
         // The detail's limit; before, the action grew on to AX5 and was
         // larger than the detail (docs/screenshots/ios/main-largest-text.png).

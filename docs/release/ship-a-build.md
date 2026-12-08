@@ -273,11 +273,6 @@ Known limits (2026-12-08):
 - iPad, Woodstock and the Mac are written but haven't been run yet (the
   Mac build with the hook compiles); iPhone and the Android phone were
   proven for WhenBoat in English and Spanish.
-- On Apple, a translated countdown is one line (`Sal en 10 min`) where
-  English and Android split the big number out (`Sal en` / `10 min`):
-  `HeadlineParts.swift` only knows the English words, while Android's
-  `countdownLayout` and the web's `headlineLayout` read the catalog. Fix it
-  before shooting the final translated Apple sets.
 - Android's full timetable lists leave times from the typed minutes
   (`leave 9:55`) while the main screen's rows use the estimate from where
   you are (`leave 9:46`); Apple's timetable uses the estimate. Worth a

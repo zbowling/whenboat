@@ -62,7 +62,7 @@ struct AnswerSnippet: View {
                             .font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
                     }
                 }
-                AnswerText(answer: state.answer, style: state.style, numberSize: 64, compact: true).padding(.top, 8)
+                AnswerText(answer: state.answer, style: state.style, lang: state.lang, numberSize: 64, compact: true).padding(.top, 8)
             }
             .padding(.horizontal, WB.Metric.panelPaddingSide)
             .padding(.top, 20)

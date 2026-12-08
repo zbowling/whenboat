@@ -1617,9 +1617,16 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   number. Settings and setup are native grouped forms with Helvetica, a
   `blue` tint and 13 pt footers.
 - The leave headline is cut for layout by `HeadlineParts` (WhenBoatKit):
-  `Leave in` / `12` `min`, `1` `hr` `15` `min`, `Leave at` / `6:50`. Joining
-  the pieces gives the engine's string back exactly (tested against every
-  fixture headline). `Leave now` and the other states are one 40 pt line.
+  `Leave in` / `12` `min`, `1` `hr` `15` `min`, `Leave at` / `6:50`. The
+  split is read back from the catalog's templates in the answer's language
+  (`answer.leaveInMin`, `leaveInHr`, `leaveInHrMin`, `leaveAt`), as
+  Android's `countdownLayout` and the web's `headlineLayout` do: `Sal en` /
+  `11` `min`, `Đi sau` / `2` `giờ`, `Sal a las` / `6:50`; Chinese puts the
+  number first (`11 分鐘後出發`) and stays one line. The panel passes
+  `ClockState.lang` (`AnswerPanel`/`AnswerText` `lang:`). Joining the
+  pieces gives the engine's string back exactly (tested against every
+  fixture headline and every language's templates, `HeadlinePartsTests`).
+  `Leave now` and the other states are one 40 pt line.
 - The FROM label shows the engine's caption verbatim plus `· FROM`, e.g.
   `EVENING · AUTOMATIC · FROM`. The design pages show `EVENING · FROM`; the
   engine's in-window caption is `EVENING · AUTOMATIC` (pinned by the
@@ -2495,10 +2502,10 @@ CI (`apple` build-and-test) builds it and passes the English fixtures and
   catalog's `punct.*`; `Demo timetable` markers are `operator.demo`.
 - **Still English, by design:** the short forms with no catalog
   key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
-  fall back to `answer.leaveAt` and the headline in other languages;
-  `HeadlineParts` splits English headlines only, so other languages show
-  a one-line headline), `HeadsUp` (retired) and `CatchGlance` (tests
-  only). The
+  fall back to `answer.leaveAt` and the headline in other languages),
+  the widgets' `Leave` above the time (an app-chrome string, translated in
+  the widgets' String Catalog, where Android reads `glanceLeaveLayout`),
+  `HeadsUp` (retired) and `CatchGlance` (tests only). The
   Live Activity view's tag join (`. `) and the reminder sheet's footnote
   join are still English punctuation.
 

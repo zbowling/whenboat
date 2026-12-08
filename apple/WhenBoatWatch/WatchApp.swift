@@ -289,7 +289,7 @@ struct WatchClockView: View {
                             if s.synthetic {
                                 Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
                             }
-                            AnswerText(answer: s.answer, style: s.style, numberSize: 44, compact: true)
+                            AnswerText(answer: s.answer, style: s.style, lang: s.lang, numberSize: 44, compact: true)
                                 .padding(.top, 6)
                         }
                         .scenePadding(.horizontal)

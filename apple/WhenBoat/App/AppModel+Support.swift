@@ -37,9 +37,9 @@ extension AppModel {
         let notes: [String]
         let zoneNote: String?
 
-        init(_ a: Answer) {
+        init(_ a: Answer, lang: String) {
             state = a.state
-            countdown = a.text.headlineParts != nil
+            countdown = a.text.headlineParts(lang: lang) != nil
             next = a.text.next != nil
             notes = a.text.notes
             zoneNote = a.text.zoneNote
@@ -53,7 +53,7 @@ extension AppModel {
     static func easesPanel(from old: ClockState?, to new: ClockState?) -> Bool {
         guard let old, let new, !stillTrack, !reduceMotion else { return false }
         guard old.from.id == new.from.id, old.to.id == new.to.id else { return false }
-        return AnswerShape(old.answer) != AnswerShape(new.answer)
+        return AnswerShape(old.answer, lang: old.lang) != AnswerShape(new.answer, lang: new.lang)
     }
 
     /// The animation for a new state: when the words change shape (a note

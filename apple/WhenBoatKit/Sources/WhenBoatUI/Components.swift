@@ -114,6 +114,7 @@ public struct SkyPanel<Content: View>: View {
 public struct AnswerPanel<Action: View>: View {
     let answer: Answer
     let style: ClockStyle
+    let lang: String
     let narrow: Bool
     let showsBoat: Bool
     let footSpacing: CGFloat?
@@ -124,12 +125,15 @@ public struct AnswerPanel<Action: View>: View {
     /// sets it (Woodstock's 30 on a day with no boats); nil is WhenBoat's.
     /// `track`: the app's boat progress; the panel then speaks the track's
     /// `panelSpoken` (the answer plus `The 5:20 PM ferry is likely boarding`).
+    /// `lang`: the language the engine worded the answer in (`ClockState.lang`),
+    /// which the headline's layout split reads (`HeadlineParts`).
     public init(
-        answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil,
-        track: TrackFootInput? = nil, @ViewBuilder action: () -> Action
+        answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, showsBoat: Bool = true,
+        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil, @ViewBuilder action: () -> Action
     ) {
         self.answer = answer
         self.style = style
+        self.lang = lang
         self.narrow = narrow
         self.showsBoat = showsBoat
         self.footSpacing = footSpacing
@@ -141,7 +145,7 @@ public struct AnswerPanel<Action: View>: View {
         // Without an action the text needs the room the action's tap target gave it.
         SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16), track: track) {
             VStack(alignment: .leading, spacing: 0) {
-                AnswerText(answer: answer, style: style, narrow: narrow, spoken: track?.panelSpoken)
+                AnswerText(answer: answer, style: style, lang: lang, narrow: narrow, spoken: track?.panelSpoken)
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.
                 action.dynamicTypeSize(...AnswerText.supportingTextLimit)
@@ -152,10 +156,12 @@ public struct AnswerPanel<Action: View>: View {
 
 public extension AnswerPanel where Action == EmptyView {
     init(
-        answer: Answer, style: ClockStyle, narrow: Bool = false, showsBoat: Bool = true, footSpacing: CGFloat? = nil,
-        track: TrackFootInput? = nil
+        answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, showsBoat: Bool = true,
+        footSpacing: CGFloat? = nil, track: TrackFootInput? = nil
     ) {
-        self.init(answer: answer, style: style, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing, track: track) {
+        self.init(
+            answer: answer, style: style, lang: lang, narrow: narrow, showsBoat: showsBoat, footSpacing: footSpacing, track: track
+        ) {
             EmptyView()
         }
     }
@@ -168,6 +174,7 @@ public struct AnswerText: View {
     public static let supportingTextLimit = DynamicTypeSize.accessibility3
     let answer: Answer
     let style: ClockStyle
+    let lang: String
     let narrow: Bool
     let compact: Bool
     let spoken: String
@@ -179,11 +186,15 @@ public struct AnswerText: View {
     /// `numberSize` overrides the number's base size; `compact` uses the
     /// watch's smaller lead, detail and next lines. `spoken` is the label when
     /// the panel draws the track (`track.panelSpoken`), else `answer.spoken`.
+    /// `lang`: the language the engine worded the answer in (`ClockState.lang`),
+    /// which the headline's layout split reads (`HeadlineParts`).
     public init(
-        answer: Answer, style: ClockStyle, narrow: Bool = false, numberSize: CGFloat? = nil, compact: Bool = false, spoken: String? = nil
+        answer: Answer, style: ClockStyle, lang: String = EngineLanguage.current, narrow: Bool = false, numberSize: CGFloat? = nil,
+        compact: Bool = false, spoken: String? = nil
     ) {
         self.answer = answer
         self.style = style
+        self.lang = lang
         self.narrow = narrow
         self.compact = compact
         self.spoken = spoken ?? answer.spoken
@@ -214,7 +225,7 @@ public struct AnswerText: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if answer.state == .leave, let parts = answer.text.headlineParts {
+            if answer.state == .leave, let parts = answer.text.headlineParts(lang: lang) {
                 Text(parts.lead, innerTracking: -0.22).font(leadFont).foregroundStyle(WB.lead)
                 figures(parts).padding(.top, -0.06 * numberSize)
             } else {

@@ -1,16 +1,24 @@
 import Foundation
 
 /// The engine's leave headline cut into the pieces the answer panel lays out:
-/// a small lead (`Leave in`) and one or more number + unit figures (`12` `min`,
-/// `1` `hr` `15` `min`). Pure layout: joining the pieces with single spaces
-/// gives the engine's string back exactly, so nothing is rephrased.
+/// a small lead (`Leave in`, `Sal en`) and one or more number + unit figures
+/// (`12` `min`, `1` `hr` `15` `min`). Pure layout: joining the pieces with
+/// single spaces gives the engine's string back exactly, so nothing is
+/// rephrased.
+///
+/// The split is read back from the catalog's own templates in the headline's
+/// language (`answer.leaveInMin`, `answer.leaveInHr`, `answer.leaveInHrMin`,
+/// `answer.leaveAt`), as Android's `countdownLayout` and the web board's
+/// `headlineLayout` do, so `Sal en 12 min` and `Đi sau 2 giờ` split like
+/// `Leave in 12 min`, and a language whose headline starts with its number
+/// (`12 分鐘後出發`, `18:50 出發`) stays one line.
 public struct HeadlineParts: Hashable, Sendable {
     public struct Figure: Hashable, Sendable {
         public var number: String
         public var unit: String?
     }
 
-    /// `Leave in` or `Leave at`.
+    /// `Leave in`, `Leave at`, `Sal en`, `Sal a las`.
     public var lead: String
     public var figures: [Figure]
 
@@ -19,39 +27,75 @@ public struct HeadlineParts: Hashable, Sendable {
         ([lead] + figures.flatMap { [$0.number, $0.unit].compactMap { $0 } }).joined(separator: " ")
     }
 
-    /// Splits `Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave in 2 hr` and
-    /// `Leave at 6:50`. Anything else (`Leave now`, `No more boats today`, …)
-    /// is a one-line headline and returns nil.
-    public init?(headline: String) {
+    private static let countdownKeys = ["answer.leaveInHrMin", "answer.leaveInHr", "answer.leaveInMin"]
+
+    /// Splits `lang`'s countdowns (`Leave in 12 min`, `Leave in 1 hr 15 min`,
+    /// `Leave in 2 hr`) and leave-at times (`Leave at 6:50`). Anything else
+    /// (`Leave now`, `No more boats today`, another language's words, a
+    /// headline that starts with its number) is a one-line headline and
+    /// returns nil.
+    public init?(headline: String, lang: String = "en") {
+        guard let catalog = engineCatalog[lang] else { return nil }
         let words = headline.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
-        guard words.count >= 3, words[0] == "Leave" else { return nil }
-        let rest = Array(words.dropFirst(2))
-        switch words[1] {
-        case "in":
-            guard rest.count.isMultiple(of: 2) else { return nil }
-            var figures: [Figure] = []
-            for i in stride(from: 0, to: rest.count, by: 2) {
-                guard Self.isNumber(rest[i]), ["min", "hr"].contains(rest[i + 1]) else { return nil }
-                figures.append(Figure(number: rest[i], unit: rest[i + 1]))
+        let parts =
+            Self.countdownKeys.lazy.compactMap { catalog[$0].flatMap { Self.countdown(words, template: $0) } }.first
+            ?? catalog["answer.leaveAt"].flatMap { Self.leaveAt(words, template: $0) }
+        guard let parts, parts.joined == headline else { return nil }
+        self = parts
+    }
+
+    private init(lead: [String], figures: [Figure]) {
+        self.lead = lead.joined(separator: " ")
+        self.figures = figures
+    }
+
+    /// `Leave in {h} hr {m} min`: the words before the first placeholder are
+    /// the lead (at least one), then number + unit pairs, each number a whole
+    /// number and each unit the template's own word.
+    private static func countdown(_ words: [String], template: String) -> Self? {
+        let shape = template.split(separator: " ").map(String.init)
+        guard let first = shape.firstIndex(where: isPlaceholder), first > 0, words.count == shape.count else { return nil }
+        let tail = Array(shape[first...])
+        guard tail.count.isMultiple(of: 2), Array(words[..<first]) == Array(shape[..<first]) else { return nil }
+        var figures: [Figure] = []
+        for i in stride(from: first, to: shape.count, by: 2) {
+            guard isPlaceholder(shape[i]), !isPlaceholder(shape[i + 1]), isNumber(words[i]), words[i + 1] == shape[i + 1] else {
+                return nil
             }
-            lead = "Leave in"
-            self.figures = figures
-        case "at":
-            guard rest.count == 1, rest[0].contains(":") else { return nil }
-            lead = "Leave at"
-            figures = [Figure(number: rest[0], unit: nil)]
-        default:
+            figures.append(Figure(number: words[i], unit: words[i + 1]))
+        }
+        return Self(lead: Array(words[..<first]), figures: figures)
+    }
+
+    /// `Leave at {time}`, `Sal a {time|art} {time}`: the time last, every
+    /// word before it the lead (a form placeholder such as `{time|art}` takes
+    /// whatever word the engine filled in). A template with the time first
+    /// (`{time} 出發`) is one line.
+    private static func leaveAt(_ words: [String], template: String) -> Self? {
+        let shape = template.split(separator: " ").map(String.init)
+        guard shape.count >= 2, shape.last == "{time}", words.count == shape.count, let time = words.last,
+            time.first?.isASCII == true, time.first?.isNumber == true, time.contains(":")
+        else { return nil }
+        for (w, t) in zip(words.dropLast(), shape.dropLast()) where !(t.hasPrefix("{") && t.hasSuffix("}")) && w != t {
             return nil
         }
-        guard joined == headline else { return nil }
+        guard words.dropLast().allSatisfy({ !$0.isEmpty }) else { return nil }
+        return Self(lead: Array(words.dropLast()), figures: [Figure(number: time, unit: nil)])
+    }
+
+    /// `{n}`, `{h}`: a plain placeholder, not a form (`{time|art}`).
+    private static func isPlaceholder(_ s: String) -> Bool {
+        s.count > 2 && s.hasPrefix("{") && s.hasSuffix("}")
+            && s.dropFirst().dropLast().allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
     }
 
     private static func isNumber(_ s: String) -> Bool { !s.isEmpty && s.allSatisfy(\.isASCII) && s.allSatisfy(\.isNumber) }
 }
 
 public extension AnswerText {
-    /// The headline cut for layout, when it is a countdown or a leave-at time.
-    var headlineParts: HeadlineParts? { HeadlineParts(headline: headline) }
+    /// The headline cut for layout, when it is a countdown or a leave-at time
+    /// in `lang` (the language the engine worded it in).
+    func headlineParts(lang: String) -> HeadlineParts? { HeadlineParts(headline: headline, lang: lang) }
 }
 
 extension Answer {

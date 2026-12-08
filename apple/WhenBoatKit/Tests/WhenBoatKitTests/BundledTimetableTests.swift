@@ -133,6 +133,82 @@ struct HeadlinePartsTests {
         #expect(HeadlineParts(headline: "Timetable expired") == nil)
     }
 
+    /// The split is read from the catalog in the answer's language, as
+    /// Android's `countdownLayout` and the web's `headlineLayout` do: before,
+    /// only the English words split and every translated panel drew
+    /// `Sal en 11 min` as one small line.
+    @Test func splitsEveryLanguageFromTheCatalog() {
+        let es = HeadlineParts(headline: "Sal en 11 min", lang: "es")
+        #expect(es?.lead == "Sal en")
+        #expect(es?.figures == [.init(number: "11", unit: "min")])
+        #expect(
+            HeadlineParts(headline: "Sal en 1 h 15 min", lang: "es")?.figures == [
+                .init(number: "1", unit: "h"), .init(number: "15", unit: "min"),
+            ])
+        #expect(HeadlineParts(headline: "Sal a las 18:50", lang: "es")?.lead == "Sal a las")
+        #expect(HeadlineParts(headline: "Sal a la 1:20", lang: "es")?.figures == [.init(number: "1:20", unit: nil)])
+        #expect(HeadlineParts(headline: "Umalis sa loob ng 11 min", lang: "tl")?.lead == "Umalis sa loob ng")
+        #expect(HeadlineParts(headline: "Umalis sa loob ng 2 oras", lang: "tl")?.figures == [.init(number: "2", unit: "oras")])
+        #expect(HeadlineParts(headline: "Đi sau 11 phút", lang: "vi")?.lead == "Đi sau")
+        #expect(
+            HeadlineParts(headline: "Đi sau 1 giờ 5 phút", lang: "vi")?.figures == [
+                .init(number: "1", unit: "giờ"), .init(number: "5", unit: "phút"),
+            ])
+        #expect(HeadlineParts(headline: "Đi lúc 18:50", lang: "vi")?.lead == "Đi lúc")
+        // Chinese puts the number first: one line, as on Android and the web.
+        #expect(HeadlineParts(headline: "11 分鐘後出發", lang: "zh-Hant") == nil)
+        #expect(HeadlineParts(headline: "1 小時 15 分鐘後出發", lang: "zh-Hant") == nil)
+        #expect(HeadlineParts(headline: "18:50 出發", lang: "zh-Hant") == nil)
+        #expect(HeadlineParts(headline: "11 分钟后出发", lang: "zh-Hans") == nil)
+        #expect(HeadlineParts(headline: "18:50 出发", lang: "zh-Hans") == nil)
+        // Another language's words, and one-line states, never split.
+        #expect(HeadlineParts(headline: "Leave in 12 min", lang: "es") == nil)
+        #expect(HeadlineParts(headline: "Sal en 12 min") == nil)
+        #expect(HeadlineParts(headline: "Sal ahora", lang: "es") == nil)
+        #expect(HeadlineParts(headline: "Leave in 12 min", lang: "xx") == nil)
+    }
+
+    /// Every countdown and leave-at headline the engine words, in every
+    /// language, either splits into pieces that join back exactly or (a
+    /// language that starts with its number) stays one line.
+    @Test(arguments: L10n.languages)
+    func roundTripsTheEnginesWordsInEveryLanguage(_ lang: String) {
+        let numberFirst = lang.hasPrefix("zh-")
+        let times = ["6:50", "18:50", "1:20", "12:05"]
+        let headlines =
+            [L10n.tr(lang, "answer.leaveInMin", ["n": "1"]), L10n.tr(lang, "answer.leaveInMin", ["n": "59"])]
+            + [L10n.tr(lang, "answer.leaveInHr", ["h": "1"]), L10n.tr(lang, "answer.leaveInHr", ["h": "2"])]
+            + [L10n.tr(lang, "answer.leaveInHrMin", ["h": "1", "m": "5"]), L10n.tr(lang, "answer.leaveInHrMin", ["h": "2", "m": "59"])]
+            + times.map { L10n.tr(lang, "answer.leaveAt", ["time": $0]) }
+        for headline in headlines {
+            let parts = HeadlineParts(headline: headline, lang: lang)
+            if numberFirst {
+                #expect(parts == nil, "\(lang): \(headline)")
+            } else {
+                #expect(parts?.joined == headline, "\(lang): \(headline)")
+                #expect(parts?.figures.first.map { $0.number.first?.isNumber == true } == true, "\(lang): \(headline)")
+            }
+        }
+        #expect(HeadlineParts(headline: L10n.tr(lang, "answer.leaveNow"), lang: lang) == nil)
+        #expect(HeadlineParts(headline: L10n.tr(lang, "answer.noMoreToday"), lang: lang) == nil)
+    }
+
+    /// The real answer, worded by the engine in Spanish, splits on the panel.
+    @Test func splitsTheEnginesSpanishAnswer() throws {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-es-\(UUID().uuidString)"))
+        DemoData.install(into: store, now: DemoData.screenshotInstant)
+        var settings = UserSettings()
+        settings.commutes = [DemoData.commute]
+        settings.defaultCommuteId = DemoData.commute.id
+        let state = try #require(
+            ClockState.make(settings: settings, store: store, now: DemoData.screenshotInstant, deviceTimeZone: DemoData.zone, lang: "es"))
+        #expect(state.answer.text.headline == "Sal en 12 min")
+        let parts = try #require(state.answer.text.headlineParts(lang: state.lang))
+        #expect(parts.lead == "Sal en")
+        #expect(parts.figures == [.init(number: "12", unit: "min")])
+        #expect(state.answer.text.headlineParts(lang: "en") == nil)
+    }
+
     /// Every fixture headline either splits into pieces that join back to the
     /// engine's exact string, or stays one line.
     @Test(arguments: ScenarioCase.all)
