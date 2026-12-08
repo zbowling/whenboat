@@ -328,6 +328,31 @@ struct TripHereTests {
         #expect(band.hiMinutes < walk.hiMinutes)
     }
 
+    /// Beyond the walk table the journey line counts the fix by the drive's
+    /// limits only while the drive floor sets the leave time (labels
+    /// `youLocations` `mode`, as on Android and the web): a usual time
+    /// longer than the drive figure keeps the walk's (120 s, not 90 s).
+    @Test func theJourneyLineTakesTheDrivesLimitsOnlyWhenTheFloorWins() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        let fake = FakeLocationProvider(.granted(precise: true))
+        fake.fixes = [screen.fix(north: 8000), screen.fix(north: 8000), screen.fix(north: 8000)]
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.setEnabled(true)
+        c.show()
+        await c.settle()
+        var s = Self.settings
+        s.gettingThereAsked = true
+        func until(_ usual: Int) throws -> TimeInterval? {
+            let found = try #require(
+                c.tripHere(from: TripWiring.work, to: TripWiring.home, usualMinutes: usual, settings: s, near: true, now: screen.now))
+            #expect(found.mode == nil && found.driveFloor != nil, "beyond the walk table, inside the drive's")
+            return found.youUntil?.timeIntervalSince(screen.now)
+        }
+        #expect(try until(5) == 90, "the drive figure beats 5 min: the floor sets the leave time")
+        #expect(try until(200) == 120, "200 min beats the drive figure: no floor, the walk's limits")
+    }
+
     /// A table built before bike (no bike layer): Bike keeps the usual time,
     /// never the walk's or the drive's estimate.
     @Test func aTableWithoutBikeKeepsTheUsualTime() async throws {

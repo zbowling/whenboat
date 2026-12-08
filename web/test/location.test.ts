@@ -913,6 +913,40 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
     });
   });
 
+  it("a bike band from the same fix: hereBand, and the bike's 90 s (legLabels `usual-learned-bike-with-a-band-from-here`)", () => {
+    const bike = { ...route, setting: "bike" };
+    expect(located(WALK_FIX, bike).journey(syntheticTable(), bike, "granted", T0)).toMatchObject({
+      location: "fresh",
+      hereBand: true,
+      until: T0 + 90_000,
+    });
+  });
+
+  it("Bike or `Bus or another way` with only a drive band: the walk's limits, never the drive floor's", () => {
+    // r 302 m: the walk and bike lookups turn the fix away and the drive lookup takes it (as for the walk setting
+    // above). Neither setting takes a drive figure (no floor), so the fix counts by the walk's limits (labels
+    // `youLocations` `mode`) and is approximate, as on iPhone and Android.
+    for (const setting of ["bike", "other"]) {
+      const r = { ...route, setting };
+      expect(located({ ...WALK_FIX, accuracy: 151 }, r).journey(syntheticTable(), r, "granted", T0), setting).toEqual({
+        location: "approximate",
+        crowMm: null,
+        hereBand: false,
+        atTo: false,
+        until: null,
+      });
+    }
+  });
+
+  it("beyond the walk table, a usual time longer than the drive figure: no floor, so the walk's limits", () => {
+    // The walk setting, r 302 m: the drive band alone, but a 60 min usual time beats it, so the answer keeps the
+    // usual time and the fix counts by the walk's limits (Android's rule; labels `youLocations` `mode`).
+    const long = { ...route, T: 60 };
+    expect(located({ ...WALK_FIX, accuracy: 151 }, long).journey(syntheticTable(), long, "granted", T0).location).toBe(
+      "approximate",
+    );
+  });
+
   it("at the other end: atTo, from the gate test on the same fix", () => {
     // travel/cases.json `estuary-trap-to-the-other-end`: 29,151 mm from t-shore's gate (Alameda Seaplane here).
     const trap = { latitude: 37.79165, longitude: -122.3957, accuracy: 20 };
