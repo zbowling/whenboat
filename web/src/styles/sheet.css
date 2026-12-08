@@ -121,7 +121,7 @@ dialog.sheet::backdrop {
 .field input[type="time"] {
   min-height: 40px;
   padding: 4px 10px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 10px;
   background: var(--bg);
   font-variant-numeric: tabular-nums lining-nums;
@@ -153,7 +153,7 @@ dialog.sheet::backdrop {
   min-height: 40px;
   max-width: 100%;
   padding: 4px 10px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 10px;
   background: var(--bg);
   font-weight: 500;
@@ -184,7 +184,7 @@ dialog.sheet::backdrop {
   min-height: 40px;
   padding-block: 8px;
   padding-inline: 10px 34px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 10px;
   background: var(--bg);
   font-weight: 500;
@@ -622,7 +622,7 @@ dialog.sheet::backdrop {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--control);
   border-radius: 50%;
   background: var(--bg);
   color: var(--blue);

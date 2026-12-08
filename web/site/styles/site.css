@@ -10,10 +10,9 @@
 
 :root {
   /* Derived from the tokens, like the board's --scrim (not new colors):
-     - on-blue: text on a blue button is the page color in both modes;
-     - control: stepper outlines and the switch's off track, ink2 toward the
-       page, the lightest mix that keeps 3:1 against it (light #8490A1 3.2:1,
-       dark #5B6D84 3.4:1);
+     - on-blue: text on a blue button is the page color in both modes
+       (`control`, the stepper outlines and the switch's off track, is
+       derived in src/styles/tokens.css, shared with the board);
      - device: the body of the drawn phones, tablet and watch around the
        app's screens, ink in light mode and ink2 toward the page in dark
        (a slate the navy page and screens stand out from);
@@ -27,7 +26,6 @@
        page's own color, so the hairline (`device`) is what sets it apart,
        and a shadow would not show. */
   --on-blue: var(--bg);
-  --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
   --device: var(--ink);
   --watch-screen: #08172a;
   --bar-ink: var(--bg);
@@ -37,7 +35,6 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
     --device: color-mix(in srgb, var(--ink2) 38%, var(--bg));
     --bar-ink: var(--ink);
     --window-edge: var(--device);
