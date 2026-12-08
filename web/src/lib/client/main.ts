@@ -136,6 +136,7 @@ import { loadTravelTable, travelPath } from "./travel-table";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
+import { centerTarget, createTimetableScroll } from "./tt-scroll";
 import { claimRouteEvent, forgetRouteLog, routeBatch, sendTelemetry, telemetryAllowed } from "./telemetry";
 import {
   applyMigration,
@@ -230,6 +231,8 @@ export function boot() {
 
   // The answer panel's foot: the track (docs/design/studies/motion/spec-draft.md).
   const foot = createTrackFoot($("sea"), { now: () => Date.now(), waveMotion: () => prefs.waveMotion });
+  // The full timetable beside the answer scrolls in place, the next boat centred (tt-scroll.ts).
+  const ttScroll = createTimetableScroll($("tt-days"), $("tt-frame"));
 
   // ---------- location (page memory only; docs/domain/travel-time.md) ----------
   const here = new HereSession({
@@ -1271,12 +1274,15 @@ export function boot() {
       );
     });
     replaceRows(days, sections);
-    // A notification tap asked for one day: bring its section into view once.
-    if (selectedDate) {
-      const target = days.querySelector<HTMLElement>(`[data-date="${CSS.escape(selectedDate)}"] .tt-h`);
-      selectedDate = null;
-      target?.scrollIntoView({ block: "start" });
-    }
+    // Beside the answer, the list scrolls in place, keeping the next boat
+    // centred until the rider scrolls it; a tick never moves it (tt-scroll.ts).
+    // A notification tap asked for one day: its heading goes to the top of
+    // the list once, and the list stays there; on a phone, the page scrolls
+    // to it.
+    const day = selectedDate;
+    selectedDate = null;
+    if (!ttScroll.update(`${board.from.id}|${board.to.id}`, centerTarget(rows), day) && day)
+      days.querySelector<HTMLElement>(`[data-date="${CSS.escape(day)}"] .tt-h`)?.scrollIntoView({ block: "start" });
   }
 
   /**
@@ -2120,9 +2126,12 @@ export function boot() {
     settings.open("moved");
   });
   // Opening the timetable is the rider acting on the trip: the look is recorded at once.
-  $("more").addEventListener("click", () => {
+  // On a phone it lands with the next boat in the middle of the window, not
+  // on today's boats that have gone (tt-scroll.ts `reveal`).
+  $("more").addEventListener("click", (e) => {
     actNow ??= { picked: false };
     render();
+    if (ttScroll.reveal($("timetable"))) e.preventDefault();
   });
   // A dialog closing may let the held announcement through.
   for (const d of document.querySelectorAll("dialog"))

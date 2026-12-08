@@ -109,6 +109,12 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   reminder sheet or an alert. The shown line is `aria-hidden`; it is heard
   in the row button's label, or from a `.vh` span in a row with no button
   (`../docs/platforms/web.md` "Connections in the timetable").
+- The timetable beside the answer (from 720 px, `client/tt-scroll.ts`) is
+  its own scroll area. It opens with the next boat centred and keeps it
+  there until the rider scrolls; only a new trip moves it after that, and
+  a tick never does. On a phone, `Full timetable` lands on the next boat.
+  It is display only. Rules and tests: `../docs/platforms/web.md` "The
+  timetable beside the answer".
 - Arrivals (`../docs/domain/commute-model.md` section 4): each row shows
   the engine's `arrival` after its words (`leave 5:00 · arrives 5:45`; the
   join is layout, `.lw` in `board.css`, wrapping whole with its dot

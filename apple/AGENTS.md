@@ -33,6 +33,7 @@ apple/scripts/watch-picker-screenshots.sh # the watch's swap and trip picker (Wh
 apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, on a new iPhone 17
 apple/scripts/track-motion.sh        # the track in motion on a running clock (-WBStartNow), recorded on new simulators and cut into stills
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
+apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark
 ```
 
 The acceptance scripts create their own simulators and delete them
@@ -114,6 +115,11 @@ its flows).
   doesn't read as false; `ProjectConfigTests`).
 - `SavedReminders` judges "already due" on the injected clock
   (`AppConfig.current.clock`), never on a `now` captured before an await.
+- The full timetable (`TimetableView`) is its own scroll area. It opens
+  on the answer's boat (a tapped alert's sailing first) and follows it until
+  the rider scrolls; only a new trip moves it after that, and a tick never
+  does. This is the web board's rule (`TimetableCentering`). Rules and tests:
+  `../docs/platforms/apple.md` "The timetable's own scroll area".
 - Woodstock's `Full timetable` lists the boat you're on (no arrival, with
   its connection line); its main screen doesn't.
 - The timetable cache is excluded from backups; settings and reminders are
