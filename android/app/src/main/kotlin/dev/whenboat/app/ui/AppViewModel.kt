@@ -151,7 +151,7 @@ class AppViewModel(
 
     val main: StateFlow<MainUiState?> =
         combine(
-            combine(profile, snapshot, settings) { p, snap, s -> Triple(p, snap, s) },
+            combine(profile, snapshot, settings, g.languageVersion) { p, snap, s, _ -> Triple(p, snap, s) },
             reminders,
             browse,
             clockTick,

@@ -535,7 +535,11 @@ class AppGraph(
      * the words it was armed with until the engine words it again (reconcile,
      * delivery). The tile words itself each time it is shown.
      */
+    /** Bumped on every language change, so the main screen words itself again at once. */
+    val languageVersion = MutableStateFlow(0)
+
     fun languageChanged() {
+        languageVersion.value += 1
         // Android 10–12 get no configuration change for an in-app pick: relabel here.
         Channels.relabel(app)
         scope.launch { afterDataChange() }
