@@ -1,0 +1,46 @@
+WhenBoat
+Copyright 2026 Zac Bowling
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The Apache License covers the source code, scripts, documentation and the
+hand-written fixtures in this repository. It does NOT cover the material
+listed below, which keeps its own terms. Full details, sources and
+attributions are in THIRD_PARTY_NOTICES.md.
+
+Timetable data (operator GTFS terms, not Apache-2.0)
+  **/sfbay-snapshot.* and the marketing-study data slices
+  Timetable data from San Francisco Bay Ferry.
+  Timetable data from Golden Gate Ferry.
+
+Travel-time table (Open Database License 1.0, share-alike)
+  **/sfbay-travel*, service/travel/sfbay-travel.json,
+  service/travel/landmarks.json
+  (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+
+Fonts (SIL Open Font License 1.1)
+  android/app/src/main/res/font/arimo_variable.ttf
+  Copyright 2020 The Arimo Project Authors
+
+Horn sound (Pixabay Content License, item 103003; not for reuse outside
+WhenBoat builds)
+  web/brand/horn/horn.*, web/public/sounds/horn.*,
+  android/app/src/main/res/raw/whenboat_horn.wav,
+  apple/WhenBoat/Resources/horn.caf
+
+Third-party source (MIT)
+  web/site/components/ui/*, web/site/lib/utils.ts
+  Adapted from shadcn/ui, Copyright (c) shadcn
+
+Gradle wrapper (Apache-2.0)
+  android/gradlew, android/gradlew.bat,
+  android/gradle/wrapper/gradle-wrapper.jar
+  Copyright the Gradle authors
+
+Names, logos and icons (all rights reserved)
+  The names "WhenBoat" and "Woodstock by WhenBoat", the WhenBoat mark and
+  every app icon are not licensed under Apache-2.0. See TRADEMARKS.md.
+
+WhenBoat is independent and is not affiliated with or endorsed by any ferry
+operator. Operator names are used only to identify the source of schedule
+data.

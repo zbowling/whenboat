@@ -1,6 +1,7 @@
 {
   "name": "whenboat-service",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "WhenBoat data service: GTFS importer, read-only API Worker and ingest Worker.",
   "engines": {

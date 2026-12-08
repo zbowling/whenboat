@@ -1,5 +1,7 @@
 # WhenBoat
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 A small, beautiful ferry clock. One answer: **how much longer can I stay
 here and still catch my usual boat?**
 
@@ -68,6 +70,23 @@ nothing is submitted to the stores.
 
 ## License
 
-Source license: **not yet chosen** (placeholder [LICENSE](LICENSE)).
-Third-party data and components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-WhenBoat is independent and isn't affiliated with any ferry operator.
+WhenBoat's source code is licensed under the
+[Apache License, Version 2.0](LICENSE). It is provided "as is", without
+warranties or conditions of any kind; see sections 7 and 8 of the license.
+A departure time from WhenBoat is an estimate from a published timetable:
+always check the operator's own notices before you rely on it.
+
+Some files keep their own terms and aren't covered by Apache-2.0: the
+timetable and travel-time data, the Arimo font, the horn sound, and the
+WhenBoat names, mark and icons. [NOTICE](NOTICE) lists them,
+[TRADEMARKS.md](TRADEMARKS.md) says what forks must change, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the sources and
+attributions. WhenBoat is independent and isn't affiliated with any ferry
+operator.
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (commits
+need a DCO sign-off) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report
+security problems privately ([SECURITY.md](SECURITY.md)). Changes are
+recorded in [CHANGELOG.md](CHANGELOG.md).

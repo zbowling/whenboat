@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/zbowling/whenboat/security/advisories/new
+    about: Please report vulnerabilities privately. See SECURITY.md.
+  - name: Wrong time from an operator
+    url: https://whenboat.com/support
+    about: If the operator's own timetable is wrong or a sailing changed, tell the operator. Tell us if WhenBoat disagrees with the operator.

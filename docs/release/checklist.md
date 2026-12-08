@@ -365,8 +365,9 @@ Record each result in [../testing.md](../testing.md).
   how long, then state it in the privacy policy.
 - [ ] **Analytics Engine retention.** Check Cloudflare's current documented
   retention and state it.
-- [ ] **License for this repository's source** (open source or not).
-  `LICENSE` is a placeholder ("all rights reserved") until you choose.
+- [x] **License for this repository's source.** Apache-2.0, chosen by the
+  owner on 2026-12-08: `LICENSE`, with the carve-outs in `NOTICE` and
+  `TRADEMARKS.md` ([open-source.md](open-source.md#license-structure)).
 
 ## Product decisions still open
 

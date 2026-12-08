@@ -390,8 +390,8 @@ owner wording change, listed below).
 
 - `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
   footer "Source code" link. The flag is off by default, and the build
-  refuses `SHOW_OSS` without a URL. LICENSE is all rights reserved until the
-  owner chooses a license, so leave it off.
+  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 (2026-12-08), but
+  the repository is still private, so leave it off until it's published.
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
   `www.whenboat.com`. The apex is canonical. Its script

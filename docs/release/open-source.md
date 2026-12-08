@@ -51,8 +51,8 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 | # | Decision | Recommendation | Blocks the first public push? |
 |---|---|---|---|
 | D1 | How to publish | A **new public repo** with one squashed "Initial public release" commit; keep this repo private as the archive. See [History](#history-fresh-squashed-history-or-git-filter-repo). | Yes |
-| D2 | Source license | Apache-2.0 plus NOTICE and REUSE carve-outs. See [License structure](#license-structure). | Yes |
-| D3 | Inbound contributions | DCO sign-off (inbound = outbound). Use a CLA only if you want to keep the option to relicense. | Before accepting PRs |
+| D2 | Source license | **Decided 2026-12-08: Apache-2.0**, with NOTICE and TRADEMARKS.md carve-outs (REUSE.toml still to add). See [License structure](#license-structure). | Done |
+| D3 | Inbound contributions | DCO sign-off (inbound = outbound), as written in `CONTRIBUTING.md` (2026-12-08). Switch to a CLA only if you want to keep the option to relicense. | Before accepting PRs |
 | D4 | Timetable snapshot ([M5](#medium)) | Confirm the operator's terms in a form you can cite. If you can't, publish without the snapshot copies. | Yes |
 | D5 | Personal material in docs ([M3, M4](#medium), [L2, L3](#low)) | Keep the approved one-liner (L2) only if you still want it public. The transcript is out of the repo (M4, done) and the worked examples are generic (M3, done). | No; decide L2 and L3 before the first push |
 | D6 | A personal detail in a committed comment ([M1](#medium)) | Reworded in the 2026-12-06 commit; older commits still carry it, and a fresh-history publish drops it. | Yes, if it should stay private (D1 covers it) |
@@ -242,7 +242,10 @@ unverified.**
   replace it with an original recording. The synthesized horns in early
   history need nothing.
 
-**M7. `LICENSE` is an all-rights-reserved placeholder.**
+**M7. `LICENSE` is an all-rights-reserved placeholder.** Status: **done**
+2026-12-08: `LICENSE` is the Apache-2.0 text, with the carve-outs in
+`NOTICE` and `TRADEMARKS.md`. Still open: `REUSE.toml`, `LICENSE-DATA.md`
+and the logo line in `web/src/pages/licenses.md`.
 
 - Where: `LICENSE`, `README.md` (License section), the checklist item
   "License for this repository's source"; GitHub reports the license as
@@ -556,17 +559,13 @@ identical by design.)
 
 ## License structure
 
-There is **no LICENSE yet**: replacing the placeholder is the owner's
-decision (D2), and agents don't add one.
-
-**Recommendation: Apache-2.0** for code, docs, scripts and the hand-written
-fixtures, for its patent grant and NOTICE mechanism. MIT also works: every
-runtime dependency is MIT, Apache-2.0, ISC or BSD. Either way, these paths
-are carved out:
+**Decided 2026-12-08 (D2): Apache-2.0** for code, docs, scripts and the
+hand-written fixtures, for its patent grant and NOTICE mechanism. These
+paths are carved out (`NOTICE` and `TRADEMARKS.md` say so):
 
 | Paths | Terms | Notes |
 |---|---|---|
-| Everything not listed below, including `service/fixtures/**` | `LICENSE` (Apache-2.0 recommended) | |
+| Everything not listed below, including `service/fixtures/**` | `LICENSE` (Apache-2.0) | |
 | `**/sfbay-snapshot.*` (4 copies) and the marketing-study slices | The operator's GTFS terms (ODC-By 1.0 per the operator page; **UNVERIFIED**, M5) | Attribution: "Timetable data from San Francisco Bay Ferry." |
 | `**/sfbay-travel*`, `service/travel/sfbay-travel.json`, `service/travel/landmarks.json` | ODbL-1.0, © OpenStreetMap contributors | Share-alike; never under the code license (M8) |
 | `android/app/src/main/res/font/arimo_variable.ttf` | OFL-1.1 | Never relicensed |
@@ -576,7 +575,8 @@ are carved out:
 | Brand: the names WhenBoat and "Woodstock by WhenBoat"; `web/brand/whenboat-wake.svg`, `mark.svg`, `woodstock-harbor.svg`, `web/brand/icons/*`; `web/public/{favicon.svg,mark.svg,icon-*.png,apple-touch-icon.png}`; `apple/*/Assets.xcassets/AppIcon.appiconset/*` and `Mark.imageset`; Android `ic_launcher_*`, `whenboat_mark.xml`, `ic_stat_whenboat.xml` (main and woodstock); `android/store/**/play-icon-512.png`; `docs/design/icon-1024.png` | All rights reserved (TRADEMARKS.md) | Forks rename and replace the icons. Apache §6 withholds trademark rights; the artwork's copyright needs this explicit carve-out. |
 | `docs/screenshots/**` | Screenshots of WhenBoat under LICENSE | System UI, wallpapers and third-party icons © their owners (L15) |
 
-Files to add when the owner chooses:
+Files to add (1, 2, 5 to 8 were added on 2026-12-08, with `CHANGELOG.md`
+and the GitHub issue and PR templates):
 
 1. `LICENSE`: the full Apache-2.0 (or MIT) text, replacing the placeholder.
 2. `NOTICE`: "WhenBoat, Copyright 2026 Zac Bowling" and the carve-outs
@@ -593,7 +593,9 @@ Files to add when the owner chooses:
 8. `CODE_OF_CONDUCT.md`.
 9. `web/brand/PROVENANCE.md` (L18).
 
-Files to change at the same time: the `README.md` License section;
+Files to change at the same time (done 2026-12-08: the README License
+section, the `"license"` fields and the checklist item; still open: the
+flag, the EULA sentence and `THIRD_PARTY_NOTICES.md`): the `README.md` License section;
 `SHOW_OSS=true` and `SOURCE_URL` in `web/site/lib/flags.ts`; `"license"` in
 `service/package.json` and `web/package.json`; the EULA sentence (M9);
 `THIRD_PARTY_NOTICES.md` (M5, M8); and close the checklist's "License for
