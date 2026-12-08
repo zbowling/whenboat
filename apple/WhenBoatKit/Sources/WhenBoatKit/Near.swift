@@ -213,7 +213,9 @@ struct NearGeometry {
 
     /// `travelBand`'s disc for the terminal and mode, in raw table units.
     func disc(_ t: TravelTerminal, _ mode: TravelMode) -> Disc {
-        let layer = t.layer(mode)
+        // Direction reads the walk and drive layers only, never a bike layer (near `tables.directionWithBike`).
+        guard mode != .bike else { return .none }
+        let layer = mode == .drive ? t.drive : t.walk
         guard let own = cell(layer) else { return .none }
         let dLat = Travel.ceilDiv(r * Int64(t.e6PerKm[0]), 1000)
         let dLon = Travel.ceilDiv(r * Int64(t.e6PerKm[1]), 1000)

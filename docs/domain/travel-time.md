@@ -41,11 +41,12 @@
 > two numbers, the version and the sidecar moved. See
 > [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
 >
-> **2026-12-07, spec and fixtures only: bike.** Bike becomes an estimated
-> way of getting there, like walk and drive, from an optional bike layer in
-> the same table. See [Bike](#bike): the decisions B1 to B6 are built into
-> the fixtures as defaults and listed as owner questions; the engines, the
-> pipeline, the table and the platforms are not built yet.
+> **2026-12-07, spec, fixtures and engines: bike.** Bike becomes an
+> estimated way of getting there, like walk and drive, from an optional bike
+> layer in the same table. See [Bike](#bike): the decisions B1 to B6 are
+> built into the fixtures as defaults and listed as owner questions. The
+> three engines pass every bike case; the pipeline, the table and the
+> platforms' `Getting there` and On my way screens are not built yet.
 >
 > It is a **beta**: every automated check passed (format, size, checksums,
 > ferry, snaps, gate walks, graph consistency at every terminal and mode
@@ -1694,11 +1695,14 @@ answer's boat only.
 > the bike aboard, no car-park arithmetic, and never a walker's or a
 > driver's figure in its place.
 >
-> **Built: this section and the fixtures** (`service/fixtures/`, listed under
+> **Built: this section, the fixtures** (`service/fixtures/`, listed under
 > [Fixtures](#fixtures-bike)), on the default decisions B1 to B6 below, each
-> of which is also an [owner question](#owner-questions-bike). **Not built:**
-> the engines, the region config, the pipeline and a table with bike layers,
-> and the platforms. Every number in this section is UNVERIFIED tuning, and
+> of which is also an [owner question](#owner-questions-bike), **and the
+> engines** (TypeScript, Kotlin, Swift: step 1 of
+> [the build order](#what-the-engines-must-implement-build-order), every
+> bike case passing, the table readers included). **Not built:** the region
+> config, the pipeline and a table with bike layers, and the platforms'
+> screens. Every number in this section is UNVERIFIED tuning, and
 > `bikeBoardingMinutes` is PROVISIONAL, until timed rides replace them.
 
 ### Decisions (built as the defaults; each is an owner question)
@@ -2115,8 +2119,12 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
 
 - **Commutes.**
   - Each window uses its own `mode` and minutes. `walk` and `drive` get
-    estimates; `transit` and `other` keep typed minutes (no table). Bike
-    gets one too once [Bike](#bike) is built (specced 2026-12-07).
+    estimates; `bike`, `transit` and `other` keep typed minutes. A saved
+    window that bikes stays the rider's own minutes, as migration keeps them
+    (`ownTime`, [Bike](#bike) B4): bike estimates come only through `Getting
+    there` = `Bike` (engines built 2026-12-07; the Apple and Android route
+    for a saved window keeps bike typed-only, pinned by their
+    `aCommuteThatBikes…` and `HereReminderTest` cases).
   - `ownMinutes` is true, so a commuter at their usual origin or closer
     sees no change.
   - Location never flips the direction and never changes captions or

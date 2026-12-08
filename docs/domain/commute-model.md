@@ -24,13 +24,13 @@
 > Swift and Kotlin) pass every case. No app or UI code is built from this
 > page yet.
 >
-> **2026-12-07, spec and fixtures only: bike.** `Getting there` gains
+> **2026-12-07, spec, fixtures and engines: bike.** `Getting there` gains
 > `Bike`, estimated from the travel table's bike layer like walk and drive,
 > and `Bike, bus or another way` becomes `Bus or another way`. The rules are
 > in [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6, owner
 > questions B1 to B11); this page is amended where it lists modes, and
-> `pace/`, `near/`, `trip/` and `migration/cases.json` carry the bike cases.
-> No engine or app code is built for it yet.
+> `pace/`, `near/`, `trip/` and `migration/cases.json` carry the bike cases,
+> which the three engines pass. The apps' screens are not built for it yet.
 >
 > The study the owner picks from is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)

@@ -121,7 +121,7 @@ struct PaceFixtureTests {
             mode: try #require(TravelMode(rawValue: c["mode"] as! String)), loMinutes: c["loMinutes"] as! Int,
             hiMinutes: c["hiMinutes"] as! Int, reachMinutes: c["reachMinutes"] as! Int,
             crossingDelayMinutes: c["crossingDelayMinutes"] as! Int, approachDelayMinutes: c["approachDelayMinutes"] as! Int,
-            parkingMinutes: c["parkingMinutes"] as? Int)
+            parkingMinutes: c["parkingMinutes"] as? Int, bikeBoardingMinutes: c["bikeBoardingMinutes"] as? Int)
         #expect(got == c["expect"] as! Int)
     }
 
@@ -151,7 +151,8 @@ struct PaceFixtureTests {
         let c = Fixtures.find(Self.group("mode"), id)
         let got = Pace.chooseMode(
             setting: c["setting"] as! String, walkHiMinutes: Fixtures.paceMinutes(c["walkBand"])?.hiMinutes,
-            driveHiMinutes: Fixtures.paceMinutes(c["driveBand"])?.hiMinutes, gettingThereAsked: c["gettingThereAsked"] as! Bool)
+            driveHiMinutes: Fixtures.paceMinutes(c["driveBand"])?.hiMinutes,
+            bikeHiMinutes: Fixtures.paceMinutes(c["bikeBand"])?.hiMinutes, gettingThereAsked: c["gettingThereAsked"] as! Bool)
         let e = c["expect"] as! [String: Any]
         #expect((got.mode?.rawValue ?? "none") == e["mode"] as! String)
         #expect(got.askMode == e["askMode"] as! Bool)

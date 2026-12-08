@@ -314,6 +314,7 @@ class LiveFixtureTest {
         val age = c["maxAgeSeconds"]!!.jsonObject
         assertEquals(age["walk"]!!.jsonPrimitive.int.toLong(), TravelTuning.WALK_MAX_AGE_SECONDS)
         assertEquals(age["drive"]!!.jsonPrimitive.int.toLong(), TravelTuning.DRIVE_MAX_AGE_SECONDS)
+        assertEquals(age["bike"]!!.jsonPrimitive.int.toLong(), TravelTuning.BIKE_MAX_AGE_SECONDS)
         assertEquals(c["lastBoatSlackMinutes"]!!.jsonPrimitive.int.toLong(), LiveTuning.LAST_BOAT_SLACK_MINUTES)
         assertEquals(c["cannotSpacingSeconds"]!!.jsonPrimitive.int.toLong(), LiveTuning.CANNOT_SPACING_SECONDS)
         assertEquals(c["tripCapMinutes"]!!.jsonPrimitive.int.toLong(), LiveTuning.TRIP_CAP_MINUTES)
@@ -331,7 +332,7 @@ class LiveFixtureTest {
                 n++
             }
         }
-        assertEquals(104, n)
+        assertEquals(109, n)
     }
 
     /** liveContent replaces liveCountdownText, whose glance/cases.json `live` line and route it reproduces exactly. */

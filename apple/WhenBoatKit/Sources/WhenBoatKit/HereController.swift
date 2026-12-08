@@ -262,10 +262,12 @@ public final class HereController {
     /// getting there and, for a drive, the parking the rider gave apart
     /// (`Plan.parkingMinutes`; minutes that include parking take the table's);
     /// otherwise, browsing and Woodstock, `Getting there (when browsing)` and
-    /// the rider's parking. Nil for bike, transit and other.
+    /// the rider's parking. Nil for bike, transit and other: a saved commute
+    /// window that bikes keeps the rider's own minutes (bike estimates come
+    /// through `Getting there`, travel-time.md "Bike" B4).
     static func route(for state: ClockState, settings: UserSettings) -> Route? {
         if let commuteMode = state.plan.mode {
-            guard let m = TravelMode(commuteMode) else { return nil }
+            guard let m = TravelMode(commuteMode), m != .bike else { return nil }
             return Route(terminal: state.from.id, mode: m, parking: m == .drive ? state.plan.parkingMinutes : nil)
         }
         let mode = settings.browseTravelMode
@@ -447,8 +449,10 @@ public final class HereController {
         let due: Date
         if findsTerminal, let r = tripRefix {
             // pace/cases.json `refixAt`, shared with Android and the web: the drive floor's band beyond the walk
-            // table, and a gate fix with no band, are refreshed too; `Bike, bus or another way` only at the gate.
-            guard let at = Pace.refixAt(setting: r.setting, walkBand: r.walk, driveBand: r.drive, gateFixAt: r.gateFixAt) else { return }
+            // table, and a gate fix with no band, are refreshed too; `Bus or another way` only at the gate.
+            let next = Pace.refixAt(
+                setting: r.setting, walkBand: r.walk, driveBand: r.drive, bikeBand: r.bike, gateFixAt: r.gateFixAt)
+            guard let at = next else { return }
             due = at
         } else {
             guard let mode = route?.mode, hasUsableBand else { return }

@@ -75,6 +75,13 @@ data class HereRoute(
 ) {
     val key: HoldKey get() = HoldKey(from, mode, accessMinutes)
 
+    /**
+     * Whether this route has an estimate: walk and drive, and bike through
+     * the commute model's `Getting there`. A saved commute window that bikes
+     * keeps the rider's own minutes, as before (travel-time.md "Bike" B4).
+     */
+    val estimated: Boolean get() = mode.estimated && (trip != null || mode != TravelMode.Bike)
+
     /** Parking only changes a drive's band. */
     internal fun layer(terminal: String) = LayerKey(terminal, mode, parking.takeIf { mode == TravelMode.Drive })
 }
@@ -322,7 +329,7 @@ class HereState private constructor(
 
     private fun gateUntil(): Instant? = trip.atAt?.plusSeconds(NearTuning.MAX_AGE_SECONDS)
 
-    /** The commute model's lookups for [route]: a walk and a drive band to FROM, their pace outputs, then the paced hold. */
+    /** The commute model's lookups for [route]: a walk, a drive and a bike band to FROM, their pace outputs, then the paced hold. */
     @Suppress("NestedBlockDepth") // Each layer once, and its pace band only when a band was found.
     private fun tripLookedUp(
         table: TravelTable?,
@@ -351,7 +358,12 @@ class HereState private constructor(
     }
 
     private fun tripLayers(route: HereRoute) =
-        listOf(LayerKey(route.from, TravelMode.Walk, null), LayerKey(route.from, TravelMode.Drive, route.parking))
+        listOf(
+            LayerKey(route.from, TravelMode.Walk, null),
+            LayerKey(route.from, TravelMode.Drive, route.parking),
+            // A table built before bike gives `noTable` here, and Bike then keeps the usual time.
+            LayerKey(route.from, TravelMode.Bike, null),
+        )
 
     @Suppress("LongParameterList") // chooseMode's answer with the bands it chose between.
     private class Chosen(
@@ -361,6 +373,7 @@ class HereState private constructor(
         val raw: Band?,
         val drive: PaceBand?,
         val walk: PaceBand?,
+        val bike: PaceBand?,
         val key: PaceHoldKey,
     )
 
@@ -371,12 +384,25 @@ class HereState private constructor(
         now: Instant,
     ): Chosen {
         fun usable(k: LayerKey) = (lookups[k] as? TravelLookup.Found)?.band?.takeIf { bandUsable(it, k.mode, now) }
-        val (walkKey, driveKey) = tripLayers(route)
+        val (walkKey, driveKey, bikeKey) = tripLayers(route)
         val walk = usable(walkKey)?.let { trip.bands[walkKey] }
         val drive = usable(driveKey)?.let { trip.bands[driveKey] }
-        val choice = chooseMode(side.setting, walk?.hiMinutes, drive?.hiMinutes, side.asked)
-        val band = if (choice.mode == TravelMode.Drive) drive else walk.takeIf { choice.mode == TravelMode.Walk }
-        val raw = choice.mode?.let { usable(if (it == TravelMode.Drive) driveKey else walkKey) }
+        val bike = usable(bikeKey)?.let { trip.bands[bikeKey] }
+        val choice = chooseMode(side.setting, walk?.hiMinutes, drive?.hiMinutes, side.asked, bikeHiMinutes = bike?.hiMinutes)
+        val band =
+            when (choice.mode) {
+                TravelMode.Drive -> drive
+                TravelMode.Bike -> bike
+                TravelMode.Walk -> walk
+                else -> null
+            }
+        val raw =
+            when (choice.mode) {
+                TravelMode.Drive -> usable(driveKey)
+                TravelMode.Bike -> usable(bikeKey)
+                TravelMode.Walk -> usable(walkKey)
+                else -> null
+            }
         return Chosen(
             choice.mode,
             choice.askMode,
@@ -384,6 +410,7 @@ class HereState private constructor(
             raw,
             drive,
             walk,
+            bike,
             PaceHoldKey(route.from, choice.mode, side.usual.minutes, side.pace),
         )
     }
@@ -462,7 +489,7 @@ class HereState private constructor(
      * When the next fix is due for [route] (pace/cases.json `refixAt`): before
      * the band the answer uses expires (beyond the walk table, the drive band
      * whose floor it uses), and before a gate fix with no band goes stale.
-     * `Bike, bus or another way` refreshes only the gate. Null: none is due.
+     * `Bus or another way` refreshes only the gate. Null: none is due.
      */
     fun tripRefixAt(
         route: HereRoute,
@@ -476,6 +503,7 @@ class HereState private constructor(
                 c.walk?.let { RefixBand(it.observedAt, it.hiMinutes) },
                 c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
                 gate,
+                bikeBand = c.bike?.let { RefixBand(it.observedAt, it.hiMinutes) },
             )
         }
 
@@ -562,7 +590,7 @@ class HereState private constructor(
         val found = lookups[route.layer(route.from)]
         val other = (lookups[route.layer(route.to)] as? TravelLookup.Found)?.band
         return when {
-            !mode.estimated -> typed(OffReason.NotEstimated)
+            !route.estimated -> typed(OffReason.NotEstimated)
 
             access == LocationAccess.Denied || access == LocationAccess.DeviceOff -> typed(OffReason.Denied)
 

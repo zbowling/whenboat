@@ -67,7 +67,7 @@ export interface HereView {
   atTerminalUntil: number | null;
 }
 
-const MODES: readonly TravelMode[] = ["walk", "drive"];
+const MODES: readonly TravelMode[] = ["walk", "drive", "bike"];
 const layer = (terminal: string, mode: TravelMode) => `${terminal}|${mode}`;
 /** A fix says where the rider is for as long as a walk band is usable (120 s). */
 const FIX_FRESH_MS = 120_000;
@@ -214,7 +214,8 @@ export class HereState {
   #choose(route: HereRoute, now: number) {
     const walkBand = this.#band(route.from, "walk", now);
     const driveBand = this.#band(route.from, "drive", now);
-    const fresh = chooseMode({ setting: route.setting, walkBand, driveBand, gettingThereAsked: route.asked });
+    const bikeBand = this.#band(route.from, "bike", now);
+    const fresh = chooseMode({ setting: route.setting, walkBand, driveBand, bikeBand, gettingThereAsked: route.asked });
     const kept =
       this.#modeOf && this.#modeOf.terminal === route.from && this.#modeOf.setting === route.setting
         ? this.#modeOf.mode
@@ -227,8 +228,8 @@ export class HereState {
 
   /**
    * A lookup finished: the bands for `route`'s terminals from the current
-   * fix (computed once per terminal and mode; the from-terminal in both
-   * modes, since `chooseMode` reads both), then `paceHold` with the band in
+   * fix (computed once per terminal and mode; the from-terminal in every
+   * mode, since `chooseMode` reads them), then `paceHold` with the band in
    * the chosen mode. Also run whenever the trip, `T`, the pace or `near` may
    * have changed without a new fix: paceHold is idempotent.
    */
@@ -302,8 +303,9 @@ export class HereState {
   refixDue(route: HereRoute, now: number): number | null {
     const walkBand = this.#band(route.from, "walk", now);
     const driveBand = this.#band(route.from, "drive", now);
+    const bikeBand = this.#band(route.from, "bike", now);
     const gate = this.fresh(now) && this.#at === route.from && this.#latest ? this.#latest.fix.observedAt : null;
-    return refixAt({ setting: route.setting, walkBand, driveBand, gateFixAt: gate });
+    return refixAt({ setting: route.setting, walkBand, driveBand, bikeBand, gateFixAt: gate });
   }
 
   /**
@@ -439,5 +441,6 @@ export class HereState {
   }
 }
 
-/** The walk setting, or one this build doesn't know (it counts as walk, as in `chooseMode`). */
-const askableWalk = (setting: string) => setting !== "auto" && setting !== "drive" && setting !== "other";
+/** The walk setting, or one this build doesn't know (it counts as walk, as in `chooseMode`). Bike never falls back to a drive figure. */
+const askableWalk = (setting: string) =>
+  setting !== "auto" && setting !== "drive" && setting !== "other" && setting !== "bike";

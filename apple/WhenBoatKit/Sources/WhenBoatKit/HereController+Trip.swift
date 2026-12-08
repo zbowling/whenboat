@@ -100,6 +100,7 @@ extension HereController {
         var setting: String
         var walk: Pace.RefixBand?
         var drive: Pace.RefixBand?
+        var bike: Pace.RefixBand?
         var gateFixAt: Date?
     }
 
@@ -146,7 +147,8 @@ extension HereController {
             floorMinutes: Pace.bandFloor(
                 mode: mode, loMinutes: band.loMinutes, hiMinutes: band.hiMinutes, reachMinutes: band.reachMinutes,
                 crossingDelayMinutes: terminal.crossingDelayMinutes, approachDelayMinutes: terminal.approachDelayMinutes,
-                parkingMinutes: mode == .drive ? terminal.parkAndWalkMinutes : nil),
+                parkingMinutes: mode == .drive ? terminal.parkAndWalkMinutes : nil,
+                bikeBoardingMinutes: mode == .bike ? terminal.bikeBoardingMinutes : nil),
             precise: entry.fix.accuracyMeters <= TravelConstants.preciseAccuracyMeters,
             agrees: Self.agrees(band, previous: entry.previous), observedAt: band.observedAt)
     }
@@ -185,10 +187,18 @@ extension HereController {
         }
         let walk = find(.walk)
         let drive = find(.drive)
+        // A table built before bike gives `noTable` here, and Bike then keeps the usual time.
+        let bike = find(.bike)
         let choice = Pace.chooseMode(
             setting: setting, walkHiMinutes: walk?.band.hiMinutes, driveHiMinutes: drive?.band.hiMinutes,
-            gettingThereAsked: settings.gettingThereAsked)
-        let used = choice.mode == .walk ? walk : choice.mode == .drive ? drive : nil
+            bikeHiMinutes: bike?.band.hiMinutes, gettingThereAsked: settings.gettingThereAsked)
+        let used: (band: TravelBand, pace: PaceBand)? =
+            switch choice.mode {
+            case .walk: walk
+            case .drive: drive
+            case .bike: bike
+            case nil: nil
+            }
         follow(Route(terminal: from, mode: choice.mode ?? .walk, parking: nil))
         // The gate is read at `now`, never kept from the fix's moment: a
         // rider who walked away and reopened the app where no fix arrives is
@@ -205,6 +215,7 @@ extension HereController {
         tripRefix = TripRefix(
             setting: setting, walk: walk.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             drive: drive.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
+            bike: bike.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             gateFixAt: gate == from ? fix.observedAt : nil)
         let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
         var here: Here
@@ -231,7 +242,13 @@ extension HereController: CustomStringConvertible, CustomDebugStringConvertible,
 
 extension TravelMode {
     /// The commute window's way of getting there with this name.
-    public var accessMode: AccessMode { self == .walk ? .walk : .drive }
+    public var accessMode: AccessMode {
+        switch self {
+        case .walk: .walk
+        case .drive: .drive
+        case .bike: .bike
+        }
+    }
 }
 
 extension Engine {

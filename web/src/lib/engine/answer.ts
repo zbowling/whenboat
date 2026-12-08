@@ -229,7 +229,7 @@ export function rowStatus(
   now: number,
   board: Pick<DepartureBoard, "timeZone" | "to">,
   clock: Clock,
-  reach: { kind: "tight" | "cannot"; mode: "walk" | "drive" } | null = null,
+  reach: { kind: "tight" | "cannot"; mode: TravelMode } | null = null,
 ): { status: string; spoken: string } {
   const same = (status: string) => ({ status, spoken: status });
   const s = e.sailing;

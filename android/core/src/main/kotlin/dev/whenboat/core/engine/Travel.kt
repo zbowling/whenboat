@@ -15,7 +15,7 @@ import java.util.Base64
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-/** How the rider gets to the terminal: a commute window's mode, or the browsing mode (walk or drive). */
+/** How the rider gets to the terminal: a commute window's mode, or the browsing mode (walk, bike or drive). */
 enum class TravelMode(
     val wire: String,
     /** The footnote's word: `Walk 15 min + 5 min margin`. */
@@ -28,8 +28,14 @@ enum class TravelMode(
     Other("other", "Other"),
     ;
 
-    /** Only walking and driving have a table; the others keep the rider's own minutes. */
-    val estimated: Boolean get() = this == Walk || this == Drive
+    /**
+     * Walking, biking and driving have a table (bike: its optional layer,
+     * travel-time.md "Bike"); transit and another way keep the rider's own minutes.
+     */
+    val estimated: Boolean get() = this == Walk || this == Bike || this == Drive
+
+    /** The noun after the minutes: `14 min walk`, `18 min drive`, `9 min bike ride` (owner question B6). */
+    val word: String get() = if (this == Bike) "bike ride" else wire
 
     companion object {
         fun of(wire: String?): TravelMode? = entries.firstOrNull { it.wire == wire }
@@ -133,6 +139,14 @@ object TravelTuning {
     const val DRIVE_MAX_SPREAD_MINUTES = 45
     const val WALK_NO_NET_PAD_UNITS = 4
     const val DRIVE_NO_NET_PAD_MINUTES = 2
+    const val BIKE_MAX_AGE_SECONDS = 90L
+    const val BIKE_MOVING_ABOVE_MPS = 12.0
+    const val BIKE_MAX_RADIUS_METERS = 600L
+    const val BIKE_MAX_SPREAD_MINUTES = 30
+    const val BIKE_NO_NET_PAD_MINUTES = 2
+
+    /** Bike's straight-line reach: 30 km/h, 500 m a minute. */
+    const val BIKE_CROW_METRES_PER_MINUTE = 500L
     const val PRECISE_ACCURACY_METERS = 30.0
     const val AGREE_OLDER_SECONDS = 20L
     const val AGREE_REACH_MINUTES = 2
@@ -144,7 +158,13 @@ object TravelTuning {
 
     /** A band is usable, and a fix fresh enough, for this long after it was observed. */
     fun maxAge(mode: TravelMode): Duration =
-        Duration.ofSeconds(if (mode == TravelMode.Drive) DRIVE_MAX_AGE_SECONDS else WALK_MAX_AGE_SECONDS)
+        Duration.ofSeconds(
+            when (mode) {
+                TravelMode.Drive -> DRIVE_MAX_AGE_SECONDS
+                TravelMode.Bike -> BIKE_MAX_AGE_SECONDS
+                else -> WALK_MAX_AGE_SECONDS
+            },
+        )
 }
 
 /** The OpenStreetMap attribution shown with any band label (ODbL). */
@@ -246,7 +266,7 @@ private fun diskCells(
     fix: Fix,
     r: Long,
 ): Cells {
-    val layer = t.layer(mode)
+    val layer = checkNotNull(t.layer(mode))
     val (originLat, originLon) = layer.originE6
     val (stepLat, stepLon) = layer.stepE6
     val dLat = ceilDiv(r * t.e6PerKm[0], MILLI)
@@ -266,12 +286,23 @@ private fun diskCells(
         when {
             grid.lo[centre] != NO_NETWORK -> 0
             mode == TravelMode.Drive -> TravelTuning.DRIVE_NO_NET_PAD_MINUTES
+            mode == TravelMode.Bike -> TravelTuning.BIKE_NO_NET_PAD_MINUTES
             else -> TravelTuning.WALK_NO_NET_PAD_UNITS
         }
     return Cells.Data(data.minOf { grid.lo[it] }.toLong(), data.maxOf { grid.hi[it] }.toLong() + pad)
 }
 
-private fun TravelTerminal.layer(mode: TravelMode) = if (mode == TravelMode.Drive) drive else walk
+/**
+ * The layer for [mode]. Bike's is optional and read only with its boarding
+ * minutes and in minutes (unit 1): a half pair or another unit is no table
+ * for bike, never a walk or drive figure.
+ */
+private fun TravelTerminal.layer(mode: TravelMode): TravelLayer? =
+    when (mode) {
+        TravelMode.Drive -> drive
+        TravelMode.Bike -> bike?.takeIf { bikeBoardingMinutes != null && bikeBoardingMinutes >= 0 && it.unit == 1 }
+        else -> walk
+    }
 
 /** Metres in a straight line to the nearest access point, less the accuracy radius [r], never below 0. */
 private fun crowMeters(
@@ -289,18 +320,34 @@ private fun crowMeters(
     return maxOf(0L, floorDiv(nearestMm, MILLI) - r)
 }
 
-/** The straight line's own running bound: walk 10 km/h, drive 100 km/h. */
+/** The straight line's own running bound: walk 10 km/h, bike 30 km/h, drive 100 km/h. */
 private fun crowReach(
     mode: TravelMode,
     crowM: Long,
 ): Long =
-    if (mode == TravelMode.Drive) {
-        floorDiv(crowM * CROW_REACH_NUM, DRIVE_CROW_REACH_DEN)
-    } else {
-        floorDiv(crowM * CROW_REACH_NUM, WALK_CROW_REACH_DEN)
+    when (mode) {
+        TravelMode.Drive -> floorDiv(crowM * CROW_REACH_NUM, DRIVE_CROW_REACH_DEN)
+        TravelMode.Bike -> floorDiv(crowM, TravelTuning.BIKE_CROW_METRES_PER_MINUTE)
+        else -> floorDiv(crowM * CROW_REACH_NUM, WALK_CROW_REACH_DEN)
     }
 
-/** Whether the fix itself can be used at [now]: a reason when it is in the future, too old, moving (walk) or too rough. */
+/** The accuracy radius above which a fix is `rough`. */
+private fun maxRadius(mode: TravelMode): Long =
+    when (mode) {
+        TravelMode.Drive -> TravelTuning.DRIVE_MAX_RADIUS_METERS
+        TravelMode.Bike -> TravelTuning.BIKE_MAX_RADIUS_METERS
+        else -> TravelTuning.WALK_MAX_RADIUS_METERS
+    }
+
+/** The speed above which a fix is from something faster than the mode (`moving`); none for a drive. */
+private fun movingAbove(mode: TravelMode): Double? =
+    when (mode) {
+        TravelMode.Drive -> null
+        TravelMode.Bike -> TravelTuning.BIKE_MOVING_ABOVE_MPS
+        else -> TravelTuning.WALK_MOVING_ABOVE_MPS
+    }
+
+/** Whether the fix itself can be used at [now]: a reason when it is in the future, too old, moving (walk, bike) or too rough. */
 private fun fixOff(
     mode: TravelMode,
     fix: Fix,
@@ -308,13 +355,13 @@ private fun fixOff(
 ): OffReason? {
     val obs = minOf(fix.observedAt, now)
     val speed = fix.speedMps
-    val maxRadius = if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_RADIUS_METERS else TravelTuning.WALK_MAX_RADIUS_METERS
+    val movingAbove = movingAbove(mode)
     return when {
         !(fix.accuracyMeters > 0.0) || fix.accuracyMeters.isInfinite() -> OffReason.NoFix
         fix.observedAt > now.plusSeconds(TravelTuning.FUTURE_TOLERANCE_SECONDS) -> OffReason.Future
         Duration.between(obs, now) > TravelTuning.maxAge(mode) -> OffReason.Stale
-        mode == TravelMode.Walk && speed != null && speed > TravelTuning.WALK_MOVING_ABOVE_MPS -> OffReason.Moving
-        radius(fix) > maxRadius -> OffReason.Rough
+        movingAbove != null && speed != null && speed > movingAbove -> OffReason.Moving
+        radius(fix) > maxRadius(mode) -> OffReason.Rough
         else -> null
     }
 }
@@ -338,6 +385,12 @@ private fun minutes(
         reach = maxOf(cells.loC, crowReach(mode, crowM))
         lo = reach + t.dropOffMinutes
         hi = cells.hiC + (parking ?: t.parkAndWalkMinutes) + agePad + t.approachDelayMinutes
+    } else if (mode == TravelMode.Bike) {
+        // Parking, drop-off and the approach delay are a drive's and never read.
+        val boarding = (t.bikeBoardingMinutes ?: 0).toLong()
+        reach = maxOf(cells.loC, crowReach(mode, crowM))
+        lo = reach + boarding
+        hi = cells.hiC + boarding + agePad + t.crossingDelayMinutes
     } else {
         reach = maxOf(floorDiv(cells.loC * WALK_REACH_NUM, WALK_REACH_DEN), crowReach(mode, crowM))
         lo = maxOf(floorDiv(cells.loC, WALK_LO_DEN), floorDiv(crowM, WALK_CROW_LO_DEN))
@@ -408,8 +461,10 @@ fun travelBand(
     val t =
         table?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }?.terminals?.get(terminal)
             ?: return TravelLookup.Off(OffReason.NoTable)
+    // A table built before bike has no bike layer: no table for bike, never a walk or drive figure.
+    val layer = t.layer(mode) ?: return TravelLookup.Off(OffReason.NoTable)
     val grid =
-        TravelGrid.of(t.layer(mode))?.takeIf { t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
+        TravelGrid.of(layer)?.takeIf { t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
             ?: return TravelLookup.Off(OffReason.NoTable)
     fixOff(mode, fix, now)?.let { return TravelLookup.Off(it) }
     val r = radius(fix)
@@ -418,9 +473,14 @@ fun travelBand(
             is Cells.Off -> return TravelLookup.Off(c.reason)
             is Cells.Data -> c
         }
-    val maxSpread = if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_SPREAD_MINUTES else TravelTuning.WALK_MAX_SPREAD_UNITS
+    val maxSpread =
+        when (mode) {
+            TravelMode.Drive -> TravelTuning.DRIVE_MAX_SPREAD_MINUTES
+            TravelMode.Bike -> TravelTuning.BIKE_MAX_SPREAD_MINUTES
+            else -> TravelTuning.WALK_MAX_SPREAD_UNITS
+        }
     if (cells.hiC - cells.loC > maxSpread) return TravelLookup.Off(OffReason.Barrier)
-    val crowM = crowMeters(t.layer(mode).pointsE6, fix, r, t.e6PerKm)
+    val crowM = crowMeters(layer.pointsE6, fix, r, t.e6PerKm)
     val (reach, lo, hi) = minutes(t, mode, cells, crowM, parking)
     val obs = minOf(fix.observedAt, now)
     // Within 1 km, a reach far beyond the straight line's: a barrier (water, a fence) between the fix and the gate.
@@ -464,6 +524,7 @@ fun paceBand(
             crossingDelayMinutes = t.crossingDelayMinutes,
             approachDelayMinutes = t.approachDelayMinutes,
             parkingMinutes = (parking ?: t.parkAndWalkMinutes).takeIf { mode == TravelMode.Drive },
+            bikeBoardingMinutes = t.bikeBoardingMinutes.takeIf { mode == TravelMode.Bike },
         )
     return PaceBand(
         loMinutes = band.loMinutes,
@@ -500,7 +561,7 @@ fun bandLabel(
     timeZone: String,
     clock: ClockFormat,
 ): Spoken {
-    val how = if (mode == TravelMode.Drive) "drive" else "walk"
+    val how = mode.word
     val where = from?.let { "from where you were at ${clockTime(it, timeZone, clock)}" } ?: "from here"
     val heardWhere = from?.let { "from where you were at ${fullTime(it, timeZone, clock)}" } ?: "from here"
     return when {

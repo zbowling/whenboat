@@ -131,17 +131,18 @@ test("with location on: the pace and Getting there; another way of getting there
   await expect(getting.getByRole("radio", { name: "Walk", exact: true })).toBeChecked();
   expect(await getting.locator(".choice-label").allTextContents()).toEqual([
     "Walk",
+    "Bike",
     "Walk or drive",
     "Drive",
-    "Bike, bus or another way",
+    "Bus or another way",
   ]);
   await expect(getting.getByRole("radio", { name: "Walk or drive" })).toHaveAccessibleDescription(
     "Walk when it's close, drive when it's far.",
   );
   // An estimate is in use, so there is no typed time to show.
   await expect(settings.locator("#s-time")).toBeHidden();
-  await getting.getByRole("radio", { name: "Bike, bus or another way" }).check();
-  await expect(getting.getByRole("radio", { name: "Bike, bus or another way" })).toHaveAccessibleDescription(
+  await getting.getByRole("radio", { name: "Bus or another way" }).check();
+  await expect(getting.getByRole("radio", { name: "Bus or another way" })).toHaveAccessibleDescription(
     "You choose the time.",
   );
   await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("10");

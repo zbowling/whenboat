@@ -727,7 +727,7 @@ describe("the location session: when a fix is taken", () => {
     expect(prompt.provider.calls).toBe(1);
   });
 
-  it("`Bike, bus or another way`: no estimate, and the fix is still taken (for the closest terminal)", async () => {
+  it("`Bus or another way`: no estimate, and the fix is still taken (for the closest terminal)", async () => {
     // commute-model.md, "When fixes are taken": a fix is taken whenever the
     // switch is on, whatever the way of getting there.
     const granted = harness({ mode: "other", access: "granted" });
@@ -753,7 +753,7 @@ describe("the location session: when a fix is taken", () => {
     }
   });
 
-  it("at the gate with no band (`Bike, bus or another way`): the board is told when the gate fix stops being fresh", async () => {
+  it("at the gate with no band (`Bus or another way`): the board is told when the gate fix stops being fresh", async () => {
     const t = loadJSON<Json>("near/cases.json").tables.direction;
     const near = { ...t, terminals: { [SF]: t.terminals["n-dock"], [SEA]: t.terminals["s-dock"] } } as TravelTable;
     const h = harness({ table: near, mode: "other" });
@@ -929,6 +929,26 @@ describe("the travel table on whenboat.app (public/data)", () => {
     expect(broken((t) => (t.parkAndWalkMinutes = null))).toBeNull();
     expect(broken((t) => (t.walk.pointsE6 = []))).toBeNull();
     expect(broken(() => undefined)).not.toBeNull();
+  });
+
+  it("reads the optional bike layer with its boarding minutes, and refuses half of the pair or a layer not in minutes", () => {
+    // The fixtures' synthetic table: t-dock has a bike layer, t-shore (built before bike) none.
+    const fixture = JSON.parse(
+      readFileSync(new URL("../../service/fixtures/travel/cases.json", import.meta.url), "utf8"),
+    ).tables.synthetic;
+    expect(parseTravelTable(fixture, "sfbay")?.terminals["t-dock"]?.bikeBoardingMinutes).toBe(1);
+    expect(parseTravelTable(fixture, "sfbay")?.terminals["t-shore"]?.bike).toBeUndefined();
+    const broken = (f: (t: Json) => void) => {
+      const copy = structuredClone(fixture);
+      f(copy.terminals["t-dock"]);
+      return parseTravelTable(copy, "sfbay");
+    };
+    expect(broken((t) => delete t.bikeBoardingMinutes)).toBeNull();
+    expect(broken((t) => delete t.bike)).toBeNull();
+    expect(broken((t) => (t.bike.unit = 50))).toBeNull();
+    expect(broken((t) => (t.bikeBoardingMinutes = -1))).toBeNull();
+    expect(broken((t) => (t.bike.lo = t.bike.lo.slice(0, 12)))).toBeNull();
+    expect(broken((t) => (delete t.bike, delete t.bikeBoardingMinutes))).not.toBeNull();
   });
 
   it("loads same-origin, without credentials or a referrer; any failure is no table", async () => {

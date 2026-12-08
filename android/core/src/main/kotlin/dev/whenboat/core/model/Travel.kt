@@ -37,8 +37,15 @@ data class TravelTerminal(
     val crossingDelayMinutes: Int,
     /** The terminal's boarding-line allowance, by window (travel-time.md "Driver defaults"); none when absent. */
     val line: List<LineWindow> = emptyList(),
+    /**
+     * Dismount and wheel the bike to the bike line (travel-time.md "Bike", B1).
+     * Present exactly when [bike] is; a table built before bike has neither.
+     */
+    val bikeBoardingMinutes: Int? = null,
     val walk: TravelLayer,
     val drive: TravelLayer,
+    /** The optional bike layer (minutes); absent in a table built before bike, where bike is `noTable`. */
+    val bike: TravelLayer? = null,
 )
 
 /**
@@ -58,7 +65,7 @@ data class LineWindow(
  * A `rows × cols` grid: cell `(row, col)` covers `[origin + row·step,
  * origin + (row+1)·step)`, row 0 southernmost, col 0 westernmost. `lo` and `hi`
  * are base64, one byte per cell, row-major: walk in units of [unit] metres,
- * drive in minutes; 254 no estimate, 255 no network.
+ * drive and bike in minutes; 254 no estimate, 255 no network.
  */
 @Serializable
 data class TravelLayer(

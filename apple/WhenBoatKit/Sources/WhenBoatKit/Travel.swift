@@ -9,18 +9,25 @@ import Foundation
 // (string interpolation, `print`, `dump`, `Mirror`, `String(reflecting:)`),
 // so none of them can reach a log, an error message or a crash report.
 
-/// The two ways of getting there the travel table knows.
+/// The ways of getting there the travel table knows. Bike reads the table's
+/// optional bike layer (travel-time.md "Bike"); a terminal without one is
+/// `noTable` for bike.
 public enum TravelMode: String, Codable, Hashable, Sendable, CaseIterable {
-    case walk, drive
+    case walk, drive, bike
 
-    /// `walk` and `drive`; nil for `bike`, `transit` and `other` (no table).
+    /// `walk`, `drive` and `bike`; nil for `transit` and `other` (no table).
     public init?(_ mode: AccessMode) {
         switch mode {
         case .walk: self = .walk
         case .drive: self = .drive
-        case .bike, .transit, .other: return nil
+        case .bike: self = .bike
+        case .transit, .other: return nil
         }
     }
+
+    /// The noun after the minutes: `14 min walk`, `18 min drive`, `9 min
+    /// bike ride` (owner question B6).
+    public var word: String { self == .bike ? "bike ride" : rawValue }
 }
 
 /// The pinned tuning (`travel/cases.json` `constants`; all UNVERIFIED).
@@ -32,7 +39,7 @@ public enum TravelConstants {
         public var agePadMinutes: Int
         /// A fix up to this far ahead of now counts as now.
         public var futureToleranceSeconds: Int
-        /// Walk only: a fix moving faster than this is from a vehicle.
+        /// Walk and bike: a fix moving faster than this is from something faster.
         public var movingAboveMps: Double?
         /// `r = ⌈2 × accuracy⌉` above this is `rough`.
         public var maxRadiusMeters: Int
@@ -49,7 +56,19 @@ public enum TravelConstants {
         maxAgeSeconds: 90, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: nil, maxRadiusMeters: 1500, maxSpread: 45,
         noNetPad: 2)
 
-    public static func layer(_ mode: TravelMode) -> Layer { mode == .walk ? walk : drive }
+    public static let bike = Layer(
+        maxAgeSeconds: 90, agePadMinutes: 3, futureToleranceSeconds: 5, movingAboveMps: 12.0, maxRadiusMeters: 600, maxSpread: 30,
+        noNetPad: 2)
+    /// Bike's straight-line reach: 30 km/h, 500 m a minute.
+    public static let bikeCrowMetresPerMinute = 500
+
+    public static func layer(_ mode: TravelMode) -> Layer {
+        switch mode {
+        case .walk: walk
+        case .drive: drive
+        case .bike: bike
+        }
+    }
 
     /// `confident`: accuracy ≤ 30 m, or an agreeing previous band at least
     /// 20 s older whose reach is within 2 min; both near a barrier.
@@ -99,7 +118,7 @@ public struct TravelTable: Decodable, Sendable {
     }
 }
 
-/// One terminal's walk and drive layers and its buffers (minutes).
+/// One terminal's walk, drive and (optional) bike layers and its buffers (minutes).
 public struct TravelTerminal: Decodable, Sendable {
     /// Microdegrees per kilometre `[lat, lon]`, rounded up by the pipeline.
     public var e6PerKm: [Int]
@@ -112,9 +131,15 @@ public struct TravelTerminal: Decodable, Sendable {
     public var line: [LineWindow]
     public var walk: TravelLayer
     public var drive: TravelLayer
+    /// Dismount and wheel the bike to the bike line (travel-time.md "Bike",
+    /// B1); present exactly when `bike` is.
+    public var bikeBoardingMinutes: Int?
+    /// The optional bike layer (minutes); nil in a table built before bike.
+    public var bike: TravelLayer?
 
     enum CodingKeys: String, CodingKey {
         case e6PerKm, dropOffMinutes, parkAndWalkMinutes, approachDelayMinutes, crossingDelayMinutes, line, walk, drive
+        case bikeBoardingMinutes, bike
     }
 
     public init(from decoder: any Decoder) throws {
@@ -127,18 +152,30 @@ public struct TravelTerminal: Decodable, Sendable {
         line = try c.decodeIfPresent([LineWindow].self, forKey: .line) ?? []
         walk = try c.decode(TravelLayer.self, forKey: .walk)
         drive = try c.decode(TravelLayer.self, forKey: .drive)
+        bikeBoardingMinutes = try c.decodeIfPresent(Int.self, forKey: .bikeBoardingMinutes)
+        bike = try c.decodeIfPresent(TravelLayer.self, forKey: .bike)
         guard e6PerKm.count == 2, e6PerKm.allSatisfy({ $0 > 0 }) else {
             throw DecodingError.dataCorruptedError(forKey: .e6PerKm, in: c, debugDescription: "e6PerKm")
         }
+        // The bike layer comes with its boarding minutes or not at all, and in minutes.
+        guard (bike == nil) == (bikeBoardingMinutes == nil), (bikeBoardingMinutes ?? 0) >= 0, bike.map({ $0.unit == 1 }) ?? true
+        else { throw DecodingError.dataCorruptedError(forKey: .bike, in: c, debugDescription: "bike layer") }
     }
 
-    public func layer(_ mode: TravelMode) -> TravelLayer { mode == .walk ? walk : drive }
+    /// The layer for `mode`; nil for bike in a table built before bike.
+    public func layer(_ mode: TravelMode) -> TravelLayer? {
+        switch mode {
+        case .walk: walk
+        case .drive: drive
+        case .bike: bike
+        }
+    }
 }
 
 /// A grid of `rows × cols` cells, row 0 the southernmost and col 0 the
 /// westernmost, each covering `[origin + i·step, origin + (i+1)·step)`.
 /// `lo` and `hi` hold one byte per cell (index `row × cols + col`): walk in
-/// units of 50 m, drive in minutes; 254 is no estimate, 255 no network.
+/// units of 50 m, drive and bike in minutes; 254 is no estimate, 255 no network.
 public struct TravelLayer: Decodable, Sendable {
     public static let noEstimate: UInt8 = 254
     public static let noNetwork: UInt8 = 255
@@ -411,9 +448,10 @@ public enum Travel {
         table: TravelTable?, terminal: String, mode: AccessMode, fix: HereFix, now: Date, parking: Int?, previous: TravelBand?
     ) -> TravelLookup {
         guard let m = TravelMode(mode) else { return .off(.notEstimated) }
-        guard let table, table.apiVersion == TravelTable.supportedApiVersion, let t = table.terminals[terminal] else {
-            return .off(.noTable)
-        }
+        // A table built before bike has no bike layer: no table for bike, never a walk or drive figure.
+        guard let table, table.apiVersion == TravelTable.supportedApiVersion, let t = table.terminals[terminal],
+            let layer = t.layer(m)
+        else { return .off(.noTable) }
         let k = TravelConstants.layer(m)
         let nowMs = WBTime.millis(now)
         if WBTime.millis(fix.observedAt) > nowMs + Int64(k.futureToleranceSeconds) * 1000 { return .off(.future) }
@@ -426,7 +464,6 @@ public enum Travel {
         if twice > Double(k.maxRadiusMeters) { return .off(.rough) }
         let r = Int64(twice)
 
-        let layer = t.layer(m)
         let lat = Int64(fix.latE6), lon = Int64(fix.lonE6)
         // Coordinates outside the earth can't be in any grid (and can't overflow below).
         guard abs(lat) <= 90_000_000, abs(lon) <= 180_000_000 else { return .off(.outOfArea) }
@@ -465,19 +502,9 @@ public enum Travel {
         let crowM = max(0, floorDiv(crowMm, 1000) - r)
 
         let pad = Int64(k.agePadMinutes)
-        var reach: Int64, lo: Int64, hi: Int64, crowReach: Int64
-        switch m {
-        case .walk:
-            crowReach = floorDiv(crowM * 3, 500)
-            reach = max(floorDiv(loC * 3, 10), crowReach)
-            lo = max(floorDiv(loC, 2), floorDiv(crowM, 100))
-            hi = ceilDiv(hiC * 3, 4) + pad + Int64(t.crossingDelayMinutes)
-        case .drive:
-            crowReach = floorDiv(crowM * 3, 5000)
-            reach = max(loC, crowReach)
-            lo = reach + Int64(t.dropOffMinutes)
-            hi = hiC + Int64(parking ?? t.parkAndWalkMinutes) + pad + Int64(t.approachDelayMinutes)
-        }
+        let mins = minutes(m, t, loC: loC, hiC: hiC, crowM: crowM, parking: parking, pad: pad)
+        let reach = mins.reach, crowReach = mins.crowReach
+        var lo = mins.lo, hi = mins.hi
         lo = max(lo, reach)
         hi = max(hi, lo)
 
@@ -496,14 +523,14 @@ public enum Travel {
     }
 
     /// The band label: `11–21 min walk from here`, `14 min walk …` (equal
-    /// bounds), `up to 6 min walk …` (lo 0), `… drive …`, and with `from`
+    /// bounds), `up to 6 min walk …` (lo 0), `… drive …`, `… bike ride …`, and with `from`
     /// (a held band's fix) `… from where you were at 4:40` (h24 `16:40`).
     /// Heard: `11 to 21 minutes' walk from here`, `14 minutes' …`, `1 minute's
     /// …`, `up to 6 minutes' …`, `… from where you were at 4:40 PM`.
     public static func label(
         loMinutes lo: Int, hiMinutes hi: Int, mode: TravelMode, from: Date?, timeZone: String, style: ClockStyle
     ) -> (text: String, spoken: String) {
-        let way = mode == .walk ? "walk" : "drive"
+        let way = mode.word
         let text = lo == hi ? "\(hi) min" : lo == 0 ? "up to \(hi) min" : "\(lo)–\(hi) min"
         let heard = lo == hi ? Words.possessive(hi) : lo == 0 ? "up to \(Words.possessive(hi))" : "\(lo) to \(Words.possessive(hi))"
         guard let from else { return ("\(text) \(way) from here", "\(heard) \(way) from here") }

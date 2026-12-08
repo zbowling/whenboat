@@ -94,7 +94,7 @@ struct TravelFixtureTests {
         let c = Fixtures.find(Self.decodeCases, id)
         let table = try #require(Fixtures.table(c["table"]))
         let terminal = try #require(table.terminals[c["terminal"] as! String])
-        let layer = terminal.layer(TravelMode(rawValue: c["mode"] as! String)!)
+        let layer = try #require(terminal.layer(TravelMode(rawValue: c["mode"] as! String)!))
         let e = c["expect"] as! [String: Any]
         #expect(layer.rows == e["rows"] as! Int)
         #expect(layer.cols == e["cols"] as! Int)
@@ -281,5 +281,47 @@ struct LineAllowanceTests {
         let got = Travel.planLine(table: Fixtures.table(c["table"]), terminal: c["terminal"] as! String, timeZone: c["timeZone"] as! String)
         let want = (c["expect"] as? [String: Any]).map { Fixtures.decode(PlanLine.self, $0) }
         #expect(got == want)
+    }
+}
+
+/// The optional bike layer (travel-time.md "Format (bike)"): a table built
+/// before bike reads as before, and a half pair or a layer not in minutes is
+/// refused like any other malformed table, never read as a walk or drive.
+@Suite("The travel table's bike layer")
+struct TravelBikeLayerTests {
+    static func synthetic() -> [String: Any] { (TravelFixtureTests.doc["tables"] as! [String: Any])["synthetic"] as! [String: Any] }
+
+    static func decoded(_ change: (inout [String: Any]) -> Void) -> TravelTable? {
+        var table = synthetic()
+        var terminals = table["terminals"] as! [String: Any]
+        var dock = terminals["t-dock"] as! [String: Any]
+        change(&dock)
+        terminals["t-dock"] = dock
+        table["terminals"] = terminals
+        return TravelTable.decode(json: try! JSONSerialization.data(withJSONObject: table))
+    }
+
+    @Test func readsTheLayerWithItsBoardingMinutes() throws {
+        let table = try #require(Self.decoded { _ in })
+        #expect(table.terminals["t-dock"]?.bikeBoardingMinutes == 1)
+        #expect(table.terminals["t-dock"]?.layer(.bike) != nil)
+        #expect(table.terminals["t-shore"]?.layer(.bike) == nil, "a terminal built before bike")
+        #expect(
+            Self.decoded {
+                $0["bike"] = nil
+                $0["bikeBoardingMinutes"] = nil
+            } != nil)
+    }
+
+    @Test func refusesHalfThePairOrALayerNotInMinutes() {
+        #expect(Self.decoded { $0["bikeBoardingMinutes"] = nil } == nil)
+        #expect(Self.decoded { $0["bike"] = nil } == nil)
+        #expect(Self.decoded { $0["bikeBoardingMinutes"] = -1 } == nil)
+        #expect(
+            Self.decoded {
+                var bike = $0["bike"] as! [String: Any]
+                bike["unit"] = 50
+                $0["bike"] = bike
+            } == nil)
     }
 }

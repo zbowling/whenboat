@@ -21,8 +21,9 @@ public enum LocationPermission: Hashable, Sendable {
 /// The accuracy a one-shot fix asks for (travel-time.md, the Apple row of
 /// "Opt-in and permissions").
 public enum LocationAccuracy: String, Hashable, Sendable {
-    /// Walk: waterfront Wi-Fi is sparse, and a cell fix would be `rough`
-    /// exactly where barriers matter.
+    /// Walk and bike: waterfront Wi-Fi is sparse, and a cell fix would be
+    /// `rough` exactly where barriers matter (a bike's arrival needs a
+    /// precise fix too).
     case nearestTenMeters
     /// Drive.
     case hundredMeters
@@ -30,7 +31,7 @@ public enum LocationAccuracy: String, Hashable, Sendable {
     case best
 
     /// The first attempt's accuracy for `mode`.
-    public static func first(_ mode: TravelMode) -> Self { mode == .walk ? .nearestTenMeters : .hundredMeters }
+    public static func first(_ mode: TravelMode) -> Self { mode == .drive ? .hundredMeters : .nearestTenMeters }
 }
 
 /// Where fixes come from: CoreLocation in the iPhone and iPad apps, the

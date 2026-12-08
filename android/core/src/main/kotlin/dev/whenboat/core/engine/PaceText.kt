@@ -33,7 +33,7 @@ sealed interface TravelBasis {
     data object AtTerminal : TravelBasis
 }
 
-private fun how(mode: TravelMode) = if (mode == TravelMode.Drive) "drive" else "walk"
+private fun how(mode: TravelMode) = if (mode == TravelMode.Drive || mode == TravelMode.Bike) mode.word else "walk"
 
 private fun estimateWords(
     basis: TravelBasis.Estimate,
@@ -144,7 +144,10 @@ fun atFrom(
     val zero =
         when (mode) {
             TravelMode.Walk -> band?.loMinutes == 0
-            TravelMode.Drive -> band?.reachMinutes == 0
+
+            // A bike's lower bound holds the minute to wheel it aboard, so its test is reach 0, as a drive's.
+            TravelMode.Drive, TravelMode.Bike -> band?.reachMinutes == 0
+
             else -> false
         }
     val byBand = band != null && band.precise && band.agrees && zero

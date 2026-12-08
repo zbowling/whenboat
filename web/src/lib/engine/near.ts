@@ -140,7 +140,8 @@ interface View {
   drive: LayerView;
 }
 
-function layerView(table: TravelTable, id: string, mode: TravelMode, fix: Fix, r: number): LayerView {
+/** Direction reads the walk and drive layers only, never a bike layer (near/cases.json `tables.directionWithBike`). */
+function layerView(table: TravelTable, id: string, mode: Exclude<TravelMode, "bike">, fix: Fix, r: number): LayerView {
   const t = table.terminals[id];
   const none: LayerView = { inside: false, ownWater: false, own254: false, disc: null };
   if (!t) return none;

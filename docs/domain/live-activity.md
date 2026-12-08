@@ -7,11 +7,11 @@
 > / `Can't walk to … in time`. This settles open decisions 2 and 3. The
 > track marks match commute-model.md: buoy = be there by, pier = departure.
 >
-> **2026-12-07, spec and fixtures only: bike.** A trip by bike reads
+> **2026-12-07, spec, fixtures and engines: bike.** A trip by bike reads
 > location like walk and drive ([travel-time.md "Bike"](travel-time.md#bike)):
 > `Can't bike to the 5:20 ferry in time`, maxAge 90 s, and arrival at the
-> gate at firm reach 0. Pinned by `live/cases.json` `trip-bike-*`; the
-> engines don't pass them yet (5 cases, 109 in all).
+> gate at firm reach 0. Pinned by `live/cases.json` `trip-bike-*` (5 cases,
+> 109 in all), which the three engines pass.
 >
 > **Fixtures exist (2026-12-07):** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
 > 104 hand-written cases from `service/fixtures/live-content.mjs`, built on
