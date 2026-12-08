@@ -951,15 +951,16 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   sensitive content never shows a claim), `Stop` as its action, and no
   tracker on the bar (the boat is the destination).
 - **With location** only when every gate condition already holds (the
-  switch on, a precise grant, walk or drive, exact alarms allowed,
-  notifications on); `auto` and `other` getting-there modes start a trip
-  without location (never a guess). `ContextCompat.startForegroundService`
+  switch on, a precise grant, walk, bike or drive, exact alarms allowed,
+  notifications on); `other`, `auto` with no estimate on screen, and a
+  terminal the rider reaches their own way start a trip without location
+  (never a guess). `ContextCompat.startForegroundService`
   from the visible app starts `live/TripService.kt` (type `location`,
   `START_NOT_STICKY`, `setForegroundServiceBehavior(IMMEDIATE)`), and only
   once it's in the foreground do the platform's updates start
   (`here/LocationSource.kt` `AndroidLocationUpdates`:
   `LocationManagerCompat.requestLocationUpdates`, every 15 s, high accuracy
-  on a walk and balanced on a drive, no minimum distance, no Play services;
+  on a walk or a ride and balanced on a drive, no minimum distance, no Play services;
   `android.location.Location` still never leaves that file). The demo never
   reaches the OS: it polls its injected fix every 20 s.
 - **Each fix:** the gate (`live/TripGate.kt`, pure) first, then at most one
@@ -1407,6 +1408,33 @@ so no dock list ever shows; the ask, the switch and the two docks' times are
 in dock words (`app/src/woodstock/res/values/strings.xml`; the privacy
 footer's dock wording is Android's adaptation of the spec's text, owner
 copy to confirm).
+
+**Bike** (`docs/domain/travel-time.md` "Bike"; built 2026-12-07, not yet
+run on a device or emulator). `Getting there` lists the engine's
+`GettingThere` (Walk, Bike, Walk or drive, Drive, Bus or another way), in
+WhenBoat's and Woodstock's `Your timing` alike. Under Bike the trip's
+location side looks up the bike layer (`HereState.tripLayers`) and
+`chooseMode` uses it or nothing: a table without bike layers (an older
+bundle), or a terminal without one (Angel Island), keeps the usual time,
+never a walk or drive figure. Every word is the engine's (`13 min bike ride
+from here`, `Can't bike to the 5:20 ferry in time`, `can't bike there in
+time`, the sheet's cannot line, the trip notification's claims); the trip
+memory's rows use `TravelMode.word` (`13 min bike ride away`). On my way by
+bike reads location in `TripService` exactly as a walk does (high accuracy,
+15 s), with bike's 90 s `maxAge` and arrival at a firm reach 0. A terminal
+marked `ownTime` (a migrated bike or bus leg) is `Bus or another way` to the
+location side (`tripSide`), as on Apple and the web board: its typed minutes
+answer until `Use WhenBoat's estimate`; before this change Android used the
+estimate there. `Not walking?` opens the `Getting there` choices
+(`ui/GettingTherePicker.kt`, a dialog that covers the main screen like the
+route picker), where it used to set Drive at once. No mode glyphs: the list
+shows none for any mode, so Bike has no `directions_bike` icon either
+(owner question). The demo table (`DemoTravel`) has a synthetic bike layer
+(±8 km at 250 m, 1 min boarding). Tests: `BikeTripTest`
+(`app/src/test/screenshots/bike_*.png`), `LiveTripTest`
+(`aBikeTripReadsLocationForTheRide`), `LiveNotificationScreenshotTest`
+(`live_trip_bike_*.png`), `LiveTripModeTest`, and Woodstock's
+`WoodstockTripTest` (`trip_bike_dark.png`, `trip_settings_bike.png`).
 
 **Tests.** `TripModelTest` (the trip and travel per situation),
 `TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
