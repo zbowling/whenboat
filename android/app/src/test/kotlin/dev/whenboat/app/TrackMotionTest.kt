@@ -167,7 +167,7 @@ class TrackMotionTest {
     /**
      * The same stall with a boat likely boarding and Wave motion off (so no
      * ambient frame notices): just after validUntil + 2 s the foot rests. The
-     * outlined 5:20, the pier, the buoy and `5:20 likely boarding` cross-fade
+     * outlined 5:20, the pier, the buoy and `⚠ Likely boarding` cross-fade
      * out and the v3 resting boat stands at the berth; a fresh answer brings
      * the track back. Golden: track_stale_rests.png.
      */

@@ -39,11 +39,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -108,6 +111,7 @@ import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
 import dev.whenboat.core.engine.TRACK_DOCK_INSET
 import dev.whenboat.core.engine.TRACK_MIN_WIDTH
+import dev.whenboat.core.engine.TrackBoardingGlyph
 import dev.whenboat.core.engine.TrackVariant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -141,8 +145,15 @@ private const val BOW = 19f
 /** Where a departing boat heads: its center this far past the panel's trailing edge. It is gone 12 dp past the berth. */
 private const val OFF_STAGE = 24f
 
-/** The widest label the engine can give (tabular figures): it decides whether the lane holds one line or two. */
-private const val WIDEST_LABEL = "00:00 likely boarding"
+/**
+ * The widest label the engine can give, `Likely boarding` in both clocks (owner, 2026-12-07: no time),
+ * measured with its glyph before it: it decides whether the lane holds one line or two.
+ */
+private const val WIDEST_LABEL = "Likely boarding"
+
+/** The boarding glyph's side and its gap before the words, in ems of the label's (capped) size. */
+private const val GLYPH_EM = 1.05f
+private const val GLYPH_GAP_EM = 0.3f
 
 /** The mark is drawn 40 × 20 dp from its 100 × 50 grid; it pivots at its waterline. */
 private const val MARK_SCALE = 0.4f
@@ -294,7 +305,7 @@ internal fun TrackFoot(
         }
         val variant = if (Variant.current == Variant.Woodstock) TrackVariant.Woodstock else TrackVariant.WhenBoat
         // Once the shown answer is no longer current (a stalled timer), the foot rests: no boat stays at the
-        // pier under `likely boarding` beside a stale number. A fresh answer brings the track back.
+        // pier under `Likely boarding` beside a stale number. A fresh answer brings the track back.
         val current = rememberCurrent(ui, motion)
         val target =
             remember(ui, width, variant, current.value) { if (current.value) footTarget(ui, width, variant) else restTarget(ui, width) }
@@ -330,8 +341,9 @@ private fun TrackCanvas(
     // text size. It never depends on whether a label is showing, so nothing below ever moves.
     val lines =
         remember(labelStyle, room, density) {
-            val widest = measurer.measure(WIDEST_LABEL, labelStyle, softWrap = false).size.width
-            if (widest > with(density) { room.toPx() }) 2 else 1
+            val words = measurer.measure(WIDEST_LABEL, labelStyle, softWrap = false).size.width
+            val glyph = with(density) { labelStyle.fontSize.toPx() } * (GLYPH_EM + GLYPH_GAP_EM)
+            if (words + glyph > with(density) { room.toPx() }) 2 else 1
         }
     val lane = with(density) { labelStyle.lineHeight.toDp() } * lines
     val colors =
@@ -393,7 +405,7 @@ private fun TrackCanvas(
                 .testTag(WAVE_TAG),
         )
         BoardingLabel(
-            target.label,
+            target.label?.let { BoardingCaption(it, target.glyph) },
             labelStyle,
             reduce,
             animator.entering,
@@ -486,10 +498,21 @@ private fun rememberLingerClock(
     return remember { { maxOf(read.value, live.value.target.at) } }
 }
 
-/** `5:20 likely boarding`, at the berth in the always-reserved lane: fades in with a 3 dp rise, fades out. */
+/** The engine's caption and its glyph, shown and faded together. */
+@Immutable
+private data class BoardingCaption(
+    val text: String,
+    val glyph: TrackBoardingGlyph?,
+)
+
+/**
+ * `⚠ Likely boarding`, at the berth in the always-reserved lane: fades in with a 3 dp rise, fades out.
+ * The glyph is the caption's own `ink2` at the caption's size (never a colour emoji), before the words
+ * in reading order, beside the first line when the words wrap.
+ */
 @Composable
 private fun BoardingLabel(
-    label: String?,
+    label: BoardingCaption?,
     style: TextStyle,
     reduce: Boolean,
     entering: Boolean,
@@ -520,10 +543,47 @@ private fun BoardingLabel(
         },
         contentAlignment = Alignment.TopEnd,
         label = "boarding",
-    ) { text ->
-        if (text != null) Text(text, style = style, color = WB.colors.ink2, textAlign = TextAlign.End) else Spacer(Modifier)
+    ) { caption ->
+        if (caption != null) BoardingCaptionRow(caption, style) else Spacer(Modifier)
     }
 }
+
+@Composable
+private fun BoardingCaptionRow(
+    caption: BoardingCaption,
+    style: TextStyle,
+) {
+    val density = LocalDensity.current
+    val em = with(density) { style.fontSize.toDp() }
+    val size = em * GLYPH_EM
+    val line = with(density) { style.lineHeight.toDp() }
+    Row(verticalAlignment = Alignment.Top) {
+        if (caption.glyph != null) {
+            // Decorative: the panel speaks `The 5:20 PM ferry is likely boarding` (track.panelSpoken).
+            Icon(
+                glyphIcon(caption.glyph),
+                contentDescription = null,
+                tint = WB.colors.ink2,
+                modifier =
+                    Modifier
+                        .padding(top = ((line - size) / 2).coerceAtLeast(0.dp), end = em * GLYPH_GAP_EM)
+                        .size(size),
+            )
+        }
+        Text(
+            caption.text,
+            style = style,
+            color = WB.colors.ink2,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+private fun glyphIcon(glyph: TrackBoardingGlyph): ImageVector =
+    when (glyph) {
+        TrackBoardingGlyph.Warning -> WhenBoatIcons.Warning
+    }
 
 // ---- The ambient: "the clock is running" (spec §7) ---------------------------------
 

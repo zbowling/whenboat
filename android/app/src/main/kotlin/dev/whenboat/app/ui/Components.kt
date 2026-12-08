@@ -131,6 +131,12 @@ object WhenBoatIcons {
 
     /** A circle with a slash (Material `block`, SF Symbol `nosign`): a NO_SERVICE advisory, the same size and colour as ⓘ. */
     val NoService = lineIcon("noService", "M20.5 12a8.5 8.5 0 1 1-17 0a8.5 8.5 0 1 1 17 0Z", "M6 6l12 12", width = 1.7f)
+
+    /**
+     * A triangle with `!` (Material `warning`, SF Symbol `exclamationmark.triangle`): the track's
+     * `Likely boarding` glyph (the engine's `TrackBoardingGlyph.Warning`), drawn in the caption's colour.
+     */
+    val Warning = lineIcon("warning", "M12 4 21.2 19.6H2.8Z", "M12 9.6v4.4", "M12 16.9v.1", width = 1.7f)
     val Minus = lineIcon("minus", "M6 12h12", width = 1.9f)
 
     /** ✓ on a selected day. */
