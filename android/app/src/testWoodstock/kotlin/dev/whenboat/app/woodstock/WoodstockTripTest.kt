@@ -42,7 +42,9 @@ import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.settlePick
 import org.junit.Rule
@@ -110,6 +112,34 @@ class WoodstockTripTest {
         // With no location, no pick and nothing remembered, the engine still names both ends.
         val choice = chooseTrip(snapshot.tripInput(now, emptyList(), null, null, seed))
         assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, choice.from to choice.to)
+    }
+
+    /**
+     * Owner report 2026-12-08: a fresh launch in Alameda in the
+     * afternoon showed `Towards Alameda`. The docks are close, so an indoor
+     * fix (over 30 m) is held for nothing and the time of day shows the way
+     * back of an Alameda-to-Oakland morning habit. Rule 5 reads the same
+     * fix's straight lines: Alameda Landing is plainly nearer, so the trip is
+     * turned round to `Towards Oakland`.
+     */
+    @Test
+    fun anIndoorFixSouthOfTheDocksTurnsTheWayBackRound() {
+        val indoors = DemoLocation(37_773_050, -122_273_038, 65.0)
+        val state = HereState.Empty.attempting().located(fix(indoors, now.minusSeconds(2)), DemoTravel.table, null, now, grant)
+        assertNull(state.located(), "an imprecise fix between close docks is held for nothing")
+        val snapshot = ShuttleFixture.snapshot(now)
+        val mornings =
+            listOf("2026-12-03", "2026-12-04", "2026-12-07").map {
+                TripEntry(it, null, Docks.ALAMEDA, Docks.JACK_LONDON, 480, 480, null, false, false, null, false)
+            }
+        val seed = tripSeed(snapshot, located)
+        val without = chooseTrip(snapshot.tripInput(now, mornings, null, null, seed))
+        assertEquals(Docks.JACK_LONDON to Docks.ALAMEDA, without.from to without.to, "the afternoon's way back")
+        val fix = assertNotNull(state.tripFix())
+        assertTrue(fix.onLand, "the library is on land")
+        val with = chooseTrip(snapshot.tripInput(now, mornings, null, null, seed, fix = fix))
+        assertEquals(Docks.ALAMEDA to Docks.JACK_LONDON, with.from to with.to)
+        assertEquals(TripSource.Near, with.source)
     }
 
     @Test

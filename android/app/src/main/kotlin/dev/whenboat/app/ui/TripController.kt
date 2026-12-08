@@ -24,6 +24,7 @@ import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEstimate
+import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.TripInput
 import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
@@ -31,6 +32,7 @@ import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.TripSource
 import dev.whenboat.core.engine.chooseTrip
 import dev.whenboat.core.engine.defaultDestination
+import dev.whenboat.core.engine.neverTowardsHere
 import dev.whenboat.core.engine.pickTrip
 import dev.whenboat.core.engine.recordLook
 import dev.whenboat.core.engine.settlePick
@@ -184,6 +186,9 @@ class TripController(
     /** What the last choice read besides the located terminal: a change in it is the rider's or the clock's, never announced. */
     private var chosenFrom: Any? = null
 
+    /** What the last choice read besides the fix: a new fix alone never lets the clock turn the trip (rule 5). */
+    private var chosenBesidesFix: Any? = null
+
     /** The unpicked entry this visit's automatic look wrote: a pick in the same visit replaces it. */
     private var visitLook: Pair<Int, TripKey>? = null
 
@@ -281,8 +286,8 @@ class TripController(
                 loaded.value = p
             }
         }
-        // The trip is chosen again on a show, a newly held terminal, a pick, a remembered trip, new settings or a new
-        // timetable: never on a clock tick or a realtime poll, so nothing changes under the rider's thumb.
+        // The trip is chosen again on a show, a newly held terminal, a new fix (rule 5), a pick, a remembered trip, new
+        // settings or a new timetable: never on a clock tick or a realtime poll, so nothing changes under the rider's thumb.
         scope.launch {
             combine(
                 combine(
@@ -294,7 +299,7 @@ class TripController(
                 },
                 settings.map { Triple(it.tripModel, it.seed, it.useLocation) }.distinctUntilChanged(),
                 g.here.state
-                    .map { it.located() }
+                    .map { it.located() to it.tripFix() }
                     .distinctUntilChanged(),
                 g.here.access,
                 memory.map { it.pick to it.memory }.distinctUntilChanged(),
@@ -326,6 +331,11 @@ class TripController(
             .located()
             .takeIf { on(s, g.here.access.value) }
 
+    private fun tripFix(s: AppSettings): TripFix? =
+        g.here.state.value
+            .tripFix()
+            .takeIf { on(s, g.here.access.value) }
+
     private fun input(
         p: Profile,
         s: AppSettings,
@@ -333,7 +343,9 @@ class TripController(
         also: Set<String> = emptySet(),
     ): TripInput =
         p.timetable.snapshot.value
-            .let { snap -> snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also, g.engineLanguage()) }
+            .let { snap ->
+                snap.tripInput(p.now(), d.memory, d.pick, located(s), tripSeed(snap, s), also, g.engineLanguage(), tripFix(s))
+            }
 
     @Suppress("CyclomaticComplexMethod") // The first frame's wait, the settle, the announcement and the visit's first choice.
     private suspend fun choose(
@@ -353,8 +365,13 @@ class TripController(
         val pick = settlePick(d.pick, located(s), now)
         val settled = if (pick != d.pick) p.trips.update { it.copy(pick = pick) } else d
         val input = input(p, s, settled)
-        val next = chooseTrip(input)
         val previous = chosen.value
+        val besidesFix =
+            listOf(v, settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog, snap.days.keys, located(s))
+        // A new fix, and nothing else, that leaves the trip on screen as it is (rule 5): the clock rules wait for a show.
+        if (previous != null && besidesFix == chosenBesidesFix && neverTowardsHere(input, previous) == previous) return
+        chosenBesidesFix = besidesFix
+        val next = chooseTrip(input)
         // Said once a visit, and only when the located terminal alone turned the trip within this visit:
         // never for the rider's own pick or flip, a new visit, a clock rule or a new timetable.
         val from = listOf(settled.pick, settled.memory, s.seed, s.useLocation, snap.manifest, snap.catalog)

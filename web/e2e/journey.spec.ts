@@ -111,11 +111,15 @@ test("at the terminal (the answer's own test): today's route", async ({ page }) 
   await expectNoLine(page);
 });
 
-test("at the other end (on Alameda Seaplane's dock): today's route", async ({ page }) => {
+test("at the other end (on Alameda Seaplane's dock): the trip turns round at once, with no line", async ({ page }) => {
   // t-shore stands for Alameda Seaplane: the fix is 29,151 mm from its gate (`estuary-trap-to-the-other-end`).
+  // The first fix between close terminals waits 20 s for its second, but its straight lines already say the
+  // rider is at TO's end (0.03 km against 0.4 mi to San Francisco's gate A): rule 5 shows Alameda Seaplane →
+  // San Francisco (commute-model.md "Never towards where you are"). Standing at FROM now: no line.
   await openOn(page, {}, { shore: "alameda-seaplane" });
   await answerFix(page, FAR_SHORE);
-  await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
+  await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
+  await expect(detail(page)).toHaveText("Next: Wed 7:00 AM ferry · leave by 6:50 AM");
   await expectNoLine(page);
 });
 

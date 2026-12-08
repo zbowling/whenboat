@@ -38,6 +38,7 @@ import {
   type Entry,
   forgetTrips,
   type Look,
+  neverTowardsHere,
   pickTrip,
   recordLook,
   settlePick,
@@ -45,6 +46,7 @@ import {
   type TripBoard,
   type TripCatalog,
   type TripChoice,
+  type TripFix,
   type TripPick,
 } from "../engine/trip";
 import { distanceUnits, youLine } from "../engine/journey";
@@ -335,7 +337,14 @@ export function boot() {
   /** Bumped by a show (load, the page coming back) and by a rider's tap: the two moments a clock rule may turn the trip. */
   let showSeq = 0;
   let tapSeq = 0;
-  let chosen: { key: string; choice: TripChoice; show: number; tap: number; data: string } | null = null;
+  let chosen: {
+    key: string;
+    fix: TripFix | null;
+    choice: TripChoice;
+    show: number;
+    tap: number;
+    data: string;
+  } | null = null;
   /**
    * The first frame of a show (commute-model.md "When fixes are taken"): with
    * location on and nothing located yet, the trip memory and the clock's
@@ -395,7 +404,7 @@ export function boot() {
     }
     return boardsMemo.boards;
   }
-  const chooseInput = (now: number, located: Located | null): ChooseTripInput => ({
+  const chooseInput = (now: number, located: Located | null, fix: TripFix | null = null): ChooseTripInput => ({
     catalog: catalog(),
     boards: tripBoards(now),
     timeZone: tz(),
@@ -406,17 +415,20 @@ export function boot() {
     memory: resolvedTrips(),
     seed: resolvedPair(loadLastRoute(kv)),
     lang: uiLang(),
+    fix,
   });
 
   /**
    * The trip on screen. `settlePick` runs first, on every draw (a lapsed
    * pick is erased, not only ignored). `chooseTrip` runs again only when the
-   * page is shown, the rider taps, the located terminal changes or a new
-   * timetable arrives: nothing changes under the rider's thumb, and a rule
-   * that turns with the clock applies the next time the page is shown.
+   * page is shown, the rider taps, the located terminal changes, a new fix
+   * turns the trip on screen round (rule 5) or a new timetable arrives:
+   * nothing changes under the rider's thumb, and a rule that turns with the
+   * clock applies the next time the page is shown.
    */
   function current(now: number): { route: Route | null; choice: TripChoice | null } {
     const located = here.where();
+    const fix = here.tripFix();
     const settled = settlePick(pick, located, now);
     if (settled !== pick) {
       pick = settled;
@@ -424,9 +436,14 @@ export function boot() {
     }
     const data = dataKey();
     const key = [showSeq, tapSeq, data, located ? JSON.stringify(located) : "", uiLang()].join("|");
+    // A new fix, and nothing else: kept unless it turns the trip on screen round (the clock rules wait for a show).
+    if (chosen?.key === key && chosen.fix !== fix) {
+      if (neverTowardsHere(chooseInput(now, located, fix), chosen.choice) === chosen.choice) chosen.fix = fix;
+      else chosen = { ...chosen, key: "" };
+    }
     if (chosen?.key !== key) {
       const previous = chosen;
-      const choice = chooseTrip(chooseInput(now, located));
+      const choice = chooseTrip(chooseInput(now, located, fix));
       // A visit that shows a pick renews it, once, when it first shows it (as on the apps).
       if (choice.source === "pick" && pick && previous?.show !== showSeq && pick.lastShownAt !== now) {
         pick = { ...pick, lastShownAt: now };
@@ -440,7 +457,7 @@ export function boot() {
           pendingSay = { from: choice.from, to: choice.to, text };
         }
       }
-      chosen = { key, choice, show: showSeq, tap: tapSeq, data };
+      chosen = { key, fix, choice, show: showSeq, tap: tapSeq, data };
     }
     const c = chosen.choice;
     const trip = c.from && c.to && terms.has(c.from) && terms.has(c.to) ? { from: c.from, to: c.to } : null;

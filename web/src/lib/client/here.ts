@@ -19,6 +19,7 @@ import {
   type NearHold,
   nearHold,
   nearestTerminal,
+  onLand,
 } from "../engine/near";
 import { beyondWalkBasis, chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
 import {
@@ -34,6 +35,7 @@ import {
   type TravelMode,
   type TravelTable,
 } from "../engine/travel";
+import type { TripFix } from "../engine/trip";
 import type { Access } from "./location";
 
 /**
@@ -345,6 +347,40 @@ export class HereState {
   /** What `chooseTrip` is given (near.ts `located`): null without the grant. */
   where(access: Access): Located | null {
     return access === "denied" ? null : located(this.#near);
+  }
+
+  /** `tripFix`'s last answer, so one fix is one object (the board compares them). */
+  #tripFixMemo: { table: TravelTable; value: TripFix } | null = null;
+
+  /**
+   * `chooseTrip`'s `fix` (rule 5, "Never towards where you are"): the
+   * latest fix as the straight line to each terminal of the table
+   * (`journeyCrowMm`), its time, accuracy and speed, and whether it lies on
+   * land (`onLand`), before it confirms any terminal too (it only decides
+   * which end of a trip is FROM). Null with no fix, no table or a denied
+   * grant; `chooseTrip` ignores one over 15 min old, out on the water or
+   * faster than a walk. In memory only, like the fix.
+   */
+  tripFix(table: TravelTable | null, access: Access): TripFix | null {
+    const latest = this.#latest;
+    if (access === "denied" || !latest || !table) return null;
+    if (this.#tripFixMemo?.table === table) return this.#tripFixMemo.value;
+    const crowMm: Record<string, number> = {};
+    for (const key of Object.keys(table.terminals)) {
+      if (key.includes("@")) continue;
+      const mm = journeyCrowMm(table, key, latest.fix);
+      if (mm !== null) crowMm[key] = mm;
+    }
+    const value: TripFix = {
+      observedAt: latest.fix.observedAt,
+      accuracyMeters: latest.fix.accuracyMeters,
+      speedMps: latest.fix.speedMps,
+      onLand: onLand(table, latest.fix),
+      crowMm,
+      demo: latest.demo,
+    };
+    this.#tripFixMemo = { table, value };
+    return value;
   }
 
   /** The located terminal's id for the picker's `Closest to me` row, or null. */

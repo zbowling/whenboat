@@ -4,9 +4,9 @@ import Foundation
 // section 1, "Nothing changes under the rider's thumb", and "A manual pick").
 //
 // - The trip is chosen again only when something the rider can see happen
-//   changes: a new visit (the screen was shown), a newly located terminal, a
-//   pick or `Closest to me`, the trip memory, the seed, location turned on or
-//   off, or a new timetable. Never on a clock tick: rules that turn with the
+//   changes: a new visit (the screen was shown), a newly located terminal or
+//   a new fix (rule 5 reads it), a pick or `Closest to me`, the trip memory,
+//   the seed, location turned on or off, or a new timetable. Never on a clock tick: rules that turn with the
 //   clock (the way back, noon) apply the next time the screen is shown.
 // - Each visit that shows a pick renews its `lastShownAt`, so a pick stays
 //   while the rider keeps coming back to it, and lapses two hours after the
@@ -31,6 +31,7 @@ public struct TripVisit: Sendable {
     struct Key: Hashable {
         var visit: Int
         var located: Located?
+        var fix: TripChooser.Fix?
         var locationOn: Bool
         var pick: TripPick?
         var memory: [TripEntry]
@@ -44,6 +45,13 @@ public struct TripVisit: Sendable {
     private var announcedIn = -1
 
     public init() {}
+
+    /// The keys differ only in the fix.
+    static func onlyTheFix(_ a: Key, _ b: Key) -> Bool {
+        var a = a
+        a.fix = b.fix
+        return a == b
+    }
 
     /// The main screen was shown: a new visit.
     public mutating func show() { number += 1 }
@@ -60,12 +68,20 @@ public struct TripVisit: Sendable {
     /// shows it, never by a background refresh).
     public mutating func choose(_ input: TripChooser.Input, data: String, locationOn: Bool, visible: Bool) -> Outcome {
         let key = Key(
-            visit: number, located: input.located, locationOn: locationOn, pick: input.pick, memory: input.memory, seed: input.seed,
+            visit: number, located: input.located, fix: input.fix, locationOn: locationOn, pick: input.pick, memory: input.memory,
+            seed: input.seed,
             data: data)
         if let last, last.key == key { return Outcome(choice: last.choice, pick: input.pick, announcement: nil) }
         var settled = input
         var pick = TripChooser.settle(input.pick, located: input.located, now: input.now)
         settled.pick = pick
+        if let last, Self.onlyTheFix(last.key, key), TripChooser.neverTowardsHere(settled, last.choice) == last.choice {
+            // A new fix, and nothing else, that leaves the trip on screen as it is (rule 5): the clock rules wait for a show.
+            var stored = last.key
+            stored.fix = key.fix
+            self.last = (stored, last.choice)
+            return Outcome(choice: last.choice, pick: input.pick, announcement: nil)
+        }
         let choice = TripChooser.choose(settled)
         let firstOfVisit = last?.key.visit != number
         if firstOfVisit, visible, choice.source == .pick, var shown = pick {
@@ -76,6 +92,7 @@ public struct TripVisit: Sendable {
         if let last, !firstOfVisit, announcedIn != number {
             var onlyLocated = last.key
             onlyLocated.located = key.located
+            onlyLocated.fix = key.fix
             if onlyLocated == key,
                 let words = TripChooser.announcement(
                     previous: last.choice, next: choice, catalog: input.catalog, lang: input.lang)

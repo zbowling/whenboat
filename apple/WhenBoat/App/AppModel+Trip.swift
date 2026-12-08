@@ -132,10 +132,10 @@ extension AppModel {
         return scene
     }
 
-    private func chooserInput(_ scene: TripScene, located: Located?) -> TripChooser.Input {
+    private func chooserInput(_ scene: TripScene, located: Located?, fix: TripChooser.Fix? = nil) -> TripChooser.Input {
         TripChooser.Input(
             catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: tripDevice.pick,
-            located: located, memory: tripDevice.trips, seed: settings.seed, lang: lang)
+            located: located, memory: tripDevice.trips, seed: settings.seed, lang: lang, fix: fix)
     }
 
     /// The pair shown before anything is known: the saved browse pair (Woodstock: Towards Oakland).
@@ -157,7 +157,9 @@ extension AppModel {
         guard let scene = tripScene() else { return nil }
         let on = locationOn
         let outcome = tripVisit.choose(
-            chooserInput(scene, located: on ? location.located : nil), data: TripScene.dataKey(store: store), locationOn: on,
+            chooserInput(scene, located: on ? location.located : nil, fix: on ? location.tripFix : nil),
+            data: TripScene.dataKey(store: store),
+            locationOn: on,
             visible: !visibleSurfaces.isEmpty)
         // The stored pick, settled and renewed: a lapsed one is erased, where the rider was is filled in once known.
         if outcome.pick != tripDevice.pick {

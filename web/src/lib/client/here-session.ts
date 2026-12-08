@@ -32,6 +32,7 @@ import { commutePlan } from "../engine/commute";
 import { type Located, type NearOff, nearestTerminal } from "../engine/near";
 import { lookEstimate, type Usual, usualTakesLine } from "../engine/pace";
 import { type Here, planLine, type TravelMode, type TravelTable } from "../engine/travel";
+import type { TripFix } from "../engine/trip";
 import type { DepartureBoard, Plan, PlanLine } from "../engine/types";
 import { HereState, type HereRoute } from "./here";
 import { type Access, FIX_OPTIONS, type FixResult, type LocationProvider } from "./location";
@@ -271,6 +272,11 @@ export class HereSession {
    */
   where(): Located | null {
     return this.#live() ? this.#state.where(this.#effectiveAccess()) : null;
+  }
+
+  /** `chooseTrip`'s `fix` (rule 5): the latest fix's straight lines to each terminal, or null. */
+  tripFix(): TripFix | null {
+    return this.#live() ? this.#state.tripFix(this.#table ?? null, this.#effectiveAccess()) : null;
   }
 
   /** Location is in use: the switch, the API and the browser's grant (setupState's `locationOn`). */

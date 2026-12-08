@@ -52,6 +52,42 @@ struct HereFindPrecisionTests {
         #expect(c.findOutcome == .found)
     }
 
+    /// Owner report 2026-12-08 (commute-model.md "Never towards where you
+    /// are"): indoors in Alameda the fix stays at 65 m, so between
+    /// close terminals nothing is located, yet its straight lines already
+    /// say the rider is at Seaplane Lagoon's end. `tripFix` hands them to
+    /// `chooseTrip`, which turns San Francisco → Seaplane round.
+    @Test func anIndoorFixLocatesNothingButTurnsATripTowardsHereRound() async throws {
+        let screen = DemoScreen()
+        let fake = FakeLocationProvider(.granted(precise: true))
+        fake.fixes = [Self.westAlameda(accuracy: 65, at: screen.now), Self.westAlameda(accuracy: 65, at: screen.now)]
+        let c = HereController(provider: fake, clock: .fixed(screen.now), loadTable: { DemoTravel.table(.bay) })
+        c.findsTerminal = true
+        c.confirmDelay = .seconds(3600)
+        c.setEnabled(true)
+        c.show()
+        await c.settle(until: { c.fix != nil })
+        #expect(c.located == nil, "an imprecise fix between close terminals is held for nothing")
+        let fix = try #require(c.tripFix)
+        let seaplane = try #require(fix.crowMm["alameda-seaplane"])
+        let sf = try #require(fix.crowMm["sf-ferry-building"])
+        #expect(seaplane < sf)
+        #expect(fix.onLand, "west Alameda has roads")
+        let catalog = TripCatalog(
+            terminals: ["sf-ferry-building", "alameda-seaplane"].map { TerminalRef(id: $0, name: $0, shortName: $0) },
+            pairs: [
+                TripPair(from: "sf-ferry-building", to: "alameda-seaplane"), TripPair(from: "alameda-seaplane", to: "sf-ferry-building"),
+            ],
+            replacedBy: [:])
+        let input = TripChooser.Input(
+            catalog: catalog, boards: [], timeZone: "America/Los_Angeles", now: screen.now, trip: nil, pick: nil, located: nil,
+            memory: [], seed: TripPair(from: "sf-ferry-building", to: "alameda-seaplane"), fix: fix)
+        #expect(TripChooser.choose(input).pair == TripPair(from: "alameda-seaplane", to: "sf-ferry-building"))
+        // The same fix with the switch off is no input at all.
+        c.setEnabled(false)
+        #expect(c.tripFix == nil)
+    }
+
     /// A rougher retry never replaces the first fix.
     @Test func aRougherRetryKeepsTheFirstFix() async {
         let screen = DemoScreen()

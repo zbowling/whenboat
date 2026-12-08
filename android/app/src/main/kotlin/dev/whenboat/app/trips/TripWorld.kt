@@ -19,6 +19,7 @@ import dev.whenboat.core.engine.TripBoard
 import dev.whenboat.core.engine.TripBoardDay
 import dev.whenboat.core.engine.TripCatalog
 import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.TripInput
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.lastDeparture
@@ -103,11 +104,17 @@ fun TimetableSnapshot.tripInput(
     seed: TripPair?,
     also: Set<String> = emptySet(),
     lang: String = ENGLISH,
+    fix: TripFix? = null,
 ): TripInput {
     val catalog = tripCatalog()
     val places = (listOfNotNull(located?.terminal) + located?.candidates.orEmpty()).toSet() + also
     val known = memory.map { TripPair(it.from, it.to) } + listOfNotNull(seed, pick?.let { TripPair(it.from, it.to) })
-    val wanted = (catalog.pairs.filter { it.from in places } + known + known.map { it.reversed }).distinct().filter { it in catalog.pairs }
+    // With a fix, rule 5 may show a trip's TO end with its default destination: every pair from those ends too.
+    val ends = if (fix == null) emptySet() else (catalog.pairs.filter { it.from in places } + known).map { it.to }.toSet()
+    val wanted =
+        (catalog.pairs.filter { it.from in places || it.from in ends } + known + known.map { it.reversed })
+            .distinct()
+            .filter { it in catalog.pairs }
     return TripInput(
         catalog = catalog,
         boards = wanted.mapNotNull { tripBoard(it, now) },
@@ -118,6 +125,7 @@ fun TimetableSnapshot.tripInput(
         memory = memory,
         seed = seed,
         lang = lang,
+        fix = fix,
     )
 }
 

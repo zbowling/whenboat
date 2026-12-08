@@ -21,11 +21,20 @@ struct TripVisitTests {
         scene = try #require(TripScene.make(store: TripWiring.store(), now: TripWiring.morning))
     }
 
-    func input(_ now: Date, pick: TripPick? = nil, located: Located? = nil, memory: [TripEntry]? = nil) -> TripChooser.Input {
+    func input(
+        _ now: Date, pick: TripPick? = nil, located: Located? = nil, memory: [TripEntry]? = nil, fix: TripChooser.Fix? = nil
+    ) -> TripChooser.Input {
         TripChooser.Input(
             catalog: scene.catalog, boards: scene.boards, timeZone: scene.timeZone, now: now, trip: nil, pick: pick, located: located,
             memory: memory ?? TripMemory.seeded(settings.pendingTripMigration?.entries ?? [], now: now, timeZone: scene.timeZone),
-            seed: settings.seed)
+            seed: settings.seed, fix: fix)
+    }
+
+    /// A fix taken at `now`, `home` and `work` the given straight lines away (km).
+    func fix(_ now: Date, home: Double, work: Double) -> TripChooser.Fix {
+        TripChooser.Fix(
+            observedAt: now - 2, accuracyMeters: 20,
+            crowMm: [TripWiring.home: Int64(home * 1_000_000), TripWiring.work: Int64(work * 1_000_000)])
     }
 
     func pick(at now: Date) -> TripPick? {
@@ -96,6 +105,46 @@ struct TripVisitTests {
         data.show()
         _ = data.choose(input(turn - 60), data: "v1", locationOn: false, visible: true)
         #expect(data.choose(input(turn + 60), data: "v2", locationOn: false, visible: true).choice.pair == next.choice.pair)
+    }
+
+    /// Rule 5 (owner reports 2026-12-08): a fix that says the rider is at
+    /// the trip's TO end turns it round within the visit, said once like a
+    /// located terminal. A new fix that says nothing new never lets the clock
+    /// turn the trip while it shows.
+    @Test func aFixTurnsTheTripButNeverLetsTheClockIn() throws {
+        let turn = try turn()
+        let pair = try #require(TripChooser.choose(input(turn - 60)).pair)
+        var visit = TripVisit()
+        visit.show()
+        let drawn = visit.choose(input(turn - 60), data: "v", locationOn: true, visible: true)
+        #expect(drawn.choice.pair == pair)
+        // Equidistant fixes, either side of the clock's turn: nothing to say, the trip stays.
+        let unsure = visit.choose(input(turn - 30, fix: fix(turn - 30, home: 5, work: 5)), data: "v", locationOn: true, visible: true)
+        #expect(unsure.choice.pair == pair && unsure.announcement == nil)
+        let later = visit.choose(input(turn + 60, fix: fix(turn + 60, home: 5, work: 5.1)), data: "v", locationOn: true, visible: true)
+        #expect(later.choice.pair == pair, "a fix that says nothing new keeps the visit's trip")
+        #expect(later.announcement == nil)
+
+        // Before the clock's turn, so only rule 5 can turn it (review 2026-12-08 item 3): a fix at the trip's TO end.
+        #expect(TripChooser.choose(input(turn - 30)).pair == pair, "the clock alone hasn't turned it yet")
+        let near = pair.to == TripWiring.work ? fix(turn - 30, home: 11, work: 0.5) : fix(turn - 30, home: 0.5, work: 11)
+        var second = TripVisit()
+        second.show()
+        _ = second.choose(input(turn - 60), data: "v", locationOn: true, visible: true)
+        let turned = second.choose(input(turn - 30, fix: near), data: "v", locationOn: true, visible: true)
+        #expect(turned.choice.pair == TripPair(from: pair.to, to: pair.from))
+        #expect(turned.announcement?.hasPrefix("Now showing ") == true)
+
+        // The same fix from a car (faster than a walk) or out on the water says nothing about where the rider waits.
+        for onWater in [false, true] {
+            var moving = near
+            if onWater { moving.onLand = false } else { moving.speedMps = 13 }
+            var third = TripVisit()
+            third.show()
+            _ = third.choose(input(turn - 60), data: "v", locationOn: true, visible: true)
+            let kept = third.choose(input(turn - 30, fix: moving), data: "v", locationOn: true, visible: true)
+            #expect(kept.choice.pair == pair && kept.announcement == nil, onWater ? "on the water" : "driving")
+        }
     }
 
     /// Location changes the trip within a visit: said once, politely; a

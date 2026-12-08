@@ -83,6 +83,29 @@ extension HereController {
         return NearHold.located(nearHold)
     }
 
+    /// `chooseTrip`'s `fix` (rule 5, "Never towards where you are"): the
+    /// latest fix as the straight line to each terminal of the table
+    /// (`Journey.crowMm`), its time, accuracy and speed, and whether it lies
+    /// on land (`Travel.onLand`). Before it confirms any terminal, too: it
+    /// only decides which end of a trip is FROM. Nil without a precise grant,
+    /// a fix or a table; `choose` ignores one over 15 min old, out on the
+    /// water or faster than a walk. In memory only.
+    public var tripFix: TripChooser.Fix? {
+        guard available, enabled, permission == .granted(precise: true), let fix, let table = currentTable() else { return nil }
+        let demo = TravelDemo(table: table.synthetic, location: provider?.injected == true)
+        // Worked out once per fix: the main screen recomputes far more often than fixes land.
+        if let cached = tripFixCache, cached.fix == fix, cached.value.demo == demo { return cached.value }
+        var crow: [String: Int64] = [:]
+        for t in NearTerminal.all(table) {
+            if let mm = Journey.crowMm(table: table, terminal: t.id, fix: fix) { crow[t.id] = mm }
+        }
+        let value = TripChooser.Fix(
+            observedAt: fix.observedAt, accuracyMeters: fix.accuracyMeters, speedMps: fix.speedMps,
+            onLand: Travel.onLand(table: table, fix: fix), crowMm: crow, demo: demo)
+        tripFixCache = (fix, value)
+        return value
+    }
+
     /// Whether any fix has landed since the switch went on (`FindingWait`).
     public var hasFix: Bool { fix != nil || nearHold?.challenger != nil || NearHold.located(nearHold) != nil }
 

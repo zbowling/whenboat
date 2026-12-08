@@ -35,6 +35,7 @@ import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
+import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
 import dev.whenboat.core.engine.YouLocation
@@ -49,6 +50,7 @@ import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
 import dev.whenboat.core.engine.nearerEnd
 import dev.whenboat.core.engine.nearestTerminal
+import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
@@ -209,14 +211,16 @@ class HereState private constructor(
     }
 
     /**
-     * The fix the bands come from, how the demo marks them, and the straight
-     * line from it to each terminal in the table (the journey line's `crowMm`,
-     * worked out once per fix; memory only, like the fix).
+     * The fix the bands come from, how the demo marks them, the straight
+     * line from it to each terminal in the table (the journey line's `crowMm`)
+     * and whether it lies on land (`onLand`, for rule 5), worked out once per
+     * fix; memory only, like the fix.
      */
     private class Latest(
         val fix: Fix,
         val demo: TravelDemo,
         val crows: Map<String, Long> = emptyMap(),
+        val onLand: Boolean = false,
     )
 
     private val fix: Fix? get() = latest?.fix
@@ -274,6 +278,7 @@ class HereState private constructor(
                         .orEmpty()
                         .mapNotNull { t -> crowMm(table, t, fix)?.let { t to it } }
                         .toMap(),
+                    onLand(table, fix),
                 ),
             attempting = false,
             failure = null,
@@ -309,6 +314,17 @@ class HereState private constructor(
                 },
         ).let { if (route != null) it.lookedUp(table, route, now) else it }
     }
+
+    /**
+     * `chooseTrip`'s `fix` (rule 5, "Never towards where you are"): the
+     * latest fix as the straight line to each terminal of the table, its
+     * time, accuracy and speed, and whether it lies on land, before it
+     * confirms any terminal too (it only decides which end of a trip is
+     * FROM). Null with no fix; `chooseTrip` ignores one over 15 min old, out
+     * on the water or faster than a walk. Memory only, like the fix.
+     */
+    fun tripFix(): TripFix? =
+        latest?.let { TripFix(it.fix.observedAt, it.fix.accuracyMeters, it.crows, it.demo, it.fix.speedMps, it.onLand) }
 
     /** The terminal the rider is held at, or the candidates, for `chooseTrip`; null with nothing held. */
     fun located(): Located? =

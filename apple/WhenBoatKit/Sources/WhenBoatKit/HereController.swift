@@ -79,6 +79,8 @@ public final class HereController {
     @ObservationIgnored var atTerminalId: String?
     /// The trip's `refixAt` inputs as `tripHere` last saw them (in memory only).
     @ObservationIgnored var tripRefix: TripRefix?
+    /// `tripFix` for the latest fix (in memory only).
+    @ObservationIgnored var tripFixCache: (fix: HereFix, value: TripChooser.Fix)?
     @ObservationIgnored var paceHold: PaceHold?
     @ObservationIgnored var confirms = 0
     @ObservationIgnored var confirming = false
@@ -501,6 +503,7 @@ public final class HereController {
         lastNearest = nil
         atTerminalId = nil
         tripRefix = nil
+        tripFixCache = nil
         paceHold = nil
         confirms = 0
         confirming = false
