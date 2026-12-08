@@ -1,19 +1,27 @@
 ---
 // Layout for the Markdown pages in src/pages (privacy, terms, licenses,
-// support, apps). A page shows "Last updated" only when it sets one.
+// support, apps). A page shows "Last updated" only when it sets one. Only
+// `Get the apps` follows the rider's language (`i18n`); the legal pages are
+// English.
 import Base from "./Base.astro";
+import type { UiKey } from "../lib/client/ui-strings";
 import "../styles/prose.css";
 
 interface Props {
   frontmatter: { title: string; description: string; lastUpdated?: string };
+  i18n?: { heading: UiKey; title: UiKey; description: UiKey };
 }
 
-const { frontmatter } = Astro.props;
+const { frontmatter, i18n } = Astro.props;
 ---
 
-<Base title={`${frontmatter.title} · WhenBoat`} description={frontmatter.description}>
+<Base
+  title={`${frontmatter.title} · WhenBoat`}
+  description={frontmatter.description}
+  i18n={i18n && { title: i18n.title, description: i18n.description }}
+>
   <article class="page" aria-labelledby="page-title">
-    <h1 class="page-title" id="page-title">
+    <h1 class="page-title" id="page-title" data-i18n={i18n?.heading}>
       {frontmatter.title}
     </h1>
     {frontmatter.lastUpdated && <p class="meta">Last updated: {frontmatter.lastUpdated}</p>}

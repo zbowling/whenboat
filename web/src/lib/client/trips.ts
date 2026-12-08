@@ -10,7 +10,9 @@
 // list doesn't show.
 
 import type { MigratedTrip } from "../engine/commute";
-import { fullTime, zonedInstant } from "../engine/time";
+import { absoluteDate, fullTime, zonedInstant } from "../engine/time";
+import type { Lang } from "../engine/i18n";
+import { uiIn } from "./i18n";
 import { isTravelMode, modeWord, type TravelMode } from "../engine/travel";
 import type { Entry, TripPick } from "../engine/trip";
 import { TRIP } from "../engine/trip";
@@ -156,39 +158,46 @@ export interface EntryWords {
  * when the entry has it. `name` gives a terminal's short name (a retired id
  * resolves to its replacement, or reads as stored).
  */
-export function entryWords(e: Entry, name: (id: string) => string, timeZone: string, clock: Clock): EntryWords {
+export function entryWords(
+  e: Entry,
+  name: (id: string) => string,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): EntryWords {
+  const t = (key: Parameters<typeof uiIn>[1], params: Record<string, string | number> = {}) => uiIn(lang, key, params);
   const at = (minutes: number) =>
-    fullTime(zonedInstant(e.date, Math.floor(minutes / 60) % 24, minutes % 60, timeZone), timeZone, clock);
+    fullTime(zonedInstant(e.date, Math.floor(minutes / 60) % 24, minutes % 60, timeZone), timeZone, clock, lang);
   const parts: string[] = [];
   const said: string[] = [];
   if (e.firstAt === e.lastAt) {
-    parts.push(`around ${at(e.firstAt)}`);
-    said.push(`around ${at(e.firstAt)}`);
+    parts.push(t("trips.around", { time: at(e.firstAt) }));
+    said.push(t("trips.around", { time: at(e.firstAt) }));
   } else {
     // `6:45 to 7:30 AM`: the first time drops its AM/PM when both share it.
     const a = at(e.firstAt);
     const b = at(e.lastAt);
-    const suffix = / (AM|PM)$/.exec(b)?.[0] ?? "";
+    const suffix = lang === "en" ? (/ (AM|PM)$/.exec(b)?.[0] ?? "") : "";
     const first = suffix && a.endsWith(suffix) ? a.slice(0, -suffix.length) : a;
-    parts.push(`${first} to ${b}`);
-    said.push(`${first} to ${b}`);
+    parts.push(t("trips.range", { a: first, b }));
+    said.push(t("trips.range", { a: first, b }));
   }
   if (e.boatAt !== null) {
-    parts.push(`boat around ${at(e.boatAt)}`);
-    said.push(`boat around ${at(e.boatAt)}`);
+    parts.push(t("trips.boat", { time: at(e.boatAt) }));
+    said.push(t("trips.boat", { time: at(e.boatAt) }));
   }
   if (e.near !== null) {
-    parts.push(`nearest ${name(e.near)}`);
-    said.push(`nearest ${name(e.near)}`);
+    parts.push(t("trips.nearest", { name: name(e.near) }));
+    said.push(t("trips.nearest", { name: name(e.near) }));
   }
   if (e.est) {
     // The estimate as it was kept, in the page's words (commute-model.md, "Trip memory"): its minutes and the
     // way of getting there. Its floor isn't shown: beside the minutes it read as arithmetic.
     // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`).
-    parts.push(`${e.est.hi} min ${modeWord(e.est.mode)} away`);
-    said.push(`${e.est.hi} minute ${modeWord(e.est.mode)} away`);
+    parts.push(t("trips.away", { n: e.est.hi, mode: modeWord(e.est.mode, lang) }));
+    said.push(t("trips.awaySpoken", { n: e.est.hi, mode: modeWord(e.est.mode, lang) }));
   }
-  const how = e.picked ? "you picked this" : e.guessed ? "WhenBoat’s guess" : e.seeded ? "from your old commute" : null;
+  const how = e.picked ? t("trips.picked") : e.guessed ? t("trips.guess") : e.seeded ? t("trips.seeded") : null;
   if (how) {
     parts.push(how);
     said.push(how);
@@ -196,26 +205,47 @@ export function entryWords(e: Entry, name: (id: string) => string, timeZone: str
   return {
     title: `${name(e.from)} → ${name(e.to)}`,
     detail: parts.join(" · "),
-    spoken: `${name(e.from)} to ${name(e.to)}, ${said.join(", ")}.`,
+    spoken: t("trips.spoken", {
+      from: name(e.from),
+      to: name(e.to),
+      parts: said.join(lang.startsWith("zh") ? "，" : ", "),
+    }),
   };
 }
 
 /** A day's heading in the list: `Today`, `Yesterday`, else `Friday, December 4`. */
-export function dayHeading(date: string, today: string, timeZone: string): string {
-  if (date === today) return "Today";
+export function dayHeading(date: string, today: string, timeZone: string, lang: Lang = "en"): string {
+  if (date === today) return uiIn(lang, "trips.today");
   const noon = zonedInstant(date, 12, 0, timeZone);
   const yesterday = zonedInstant(today, 12, 0, timeZone) - 86_400_000;
-  if (Math.abs(noon - yesterday) < 3_600_000 * 2) return "Yesterday";
+  if (Math.abs(noon - yesterday) < 3_600_000 * 2) return uiIn(lang, "trips.yesterday");
+  // Other languages name the day from the engine catalog, never the platform's locale data.
+  if (lang !== "en") return absoluteDate(date, lang);
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone }).format(noon);
 }
 
 /** The pick in words, while one is stored: it is device data like the memory, and the list names it. */
-export function pickWords(pick: TripPick, name: (id: string) => string, timeZone: string, clock: Clock): EntryWords {
-  const at = pick.at.length ? ` · picked near ${pick.at.map(name).join(" or ")}` : "";
-  const when = fullTime(pick.setAt, timeZone, clock);
+export function pickWords(
+  pick: TripPick,
+  name: (id: string) => string,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): EntryWords {
+  const near = pick.at.map(name).join(uiIn(lang, "trips.or"));
+  const when = fullTime(pick.setAt, timeZone, clock, lang);
+  const parts = [
+    uiIn(lang, "trips.pick", { time: when }),
+    ...(pick.at.length ? [uiIn(lang, "trips.pickNear", { names: near })] : []),
+    uiIn(lang, "trips.pickKept", { hours: TRIP.keepHours }),
+  ];
   return {
     title: `${name(pick.from)} → ${name(pick.to)}`,
-    detail: `your choice at ${when}${at} · kept for ${TRIP.keepHours} hours after you last look`,
-    spoken: `${name(pick.from)} to ${name(pick.to)}, your choice at ${when}${pick.at.length ? `, picked near ${pick.at.map(name).join(" or ")}` : ""}, kept for ${TRIP.keepHours} hours after you last look.`,
+    detail: parts.join(" · "),
+    spoken: uiIn(lang, "trips.spoken", {
+      from: name(pick.from),
+      to: name(pick.to),
+      parts: parts.join(lang.startsWith("zh") ? "，" : ", "),
+    }),
   };
 }

@@ -37,12 +37,26 @@ export function tr(
   key: string,
   params: Readonly<Record<string, string | number | undefined>> = {},
 ): string {
-  const table = CATALOG[lang];
-  const template = table[key];
+  const template = CATALOG[lang][key];
   if (template === undefined) throw new Error(`no engine string ${key} in ${lang}`);
+  return fill(lang, template, params, key);
+}
+
+/**
+ * Fills a template by the catalog's rules, with `lang`'s forms: for UI copy
+ * kept outside the engine catalog (the web board's own words) that needs the
+ * same `{x|form}` words (Spanish `a {time|art} {time}`).
+ */
+export function fill(
+  lang: Lang,
+  template: string,
+  params: Readonly<Record<string, string | number | undefined>> = {},
+  key = template,
+): string {
+  const table = CATALOG[lang];
   return template.replace(PLACEHOLDER, (_, name: string, form: string | undefined) => {
     const v = params[name];
-    if (v === undefined) throw new Error(`engine string ${key} needs {${name}}`);
+    if (v === undefined) throw new Error(`string ${key} needs {${name}}`);
     const s = String(v);
     if (!form) return s;
     const word = table[`@${form}.${formIndex(s)}`];

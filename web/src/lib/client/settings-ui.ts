@@ -11,6 +11,8 @@ import { $, h, setText, show } from "./dom";
 import type { HereStatus } from "./here-session";
 import { type ClockPref, LIMITS, type Prefs, type TerminalTime } from "./prefs";
 import type { EntryWords } from "./trips";
+import { type LangChoice, isLangChoice, LANGUAGE_NAMES, ui, uiLang } from "./i18n";
+import { enText } from "./ui-strings";
 
 export interface SettingsDeps {
   prefs(): Prefs;
@@ -38,6 +40,11 @@ export interface SettingsDeps {
   forget(): void;
   /** A terminal's short name, for the note about moved commutes. */
   name(id: string): string;
+  /** Display → Language: the rider's choice, and setting it (applied at once, kept in localStorage only). */
+  language: {
+    choice(): LangChoice;
+    set(choice: LangChoice): void;
+  };
   /** The in-memory location session (here-session.ts). */
   location: {
     /** The browser has the Geolocation API in a secure context; without it there's no switch. */
@@ -61,9 +68,6 @@ export interface SettingsDeps {
 /** Where `open` puts focus: the note about moved commutes, or the `Getting there` choices (`Not walking?`). */
 export type SettingsFocus = "moved" | "getting-there";
 
-const PACE_LEAD = "How fast you get to the terminal.";
-const PACE_SCALES = "WhenBoat scales its estimate from where you are.";
-
 /**
  * What the move from saved commutes kept and didn't (UI label, owner copy;
  * the apps' one-time note has the same words: commute-model.md
@@ -75,21 +79,29 @@ const PACE_SCALES = "WhenBoat scales its estimate from where you are.";
 export function movedText(moved: readonly string[], name: (id: string) => string): string {
   const others = moved.flatMap((m) => {
     const pair = /^commute (\S+) ⇄ (\S+)$/.exec(m);
-    return pair?.[1] && pair[2] ? [`your commute between ${name(pair[1])} and ${name(pair[2])}`] : [];
+    return pair?.[1] && pair[2] ? [ui("moved.commute", { a: name(pair[1]), b: name(pair[2]) })] : [];
   });
   const plain = moved.filter((m) => !m.startsWith("commute ") || /^commute (windows|days)$/.test(m));
-  const gone = [...plain.filter((m) => m !== HEADS_UP_RETIRED), ...others];
-  const lines = [MOVED_KEPT];
-  if (moved.includes(HEADS_UP_RETIRED)) lines.push(MOVED_HEADS_UP);
-  if (gone.length) lines.push(`Not carried over: ${gone.join(", ")}.`);
-  return lines.join(" ");
+  const gone = [...plain.filter((m) => m !== HEADS_UP_RETIRED).map(droppedWords), ...others];
+  const lines = [ui("moved.kept")];
+  if (moved.includes(HEADS_UP_RETIRED)) lines.push(ui("moved.headsUp"));
+  if (gone.length) lines.push(ui("moved.gone", { list: gone.join(uiLang().startsWith("zh") ? "、" : ", ") }));
+  return lines.join(uiLang().startsWith("zh") ? "" : " ");
 }
+
+/** The engine's `dropped` words in the page's language (an unknown one reads as it is). */
+const DROPPED = {
+  "commute windows": "moved.windows",
+  "commute days": "moved.days",
+  "place names": "moved.places",
+  "parking minutes": "moved.parking",
+} as const;
+const droppedWords = (m: string) => (m in DROPPED ? ui(DROPPED[m as keyof typeof DROPPED]) : m);
 
 const HEADS_UP_RETIRED = "headsUpRetired";
 /** The one-time note's words, as on the apps (owner copy). */
-export const MOVED_KEPT =
-  "WhenBoat now picks your trip for you, so saved commutes are gone. Your minutes to each terminal were kept (the longer one where you had two), and your largest boarding margin is now Arrive early.";
-export const MOVED_HEADS_UP = "The routine heads-up is retired. Leave alerts you set for a boat work as before.";
+export const MOVED_KEPT = enText("moved.kept");
+export const MOVED_HEADS_UP = enText("moved.headsUp");
 
 export function createSettings(deps: SettingsDeps) {
   const dlg = $("settings", HTMLDialogElement);
@@ -126,7 +138,8 @@ export function createSettings(deps: SettingsDeps) {
   /** The footer under `Your pace`: the engine's effect on the estimate in hand, or that it scales the estimate. */
   function showPace(announce: boolean) {
     const said = deps.paceEffect(deps.prefs().pace);
-    setText(paceHelp, `${PACE_LEAD} ${said ? said.text : PACE_SCALES}`);
+    const lead = ui("settings.paceLead");
+    setText(paceHelp, `${lead}${lead.endsWith("。") ? "" : " "}${said ? said.text : ui("settings.paceScales")}`);
     // Heard only when a choice changed it: the arrow is read as `now`.
     if (announce) setText(paceHeard, said ? said.spoken : "");
   }
@@ -158,13 +171,15 @@ export function createSettings(deps: SettingsDeps) {
     const typed = t !== null && (!using || p.gettingThere === "other" || t.ownTime);
     show(timeBox, typed);
     if (t && typed) {
-      setText(timeLabel, `Time to ${t.name}`);
+      setText(timeLabel, ui("settings.timeTo", { name: t.name }));
       // The short list; a time carried over from an old commute (12, say) keeps its own row.
       const choices = [...new Set([...PACE.typedChoices, t.minutes])].sort((a, b) => a - b);
-      const key = choices.join("|");
+      const key = [uiLang(), ...choices].join("|");
       if (timeSelect.dataset.key !== key) {
         timeSelect.replaceChildren(
-          ...choices.map((m) => h("option", { value: String(m) }, m === 1 ? "1 minute" : `${m} minutes`)),
+          ...choices.map((m) =>
+            h("option", { value: String(m) }, m === 1 ? ui("settings.oneMinute") : ui("settings.minutes", { n: m })),
+          ),
         );
         timeSelect.dataset.key = key;
       }
@@ -178,7 +193,7 @@ export function createSettings(deps: SettingsDeps) {
     hereOn.checked = using;
     // Nothing current to go on and no grant to take a fix with: only a tap may ask (a held number is not current).
     const notYet = on && !denied && !st.attempting && (!using || (!st.usable && !st.fresh && st.access !== "granted"));
-    setText(hereStatus, denied ? "Location is off for WhenBoat" : notYet ? "Not using your location yet" : "");
+    setText(hereStatus, denied ? ui("settings.locationOff") : notYet ? ui("settings.notUsingYet") : "");
     show(hereHelp, denied);
     show(hereUse, notYet);
     // Off: one line. In use: everything location does, and the data's source.
@@ -189,7 +204,10 @@ export function createSettings(deps: SettingsDeps) {
   /** The stepper: the box (kept while the rider types in it), `None` heard at 0, and the − and + limits. */
   function showBuffer(n: number) {
     if (document.activeElement !== buffer) buffer.value = String(n);
-    buffer.setAttribute("aria-valuetext", n === 0 ? "None" : n === 1 ? "1 minute" : `${n} minutes`);
+    buffer.setAttribute(
+      "aria-valuetext",
+      n === 0 ? ui("settings.none") : n === 1 ? ui("settings.oneMinute") : ui("settings.minutes", { n }),
+    );
     bufferLess.disabled = n <= LIMITS.buffer[0];
     // A migrated buffer above the stepper's 30 is kept; + never goes past 30.
     bufferMore.disabled = n >= LIMITS.buffer[1];
@@ -206,11 +224,11 @@ export function createSettings(deps: SettingsDeps) {
         h("span", { class: "trip-title", "aria-hidden": "true" }, w.title),
         h("span", { class: "trip-detail", "aria-hidden": "true" }, w.detail),
       );
-    const sections = [...(m.pick ? [{ heading: "Your choice now", entries: [m.pick] }] : []), ...m.days].map((d) =>
-      h("section", { class: "trip-day" }, h("h3", {}, d.heading), h("ul", {}, ...d.entries.map(row))),
+    const sections = [...(m.pick ? [{ heading: ui("settings.choiceNow"), entries: [m.pick] }] : []), ...m.days].map(
+      (d) => h("section", { class: "trip-day" }, h("h3", {}, d.heading), h("ul", {}, ...d.entries.map(row))),
     );
     tripsList.replaceChildren(...sections);
-    setText(tripsEmpty, sections.length ? "" : "No trips remembered.");
+    setText(tripsEmpty, sections.length ? "" : ui("settings.noTrips"));
     forgetBtn.disabled = sections.length === 0;
     show(forgetConfirm, false);
   }
@@ -306,6 +324,36 @@ export function createSettings(deps: SettingsDeps) {
   });
 
   // ----- Display -----
+  const langSelect = $("s-lang", HTMLSelectElement);
+  /** `Automatic (Español)`: what Automatic picks in this browser now. */
+  function showLanguage() {
+    langSelect.value = deps.language.choice();
+    const auto = deps.language.choice() === "auto" ? uiLang() : null;
+    setText(
+      $("s-lang-auto"),
+      auto ? ui("settings.automaticIs", { value: LANGUAGE_NAMES[auto] }) : ui("settings.automatic"),
+    );
+  }
+  langSelect.addEventListener("change", () => {
+    const v = langSelect.value;
+    if (!isLangChoice(v)) return;
+    deps.language.set(v);
+    showLanguage();
+    showClock();
+    showTiming();
+    showTrips();
+    setText($("s-timetable"), deps.timetable());
+  });
+  /** `Automatic (12-hour)`, in the page's language, with the system's clock named inside it. */
+  function showClock() {
+    const auto = h(
+      "span",
+      { id: "s-clock-auto" },
+      deps.systemClock === "h24" ? ui("settings.h24") : ui("settings.h12"),
+    );
+    const [before = "", after = ""] = ui("settings.automaticIs", { value: "\u0000" }).split("\u0000");
+    $("s-clock-auto-label").replaceChildren(before, auto, after);
+  }
   for (const r of radios("s-clock"))
     r.addEventListener("change", () => {
       if (r.checked) deps.set({ clock: r.value as ClockPref });
@@ -344,7 +392,8 @@ export function createSettings(deps: SettingsDeps) {
   function open(focus?: SettingsFocus) {
     const p = deps.prefs();
     for (const r of radios("s-clock")) r.checked = r.value === p.clock;
-    setText($("s-clock-auto"), deps.systemClock === "h24" ? "24-hour" : "12-hour");
+    showClock();
+    showLanguage();
     waveMotion.checked = p.waveMotion;
     if (shareRoutes) {
       shareRoutes.checked = p.telemetry;

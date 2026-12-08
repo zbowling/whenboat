@@ -1,18 +1,30 @@
 ---
 import Base from "../layouts/Base.astro";
+import { enText } from "../lib/client/ui-strings";
 import "../styles/prose.css";
 ---
 
-<Base title="Page not found · WhenBoat" description="This page doesn't exist.">
+<Base
+  title={enText("notFound.title")}
+  description={enText("notFound.description")}
+  i18n={{ title: "notFound.title", description: "notFound.description" }}
+>
   <article class="page" aria-labelledby="page-title">
-    <h1 class="page-title" id="page-title">
-      No boat at this pier
+    <h1 class="page-title" id="page-title" data-i18n="notFound.heading">
+      {enText("notFound.heading")}
     </h1>
     <div class="prose">
-      <p>The page you asked for doesn’t exist. It may have moved, or the link may be mistyped.</p>
+      <p data-i18n="notFound.body">{enText("notFound.body")}</p>
       <p>
-        <a href="/">Go to the departure board</a>
+        <a href="/" data-i18n="notFound.link">
+          {enText("notFound.link")}
+        </a>
       </p>
     </div>
   </article>
+  <script>
+    import { startPage } from "../lib/client/i18n";
+    import { openStorage } from "../lib/client/storage";
+    startPage(openStorage());
+  </script>
 </Base>

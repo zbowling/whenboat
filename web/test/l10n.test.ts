@@ -61,7 +61,7 @@ describe("l10n/cases.json", () => {
             c.expect.footnote,
           );
         if (c.expect.row) {
-          const { status, spoken, arrival, arrivalSpoken } = a.rows[0];
+          const { status, spoken, arrival, arrivalSpoken } = a.rows[0]!;
           expect({ status, spoken, arrival, arrivalSpoken }).toEqual(c.expect.row);
         }
       });
@@ -138,7 +138,7 @@ describe("l10n/cases.json", () => {
         expect({
           ferry: k.ferry,
           route: k.route,
-          lead: k.big.lead,
+          lead: "lead" in k.big ? k.big.lead : null,
           arrival: k.arrival?.line,
           lines: k.lines,
         }).toEqual(c.expect);

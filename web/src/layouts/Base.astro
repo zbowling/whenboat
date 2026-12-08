@@ -4,15 +4,24 @@ import "../styles/base.css";
 import Mark from "../components/Mark.astro";
 import { LEGAL_PAGES, type LegalPage, legalUrl } from "../lib/config";
 import domains from "../data/domains.json";
+import { enText, type UiKey } from "../lib/client/ui-strings";
 
 interface Props {
   title: string;
   description: string;
   /** Hide [data-needs-js] elements when scripting is off (board only). */
   noscriptCss?: boolean;
+  /**
+   * The page follows the rider's language (docs/localization.md, "The web
+   * board"): its title and description keys, and the frame's words carry
+   * `data-i18n` keys the client applies. Legal pages stay English.
+   */
+  i18n?: { title: UiKey; description: UiKey };
 }
 
-const { title, description, noscriptCss = false } = Astro.props;
+const { title, description, noscriptCss = false, i18n } = Astro.props;
+/** `data-i18n` only on a localized page. */
+const k = (key: UiKey) => (i18n ? key : undefined);
 const here = Astro.url.pathname.replace(/\.html$/, "");
 const isLegal = (p: string): p is LegalPage => (LEGAL_PAGES as readonly string[]).includes(p);
 // The legal and support pages belong to whenboat.com (the marketing site
@@ -21,12 +30,12 @@ const canonical = isLegal(here)
   ? new URL(here, domains.site)
   : new URL(Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/"), Astro.site);
 const nav = [
-  { path: "/privacy", href: legalUrl("/privacy"), label: "Privacy" },
-  { path: "/terms", href: legalUrl("/terms"), label: "Terms" },
-  { path: "/licenses", href: legalUrl("/licenses"), label: "Licenses" },
-  { path: "/support", href: legalUrl("/support"), label: "Support" },
-  { path: "/apps", href: "/apps", label: "Get the apps" },
-];
+  { path: "/privacy", href: legalUrl("/privacy"), key: "site.privacy" },
+  { path: "/terms", href: legalUrl("/terms"), key: "site.terms" },
+  { path: "/licenses", href: legalUrl("/licenses"), key: "site.licenses" },
+  { path: "/support", href: legalUrl("/support"), key: "site.support" },
+  { path: "/apps", href: "/apps", key: "site.apps" },
+] as const;
 ---
 
 <!doctype html>
@@ -34,8 +43,8 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title data-i18n={i18n?.title}>{title}</title>
+    <meta name="description" content={description} data-i18n-content={i18n?.description} />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08172A" />
@@ -52,8 +61,8 @@ const nav = [
     <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">
-      Skip to content
+    <a class="skip" href="#main" data-i18n={k("site.skip")}>
+      {enText("site.skip")}
     </a>
     <header class="site-head">
       <a class="brand" href="/">
@@ -66,22 +75,19 @@ const nav = [
       <slot />
     </main>
     <footer class="site-foot">
-      <nav aria-label="Site">
+      <nav aria-label={enText("site.nav")} data-i18n-aria-label={k("site.nav")}>
         <ul>
           {nav.map((n) => (
             <li>
-              <a href={n.href} aria-current={here === n.path ? "page" : undefined}>
-                {n.label}
+              <a href={n.href} aria-current={here === n.path ? "page" : undefined} data-i18n={k(n.key)}>
+                {enText(n.key)}
               </a>
             </li>
           ))}
         </ul>
       </nav>
       <slot name="footer-note" />
-      <p>
-        WhenBoat is independent. It is not affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate
-        Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511.
-      </p>
+      <p data-i18n={k("site.independent")}>{enText("site.independent")}</p>
     </footer>
   </body>
 </html>

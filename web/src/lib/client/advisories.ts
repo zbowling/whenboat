@@ -3,6 +3,7 @@
 // Nothing here is ever sent anywhere: GET /alerts carries no route, terminal
 // or identifier, and the board filters the region's list locally.
 
+import { ui } from "./i18n";
 import type { AlertsDoc, Manifest } from "./contract";
 import type { Stored } from "./cache";
 import { isRecord, type KV, readJSON, writeJSON } from "./storage";
@@ -24,7 +25,7 @@ export function isAlertsDoc(x: unknown, region: string): x is AlertsDoc {
 
 /** The manifest's operator name when it lists exactly one operator, otherwise "Operator". */
 export function operatorName(m: Manifest | null): string {
-  return m?.operators.length === 1 && m.operators[0] ? m.operators[0].name : "Operator";
+  return m?.operators.length === 1 && m.operators[0] ? m.operators[0].name : ui("advisory.operator");
 }
 
 /**

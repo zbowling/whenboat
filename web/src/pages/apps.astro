@@ -2,51 +2,66 @@
 import Legal from "../layouts/Legal.astro";
 import links from "../data/store-links.json";
 import { legalUrl } from "../lib/config";
+import { fill } from "../lib/engine/i18n";
+import { enText } from "../lib/client/ui-strings";
 
 const stores = [links.appStore, links.googlePlay] as { label: string; platforms: string; url: string | null }[];
 ---
 
-<Legal frontmatter={{ title: "Get the apps", description: "WhenBoat for iPhone, iPad, Mac, Apple Watch and Android." }}>
-  <p>
-    This website is a full departure board, with nothing to install. The apps add what a web page can't do reliably:
-    alerts when the app is closed, widgets, and a watch face.
-  </p>
+<Legal
+  frontmatter={{ title: enText("apps.title"), description: enText("apps.description") }}
+  i18n={{ heading: "apps.title", title: "apps.pageTitle", description: "apps.description" }}
+>
+  <p data-i18n="apps.intro">{enText("apps.intro")}</p>
 
-  <h2>Where to get them</h2>
+  <h2 data-i18n="apps.where">{enText("apps.where")}</h2>
   <ul>
     {stores.map((s) => (
       <li>
         <strong>{s.platforms}</strong>:{" "}
-        {s.url ? <a href={s.url}>{s.label}</a> : <span>not yet available on the {s.label}.</span>}
+        {s.url ? (
+          <a href={s.url}>{s.label}</a>
+        ) : (
+          <span data-store={s.label}>{fill("en", enText("apps.notYet"), { store: s.label })}</span>
+        )}
       </li>
     ))}
   </ul>
 
-  <h2>What the apps add</h2>
+  <h2 data-i18n="apps.add">{enText("apps.add")}</h2>
   <ul>
     <li>
-      <strong>Reminders when the app is closed.</strong> The boat horn sounds as a local notification at your leave
-      time. On this website, reminders work only while the page is open.
+      <strong data-i18n="apps.remindersStrong">{enText("apps.remindersStrong")}</strong>{" "}
+      <span data-i18n="apps.reminders">{enText("apps.reminders")}</span>
     </li>
     <li>
-      <strong>A Lock Screen countdown and On my way.</strong> A Live Activity on iPhone and iPad, or a live countdown on
-      Android, counts down to your leave time. Tap On my way and, with your location on (iPhone and Android), it shows
-      whether you're on track for your boat.
+      <strong data-i18n="apps.liveStrong">{enText("apps.liveStrong")}</strong>{" "}
+      <span data-i18n="apps.live">{enText("apps.live")}</span>
     </li>
     <li>
-      <strong>Widgets, Lock Screen and watch complications</strong> that show the absolute leave-by time, for example
-      “Leave 5:00”.
+      <strong data-i18n="apps.widgetsStrong">{enText("apps.widgetsStrong")}</strong>{" "}
+      <span data-i18n="apps.widgets">{enText("apps.widgets")}</span>
     </li>
     <li>
-      <strong>Your trip on your widgets and watch.</strong> The trip WhenBoat picks for you, like your way home in the
-      evening, also shows on your widgets and Apple Watch.
+      <strong data-i18n="apps.tripStrong">{enText("apps.tripStrong")}</strong>{" "}
+      <span data-i18n="apps.trip">{enText("apps.trip")}</span>
     </li>
   </ul>
 
-  <h2>Same rules everywhere</h2>
+  <h2 data-i18n="apps.same">{enText("apps.same")}</h2>
   <p>
-    The apps and this website compute leave times with the same rules and pass the same test cases, so “Leave in 12 min”
-    means the same thing on every screen. See the <a href={legalUrl("/privacy")}>privacy policy</a> for what each one
-    stores.
+    <span data-i18n="apps.sameBody">{enText("apps.sameBody")}</span>{" "}
+    <a href={legalUrl("/privacy")} data-i18n="apps.privacyLink">
+      {enText("apps.privacyLink")}
+    </a>{" "}
+    <span data-i18n="apps.sameEnd">{enText("apps.sameEnd")}</span>
   </p>
+  <script>
+    import { startPage, ui } from "../lib/client/i18n";
+    import { openStorage } from "../lib/client/storage";
+    startPage(openStorage());
+    // `not yet available on the App Store.`: the store's own name stays as it is.
+    for (const el of document.querySelectorAll<HTMLElement>("[data-store]"))
+      el.textContent = ui("apps.notYet", { store: el.dataset.store ?? "" });
+  </script>
 </Legal>

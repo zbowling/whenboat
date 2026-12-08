@@ -18,7 +18,7 @@
 // (trips.ts), in this browser.
 
 import {
-  ADVISORY_LABELS,
+  advisoryLabels,
   type AdvisoryGlyph,
   type AdvisoryItem,
   type AdvisorySelection,
@@ -27,7 +27,7 @@ import {
 } from "../engine/advisory";
 import { computeAnswer, nextTextChange } from "../engine/answer";
 import { track } from "../engine/track";
-import { CONNECTIONS_NOTE } from "../engine/connections";
+import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
 import type { Located } from "../engine/near";
@@ -51,6 +51,7 @@ import { distanceUnits, youLine } from "../engine/journey";
 import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
+import { tr, vehicle } from "../engine/i18n";
 import type { Here } from "../engine/travel";
 import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
@@ -82,6 +83,18 @@ import {
   pruneDismissed,
 } from "./advisories";
 import { apiUrl, getJSON } from "./api";
+import {
+  applyStatic,
+  browserLanguages,
+  LANG_KEY,
+  type LangChoice,
+  readLangChoice,
+  resolveLang,
+  saveLangChoice,
+  setUiLang,
+  ui,
+  uiLang,
+} from "./i18n";
 import { ALERTS_CACHE_KEY, boardFromCache, type CacheView, DataCache, DEFAULT_TIME_ZONE, scheduleInUse } from "./cache";
 import type { Manifest, TerminalCatalog } from "./contract";
 import { $, bellIcon, closeIcon, h, infoIcon, noServiceIcon, pieces, setText, show } from "./dom";
@@ -182,7 +195,6 @@ export const FIRST_FRAME_MS = 1_000;
  * looking at "Getting the timetable…" until its 15 s timeout.
  */
 const SNAPSHOT_GRACE_MS = 2_000;
-const BASE_TITLE = document.title;
 
 export function boot() {
   const store = openStorage();
@@ -208,6 +220,11 @@ export function boot() {
     applyMigration(store, migrated.trip, bootNow);
   }
   const kv = prefsFirst(store, () => prefs);
+  // The language (docs/localization.md, "The web board"): the rider's pick,
+  // else the browser's first supported language. Applied before anything draws.
+  let langChoice: LangChoice = readLangChoice(kv);
+  setUiLang(resolveLang(langChoice, browserLanguages()));
+  applyStatic();
   // The device file (trips.ts): this browser only.
   let trips: Entry[] = loadTrips(kv);
   let pick: TripPick | null = loadPick(kv);
@@ -388,6 +405,7 @@ export function boot() {
     located,
     memory: resolvedTrips(),
     seed: resolvedPair(loadLastRoute(kv)),
+    lang: uiLang(),
   });
 
   /**
@@ -405,7 +423,7 @@ export function boot() {
       savePick(kv, pick);
     }
     const data = dataKey();
-    const key = [showSeq, tapSeq, data, located ? JSON.stringify(located) : ""].join("|");
+    const key = [showSeq, tapSeq, data, located ? JSON.stringify(located) : "", uiLang()].join("|");
     if (chosen?.key !== key) {
       const previous = chosen;
       const choice = chooseTrip(chooseInput(now, located));
@@ -416,7 +434,7 @@ export function boot() {
       }
       // Location alone moved the trip: said once, politely; focus stays where it is. A new timetable isn't announced.
       if (previous?.show === showSeq && previous.tap === tapSeq && previous.data === data && !announced) {
-        const text = tripAnnouncement(previous.choice, choice, catalog());
+        const text = tripAnnouncement(previous.choice, choice, catalog(), uiLang());
         if (text && choice.from && choice.to) {
           announced = true;
           pendingSay = { from: choice.from, to: choice.to, text };
@@ -668,7 +686,7 @@ export function boot() {
     const board = isLive(alert) ? boardFor(alert.from, alert.to, now) : null;
     if (isLive(alert)) {
       const prev = alert;
-      const r = reconcile({ reminder: savedReminder(prev), board, now, clock: clock() });
+      const r = reconcile({ reminder: savedReminder(prev), board, now, clock: clock(), lang: uiLang() });
       const next = applyReconcile(prev, r, now);
       if (next.changed) {
         setAlert(next.alert);
@@ -680,7 +698,7 @@ export function boot() {
     const c = checkAlert(alert, now);
     if ((c === "fire" || c === "late") && alert) {
       const prev = alert;
-      const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock() });
+      const d = deliver({ reminder: savedReminder(prev), board, now, clock: clock(), lang: uiLang() });
       const shown = applyDelivery(prev, d, now, c === "late");
       setAlert(shown);
       // The alert's own sheet, when open, stops saying it is set (shown, removed or over).
@@ -727,7 +745,7 @@ export function boot() {
     const b = boardFor(prev.from, prev.to, now);
     const sound = primed ? "horn" : "quiet";
     const minutes = { accessMinutes: prev.accessMinutes, marginMinutes: prev.marginMinutes };
-    const plan = planReminder({ board: b, sailingId, now, plan: minutes, sound, clock: clock() });
+    const plan = planReminder({ board: b, sailingId, now, plan: minutes, sound, clock: clock(), lang: uiLang() });
     const sailing = b.sailings.find((x) => x.id === sailingId);
     const next =
       sailing && alertFromPlan({ plan, sailing, region: b.region, from: prev.from, to: prev.to, ...minutes, sound });
@@ -741,9 +759,7 @@ export function boot() {
     // answer's "Reminder set" action when it's for the answer's sailing.
     setText(
       $("live"),
-      primed || prev.sound === "quiet"
-        ? next.confirmation
-        : `${next.confirmation}. This browser didn’t allow sound, so the alert will be visual only.`,
+      primed || prev.sound === "quiet" ? next.confirmation : ui("alert.noSound", { confirmation: next.confirmation }),
     );
     const remind = $("remind-answer");
     (!remind.hidden && remind.dataset.sailing === next.sailingId ? remind : $("armed-line")).focus();
@@ -753,7 +769,8 @@ export function boot() {
     const banner = $("alert-banner");
     const a = alert && alert.state !== "armed" ? alert : null;
     show(banner, !!a);
-    document.title = a && a.state !== "cancelled" ? `Leave now · ${BASE_TITLE}` : BASE_TITLE;
+    document.title =
+      a && a.state !== "cancelled" ? ui("alert.titleLeaveNow", { title: ui("page.title") }) : ui("page.title");
     if (!a) return;
     const alts = $("alert-alts");
     alts.replaceChildren();
@@ -764,12 +781,7 @@ export function boot() {
       setText($("alert-body"), a.body);
       const late = a.state === "late";
       show($("alert-sound"), late ? a.sound === "horn" : a.played === false);
-      setText(
-        $("alert-sound"),
-        late
-          ? "This page was in the background or closed when this alert was due, so no horn played."
-          : "The browser blocked the horn, so this alert is silent.",
-      );
+      setText($("alert-sound"), late ? ui("alert.late") : ui("alert.blocked"));
       return;
     }
     show($("alert-sound"), false);
@@ -778,20 +790,23 @@ export function boot() {
     // Up to two later boats, as the engine offers them; recomputed at each
     // render, so one whose leave time passes drops out.
     const offered = alternativesAfter(b, now, a, { id: a.sailingId, scheduled: Date.parse(a.scheduledDeparture) });
-    const plan = planReminder({ board: b, sailingId: a.sailingId, now, plan: a, sound: a.sound, clock: ck });
-    setText($("alert-title"), a.message ?? plan.text.message ?? "Your ferry was cancelled");
-    setText(
-      $("alert-body"),
-      offered.length
-        ? "Pick another sailing for a new alert with the same travel time. Nothing is re-armed automatically."
-        : "There’s no later sailing to offer. Nothing is re-armed automatically.",
-    );
+    const plan = planReminder({
+      board: b,
+      sailingId: a.sailingId,
+      now,
+      plan: a,
+      sound: a.sound,
+      clock: ck,
+      lang: uiLang(),
+    });
+    setText($("alert-title"), a.message ?? plan.text.message ?? ui("alert.cancelled"));
+    setText($("alert-body"), offered.length ? ui("alert.pickAnother") : ui("alert.noLater"));
     // The engine's label for each (`Use the 6:05 PM ferry`, `… tomorrow`); one tap arms it.
     for (const c of offered) {
       const btn = h(
         "button",
         { type: "button", class: "textbtn", "data-alt": c.sailing.id },
-        alternativeLabel(c.scheduled, now, b.timeZone, ck),
+        alternativeLabel(c.scheduled, now, b.timeZone, ck, uiLang()),
       );
       alts.append(h("li", {}, btn));
     }
@@ -821,14 +836,14 @@ export function boot() {
       el.classList.toggle("placeholder", !t);
       // The full name wraps freely, except that its last word stays with the
       // chevron (so the TO dot lines up with a word, not a lone chevron).
-      const name = t ? t.name : "Choose a terminal";
+      const name = t ? t.name : ui("board.chooseTerminal");
       const cut = name.lastIndexOf(" ");
       setText($(`${nameId}-text`), cut > 0 ? name.slice(0, cut) : "");
       setText($(`${nameId}-last`), cut > 0 ? name.slice(cut + 1) : name);
     }
     // The caption is part of the stop: a screen reader hears it lead the picker's name (`Near you. From`).
     const spoken = route && !firstFrame ? (choice?.spokenCaption ?? null) : null;
-    if (spoken) fromSel.setAttribute("aria-label", `${spoken}. From`);
+    if (spoken) fromSel.setAttribute("aria-label", ui("board.captionFrom", { caption: spoken }));
     else fromSel.removeAttribute("aria-label");
     flipBtn.disabled = !route;
   }
@@ -848,19 +863,19 @@ export function boot() {
     // The row's value, as on the apps: the located terminal's name, else `Not found yet`, else `Location is off`.
     const closestId = here.closest();
     const closestName = closestId ? (terms.get(closestId)?.name ?? null) : null;
-    const closestValue = !here.granted() ? "Location is off" : (closestName ?? "Not found yet");
-    const ids = `${here.supported ? `c:${closestValue}` : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
+    const closestValue = !here.granted() ? ui("board.locationOff") : (closestName ?? ui("board.notFoundYet"));
+    const ids = `${uiLang()}|${here.supported ? `c:${closestValue}` : ""}|${near.map((t) => t.id).join(",")}|${list.map((t) => t.id).join("|")}`;
     if (fromSel.dataset.ids !== ids) {
       const first = [
-        h("option", { value: "", disabled: true }, "Choose a terminal"),
-        ...(here.supported ? [h("option", { value: CLOSEST }, `Closest to me (${closestValue})`)] : []),
+        h("option", { value: "", disabled: true }, ui("board.chooseTerminal")),
+        ...(here.supported ? [h("option", { value: CLOSEST }, ui("board.closest", { value: closestValue }))] : []),
       ];
       fromSel.replaceChildren(
         ...first,
         ...(near.length
           ? [
-              h("optgroup", { label: "Near you" }, ...near.map(option)),
-              h("optgroup", { label: "All terminals" }, ...list.filter((t) => !near.includes(t)).map(option)),
+              h("optgroup", { label: ui("board.nearYou") }, ...near.map(option)),
+              h("optgroup", { label: ui("board.allTerminals") }, ...list.filter((t) => !near.includes(t)).map(option)),
             ]
           : list.map(option)),
       );
@@ -870,9 +885,9 @@ export function boot() {
   }
 
   function fillSelect(sel: HTMLSelectElement, list: Term[], value: string) {
-    const ids = list.map((t) => t.id).join("|");
+    const ids = [uiLang(), ...list.map((t) => t.id)].join("|");
     if (sel.dataset.ids !== ids) {
-      const placeholder = h("option", { value: "", disabled: true }, "Choose a terminal");
+      const placeholder = h("option", { value: "", disabled: true }, ui("board.chooseTerminal"));
       sel.replaceChildren(placeholder, ...list.map(option));
       sel.dataset.ids = ids;
     }
@@ -885,7 +900,7 @@ export function boot() {
    */
   function drawHeadline(text: string) {
     if (lastHeadline === text) return;
-    const { lead, figure, line } = headlineLayout(text);
+    const { lead, figure, line } = headlineLayout(text, uiLang());
     $("headline").replaceChildren(
       ...(lead !== null && figure !== null
         ? [
@@ -950,17 +965,17 @@ export function boot() {
         : null;
     const canRemind = primaryId !== null;
     show(remind, canRemind);
-    const t = (ms: number) => fullTime(ms, board.timeZone, clock());
+    const t = (ms: number) => fullTime(ms, board.timeZone, clock(), uiLang());
     // The answer's own button edits an alert on the answer's sailing.
     const onAnswer = canRemind && alert?.state === "armed" && alert.sailingId === primaryId;
     if (canRemind) {
       remind.dataset.sailing = primaryId;
       // Set: a filled bell plus "Reminder set · 5:00 PM".
-      const label = onAnswer && alert ? `Reminder set · ${t(alert.fireAt)}` : "Remind me to leave";
+      const label = onAnswer && alert ? ui("remind.set", { time: t(alert.fireAt) }) : ui("remind.button");
       if (remind.dataset.label !== label) {
         remind.replaceChildren(bellIcon(onAnswer), label);
         remind.dataset.label = label;
-        if (onAnswer) remind.setAttribute("aria-description", "Edit or remove the leave alert");
+        if (onAnswer) remind.setAttribute("aria-description", ui("remind.editDescription"));
         else remind.removeAttribute("aria-description");
       }
     }
@@ -972,19 +987,26 @@ export function boot() {
     show(armedLine, elsewhere !== null);
     if (elsewhere) {
       const sameRoute = elsewhere.from.id === board.from.id && elsewhere.to.id === board.to.id;
-      const where = sameRoute ? "" : ` from ${elsewhere.from.shortName} to ${elsewhere.to.shortName}`;
       const sailing = sailingName(
         Date.parse(elsewhere.scheduledDeparture),
         Date.parse(board.generatedAt),
         board.timeZone,
         clock(),
+        uiLang(),
       );
-      const text = `Alert at ${t(elsewhere.fireAt)} for ${sailing}${where}.`;
+      const text = sameRoute
+        ? ui("remind.elsewhere", { time: t(elsewhere.fireAt), sailing })
+        : ui("remind.elsewhereRoute", {
+            time: t(elsewhere.fireAt),
+            sailing,
+            from: elsewhere.from.shortName,
+            to: elsewhere.to.shortName,
+          });
       if (armedLine.dataset.text !== text) {
         const edit = h(
           "button",
           { type: "button", class: "textbtn inline", "data-edit-alert": true, "aria-haspopup": "dialog" },
-          "Edit alert",
+          ui("remind.edit"),
         );
         armedLine.replaceChildren(h("span", {}, text), " ", edit);
         armedLine.dataset.text = text;
@@ -1074,14 +1096,19 @@ export function boot() {
       // The whole row is the button (→ reminder sheet); the bell shows only once set.
       // Heard with the engine's spoken row words (`leave by 5:00 PM`, `leave now, might make it`),
       // then in the timetable the connection's heard line, then the reminder state.
-      const set = armed && alert ? fullTime(alert.fireAt, tz(), clock()) : null;
+      const set = armed && alert ? fullTime(alert.fireAt, tz(), clock(), uiLang()) : null;
       // `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to leave`.
-      const said = `${r.spoken.dep} ferry, ${r.spoken.label}${arr ? `, ${arr}` : ""}`;
+      const sailing = vehicle(uiLang(), "ferry", "time", r.spoken.dep);
+      const said = arr
+        ? ui("row.buttonArrives", { sailing, words: r.spoken.label, arrival: arr })
+        : ui("row.button", { sailing, words: r.spoken.label });
       const label = conn
-        ? `${said}. ${conn.spoken}. ${set ? `Reminder set for ${set}. Edit or remove` : "Remind me to leave"}`
+        ? set
+          ? ui("row.connReminderSet", { said, connection: conn.spoken, time: set })
+          : ui("row.connRemind", { said, connection: conn.spoken })
         : set
-          ? `${said}, reminder set for ${set}. Edit or remove`
-          : `${said}. Remind me to leave`;
+          ? ui("row.reminderSet", { said, time: set })
+          : ui("row.remind", { said });
       const btn = h(
         "button",
         {
@@ -1146,12 +1173,12 @@ export function boot() {
     // `Demo timetable` alone for synthetic data, as in the apps. Only a
     // board with no timetable at all (no day file and no manifest) has none.
     const footDate = answer.primary?.sailing.serviceDate ?? localDate(now, board.timeZone);
-    const words = board.schedule.version === "none" ? null : operatorLine(board, footDate);
-    const foot = footnoteParts(answer.footnote, words);
+    const words = board.schedule.version === "none" ? null : operatorLine(board, footDate, uiLang());
+    const foot = footnoteParts(answer.footnote, words, uiLang());
     // A no-break space keeps each "·" off the start of a wrapped line (layout only).
     setText($("assume"), keepDots(foot.lead));
     const after = drawFootAfter(foot.after);
-    setText($("foot-heard"), [foot.leadSpoken, after].filter(Boolean).join(". "));
+    setText($("foot-heard"), [foot.leadSpoken, after].filter(Boolean).join(tr(uiLang(), "punct.sentenceJoin")));
     drawSource(operators);
     // Where the timetable came from, only when something is degraded
     // (offline, unreachable, the built-in timetable, delayed live updates).
@@ -1172,6 +1199,7 @@ export function boot() {
           },
           now,
           clock(),
+          uiLang(),
         );
     // Text only, never `hidden`: the live region stays in the accessibility
     // tree so the first sentence is announced (an empty line takes no space).
@@ -1214,7 +1242,7 @@ export function boot() {
         parts.push(" (", h("a", { href: op.license.url, rel: "license noreferrer" }, op.license.name), ")");
       parts.push(".");
     }
-    parts.push(" Always check the operator for service notices.");
+    parts.push(` ${ui("site.checkOperator")}`);
     // Settings → About credits the same operators, in the same words.
     setText(
       $("s-credit"),
@@ -1230,10 +1258,7 @@ export function boot() {
   }
 
   /** The honest sentence when there is nothing at all to answer from. */
-  const noDataLine = () =>
-    net === "offline"
-      ? "You’re offline and no timetable is saved in this browser yet."
-      : "Can’t reach the WhenBoat timetable service right now.";
+  const noDataLine = () => (net === "offline" ? ui("answer.offlineNoData") : ui("answer.unreachable"));
 
   /**
    * One section per service date (today and the next week), each headed
@@ -1253,13 +1278,13 @@ export function boot() {
     setText($("tt-sub"), `${board.from.shortName} → ${board.to.shortName}`);
     const days = $("tt-days");
     const today = localDate(now, board.timeZone);
-    const options = dateOptions(board, now);
+    const options = dateOptions(board, now, uiLang());
     const listed = new Set(options.map((o) => o.date));
     drawConnectionsNote(rows.some((r) => listed.has(r.serviceDate) && lines.has(r.sailingId)));
     const sections = options.map((o) => {
       const day = rows.filter((r) => r.serviceDate === o.date);
       // Per-pair status: a service date always has a row for this pair.
-      const note = dateLine(o.date, o.status, today);
+      const note = dateLine(o.date, o.status, today, uiLang());
       const id = `tt-${o.date}`;
       return h(
         "section",
@@ -1269,7 +1294,11 @@ export function boot() {
           ? h(
               "table",
               { class: "tt" },
-              h("caption", { class: "vh" }, `Sailings from ${board.from.name} to ${board.to.name}, ${o.label}`),
+              h(
+                "caption",
+                { class: "vh" },
+                ui("tt.caption", { from: board.from.name, to: board.to.name, day: o.label }),
+              ),
               ...day.map((r) => timetableSailing(r, o.date, lines.get(r.sailingId) ?? null)),
             )
           : null,
@@ -1295,7 +1324,7 @@ export function boot() {
    */
   function drawConnectionsNote(on: boolean) {
     const note = $("tt-conn-note");
-    setText(note, on ? CONNECTIONS_NOTE : "");
+    setText(note, on ? connectionsNote(uiLang()) : "");
     show(note, on);
   }
 
@@ -1346,6 +1375,7 @@ export function boot() {
       now,
       timeZone: tz(),
       clock: clock(),
+      lang: uiLang(),
       operatorName: theirs.name ?? operatorName(cacheView().manifest),
       view: {
         region: REGION,
@@ -1361,7 +1391,7 @@ export function boot() {
   }
 
   const glyph = (g: AdvisoryGlyph, id: string) => {
-    const svg = g === "noService" ? noServiceIcon(ADVISORY_LABELS.noServiceGlyph) : infoIcon();
+    const svg = g === "noService" ? noServiceIcon(advisoryLabels(uiLang()).noServiceGlyph) : infoIcon();
     svg.setAttribute("id", id);
     return svg;
   };
@@ -1379,7 +1409,7 @@ export function boot() {
     h(
       "a",
       { class: "textbtn", href: url, rel: "noreferrer", "aria-describedby": describedBy },
-      ADVISORY_LABELS.moreLink,
+      advisoryLabels(uiLang()).moreLink,
     );
 
   const dismissBtn = (key: string, describedBy: string) =>
@@ -1389,7 +1419,7 @@ export function boot() {
         type: "button",
         class: "icon-btn dismiss",
         "data-adv-dismiss": key,
-        "aria-label": ADVISORY_LABELS.dismiss,
+        "aria-label": advisoryLabels(uiLang()).dismiss,
         "aria-describedby": describedBy,
       },
       closeIcon(),
@@ -1444,7 +1474,9 @@ export function boot() {
   function drawAdvisory(sel: AdvisorySelection) {
     advisorySel = sel;
     const b = sel.banner;
-    const key = b ? JSON.stringify([b.dismissKey, b.header, b.glyph, b.url, b.attribution, sel.moreLabel]) : "";
+    const key = b
+      ? JSON.stringify([uiLang(), b.dismissKey, b.header, b.glyph, b.url, b.attribution, sel.moreLabel])
+      : "";
     for (const [el, prefix] of banners) {
       show(el, b !== null);
       if (el.dataset.key === key) continue;
@@ -1465,7 +1497,7 @@ export function boot() {
     const r = current(Date.now()).route;
     const f = r && terms.get(r.from);
     const t = r && terms.get(r.to);
-    setText($("notices-title"), ADVISORY_LABELS.listTitle);
+    setText($("notices-title"), advisoryLabels(uiLang()).listTitle);
     setText($("notices-route"), f && t ? `${f.shortName} → ${t.shortName}` : "");
     const key = JSON.stringify(sel.list);
     if (noticesList.dataset.key === key) return;
@@ -1534,9 +1566,9 @@ export function boot() {
 
   function drawNoRoute() {
     boardEl.dataset.state = "empty";
-    drawHeadline("Choose your route");
+    drawHeadline(ui("answer.chooseRoute"));
     lastHeadline = "";
-    setText($("detail"), "Pick where you’re leaving from and where you’re going.");
+    setText($("detail"), ui("answer.chooseRouteDetail"));
     $("detail").dataset.text = "";
     setText($("next"), "");
     $("notes").replaceChildren();
@@ -1621,7 +1653,7 @@ export function boot() {
     if (!hasData() && net === "loading") {
       // First visit, nothing saved yet: no wave, no skeleton, just the words.
       boardEl.dataset.state = "loading";
-      drawHeadline("Getting the timetable…");
+      drawHeadline(ui("answer.loading"));
       for (const id of ["detail", "next"]) setText($(id), "");
       $("detail").dataset.text = "";
       show($("status"), false);
@@ -1663,15 +1695,23 @@ export function boot() {
     const located = trip.here;
     shownHere = located ? { from: route.from, to: route.to, here: located } : null;
     shownTrip = { from: route.from, to: route.to, plan: trip.plan, trip };
-    const answer = computeAnswer({ board, now, plan: pc.plan, deviceTimeZone: deviceTz, clock: ck, here: located });
-    const rows = rowsFor(board, now, pc.plan, ck, answer, located);
+    const answer = computeAnswer({
+      board,
+      now,
+      plan: pc.plan,
+      deviceTimeZone: deviceTz,
+      clock: ck,
+      here: located,
+      lang: uiLang(),
+    });
+    const rows = rowsFor(board, now, pc.plan, ck, answer, located, uiLang());
 
     const extra: string[] = [];
     const fromT = terms.get(route.from);
     if (fromT?.destinations.length && !fromT.destinations.includes(route.to))
-      extra.push(`No direct ferry from ${from.shortName} to ${to.shortName} in the current timetable.`);
+      extra.push(ui("answer.noDirect", { from: from.shortName, to: to.shortName }));
     // Boat progress on the panel's foot, from the same answer, board, plan, fix and instant.
-    const progress = track({ answer, board, plan: pc.plan, now, clock: ck, here: located });
+    const progress = track({ answer, board, plan: pc.plan, now, clock: ck, here: located, lang: uiLang() });
     drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null);
     foot.update(
       { track: progress, now, routeKey: `${route.from}|${route.to}`, variant: "whenboat" },
@@ -1692,6 +1732,7 @@ export function boot() {
       CONNECTION_RULES,
       (f, t) => (terms.has(f) && terms.has(t) ? boardFor(ref(f), ref(t), now) : null),
       ck,
+      uiLang(),
     );
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
@@ -1852,15 +1893,12 @@ export function boot() {
     // What came of the rider's own tap, in the fallback's words. Never on its own, never about a refusal.
     let note = "";
     // `Closest to me` can't work while the browser blocks location for the site: say so, once, in Settings' words.
-    if (closestTapped && denied) note = "Location is off for WhenBoat";
+    if (closestTapped && denied) note = ui("loc.off");
     else if (tapped && prefs.useLocation && !denied) {
       // Also while a terminal waits for its confirming fix: the first fix between close terminals settles nothing.
-      if ((st.attempting && !here.where()) || (st.confirming && here.closest() === null))
-        note = "Finding your terminal…";
-      else if (st.failed === "noFix")
-        note = "Couldn’t find you just now. Pick a terminal and WhenBoat will try again next time.";
-      else if (st.failed === "fix" && st.far && !here.where())
-        note = "You’re a long way from the ferry right now. Pick the terminal you’ll use.";
+      if ((st.attempting && !here.where()) || (st.confirming && here.closest() === null)) note = ui("loc.finding");
+      else if (st.failed === "noFix") note = ui("loc.noFix");
+      else if (st.failed === "fix" && st.far && !here.where()) note = ui("loc.far");
     }
     setText(locNote, note);
     show(movedNote, prefs.moved !== null && !card);
@@ -1878,18 +1916,21 @@ export function boot() {
    */
   function drawJourney(o: { trip: TripHere; answer: Answer; from: TerminalRef; settingFor: string } | null) {
     const shown = o?.answer.travelBasis
-      ? youLine({
-          location: o.trip.journey.location,
-          atFrom: o.trip.plan.commute?.atFrom === true || o.answer.atTerminal === true,
-          atTo: o.trip.journey.atTo,
-          crowMm: o.trip.journey.crowMm,
-          units,
-          basis: o.answer.travelBasis,
-          ownWay: o.settingFor === "other",
-          hereBand: o.trip.journey.hereBand,
-          accessTo: "terminal",
-          from: o.from.name,
-        }).line
+      ? youLine(
+          {
+            location: o.trip.journey.location,
+            atFrom: o.trip.plan.commute?.atFrom === true || o.answer.atTerminal === true,
+            atTo: o.trip.journey.atTo,
+            crowMm: o.trip.journey.crowMm,
+            units,
+            basis: o.answer.travelBasis,
+            ownWay: o.settingFor === "other",
+            hereBand: o.trip.journey.hereBand,
+            accessTo: "terminal",
+            from: o.from.name,
+          },
+          uiLang(),
+        ).line
       : null;
     const youEl = $("you");
     const text = $("you-text");
@@ -2023,8 +2064,27 @@ export function boot() {
     return terms.get(now)?.name ?? former(id)?.name ?? id;
   };
 
+  /** A new language: the static words, the title and every drawn word follow at once, without a reload. */
+  function applyLanguage() {
+    setUiLang(resolveLang(langChoice, browserLanguages()));
+    applyStatic();
+    lastHeadline = "";
+    render();
+  }
+  addEventListener("languagechange", () => {
+    if (langChoice === "auto") applyLanguage();
+  });
+
   const settings = createSettings({
     prefs: () => prefs,
+    language: {
+      choice: () => langChoice,
+      set: (choice) => {
+        langChoice = choice;
+        saveLangChoice(kv, choice);
+        applyLanguage();
+      },
+    },
     set: setPrefs,
     reset: () => {
       here.clear();
@@ -2035,7 +2095,7 @@ export function boot() {
     gpc,
     // The timetable that answers today (the bundled one's, when that's all there
     // is), never a newer version the manifest names whose day files didn't arrive.
-    timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz()))),
+    timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz())), uiLang()),
     // The terminal on screen, for `Time to the terminal`: one row, named by it.
     terminal: () => {
       const r = current(Date.now()).route;
@@ -2063,7 +2123,7 @@ export function boot() {
     // What a pace does to the estimate in hand (the engine's words), or null with none.
     paceEffect: (pace) => {
       const band = shownTrip?.trip.est;
-      return band ? paceEffect({ hiMinutes: band.hi, floorMinutes: band.floor }, pace) : null;
+      return band ? paceEffect({ hiMinutes: band.hi, floorMinutes: band.floor }, pace, uiLang()) : null;
     },
     memory: () => {
       const ck = clock();
@@ -2072,12 +2132,12 @@ export function boot() {
       // The newest day first, and within a day the latest look first.
       for (const e of [...trips].sort((a, b) => (a.date === b.date ? b.lastAt - a.lastAt : a.date < b.date ? 1 : -1))) {
         const list = days.get(e.date) ?? [];
-        list.push(entryWords(e, fullName, tz(), ck));
+        list.push(entryWords(e, fullName, tz(), ck, uiLang()));
         days.set(e.date, list);
       }
       return {
-        pick: pick ? pickWords(pick, fullName, tz(), ck) : null,
-        days: [...days].map(([date, entries]) => ({ heading: dayHeading(date, today, tz()), entries })),
+        pick: pick ? pickWords(pick, fullName, tz(), ck, uiLang()) : null,
+        days: [...days].map(([date, entries]) => ({ heading: dayHeading(date, today, tz(), uiLang()), entries })),
       };
     },
     forget: () => {
@@ -2279,7 +2339,7 @@ export function boot() {
     const status = $("share-status");
     try {
       await navigator.clipboard.writeText(url);
-      setText(status, "Link copied.");
+      setText(status, ui("foot.copied"));
     } catch {
       setText(status, url);
     }
@@ -2339,7 +2399,13 @@ export function boot() {
     else if (e.key === PICK_KEY) pick = loadPick(kv);
     else if (e.key === HINT_KEY) hint = loadHint(kv);
     else if (e.key === "wb:alert") alert = loadAlert(kv);
-    else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
+    else if (e.key === LANG_KEY || (e.key === null && langChoice !== "auto")) {
+      // Another tab picked a language (or Reset cleared it): this one follows.
+      langChoice = readLangChoice(kv);
+      setUiLang(resolveLang(langChoice, browserLanguages()));
+      applyStatic();
+      lastHeadline = "";
+    } else if (e.key !== DISMISSED_KEY && e.key !== ALERTS_CACHE_KEY) return;
     // Another tab's change is never a location trigger: this tab takes no fix
     // for it (the next show, tap or route change made here does).
     here.quiet();

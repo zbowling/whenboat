@@ -14,6 +14,8 @@ import { bundledOperators } from "../lib/build/operators";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
 import { GETTING_THERE, PACE, PACES } from "../lib/engine/pace";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
+import { LANGUAGE_NAMES, LANGUAGES } from "../lib/engine/i18n";
+import { enText } from "../lib/client/ui-strings";
 
 const credits = bundledOperators()
   .map((op) => `${op.credit}.`)
@@ -23,8 +25,16 @@ const credits = bundledOperators()
 <dialog id="settings" class="sheet" aria-labelledby="settings-title">
   <form id="settings-form" method="dialog" class="sheet-body" novalidate>
     <div class="sheet-head">
-      <h2 id="settings-title">Settings</h2>
-      <button type="button" class="icon-btn" data-close aria-label="Close settings">
+      <h2 id="settings-title" data-i18n="settings.title">
+        {enText("settings.title")}
+      </h2>
+      <button
+        type="button"
+        class="icon-btn"
+        data-close
+        aria-label={enText("settings.close")}
+        data-i18n-aria-label="settings.close"
+      >
         <svg
           width="20"
           height="20"
@@ -39,20 +49,20 @@ const credits = bundledOperators()
         </svg>
       </button>
     </div>
-    <p class="sheet-note">
-      Saved only in this browser, as you change it. Nothing here is sent anywhere or added to links.
+    <p class="sheet-note" data-i18n="settings.note">
+      {enText("settings.note")}
     </p>
 
     <fieldset id="s-timing">
-      <legend>Your timing</legend>
+      <legend data-i18n="settings.timing">{enText("settings.timing")}</legend>
       <!-- One block after the legend (the legend floats; what follows it clears). -->
       <div class="timing">
         <!-- Once, for a rider whose saved commutes moved to the commute model:
            what was kept and what wasn't, by name (nothing goes silently). -->
         <div class="moved" id="s-moved" tabindex="-1" role="group" aria-labelledby="s-moved-text" hidden>
           <p id="s-moved-text"></p>
-          <button type="button" class="textbtn" id="s-moved-ok">
-            OK
+          <button type="button" class="textbtn" id="s-moved-ok" data-i18n="settings.ok">
+            {enText("settings.ok")}
           </button>
         </div>
 
@@ -64,19 +74,21 @@ const credits = bundledOperators()
         <div id="s-time" hidden>
           <div class="field">
             <label for="s-time-select" id="s-time-label">
-              Time to the terminal
+              {enText("settings.timeToTerminal")}
             </label>
             <select id="s-time-select" class="field-select"></select>
           </div>
-          <button type="button" class="textbtn" id="s-time-estimate" hidden>
-            Use WhenBoat’s estimate
+          <button type="button" class="textbtn" id="s-time-estimate" hidden data-i18n="settings.useEstimate">
+            {enText("settings.useEstimate")}
           </button>
         </div>
 
         <!-- Your pace: shown while location is on (there is nothing to scale
            without an estimate). The options are the engine's steps. -->
         <fieldset class="inline stack" id="s-pace" hidden>
-          <legend class="question">Your pace</legend>
+          <legend class="question" data-i18n="settings.pace">
+            {enText("settings.pace")}
+          </legend>
           {PACES.map((p) => (
             <label class="choice lined">
               <input
@@ -86,9 +98,11 @@ const credits = bundledOperators()
                 aria-describedby={p.line ? `s-pace-${p.id}-line` : undefined}
               />
               <span>
-                <span class="choice-label">{p.label}</span>
+                <span class="choice-label" data-i18n={`engine:pace.${p.id}.label`}>
+                  {p.label}
+                </span>
                 {p.line && (
-                  <span class="choice-line" id={`s-pace-${p.id}-line`}>
+                  <span class="choice-line" id={`s-pace-${p.id}-line`} data-i18n={`engine:pace.${p.id}.line`}>
                     {p.line}
                   </span>
                 )}
@@ -103,7 +117,9 @@ const credits = bundledOperators()
         </fieldset>
 
         <div class="field" id="s-buffer-field">
-          <label for="s-buffer">Arrive early</label>
+          <label for="s-buffer" data-i18n="settings.arriveEarly">
+            {enText("settings.arriveEarly")}
+          </label>
           <!-- A stepper (commute-model.md, "Settings"): 44 px − and + around a
              box that also takes a typed number. -->
           <span class="stepper">
@@ -111,7 +127,8 @@ const credits = bundledOperators()
               type="button"
               class="step-btn"
               id="s-buffer-less"
-              aria-label="One minute less"
+              aria-label={enText("settings.lessMinute")}
+              data-i18n-aria-label="settings.lessMinute"
               aria-controls="s-buffer"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
@@ -125,31 +142,37 @@ const credits = bundledOperators()
               min={PACE.buffer.min}
               max={PACE.buffer.max}
               step="1"
-              aria-label="Arrive early at the terminal, minutes"
+              aria-label={enText("settings.arriveEarlyLabel")}
+              data-i18n-aria-label="settings.arriveEarlyLabel"
               aria-describedby="s-buffer-help"
             />
             <button
               type="button"
               class="step-btn"
               id="s-buffer-more"
-              aria-label="One minute more"
+              aria-label={enText("settings.moreMinute")}
+              data-i18n-aria-label="settings.moreMinute"
               aria-controls="s-buffer"
             >
               <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M3 8h10M8 3v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path>
               </svg>
             </button>{" "}
-            <span class="unit">min</span>
+            <span class="unit" data-i18n="settings.min">
+              {enText("settings.min")}
+            </span>
           </span>
         </div>
-        <p class="help" id="s-buffer-help">
-          Extra minutes at the terminal, in case the line gets long.
+        <p class="help" id="s-buffer-help" data-i18n="settings.arriveEarlyHelp">
+          {enText("settings.arriveEarlyHelp")}
         </p>
 
         <!-- Getting there: shown while location is on (there is no table to
            choose without it). WhenBoat never assumes a car. -->
         <fieldset class="inline stack" id="s-getting" tabindex="-1" hidden>
-          <legend class="question">Getting there</legend>
+          <legend class="question" data-i18n="settings.gettingThere">
+            {enText("settings.gettingThere")}
+          </legend>
           {GETTING_THERE.map((g) => (
             <label class="choice lined">
               <input
@@ -159,9 +182,15 @@ const credits = bundledOperators()
                 aria-describedby={g.line ? `s-getting-${g.id}-line` : undefined}
               />
               <span>
-                <span class="choice-label">{g.label}</span>
+                <span class="choice-label" data-i18n={`engine:gettingThere.${g.id}.label`}>
+                  {g.label}
+                </span>
                 {g.line && (
-                  <span class="choice-line" id={`s-getting-${g.id}-line`}>
+                  <span
+                    class="choice-line"
+                    id={`s-getting-${g.id}-line`}
+                    data-i18n={`engine:gettingThere.${g.id}.line`}
+                  >
                     {g.line}
                   </span>
                 )}
@@ -177,33 +206,29 @@ const credits = bundledOperators()
            checkbox announced as a switch (components.md). -->
         <div id="s-here" hidden>
           <label class="choice">
-            <input type="checkbox" role="switch" id="s-here-on" aria-describedby="s-here-status-text" /> Use my location
+            <input type="checkbox" role="switch" id="s-here-on" aria-describedby="s-here-status-text" />{" "}
+            <span data-i18n="settings.useLocation">{enText("settings.useLocation")}</span>
           </label>
           <!-- Only the sentence is a live region: the help line and the button
              sit outside it, so a change announces just the sentence. -->
           <div class="here-status" id="s-here-status">
             <p class="status-row" id="s-here-status-text" role="status"></p>
-            <p class="help" id="s-here-status-help" hidden>
-              Allow location for this site in your browser’s site settings, and check that your device lets your browser
-              use location.
+            <p class="help" id="s-here-status-help" hidden data-i18n="settings.allowHelp">
+              {enText("settings.allowHelp")}
             </p>
-            <button type="button" class="textbtn" id="s-here-use" hidden>
-              Use my location
+            <button type="button" class="textbtn" id="s-here-use" hidden data-i18n="settings.useLocation">
+              {enText("settings.useLocation")}
             </button>
           </div>
           <!-- With location off, one line (Settings is three rows then); the
              whole of what location does shows once it is in use. -->
-          <p class="help" id="s-here-short">
-            Your location stays in this browser.
+          <p class="help" id="s-here-short" data-i18n="settings.locationShort">
+            {enText("settings.locationShort")}
           </p>
           <p class="help" id="s-here-about">
-            WhenBoat uses your location on this device while it’s open, to find your closest terminal and work out when
-            you need to leave. To guess your next trip it remembers which terminals you travel between, roughly when,
-            which terminal you were nearest and about how many minutes away you were. It keeps no coordinates and sends
-            your location nowhere. Turning this off keeps the trips it remembers. Travel times come from OpenStreetMap
-            data.{" "}
-            <a href={`${legalUrl("/licenses")}#travel`} target="_blank" rel="noopener">
-              About this data
+            <span data-i18n="settings.locationAbout">{enText("settings.locationAbout")}</span>{" "}
+            <a href={`${legalUrl("/licenses")}#travel`} target="_blank" rel="noopener" data-i18n="settings.aboutData">
+              {enText("settings.aboutData")}
             </a>
           </p>
         </div>
@@ -211,24 +236,24 @@ const credits = bundledOperators()
         <!-- Trips WhenBoat remembers: everything the memory holds, in words,
            with Forget my trips. It works with location off too. -->
         <details class="trips" id="s-trips">
-          <summary>Trips WhenBoat remembers</summary>
+          <summary data-i18n="settings.trips">{enText("settings.trips")}</summary>
           <div id="s-trips-list"></div>
           <p class="help" id="s-trips-empty" role="status"></p>
-          <p class="help">
-            Kept in this browser for 8 weeks. Not in your backups. Never sent to WhenBoat or anyone else.
+          <p class="help" data-i18n="settings.tripsKept">
+            {enText("settings.tripsKept")}
           </p>
-          <button type="button" class="textbtn destructive" id="s-forget">
-            Forget my trips
+          <button type="button" class="textbtn destructive" id="s-forget" data-i18n="settings.forgetTrips">
+            {enText("settings.forgetTrips")}
           </button>
           <div id="s-forget-confirm" role="group" aria-labelledby="s-forget-q" hidden>
-            <p class="help" id="s-forget-q">
-              Forget every trip?
+            <p class="help" id="s-forget-q" data-i18n="settings.forgetQ">
+              {enText("settings.forgetQ")}
             </p>
-            <button type="button" class="textbtn destructive" id="s-forget-yes">
-              Forget
+            <button type="button" class="textbtn destructive" id="s-forget-yes" data-i18n="settings.forget">
+              {enText("settings.forget")}
             </button>
-            <button type="button" class="textbtn quiet" id="s-forget-no">
-              Cancel
+            <button type="button" class="textbtn quiet" id="s-forget-no" data-i18n="settings.cancel">
+              {enText("settings.cancel")}
             </button>
           </div>
         </details>
@@ -236,20 +261,43 @@ const credits = bundledOperators()
     </fieldset>
 
     <fieldset>
-      <legend>Display</legend>
+      <legend data-i18n="settings.display">{enText("settings.display")}</legend>
+      <!-- Language (docs/localization.md, "The web board"): Automatic follows the
+           browser's preferred languages; a pick is kept in localStorage only
+           (`wb:lang`) and applies at once, without a reload. Each language is
+           named in itself. -->
+      <div class="field">
+        <label for="s-lang" data-i18n="settings.language">
+          {enText("settings.language")}
+        </label>
+        <select id="s-lang" class="field-select">
+          <option value="auto" id="s-lang-auto">
+            {enText("settings.automatic")}
+          </option>
+          {LANGUAGES.map((l) => (
+            <option value={l} lang={l}>
+              {LANGUAGE_NAMES[l]}
+            </option>
+          ))}
+        </select>
+      </div>
       <fieldset class="inline">
-        <legend class="question">Clock</legend>
+        <legend class="question" data-i18n="settings.clock">
+          {enText("settings.clock")}
+        </legend>
         <label class="choice">
           <input type="radio" name="s-clock" value="auto" />{" "}
-          <span>
+          <span id="s-clock-auto-label">
             Automatic (<span id="s-clock-auto">12-hour</span>)
           </span>
         </label>
         <label class="choice">
-          <input type="radio" name="s-clock" value="h12" /> 12-hour
+          <input type="radio" name="s-clock" value="h12" />{" "}
+          <span data-i18n="settings.h12">{enText("settings.h12")}</span>
         </label>
         <label class="choice">
-          <input type="radio" name="s-clock" value="h24" /> 24-hour
+          <input type="radio" name="s-clock" value="h24" />{" "}
+          <span data-i18n="settings.h24">{enText("settings.h24")}</span>
         </label>
       </fieldset>
       <!-- Wave motion (the motion spec §7; WCAG 2.2.2 Pause, Stop, Hide): the
@@ -258,9 +306,9 @@ const credits = bundledOperators()
            and is saved at once. -->
       <label class="choice">
         <input type="checkbox" role="switch" id="s-wave-motion" aria-describedby="s-wave-motion-help" />{" "}
-        {WAVE_MOTION_LABEL}
+        <span data-i18n="engine:track.waveMotion">{WAVE_MOTION_LABEL}</span>
       </label>
-      <p class="help" id="s-wave-motion-help">
+      <p class="help" id="s-wave-motion-help" data-i18n="engine:track.waveMotionFooter">
         {WAVE_MOTION_FOOTER}
       </p>
     </fieldset>
@@ -282,48 +330,62 @@ const credits = bundledOperators()
     )}
 
     <fieldset>
-      <legend>About</legend>
+      <legend data-i18n="settings.about">{enText("settings.about")}</legend>
       <p class="help">
-        WhenBoat for the web, version {APP_VERSION}.{" "}
+        <span id="s-version" data-version={APP_VERSION}>
+          {enText("settings.version").replace("{version}", APP_VERSION)}
+        </span>{" "}
         <!-- Every operator of the timetable in hand, in the manifest's own
              words (main.ts drawSource); before one is known, the built-in
              timetable's. -->
-        <span id="s-credit">{credits}</span> If the WhenBoat service can’t be reached, the board uses a timetable built
-        into this site.
+        <span id="s-credit">{credits}</span> <span data-i18n="settings.fallback">{enText("settings.fallback")}</span>
       </p>
       <!-- Which timetable this browser has (filled on open), for "Report a
            wrong sailing" on /support; as in the apps' About. Never on the board. -->
       <p class="help" id="s-timetable"></p>
       <p class="help">
-        <a href={legalUrl("/privacy")}>Privacy</a> · <a href={legalUrl("/licenses")}>Licenses</a> ·{" "}
-        <a href={legalUrl("/support")}>Support</a> · <a href="/apps">Get the apps</a>
+        <a href={legalUrl("/privacy")} data-i18n="site.privacy">
+          {enText("site.privacy")}
+        </a>{" "}
+        ·{" "}
+        <a href={legalUrl("/licenses")} data-i18n="site.licenses">
+          {enText("site.licenses")}
+        </a>{" "}
+        ·{" "}
+        <a href={legalUrl("/support")} data-i18n="site.support">
+          {enText("site.support")}
+        </a>{" "}
+        ·{" "}
+        <a href="/apps" data-i18n="site.apps">
+          {enText("site.apps")}
+        </a>
       </p>
     </fieldset>
 
     <fieldset>
-      <legend>Reset</legend>
-      <p class="help">
-        Removes your settings, the trips WhenBoat remembers, your reminder and saved timetables from this browser.
+      <legend data-i18n="settings.reset">{enText("settings.reset")}</legend>
+      <p class="help" data-i18n="settings.resetHelp">
+        {enText("settings.resetHelp")}
       </p>
-      <button type="button" class="textbtn" id="s-reset">
-        Reset WhenBoat on this device…
+      <button type="button" class="textbtn" id="s-reset" data-i18n="settings.resetButton">
+        {enText("settings.resetButton")}
       </button>
       <div id="s-reset-confirm" hidden>
-        <p class="help" id="s-reset-q">
-          Reset everything? This can’t be undone.
+        <p class="help" id="s-reset-q" data-i18n="settings.resetQ">
+          {enText("settings.resetQ")}
         </p>
-        <button type="button" class="textbtn" id="s-reset-yes">
-          Yes, reset
+        <button type="button" class="textbtn" id="s-reset-yes" data-i18n="settings.resetYes">
+          {enText("settings.resetYes")}
         </button>
-        <button type="button" class="textbtn quiet" id="s-reset-no">
-          Keep my settings
+        <button type="button" class="textbtn quiet" id="s-reset-no" data-i18n="settings.resetNo">
+          {enText("settings.resetNo")}
         </button>
       </div>
     </fieldset>
 
     <div class="sheet-actions">
-      <button type="button" class="btn-primary" data-close id="s-done">
-        Done
+      <button type="button" class="btn-primary" data-close id="s-done" data-i18n="settings.done">
+        {enText("settings.done")}
       </button>
     </div>
   </form>
