@@ -528,6 +528,9 @@ class AppGraph(
     /** The engine's language for words made off-screen (reminders, the sheet's lines, notifications). */
     fun engineLanguage(): String = currentEngineLanguage(app)
 
+    /** Bumped on every language change, so the main screen words itself again at once. */
+    val languageVersion = MutableStateFlow(0)
+
     /**
      * The app's language changed (the rider's pick in Settings, or the
      * system's): the trip decision's captions, the widgets, the heads-up and
@@ -535,9 +538,6 @@ class AppGraph(
      * the words it was armed with until the engine words it again (reconcile,
      * delivery). The tile words itself each time it is shown.
      */
-    /** Bumped on every language change, so the main screen words itself again at once. */
-    val languageVersion = MutableStateFlow(0)
-
     fun languageChanged() {
         languageVersion.value += 1
         // Android 10–12 get no configuration change for an in-app pick: relabel here.
