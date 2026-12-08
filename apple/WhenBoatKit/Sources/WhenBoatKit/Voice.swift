@@ -16,6 +16,10 @@ public enum Voice {
     public static let demo = "Demo timetable."
     public static let sailingGone = "That sailing is no longer in the timetable."
     public static let noAlert = "No leave alert is set."
+    /// A terminal a phrase, Shortcut or Spotlight result names that the timetable no longer lists.
+    public static let terminalGone = "That terminal is no longer in the timetable."
+    /// Woodstock's remind intent, when the side the rider is on is unknown.
+    public static let whichWay = "Which way are you going?"
     /// Rows read aloud: the main screen's first three.
     public static let spokenRows = 3
 
@@ -50,11 +54,12 @@ public enum Voice {
     // MARK: Answers
 
     /// full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
-    /// `{route}. {headline in words}.[ Demo timetable.]`.
+    /// `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
     public static func answer(_ answer: Answer, from: TerminalRef, to: TerminalRef, demo: Bool, also: String? = nil) -> VoiceDialog {
         let route = Labels.routeLine(from: from, to: to).spoken
-        let full = "\(route). \(answer.spoken)" + (also.map { " \($0)" } ?? "")
-        return withDemo(VoiceDialog(full: full, supporting: "\(route). \(firstSentence(answer.spoken))."), demo)
+        let tail = also.map { " \($0)" } ?? ""
+        return withDemo(
+            VoiceDialog(full: "\(route). \(answer.spoken)\(tail)", supporting: "\(route). \(firstSentence(answer.spoken)).\(tail)"), demo)
     }
 
     /// One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry
@@ -160,14 +165,14 @@ public enum Voice {
         }
     }
 
-    /// Which armed alert "Cancel my boat alert" removes (nil: none), and what
-    /// Siri says once it is removed.
-    public static func cancelChoice(_ alerts: [ArmedAlert], now: Date, style: ClockStyle) -> (key: String?, text: String) {
+    /// Which armed alert "Cancel my boat alert" removes (nil: none), what Siri
+    /// asks before removing it (nil: none), and what it says once it is removed.
+    public static func cancelChoice(_ alerts: [ArmedAlert], now: Date, style: ClockStyle) -> (key: String?, ask: String?, text: String) {
         let eligible = alerts.filter { $0.scheduledDeparture > now }.sorted {
             $0.scheduledDeparture != $1.scheduledDeparture
                 ? $0.scheduledDeparture < $1.scheduledDeparture : $0.key.utf16.lexicographicallyPrecedes($1.key.utf16)
         }
-        guard let a = eligible.first else { return (nil, noAlert) }
+        guard let a = eligible.first else { return (nil, nil, noAlert) }
         let day: String
         switch WBTime.dayLabel(WBTime.localDate(a.scheduledDeparture, a.timeZone), today: WBTime.localDate(now, a.timeZone)) {
         case "today": day = ""
@@ -176,8 +181,8 @@ public enum Voice {
         }
         let rest = eligible.count - 1
         let more = rest == 0 ? "" : rest == 1 ? " 1 more leave alert is still set." : " \(rest) more leave alerts are still set."
-        let ferry = "\(WBTime.full(a.scheduledDeparture, a.timeZone, style)) ferry\(day)"
-        return (a.key, "Leave alert removed for the \(ferry) from \(a.from.shortName) to \(a.to.shortName).\(more)")
+        let alert = "\(WBTime.full(a.scheduledDeparture, a.timeZone, style)) ferry\(day) from \(a.from.shortName) to \(a.to.shortName)"
+        return (a.key, "Remove the leave alert for the \(alert)?", "Leave alert removed for the \(alert).\(more)")
     }
 
     // MARK: Sailing entity

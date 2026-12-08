@@ -51,7 +51,7 @@ export function siriFixtures({ board, sailing }) {
   const ALSO = "Boats from San Francisco also go to Oakland and Vallejo.";
   const answers = {
     description:
-      "answerDialog(answer, from, to, demo, also) for IntentDialog(full:supporting:). The answer is the scenario's (board, now, plan, deviceTimeZone; never location). full = `{route heard}. {answer.spoken}`, then ` {also}` when also is given, then ` Demo timetable.` when demo. supporting = `{route heard}. {the spoken answer's first sentence}.` (the text before its first `. `), then ` Demo timetable.` when demo; also is never in supporting. from and to are the board's.",
+      "answerDialog(answer, from, to, demo, also) for IntentDialog(full:supporting:). The answer is the scenario's (board, now, plan, deviceTimeZone; never location). full = `{route heard}. {answer.spoken}`, then ` {also}` when also is given, then ` Demo timetable.` when demo. supporting = `{route heard}. {the spoken answer's first sentence}.` (the text before its first `. `), then ` {also}` when also is given (with the snippet on screen the rider still hears the other destinations), then ` Demo timetable.` when demo. from and to are the board's.",
     cases: [
       {
         id: "leave-in-12",
@@ -180,18 +180,18 @@ export function siriFixtures({ board, sailing }) {
       },
       {
         id: "terminal-phrase-adds-also",
-        note: "Next ferry from San Francisco: the pair's answer, then terminalChoice's also sentence, heard only.",
+        note: "Next ferry from San Francisco: the pair's answer, then terminalChoice's also sentence, with or without a screen.",
         scenario: "evening-12-min",
         demo: false,
         also: ALSO,
         expect: {
           h12: dialog(
             `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO}`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave in 12 minutes. ${ALSO}`,
           ),
           h24: dialog(
             `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO}`,
-            `${SF_SEA}. Leave in 12 minutes.`,
+            `${SF_SEA}. Leave in 12 minutes. ${ALSO}`,
           ),
         },
       },
@@ -204,11 +204,11 @@ export function siriFixtures({ board, sailing }) {
         expect: {
           h12: dialog(
             `${SF_SEA}. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. ${ALSO} Demo timetable.`,
-            `${SF_SEA}. Leave in 12 minutes. Demo timetable.`,
+            `${SF_SEA}. Leave in 12 minutes. ${ALSO} Demo timetable.`,
           ),
           h24: dialog(
             `${SF_SEA}. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. ${ALSO} Demo timetable.`,
-            `${SF_SEA}. Leave in 12 minutes. Demo timetable.`,
+            `${SF_SEA}. Leave in 12 minutes. ${ALSO} Demo timetable.`,
           ),
         },
       },
@@ -331,7 +331,7 @@ export function siriFixtures({ board, sailing }) {
   const SF_OPTIONS = [opt(HB, 10), opt(SEA, 30), opt(VAL, 20), opt(OAK, 60), opt(MSA, 30)];
   const terminals = {
     description:
-      "terminalChoice(fixed, end, options, remembered): a phrase or Shortcut that names one terminal. end = from (fixed is where the boat leaves; options are its destinations) or to (fixed is where it goes; options are origins). options = [{ terminal, sailings }]: sailings = the sailings the device's timetable lists for that pair departing on today's and the next six terminal-local dates (counted by the caller). pick: remembered (the rider's usual other end for fixed, from the trip memory) when it is one of the options, even with 0 sailings; else the most sailings, ties by terminal name in code-unit order; null only with no options. others: the remaining options with sailings > 0, most first, ties by name. also: null with no others; from: `Boats from {fixed} also go to {A}.`, `… to {A} and {B}.`, `… to {A}, {B} and {n} more.` (n = others − 2); to: `Boats to {fixed} also come from …` the same way; short names. message: only with no options, `There's no timetable for boats {from|to} {fixed} on this device.` Expect pick and others as terminal ids. Identical in 12 h and 24 h.",
+      "terminalChoice(fixed, end, options, remembered): a phrase or Shortcut that names one terminal. end = from (fixed is where the boat leaves; options are its destinations) or to (fixed is where it goes; options are origins). options = [{ terminal, sailings }]: sailings = the sailings the device's timetable lists for that pair departing on today's and the next six terminal-local dates (counted by the caller). pick: remembered (the rider's usual other end for fixed, as the caller reads it: on Apple the trip decision's legs, then the setup's pair; never the trip memory) when it is one of the options, even with 0 sailings; else the most sailings, ties by terminal name in code-unit order; null only with no options. others: the remaining options with sailings > 0, most first, ties by name. also: null with no others; from: `Boats from {fixed} also go to {A}.`, `… to {A} and {B}.`, `… to {A}, {B} and {n} more.` (n = others − 2); to: `Boats to {fixed} also come from …` the same way; short names. message: only with no options, `There's no timetable for boats {from|to} {fixed} on this device.` Expect pick and others as terminal ids. Identical in 12 h and 24 h.",
     cases: [
       {
         id: "only-one-destination",
@@ -522,11 +522,14 @@ export function siriFixtures({ board, sailing }) {
   const A1720 = alert(MON, "T1720", at(MON, "17:20"));
   const A1805 = alert(MON, "T1805", at(MON, "18:05"));
   const A0710 = alert(TUE, "T0710", at(TUE, "07:10"));
-  const NONE = both({ key: null, text: "No leave alert is set." });
-  const removed = (key, h12, h24) => ({ h12: { key, text: h12 }, h24: { key, text: h24 } });
+  const NONE = both({ key: null, ask: null, text: "No leave alert is set." });
+  const removed = (key, [h12ask, h12], [h24ask, h24]) => ({
+    h12: { key, ask: h12ask, text: h12 },
+    h24: { key, ask: h24ask, text: h24 },
+  });
   const cancel = {
     description:
-      "cancelChoice(alerts, now): alerts = the armed reminders { key, scheduledDeparture, timeZone, from, to }. Eligible: scheduledDeparture after now. Removed: the eligible one with the earliest departure, ties by key in code-unit order. text: `Leave alert removed for the {departure with day period} ferry{day} from {from.shortName} to {to.shortName}.`, day as alternatives have it (` tomorrow`, ` on Mon`, ` on Mon Dec 14`, by the departure's date in the alert's zone against now's), then ` 1 more leave alert is still set.` or ` {n} more leave alerts are still set.` when other eligible alerts remain. None eligible: key null, `No leave alert is set.`",
+      "cancelChoice(alerts, now): alerts = the armed reminders { key, scheduledDeparture, timeZone, from, to }. Eligible: scheduledDeparture after now. Removed: the eligible one with the earliest departure, ties by key in code-unit order. text: `Leave alert removed for the {departure with day period} ferry{day} from {from.shortName} to {to.shortName}.`, day as alternatives have it (` tomorrow`, ` on Mon`, ` on Mon Dec 14`, by the departure's date in the alert's zone against now's), then ` 1 more leave alert is still set.` or ` {n} more leave alerts are still set.` when other eligible alerts remain. ask: the question Siri asks before it removes anything (a misheard request must not drop an alert): `Remove the leave alert for the {departure with day period} ferry{day} from {from.shortName} to {to.shortName}?`, the same day words, never the count of others. None eligible: key null, ask null, `No leave alert is set.`",
     cases: [
       { id: "none-set", now: at(MON, "16:30"), alerts: [], expect: NONE },
       {
@@ -535,8 +538,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [A1720],
         expect: removed(
           A1720.key,
-          `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}.`,
-          `Leave alert removed for the 17:20 ferry from ${SF_SEA}.`,
+          [
+            `Remove the leave alert for the 5:20 PM ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}.`,
+          ],
+          [
+            `Remove the leave alert for the 17:20 ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 17:20 ferry from ${SF_SEA}.`,
+          ],
         ),
       },
       {
@@ -545,8 +554,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [A0710, A1720],
         expect: removed(
           A1720.key,
-          `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}. 1 more leave alert is still set.`,
-          `Leave alert removed for the 17:20 ferry from ${SF_SEA}. 1 more leave alert is still set.`,
+          [
+            `Remove the leave alert for the 5:20 PM ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}. 1 more leave alert is still set.`,
+          ],
+          [
+            `Remove the leave alert for the 17:20 ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 17:20 ferry from ${SF_SEA}. 1 more leave alert is still set.`,
+          ],
         ),
       },
       {
@@ -556,8 +571,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [A1805, A1635, A0710, A1720],
         expect: removed(
           A1720.key,
-          `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}. 2 more leave alerts are still set.`,
-          `Leave alert removed for the 17:20 ferry from ${SF_SEA}. 2 more leave alerts are still set.`,
+          [
+            `Remove the leave alert for the 5:20 PM ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 5:20 PM ferry from ${SF_SEA}. 2 more leave alerts are still set.`,
+          ],
+          [
+            `Remove the leave alert for the 17:20 ferry from ${SF_SEA}?`,
+            `Leave alert removed for the 17:20 ferry from ${SF_SEA}. 2 more leave alerts are still set.`,
+          ],
         ),
       },
       {
@@ -566,8 +587,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [A0710],
         expect: removed(
           A0710.key,
-          `Leave alert removed for the 7:10 AM ferry tomorrow from ${SF_SEA}.`,
-          `Leave alert removed for the 07:10 ferry tomorrow from ${SF_SEA}.`,
+          [
+            `Remove the leave alert for the 7:10 AM ferry tomorrow from ${SF_SEA}?`,
+            `Leave alert removed for the 7:10 AM ferry tomorrow from ${SF_SEA}.`,
+          ],
+          [
+            `Remove the leave alert for the 07:10 ferry tomorrow from ${SF_SEA}?`,
+            `Leave alert removed for the 07:10 ferry tomorrow from ${SF_SEA}.`,
+          ],
         ),
       },
       {
@@ -577,8 +604,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [alert(MON, "T2430", at(TUE, "00:30"))],
         expect: removed(
           `sfbay|${MON}|T2430|${SF.id}`,
-          `Leave alert removed for the 12:30 AM ferry tomorrow from ${SF_SEA}.`,
-          `Leave alert removed for the 00:30 ferry tomorrow from ${SF_SEA}.`,
+          [
+            `Remove the leave alert for the 12:30 AM ferry tomorrow from ${SF_SEA}?`,
+            `Leave alert removed for the 12:30 AM ferry tomorrow from ${SF_SEA}.`,
+          ],
+          [
+            `Remove the leave alert for the 00:30 ferry tomorrow from ${SF_SEA}?`,
+            `Leave alert removed for the 00:30 ferry tomorrow from ${SF_SEA}.`,
+          ],
         ),
       },
       {
@@ -587,8 +620,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [alert("2026-12-12", "S0900", at("2026-12-12", "09:00"))],
         expect: removed(
           `sfbay|2026-12-12|S0900|${SF.id}`,
-          `Leave alert removed for the 9:00 AM ferry on Sat from ${SF_SEA}.`,
-          `Leave alert removed for the 09:00 ferry on Sat from ${SF_SEA}.`,
+          [
+            `Remove the leave alert for the 9:00 AM ferry on Sat from ${SF_SEA}?`,
+            `Leave alert removed for the 9:00 AM ferry on Sat from ${SF_SEA}.`,
+          ],
+          [
+            `Remove the leave alert for the 09:00 ferry on Sat from ${SF_SEA}?`,
+            `Leave alert removed for the 09:00 ferry on Sat from ${SF_SEA}.`,
+          ],
         ),
       },
       {
@@ -597,8 +636,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [alert("2026-12-14", "H0700", at("2026-12-14", "07:00"), SF, HB)],
         expect: removed(
           `sfbay|2026-12-14|H0700|${SF.id}`,
-          "Leave alert removed for the 7:00 AM ferry on Mon Dec 14 from San Francisco to Harbor Bay.",
-          "Leave alert removed for the 07:00 ferry on Mon Dec 14 from San Francisco to Harbor Bay.",
+          [
+            "Remove the leave alert for the 7:00 AM ferry on Mon Dec 14 from San Francisco to Harbor Bay?",
+            "Leave alert removed for the 7:00 AM ferry on Mon Dec 14 from San Francisco to Harbor Bay.",
+          ],
+          [
+            "Remove the leave alert for the 07:00 ferry on Mon Dec 14 from San Francisco to Harbor Bay?",
+            "Leave alert removed for the 07:00 ferry on Mon Dec 14 from San Francisco to Harbor Bay.",
+          ],
         ),
       },
       {
@@ -608,8 +653,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [A1720, alert(MON, "O1720", at(MON, "17:20"), OAK, SF)],
         expect: removed(
           `sfbay|${MON}|O1720|${OAK.id}`,
-          "Leave alert removed for the 5:20 PM ferry from Oakland to San Francisco. 1 more leave alert is still set.",
-          "Leave alert removed for the 17:20 ferry from Oakland to San Francisco. 1 more leave alert is still set.",
+          [
+            "Remove the leave alert for the 5:20 PM ferry from Oakland to San Francisco?",
+            "Leave alert removed for the 5:20 PM ferry from Oakland to San Francisco. 1 more leave alert is still set.",
+          ],
+          [
+            "Remove the leave alert for the 17:20 ferry from Oakland to San Francisco?",
+            "Leave alert removed for the 17:20 ferry from Oakland to San Francisco. 1 more leave alert is still set.",
+          ],
         ),
       },
       { id: "only-departed-boats", now: at(MON, "16:48"), alerts: [A1635], expect: NONE },
@@ -620,8 +671,14 @@ export function siriFixtures({ board, sailing }) {
         alerts: [alert(TUE, "O1726", at(TUE, "17:26"), BOHOL, JLWS)],
         expect: removed(
           `sfbay|${TUE}|O1726|${BOHOL.id}`,
-          `Leave alert removed for the 5:26 PM ferry from ${DOCKS_OAK}.`,
-          `Leave alert removed for the 17:26 ferry from ${DOCKS_OAK}.`,
+          [
+            `Remove the leave alert for the 5:26 PM ferry from ${DOCKS_OAK}?`,
+            `Leave alert removed for the 5:26 PM ferry from ${DOCKS_OAK}.`,
+          ],
+          [
+            `Remove the leave alert for the 17:26 ferry from ${DOCKS_OAK}?`,
+            `Leave alert removed for the 17:26 ferry from ${DOCKS_OAK}.`,
+          ],
         ),
       },
     ],
@@ -722,7 +779,7 @@ export function siriFixtures({ board, sailing }) {
   // ---- Failure and other fixed messages ----------------------------------
   const messages = {
     description:
-      "Fixed sentences: needsTimetable(appName), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
+      "Fixed sentences: needsTimetable(appName), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
     needsTimetable: [
       { appName: "WhenBoat", expect: "Open WhenBoat once to download the timetable." },
       { appName: "Woodstock", expect: "Open Woodstock once to download the timetable." },
@@ -734,6 +791,8 @@ export function siriFixtures({ board, sailing }) {
     sameTerminal: [{ terminal: SF, expect: "From and To are both San Francisco. Choose two different terminals." }],
     noRoute: [{ from: LARK, to: VAL, expect: "The timetable on this device has no boats from Larkspur to Vallejo." }],
     sailingGone: "That sailing is no longer in the timetable.",
+    terminalGone: "That terminal is no longer in the timetable.",
+    whichWay: "Which way are you going?",
     noAlert: "No leave alert is set.",
     demo: "Demo timetable.",
   };

@@ -76,8 +76,8 @@ public enum IntentAnswers {
     /// "Next ferries" with an optional From and To (docs/domain/siri.md "One
     /// terminal named" and the NextFerriesIntent fix): neither is the rider's
     /// trip; one is `terminalChoice`, then the answer dialog with `also`; the
-    /// same terminal twice or a pair the catalog doesn't join is said so,
-    /// never answered with the rider's own trip.
+    /// same terminal twice, a pair the catalog doesn't join or a terminal it
+    /// no longer lists is said so, never answered with the rider's own trip.
     public static func nextFerries(_ i: Inputs, from: String?, to: String?) -> Reply {
         guard let catalog = i.store.terminals, i.store.manifest != nil else {
             return .message(Voice.needsTimetable(appName: i.appName))
@@ -89,9 +89,8 @@ public enum IntentAnswers {
             guard let s = i.shown else { return .message(Voice.needsTimetable(appName: i.appName)) }
             return rows(s, i)
         case (let a?, let b?):
-            guard let ta = i.store.terminal(a), let tb = i.store.terminal(b) else {
-                return .message(Voice.needsTimetable(appName: i.appName))
-            }
+            // A terminal the timetable no longer lists (renamed or removed since the Shortcut was made).
+            guard let ta = i.store.terminal(a), let tb = i.store.terminal(b) else { return .message(Voice.terminalGone) }
             if a == b { return .message(Voice.sameTerminal(ta.ref)) }
             guard ta.destinations.contains(b) else { return .message(Voice.noRoute(from: ta.ref, to: tb.ref)) }
             guard let s = i.state(from: a, to: b) else { return .message(Voice.needsTimetable(appName: i.appName)) }
@@ -111,7 +110,7 @@ public enum IntentAnswers {
 
     /// One terminal named: the engine picks the other end, then answers for the pair.
     static func oneTerminal(_ fixed: String, end: Voice.End, _ i: Inputs) -> Reply {
-        guard let t = i.store.terminal(fixed) else { return .message(Voice.needsTimetable(appName: i.appName)) }
+        guard let t = i.store.terminal(fixed) else { return .message(Voice.terminalGone) }
         let choice = pick(fixed: t, end: end, i)
         guard let other = choice.pick else { return .message(choice.message ?? Voice.noTimetable(t.ref, end: end)) }
         let (a, b) = end == .from ? (t.id, other.id) : (other.id, t.id)
@@ -181,6 +180,22 @@ public enum IntentAnswers {
     }
 
     // MARK: Woodstock
+
+    /// The shuttle's two ways, the one the app shows first; empty before there is a timetable.
+    public static func shuttleWays(_ i: Inputs) -> [(from: TerminalRef, to: TerminalRef)] {
+        guard let shown = i.shown else { return [] }
+        return [(shown.from, shown.to), (shown.to, shown.from)]
+    }
+
+    /// "Remind me for the next shuttle" with no way given: the way from the
+    /// dock the rider is `at` (towards the side they're not on) when known,
+    /// else nil, and the intent asks between both. The way the app shows is
+    /// where the rider went last, never taken as where they are. Intents pass
+    /// nil (they read no location).
+    public static func shuttleWay(_ i: Inputs, at: String?) -> TripPair? {
+        guard let at else { return nil }
+        return shuttleWays(i).first { $0.from.id == at }.map { TripPair(from: $0.from.id, to: $0.to.id) }
+    }
 
     /// "When's the next shuttle?": both directions, the one the app shows
     /// first. `at` is the dock the rider is at when known; intents pass nil

@@ -18,8 +18,8 @@ struct WoodstockSettingsView: View {
     /// Settings (this sheet's own `Turn on notifications` goes there), so it
     /// is read again each time the app comes back, with the sheet still open.
     @State private var notificationsOff = false
-    /// The Siri tip until the rider closes it (it comes back with the sheet).
-    @State private var siriTip = true
+    /// The Siri tip until the rider closes it, then never again (this device only).
+    @AppStorage("siriTipShown") private var siriTip = true
 
     private let pair = Woodstock.pair
 

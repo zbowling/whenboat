@@ -194,7 +194,8 @@ extension AppModel {
         guard let pair = IntentOpen.take() else { return }
         show(from: pair.from, to: pair.to)
         #if os(macOS)
-        MenuBarContextMenu.shared.openMain()
+        // On a cold launch the menu-bar label may not be up yet: the window opens when it is.
+        MenuBarContextMenu.shared.showMain()
         #endif
     }
 

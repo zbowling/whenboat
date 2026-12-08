@@ -29,13 +29,22 @@ struct IntentSnippet: View {
         switch shown {
         case .answer(let s): AnswerSnippet(state: s)
         case .rows(let s): FerriesSnippet(state: s, rows: rows)
-        case .message(let text): MessageSnippet(text: text)
+        // The dialog already shows and says the one sentence: no card repeating it.
+        case .message: EmptyView()
         }
     }
 }
 
-/// The route as the engine writes it: `San Francisco → Alameda Seaplane`.
-private func routeText(_ s: ClockState) -> String { Labels.routeLine(from: s.from, to: s.to).text }
+/// The route as the engine writes it: `San Francisco → Alameda Seaplane`
+/// shown, `San Francisco to Alameda Seaplane` to VoiceOver (never "right arrow").
+private struct RouteText: View {
+    let state: ClockState
+
+    var body: some View {
+        let line = Labels.routeLine(from: state.from, to: state.to)
+        Text(line.text).accessibilityLabel(line.spoken)
+    }
+}
 
 /// The answer, as on the main screen but sized for a snippet.
 struct AnswerSnippet: View {
@@ -45,7 +54,7 @@ struct AnswerSnippet: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(routeText(state))
+                    RouteText(state: state)
                         .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                     Spacer(minLength: 8)
                     if state.synthetic {
@@ -70,7 +79,7 @@ struct FerriesSnippet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(routeText(state))
+            RouteText(state: state)
                 .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                 .padding(.bottom, 4)
             if rows.isEmpty {
@@ -88,19 +97,5 @@ struct FerriesSnippet: View {
         .padding(.vertical, 16)
         .background(WB.bg)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    }
-}
-
-/// One engine sentence: no timetable on this device yet, the same terminal
-/// twice, a pair no boat joins.
-struct MessageSnippet: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.wbNext).foregroundStyle(WB.ink)
-            .padding(WB.Metric.panelPaddingSide)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(WB.panel)
     }
 }
