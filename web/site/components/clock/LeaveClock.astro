@@ -8,6 +8,21 @@ import { addDays, localDate } from "../../../src/lib/engine/time";
 import { coverageEnd, serverProps, timetable } from "../../lib/clock";
 import { buildNow, readSnapshot } from "../../lib/snapshot-node";
 import { LeaveClock } from "./LeaveClock";
+import type { Lang } from "../../i18n/locales";
+
+interface Props {
+  /**
+   * The page's language. The clock's words are the engine's and stay English
+   * until the engine speaks every language (docs/localization.md): the island
+   * is marked lang="en" so screen readers read it as English, and `lang`
+   * rides along in data-lang for mount.tsx to pass on once it does.
+   */
+  lang?: Lang;
+}
+
+const { lang = "en" } = Astro.props;
+/** The language the clock's words are in today: English only, whatever the page's. */
+const CLOCK_LANG = "en";
 
 const tt = timetable(readSnapshot());
 const today = localDate(buildNow(), tt.timeZone);
@@ -25,7 +40,7 @@ if (end && end < addDays(today, 42))
 ---
 
 <!-- prettier-ignore -->
-<div id="leave-clock" data-pin={props.pin} data-props={JSON.stringify(props)}><LeaveClock {...props} /></div>
+<div id="leave-clock" lang={CLOCK_LANG} data-lang={lang} data-pin={props.pin} data-props={JSON.stringify(props)}><LeaveClock {...props} lang={lang} /></div>
 
 <script>
   import "./mount";

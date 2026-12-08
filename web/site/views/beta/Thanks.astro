@@ -1,0 +1,36 @@
+---
+// Where the beta form lands without JavaScript (POST /api/beta → 303, to
+// /beta/thanks or /<lang>/beta/thanks by the form's ?lang=). The same words
+// as the inline thanks on the home page (views/Home.astro, #beta-done).
+import BetaLinks from "../../components/BetaLinks.astro";
+import { STRINGS } from "../../i18n";
+import { pathIn, type Lang } from "../../i18n/locales";
+import Site from "../../layouts/Site.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const b = STRINGS[lang].beta;
+---
+
+<Site title={b.thanksTitle} description={b.thanksDescription} lang={lang} page="/beta/thanks" noindex>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
+    <h1 id="beta-h" class="section-h">
+      {b.thanks}
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
+      {b.thanksBody}
+      {b.emailLangNote && ` ${b.emailLangNote}`}
+    </p>
+    <div class="mt-8 max-w-[34rem]">
+      <BetaLinks lang={lang} />
+    </div>
+    <p class="mt-10 text-[17px]">
+      <a class="link" href={pathIn(lang, "/")}>
+        {b.backHome}
+      </a>
+    </p>
+  </section>
+</Site>

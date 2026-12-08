@@ -1,0 +1,29 @@
+---
+// Where the beta form lands without JavaScript when the sign-up didn't go
+// through (an address that doesn't look right, too many tries, or the list
+// being unavailable). It never says whether an address is already listed.
+import { STRINGS } from "../../i18n";
+import { pathIn, type Lang } from "../../i18n/locales";
+import Site from "../../layouts/Site.astro";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const b = STRINGS[lang].beta;
+---
+
+<Site title={b.tryAgainTitle} description={b.tryAgainDescription} lang={lang} page="/beta/try-again" noindex>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
+    <h1 id="beta-h" class="section-h">
+      {b.problemH}
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">{b.problemBody}</p>
+    <p class="mt-8 text-[17px]">
+      <a class="link" href={`${pathIn(lang, "/")}#beta`}>
+        {b.backToSignup}
+      </a>
+    </p>
+  </section>
+</Site>

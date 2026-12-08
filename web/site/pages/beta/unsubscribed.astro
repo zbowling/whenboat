@@ -1,24 +1,6 @@
 ---
-// Where the unsubscribe button lands (POST /api/beta/unsubscribe → 303).
-import Site from "../../layouts/Site.astro";
+// /beta/unsubscribed in English; views/beta/Unsubscribed.astro is the page, pages/[lang]/beta/unsubscribed.astro the other languages.
+import Unsubscribed from "../../views/beta/Unsubscribed.astro";
 ---
 
-<Site title="Unsubscribed · WhenBoat" description="You won't get WhenBoat beta emails again." noindex>
-  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
-    <h1 id="beta-h" class="section-h">
-      You're unsubscribed.
-    </h1>
-    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
-      WhenBoat won't email you about the beta again. To have your address deleted from the list too, email{" "}
-      <a class="link" href="mailto:hello@whenboat.com">
-        hello@whenboat.com
-      </a>
-      .
-    </p>
-    <p class="mt-8 text-[17px]">
-      <a class="link" href="/">
-        Back to WhenBoat
-      </a>
-    </p>
-  </section>
-</Site>
+<Unsubscribed lang="en" />

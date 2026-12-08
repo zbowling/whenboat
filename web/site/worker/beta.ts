@@ -7,6 +7,11 @@
 //   POST /api/beta/unsubscribe?token= unsubscribe (the page's button, or a
 //                                     mail app's RFC 8058 one-click POST)
 //
+// Each route takes an optional `?lang=` in its URL (the localized pages'
+// form actions carry it, docs/localization.md): the plain form's 303s and
+// the confirm page then use that language's page. It is only ever read from
+// the request's URL and never stored; anything unknown means English.
+//
 // Every dependency is passed in (the D1 list, the email binding, the rate
 // limiter, the clock, the token source), so tests run it without a runtime.
 // Docs: docs/marketing/beta-signup.md.
@@ -32,8 +37,8 @@ export interface Deps {
   db: DB;
   email?: EmailBinding | undefined;
   limiter?: Limiter | undefined;
-  /** The page shell for /beta/unsubscribe (from the static assets). */
-  confirmPage: () => Promise<string>;
+  /** The page shell for /beta/unsubscribe, or its localized copy at `path` (from the static assets). */
+  confirmPage: (path: string) => Promise<string>;
   sender: Sender;
   siteUrl: string;
   /** The clock provider: the only source of "now". */
@@ -63,7 +68,25 @@ const PAGES = {
   thanks: "/beta/thanks",
   tryAgain: "/beta/try-again",
   unsubscribed: "/beta/unsubscribed",
+  unsubscribe: "/beta/unsubscribe",
 };
+
+/**
+ * whenboat.com's languages other than English, as their URL prefixes
+ * (/es, /zh-hant, …). The one list: site/i18n/locales.ts builds the pages
+ * from it.
+ */
+export const LOCALIZED = ["es", "zh-hant", "zh-hans", "tl", "vi"] as const;
+export type Localized = (typeof LOCALIZED)[number];
+
+/** The request's `?lang=`, if it is one of the site's languages; null means English. */
+export function langOf(url: URL): Localized | null {
+  const lang = url.searchParams.get("lang");
+  return LOCALIZED.find((l) => l === lang) ?? null;
+}
+
+/** A beta page in a language: /beta/thanks, or /es/beta/thanks. */
+export const pageIn = (path: string, lang: Localized | null) => (lang ? `/${lang}${path}` : path);
 
 /** The site's CSP (site/public/_headers), for the one HTML page the Worker serves. */
 export const PAGE_CSP =
@@ -230,11 +253,12 @@ export function limiterKey(ip: string | null): string {
 /** POST /api/beta. The answer never says whether the address was already on the list. */
 export async function handleSignup(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
+  const lang = langOf(url);
   if (request.method !== "POST") return text(405, "Method not allowed", { Allow: "POST" });
   const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
   const wantsJson = contentType.startsWith("application/json");
   const fail = (status: number, error: string) =>
-    wantsJson ? json(status, { ok: false, error }) : seeOther(url, PAGES.tryAgain);
+    wantsJson ? json(status, { ok: false, error }) : seeOther(url, pageIn(PAGES.tryAgain, lang));
 
   if (!sameOrigin(request, url)) return text(403, "Forbidden");
 
@@ -249,7 +273,7 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
   const input = parseSignup(body, contentType);
   if (!input) return fail(415, "format");
 
-  const done = () => (wantsJson ? json(200, { ok: true }) : seeOther(url, PAGES.thanks));
+  const done = () => (wantsJson ? json(200, { ok: true }) : seeOther(url, pageIn(PAGES.thanks, lang)));
   // A bot filled the field people never see: answer as if it worked, keep nothing.
   if (input.trap.trim() !== "") return done();
 
@@ -298,10 +322,11 @@ export async function handleSignup(request: Request, deps: Deps): Promise<Respon
 export async function handleUnsubscribe(request: Request, deps: Deps): Promise<Response> {
   const url = new URL(request.url);
   const queryToken = url.searchParams.get("token") ?? "";
+  const lang = langOf(url);
 
   if (request.method === "GET" || request.method === "HEAD") {
     if (!TOKEN_RE.test(queryToken)) return incomplete();
-    const page = await deps.confirmPage();
+    const page = await deps.confirmPage(pageIn(PAGES.unsubscribe, lang));
     if (!page.includes(TOKEN_SLOT)) return text(500, "Unsubscribe page missing");
     return new Response(request.method === "HEAD" ? null : page.replace(TOKEN_SLOT, queryToken), {
       status: 200,
@@ -329,7 +354,7 @@ export async function handleUnsubscribe(request: Request, deps: Deps): Promise<R
   }
   // RFC 8058: the mail app reads only the status, so it gets a 200, never a redirect.
   if (oneClick) return text(200, "Unsubscribed.");
-  return seeOther(url, PAGES.unsubscribed);
+  return seeOther(url, pageIn(PAGES.unsubscribed, lang));
 }
 
 const incomplete = () =>
