@@ -280,6 +280,12 @@ or production also need the owner's Cloudflare login.
     ([../marketing/site.md](../marketing/site.md)).
   - `service/wrangler.ingest.jsonc` → `whenboat-ingest-production` (cron
     only, no route). **Deployed 2026-12-06.**
+  - **The private beta sign-up** (built 2026-12-07, not deployed): before
+    the next whenboat.com deploy, enable Email Sending for whenboat.com and
+    apply the D1 migration to `whenboat-beta`
+    ([../marketing/beta-signup.md](../marketing/beta-signup.md), "Owner
+    steps"); deploy the board too, since `/privacy` is shared and gains a
+    "Beta sign-up" section.
 
   The values are set in `apple/Config/Base.xcconfig` (`WB_API_BASE`,
   `WB_SITE_BASE`), `android/gradle.properties` (`whenboat.apiBase.release`,
@@ -533,5 +539,6 @@ Not owner inputs, but they block a release:
 | `API_KEY_511_NONPROD` | `whenboat-ingest` staging and other environments (511's quota is per token) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
 | Apple signing / App Store Connect API key | Xcode Cloud or GitHub secrets at release time |
 | Android upload keystore + passwords | GitHub secrets at release time |

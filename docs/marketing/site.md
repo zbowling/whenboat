@@ -15,11 +15,13 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone) and the horn button (a few lines of bundled JS). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/` | `web/site/pages/index.astro` | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the private-beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
 | 404 | `web/site/pages/404.astro` | Served via `not_found_handling: "404-page"`. It has no canonical link and asks not to be indexed (`noindex`). |
+| `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribed` | `web/site/pages/beta/*.astro` | Where the private-beta form and the unsubscribe button land without JavaScript. `noindex`, no canonical, `Cache-Control: no-store`. The thanks page shows the two public TestFlight links too. |
+| `/api/beta`, `/api/beta/unsubscribe` | `web/site/worker/` | The site's one Worker script, for `/api/*` only (`assets.run_worker_first`): the beta sign-up into D1, the welcome through Cloudflare Email Service, and unsubscribing (its confirm page is `web/site/pages/beta/unsubscribe.astro` with the token filled in). See [beta-signup.md](beta-signup.md). |
 
 Every page's footer credits the operator in the board's own words,
 `OPERATOR_ATTRIBUTION` from `web/src/lib/config.ts` ("Timetable data from
@@ -280,9 +282,13 @@ capture's time there was no boat to leave for.
 
 ## CSP, with no inline code
 
-The CSP is `script-src 'self'; style-src 'self'; connect-src 'self'` (see
-`web/site/public/_headers`). It carries the same security headers as the
-board, and only the API origin differs, because the site talks to no API.
+The CSP is `script-src 'self'; style-src 'self'; connect-src 'self';
+form-action 'self'` (see `web/site/public/_headers`). It carries the same
+security headers as the board, and only the API origin differs, because
+the site talks to no API but its own `/api/beta` (the beta form, which
+posts to this origin; [beta-signup.md](beta-signup.md)). The Worker sets
+the same CSP on the one HTML page it serves (the unsubscribe confirm page),
+and `site/test/beta.test.ts` checks the two match.
 
 - There are no `client:*` directives, because they inject an inline
   `<astro-island>` script and style. The island is mounted from a bundled
@@ -388,8 +394,13 @@ owner wording change, listed below).
   owner chooses a license, so leave it off.
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
-  `www.whenboat.com`. The apex is canonical. It is config only. Deploying is
-  an owner step:
+  `www.whenboat.com`. The apex is canonical. Its script
+  (`site/worker/index.ts`) runs only for `/api/*`; every page is still
+  served straight from assets. The production environment binds the
+  `whenboat-beta` D1 database, the `send_email` binding and a rate limiter;
+  the default (local) environment has a local D1 and a simulated email
+  binding. It is config only. Deploying is an owner step (the first time,
+  after the beta steps in [beta-signup.md](beta-signup.md)):
 
   ```bash
   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
@@ -478,6 +489,14 @@ owner wording change, listed below).
   - **Third-party notices:** banners kept, every shipped package's notice
     and full license text served, `/licenses` naming exactly what ships,
     and no script on the server that no page loads.
+  - **The private beta** (`beta.spec.ts`): the form without JavaScript
+    (urlencoded, lands on `/beta/thanks`) and with it (JSON, thanks in the
+    live region, a refusal kept in place), both against a routed API and
+    against the real Worker on a local D1 (`test:site` applies
+    `web/migrations/` first; the email binding is simulated and sends
+    nothing), the origin check, the unsubscribe confirm page and one-click
+    POST, and axe on the beta pages. `npm test` runs the Worker's and the
+    owner scripts' unit tests (`site/test/beta*.test.ts`).
   - **Shared legal pages,** the licenses list, no store badges, the
     open-source block off, the footer's operator credit, canonical links,
     the horn, `/apps` and 404 (no canonical, `noindex`).
@@ -541,6 +560,15 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   Its "Last updated" is December 6, 2026, the day of the change; if it
   deploys on a later day, set `lastUpdated` to that day.
 - Deploying both Workers.
+- **The private beta** (built 2026-12-07, not deployed): the hero's
+  `iPhone, iPad and Mac: private beta. Get early access`, the "Get early
+  access." section and its copy, Woodstock's `In private beta on iPhone
+  and iPad.`, the FAQ line, the email's words
+  (`web/site/worker/message.ts`), and showing the two public TestFlight
+  links on the thanks page as well as in the email (they are public and
+  shared freely, so nobody waits on an email that the open-beta sender
+  might delay; drop `BetaLinks` from the thanks page and template to make
+  the email the only way). Owner steps: [beta-signup.md](beta-signup.md).
 - The privacy page (`web/src/pages/privacy.md`, shared with the board) says
   the board may download `/data/sfbay-snapshot.deflate`. It could add that
   the home page's clock downloads the same file from whenboat.com when the

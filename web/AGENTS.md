@@ -261,6 +261,21 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   means naming it in `src/pages/licenses.md` too (`site/e2e/licenses.spec.ts`
   fails otherwise). Copied shadcn/ui code keeps its license in
   `site/components/ui/LICENSE.txt`.
+- The private beta sign-up (`../docs/marketing/beta-signup.md`): the
+  site's one Worker script, `site/worker/` (`index.ts` wiring, `beta.ts`
+  routes, `store.ts` D1, `email.ts` the only sender, `message.ts` the
+  emails, also imported by the owner's `site/scripts/beta-*.mjs`, so it
+  stays import-free and uses `.ts` import paths). It runs only for `/api/*`
+  (`run_worker_first`); pages stay static. The form works without JS
+  (`site/lib/beta-form.ts` enhances it); CSP `form-action 'self'`. Store
+  only the form's fields, never an IP, user agent or referrer, and log no
+  address. A missing or failing email binding still stores the sign-up.
+  Bindings change in `wrangler.site.jsonc`, then `npm run types:site`
+  (`site/worker/worker-configuration.d.ts`, checked by `tsc -p
+site/worker` in `check:site`). `test:site` applies `web/migrations/` to a
+  local D1 and runs the real Worker (the email binding is simulated
+  locally and sends nothing). The privacy policy's "Beta sign-up" section
+  and `../docs/privacy/inventory.md` change with it.
 - The clock's buttons and switch are inert but undimmed until the timetable
   is in; the route `<select>`s are invisible overlays on the names and must
   stay `opacity: 0` in every state (`clock.spec.ts` checks no-JS, loading,

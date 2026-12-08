@@ -24,9 +24,12 @@ a permission, a surface outside the app or a dependency.
 | `OPTIONS /v1/telemetry` (web only) | Never in v1. If route counts ship: the browser's CORS preflight before the POST, because the JSON body isn't a CORS "simple" request; browsers may cache the answer | No body. Request metadata only (IP, user agent, `Origin`). |
 | `GET /data/sfbay-snapshot.deflate` (websites only, from the site's own origin, not the API) | The timetable built into the sites. Web board (whenboat.app): only when nothing saved in the browser covers today and the API failed or hasn't answered within 2 s; it is read in memory, never stored. The whenboat.com home page's clock: on every visit, from whenboat.com itself (the page's only fetch beyond its own scripts, styles, images and sound; its CSP allows `connect-src 'self'` alone); the browser may answer from its own HTTP cache, which the site allows for a day (`Cache-Control: max-age=86400`). It is read in memory; the site stores nothing in the browser. The apps carry the same timetable inside the app and never download it. | No. A static file, the same for everyone. Request metadata only (IP, user agent), seen by Cloudflare as the host. |
 | `GET /data/sfbay-travel.deflate` (web board only, from whenboat.app itself, not the API) | The OpenStreetMap travel-time table for `Estimate from my location` (owner decision 2026-12-06). Only while that switch is on: when the board loads with it on, or at the switch's tap. One region-wide file, the same for everyone, never per terminal and never chosen by position; it is read in page memory, never stored by WhenBoat; the browser may answer from its own HTTP cache, which the site allows for a day (`Cache-Control: max-age=86400`). whenboat.com never fetches it (it serves the plain copies under `/data/` for anyone to download). The apps carry the table inside the app and never download it. | No position, ever. It tells Cloudflare, as the host, that the switch is on in this browser (request metadata only: IP, user agent). |
+| `POST /api/beta` (whenboat.com only, to its own Worker; never the apps or the board) | Only when a visitor sends the private-beta form ([../marketing/beta-signup.md](../marketing/beta-signup.md)): the plain form (urlencoded, then a 303 to `/beta/thanks`) or the page's script (JSON with `fetch`, same origin, `credentials: "omit"`). | **Yes: the email address the visitor typed**, the platforms ticked and the updates choice, stored in D1 (`whenboat-beta`, below). The IP is the rate limiter's key only (never stored or logged). A filled honeypot field is dropped. |
+| `GET /api/beta/unsubscribe`, `POST /api/beta/unsubscribe` (whenboat.com only) | From a beta email's unsubscribe link (GET shows a confirm page; its button POSTs) or a mail app's RFC 8058 one-click POST to the same address | The person's random unsubscribe token (in the query or the form); sets `unsubscribed_at`. |
 | Links to privacy, terms, licenses, support and operator pages | User taps | The browser handles them. |
 
-No request ever contains commute times, access minutes, place labels,
+Apart from the beta form above (whenboat.com, the visitor's own email
+address, sent only when they press the button), no request ever contains commute times, access minutes, place labels,
 addresses, coordinates, or any account or device identifier, and no
 request is made or chosen because of your position. Shared web links carry
 only `from` and `to` terminal slugs. `Estimate from my location` adds no
@@ -63,6 +66,25 @@ the switch off).
 | Dismissed advisories (public advisory ids plus a content hash, at most 50) | App Group UserDefaults, key `whenboat.advisories.dismissed` (oldest dropped past 50; pruned to the current list after a new one arrives) | DataStore, the same `datastore/advisories.json` (oldest dropped past 50; pruned to the current list after a new one arrives) | localStorage `wb:advisories:dismissed` | Web: browser storage, not backed up by WhenBoat. Android: excluded from backup and device transfer (they belong to this device). Apple: in the device's own backups (iCloud, a computer, Time Machine) with the settings, because UserDefaults can't be excluded key by key. Never sent anywhere by WhenBoat. |
 
 whenboat.com stores nothing in the browser.
+
+## Stored on a server: the beta sign-up list (whenboat.com only)
+
+The one place WhenBoat keeps personal data on a server. It is about the
+beta sign-up, never about using the apps or the board, and is never
+joined with anything from them (the apps stay account-free; AGENTS.md
+invariant 5). Runbook: [../marketing/beta-signup.md](../marketing/beta-signup.md).
+
+| Data | Where | Kept until |
+|---|---|---|
+| `email` (trimmed, lowercased), `created_at`, `platforms` (a subset of `iphone,mac,android`), `updates` (0 or 1, unticked by default), `unsubscribe_token` (128 random bits), `welcome_sent_at`, `unsubscribed_at`. No IP, user agent, referrer or location. | Cloudflare D1 `whenboat-beta`, table `signups` (`web/migrations/`), binding `BETA_DB` of the `whenboat-site` Worker | Deleted on request (`hello@whenboat.com`), and the whole list when the beta no longer needs it. An unsubscribe keeps the row (so nothing more is sent) with `unsubscribed_at` set. |
+
+Emails to the list go through **Cloudflare Email Service** (Email
+Sending): the welcome from the Worker's `send_email` binding, and the
+owner's rare updates and welcome retries from their own machine through
+the Email Sending REST API (`web/site/scripts/beta-*.mjs`), one message
+per person with their own unsubscribe link and `List-Unsubscribe` /
+`List-Unsubscribe-Post` headers. Updates go only to `updates = 1` rows that
+haven't unsubscribed.
 
 The position, its bands and the hold live in memory only. In the apps they
 are never in UserDefaults, DataStore, a file, the App Group, saved or
@@ -160,7 +182,8 @@ the web or in Woodstock.
   and components adapted from shadcn/ui; none of them makes a request or
   stores anything. See [../../THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 - **Hosting:** Cloudflare (Workers, R2, Workers Analytics Engine, Workers
-  Static Assets). Analytics Engine would hold route counts, which no v1
+  Static Assets; for whenboat.com's beta sign-up only, D1, Workers rate
+  limiting and Email Service). Analytics Engine would hold route counts, which no v1
   client sends. Cloudflare processes request metadata as the host.
   Workers Logs is **off by default** in the production configuration; the
   owner may enable it and then states it, with its retention, in the
@@ -205,6 +228,9 @@ the simulator, `http://10.0.2.2:8787` on the emulator); release builds use
 
 - `whenboat-api` logs no request bodies and no query strings beyond the
   public route parameters. It doesn't log the telemetry body.
+- `whenboat-site` (the beta Worker) logs no addresses, bodies or tokens:
+  a failed welcome logs only the provider's error code. Its observability
+  is off, so nothing is kept.
 - Workers Logs is off by default in production. Enabling it records
   standard request fields (including any preflight and POST to
   `/v1/telemetry`, which no v1 client sends, but not their bodies). If the
