@@ -131,6 +131,10 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
+- Designed, not built: `Getting there` on the main screen, a row of mode
+  icons under the route on iPhone, iPad, Android and the web board, both
+  products ([design/mode-picker.md](design/mode-picker.md)). It replaces
+  `Not walking?` and waits for the translation PR to merge.
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).

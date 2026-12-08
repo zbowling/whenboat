@@ -56,6 +56,7 @@ From top to bottom:
 | [surfaces.md](surfaces.md) | Widgets (small, medium, large, Lock Screen, Mac), Live Activity and Dynamic Island, Apple Watch, Mac menu bar, Android widget, tile and live update, web layouts |
 | [motion-accessibility.md](motion-accessibility.md) | The one transition, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
 | [history.md](history.md) | How we got here: v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
+| [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons under the route, the same setting as Settings (design spec, 2026-12-08; not built) |
 | [woodstock.md](woodstock.md) | Woodstock by WhenBoat, the water-shuttle variant (study D "Harbor night"): its tokens, masthead, direction switch, dock labels, footer, widgets and icon, and what differs from WhenBoat |
 
 Implementing on a platform? Use the `whenboat-design` skill
