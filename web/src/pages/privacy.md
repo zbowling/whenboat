@@ -107,7 +107,7 @@ While the apps are in a private beta, whenboat.com has a form to get early acces
 - No advertising, and no data sold or shared for advertising.
 - No third-party analytics, crash-reporting or tracking SDKs, and no usage analytics of our own in this version.
 - No cookies on the website.
-- No location unless you turn it on. WhenBoat asks once when you set it up, and only if you tap **Use my location**; it uses your location only while WhenBoat is open. Your location stays on your device, and WhenBoat keeps no coordinates ([Trips WhenBoat remembers](#trips-whenboat-remembers)). Without it, the time to the terminal is the minutes you choose. With it, the straight-line distance from your position to the terminal is worked out only on your device, to look up the travel-time table, and is never shown, saved or sent.
+- No location unless you turn it on. WhenBoat asks once when you set it up, and only if you tap **Use my location**; it uses your location while WhenBoat is open and during a trip you start with **On my way** ([Your location (optional)](#your-location-optional)). Your location stays on your device, and WhenBoat keeps no coordinates ([Trips WhenBoat remembers](#trips-whenboat-remembers)). Without it, the time to the terminal is the minutes you choose. With it, the straight-line distance from your position to the terminal is worked out only on your device, to look up the travel-time table, and is never shown, saved or sent.
 
 ## Woodstock by WhenBoat
 

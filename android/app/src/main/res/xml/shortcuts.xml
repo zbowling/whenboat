@@ -7,12 +7,13 @@
   gradle.properties); resources can't use manifest placeholders, so
   ShortcutsTest fails the build when they differ.
 
-  OPEN_APP_FEATURE: "Hey Google, open evening commute on WhenBoat". The
+  OPEN_APP_FEATURE: "Hey Google, open your way back on WhenBoat". The
   assistant matches the names in each shortcut's capability-binding (inline
   inventory) and starts MainActivity with the `feature` extra, which
   Shortcuts.linkForFeature maps back to the shortcut's link. Taps from the
   launcher use each shortcut's own intent. Both are explicit intents: the
-  commute and remind links aren't in the manifest's intent filter.
+  `whenboat://commute/…` and remind links (the old host name, kept for
+  links already pinned) aren't in the manifest's intent filter.
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 

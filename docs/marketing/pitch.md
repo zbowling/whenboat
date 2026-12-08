@@ -403,8 +403,10 @@ the owner approved in
 "WhenBoat" rather than "the apps" because the board at whenboat.app offers
 it too. The "On my way" trip shipped in build 3 (2026-12-07), so "only
 while it's open" must become "only while it's open, or during a trip you
-start" in every line here and on whenboat.com (the apps already say so;
-the site's copy waits for the owner). The commute-model variant of the third
+start" in every line here and on whenboat.com (the apps already say so).
+Done on whenboat.com, the privacy page and the apps page on 2026-12-08,
+with the apps' words: "while it's open and during a trip you start with On
+my way" (still unreleased site copy for the owner to approve). The commute-model variant of the third
 item is in [section 6, part C](#c-when-the-commute-model-ships).
 
 *Note: owner decision (2026-12-06): no telemetry in v1, opt-in later. No

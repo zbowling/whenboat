@@ -1,5 +1,13 @@
 # Google Play listing: WhenBoat
 
+> **Out of date (noted 2026-12-08):** this draft still describes saved
+> commutes, morning and evening windows and the walk timer, which build 3
+> replaced with the trip picked for you
+> ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)).
+> Rewrite it from the iOS copy in
+> [../../docs/release/store-worksheet.md](../../docs/release/store-worksheet.md),
+> in Android's words, before the Play submission; the owner approves it.
+
 ## App name
 
 WhenBoat
@@ -24,9 +32,10 @@ morning and evening windows.
 • Tell it how you get to the terminal: walking, biking, driving or transit. It
 can estimate a walk from the path distance you enter, or you can time your
 real walk with the built-in stopwatch. You always confirm the minutes.
-• Optional: turn on "Estimate from my location" and, while WhenBoat is open, it
-estimates your walk, bike ride or drive to the terminal from where you are. Your location
-stays on your phone. WhenBoat never sends or saves it.
+• Optional: turn on "Use my location" and, while WhenBoat is open and during a
+trip you start with On my way, it estimates your walk, bike ride or drive to
+the terminal from where you are. Your location stays on your phone. WhenBoat
+never sends or saves it.
 
 **Catch this boat**
 • Pick any sailing and get one alert when it's time to leave, with a boat-horn
