@@ -22,7 +22,7 @@ Nothing else in the docs says this, and it's the main trap.
 
 | Type | Meaning | TypeScript | Swift | Kotlin |
 |---|---|---|---|---|
-| `GettingThere` (setting) | walk, auto, drive, other | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
+| `GettingThere` (setting) | walk, bike (since build 4), auto, drive, other | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
 | `TravelMode` (estimate) | walk, drive, bike (since build 4) | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
 | `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
@@ -92,9 +92,10 @@ it), or store the new value under a new key. Settings schemas: Swift 3
      the usual time, `atFrom`.
    - B only: [travel-time.md](../domain/travel-time.md): the lookup
      constants (`maxAge`, `maxRadius`, `maxSpread`, `noNetPad`, the
-     `moving` cutoff, today walk-only above 3 m/s, which a scooter
-     exceeds), the format, precompute, the footnote and reach strings
-     (`Can't walk to …` has no other-mode form yet), and the accuracy table
+     `moving` cutoff: walk above 3 m/s, bike above 12 m/s, drive none;
+     a new mode needs its own), the format, precompute, the footnote and
+     reach strings (`Can't walk to …`, `Can't bike to …`: a new mode needs
+     its own form), and the accuracy table
      under "Opt-in and permissions".
    - [live-activity.md](../domain/live-activity.md) for On my way's words.
    - Decide whether the boarding-line allowance applies (`usualTakesLine`

@@ -54,6 +54,8 @@ each fixed in an integration commit with fixtures first:
 | A rule that changes footnote words × a surface that mirrors the footnote | `Your usual` needed a date before today, but the journey line still named the way there for a time learned today | Anything documented as "the footnote's own words" |
 | A table-key rule × a new reader of the table | `slug@source` keys merged into their terminal in `near`, while the journey line's distance read one key | Every new function that indexes `table.terminals[id]` |
 | A new stored field × other branches' constructors | `TripLeg(pastDate:)` was missing in Siri's `IntentAnswers` and the watch's `WatchTrip` (compiled, but `Your usual` would drop) | Default parameters hide it: grep the constructor after the merge |
+| A new travel mode × a client-side flag the fixtures take as input | The web's `journey()` sent `hereBand: false` for a bike (a ternary ending `: false` meant only `none` before bike), and chose the drive's fix limits for Bike and `Bus or another way`; the engine passed its fixtures because the client chose the inputs. Found by review, not by the checks | Every client function that *derives* a fixture input (`hereBand`, the `youLocation` mode, `beyondWalkDrive`): compare it with the other two platforms line by line, and add a client test per mode |
+| A new on-screen value × the privacy policy | The journey line shows the straight-line distance, while `privacy.md` still said it is "never shown" | Grep `privacy.md` and [../privacy/inventory.md](../privacy/inventory.md) for every value a merged feature puts on screen |
 | A renamed engine signature × other branches' call sites | `usualTime(…, memory: [])` and `woodstockUiState(…, now)` | The compilers find these; build the tests too (`swift build --build-tests`, `compile…UnitTestKotlin`) |
 
 ## Fast checks after each merge
@@ -92,9 +94,17 @@ pass before anything is pushed.
 ## After the last merge
 
 1. Grep for copy the merged features made stale (`only while it's open`
-   after On my way; `commute` after the commute model), keeping code
-   identifiers, links and assistant aliases.
+   after On my way; `commute` after the commute model; `no distance` or
+   `never shown` after the journey line; `bike` is `notEstimated` after
+   bike), keeping code identifiers, links and assistant aliases. Update the
+   records that quote that copy too ([../marketing/site.md](../marketing/site.md),
+   [../marketing/pitch.md](../marketing/pitch.md)), and claims of "what
+   only the apps do" against [state.md](../state.md)'s web column.
 2. Update [state.md](../state.md) and [surfaces.md](../surfaces.md) once,
    for the merged state: each branch wrote its own lines without the
    others.
 3. Re-record the goldens taken from one side and open them.
+4. Have the merged branch reviewed per group of source branches (lost or
+   reverted hunks, and where branches meet) and once for the integration
+   commits alone; the build 4 reviews found the two client-flag bugs and
+   the privacy line above after every check had passed.

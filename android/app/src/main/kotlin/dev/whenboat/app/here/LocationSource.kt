@@ -158,11 +158,11 @@ class AndroidLocationAccess(
 /**
  * The platform provider: one update request (`LocationManagerCompat.requestLocationUpdates`,
  * the platform call with a quality on API 31+), stopped by the first reading
- * taken for it that is enough (a walk: within [PRECISE_METERS]; a drive: any),
- * by our timeout (15 s, which gives a walk the most accurate new reading it
- * saw) or by cancelling the coroutine.
+ * taken for it that is enough (a walk or a bike: within [PRECISE_METERS]; a
+ * drive: any), by our timeout (15 s, which gives a walk or a bike the most
+ * accurate new reading it saw) or by cancelling the coroutine.
  *
- * A walk waits for a precise reading because near close terminals the near
+ * A walk (and a bike, which is asked the same way) waits for a precise reading because near close terminals the near
  * hold counts a fix over 30 m for nothing (`close && !precise`): indoors the
  * first reading can be Wi-Fi at 40–70 m with GPS settling seconds later, and
  * keeping that first reading ended in `Couldn't find you`. This is stricter
