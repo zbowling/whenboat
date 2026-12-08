@@ -1,5 +1,7 @@
 # WhenBoat
 
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 A small, beautiful ferry clock. One answer: **how much longer can I stay
 here and still catch my usual boat?**
 
@@ -63,11 +65,31 @@ human. Owner-only release inputs are in
 Deployed (2026-12-06, on the owner's go-ahead): the marketing site at
 [whenboat.com](https://whenboat.com) (and www) and the web departure board at
 [whenboat.app](https://whenboat.app). Both run from the bundled timetable.
-The API (`api.whenboat.com`) and the ingest cron aren't deployed yet, and
-nothing is submitted to the stores.
+The API (`api.whenboat.com`) and the timetable
+ingest have been live since 2026-12-06. Version 1.0.0 (build 4) is in
+TestFlight and Google Play closed testing, and in App Store review and Play
+closed-testing review; it isn't released in the stores yet. What's shipped
+where: [docs/state.md](docs/state.md).
 
 ## License
 
-Source license: **not yet chosen** (placeholder [LICENSE](LICENSE)).
-Third-party data and components: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-WhenBoat is independent and isn't affiliated with any ferry operator.
+WhenBoat's source code is licensed under the
+[Apache License, Version 2.0](LICENSE). It is provided "as is", without
+warranties or conditions of any kind; see sections 7 and 8 of the license.
+A departure time from WhenBoat is an estimate from a published timetable:
+always check the operator's own notices before you rely on it.
+
+Some files keep their own terms and aren't covered by Apache-2.0: the
+timetable and travel-time data, the Arimo font, the horn sound, and the
+WhenBoat names, mark and icons. [NOTICE](NOTICE) lists them,
+[TRADEMARKS.md](TRADEMARKS.md) says what forks must change, and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the sources and
+attributions. WhenBoat is independent and isn't affiliated with any ferry
+operator.
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (commits
+need a DCO sign-off) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report
+security problems privately ([SECURITY.md](SECURITY.md)). Changes are
+recorded in [CHANGELOG.md](CHANGELOG.md).

@@ -1,0 +1,31 @@
+name: Idea or feature request
+description: Suggest a change, a new route or a new operator.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        WhenBoat deliberately does one thing: tell you when to leave for your boat. Please read `docs/product.md` in this repository first; some good ideas are out of scope on purpose.
+  - type: textarea
+    id: moment
+    attributes:
+      label: The moment
+      description: Where are you and what are you trying to decide? ("At my desk at 4:40, deciding whether to finish this email.")
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What WhenBoat does today
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you'd like instead
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Checks
+      options:
+        - label: This works offline and needs no account or server-side data about me.

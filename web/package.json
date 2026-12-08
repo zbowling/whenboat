@@ -2,6 +2,7 @@
   "name": "whenboat-web",
   "version": "1.0.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "WhenBoat's web product: the departure board (whenboat.app) and the marketing site (whenboat.com), two Astro static builds on Cloudflare Workers Static Assets.",
   "engines": {
