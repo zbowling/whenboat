@@ -6,7 +6,7 @@
 package dev.whenboat.app.live
 
 import dev.whenboat.core.engine.GettingThere
-import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 
 /**
@@ -35,8 +35,13 @@ fun liveTripMode(
         }
     }
 
-/** The mode the main screen's plan estimates with: walk or drive when its basis is a band from here, else none. */
-fun chosenMode(plan: Plan?): TravelMode? = plan?.paced?.takeIf { it.fromBand }?.let { if (it.drive) TravelMode.Drive else TravelMode.Walk }
+/**
+ * The mode the main screen chose for a pair it shows (`chooseMode`'s, the
+ * mode of the `here` its answer was computed with): walk or drive whenever it
+ * has one, whatever the basis is (iOS `TripHere.mode`). Not whether the basis
+ * came from the band: a rider 5 min away whose band isn't firm yet still chose a walk.
+ */
+fun chosenMode(here: Here?): TravelMode? = here?.mode?.takeIf { it.estimated }
 
 /** Built but off until the owner decides (docs/domain/live-activity.md "Open owner decisions"). */
 object LiveFeatures {

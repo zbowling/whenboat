@@ -198,14 +198,17 @@ object LiveUpdate {
         start: LiveStart,
         clock: ClockFormat,
         wallTime: (Instant) -> Instant,
-    ) {
+    ): Boolean {
         val old = profile.live.current()
-        if (old?.onTrip == true) return
+        // Notifications not allowed (after the ask): nothing could be posted, so nothing changes (as on iOS,
+        // where the action isn't offered without Live Activities); a countdown already running stays.
+        if (!AndroidNotificationGate(context).notificationsAllowed() || old?.onTrip == true) return false
         val reminders = profile.reminderStore.current().reminders
         old?.let { cancel(context, it.notificationId) }
         val session = linkSession(start)
         profile.live.set(session)
         show(context, profile, session, reminders, clock, wallTime)
+        return true
     }
 
     /** The countdown's sailing chain starts at [sailingId] (the sheet's `Remove from Lock Screen`). */
