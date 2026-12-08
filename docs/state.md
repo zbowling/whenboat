@@ -1,6 +1,10 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-07, `main` at `8b24545`.** This page says what is built,
+> **As of 2026-12-08: `main` at `da35db6` plus the build 4 integration**
+> (bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
+> the timetable's own scroll, the journey line, Near you on Android, `Your
+> usual` with a past day, fixes newer than the ask, the App Store copy).
+> Build 4 is integrated, not shipped or deployed. This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
@@ -38,8 +42,13 @@
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators.
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`ownerPending`);
-  rebuilt 2026-12-07 with Golden Gate Ferry's terminals and the boarding
-  line at Alameda Seaplane.
+  rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry
+  Building's second operator's gates are the key
+  `sf-ferry-building@goldengateferry`, read as more gates of the Ferry
+  Building, never a terminal) and the boarding line at Alameda Seaplane.
+  Build 4 bundles `tt-261205-c541f28d` with a bike layer (bike cells
+  across the water are 254), `TRAVEL_VERSION` 6, in every app and the
+  board.
 
 ## What's built, by platform
 
@@ -51,25 +60,29 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | The answer, rows, footnote, departed row | yes | yes | yes | yes | yes |
 | Full timetable | yes | yes | yes | yes | yes |
 | Trip picked for you (commute model, trip memory) | yes | yes (direction by dock) | yes | yes | yes |
-| From where you are (When In Use location) | iPhone, iPad | yes | yes | yes | yes |
+| From where you are (When In Use location): walk, drive and bike | iPhone, iPad | yes | yes | yes | yes |
+| Journey line (`You · 0.9 mi away · 33 min walk` above FROM) | iPhone, iPad (Mac window: the dots only) | yes | yes | yes | yes |
 | Arrival times on rows | yes | — | yes | — | yes |
 | Shuttle-to-ferry connections (timetable only) | yes | yes | yes | yes | yes |
 | Advisory banner | yes | yes | yes | yes | yes |
-| Boat progress (the track) and playful touches | yes | yes | yes | yes | yes |
+| Boat progress (the track) and playful touches; `Likely boarding` with the warning glyph | yes | yes | yes | yes | yes |
+| Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
 | On my way (background location during a trip) | yes | — | yes | — | — |
 | Widgets | Home, Lock Screen, iPad, Mac | Home, Lock Screen, iPad | Home (small, medium) | Home | — |
-| Watch app and complications | yes | — | — | — | — |
+| Watch app and complications; the watch's own choice (swap, trip picker) | yes | — | — | — | — |
 | Mac menu bar | yes | — | — | — | — |
-| Siri, App Shortcuts, Control Center control | yes | — | — | — | — |
+| Siri and App Shortcuts (phase 1: every answer in the engine's words, Spotlight terminals) | yes | two shortcuts (next shuttle, remind) | — | — | — |
+| Control Center control | yes | — | — | — | — |
 | Quick Settings tile, app shortcuts | — | — | yes | — | — |
+| `Near you` in the Leaving from picker | yes | — | yes | — | yes |
 | Share a route (`from`/`to` link) | opens `whenboat://` links; no share button | — | opens `whenboat://` links; no share button | — | yes |
 | Telemetry | off | off | off | off | off |
 
 Not built anywhere: the App Clip (deferred to [ideas.md](ideas.md)),
-AppFunctions on Android (needs compileSdk 37), bike timing to the terminal
-(`Bike, bus or another way` is typed minutes only), other languages.
+AppFunctions on Android (needs compileSdk 37), bike capacity or full
+racks, other languages. `Bus or another way` is the rider's own minutes.
 
 ## Deployed where
 
@@ -92,23 +105,18 @@ whether that happened is UNVERIFIED.
 | 2 | 2026-12-06 (Apple and Android `versionCode` 2) | From where you are (location estimate) on iPhone, iPad, Android and the web; shuttle-to-ferry connections; arrival times; the boat-progress track; no telemetry in v1; review fixes |
 | 3 | 2026-12-07 (Apple only on `main`) | Golden Gate Ferry; driver defaults (Alameda Seaplane parking and boarding line); the commute model (trip picked for you, trip memory, migration from saved commutes); playful touches; the Live Activity and Android countdown rebuilt on the shared live content, with On my way; Woodstock's countdown built but off; the Mac right-click menu and settings as sheets |
 | after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up |
+| 4 (integrated, not shipped) | 2026-12-08 | Bike timing to the terminal on every platform (the travel table's bike layer, the pace, On my way, Woodstock); the track's `Likely boarding` caption with the engine's warning glyph; the watch's margins and its own choice (swap, trip picker, complications follow it); Siri phase 1 (every spoken answer from the engine, one terminal, cancel, Spotlight terminals, Woodstock's two shortcuts); the side timetable scrolling in place on the web, iPad and Mac; the journey line above FROM; Android's `Near you` and first-run terminals by name; `Your usual` only with a date before today; a `slug@source` travel-table key as more gates of its terminal; a location fix must be newer than the ask (Android and Apple) with a precise retry for a walk; the final App Store copy |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
 
-## In progress for build 4 (not on `main`)
+## In progress (not integrated)
 
-Described generically; none of this is on `main` yet, so nothing above
-reflects it.
-
-- Bike timing to the terminal.
-- A boarding glyph on the track.
-- The watch: a margin fix and a route picker.
-- Siri, phase 1.
 - An accessibility audit of both apps.
-- A design study for a journey line, `You · distance · minutes` (needs a
-  decision on distance units first).
-- An App Store listing refresh.
+- Golden screenshots and documentary captures re-recorded after the build
+  4 integration (some were taken from one side of a merge; see
+  [testing.md](testing.md#screenshots)).
+- Android's `versionCode` and Apple's build number for build 4.
 
 ## Known gaps
 
@@ -132,11 +140,20 @@ platform pages:
   (UNVERIFIED); service, web and Android are green.
 - The playful splash sound hasn't been heard by anyone; don't ship it
   unheard.
-- Copy that doesn't match the build yet (product content, owner to
-  approve): whenboat.com and the privacy page's summary say location is
-  used "only while it's open" without the On my way exception; the store
-  worksheet's description and reviewer notes still describe saved
-  commutes ([release/store-worksheet.md](release/store-worksheet.md)).
+- Copy for the owner to approve before it ships: whenboat.com, the
+  privacy page and the apps page now say location is used "while it's
+  open and during a trip you start with On my way" (2026-12-08, not
+  deployed); the App Store copy in
+  [release/store-worksheet.md](release/store-worksheet.md) is final for
+  build 3 and says bike estimates are in progress (build 4 has them); the
+  Play listing draft (`android/store/listing.md`) still describes saved
+  commutes.
+- The bike layer's owner questions B1 to B11
+  ([domain/travel-time.md](domain/travel-time.md#bike)) are built on their
+  recommended answers.
+- Siri's spoken words were checked by `swift test` and AppIntentsTesting,
+  not heard; the Mac's Spotlight cold launch and the Mac control are
+  UNVERIFIED.
 
 Feature ideas (not commitments): [ideas.md](ideas.md).
 
@@ -152,6 +169,8 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
   8 h) ([design/surfaces.md](design/surfaces.md)).
 - The widgets' ` to {destination}` join and where the Demo marker goes.
 - The motion spec (boat progress) is still a DRAFT, though built.
+- Bike timing's B1 to B11 and Siri phase 1's open questions
+  ([domain/siri.md](domain/siri.md)).
 - Which host Android's verified app links use.
 
 ## Updating this page

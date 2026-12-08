@@ -1,6 +1,9 @@
 # Surface map: every place WhenBoat shows or speaks an answer
 
-> **As of `main` on 2026-12-07.** Update this page in the same change that
+> **As of the build 4 integration, 2026-12-08** (bike timing, the
+> boarding glyph, the watch's own choice, Siri phase 1, the timetable's
+> own scroll, the journey line, Near you on Android, `Your usual` with a
+> past day, and fixes newer than the ask). Update this page in the same change that
 > adds, moves or removes a surface. This page covers what each surface
 > shows, where its words come from, where its code and tests are, and how
 > it differs from the others. Layouts and type sizes are in
@@ -33,15 +36,15 @@ surface breaks it. If you add a surface, put it in every row.
 | Concern | Shown on | Never on | Guard |
 |---|---|---|---|
 | **Countdown vs leave-by** | Counts down: the app, the watch app, the Live Activity's system timer, Android's live update chronometer. The Mac menu-bar label shows `12 min` under an hour. | Widgets, complications and the Quick Settings tile show the absolute `Leave 5:00`, never a countdown. | [design/surfaces.md](design/surfaces.md) rule; `fx/glance/` (`GlanceFixtureTests`, `GlanceFixtureTest`), Android `GlanceSurfacesTest` |
-| **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. | Widgets, Live Activity, watch, Siri, the menu-bar label (they keep the static `WaveFoot`). whenboat.com's hero clock has no track yet. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` |
+| **Boat progress (the track)** | The app's answer panel: iPhone, iPad, the Mac window and menu-bar popover, Android, both WhenBoat and WS, and the web board. The boarding caption is `Likely boarding` with the engine's warning glyph before it (`track.boarding.glyph`), no time, on all of them. | Widgets, Live Activity, watch, Siri, the menu-bar label (they keep the static `WaveFoot`). whenboat.com's hero clock has no track yet. | `TrackSourceChecks` (in `KitTests/TrackDrawingTests.swift`), `fx/track/` |
 | **Advisory banner** | The main screen (above the answer panel) and the full timetable's list, on both apps and the web board. | Widgets, Lock Screen, Live Activity, the Android countdown and tile, the watch and complications, the Mac menu bar (label and popover), notifications, intents. | [domain/advisories.md](domain/advisories.md#presentation); `AdvisoryModelTests`, Android `AdvisoryTest`, `web/e2e/advisory.spec.ts` |
-| **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
+| **Location** | The main screen and reminder sheet on iPhone, iPad and Android (both products), and the web board. Background location only during a WhenBoat **On my way** trip the rider started. Walk, bike and drive are estimated (`Getting there`; bike from the travel table's bike layer, B1 to B11 in travel-time.md "Bike"); `Bus or another way` is the rider's own minutes. A fix counts only if it was taken after the ask (Android and Apple; the web's `maximumAge: 0`). | The Mac, the watch, widgets, intents, the tile, shortcuts, the menu-bar label. Those plan with the typed trip (`TripSurface.state` / the trip decision). | `HereChecksTests`, `TripFileTests`, Android `HerePrivacyTest`, `HereTypedSurfacesTest`, `LiveTripSourceTest` |
 | **Journey line** (`You · 0.6 mi away · 15 min walk` above FROM, and the dots fading out after TO) | The main screen's route block: iPhone, iPad, Android, both WhenBoat and WS, and the web board; the line only with a fresh precise fix (the Mac window has none, so it draws the dots alone). | Widgets, Lock Screen, Live Activity, the watch and complications, the Mac menu bar (label and popover), the Android countdown and tile, notifications, intents. | `JourneyFixtureTests`, `JourneyWiringTests`, Android `JourneyFixtureTest`, `JourneyModelTest`, `web/test/journey.test.ts`, `web/e2e/journey.spec.ts` |
 | **Arrivals** (`arrives 5:45`) | WhenBoat's main rows and full timetable (Apple, Android, web), and the departed row (`departed · arrives 5:00`). | WS, widgets, the watch, the Live Activity, intents, notifications, the menu-bar title. | `ArrivalRowTests`, Android `ArrivalsModelTest` |
 | **Shuttle-to-ferry connections** | The full timetable only, both products. | Everywhere else, including the answer and the main rows. | `TimetableConnectionTests.onlyTheTimetableShowsConnections`, `ConnectionsTest`, `web/test/timetable-connections.test.ts` |
 | **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` (watch corner), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
 | **Answer lines under the headline** (`text.notes`, `text.zoneNote`) | Panel surfaces show up to 3 notes then the zone note: iPhone, iPad, the Mac window and popover, WS iOS, the watch app and the Siri snippet (all through `AnswerText`), Android and WS Android (`AnswerText`, `MAX_NOTES = 3`). The web board shows every note (no cap), plus its own notices, then the zone note (`drawAnswer`). whenboat.com shows notes and zone note (`clockView`). Widgets and complications show the zone note **in place of** the next line (`zoneNote ?? next`). The reminder sheet shows the zone note only (Apple `ReminderSheet.swift`, Android `sheetZoneNote`). The Mac menu-bar label has it as a tooltip only. | The Live Activity and On my way, the Android countdown and tile, notifications. | Scenario runners `web/test/engine.test.ts`, `KitTests/FixtureTests.swift`, `android/core/src/test/kotlin/dev/whenboat/core/ScenarioFixtureTest.kt`; `web/site/test/clock.test.ts`, `web/site/e2e/support.ts`. The widget precedence is **not** pinned by a fixture (see the recipe's pitfalls). |
-| **`Your usual` in the footnote** | A learned usual time whose dates before today give the same number in the same mode (`pastDate`); else the same number as `{n} min to the terminal`. The app screens (Apple, Android, web) and every Android surface work it out from the trip memory with the clock's now on each render. Apple surfaces that read only the decision file (widgets, the watch, intents) take the decision leg's `pastDate`, dated at the leg's start (so tomorrow morning's leg counts today's looks): a leg still showing on a later day than its start keeps the plain words until the app writes the next decision. Words only; the minutes never lag. | Any surface for a number resting on today's looks alone. | `fx/pace/` (`usual`, `footnote`); `TripAnswerTests.yourUsualNeedsADateBeforeToday`, `TripAnswerTests.eachLegDatesTheMemoryAtItsStart`, Android `TripModelTest` (`yourUsualNeedsADateBeforeToday`, `aLegsLongerNumberIsNeverYourUsual`), `web/test/commute-answer.test.ts` |
+| **`Your usual` in the footnote** (and the journey line's leg, which follows it) | A learned usual time whose dates before today give the same number in the same mode (`pastDate`); else the same number as `{n} min to the terminal`. The app screens (Apple, Android, web) and every Android surface work it out from the trip memory with the clock's now on each render. Apple surfaces that read only the decision file (widgets, the watch, intents) take the decision leg's `pastDate`, dated at the leg's start (so tomorrow morning's leg counts today's looks): a leg still showing on a later day than its start keeps the plain words until the app writes the next decision. Words only; the minutes never lag. | Any surface for a number resting on today's looks alone. | `fx/pace/` (`usual`, `footnote`); `TripAnswerTests.yourUsualNeedsADateBeforeToday`, `TripAnswerTests.eachLegDatesTheMemoryAtItsStart`, Android `TripModelTest` (`yourUsualNeedsADateBeforeToday`, `aLegsLongerNumberIsNeverYourUsual`), `web/test/commute-answer.test.ts` |
 | **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. A panel that draws the track speaks `track.panelSpoken` instead: `Answer.spoken` with the boarding sentence inserted after the notes and before the zone note (`withSentence` in `engine/track.ts`, `Kit/Track.swift`, `core/Track.kt`). The web board puts the same sentence in a visually hidden note. | — | scenario fixtures (`spoken`), `fx/track/` (`panelSpoken`), `fx/glance/` |
 | **Refresh** | Every surface wakes at the engine's next text change (`nextTextChange`, `glanceNextChange`, `ClockState.nextRefresh`), which includes terminal-local midnight. | Nothing ticks every second. Countdowns outside the app are system timers. | `RefreshTests`, `fx/scenarios` `nextChange` |
 
@@ -72,7 +75,8 @@ Views render `ClockState` and `Answer`; they never compute.
 
 ### iPhone app (WhenBoat and WS)
 
-- **Shows:** the route and trip caption, the answer panel (headline,
+- **Shows:** the route and trip caption, the journey line above FROM
+  (`Kit/Journey.swift`, with a fresh precise fix only), the answer panel (headline,
   detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
   row, the footnote, the advisory banner. Sheets: full timetable, reminder
   sheet, notices, settings, first-run setup and the trip picker.
@@ -104,7 +108,7 @@ Views render `ClockState` and `Answer`; they never compute.
   WhenBoat's `ClockPanel`), Harbor-night
   palette, dock labels from `apple/Woodstock/Shared/Woodstock.swift`, no
   arrivals (`SailingRowData.showsArrivals`), no On my way, no URL scheme,
-  no intents, no watch. The engine runs through `TripScene.make(…, only:)`
+  only its two Siri shortcuts (below), no watch. The engine runs through `TripScene.make(…, only:)`
   and `TripSurface.state(…, only: .waterShuttle)`; with no shuttle data it
   shows the empty state.
 
@@ -112,7 +116,12 @@ Views render `ClockState` and `Answer`; they never compute.
 
 Same target and model. `RootView` uses `WideClockScreen` (two columns, in
 `apple/WhenBoat/Views/ClockScreen.swift`) on regular width; keyboard commands `WhenBoatCommands` (⌘R refresh, ⌘D switch
-direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
+direction, ⌘T full timetable). The side timetable opens on the answer's
+boat and follows the next boat until the rider scrolls (the web's rule;
+`UI/TimetableCentering.swift`, `TimetableCenteringTests`, UI
+`TimetableScrollTests`, `apple/scripts/timetable-screenshots.sh`); the Mac
+window's does the same, a Mac wheel counting as the rider's. Location works
+as on iPhone. Screenshots:
 `docs/screenshots/ipad/`. WS on iPad: same as its iPhone app.
 
 ### Mac: window, menu-bar popover, menu-bar label
@@ -143,10 +152,19 @@ direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
   `apple/WhenBoatWatch/Timetable/` bundled snapshot; settings and the trip
   decision arrive from the phone over WatchConnectivity
   (`apple/WhenBoat/Services/WatchBridge.swift`).
+- **The watch's own choice:** a swap button in the top corner and a trip
+  picker behind the route (`Use iPhone's trip`, `Your trips`, `Leaving
+  from`, `Going to`; `apple/WhenBoatWatch/WatchTripPicker.swift`). The
+  choice (`Kit/WatchTrip.swift`, `WatchChoice`) stays on the watch, shows
+  the engine's `YOUR CHOICE` caption, and ends when the phone sends a new
+  trip or the phone's own timeline comes round to it; the complications
+  follow it (`WatchTrip.decision`). The text keeps the system's side
+  margins.
 - **Tests:** `TripFileTests` (reads only the decision file),
-  `TrackSourceChecks`; screenshot `docs/screenshots/watch/app.png`.
-- **Parity:** no reminders, advisories, track, rows or route picker on
-  `main`. WhenBoat only.
+  `WatchTripTests`, `TrackSourceChecks`; UI `WhenBoatWatchUITests`
+  (`WatchTripPickerTests`, `apple/scripts/watch-picker-screenshots.sh`);
+  screenshot `docs/screenshots/watch/app.png`.
+- **Parity:** no reminders, advisories, track or rows. WhenBoat only.
 
 ### Watch complications and Smart Stack
 
@@ -240,24 +258,38 @@ direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
 
 ### Siri, App Shortcuts, App Intents, Spotlight
 
-- **Shows / speaks:** `When to leave` (dialog `answer.spoken`, snippet
-  `AnswerSnippet`: the shared `AnswerText` in compact form, so the detail,
-  next line, up to 3 notes and the zone note), `Next ferries` (up to 3 rows' `.spoken`, snippet
-  `FerriesSnippet`), `Remind me to leave`, `Switch direction`;
+- **Shows / speaks (phase 1, [domain/siri.md](domain/siri.md)):** every
+  sentence is the engine's `Voice` as `IntentDialog(full:supporting:)`:
+  `When to leave` (the route line, then the answer; snippet `AnswerSnippet`,
+  the shared `AnswerText` in compact form), `Next ferries` (three rows
+  heard; with one terminal, `Voice.terminalChoice` picks the other end and
+  adds `Boats from … also go to …`), `Remind me to leave` (`Voice.reminded`,
+  only after the OS accepted it), `Cancel my boat alert`
+  (`Voice.cancelChoice`, confirmed first), `Switch direction`;
   `NeedsTimetableSnippet` when there is nothing to answer from.
-- **Engine:** `TripSurface.state`, offline, no location.
+- **Engine:** `Kit/Voice.swift` and `Kit/IntentAnswers.swift` over
+  `TripSurface.state`, offline, no location or trip memory. Pinned by
+  `fx/siri/cases.json`; Kotlin (`core/Voice.kt`) and TypeScript
+  (`engine/voice.ts`) pass the same cases, though only Apple speaks them.
 - **Code:** `apple/WhenBoat/Intents/WhenToLeaveIntent.swift`
-  (`WhenToLeaveIntent`, `NextFerriesIntent`, `WhenBoatShortcuts`: 4 App
-  Shortcuts), `Intents/Entities.swift` (`TerminalEntity`),
+  (`WhenToLeaveIntent`, `NextFerriesIntent`, `CancelReminderIntent`,
+  `OpenTerminalIntent`, `WhenBoatShortcuts`: 5 App Shortcuts),
+  `Intents/Entities.swift` (`TerminalEntity`, an `IndexedEntity`),
   `Intents/Snippets.swift`; shared `apple/Shared/App/SharedIntents.swift`
-  (`IntentContext`, `SwitchDirectionIntent`, `RemindMeToLeaveIntent`,
-  `SailingEntity`).
-- **Spotlight:** only the automatic App Shortcuts surfacing. No
-  CoreSpotlight or `IndexedEntity`.
-- **Tests:** `TripFileTests`, `TrackSourceChecks`; detail in
-  [platforms/apple.md](platforms/apple.md).
-- **Parity:** WhenBoat only. Android's nearest equivalents are the app
-  shortcuts; AppFunctions are not built.
+  (`SwitchDirectionIntent`, `RemindMeToLeaveIntent`, `SailingEntity`) and
+  `apple/Shared/App/IntentSupport.swift` (`IntentContext`,
+  `ReminderActions`, no intent types).
+- **Spotlight:** terminals only (`TerminalIndex.update`, names only, never
+  in demo mode); `SailingEntity` is never indexed.
+- **Tests:** `VoiceFixtureTests`, `IntentAnswersTests`,
+  `AppShortcutsTests`, `TripFileTests`; UI `SiriTests`,
+  `WoodstockSiriTests`; detail in
+  [platforms/apple.md](platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls).
+- **WS:** two shortcuts of its own (`Woodstock/Intents/WoodstockIntents.swift`):
+  `When's the next shuttle` (`Voice.shuttle`, spoken only) and `Remind me
+  for the next shuttle` (asks which way). No controls or Spotlight.
+- **Parity:** Android's nearest equivalents are the app shortcuts;
+  AppFunctions are not built.
 
 ### Notifications and reminders (the horn)
 
@@ -295,7 +327,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 ### Main screen
 
-- **Shows:** as the iPhone app: caption, answer panel (headline, detail,
+- **Shows:** as the iPhone app: caption, the journey line above FROM
+  (`JourneyModel.kt`), answer panel (headline, detail,
   next, up to 3 notes, zone note; the private `AnswerText` in
   `MainScreen.kt`), track, rows, departed row, footnote, advisory banner.
 - **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
@@ -347,14 +380,20 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 ### Settings and setup
 
+- **Shows (commute model):** `Your timing` with `Getting there` (walk, walk
+  or drive, drive, bike, bus or another way; `GettingTherePicker.kt`), the
+  pace and Arrive early; the first run's terminals by name; the Leaving
+  from picker's `Near you` rows (`TripWorld.nearTerminals`, the located
+  terminal or the engine's candidates).
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
   `LocationSettings.kt`, `TripSettings.kt`, `TripSetup.kt`; storage
   `app/settings/` (schema 7, `AppSettings.fresh()` has `tripModel = true`).
   `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words
   from `core/PaceText.kt` and `TripMemory.kt`.
-- **Tests:** `SettingsMigrationTest`, `LicensesTest`, `RouteCountsOffTest`;
-  WS `WoodstockSettingsScreen.kt`, `WoodstockLicensesTest`.
+- **Tests:** `SettingsMigrationTest`, `LicensesTest`, `RouteCountsOffTest`,
+  `TerminalOrderTest` (`Near you`), `BikeTripTest`; WS
+  `WoodstockSettingsScreen.kt`, `WoodstockLicensesTest`, `WoodstockTripTest`.
 
 ### Home-screen widget (small 2×2 and medium)
 
@@ -464,8 +503,11 @@ merged manifest.
   `#flip`), the location ask card, the advisory banner (`#advisory`), the
   answer panel (`#answer`, `#headline`, `#detail`, `#next`, `#notes`), the
   track (`#sea`), rows with arrivals (`#rows`), the footnote (`#foot`,
-  spoken `#foot-heard`), the full timetable (`#timetable`, with its own
-  advisory and connections note), share, settings, notices.
+  spoken `#foot-heard`), the journey line (`#you`, FROM heard through
+  `#you-heard`), the full timetable (`#timetable`, with its own advisory
+  and connections note; beside the answer it scrolls in place and follows
+  the next boat until the rider scrolls, `client/tt-scroll.ts`), share,
+  settings, notices.
 - **Notes:** `#notes` is composed by `drawAnswer` (`client/main.ts`):
   every engine note (no cap of 3, unlike the apps), then the board's own
   notices (`extraNotes`), then the track's boarding sentence as a visually
@@ -482,11 +524,12 @@ merged manifest.
   fallback), `prefs.ts`, `trips.ts`, `route.ts` (share links: `from`/`to`
   only), `advisories.ts`, `location.ts`, `here.ts`, `here-session.ts`,
   `travel-table.ts`, `driver-defaults.ts`, `track-foot.ts`,
-  `track-motion.ts`, `settings-ui.ts`. Styles `web/src/styles/tokens.css`.
+  `track-motion.ts`, `tt-scroll.ts`, `settings-ui.ts`. Styles `web/src/styles/tokens.css`.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
   family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
-  board, commute, connections, data, layout, location, operators, privacy,
-  screenshots, settings, sync, terminals, track). Screenshots
+  board, commute, connections, data, journey, layout, location, operators,
+  privacy, screenshots, settings, sync, terminals, timetable-scroll,
+  track). Screenshots
   `docs/screenshots/web/`.
 - **Parity:** no WS variant. No widgets, no Live Activity, no On my way.
 
@@ -549,13 +592,14 @@ The API and ingest publish data; they never compute a rider's answer.
 | Glance title and ferry | `absoluteTitle`, `ferry` (`Glance.swift`) | `glanceText` | — | `glance/` | widgets, complications, tile, Android countdown |
 | Live content | `LiveContent.make` | `liveContent` | `liveContent` | `live/` | Live Activity, Android countdown, On my way |
 | Track | `Engine.track` | `track` | `track` | `track/` | app panels, board |
-| Trip choice and captions | `TripChooser.choose`, `TripSurface` | `chooseTrip`, `tripCaption` | `chooseTrip`, `tripCaption` | `trip/`, `migration/` | app, widgets, watch, Siri, board |
+| Trip choice and captions | `TripChooser.choose`, `TripSurface`, `WatchTrip` | `chooseTrip`, `tripCaption` | `chooseTrip`, `tripCaption` | `trip/`, `migration/` | app, widgets, watch (its own choice too), Siri, board |
+| Siri, Shortcuts, Spotlight words | `Voice.*`, `IntentAnswers` | `Voice.kt` | `voice.ts` | `siri/` | Siri, Shortcuts, Spotlight (Apple only; WS's two shortcuts) |
 | Reminders | `ReminderPlanner` | `planReminder`, `reconcile`, `deliver` | same names | `reminders/` | sheet, notifications, control, board alerts |
 | Labels and operators | `Labels.*` | `Labels.kt` | `labels.ts` | `labels/`, `operators/` | timetable, sheet, footnote, About |
 | Advisories | `Advisories.select` | `selectAdvisories` | `selectAdvisories` | `advisories/` | main screen and timetable only |
 | Connections | `Connections.*` | `connections` | `connections` | `connections/` | timetable only |
 | From where you are | `Travel`, `Near`, `Pace` | `Travel.kt`, `Near.kt`, `Pace*.kt`, `Here.kt` | `travel.ts`, `near.ts`, `pace.ts` | `travel/`, `near/`, `pace/` | main screen, sheet, On my way, board |
-| Journey line | `Journey.*` (`youLocation`, `crowMm`, `youLine`) | `Journey.kt`, `Near.kt` `crowMm` | `journey.ts`, `near.ts` `journeyCrowMm` | `labels/`, `near/` (`crow`) | main screen, board |
+| Journey line | `Journey.*` (`youLocation`, `crowMm`, `youLine`) | `Journey.kt`, `Near.kt` `crowMm` | `journey.ts`, `near.ts` `journeyCrowMm` | `labels/`, `near/` (`crow`) | main screen, board (the leg says `bike ride` for a bike and follows `pastDate`; the distance reads every `slug@source` entry of FROM) |
 
 The full concern-by-platform table, including storage, sync and theme
 files, is the `whenboat-feature` skill's

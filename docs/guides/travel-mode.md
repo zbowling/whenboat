@@ -1,12 +1,13 @@
 # Adding a way of getting there (a travel mode)
 
-> **As of `main` on 2026-12-07.** A worked case of
+> **Written on `main` on 2026-12-07; bike was then built this way (scope
+> B) for build 4**, so bike is now the worked example
+> ([travel-time.md "Bike"](../domain/travel-time.md#bike), owner questions
+> B1 to B11, and the `bike-*` fixture cases) and the next new mode (a
+> scooter) follows it. A worked case of
 > [add-a-feature.md](add-a-feature.md) for one kind of change that is
-> easy to get wrong: a new mode such as bike or scooter. Nothing here is
-> built. The owner decides first: [product.md](../product.md) says
-> WhenBoat doesn't compare modes, and
-> [travel-time.md](../domain/travel-time.md#open-owner-decisions) lists
-> bike estimates under later features.
+> easy to get wrong. The owner decides first: [product.md](../product.md)
+> says WhenBoat doesn't compare modes.
 
 ## Pick the scope first
 
@@ -22,7 +23,7 @@ Nothing else in the docs says this, and it's the main trap.
 | Type | Meaning | TypeScript | Swift | Kotlin |
 |---|---|---|---|---|
 | `GettingThere` (setting) | walk, auto, drive, other | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
-| `TravelMode` (estimate) | walk, drive | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
+| `TravelMode` (estimate) | walk, drive, bike (since build 4) | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
 | `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
 Unknown `gettingThere` values fall back to walk in all three engines
@@ -55,6 +56,14 @@ new mode down the walk or drive path:
 - `web/src/lib/client/prefs.ts`: the browse mode
 - `service/src/lib/travel/format.ts` (fixed `walk` and `drive` layers,
   `checkTable`) and `service/tools/lib/travel-build.ts` (`PROFILES`)
+- Found when bike met the journey line (build 4 integration): its leg
+  word (`if Drive "drive" else "walk"` in Kotlin's `Journey.kt`, the raw
+  mode name in Swift and TypeScript, where the footnote says `bike ride`)
+  and the fix's limits (`youLocation` held a cyclist to the walk's 300 m
+  and 3 m/s; the callers passed `.drive : .walk`). Any new surface that
+  reads a mode: use the engine's mode word (`modeWord`, `TravelMode.word`)
+  and the mode's own limits (`TRAVEL_LIMITS`, `TravelConstants.layer`,
+  `TravelTuning.maxRadiusMeters` / `movingAboveMps`), never a ternary.
 
 ## A new enum value is a shape change for older readers
 
