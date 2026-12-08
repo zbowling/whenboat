@@ -29,7 +29,7 @@ extension Connections {
     /// Alameda in v1). `board(from, to)` gives a ferry pair's board over
     /// `shown`'s dates, or nil, and then that terminal gives no labels.
     public static func timetable(
-        shown: DepartureBoard, rules: [ConnectionRule]? = nil, style: ClockStyle,
+        shown: DepartureBoard, rules: [ConnectionRule]? = nil, style: ClockStyle, lang: String = "en",
         board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> [String: ConnectionRow] {
         // The shown board's own region's rules, unless the caller gives some.
@@ -37,7 +37,7 @@ extension Connections {
         guard let rule = rules.first(where: { $0.shown.from == shown.from.id && $0.shown.to == shown.to.id }) else { return [:] }
         let ferries = rule.ferryTerminals.compactMap { t in rule.kind == .toFerry ? board(rule.hub, t) : board(t, rule.hub) }
         var out: [String: ConnectionRow] = [:]
-        for row in rows(shown: shown, ferries: ferries, rule: rule, style: style) where row.label != nil {
+        for row in rows(shown: shown, ferries: ferries, rule: rule, style: style, lang: lang) where row.label != nil {
             out[row.sailingId] = row
         }
         return out
@@ -48,10 +48,11 @@ extension Connections {
     /// the same window as `shown`. Nothing here depends on `now` but the
     /// boards' realtime freshness, which connections ignore.
     public static func timetable(
-        shown: DepartureBoard, store: SnapshotStore, rules: [ConnectionRule]? = nil, style: ClockStyle, now: Date
+        shown: DepartureBoard, store: SnapshotStore, rules: [ConnectionRule]? = nil, style: ClockStyle, now: Date,
+        lang: String = "en"
     ) -> [String: ConnectionRow] {
         guard let start = shown.dates.first?.date else { return [:] }
-        return timetable(shown: shown, rules: rules, style: style) { from, to in
+        return timetable(shown: shown, rules: rules, style: style, lang: lang) { from, to in
             store.board(from: from, to: to, windowStart: start, days: shown.dates.count, now: now)
         }
     }

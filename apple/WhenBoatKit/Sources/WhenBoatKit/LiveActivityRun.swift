@@ -80,11 +80,11 @@ public enum LiveActivityRun {
     /// pace and way of getting there, the variant and the clock style.
     public static func settings(
         accessMinutes: Int, marginMinutes: Int, mode: TravelMode, pace: String, variant: LiveVariant, deviceZone: String,
-        style: ClockStyle
+        style: ClockStyle, lang: String = "en"
     ) -> LiveSettings {
         LiveSettings(
             accessMinutes: accessMinutes, marginMinutes: marginMinutes, mode: mode, pace: pace, variant: variant, noun: "ferry",
-            deviceZone: deviceZone, style: style)
+            deviceZone: deviceZone, style: style, lang: lang)
     }
 
     /// The armed alert for the floor: the one for the boat the activity

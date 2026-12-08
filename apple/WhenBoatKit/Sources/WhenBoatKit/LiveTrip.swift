@@ -102,10 +102,10 @@ extension LiveEngine {
             short = shortCannot(b, mode)
         } else if claim == .onTrack {
             lines = [onTrack(b), beThereShort(b)]
-            short = LiveLine("On track")
+            short = LiveLine(tr("live.onTrack"))
         } else if claim == .close {
             lines = [mightMake(b), missLine(b)]
-            short = LiveLine("Might make it")
+            short = LiveLine(tr("live.mightMakeIt"))
         } else if claim == .arrived {
             lines = [atTerminal(b), missLine(b)]
         } else if phase == .atTerminal {
@@ -140,10 +140,10 @@ extension LiveEngine {
             big = .headline(departingNow(b))
             compact = LiveCompact(glyph: .dock, timer: nil, text: nil)
         } else if youHave {
-            big = .lead(LiveLine("You have"), target: liveDate(b.beThereBy))
+            big = .lead(LiveLine(tr("live.youHave")), target: liveDate(b.beThereBy))
             compact = LiveCompact(glyph: .buoy, timer: LiveTimer(start: liveDate(now), target: liveDate(b.beThereBy)), text: nil)
         } else {
-            big = .lead(LiveLine("Departs in"), target: liveDate(b.departure))
+            big = .lead(LiveLine(tr("live.departsIn")), target: liveDate(b.departure))
             compact = LiveCompact(glyph: .dock, timer: LiveTimer(start: liveDate(now), target: liveDate(b.departure)), text: nil)
         }
         var stale: [LiveMillis] = []
@@ -155,7 +155,8 @@ extension LiveEngine {
 
         let fbBig: LiveBig =
             youHave && staleAt < b.beThereBy
-            ? .lead(LiveLine("You have"), target: liveDate(b.beThereBy)) : .lead(LiveLine("Departs in"), target: liveDate(b.departure))
+            ? .lead(LiveLine(tr("live.youHave")), target: liveDate(b.beThereBy))
+            : .lead(LiveLine(tr("live.departsIn")), target: liveDate(b.departure))
         let fbSecond: LiveLine
         if let r = rolledFrom(), r.reason == .cannot {
             fbSecond = oldBoat(r.from, plain: beThere(r.from))
@@ -191,12 +192,13 @@ extension LiveEngine {
         let departure = leaveBy + planMs
         let lead = Engine.boardingLeadMinutes("")
         let dismissAt = now + LiveMillis(LiveConstants.goneDismissMinutes) * liveMinute
-        let ferry = LiveLine("\(d(scheduled)) \(n)", "The \(s(scheduled)) \(n)")
-        let lines: [LiveLine?] = [LiveLine("That sailing is no longer in the timetable"), nil]
+        let ferry = LiveLine(v(.time, d(scheduled)), v(.theTimeStart, s(scheduled)))
+        let lines: [LiveLine?] = [LiveLine(tr("live.sailingGone")), nil]
         let tags = tags(claimShown: false)
         let f = LiveFace(
             layer: follow.trip != nil ? .trip : .countdown, phase: .ended, claim: .none, sailingId: id, ferry: ferry, route: route(),
-            big: .headline(ferry), arrival: nil, lines: lines, boarding: nil, compact: nil, short: nil, tags: tags, onMyWay: false,
+            big: .headline(ferry), arrival: nil, lines: lines, boarding: nil, compact: nil, short: nil, tags: tags,
+            demo: marksDemo(tags), onMyWay: false,
             spoken: sentence(headline: ferry, namesBoat: true, lines: lines, arrival: nil, boarding: nil, tags: tags),
             leaveBy: liveDate(leaveBy),
             lastCall: liveDate(max(leaveBy, departure - LiveMillis(t + LiveConstants.lastCallMinutes) * liveMinute)),

@@ -65,7 +65,6 @@ public enum Journey {
     static let halfMileMm: Int64 = 804_672
     /// Miles for the four regions that use them.
     static let mileRegions: Set<String> = ["US", "GB", "LR", "MM"]
-    static let away = " away in a straight line"
 
     /// The journey line's axis limit (near/cases.json `crow`): a walk point
     /// 60 km or more away north–south or east–west is skipped.
@@ -123,20 +122,22 @@ public enum Journey {
     /// (`crowMm`, whole millimetres): `0.6 mi away`, `under 0.1 mi away`,
     /// `41 mi away`, `900 m away`, `1 km away`, `under 100 m away`.
     /// Nearest, half up.
-    public static func hereDistance(crowMm: Int64, units: DistanceUnits) -> Said {
+    public static func hereDistance(crowMm: Int64, units: DistanceUnits, lang: String = "en") -> Said {
         let mm = max(0, crowMm)
+        func said(_ key: String, _ d: String? = nil) -> Said {
+            let params = d.map { ["d": $0] } ?? [:]
+            return Said(text: L10n.tr(lang, "distance.\(key)", params), spoken: L10n.tr(lang, "distance.spoken.\(key)", params))
+        }
         switch units {
         case .mi:
-            if mm * 10 < mileMm { return Said(text: "under 0.1 mi away", spoken: "under 0.1 miles\(away)") }
+            if mm * 10 < mileMm { return said("underTenthMile") }
             let tenths = (mm * 10 + halfMileMm) / mileMm
-            let d = tenths < 100 ? tenthsText(tenths) : "\((mm + halfMileMm) / mileMm)"
-            return Said(text: "\(d) mi away", spoken: "\(d) \(d == "1" ? "mile" : "miles")\(away)")
+            return said("miles", tenths < 100 ? tenthsText(tenths) : "\((mm + halfMileMm) / mileMm)")
         case .km:
-            if mm < 100_000 { return Said(text: "under 100 m away", spoken: "under 100 metres\(away)") }
+            if mm < 100_000 { return said("underHundredMetres") }
             let hundreds = (mm + 50_000) / 100_000
-            if hundreds < 10 { return Said(text: "\(hundreds * 100) m away", spoken: "\(hundreds * 100) metres\(away)") }
-            let d = hundreds < 100 ? tenthsText(hundreds) : "\((mm + 500_000) / 1_000_000)"
-            return Said(text: "\(d) km away", spoken: "\(d) \(d == "1" ? "kilometre" : "kilometres")\(away)")
+            if hundreds < 10 { return said("metres", "\(hundreds * 100)") }
+            return said("kilometres", hundreds < 100 ? tenthsText(hundreds) : "\((mm + 500_000) / 1_000_000)")
         }
     }
 
@@ -147,26 +148,31 @@ public enum Journey {
     /// the same fix gave a band to FROM (`hereBand`), so a learned look never
     /// drops the leg. Nil for a held estimate, a usual time with no estimate
     /// from here, and at the terminal.
-    public static func legLabel(basis: FootnoteBasis, ownWay: Bool, hereBand: Bool, accessTo: AccessTarget) -> Said? {
+    public static func legLabel(
+        basis: FootnoteBasis, ownWay: Bool, hereBand: Bool, accessTo: AccessTarget, lang: String = "en"
+    ) -> Said? {
+        func words(_ group: String, _ key: String, _ n: Int, _ mode: TravelMode? = nil) -> Said {
+            var params = ["n": "\(n)"]
+            if let mode { params["mode"] = mode.noun(lang) }
+            return Said(text: L10n.tr(lang, "\(group).\(key)", params), spoken: L10n.tr(lang, "\(group).spoken.\(key)", params))
+        }
+        let to = accessTo == .dock ? "Dock" : "Terminal"
         switch basis {
         case .band(let mode, let band, let pace, let from):
             guard from == nil else { return nil }
             let percent = Pace.percent(pace)
             let n = Pace.scaleMinutes(band, percent: percent)
-            let least = Pace.floorWon(band, percent: percent) ? "at least " : ""
-            return Said(text: "\(least)\(n) min \(mode.word)", spoken: "\(least)\(Words.possessive(n)) \(mode.word)")
+            return words("leg", Pace.floorWon(band, percent: percent) ? "bandAtLeast" : "band", n, mode)
         case .driveFloor(let minutes):
-            return Said(
-                text: "at least \(minutes) min to the \(accessTo.rawValue)",
-                spoken: "at least \(Words.minutes(minutes)) to the \(accessTo.rawValue)")
+            return words("footnote", "atLeastTo\(to)", minutes)
         case .usual(let usual):
             guard ownWay || hereBand else { return nil }
             let n = usual.minutes
             // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
             if !ownWay, usual.source == .learned, usual.pastDate, let mode = usual.mode {
-                return Said(text: "\(n) min \(mode.word)", spoken: "\(Words.possessive(n)) \(mode.word)")
+                return words("leg", "band", n, mode)
             }
-            return Said(text: "\(n) min to the \(accessTo.rawValue)", spoken: "\(Words.minutes(n)) to the \(accessTo.rawValue)")
+            return words("footnote", "to\(to)", n)
         case .atTerminal:
             return nil
         }
@@ -175,21 +181,23 @@ public enum Journey {
     /// The line above FROM, or nil for today's route; and what a screen
     /// reader hears on the FROM stop (`From San Francisco Ferry Building, 0.6
     /// miles away in a straight line, 15 minutes' walk`).
-    public static func youLine(_ input: YouLineInput) -> YouLineResult {
-        let hidden = YouLineResult(line: nil, spokenFrom: "From \(input.from)")
+    public static func youLine(_ input: YouLineInput, lang: String = "en") -> YouLineResult {
+        let hidden = YouLineResult(line: nil, spokenFrom: L10n.tr(lang, "you.from", ["from": input.from]))
         guard input.location == .fresh, !input.atFrom, !input.atTo, let crowMm = input.crowMm else { return hidden }
         switch input.basis {
         case .atTerminal: return hidden
         case .band(_, _, _, let held) where held != nil: return hidden
         default: break
         }
-        let distance = hereDistance(crowMm: crowMm, units: input.units)
-        let leg = legLabel(basis: input.basis, ownWay: input.ownWay, hereBand: input.hereBand, accessTo: input.accessTo)
-        let spoken = leg.map { "\(distance.spoken), \($0.spoken)" } ?? distance.spoken
-        let text = leg.map { "You · \(distance.text) · \($0.text)" } ?? "You · \(distance.text)"
+        let distance = hereDistance(crowMm: crowMm, units: input.units, lang: lang)
+        let leg = legLabel(basis: input.basis, ownWay: input.ownWay, hereBand: input.hereBand, accessTo: input.accessTo, lang: lang)
+        let spoken = leg.map { L10n.tr(lang, "you.spoken", ["distance": distance.spoken, "leg": $0.spoken]) } ?? distance.spoken
+        let text =
+            leg.map { L10n.tr(lang, "you.lineLeg", ["distance": distance.text, "leg": $0.text]) }
+            ?? L10n.tr(lang, "you.line", ["distance": distance.text])
         return YouLineResult(
             line: YouLine(text: text, distance: distance.text, leg: leg?.text, spoken: spoken),
-            spokenFrom: "From \(input.from), \(spoken)")
+            spokenFrom: L10n.tr(lang, "you.fromSpoken", ["from": input.from, "spoken": spoken]))
     }
 }
 

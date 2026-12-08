@@ -169,6 +169,26 @@ public enum Pace {
         GettingThereOption(id: .other, label: "Bus or another way", line: "You choose the time.", isDefault: false),
     ]
 
+    /// `steps`' labels and lines in `lang` (Settings → Your pace).
+    public static func paceSteps(_ lang: String) -> [PaceStep] {
+        steps.map {
+            var p = $0
+            p.label = L10n.tr(lang, "pace.\(p.id).label")
+            p.line = L10n.tr(lang, "pace.\(p.id).line")
+            return p
+        }
+    }
+
+    /// `gettingThere`'s labels and lines in `lang` (Settings → Getting there).
+    public static func gettingThereChoices(_ lang: String) -> [GettingThereOption] {
+        gettingThere.map {
+            var g = $0
+            g.label = L10n.tr(lang, "gettingThere.\(g.id.rawValue).label")
+            if g.line != nil { g.line = L10n.tr(lang, "gettingThere.\(g.id.rawValue).line") }
+            return g
+        }
+    }
+
     /// A step id this build doesn't know is 100%.
     public static func percent(_ pace: String) -> Int { steps.first { $0.id == pace }?.percent ?? 100 }
 

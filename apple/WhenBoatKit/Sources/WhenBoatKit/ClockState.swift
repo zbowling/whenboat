@@ -32,6 +32,9 @@ public struct ClockState: Sendable {
     /// screen's `tripLocated`, from the same fix as the estimate; nil (no
     /// line) everywhere else. In memory only.
     var journey: YouLineInput?
+    /// The language every engine string of this state is in (docs/localization.md):
+    /// `EngineLanguage.current` on every surface, `en` in tests.
+    public var lang: String = "en"
 
     /// The line above FROM (`You · 0.6 mi away · 15 min walk`, nil for
     /// today's route) and what a screen reader hears on FROM. `from` is the
@@ -44,7 +47,7 @@ public struct ClockState: Sendable {
                 location: .off, atFrom: false, atTo: false, crowMm: nil, units: .mi, basis: .atTerminal, ownWay: false,
                 accessTo: plan.accessTo, from: from.name)
         if let name { input.from = name }
-        return Journey.youLine(input)
+        return Journey.youLine(input, lang: lang)
     }
 
     /// Upcoming sailings for the rows under the answer (and the timetable):
@@ -56,20 +59,25 @@ public struct ClockState: Sendable {
     public func rows(limit: Int?, armed: Set<String>, alerts: [String: Date] = [:], now: Date) -> [SailingRowData] {
         let tz = board.timeZone
         let selected = answer.primary?.sailing.id
-        var list = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
+        var list = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         if let limit { list = Array(list.prefix(limit)) }
         return list.map { e, row in
             let key = ReminderPlanner.key(
                 region: board.region, serviceDate: e.sailing.serviceDate, tripId: e.sailing.tripId, originId: board.from.id)
             return SailingRowData(
                 sailing: e.sailing, departure: WBTime.clock(e.scheduled, tz, style),
-                day: Labels.rowDay(departure: e.scheduled, now: now, timeZone: tz), leaveBy: WBTime.clock(e.leaveBy, tz, style),
-                spokenDeparture: WBTime.full(e.scheduled, tz, style), spokenLeaveBy: WBTime.full(e.leaveBy, tz, style),
+                day: Labels.rowDay(departure: e.scheduled, now: now, timeZone: tz, lang: lang),
+                leaveBy: WBTime.clock(e.leaveBy, tz, style),
+                spokenDeparture: WBTime.full(e.scheduled, tz, style, lang: lang),
+                spokenLeaveBy: WBTime.full(e.leaveBy, tz, style, lang: lang),
                 status: row.kind == .leave ? nil : row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind,
                 selected: e.sailing.id == selected, reminderKey: key, armed: armed.contains(key),
                 serviceDate: e.sailing.serviceDate, departureDate: WBTime.localDate(e.scheduled, tz),
                 arrival: row.arrival, spokenArrival: row.arrivalSpoken,
-                armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style) : nil)
+                armedAt: armed.contains(key) ? WBTime.full(alerts[key] ?? e.leaveBy, tz, style, lang: lang) : nil,
+                spoken: Voice.rowSentence(
+                    departure: e.scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang),
+                lang: lang)
         }
     }
 
@@ -80,7 +88,7 @@ public struct ClockState: Sendable {
     /// class, and it never changes the answer. Only the app's main rows and
     /// timetable show it.
     public func departedRow(now: Date) -> SailingRowData? {
-        guard let row = Engine.departedRow(board: board, now: now, style: style),
+        guard let row = Engine.departedRow(board: board, now: now, style: style, lang: lang),
             let sailing = board.sailings.first(where: { $0.id == row.sailingId }),
             let scheduled = WBTime.parse(sailing.scheduledDeparture)
         else { return nil }
@@ -89,11 +97,13 @@ public struct ClockState: Sendable {
             region: board.region, serviceDate: sailing.serviceDate, tripId: sailing.tripId, originId: board.from.id)
         return SailingRowData(
             sailing: sailing, departure: WBTime.clock(scheduled, tz, style),
-            day: Labels.rowDay(departure: scheduled, now: now, timeZone: tz), leaveBy: WBTime.clock(row.leaveBy, tz, style),
-            spokenDeparture: WBTime.full(scheduled, tz, style), spokenLeaveBy: WBTime.full(row.leaveBy, tz, style),
+            day: Labels.rowDay(departure: scheduled, now: now, timeZone: tz, lang: lang), leaveBy: WBTime.clock(row.leaveBy, tz, style),
+            spokenDeparture: WBTime.full(scheduled, tz, style, lang: lang), spokenLeaveBy: WBTime.full(row.leaveBy, tz, style, lang: lang),
             status: row.text, statusText: row.text, spokenStatus: row.spoken, kind: row.kind, selected: false, reminderKey: key,
             armed: false, serviceDate: sailing.serviceDate, departureDate: WBTime.localDate(scheduled, tz),
-            arrival: row.arrival, spokenArrival: row.arrivalSpoken)
+            arrival: row.arrival, spokenArrival: row.arrivalSpoken, armedAt: nil,
+            spoken: Voice.rowSentence(departure: scheduled, now: now, timeZone: tz, style: style, spokenStatus: row.spoken, lang: lang),
+            lang: lang)
     }
 
     /// The footnote's operator words, from the engine (`Labels.operatorLine`):
@@ -105,7 +115,8 @@ public struct ClockState: Sendable {
             answer.primary?.sailing.serviceDate
             ?? WBTime.parse(board.generatedAt).map { WBTime.localDate($0, board.timeZone) } ?? ""
         return synthetic
-            ? Labels.operatorWords(names: [], synthetic: true, carriedForward: false) : Labels.operatorLine(board: board, date: date)
+            ? Labels.operatorWords(names: [], synthetic: true, carriedForward: false, lang: lang)
+            : Labels.operatorLine(board: board, date: date, lang: lang)
     }
 
     /// The footnote's text segments, with the platform's own words (the
@@ -127,7 +138,9 @@ public struct ClockState: Sendable {
     /// `No more boats today`, …), never a bare time without its context.
     public func compactTitle(now: Date) -> String {
         guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else { return answer.text.headline }
-        if answer.state == .leaveNow { return "Leave now" }
+        if answer.state == .leaveNow { return L10n.tr(lang, "answer.leaveNow") }
+        // The catalog has no short forms yet: another language shows its whole headline (`Sal en 12 min`).
+        guard lang == "en" else { return p.secondsRemaining < 3600 ? answer.text.headline : absoluteTitle }
         if p.secondsRemaining < 3600 { return "\(p.secondsRemaining / 60) min" }
         return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"
     }
@@ -157,7 +170,7 @@ public struct ClockState: Sendable {
     /// state's answer, board, plan, location state and clock style. Only the
     /// app's main screen draws it; every other surface keeps the static foot.
     public func track(now: Date) -> Track {
-        Engine.track(answer: answer, board: board, plan: plan, here: here, now: now, style: style)
+        Engine.track(answer: answer, board: board, plan: plan, here: here, now: now, style: style, lang: lang)
     }
 
     /// Until when the panel's words and track stay as shown: the earlier of
@@ -179,23 +192,26 @@ public struct ClockState: Sendable {
 
     /// Stable absolute text for surfaces that cannot update every minute
     /// (`Leave 5:00`, or the engine's headline): `Answer.absoluteTitle`.
-    public var absoluteTitle: String { answer.absoluteTitle(style: style) }
+    public var absoluteTitle: String { answer.absoluteTitle(style: style, lang: lang) }
 
     /// `5:20 ferry` in leave states, otherwise nil: `Answer.ferry`.
-    public var ferry: String? { answer.ferry(style: style) }
+    public var ferry: String? { answer.ferry(style: style, lang: lang) }
 
+    /// `lang`: the engine language (`EngineLanguage.current` on a device).
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier,
-        routeOverride: UserSettings.Route? = nil
+        routeOverride: UserSettings.Route? = nil, lang: String = "en"
     ) -> Self? {
-        make(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .terminal)
+        make(
+            settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: routeOverride, accessTo: .terminal,
+            lang: lang)
     }
 
     /// `accessTo` is `.dock` for a single-route companion (Woodstock), whose
     /// browsed minutes are the rider's own time to that dock.
     static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, routeOverride: UserSettings.Route?,
-        accessTo: AccessTarget
+        accessTo: AccessTarget, lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         // A terminal renamed since the commute was saved: its id now, the commute's own minutes.
@@ -208,13 +224,13 @@ public struct ClockState: Sendable {
             accessMinutes: settings.browseAccessMinutes, marginMinutes: settings.browseMarginMinutes, placeLabel: nil,
             ownMinutes: accessTo == .dock, accessTo: accessTo)
         var choice: DirectionChoice?
-        var caption = DirectionChooser.browsingCaption
+        var caption = DirectionChooser.browsingWords(lang)
         if routeOverride == nil, !settings.browsing, let c = settings.defaultCommute {
             let ch = DirectionChooser.choose(c, now: now, override: settings.directionOverride)
             choice = ch
             route = .init(region: c.region, from: ch.from, to: ch.to)
             plan = c.plan(ch.direction, driverDefaults: settings.driverDefaults)
-            caption = DirectionChooser.caption(ch, zone: c.timeZone, style: style)
+            caption = DirectionChooser.caption(ch, zone: c.timeZone, style: style, lang: lang)
         } else if let r = routeOverride {
             route = r
         }
@@ -228,7 +244,7 @@ public struct ClockState: Sendable {
             return make(
                 settings: {
                     var s = settings; s.browsing = true; s.browseRoute = route; return s
-                }(), store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: nil, accessTo: accessTo)
+                }(), store: store, now: now, deviceTimeZone: deviceTimeZone, routeOverride: nil, accessTo: accessTo, lang: lang)
         }
         let today = WBTime.localDate(now, manifest.timeZone)
         // Include yesterday so after-midnight trips of the previous service day appear.
@@ -240,11 +256,11 @@ public struct ClockState: Sendable {
         plan.line =
             accessTo == .terminal
             ? DriverDefaults.planLine(settings.driverDefaults, terminal: board.from.id, timeZone: board.timeZone) : nil
-        let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style)
+        let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         return Self(
             route: route, direction: choice, caption: caption, from: board.from, to: board.to, plan: plan,
             board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
-            nextChange: Engine.nextTextChange(answer, now: now))
+            nextChange: Engine.nextTextChange(answer, now: now), lang: lang)
     }
 }
 
@@ -281,5 +297,12 @@ public struct SailingRowData: Identifiable, Hashable, Sendable {
     /// time, which is the leave-by only when it was armed with the plan's
     /// minutes. Nil when nothing is armed for the row.
     public var armedAt: String?
+    /// The row as one heard sentence (`Voice.rowSentence`): `5:20 PM ferry,
+    /// leave by 5:00 PM`; a boat on another day says which, as an
+    /// alternative does: `7:10 AM ferry tomorrow, …`, `… ferry on Mon, …`.
+    /// For VoiceOver and spoken intent answers.
+    public var spoken: String = ""
+    /// The engine language the row's words are in.
+    public var lang: String = "en"
     public var id: String { sailing.id }
 }

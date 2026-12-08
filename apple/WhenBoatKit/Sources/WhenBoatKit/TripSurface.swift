@@ -12,7 +12,8 @@ extension ClockState {
     /// the app's main screen adds its estimate with `tripLocated`.
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier, leg: TripLeg,
-        usual: UsualTime? = nil, caption: TripCaption = .none, nextChange: Date? = nil, accessTo: AccessTarget = .terminal
+        usual: UsualTime? = nil, caption: TripCaption = .none, nextChange: Date? = nil, accessTo: AccessTarget = .terminal,
+        lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         let catalog = store.terminals
@@ -26,11 +27,11 @@ extension ClockState {
         let usual = usual ?? leg.usual
         let plan = tripPlan(settings: settings, usual: usual, from: board.from.id, timeZone: board.timeZone, accessTo: accessTo)
         let style = settings.clockStyle
-        let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style)
+        let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         var state = Self(
             route: .init(region: manifest.region, from: from, to: to), direction: nil, caption: caption.caption, from: board.from,
             to: board.to, plan: plan, board: board, answer: answer, style: style, synthetic: board.schedule.synthetic,
-            nextChange: Engine.nextTextChange(answer, now: now))
+            nextChange: Engine.nextTextChange(answer, now: now), lang: lang)
         state.spokenCaption = caption.spokenCaption
         state.tripNextChange = nextChange
         return state
@@ -79,7 +80,8 @@ extension ClockState {
         trip.gateUntil = found.atFrom || found.suppressReach ? found.gateUntil : nil
         s.plan.trip = trip
         s.here = found.here
-        s.answer = Engine.answer(board: board, now: now, plan: s.plan, here: found.here, deviceTimeZone: deviceTimeZone, style: style)
+        s.answer = Engine.answer(
+            board: board, now: now, plan: s.plan, here: found.here, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         s.nextChange = Engine.nextTextChange(s.answer, now: now)
         // The journey line reads the answer's own basis and `atFrom`, so its minutes are the leave time's.
         if let basis = s.answer.travelBasis {
@@ -89,7 +91,7 @@ extension ClockState {
                 from: s.from.name)
             s.journey = input
             // Worked out again just after the fix stops counting, so the line goes with it even when nothing else changes.
-            if Journey.youLine(input).line != nil, let until = found.youUntil {
+            if Journey.youLine(input, lang: lang).line != nil, let until = found.youUntil {
                 s.nextChange = min(s.nextChange, until.addingTimeInterval(0.001))
             }
         }
@@ -138,14 +140,14 @@ public enum TripSurface {
     /// from the migrated trips, so the evening still shows the way home.
     public static func state(
         settings: UserSettings, store: SnapshotStore, decision: TripDecision?, now: Date,
-        deviceTimeZone: String = TimeZone.current.identifier, only pair: FixedPair? = nil
+        deviceTimeZone: String = TimeZone.current.identifier, only pair: FixedPair? = nil, lang: String = "en"
     ) -> ClockState? {
         let decision = decision ?? pendingDecision(settings: settings, store: store, now: now, only: pair)
         let leg = leg(settings: settings, decision: decision, now: now, only: pair, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, leg: leg,
-            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock)
-            ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair)
+            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, lang: lang)
+            ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
     }
 
     /// The usual time a surface without the memory has for a terminal: the
@@ -194,10 +196,12 @@ public enum TripSurface {
 
     /// The demo's surface (widget previews, the watch's demo mode): the
     /// decision the app would write from the demo settings' seeded trips.
-    public static func demoState(settings: UserSettings, store: SnapshotStore, now: Date, only pair: FixedPair? = nil) -> ClockState? {
+    public static func demoState(
+        settings: UserSettings, store: SnapshotStore, now: Date, only pair: FixedPair? = nil, lang: String = "en"
+    ) -> ClockState? {
         state(
             settings: settings, store: store, decision: demoDecision(settings: settings, store: store, now: now, only: pair), now: now,
-            only: pair)
+            only: pair, lang: lang)
     }
 
     /// The decision the demo follows: the one the app would write from the
@@ -226,13 +230,13 @@ public enum TripSurface {
     /// pair with the default time (as `ClockState.make` always has); a
     /// companion shows none rather than another route.
     public static func fallback(
-        settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, only pair: FixedPair?
+        settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String, only pair: FixedPair?, lang: String = "en"
     ) -> ClockState? {
         guard pair == nil, let t = store.terminals?.terminals, let a = t.first, let b = t.first(where: { a.destinations.contains($0.id) })
         else { return nil }
         let usual = settings.usualTime(terminal: a.id, locationOn: false, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
-            leg: TripLeg(at: now, from: a.id, to: b.id, minutes: usual.minutes, mode: nil))
+            leg: TripLeg(at: now, from: a.id, to: b.id, minutes: usual.minutes, mode: nil), lang: lang)
     }
 }

@@ -317,7 +317,7 @@ extension ClockState {
         guard let here else { return self }
         var s = self
         s.here = here
-        s.answer = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: deviceTimeZone, style: style)
+        s.answer = Engine.answer(board: board, now: now, plan: plan, here: here, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         s.nextChange = Engine.nextTextChange(s.answer, now: now)
         return s
     }

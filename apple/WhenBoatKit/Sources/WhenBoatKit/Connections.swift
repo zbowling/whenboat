@@ -81,6 +81,9 @@ public enum Connections {
     /// Shown once at the top of a timetable list that has any connection.
     public static let note = "WhenBoat's connections, from the timetable. Not guaranteed."
 
+    /// `note` in `lang`.
+    public static func connectionsNote(_ lang: String) -> String { L10n.tr(lang, "connections.note") }
+
     /// A sailing with its instants in whole milliseconds.
     private struct Timed {
         var sailing: Sailing
@@ -103,7 +106,9 @@ public enum Connections {
     /// any other pair are ignored. Each service date is paired on its own,
     /// with a per-terminal gate: the shown date and the ferry board's date
     /// must both be `service`, on the same schedule version.
-    public static func rows(shown: DepartureBoard, ferries: [DepartureBoard], rule: ConnectionRule, style: ClockStyle) -> [ConnectionRow] {
+    public static func rows(
+        shown: DepartureBoard, ferries: [DepartureBoard], rule: ConnectionRule, style: ClockStyle, lang: String = "en"
+    ) -> [ConnectionRow] {
         let zone = shown.timeZone
         // terminal → shuttle id → the ferry it connects with there
         var found: [String: [String: Found]] = [:]
@@ -119,7 +124,7 @@ public enum Connections {
             let text = Self.text(
                 kind: rule.kind,
                 ferries: list.map { ConnectionPlace(place: $0.hit.place, departure: WBTime.parse($0.hit.ferry.scheduledDeparture)!) },
-                timeZone: zone, style: style)
+                timeZone: zone, style: style, lang: lang)
             return ConnectionRow(
                 sailingId: s.id,
                 connections: list.map {
@@ -133,17 +138,22 @@ public enum Connections {
     /// order: `For the 8:00 ferry to San Francisco and the 8:05 to South San
     /// Francisco` (heard `8:00 AM`, `8:05 AM`), or `After the 9:20 ferry from
     /// San Francisco` towards Alameda, rendered in `timeZone`.
-    public static func text(kind: ConnectionKind, ferries: [ConnectionPlace], timeZone: String, style: ClockStyle) -> ConnectionText {
+    public static func text(
+        kind: ConnectionKind, ferries: [ConnectionPlace], timeZone: String, style: ClockStyle, lang: String = "en"
+    ) -> ConnectionText {
         if ferries.isEmpty { return ConnectionText(label: nil, spoken: nil) }
-        let (lead, prep) = kind == .toFerry ? ("For", "to") : ("After", "from")
+        let key = kind == .toFerry ? "connections.toFerry" : "connections.fromFerry"
         func say(_ time: (Date) -> String) -> String {
-            ferries.enumerated().map { i, f in
-                i == 0 ? "\(lead) the \(time(f.departure)) ferry \(prep) \(f.place)" : " and the \(time(f.departure)) \(prep) \(f.place)"
-            }.joined()
+            var list = ""
+            for (i, f) in ferries.enumerated() {
+                let params = ["time": time(f.departure), "place": f.place]
+                list = i == 0 ? L10n.tr(lang, key, params) : L10n.tr(lang, "\(key)More", params.merging(["list": list]) { a, _ in a })
+            }
+            return list
         }
         return ConnectionText(
             label: say { WBTime.clock($0, timeZone, style) },
-            spoken: say { WBTime.full($0, timeZone, style) })
+            spoken: say { WBTime.full($0, timeZone, style, lang: lang) })
     }
 
     /// The first board in `ferries` for `terminal`: hub → terminal (toFerry) or terminal → hub (fromFerry).

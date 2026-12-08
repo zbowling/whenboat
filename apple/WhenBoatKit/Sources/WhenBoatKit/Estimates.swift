@@ -20,20 +20,22 @@ public enum AccessEstimator {
     static func km(_ meters: Int) -> String { String(format: "%.1f", Double(meters / 100) / 10) }
 
     /// `straightLineMeters` is accepted only to make the trap explicit: it is ignored.
-    public static func walk(pathMeters: Int?, paceKmh: Int?, straightLineMeters: Int? = nil) -> WalkEstimate {
+    public static func walk(pathMeters: Int?, paceKmh: Int?, straightLineMeters: Int? = nil, lang: String = "en") -> WalkEstimate {
         guard let meters = pathMeters, meters > 0, meters <= maxWalkMeters else {
-            return WalkEstimate(kind: .askMinutes, minMinutes: nil, maxMinutes: nil, text: "Enter your usual minutes")
+            return WalkEstimate(kind: .askMinutes, minMinutes: nil, maxMinutes: nil, text: L10n.tr(lang, "estimate.askMinutes"))
         }
         if let pace = paceKmh, pace > 0 {
             let m = ceilMinutes(meters, pace)
             return WalkEstimate(
                 kind: .single, minMinutes: m, maxMinutes: m,
-                text: "Roughly \(m) min (\(km(meters)) km at \(pace) km/h) before your boarding margin")
+                text: L10n.tr(lang, "estimate.single", ["n": "\(m)", "km": km(meters), "kmh": "\(pace)"]))
         }
         let lo = ceilMinutes(meters, briskKmh), hi = ceilMinutes(meters, comfortableKmh)
         return WalkEstimate(
             kind: .range, minMinutes: lo, maxMinutes: hi,
-            text: "Roughly \(lo)–\(hi) min (\(km(meters)) km at \(comfortableKmh)–\(briskKmh) km/h) before your boarding margin")
+            text: L10n.tr(
+                lang, "estimate.range",
+                ["lo": "\(lo)", "hi": "\(hi)", "km": km(meters), "slow": "\(comfortableKmh)", "fast": "\(briskKmh)"]))
     }
 
     public static func total(

@@ -66,36 +66,37 @@ public enum ReminderPlanner {
 
     public static func plan(
         board: DepartureBoard, sailingId: String, now: Date, accessMinutes: Int, marginMinutes: Int,
-        sound: ReminderSound, style: ClockStyle
+        sound: ReminderSound, style: ClockStyle, lang: String = "en"
     ) -> ReminderPlan {
         let tz = board.timeZone
         let empty = ReminderPlan.Text(title: nil, body: nil, confirmation: nil, summary: nil, message: nil)
         guard let s = board.sailings.first(where: { $0.id == sailingId }) else {
             var t = empty
-            t.message = goneMessage
+            t.message = goneMessage(lang)
             return ReminderPlan(result: .unknownSailing, key: "", fireAt: nil, alternatives: [], text: t)
         }
         let plan = Plan(accessMinutes: accessMinutes, marginMinutes: marginMinutes, placeLabel: nil)
         let k = key(region: board.region, serviceDate: s.serviceDate, tripId: s.tripId, originId: board.from.id)
         let e = Engine.evaluate(s, now: now, plan: plan)
         let alternatives = Self.alternatives(board, after: e.scheduled, excluding: s.id, now: now, plan: plan).map(\.sailing.id)
-        let dep = WBTime.full(e.scheduled, tz, style)
+        let dep = WBTime.full(e.scheduled, tz, style, lang: lang)
         if s.status != .scheduled {
             var t = empty
-            t.message = cancelledMessage(dep)
+            t.message = cancelledMessage(dep, lang)
             return ReminderPlan(result: .cancelled, key: k, fireAt: nil, alternatives: alternatives, text: t)
         }
         if e.leaveBy <= now {
             var t = empty
-            t.message = "Time to leave now"
+            t.message = L10n.tr(lang, "reminder.leaveNow")
             return ReminderPlan(result: .tooLate, key: k, fireAt: e.leaveBy, alternatives: alternatives, text: t)
         }
-        let fire = WBTime.full(e.leaveBy, tz, style)
+        let fire = WBTime.full(e.leaveBy, tz, style, lang: lang)
         return ReminderPlan(
             result: .armed, key: k, fireAt: e.leaveBy, alternatives: [],
             text: .init(
-                title: title, body: body(dep, from: board.from, to: board.to), confirmation: confirmation(sound, fire),
-                summary: summary(dep, board, access: accessMinutes, margin: marginMinutes, fire: fire), message: nil))
+                title: title(lang), body: body(dep, from: board.from, to: board.to, lang),
+                confirmation: confirmation(sound, fire, lang),
+                summary: summary(dep, board, access: accessMinutes, margin: marginMinutes, fire: fire, lang), message: nil))
     }
 
     // MARK: Reconcile
@@ -114,7 +115,9 @@ public enum ReminderPlanner {
     /// `keep`); a new leave-by earlier than the saved alert → `moveEarlier`;
     /// otherwise `keep`. Never later, and the same data twice gives `keep` the
     /// second time. Pinned by service/fixtures/reminders `reconcile`.
-    public static func reconcile(_ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle) -> ReminderReconcile {
+    public static func reconcile(
+        _ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle, lang: String = "en"
+    ) -> ReminderReconcile {
         let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
         let (sailing, rekey) = locate(r, board: board)
         let e = sailing.map { Engine.evaluate($0, now: now, plan: plan) }
@@ -132,28 +135,31 @@ public enum ReminderPlanner {
                 action: .remove, fireAt: nil, rekey: rekey, alternatives: options.map(\.sailing.id),
                 text: .init(
                     message: message,
-                    alternatives: options.map { Labels.alternative(departure: $0.scheduled, now: now, timeZone: tz, style: style) }))
+                    alternatives: options.map {
+                        Labels.alternative(departure: $0.scheduled, now: now, timeZone: tz, style: style, lang: lang)
+                    }))
         }
         // 3. Gone from a timetable that verifies its date.
-        guard let sailing, let e else { return remove(goneMessage) }
-        let dep = WBTime.full(e.scheduled, tz, style)
+        guard let sailing, let e else { return remove(goneMessage(lang)) }
+        let dep = WBTime.full(e.scheduled, tz, style, lang: lang)
         // 4. Cancelled, or skipping this stop: the same words.
-        if sailing.status == .cancelled || sailing.status == .skipped { return remove(cancelledMessage(dep)) }
+        if sailing.status == .cancelled || sailing.status == .skipped { return remove(cancelledMessage(dep, lang)) }
         // 5. The new deadline has passed: sound the alert once, now, if it hasn't yet.
         if e.leaveBy <= now {
             guard r.fireAt > now else { return keep }
             return ReminderReconcile(
                 action: .fireNow, fireAt: now, rekey: rekey,
-                text: .init(title: title, body: body(dep, from: board.from, to: board.to)))
+                text: .init(title: title(lang), body: body(dep, from: board.from, to: board.to, lang)))
         }
         // 6. Only earlier: a delay, an estimate that went away or the same data again keeps it.
         guard e.leaveBy < r.fireAt else { return keep }
-        let fire = WBTime.full(e.leaveBy, tz, style)
+        let fire = WBTime.full(e.leaveBy, tz, style, lang: lang)
         return ReminderReconcile(
             action: .moveEarlier, fireAt: e.leaveBy, rekey: rekey,
             text: .init(
-                title: title, body: body(dep, from: board.from, to: board.to), confirmation: confirmation(r.sound, fire),
-                summary: summary(dep, board, access: r.accessMinutes, margin: r.marginMinutes, fire: fire)))
+                title: title(lang), body: body(dep, from: board.from, to: board.to, lang),
+                confirmation: confirmation(r.sound, fire, lang),
+                summary: summary(dep, board, access: r.accessMinutes, margin: r.marginMinutes, fire: fire, lang)))
     }
 
     // MARK: A renamed terminal
@@ -169,24 +175,24 @@ public enum ReminderPlanner {
     /// row's bell all move to the ids the timetable uses now. Without a
     /// rename this is `reconcile` on the reminder as saved.
     public static func reconcile(
-        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle,
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String = "en",
         board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> ReminderReconcile {
         let r = saved.following(catalog)
         let b = board(r.from.id, r.to.id)
-        var out = reconcile(r, board: b, now: now, style: style)
+        var out = reconcile(r, board: b, now: now, style: style, lang: lang)
         out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
         return out
     }
 
     /// `deliver` for the same reminder: see `reconcile(_:following:…)`.
     public static func deliver(
-        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle,
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String = "en",
         board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> ReminderDelivery {
         let r = saved.following(catalog)
         let b = board(r.from.id, r.to.id)
-        var out = deliver(r, board: b, now: now, style: style)
+        var out = deliver(r, board: b, now: now, style: style, lang: lang)
         out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
         return out
     }
@@ -249,8 +255,10 @@ public enum ReminderPlanner {
     /// message and alternatives, never the alert. Anything else → `show`: the
     /// alert's title and body, as when it was armed. Pinned by
     /// service/fixtures/reminders `deliver`.
-    public static func deliver(_ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle) -> ReminderDelivery {
-        let out = reconcile(r, board: board, now: now, style: style)
+    public static func deliver(
+        _ r: ArmedReminder, board: DepartureBoard?, now: Date, style: ClockStyle, lang: String = "en"
+    ) -> ReminderDelivery {
+        let out = reconcile(r, board: board, now: now, style: style, lang: lang)
         switch out.action {
         case .departed:
             return ReminderDelivery(action: .drop, rekey: out.rekey)
@@ -260,10 +268,10 @@ public enum ReminderPlanner {
                 text: .init(message: out.text.message, alternatives: out.text.alternatives))
         case .keep, .fireNow, .moveEarlier:
             let scheduled = locate(r, board: board).sailing.flatMap { WBTime.parse($0.scheduledDeparture) } ?? r.scheduledDeparture
-            let dep = WBTime.full(scheduled, board?.timeZone ?? r.timeZone, style)
+            let dep = WBTime.full(scheduled, board?.timeZone ?? r.timeZone, style, lang: lang)
             return ReminderDelivery(
                 action: .show, rekey: out.rekey,
-                text: .init(title: title, body: body(dep, from: board?.from ?? r.from, to: board?.to ?? r.to)))
+                text: .init(title: title(lang), body: body(dep, from: board?.from ?? r.from, to: board?.to ?? r.to, lang)))
         }
     }
 
@@ -316,21 +324,26 @@ public enum ReminderPlanner {
 
     // MARK: Text
 
-    static let title = "Time to leave for the ferry"
-    static let goneMessage = "That sailing is no longer in the timetable"
+    static func title(_ lang: String) -> String { L10n.tr(lang, "reminder.title") }
+    static func goneMessage(_ lang: String) -> String { L10n.tr(lang, "reminder.gone") }
 
-    static func cancelledMessage(_ dep: String) -> String { "The \(dep) ferry was cancelled, so its reminder was removed." }
+    static func cancelledMessage(_ dep: String, _ lang: String) -> String { L10n.tr(lang, "reminder.cancelled", ["time": dep]) }
 
-    static func body(_ dep: String, from: TerminalRef, to: TerminalRef) -> String {
-        "Leave now for the \(dep) ferry from \(from.shortName) to \(to.shortName)."
+    static func body(_ dep: String, from: TerminalRef, to: TerminalRef, _ lang: String) -> String {
+        L10n.tr(lang, "reminder.body", ["time": dep, "from": from.shortName, "to": to.shortName])
     }
 
-    static func confirmation(_ sound: ReminderSound, _ fire: String) -> String {
-        sound == .horn ? "Boat horn set for \(fire)" : "Quiet alert set for \(fire)"
+    static func confirmation(_ sound: ReminderSound, _ fire: String, _ lang: String) -> String {
+        L10n.tr(lang, sound == .horn ? "reminder.hornSet" : "reminder.quietSet", ["time": fire])
     }
 
-    static func summary(_ dep: String, _ board: DepartureBoard, access: Int, margin: Int, fire: String) -> String {
-        "\(board.from.shortName) → \(board.to.shortName) · \(dep) ferry · \(access) min travel + \(margin) min margin · alert at \(fire)"
+    static func summary(_ dep: String, _ board: DepartureBoard, access: Int, margin: Int, fire: String, _ lang: String) -> String {
+        L10n.tr(
+            lang, "reminder.summary",
+            [
+                "from": board.from.shortName, "to": board.to.shortName, "time": dep, "access": "\(access)", "margin": "\(margin)",
+                "alert": fire,
+            ])
     }
 }
 
@@ -497,7 +510,8 @@ extension ReminderPlanner {
     /// `T`. It only ever moves an alert earlier than today's sheet would.
     /// Pinned by service/fixtures/reminders `sheet`.
     public static func sheetAccessMinutes(
-        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, armedMinutes: Int?, now: Date, style: ClockStyle
+        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, armedMinutes: Int?, now: Date, style: ClockStyle,
+        lang: String = "en"
     ) -> SheetDefault {
         guard let s = board.sailings.first(where: { $0.id == sailingId }) else {
             return SheetDefault(minutes: armedMinutes ?? plan.accessMinutes, caption: [])
@@ -506,7 +520,21 @@ extension ReminderPlanner {
         // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
         let base = armedMinutes ?? (plan.accessMinutes + e.lineMinutes)
         guard let here else { return SheetDefault(minutes: base, caption: []) }
-        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
+        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
+        func marks() -> [FootnoteSegment] {
+            var out = [
+                FootnoteSegment(
+                    kind: .attribution, text: L10n.tr(lang, "footnote.osm"), spoken: L10n.tr(lang, "footnote.spoken.osm"),
+                    url: TravelConstants.attributionUrl)
+            ]
+            func marker(_ key: String) -> FootnoteSegment {
+                let words = L10n.tr(lang, key)
+                return FootnoteSegment(kind: .demo, text: words, spoken: words)
+            }
+            if here.demo.location { out.append(marker("footnote.demoLocation")) }
+            if here.demo.table { out.append(marker("footnote.demoTravelTimes")) }
+            return out
+        }
         let horizon = Int64(TravelConstants.hereHorizonMinutes) * 60_000
         if let trip = plan.trip {
             // The commute model keeps the rule exactly (commute-model.md "The
@@ -529,16 +557,11 @@ extension ReminderPlanner {
             }
             var caption: [FootnoteSegment] = []
             if let said = Pace.travelFootnote(
-                basis: about, bufferMinutes: nil, accessTo: plan.accessTo, timeZone: board.timeZone, style: style)
+                basis: about, bufferMinutes: nil, accessTo: plan.accessTo, timeZone: board.timeZone, style: style, lang: lang)
             {
                 caption.append(FootnoteSegment(kind: .here, text: said.text, spoken: said.spoken))
             }
-            caption.append(
-                FootnoteSegment(
-                    kind: .attribution, text: TravelConstants.attributionText, spoken: TravelConstants.attributionSpoken,
-                    url: TravelConstants.attributionUrl))
-            if here.demo.location { caption.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
-            if here.demo.table { caption.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times")) }
+            caption += marks()
             return SheetDefault(minutes: raised, caption: caption)
         }
         guard ctx.near, let held = ctx.held, held.basisMinutes > plan.accessMinutes, ctx.departsToday(e),
@@ -546,16 +569,8 @@ extension ReminderPlanner {
         else { return SheetDefault(minutes: base, caption: []) }
         let fromBand = held.basisMinutes + Engine.lineMinutes(plan, scheduledDeparture: e.scheduled, fromDriveBand: ctx.fromDriveBand)
         guard fromBand > base else { return SheetDefault(minutes: base, caption: []) }
-        let l = Travel.heldLabel(held, here: here, now: now, timeZone: board.timeZone, style: style)
-        var caption = [
-            FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken),
-            FootnoteSegment(
-                kind: .attribution, text: TravelConstants.attributionText, spoken: TravelConstants.attributionSpoken,
-                url: TravelConstants.attributionUrl),
-        ]
-        if here.demo.location { caption.append(FootnoteSegment(kind: .demo, text: "Demo location", spoken: "Demo location")) }
-        if here.demo.table { caption.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times")) }
-        return SheetDefault(minutes: fromBand, caption: caption)
+        let l = Travel.heldLabel(held, here: here, now: now, timeZone: board.timeZone, style: style, lang: lang)
+        return SheetDefault(minutes: fromBand, caption: [FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken)] + marks())
     }
 
     /// `sheetCannotLine(board, sailingId, plan, here, now, clock)`: for a
@@ -566,13 +581,13 @@ extension ReminderPlanner {
     /// in place of `Time to leave now`, and keeps it when the rider's own
     /// minutes arm the alert. Pinned by service/fixtures/reminders `sheetCannot`.
     public static func sheetCannotLine(
-        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, now: Date, style: ClockStyle
+        board: DepartureBoard, sailingId: String, plan: Plan, here: Here?, now: Date, style: ClockStyle, lang: String = "en"
     ) -> String? {
         guard let here else { return nil }
         let items = Engine.rowItems(board: board, now: now, plan: plan, here: here, style: style)
         guard let (e, row) = items.first(where: { $0.1.sailingId == sailingId }), row.kind == .cannot else { return nil }
-        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style)
-        return Engine.missedNote(ctx, { WBTime.full($0, board.timeZone, style) }, e)
+        let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
+        return Engine.missedNote(ctx, { WBTime.full($0, board.timeZone, style, lang: lang) }, e)
     }
 
     /// `remindTarget(board, plan, here, armed, now)`: the sailing a sheet
@@ -581,7 +596,8 @@ extension ReminderPlanner {
     /// default. Without `here` it is the typed choice, as today. Pinned by
     /// service/fixtures/reminders `remindTarget`.
     public static func remindTarget(
-        board: DepartureBoard, plan: Plan, here: Here?, armedMinutes: (Sailing) -> Int?, now: Date, style: ClockStyle
+        board: DepartureBoard, plan: Plan, here: Here?, armedMinutes: (Sailing) -> Int?, now: Date, style: ClockStyle,
+        lang: String = "en"
     ) -> (sailingId: String, minutes: Int)? {
         let ordered = Engine.evaluateAll(board: board, now: now, plan: plan).filter(\.usable).sorted {
             if $0.effectiveDeparture != $1.effectiveDeparture { return $0.effectiveDeparture < $1.effectiveDeparture }
@@ -590,8 +606,8 @@ extension ReminderPlanner {
         }
         for e in ordered {
             let d = sheetAccessMinutes(
-                board: board, sailingId: e.sailing.id, plan: plan, here: here, armedMinutes: armedMinutes(e.sailing), now: now, style: style
-            )
+                board: board, sailingId: e.sailing.id, plan: plan, here: here, armedMinutes: armedMinutes(e.sailing), now: now,
+                style: style, lang: lang)
             let leaveBy = e.effectiveDeparture.addingTimeInterval(-Double((d.minutes + plan.marginMinutes) * 60))
             if leaveBy >= now { return (e.sailing.id, d.minutes) }
         }

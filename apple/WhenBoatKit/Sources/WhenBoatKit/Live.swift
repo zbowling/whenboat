@@ -40,13 +40,15 @@ public struct LiveSettings: Hashable, Sendable {
     public var noun: String
     public var deviceZone: String
     public var style: ClockStyle
+    /// The language of every line (docs/localization.md), at the time the content is made.
+    public var lang: String
 
     public init(
         accessMinutes: Int, marginMinutes: Int, mode: TravelMode, pace: String, variant: LiveVariant, noun: String,
-        deviceZone: String, style: ClockStyle
+        deviceZone: String, style: ClockStyle, lang: String = "en"
     ) {
         self.accessMinutes = accessMinutes; self.marginMinutes = marginMinutes; self.mode = mode; self.pace = pace
-        self.variant = variant; self.noun = noun; self.deviceZone = deviceZone; self.style = style
+        self.variant = variant; self.noun = noun; self.deviceZone = deviceZone; self.style = style; self.lang = lang
     }
 }
 
@@ -234,6 +236,10 @@ public struct LiveFace: Codable, Hashable, Sendable {
     public var compact: LiveCompact?
     public var short: LiveLine?
     public var tags: [LiveLine]
+    /// Whether a tag marks demo data (the timetable, a demo location or demo
+    /// travel times), in any language: surfaces read this, never the words.
+    /// Nil in a face posted by an older build.
+    public var demo: Bool?
     public var onMyWay: Bool
     public var spoken: String
     public var leaveBy: Date

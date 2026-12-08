@@ -23,8 +23,10 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var selected: Bool
     public var armed: Bool
     public var spokenDeparture: String
-    /// ` tomorrow`, ` on Mon`: said after `5:20 PM ferry`; empty today.
-    public var spokenDay: String
+    /// The engine's whole heard row (`SailingRowData.spoken`): `5:20 PM ferry
+    /// tomorrow, leave by 5:00 PM`. Nil: the engine's today form from
+    /// `spokenDeparture` and `spokenStatus`.
+    public var spokenRow: String?
     public var spokenLeaveBy: String
     public var armedAt: String?
     /// The engine's connection line under the row (`For the 8:40 ferry to San
@@ -38,31 +40,34 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     public var arrival: String?
     /// The same as heard: `arrives at 5:45 PM`.
     public var spokenArrival: String?
+    /// The engine language the row's words are in (its joins and fallbacks).
+    public var lang: String
 
     public init(
         id: String, departure: String, day: String? = nil, leaveBy: String, status: String?, statusText: String? = nil,
-        spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenDay: String = "",
+        spokenStatus: String? = nil, struck: Bool = false, selected: Bool, armed: Bool, spokenDeparture: String, spokenRow: String? = nil,
         spokenLeaveBy: String, armedAt: String?, connection: String? = nil, spokenConnection: String? = nil,
-        arrival: String? = nil, spokenArrival: String? = nil
+        arrival: String? = nil, spokenArrival: String? = nil, lang: String = "en"
     ) {
         self.id = id
         self.departure = departure
         self.day = day
         self.leaveBy = leaveBy
         self.status = status
-        self.statusText = statusText ?? status ?? String(localized: "leave \(leaveBy)", bundle: .module)
-        self.spokenStatus = spokenStatus ?? status ?? String(localized: "leave by \(spokenLeaveBy)", bundle: .module)
+        self.statusText = statusText ?? status ?? L10n.tr(lang, "row.leave", ["time": leaveBy])
+        self.spokenStatus = spokenStatus ?? status ?? L10n.tr(lang, "row.spoken.leave", ["time": spokenLeaveBy])
         self.struck = struck
         self.selected = selected
         self.armed = armed
         self.spokenDeparture = spokenDeparture
-        self.spokenDay = spokenDay
+        self.spokenRow = spokenRow
         self.spokenLeaveBy = spokenLeaveBy
         self.armedAt = armedAt
         self.connection = connection
         self.spokenConnection = spokenConnection
         self.arrival = arrival
         self.spokenArrival = spokenArrival
+        self.lang = lang
     }
 
     /// The middle column's words: the engine's row words, then its arrival
@@ -78,12 +83,16 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
     /// Francisco and the 8:05 AM to South San Francisco. Reminder set for
     /// 7:32 AM` (docs/domain/connections.md, Screen readers). Never a separate
     /// focus stop.
+    /// The row is the engine's whole sentence (`voice.row…`), the joins are
+    /// the catalog's (`punct.spokenSeparator`, `punct.sentenceJoin`), and
+    /// `Reminder set for 5:00 PM` is one localized UI sentence.
     public var spokenLabel: String {
-        let ferry = String(localized: "\(spokenDeparture) ferry\(spokenDay)", bundle: .module)
-        let head = [ferry, spokenStatus, spokenArrival].compactMap { $0 }.joined(separator: ", ")
+        let comma = L10n.tr(lang, "punct.spokenSeparator")
+        let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": spokenStatus])
+        let head = [row, spokenArrival].compactMap { $0 }.joined(separator: comma)
         let reminder = armedAt.map { String(localized: "Reminder set for \($0)", bundle: .module) }
-        guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: ", ") }
-        return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: ". ")
+        guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: comma) }
+        return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.sentenceJoin"))
     }
 }
 
@@ -180,14 +189,13 @@ extension SailingRowData {
     /// in Woodstock, whose `departed` row then reads `departed` alone, with
     /// its connection line.
     public func rowModel(day: String?, connection: ConnectionRow? = nil, arrivals: Bool) -> SailingRowModel {
-        var row = self
-        row.day = day
-        return SailingRowModel(
+        SailingRowModel(
             id: id, departure: departure, day: day, leaveBy: leaveBy, status: status, statusText: statusText, spokenStatus: spokenStatus,
             struck: sailing.status == .cancelled || sailing.status == .skipped,
-            selected: selected, armed: armed, spokenDeparture: spokenDeparture, spokenDay: row.spokenDay,
+            selected: selected, armed: armed, spokenDeparture: spokenDeparture,
+            spokenRow: day == nil ? nil : spoken,
             spokenLeaveBy: spokenLeaveBy, armedAt: armed ? armedAt ?? spokenLeaveBy : nil, connection: connection?.label,
             spokenConnection: connection?.spoken, arrival: arrivals ? arrival : nil,
-            spokenArrival: arrivals ? spokenArrival : nil)
+            spokenArrival: arrivals ? spokenArrival : nil, lang: lang)
     }
 }

@@ -121,7 +121,7 @@ extension TripChooser {
         }
 
         func result(_ pair: TripPair, _ source: TripSource, until: Int64? = nil, guessed: Bool = false) -> TripChoice {
-            let caption = TripChooser.caption(source: source, located: located)
+            let caption = TripChooser.caption(source: source, located: located, lang: input.lang)
             return TripChoice(
                 from: pair.from, to: pair.to, source: source, guessed: guessed, caption: caption.caption,
                 spokenCaption: caption.spokenCaption, nextChange: until.map(WBTime.date(millis:)))
