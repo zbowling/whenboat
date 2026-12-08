@@ -111,7 +111,11 @@ major point is fixed below. Where a fix was changed or narrowed, a
   - the fix (position, accuracy, speed, time);
   - the previous band;
   - the current band;
-  - the hold.
+  - the hold;
+  - the straight-line distance from the fix to FROM on the main screen's
+    journey line (`You · 0.6 mi away`, owner decision 2026-12-07,
+    [commute-model.md](commute-model.md#the-journey-line-owner-decision-2026-12-07)),
+    computed from the fix the leave time used and rounded for display.
 
   None of it is ever stored, backed up, restored, logged, sent, or put into
   a URL, share link, widget, notification, Live Activity or telemetry. How

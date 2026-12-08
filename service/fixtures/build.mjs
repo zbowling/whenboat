@@ -8877,6 +8877,137 @@ emit("estimates/cases.json", estimates);
 for (const c of boards.cases) c.expect.generatedAt = c.now;
 emit("boards/cases.json", boards);
 emit("advisories/cases.json", advisories);
+// ─── The journey line: where you are, above FROM (docs/domain/commute-model.md "The journey line") ───
+// Written by hand from the design review's A6 compact (owner decision
+// 2026-12-07): `You · 0.6 mi away · 15 min walk`. Never generated from an
+// implementation. Millimetres because near.ts `crowMm` measures in them.
+const MI_MM = 1_609_344; // one statute mile, exactly
+const SFFB = "San Francisco Ferry Building";
+const jWalk = (hi, floor = hi, pace = "usual", from = null) => ({ kind: "band", mode: "walk", band: { hiMinutes: hi, floorMinutes: floor }, pace, from });
+const jDrive = (hi, floor = hi) => ({ kind: "band", mode: "drive", band: { hiMinutes: hi, floorMinutes: floor }, pace: "usual", from: null });
+const jUsual = (minutes, source = "typed", mode = null) => ({ kind: "usual", minutes, source, mode });
+const said = (text, spoken) => ({ text, spoken });
+
+labels.distanceUnits = {
+  description:
+    "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (owner question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
+  cases: [
+    { id: "us", region: "US", expect: "mi" },
+    { id: "gb", region: "GB", expect: "mi" },
+    { id: "liberia", region: "LR", expect: "mi" },
+    { id: "myanmar", region: "MM", expect: "mi" },
+    { id: "lower-case", note: "Case doesn't matter.", region: "us", expect: "mi" },
+    { id: "canada", region: "CA", expect: "km" },
+    { id: "ireland", region: "IE", expect: "km" },
+    { id: "australia", region: "AU", expect: "km" },
+    { id: "un-m49", note: "A numeric region (Latin America) is not one of the four.", region: "419", expect: "km" },
+    { id: "unknown-region-is-km", note: "A well-formed code that isn't one of the four.", region: "ZZ", expect: "km" },
+    { id: "no-region", region: null, expect: "mi" },
+    { id: "empty-region", region: "", expect: "mi" },
+  ],
+};
+
+labels.hereDistances = {
+  description:
+    "hereDistance(crowMm, units) → { text, spoken }: how far FROM is in a straight line, from the fix the leave time used (near.ts `crowMm`: the great-circle distance in whole millimetres from the fix to the terminal's nearest walk point). Every rounding is to the nearest, half up, in integers. Miles (1 mi = 1,609,344 mm): under 0.1 mi (crowMm × 10 < 1,609,344) → `under 0.1 mi away`; else tenths = ⌊(crowMm × 10 + 804,672) / 1,609,344⌋; tenths < 100 → one decimal with no trailing `.0` (`0.6`, `1`, `2.8`, `9.9`); else whole miles ⌊(crowMm + 804,672) / 1,609,344⌋ (`10`, `41`). Kilometres: under 100 m (crowMm < 100,000) → `under 100 m away`; else hundreds = ⌊(crowMm + 50,000) / 100,000⌋; hundreds < 10 → `{hundreds × 100} m away` (`900 m away`); hundreds < 100 → kilometres to one decimal with no trailing `.0` (`1 km`, `1.5 km`, `9.9 km`); else whole kilometres ⌊(crowMm + 500,000) / 1,000,000⌋. No grouping separator (crowMm is at most about 85 km: near.ts skips walk points 60 km or more away on either axis, and the line is hidden without a distance). Heard: `{d} miles away in a straight line` (`1 mile`, `under 0.1 miles`), `{n} metres` (`under 100 metres`), `{d} kilometres` (`1 kilometre`). The same in 12 h and 24 h.",
+  cases: [
+    { id: "study-six-tenths", note: "0.6 mi exactly is 965,606.4 mm.", crowMm: 965_606, units: "mi", expect: said("0.6 mi away", "0.6 miles away in a straight line") },
+    { id: "zero", note: "Standing on the walk point, as far as the fix knows.", crowMm: 0, units: "mi", expect: said("under 0.1 mi away", "under 0.1 miles away in a straight line") },
+    { id: "just-under-a-tenth", note: "0.1 mi is 160,934.4 mm.", crowMm: 160_934, units: "mi", expect: said("under 0.1 mi away", "under 0.1 miles away in a straight line") },
+    { id: "a-tenth", crowMm: 160_935, units: "mi", expect: said("0.1 mi away", "0.1 miles away in a straight line") },
+    { id: "just-below-half-to-one", note: "0.9499… mi rounds down.", crowMm: 1_528_876, units: "mi", expect: said("0.9 mi away", "0.9 miles away in a straight line") },
+    { id: "half-up-to-one-mile", note: "0.95 mi (1,528,876.8 mm) rounds up, and `1.0` drops its `.0`.", crowMm: 1_528_877, units: "mi", expect: said("1 mi away", "1 mile away in a straight line") },
+    { id: "one-mile", crowMm: MI_MM, units: "mi", expect: said("1 mi away", "1 mile away in a straight line") },
+    { id: "study-drive", note: "2.8 mi.", crowMm: 4_506_163, units: "mi", expect: said("2.8 mi away", "2.8 miles away in a straight line") },
+    { id: "nine-point-nine", note: "9.94 mi.", crowMm: 15_997_000, units: "mi", expect: said("9.9 mi away", "9.9 miles away in a straight line") },
+    { id: "whole-from-ten", note: "9.95 mi rounds to 100 tenths, so whole miles: 10.", crowMm: 16_012_973, units: "mi", expect: said("10 mi away", "10 miles away in a straight line") },
+    { id: "whole-half-up", note: "10.5 mi exactly rounds up.", crowMm: 16_898_112, units: "mi", expect: said("11 mi away", "11 miles away in a straight line") },
+    { id: "study-far-away", note: "41 mi.", crowMm: 65_983_104, units: "mi", expect: said("41 mi away", "41 miles away in a straight line") },
+    { id: "metric-under-100-m", crowMm: 99_999, units: "km", expect: said("under 100 m away", "under 100 metres away in a straight line") },
+    { id: "metric-100-m", crowMm: 100_000, units: "km", expect: said("100 m away", "100 metres away in a straight line") },
+    { id: "metric-study-940-m", note: "940 m to the nearest 100.", crowMm: 940_000, units: "km", expect: said("900 m away", "900 metres away in a straight line") },
+    { id: "metric-just-below-km", crowMm: 949_999, units: "km", expect: said("900 m away", "900 metres away in a straight line") },
+    { id: "metric-half-up-to-km", note: "950 m rounds to 10 hundreds: `1 km`, never `1000 m` or `1.0 km`.", crowMm: 950_000, units: "km", expect: said("1 km away", "1 kilometre away in a straight line") },
+    { id: "metric-study-0-97-km", crowMm: 970_000, units: "km", expect: said("1 km away", "1 kilometre away in a straight line") },
+    { id: "metric-one-decimal-down", crowMm: 1_449_999, units: "km", expect: said("1.4 km away", "1.4 kilometres away in a straight line") },
+    { id: "metric-one-decimal-half-up", crowMm: 1_450_000, units: "km", expect: said("1.5 km away", "1.5 kilometres away in a straight line") },
+    { id: "metric-no-trailing-zero", crowMm: 2_000_000, units: "km", expect: said("2 km away", "2 kilometres away in a straight line") },
+    { id: "metric-nine-point-nine", crowMm: 9_949_999, units: "km", expect: said("9.9 km away", "9.9 kilometres away in a straight line") },
+    { id: "metric-whole-from-ten", crowMm: 9_950_000, units: "km", expect: said("10 km away", "10 kilometres away in a straight line") },
+    { id: "metric-whole-down", crowMm: 10_499_999, units: "km", expect: said("10 km away", "10 kilometres away in a straight line") },
+    { id: "metric-whole-half-up", crowMm: 10_500_000, units: "km", expect: said("11 km away", "11 kilometres away in a straight line") },
+    { id: "metric-far-away", crowMm: 66_000_000, units: "km", expect: said("66 km away", "66 kilometres away in a straight line") },
+  ],
+};
+
+labels.legLabels = {
+  description:
+    "legLabel(basis, ownWay, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive}`, n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → `{n} min to the {terminal|dock}` only when ownWay (the rider's own way there: `Bike, bus or another way`, or the terminal's own typed time), else null (a usual or learned time is no estimate from here, so nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
+  cases: [
+    { id: "walk", basis: jWalk(15, 10), ownWay: false, accessTo: "terminal", expect: said("15 min walk", "15 minutes' walk") },
+    { id: "drive", note: "The drive figure already includes parking and the walk to the gate.", basis: jDrive(14, 9), ownWay: false, accessTo: "terminal", expect: said("14 min drive", "14 minutes' drive") },
+    { id: "quick-pace-has-no-pace-words", note: "max(14, ⌈21 × 80 / 100⌉) = 17; the footnote says `at your pace`, the line doesn't.", basis: jWalk(21, 14, "quick"), ownWay: false, accessTo: "terminal", expect: said("17 min walk", "17 minutes' walk") },
+    { id: "floor-won", note: "⌈15 × 80 / 100⌉ = 12 is under the floor 14.", basis: jWalk(15, 14, "quick"), ownWay: false, accessTo: "terminal", expect: said("at least 14 min walk", "at least 14 minutes' walk") },
+    { id: "one-minute", basis: jWalk(1, 1), ownWay: false, accessTo: "terminal", expect: said("1 min walk", "1 minute's walk") },
+    { id: "held-band-is-none", note: "The leave time used an earlier fix: the line never names it.", basis: jWalk(15, 10, "usual", at(MON, "16:40")), ownWay: false, accessTo: "terminal", expect: null },
+    { id: "drive-floor", basis: { kind: "driveFloor", minutes: 18 }, ownWay: false, accessTo: "terminal", expect: said("at least 18 min to the terminal", "at least 18 minutes to the terminal") },
+    { id: "own-way-typed", note: "`Bike, bus or another way`: the rider's own minutes.", basis: jUsual(15), ownWay: true, accessTo: "terminal", expect: said("15 min to the terminal", "15 minutes to the terminal") },
+    { id: "own-way-one-minute", basis: jUsual(1), ownWay: true, accessTo: "terminal", expect: said("1 min to the terminal", "1 minute to the terminal") },
+    { id: "own-way-default-woodstock", note: "Woodstock says dock.", basis: jUsual(10, "default"), ownWay: true, accessTo: "dock", expect: said("10 min to the dock", "10 minutes to the dock") },
+    { id: "usual-typed-is-none", note: "A walker with no estimate from here: the typed time isn't tied to where they are.", basis: jUsual(15), ownWay: false, accessTo: "terminal", expect: null },
+    { id: "usual-learned-is-none", note: "`Your usual 21 min walk` is from earlier days, not from here.", basis: jUsual(21, "learned", "walk"), ownWay: false, accessTo: "terminal", expect: null },
+    { id: "at-terminal-is-none", basis: { kind: "atTerminal" }, ownWay: false, accessTo: "terminal", expect: null },
+  ],
+};
+
+const youCase = (id, note, over, expect) => ({
+  id,
+  note,
+  input: {
+    location: "fresh",
+    atFrom: false,
+    atTo: false,
+    crowMm: 965_606,
+    units: "mi",
+    basis: jWalk(15, 10),
+    ownWay: false,
+    accessTo: "terminal",
+    from: SFFB,
+    ...over,
+  },
+  expect,
+});
+const youShown = (text, distance, leg, spoken, from = SFFB) => ({ line: { text, distance, leg, spoken }, spokenFrom: `From ${from}, ${spoken}` });
+const youHidden = (from = SFFB) => ({ line: null, spokenFrom: `From ${from}` });
+
+labels.youLines = {
+  description:
+    "youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, accessTo, from }) → { line: { text, distance, leg, spoken } | null, spokenFrom }: the quiet line above FROM on the main screen (iPhone, iPad, Mac window, Android, the web board, Woodstock), from the design review's A6 compact. location is what the app knows about the fix the leave time used: `fresh` (a precise grant and a fix the travel lookup still accepts), `old` (pending, or older than the lookup accepts), `approximate` (a reduced-accuracy grant, or a fix too rough for the lookup) or `off` (switched off, denied or never asked). atFrom is the answer's own at-the-terminal test (pace `atFrom`); atTo is near.ts `atTerminal` = TO (the rider stands at the other end). crowMm is hereDistance's input from that same fix, null when there is none; basis, ownWay and accessTo are legLabel's. line is null (today's route, unchanged) when location ≠ fresh, atFrom, atTo, crowMm is null, or basis is `atTerminal` or a held band (from set). Otherwise distance = hereDistance(crowMm, units).text, leg = legLabel(…)?.text, text = `You · {distance}` then ` · {leg}` when there is a leg (`You` is part of the engine string), spoken = the distance heard, then `, {leg heard}`. spokenFrom = `From {from}` then `, {spoken}` when there is a line: what a screen reader hears on the FROM stop, so the line and its dots are hidden from accessibility. The distance comes from the fix the leave time used and never counts down live: the platforms pass the estimate's crowMm, not a newer fix's. The same in 12 h and 24 h.",
+  cases: [
+    youCase("walk", "Fresh precise fix, a walk estimate from here.", {}, youShown("You · 0.6 mi away · 15 min walk", "0.6 mi away", "15 min walk", "0.6 miles away in a straight line, 15 minutes' walk")),
+    youCase("drive", "Drive: 2.8 mi, 14 min with parking.", { crowMm: 4_506_163, basis: jDrive(14, 9) }, youShown("You · 2.8 mi away · 14 min drive", "2.8 mi away", "14 min drive", "2.8 miles away in a straight line, 14 minutes' drive")),
+    youCase("own-minutes", "`Bike, bus or another way`, location on.", { basis: jUsual(15), ownWay: true }, youShown("You · 0.6 mi away · 15 min to the terminal", "0.6 mi away", "15 min to the terminal", "0.6 miles away in a straight line, 15 minutes to the terminal")),
+    youCase("metric", "940 m, a metric region.", { crowMm: 940_000, units: "km", basis: jWalk(12, 8) }, youShown("You · 900 m away · 12 min walk", "900 m away", "12 min walk", "900 metres away in a straight line, 12 minutes' walk")),
+    youCase("metric-one-km", "0.97 km reads `1 km`.", { crowMm: 970_000, units: "km" }, youShown("You · 1 km away · 15 min walk", "1 km away", "15 min walk", "1 kilometre away in a straight line, 15 minutes' walk")),
+    youCase("floor-won", "The quick pace, the floor wins.", { basis: jWalk(15, 14, "quick") }, youShown("You · 0.6 mi away · at least 14 min walk", "0.6 mi away", "at least 14 min walk", "0.6 miles away in a straight line, at least 14 minutes' walk")),
+    youCase("beyond-the-walk-table", "The drive figure as a floor under the usual time.", { crowMm: 14_806_965, basis: { kind: "driveFloor", minutes: 18 } }, youShown("You · 9.2 mi away · at least 18 min to the terminal", "9.2 mi away", "at least 18 min to the terminal", "9.2 miles away in a straight line, at least 18 minutes to the terminal")),
+    youCase("close-but-not-at-the-terminal", "Under 0.1 mi with a band that isn't firm: atFrom is false, so the line shows.", { crowMm: 90_000, basis: jWalk(2, 1) }, youShown("You · under 0.1 mi away · 2 min walk", "under 0.1 mi away", "2 min walk", "under 0.1 miles away in a straight line, 2 minutes' walk")),
+    youCase("far-away-typed", "No estimate from here: the distance and no leg, so nothing ties the rider to the usual walk.", { crowMm: 65_983_104, basis: jUsual(15) }, youShown("You · 41 mi away", "41 mi away", null, "41 miles away in a straight line")),
+    youCase("far-away-learned", "`Your usual 21 min walk` in the footnote; no leg here.", { crowMm: 65_983_104, basis: jUsual(21, "learned", "walk") }, youShown("You · 41 mi away", "41 mi away", null, "41 miles away in a straight line")),
+    youCase("held-fix", "The leave time came from where you were at 4:40: hidden (the footnote says it).", { basis: jWalk(15, 10, "usual", at(MON, "16:40")) }, youHidden()),
+    youCase("old-fix", "The newest fix is past what the lookup accepts.", { location: "old" }, youHidden()),
+    youCase("at-the-terminal", "The answer says `You're at the terminal`.", { atFrom: true, crowMm: 20_000, basis: { kind: "atTerminal" } }, youHidden()),
+    youCase("at-the-terminal-wins-over-a-band", "atFrom decides, whatever the basis says.", { atFrom: true, crowMm: 20_000, basis: jWalk(2, 1) }, youHidden()),
+    youCase("at-the-other-end", "Standing at TO: today's route until owner decision 16.", { atTo: true, crowMm: 5_200_000 }, youHidden()),
+    youCase("location-off", "", { location: "off", crowMm: null, basis: jUsual(15) }, youHidden()),
+    youCase("approximate", "A reduced-accuracy grant.", { location: "approximate" }, youHidden()),
+    youCase("no-distance", "A fresh fix with no walk point in reach (crowMm null).", { crowMm: null, basis: jUsual(15) }, youHidden()),
+    youCase("woodstock-walk", "Woodstock, towards Oakland.", { from: "Alameda Landing", accessTo: "dock", crowMm: 482_803, basis: jWalk(6, 4) }, youShown("You · 0.3 mi away · 6 min walk", "0.3 mi away", "6 min walk", "0.3 miles away in a straight line, 6 minutes' walk", "Alameda Landing")),
+    youCase("woodstock-own-minutes", "Woodstock says dock.", { from: "Alameda Landing", accessTo: "dock", crowMm: 482_803, basis: jUsual(6), ownWay: true }, youShown("You · 0.3 mi away · 6 min to the dock", "0.3 mi away", "6 min to the dock", "0.3 miles away in a straight line, 6 minutes to the dock", "Alameda Landing")),
+    youCase("woodstock-at-the-dock", "", { from: "Alameda Landing", accessTo: "dock", atFrom: true, crowMm: 10_000, basis: { kind: "atTerminal" } }, youHidden("Alameda Landing")),
+  ],
+};
+
 for (const g of glance.answers) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`glance names unknown scenario ${g.scenario}`);
 emit("labels/cases.json", labels);
 emit("glance/cases.json", glance);

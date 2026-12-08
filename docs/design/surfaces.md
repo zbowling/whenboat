@@ -25,6 +25,19 @@ Seaplane`, the `LEAVE` labels and the Demo markers are the surfaces' own
 (see [leave-time.md](../domain/leave-time.md)); whether to keep `to …` on
 the widgets and where the Demo marker goes are still owner decisions.
 
+**The journey line is the main screen's only** (owner decision
+2026-12-07; [components.md](components.md#the-journey-line-owner-decision-2026-12-07),
+[commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)).
+It is drawn in the route block of the iPhone and iPad app, the Mac window,
+the Android app, the web board and Woodstock (iPhone, iPad, Android), with
+the fading dots after TO. No surface on this page shows it, its distance
+or its dots: widgets, the Lock Screen, the Live Activity, the watch and its
+complications, the Mac menu bar, the Android tile and countdown,
+notifications, Siri and App Intents. They have no fresh fix, and a
+distance there would be a location shown off the main screen. Whether any
+of them should ever carry the fading dots (decoration only) is a follow-up,
+not a decision.
+
 **Advisory banners never appear on any surface on this page** (widgets,
 Lock Screen, Live Activity, the Android countdown and tile, the watch and
 its complications, the Mac menu bar, notifications). See
