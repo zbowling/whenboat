@@ -65,6 +65,14 @@ identifiers, secrets, or absolute local paths. Owner-private notes go in
 `.private/` (gitignored). Scan the staged diff before every commit:
 [docs/release/open-source.md](docs/release/open-source.md#keep-it-clean).
 
+**History.** The repository is public, and `main` is linear: no merge
+commits (GitHub refuses them; pull requests merge by rebase only, and
+branches delete themselves on merge). Bring a branch up to date with
+`git rebase origin/main`, never `git merge`. Commits carry no AI
+attribution: no Co-Authored-By or session trailers, no "Generated with"
+lines, no AI author identity. A branch whose commits do (for example from
+another agent harness) lands as new clean commits, not as is.
+
 ## Skills (agent-neutral, `.agents/skills/`)
 
 Read the matching `SKILL.md` before starting. Each one follows the open

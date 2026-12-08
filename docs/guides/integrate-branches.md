@@ -9,13 +9,18 @@ itself follows [add-a-feature.md](add-a-feature.md).
 
 - Work in a fresh worktree on a new integration branch cut from
   `origin/main`. Never change the source branches or their worktrees.
-- Merge one branch at a time with `git merge --no-ff` and a plain message
-  (`Merge <topic>: <what riders get>`). Put docs-only and small branches
-  first, the branch based on the oldest `main` (the most conflicts) next,
-  then the rest in the order they depend on each other.
-- After each merge: resolve, regenerate, run the fast checks (below), and
-  commit only when they pass. Fix what the merge broke in the merge commit,
-  or right after it in `Beta N integration: <what>`.
+- `main` is linear (since 2026-12-08: GitHub refuses merge commits and
+  pull requests merge by rebase only), so bring each branch in by rebasing
+  its commits onto the integration branch, one branch at a time:
+  `git rebase --onto integration origin/main <topic>` in the topic's own
+  worktree copy, or `git cherry-pick origin/main..<topic>`. Never
+  `git merge`. Put docs-only and small branches first, the branch based on
+  the oldest `main` (the most conflicts) next, then the rest in the order
+  they depend on each other. (Build 4 was integrated with `--no-ff` merges,
+  before this rule.)
+- After each branch: resolve conflicts commit by commit, regenerate, run
+  the fast checks (below), and continue only when they pass. Fix what the
+  combination broke right after it, in `Beta N integration: <what>`.
 - Read both sides' commits (`git log origin/main..<branch>`, and the other
   side's) before resolving: the commit messages say what each line is for.
 
