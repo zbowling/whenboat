@@ -163,7 +163,7 @@ public enum Journey {
             guard ownWay || hereBand else { return nil }
             let n = usual.minutes
             // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
-            if !ownWay, usual.source == .learned, let mode = usual.mode {
+            if !ownWay, usual.source == .learned, usual.pastDate, let mode = usual.mode {
                 return Said(text: "\(n) min \(mode.word)", spoken: "\(Words.possessive(n)) \(mode.word)")
             }
             return Said(text: "\(n) min to the \(accessTo.rawValue)", spoken: "\(Words.minutes(n)) to the \(accessTo.rawValue)")

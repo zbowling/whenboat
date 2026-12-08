@@ -168,16 +168,15 @@ fun crowMm(
     table: TravelTable?,
     terminal: String,
     fix: Fix,
-): Long? {
-    val terminals = table?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }?.terminals ?: return null
-    if (terminal.isEmpty() || '@' in terminal) return null
-    return terminals
-        .filterKeys { it.substringBefore('@') == terminal }
-        .values
-        .filter { t -> t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
-        .minOfOrNull { crowToWalkPoints(it, fix, JOURNEY_CROW_AXIS_MM) }
+): Long? =
+    table
+        ?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION && terminal.isNotEmpty() && '@' !in terminal }
+        ?.terminals
+        ?.filterKeys { it.substringBefore('@') == terminal }
+        ?.values
+        ?.filter { t -> t.e6PerKm.size == 2 && t.e6PerKm.all { it > 0 } }
+        ?.minOfOrNull { crowToWalkPoints(it, fix, JOURNEY_CROW_AXIS_MM) }
         ?.takeIf { it < CROW_BEYOND_MM }
-}
 
 private enum class CellKind { Data, NoEstimate, Water }
 

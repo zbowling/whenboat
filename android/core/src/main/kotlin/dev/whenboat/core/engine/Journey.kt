@@ -115,7 +115,7 @@ fun legLabel(
 
         is TravelBasis.Usual -> {
             val n = basis.time.minutes
-            val learnedMode = basis.time.mode.takeIf { !ownWay && basis.time.source == UsualSource.Learned }
+            val learnedMode = basis.time.mode.takeIf { !ownWay && basis.time.source == UsualSource.Learned && basis.time.pastDate }
             when {
                 !ownWay && !hereBand -> {
                     null
@@ -174,18 +174,8 @@ fun youLocation(
 ): YouFix {
     val maxAge = TravelTuning.maxAge(mode)
     val speed = fix?.speedMps
-    val maxRadius =
-        when (mode) {
-            TravelMode.Drive -> TravelTuning.DRIVE_MAX_RADIUS_METERS
-            TravelMode.Bike -> TravelTuning.BIKE_MAX_RADIUS_METERS
-            else -> TravelTuning.WALK_MAX_RADIUS_METERS
-        }
-    val movingAbove =
-        when (mode) {
-            TravelMode.Walk -> TravelTuning.WALK_MOVING_ABOVE_MPS
-            TravelMode.Bike -> TravelTuning.BIKE_MOVING_ABOVE_MPS
-            else -> null
-        }
+    val maxRadius = TravelTuning.maxRadiusMeters(mode)
+    val movingAbove = TravelTuning.movingAboveMps(mode)
     val location =
         when {
             grant == LocationGrant.Denied -> YouLocation.Off

@@ -24,6 +24,7 @@ import dev.whenboat.core.engine.youLocation
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -77,7 +78,8 @@ class JourneyFixtureTest(
 
             "usual" -> {
                 val source = UsualSource.entries.first { it.wire == o["source"].str }
-                TravelBasis.Usual(UsualTime(o["minutes"].number, source, CommuteFixtures.mode(o["mode"])))
+                val pastDate = o["pastDate"]!!.jsonPrimitive.boolean
+                TravelBasis.Usual(UsualTime(o["minutes"].number, source, CommuteFixtures.mode(o["mode"]), pastDate))
             }
 
             "driveFloor" -> {
