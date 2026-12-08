@@ -194,7 +194,7 @@ class LiveTripTest {
                 g.current.live
                     .current()!!
                     .mode,
-                "bike, bus or another way: no location",
+                "bus or another way: no location",
             )
         }
 

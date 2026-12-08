@@ -170,7 +170,14 @@ class PaceFixtureTest(
     private fun refixBand(e: JsonElement?) = e.obj?.let { RefixBand(it["observedAt"].instant!!, it["hiMinutes"].number) }
 
     private fun refix() {
-        val got = refixAt(GettingThere.of(c["setting"].str), refixBand(c["walkBand"]), refixBand(c["driveBand"]), c["gateFixAt"].instant)
+        val got =
+            refixAt(
+                GettingThere.of(c["setting"].str),
+                refixBand(c["walkBand"]),
+                refixBand(c["driveBand"]),
+                c["gateFixAt"].instant,
+                bikeBand = refixBand(c["bikeBand"]),
+            )
         assertEquals(c["expect"].instant, got)
     }
 
@@ -196,6 +203,7 @@ class PaceFixtureTest(
             crossingDelayMinutes = c["crossingDelayMinutes"].number,
             approachDelayMinutes = c["approachDelayMinutes"].number,
             parkingMinutes = c["parkingMinutes"].numberOrNull,
+            bikeBoardingMinutes = c["bikeBoardingMinutes"].numberOrNull,
         )
 
     private fun percent() {
@@ -211,6 +219,7 @@ class PaceFixtureTest(
                 c["walkBand"].obj?.get("hiMinutes").numberOrNull,
                 c["driveBand"].obj?.get("hiMinutes").numberOrNull,
                 c["gettingThereAsked"].flag,
+                bikeHiMinutes = c["bikeBand"].obj?.get("hiMinutes").numberOrNull,
             )
         val e = c["expect"]!!.jsonObject
         assertEquals(e["mode"].str to e["askMode"].flag, (got.mode?.wire ?: "none") to got.askMode)

@@ -69,14 +69,15 @@ public enum LiveTripGate {
     }
 }
 
-/// The way of getting there a trip reads location for: walk or drive, from the
-/// setting; `auto` follows the estimate the main screen chose; anything else
-/// (bike, transit, other, a terminal with its own time) has none.
+/// The way of getting there a trip reads location for: walk, bike or drive,
+/// from the setting; `auto` follows the estimate the main screen chose;
+/// anything else (transit, other, a terminal with its own time) has none.
 public enum LiveTripMode {
     public static func mode(gettingThere: String, ownTime: Bool, chosen: TravelMode?) -> TravelMode? {
         guard !ownTime else { return nil }
         switch GettingThere(setting: gettingThere) {
         case .walk: return .walk
+        case .bike: return .bike
         case .drive: return .drive
         case .auto: return chosen
         case .other: return nil
@@ -133,7 +134,8 @@ public struct LiveTripBands: Sendable, LocationRedacted {
         let floor = Pace.bandFloor(
             mode: mode, loMinutes: b.loMinutes, hiMinutes: b.hiMinutes, reachMinutes: b.reachMinutes,
             crossingDelayMinutes: t.crossingDelayMinutes, approachDelayMinutes: t.approachDelayMinutes,
-            parkingMinutes: mode == .drive ? (parking ?? t.parkAndWalkMinutes) : nil)
+            parkingMinutes: mode == .drive ? (parking ?? t.parkAndWalkMinutes) : nil,
+            bikeBoardingMinutes: mode == .bike ? t.bikeBoardingMinutes : nil)
         let agrees =
             last.map {
                 WBTime.millis($0.observedAt) <= WBTime.millis(b.observedAt) - Int64(TravelConstants.agreeOlderSeconds) * 1000

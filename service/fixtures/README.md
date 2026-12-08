@@ -193,7 +193,7 @@ decision. `travel/cases.json` and every scenario are unchanged, so
 `floorMinutes`, `precise` and `agrees` are inputs here, not yet outputs of
 `travelBand`.
 
-### Bike timing (2026-12-07, spec and fixtures only)
+### Bike timing (2026-12-07; the engines pass every case)
 
 [travel-time.md "Bike"](../../docs/domain/travel-time.md#bike) makes bike an
 estimated way of getting there, like walk and drive. The cases are built on

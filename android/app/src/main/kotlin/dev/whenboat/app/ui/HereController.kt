@@ -37,7 +37,7 @@ private const val REFIX_BEFORE_EXPIRY_SECONDS = 45L
  * gets a fix when there's no usable band to it. None for a mode without a
  * table (bike, transit, other): no request at all.
  */
-internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?>? = Triple(from, mode, parking).takeIf { mode.estimated || trip != null }
+internal fun HereRoute.fixKey(): Triple<String, TravelMode, Int?>? = Triple(from, mode, parking).takeIf { estimated || trip != null }
 
 /** The commute model takes a fix with no route too: it is what finds the nearest terminal. */
 private val NO_ROUTE = Triple("", TravelMode.Walk, null as Int?)

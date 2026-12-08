@@ -69,13 +69,13 @@ extension Pace {
             let paceWords = percent != 100 && least.isEmpty ? " at your pace" : ""
             func place(_ time: String?) -> String { time.map { "from where you were at \($0)" } ?? "from here\(paceWords)" }
             said = Said(
-                text: "\(least)\(n) min \(mode.rawValue) \(place(from.map { WBTime.clock($0, timeZone, style) }))",
-                spoken: "\(least)\(Words.possessive(n)) \(mode.rawValue) \(place(from.map { WBTime.full($0, timeZone, style) }))")
+                text: "\(least)\(n) min \(mode.word) \(place(from.map { WBTime.clock($0, timeZone, style) }))",
+                spoken: "\(least)\(Words.possessive(n)) \(mode.word) \(place(from.map { WBTime.full($0, timeZone, style) }))")
         case .usual(let usual):
             if usual.source == .learned, let mode = usual.mode {
                 said = Said(
-                    text: "Your usual \(usual.minutes) min \(mode.rawValue)",
-                    spoken: "Your usual \(Words.possessive(usual.minutes)) \(mode.rawValue)")
+                    text: "Your usual \(usual.minutes) min \(mode.word)",
+                    spoken: "Your usual \(Words.possessive(usual.minutes)) \(mode.word)")
             } else {
                 said = toThe(accessTo, usual.minutes, least: "")
             }

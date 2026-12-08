@@ -36,7 +36,11 @@ export const LIVE = {
   /** `That sailing is no longer in the timetable` is dismissed this long after it shows. */
   goneDismissMinutes: 10,
   estimateFreshSeconds: FRESH_ESTIMATE_SECONDS,
-  maxAgeSeconds: { walk: TRAVEL_LIMITS.walk.maxAgeSeconds, drive: TRAVEL_LIMITS.drive.maxAgeSeconds },
+  maxAgeSeconds: {
+    walk: TRAVEL_LIMITS.walk.maxAgeSeconds,
+    drive: TRAVEL_LIMITS.drive.maxAgeSeconds,
+    bike: TRAVEL_LIMITS.bike.maxAgeSeconds,
+  },
 } as const;
 
 const MINUTE = 60_000;
@@ -851,7 +855,9 @@ class Live {
   classify(b: Boat, band: LiveBand, memory: LiveMemory): { claim: LiveClaim; memory: LiveMemory } {
     const raw = this.cannotRaw(b, band);
     const firm = band.precise && band.agrees;
-    if (this.here!.mode === "walk" && firm && band.loMinutes === 0)
+    // Walk at lo 0; a bike at reach 0 (its lo holds the minute to wheel it aboard); never a drive.
+    const mode = this.here!.mode;
+    if (firm && ((mode === "walk" && band.loMinutes === 0) || (mode === "bike" && band.reachMinutes === 0)))
       return { claim: "arrived", memory: { cannotSeen: null } };
     let next: LiveMemory = { cannotSeen: null };
     if (band.precise && raw) {

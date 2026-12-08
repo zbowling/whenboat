@@ -69,8 +69,9 @@ object PaceSteps {
 }
 
 /**
- * Owner question 6 (recommended: start at walk, never assume a car). [label]
- * and [line] are UI copy. A stored value this build doesn't know is [Walk].
+ * Owner question 6 (recommended: start at walk, never assume a car); [Bike]
+ * is travel-time.md owner question B4. [label] and [line] are UI copy. A
+ * stored value this build doesn't know is [Walk].
  */
 enum class GettingThere(
     val wire: String,
@@ -78,9 +79,10 @@ enum class GettingThere(
     val line: String?,
 ) {
     Walk("walk", "Walk", null),
+    Bike("bike", "Bike", null),
     Auto("auto", "Walk or drive", "Walk when it's close, drive when it's far."),
     Drive("drive", "Drive", null),
-    Other("other", "Bike, bus or another way", "You choose the time."),
+    Other("other", "Bus or another way", "You choose the time."),
     ;
 
     val isDefault: Boolean get() = this == DEFAULT
@@ -89,6 +91,7 @@ enum class GettingThere(
     fun gives(mode: TravelMode): Boolean =
         when (this) {
             Walk -> mode == TravelMode.Walk
+            Bike -> mode == TravelMode.Bike
             Auto -> mode == TravelMode.Walk || mode == TravelMode.Drive
             Drive -> mode == TravelMode.Drive
             Other -> false
@@ -140,17 +143,34 @@ data class FloorParts(
     val approachDelayMinutes: Int,
     /** The parking minutes the band's upper bound used (the rider's, or the table's); a walk has none. */
     val parkingMinutes: Int?,
+    /** The terminal's minute to wheel a bike aboard (bike only). */
+    val bikeBoardingMinutes: Int? = null,
 )
 
 /**
- * Everything a fast rider can't beat: the fix's age, the crossing delay and,
- * for a drive, parking and the approach. Never above the upper bound.
+ * Everything a fast rider can't beat: the fix's age, the crossing delay,
+ * for a bike the minute to wheel it aboard and, for a drive, parking and the
+ * approach. Never above the upper bound.
  */
 fun bandFloor(parts: FloorParts): Int =
-    if (parts.mode == TravelMode.Drive) {
-        minOf(parts.hiMinutes, parts.reachMinutes + (parts.parkingMinutes ?: 0) + PaceTuning.AGE_PAD_MINUTES + parts.approachDelayMinutes)
-    } else {
-        minOf(parts.hiMinutes, parts.loMinutes + PaceTuning.AGE_PAD_MINUTES + parts.crossingDelayMinutes)
+    when (parts.mode) {
+        TravelMode.Drive -> {
+            minOf(
+                parts.hiMinutes,
+                parts.reachMinutes + (parts.parkingMinutes ?: 0) + PaceTuning.AGE_PAD_MINUTES + parts.approachDelayMinutes,
+            )
+        }
+
+        TravelMode.Bike -> {
+            minOf(
+                parts.hiMinutes,
+                parts.reachMinutes + (parts.bikeBoardingMinutes ?: 0) + PaceTuning.AGE_PAD_MINUTES + parts.crossingDelayMinutes,
+            )
+        }
+
+        else -> {
+            minOf(parts.hiMinutes, parts.loMinutes + PaceTuning.AGE_PAD_MINUTES + parts.crossingDelayMinutes)
+        }
     }
 
 /** `⌈hi × percent / 100⌉`: the scaled upper bound before the floor, always rounded up. */
@@ -205,16 +225,19 @@ data class ModeChoice(
 )
 
 /**
- * Which estimate the setting gives. [walkHiMinutes] and [driveHiMinutes] are
- * the usable bands' upper bounds, unscaled, or null. WhenBoat never assumes a
- * car: `walk` never drives, and the question is offered only once, on a long
- * walk (or beyond the walk table) that a drive band could answer.
+ * Which estimate the setting gives. [walkHiMinutes], [driveHiMinutes] and
+ * [bikeHiMinutes] are the usable bands' upper bounds, unscaled, or null.
+ * WhenBoat never assumes a car: `walk` never drives, and the question is
+ * offered only once, on a long walk (or beyond the walk table) that a drive
+ * band could answer. Bike uses the bike band or none, never the walk or the
+ * drive figure; no other setting reads the bike band.
  */
 fun chooseMode(
     setting: GettingThere,
     walkHiMinutes: Int?,
     driveHiMinutes: Int?,
     gettingThereAsked: Boolean,
+    bikeHiMinutes: Int? = null,
 ): ModeChoice {
     val walk = TravelMode.Walk.takeIf { walkHiMinutes != null }
     val drive = TravelMode.Drive.takeIf { driveHiMinutes != null }
@@ -222,6 +245,7 @@ fun chooseMode(
     val mode =
         when (setting) {
             GettingThere.Walk -> walk
+            GettingThere.Bike -> TravelMode.Bike.takeIf { bikeHiMinutes != null }
             GettingThere.Auto -> if (longWalk) drive ?: walk else walk
             GettingThere.Drive -> drive
             GettingThere.Other -> null

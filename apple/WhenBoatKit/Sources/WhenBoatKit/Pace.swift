@@ -29,10 +29,20 @@ public struct PaceStep: Hashable, Sendable {
 
 /// How the rider gets to the terminal.
 public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
-    case walk, auto, drive, other
+    case walk, bike, auto, drive, other
 
     /// A setting this build doesn't know is the walk: WhenBoat never assumes a car.
     public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
+
+    /// The way a Live Activity starts with before a trip chooses (drive and
+    /// bike as set; anything else the walk, never a car).
+    public var liveMode: TravelMode {
+        switch self {
+        case .drive: .drive
+        case .bike: .bike
+        case .walk, .auto, .other: .walk
+        }
+    }
 }
 
 public struct GettingThereOption: Hashable, Sendable {
@@ -144,9 +154,10 @@ public enum Pace {
     /// Owner question 6 (recommended: start at walk, never assume a car).
     public static let gettingThere: [GettingThereOption] = [
         GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
+        GettingThereOption(id: .bike, label: "Bike", line: nil, isDefault: false),
         GettingThereOption(id: .auto, label: "Walk or drive", line: "Walk when it's close, drive when it's far.", isDefault: false),
         GettingThereOption(id: .drive, label: "Drive", line: nil, isDefault: false),
-        GettingThereOption(id: .other, label: "Bike, bus or another way", line: "You choose the time.", isDefault: false),
+        GettingThereOption(id: .other, label: "Bus or another way", line: "You choose the time.", isDefault: false),
     ]
 
     /// A step id this build doesn't know is 100%.
@@ -156,17 +167,21 @@ public enum Pace {
 
     // MARK: The band, the floor and the pace
 
-    /// Everything a fast rider can't beat: the fix's age, the crossing delay
-    /// and, for a drive, parking. `parkingMinutes` is what the band's `hi`
-    /// used (the rider's, or the table's park-and-walk minutes).
+    /// Everything a fast rider can't beat: the fix's age, the crossing delay,
+    /// for a bike the minute to wheel it aboard and, for a drive, parking.
+    /// `parkingMinutes` is what the band's `hi` used (the rider's, or the
+    /// table's park-and-walk minutes); a bike never reads it, nor the approach
+    /// delay.
     public static func bandFloor(
         mode: TravelMode, loMinutes: Int, hiMinutes: Int, reachMinutes: Int, crossingDelayMinutes: Int, approachDelayMinutes: Int,
-        parkingMinutes: Int?
+        parkingMinutes: Int?, bikeBoardingMinutes: Int? = nil
     ) -> Int {
         let beat =
-            mode == .walk
-            ? loMinutes + PaceConstants.agePadMinutes + crossingDelayMinutes
-            : reachMinutes + (parkingMinutes ?? 0) + PaceConstants.agePadMinutes + approachDelayMinutes
+            switch mode {
+            case .walk: loMinutes + PaceConstants.agePadMinutes + crossingDelayMinutes
+            case .bike: reachMinutes + (bikeBoardingMinutes ?? 0) + PaceConstants.agePadMinutes + crossingDelayMinutes
+            case .drive: reachMinutes + (parkingMinutes ?? 0) + PaceConstants.agePadMinutes + approachDelayMinutes
+            }
         return min(hiMinutes, beat)
     }
 
@@ -191,8 +206,11 @@ public enum Pace {
     }
 
     /// Which estimate to use. Only each band's `hiMinutes` is read, unscaled;
-    /// nil means no usable band.
-    public static func chooseMode(setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, gettingThereAsked: Bool) -> ModeChoice {
+    /// nil means no usable band. Bike uses the bike band or none, never the
+    /// walk or the drive figure; no other setting reads the bike band.
+    public static func chooseMode(
+        setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, bikeHiMinutes: Int? = nil, gettingThereAsked: Bool
+    ) -> ModeChoice {
         let setting = GettingThere(setting: setting)
         let longWalk = walkHiMinutes.map { $0 > PaceConstants.autoWalkMaxMinutes } ?? false
         let walk: TravelMode? = walkHiMinutes == nil ? nil : .walk
@@ -200,6 +218,7 @@ public enum Pace {
         let mode: TravelMode? =
             switch setting {
             case .other: nil
+            case .bike: bikeHiMinutes == nil ? nil : .bike
             case .drive: drive
             case .auto: walk != nil && !longWalk ? walk : drive ?? walk
             case .walk: walk
@@ -239,8 +258,10 @@ public enum Pace {
 
         func gives(_ mode: TravelMode) -> Bool {
             switch settings.gettingThere {
-            case GettingThere.auto.rawValue: true
+            case GettingThere.auto.rawValue: mode == .walk || mode == .drive
             case GettingThere.drive.rawValue: mode == .drive
+            // Bike learns from bike dates only.
+            case GettingThere.bike.rawValue: mode == .bike
             default: mode == .walk
             }
         }
@@ -295,7 +316,9 @@ public enum Pace {
     public static func atFrom(mode: TravelMode?, band: PaceBand?, atTerminal: String?, from: String) -> AtFrom {
         let byBand =
             band.map { b in
-                b.precise && b.agrees && ((mode == .walk && b.loMinutes == 0) || (mode == .drive && b.reachMinutes == 0))
+                // A bike's lo holds the minute to wheel it aboard, so its test is reach 0, as a drive's.
+                b.precise && b.agrees
+                    && ((mode == .walk && b.loMinutes == 0) || ((mode == .drive || mode == .bike) && b.reachMinutes == 0))
             } ?? false
         return AtFrom(atFrom: byBand || atTerminal == from, suppressReach: atTerminal != nil && atTerminal != from)
     }
@@ -305,7 +328,7 @@ public enum Pace {
     /// date for the usual time), with no estimate mode, and with no band.
     /// Pinned by pace `lookEstimate`.
     public static func lookEstimate(atFrom: Bool, mode: TravelMode?, band: PaceMinutes?) -> TripEstimate? {
-        guard !atFrom, let mode, mode == .walk || mode == .drive, let band else { return nil }
+        guard !atFrom, let mode, let band else { return nil }
         return TripEstimate(mode: mode, hi: band.hiMinutes, floor: band.floorMinutes)
     }
 }
