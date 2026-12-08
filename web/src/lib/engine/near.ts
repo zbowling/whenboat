@@ -191,8 +191,13 @@ function layerView(table: TravelTable, id: string, mode: TravelMode, fix: Fix, r
   return { ...view, disc: { loMin, hiMin, hiMax } };
 }
 
-/** The straight line to the terminal's nearest WALK point, as travelBand measures it. */
-function crowMm(table: TravelTable, id: string, fix: Fix): number {
+/**
+ * The straight line to the terminal's nearest WALK point, as travelBand
+ * measures it, in whole mm (Infinity past the axis limit or for a terminal
+ * the table doesn't list). The journey line's distance (journey.ts
+ * `hereDistance`) takes it from the fix the leave time used.
+ */
+export function crowMm(table: TravelTable, id: string, fix: Fix): number {
   const t = table.terminals[id];
   if (!t) return Infinity;
   const [perKmLat, perKmLon] = t.e6PerKm;

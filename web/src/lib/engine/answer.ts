@@ -11,6 +11,7 @@ import type {
   DepartureBoard,
   FootnoteSegment,
   Plan,
+  PlanFootnote,
   RowStatus,
   Sailing,
 } from "./types";
@@ -705,6 +706,7 @@ export function computeAnswer(args: {
   let bandShown = false;
   let locationShown = false;
   let fromHereLabel = false;
+  let travelBasis: PlanFootnote | null = null;
   /** The answer's sailing's line allowance, as the plan segment names it. */
   const answerLine = lineWords(primary?.lineMinutes ?? 0);
   if (commute) {
@@ -714,6 +716,7 @@ export function computeAnswer(args: {
       departsToday(primary) &&
       rowBasis({ basis: hb.basis, T: hb.T, effectiveDeparture: primary.effectiveDeparture, now }) === hb.basis;
     const basis = gate ? ({ kind: "atTerminal" } as const) : usesBasis ? commute.footnote : commute.usualFootnote;
+    travelBasis = basis;
     const said = travelFootnote({
       basis,
       bufferMinutes: plan.marginMinutes,
@@ -798,6 +801,7 @@ export function computeAnswer(args: {
     rows,
     departed,
     refreshAt,
+    ...(travelBasis ? { travelBasis } : {}),
   };
 }
 

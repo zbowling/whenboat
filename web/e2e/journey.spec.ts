@@ -1,0 +1,188 @@
+// The journey line on the board (docs/domain/commute-model.md "The journey
+// line"; docs/design/components.md): `You · 0.7 mi away · 30 min walk`
+// above FROM, from the fix the leave time used, and three dots fading out
+// after TO. The browser's location is stubbed and the travel table is the
+// fixtures' synthetic one (support/geo.ts), so every distance below is worked
+// by hand from service/fixtures/travel/cases.json and the hereDistance
+// rounding in labels/cases.json, never read off the implementation. The
+// mock's 16:48 Monday, San Francisco → Alameda Seaplane.
+import { expect, type Page, test } from "@playwright/test";
+import { detail, openBoard } from "./support/board";
+import {
+  answerFix,
+  COARSE,
+  DRIVING,
+  FAR_SHORE,
+  NEAR_GATE,
+  seedStorage,
+  serveTravelTable,
+  stubGeolocation,
+  tripStorage,
+} from "./support/geo";
+
+const ROUTE = { from: "sf-ferry-building", to: "alameda-seaplane" };
+/** travel/cases.json `crow-999-m`: 1,000,889 mm north of gate A (accuracy 0.5 m), walk 9–26 min. */
+const CROW_999 = { kind: "fix", latitude: 37.806502, longitude: -122.3957, accuracy: 0.5 } as const;
+/** travel/cases.json `rounding-hi`: gate B is 581,569 mm away, walk 6–21 min. */
+const GATE_B_541 = { kind: "fix", latitude: 37.800125, longitude: -122.387175, accuracy: 20 } as const;
+/** travel/cases.json `gate-one-cell`: on gate A (accuracy 20 m), so at the terminal. */
+const AT_GATE_A = { kind: "fix", latitude: 37.7975, longitude: -122.3957, accuracy: 20 } as const;
+/**
+ * 102,500 µ° north of gate A, outside both of t-dock's grids (walk to
+ * 37,808,000, drive to 37,811,000): no estimate. ⌊102,500 × 10⁶ / 8,994⌋ =
+ * 11,396,486 mm to gate A (gate B, 2,800 µ° east, is farther): 7.1 mi.
+ */
+const FAR_NORTH = { kind: "fix", latitude: 37.9, longitude: -122.3957, accuracy: 20 } as const;
+
+const you = (page: Page) => page.locator("#you");
+const youText = (page: Page) => page.locator("#you-text");
+const from = (page: Page) => page.locator("#from");
+
+/** The board of a rider with location on, the ask answered, on San Francisco → Alameda Seaplane. */
+async function openOn(page: Page, prefs: object = {}, table: { shore?: string } = {}) {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page, table);
+  await seedStorage(page, tripStorage({ route: ROUTE, prefs }));
+  await openBoard(page);
+}
+
+async function expectNoLine(page: Page) {
+  await expect(you(page)).toBeHidden();
+  await expect(from(page)).not.toHaveAttribute("aria-describedby");
+  await expect(from(page)).toHaveAccessibleDescription("");
+}
+
+test("a fresh walk estimate: You, the distance and the walk above FROM, heard on FROM", async ({ page }) => {
+  await openOn(page);
+  // Before the fix: today's route.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expectNoLine(page);
+  await answerFix(page, NEAR_GATE); // walk 12–30 min; gate A 1,072,534 mm: ⌊(10,725,340 + 804,672) / 1,609,344⌋ = 7 tenths
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+  await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
+  // The footnote's own number (30 min walk from here): one number, never a second estimate.
+  await expect(page.locator("#foot-shown")).toContainText("30 min walk from here");
+  // Decorative: hidden from assistive tech, and FROM carries the engine's spoken form.
+  await expect(you(page)).toHaveAttribute("aria-hidden", "true");
+  await expect(from(page)).toHaveAccessibleDescription("0.7 miles away in a straight line, 30 minutes' walk");
+  // The You dot and the dotted leg into FROM.
+  await expect(you(page).locator(".you-dot")).toBeVisible();
+  await expect(you(page).locator(".you-leg")).toBeVisible();
+  // The line sits above FROM's caption, and its words line up with the names.
+  const [line, label, name] = await Promise.all(
+    ["#you-text", ".stop .lbl", "#from-name"].map((s) => page.locator(s).first().boundingBox()),
+  );
+  expect(line!.y + line!.height).toBeLessThanOrEqual(label!.y);
+  expect(Math.abs(line!.x - name!.x)).toBeLessThan(1);
+  // The swap and the stops keep their 44 px targets.
+  const swap = await page.locator("#flip").boundingBox();
+  expect(swap!.height).toBeGreaterThanOrEqual(44);
+  expect(swap!.width).toBeGreaterThanOrEqual(44);
+});
+
+test("0.6 mi: the study's distance, from the fix the leave time used", async ({ page }) => {
+  await openOn(page);
+  await answerFix(page, CROW_999); // 1,000,889 mm: ⌊(10,008,890 + 804,672) / 1,609,344⌋ = 6 tenths; walk hi 26
+  await expect(youText(page)).toHaveText("You · 0.6 mi away · 26 min walk");
+  await expect(from(page)).toHaveAccessibleDescription("0.6 miles away in a straight line, 26 minutes' walk");
+});
+
+test("a driver: the drive figure, as the footnote has it", async ({ page }) => {
+  await openOn(page, { gettingThere: "drive", gettingThereAsked: true });
+  await answerFix(page, DRIVING); // drive 6–23 min with the usual parking
+  await expect(detail(page)).toHaveText("Leave here by 4:57 · 5:20 ferry");
+  await expect(youText(page)).toContainText(/^You · [\d.]+ mi away · 23 min drive$/);
+});
+
+test("far from every grid: the distance and no leg, so nothing ties the rider to the usual walk", async ({ page }) => {
+  await openOn(page);
+  await answerFix(page, FAR_NORTH); // ⌊(113,964,860 + 804,672) / 1,609,344⌋ = 71 tenths
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(youText(page)).toHaveText("You · 7.1 mi away");
+  await expect(you(page).locator(".you-dot")).toBeVisible();
+  await expect(you(page).locator(".you-leg")).toBeHidden();
+  await expect(from(page)).toHaveAccessibleDescription("7.1 miles away in a straight line");
+});
+
+test("at the terminal (the answer's own test): today's route", async ({ page }) => {
+  await openOn(page);
+  await answerFix(page, AT_GATE_A);
+  await expect(detail(page)).toContainText("at the terminal");
+  await expectNoLine(page);
+});
+
+test("at the other end (on Alameda Seaplane's dock): today's route", async ({ page }) => {
+  // t-shore stands for Alameda Seaplane: the fix is 29,151 mm from its gate (`estuary-trap-to-the-other-end`).
+  await openOn(page, {}, { shore: "alameda-seaplane" });
+  await answerFix(page, FAR_SHORE);
+  await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
+  await expectNoLine(page);
+});
+
+test("across the water from FROM, at no terminal on the route: the line, as far as the fix says", async ({ page }) => {
+  // The same fix with t-shore off the route (Oakland): 0.4 mi from San Francisco's gate A in a straight line, 59 min walk round.
+  await openOn(page);
+  await answerFix(page, FAR_SHORE);
+  await expect(detail(page)).toHaveText("Leave here by 5:06 · 6:05 ferry");
+  await expect(youText(page)).toHaveText(/^You · [\d.]+ mi away · 59 min walk$/);
+});
+
+test("a coarse fix (3 km: too rough for either lookup): today's route", async ({ page }) => {
+  await openOn(page);
+  await answerFix(page, COARSE);
+  await expect.poll(() => page.evaluate(() => window.__geo.waiting.length)).toBe(0);
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expectNoLine(page);
+});
+
+test("the line goes when its fix stops counting, and never counts down in between", async ({ page }) => {
+  await openOn(page);
+  await answerFix(page, NEAR_GATE);
+  await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
+  // A minute on, no new fix: the same distance (no live tracking).
+  await page.clock.runFor(60_000);
+  await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
+  // The re-fix is asked but not answered: past two minutes the fix is old and the line goes.
+  await page.clock.runFor(61_000);
+  await expectNoLine(page);
+});
+
+test("location off: today's route, and the dots after TO still fade out", async ({ page }) => {
+  await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expectNoLine(page);
+  const dots = page.locator(".route .line .after span");
+  await expect(dots).toHaveCount(3);
+  // Inside the route's aria-hidden line column: never heard.
+  await expect(page.locator(".route .line")).toHaveAttribute("aria-hidden", "true");
+  const opacity = await dots.evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
+  expect(opacity).toEqual([0.45, 0.25, 0.1]);
+  // Below the TO dot, on its column.
+  const [to, first] = await Promise.all([page.locator(".line .dot.to").boundingBox(), dots.first().boundingBox()]);
+  expect(first!.y).toBeGreaterThan(to!.y + to!.height);
+  expect(Math.abs(first!.x + first!.width / 2 - (to!.x + to!.width / 2))).toBeLessThan(1);
+});
+
+test.describe("a metric region", () => {
+  test.use({ locale: "en-CA" });
+
+  test("kilometres: 1,072,534 mm is 1.1 km", async ({ page }) => {
+    await openOn(page);
+    await answerFix(page, NEAR_GATE); // ⌊(1,072,534 + 50,000) / 100,000⌋ = 11 hundreds: 1.1 km
+    await expect(youText(page)).toHaveText("You · 1.1 km away · 30 min walk");
+    await expect(from(page)).toHaveAccessibleDescription("1.1 kilometres away in a straight line, 30 minutes' walk");
+  });
+
+  test("1 km, never 1.0 km", async ({ page }) => {
+    await openOn(page);
+    await answerFix(page, CROW_999); // ⌊(1,000,889 + 50,000) / 100,000⌋ = 10 hundreds: 1 km
+    await expect(youText(page)).toHaveText("You · 1 km away · 26 min walk");
+  });
+
+  test("under 1 km: metres to the nearest 100", async ({ page }) => {
+    await openOn(page);
+    await answerFix(page, GATE_B_541); // gate B 581,569 mm: ⌊631,569 / 100,000⌋ = 6 hundreds; walk 6–21
+    await expect(youText(page)).toHaveText("You · 600 m away · 21 min walk");
+    await expect(from(page)).toHaveAccessibleDescription("600 metres away in a straight line, 21 minutes' walk");
+  });
+});

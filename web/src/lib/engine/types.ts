@@ -239,4 +239,10 @@ export interface Answer {
    * timetable arrival. nextTextChange reads them.
    */
   refreshAt: number[];
+  /**
+   * The footnote's travel basis, the one number the leave time used (the
+   * journey line's `legLabel`/`youLine` take it, so the line never shows
+   * another number): present with a commute plan only.
+   */
+  travelBasis?: PlanFootnote;
 }
