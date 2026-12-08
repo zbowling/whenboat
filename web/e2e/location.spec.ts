@@ -237,6 +237,92 @@ test("driving: the drive estimate with the terminal's usual parking", async ({ p
   await expect(page.getByRole("radio", { name: "Drive", exact: true })).toBeChecked();
 });
 
+// By bike (travel-time.md "Bike"): the synthetic dock's bike layer, whose
+// bands are the travel fixtures'. NEAR_GATE is `bike-straight-line-floor`:
+// 3–16 min with the minute to wheel the bike aboard, reach 2, confident.
+// The synthetic shore has no bike layer (a table built before bike).
+const BIKE = { gettingThere: "bike", gettingThereAsked: true };
+
+test("by bike: the bike estimate from here, the bike's own words, and never a walk figure", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page, { prefs: BIKE });
+  // Before the fix: the usual 10 minutes.
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await answerFix(page, NEAR_GATE); // bike 3–16 min (a walk from here would be 30)
+  // 16 min, no boarding line for a bike: 5:20 − 16 = 5:04.
+  await expect(headline(page)).toHaveText("Leave in 16 min");
+  await expect(detail(page)).toHaveText("Leave here by 5:04 · 5:20 ferry");
+  await expect(next(page)).toHaveText("Next option: leave 5:49");
+  expect(await rowTexts(page)).toEqual([
+    "5:20 leave 5:04 · arrives 5:45",
+    "6:05 leave 5:49 · arrives 6:30",
+    "7:00 leave 6:44 · arrives 7:25",
+  ]);
+  await expect(foot(page)).toHaveText(`16 min bike ride from here · ${OP} · ${OSM}`);
+  await expect(page.locator("#foot-heard")).toHaveText("16 minutes' bike ride from here. Demo timetable");
+  // `Not walking?` is answered: the rider chose Bike.
+  await expect(page.locator("#not-walking")).toBeHidden();
+  // The reminder sheet starts at the bike minutes, with the engine's caption.
+  await page.locator("#remind-answer").click();
+  const sheet = page.locator("#reminder");
+  await expect(sheet.locator("#r-access")).toHaveValue("16");
+  await expect(sheet.locator("#r-here-caption-shown")).toHaveText(
+    "16 min bike ride from here · © OpenStreetMap contributors · Demo travel times",
+  );
+  await expect(sheet.locator("#r-here-caption-heard")).toHaveText("16 minutes' bike ride from here");
+  await expect(sheet.locator("#r-fire-time")).toHaveText("5:04 PM");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  // Settings: Bike is the choice, and there is no typed time to show.
+  await openSettings(page);
+  await expect(page.getByRole("radio", { name: "Bike", exact: true })).toBeChecked();
+  await expect(page.locator("#s-time")).toBeHidden();
+});
+
+test("by bike, a confident fix that can't reach the 5:20 before it leaves says so, naming the bike", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  await openOn(page, { prefs: BIKE, at: "2026-12-07T17:19:00-08:00" });
+  await answerFix(page, NEAR_GATE); // @5:19: 5:19 + 2 min reach > 5:20
+  await expect(headline(page)).toHaveText("Leave in 30 min");
+  await expect(detail(page)).toHaveText("Leave here by 5:49 · 6:05 ferry");
+  await expect(notes(page).first()).toHaveText("Can't bike to the 5:20 ferry in time");
+  expect(await rowTexts(page)).toEqual([
+    "5:20 can't bike there in time",
+    "6:05 leave 5:49 · arrives 6:30",
+    "7:00 leave 6:44 · arrives 7:25",
+  ]);
+  const row = page.locator("#rows [data-sailing-row]").first();
+  await expect(row.getByRole("button")).toHaveAccessibleName(
+    "5:20 PM ferry, can't bike there in time. Remind me to leave",
+  );
+  await row.getByRole("button").click();
+  const sheet = page.locator("#reminder");
+  await expect(sheet.locator("#r-message p")).toHaveText(["Can't bike to the 5:20 PM ferry in time"]);
+  await expect(sheet.locator("#r-arm")).toBeDisabled();
+});
+
+test("by bike from a terminal the table has no bike layer for: the usual time, never the walk's figure", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  // A table built before bike: the dock's walk is 12–30 min from NEAR_GATE, and it has no bike layer.
+  await serveTravelTable(page, { withoutBike: true });
+  await openOn(page, { prefs: BIKE });
+  await answerFix(page, NEAR_GATE);
+  await expect(page.locator("#here-foot")).toBeHidden();
+  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  // The same fix walking: the table is read, so the 10 minutes above were the bike's own answer.
+  await openSettings(page);
+  await page.getByRole("radio", { name: "Walk", exact: true }).check();
+  await done(page);
+  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+});
+
 // Driver defaults (owner decision 2026-12-07, provisional): a driver's
 // leave-by takes the terminal's boarding line on its commute-hour boats. The
 // synthetic dock stands in for Alameda Seaplane; the mock's 7:00 to San

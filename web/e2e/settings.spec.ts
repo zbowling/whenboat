@@ -177,6 +177,14 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
   await expect(settings.getByRole("group", { name: "Getting there" })).toBeFocused();
   // The minutes stay as the usual time; only "my own way" is cleared.
   expect((await storedPrefs(page))?.terminals["alameda-seaplane"]).toEqual({ typedMinutes: 12, ownTime: false });
+  // Choosing Bike is the rider's own step (travel-time.md B4): it keeps the minutes, and the time row stays hidden.
+  await settings.getByRole("radio", { name: "Bike", exact: true }).check();
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "bike",
+    gettingThereAsked: true,
+    terminals: { "alameda-seaplane": { typedMinutes: 12, ownTime: false } },
+  });
+  await expect(settings.locator("#s-time")).toBeHidden();
 });
 
 // "Driver defaults" (travel-time.md): a drive's parking and the boarding line.

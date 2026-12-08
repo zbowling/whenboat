@@ -22,7 +22,7 @@ export interface RowVM {
    * tomorrow`; docs/domain/commute-model.md section 4): the timetable's
    * arrival at the destination. Null on a row the rider can't take
    * (cancelled, skipped, no boarding, no drop-off, `can't walk there in
-   * time`) and on a departed boat other than the boat you're on (the
+   * time` and the drive's and bike's) and on a departed boat other than the boat you're on (the
    * answer's `departed`, which carries its own). Shown after the row words with ` · ` (layout); heard as
    * `spoken.arrival`.
    */
@@ -43,7 +43,7 @@ export interface RowVM {
   isAnswer: boolean;
   /**
    * The row opens the reminder sheet: a catchable sailing, and with location
-   * one the rider might still make or can't walk or drive to in time (they
+   * one the rider might still make or can't walk, bike or drive to in time (they
    * may know better, a taxi say; the sheet says it's time to leave and
    * offers the boats after it).
    */
@@ -69,7 +69,7 @@ type Row = RowVM & {
  * Row words (docs/design/components.md, "Rows"): the word always shows. A
  * sailing still in port takes the answer's own row words (`leave 5:00`,
  * `past leave time`, `cancelled`, with location `leave now · might make it`
- * and `can't walk there in time`), the engine's `rowStatus` without an
+ * and `can't walk there in time`, `can't bike there in time`), the engine's `rowStatus` without an
  * answer; one that has left is the timetable's own `departed`. With `here`
  * (the in-memory location state), today's leave-bys use the engine's
  * from-here basis, as the answer does, so a row never says `leave 5:00`

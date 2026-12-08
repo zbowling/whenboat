@@ -174,17 +174,23 @@ const fixtures = JSON.parse(
 /**
  * The synthetic table with `t-dock` as `dock` (San Francisco by default) and
  * `t-shore` as `shore` (Oakland by default, off the route; Alameda Seaplane
- * for the other-end rule). Returns the URLs it served.
+ * for the other-end rule). `withoutBike` drops the dock's bike layer and its
+ * boarding minutes, as in a table built before bike. Returns the URLs it served.
  */
 export async function serveTravelTable(
   page: Page,
-  o: { dock?: string; shore?: string; unavailable?: boolean } = {},
+  o: { dock?: string; shore?: string; unavailable?: boolean; withoutBike?: boolean } = {},
 ): Promise<string[]> {
   const t = fixtures.tables.synthetic;
+  const dock = { ...(t.terminals["t-dock"] as Record<string, unknown>) };
+  if (o.withoutBike) {
+    delete dock.bike;
+    delete dock.bikeBoardingMinutes;
+  }
   const table = {
     ...t,
     terminals: {
-      [o.dock ?? "sf-ferry-building"]: t.terminals["t-dock"],
+      [o.dock ?? "sf-ferry-building"]: dock,
       [o.shore ?? "oakland"]: t.terminals["t-shore"],
     },
   };

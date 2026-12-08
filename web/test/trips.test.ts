@@ -122,6 +122,12 @@ describe("wb:trips", () => {
     expect(read[1]).toEqual(entry({ near: null, est: null, boatAt: null }));
     expect("latitude" in read[1]!).toBe(false);
   });
+  it('an estimate by bike is kept as a bike (travel-time.md "Bike"), so the usual time can learn from it', () => {
+    const kv = new MemoryKV();
+    const bike = entry({ est: { mode: "bike", hi: 16, floor: 6 } });
+    expect(saveTrips(kv, [bike])).toBe(true);
+    expect(loadTrips(kv)).toEqual([bike]);
+  });
   it("keeps at most the engine's cap, the most recent", () => {
     const kv = new MemoryKV();
     const many = Array.from({ length: TRIP.memoryMaxEntries + 5 }, (_, i) => entry({ firstAt: 0, lastAt: i % 1440 }));
@@ -201,6 +207,13 @@ describe("the list's words: every stored field, in words", () => {
       spoken:
         "Alameda Seaplane to San Francisco, 6:45 to 7:30 AM, boat around 7:15 AM, nearest Alameda Seaplane, 12 minute walk away, you picked this.",
     });
+  });
+  it("by bike, the engine's word: `bike ride`", () => {
+    const w = entryWords(entry({ est: { mode: "bike", hi: 16, floor: 6 } }), name, TZ, "h12");
+    expect(w.detail).toBe("6:45 to 7:30 AM · boat around 7:15 AM · nearest Alameda Seaplane · 16 min bike ride away");
+    expect(w.spoken).toBe(
+      "Alameda Seaplane to San Francisco, 6:45 to 7:30 AM, boat around 7:15 AM, nearest Alameda Seaplane, 16 minute bike ride away.",
+    );
   });
   it("only the parts an entry has; 24-hour times when the rider chose them", () => {
     const bare = entry({
