@@ -46,10 +46,12 @@ import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.TimetableScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.app.ui.windowTime
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
@@ -193,6 +195,37 @@ class AccessibilityTest {
                 }
             }
         }
+    }
+
+    /**
+     * Away from the timetable's zone the alert block says `Times in Pacific
+     * Time` under the summary, as on Apple (parity review 2026-12-07); at home it says nothing.
+     */
+    @Test
+    fun theSheetSaysTheTimetablesZoneAwayFromIt() {
+        val snap = Demo.snapshot()
+        val board = snap.dayBoard("sf-ferry-building", "alameda-seaplane", "2026-12-07", Demo.now)!!
+        val plan = Plan(15, 5)
+        assertEquals(null, sheetZoneNote(board, Demo.now, plan, board.timeZone, ClockFormat.H12))
+        val note = sheetZoneNote(board, Demo.now, plan, "America/New_York", ClockFormat.H12)
+        assertEquals("Times in Pacific Time", note)
+        val st =
+            SheetState(
+                "sf-ferry-building",
+                "alameda-seaplane",
+                "2026-12-07",
+                Demo.reminder.sailingId,
+                15,
+                5,
+                AccessMode.Walk,
+                ReminderSound.Horn,
+            )
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                ReminderSheet(SheetView(st, board, Demo.now, ClockFormat.H12, null, emptyList(), zoneNote = note), {}, {}, {}, {}, {})
+            }
+        }
+        compose.onNodeWithText("Times in Pacific Time", substring = true, useUnmergedTree = true).assertExists()
     }
 
     /**

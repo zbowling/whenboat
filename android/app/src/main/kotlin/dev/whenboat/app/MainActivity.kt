@@ -86,6 +86,7 @@ import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.reminderDelivery
+import dev.whenboat.app.ui.sheetZoneNote
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.timetableUiState
@@ -104,6 +105,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.time.ZoneId
 import dev.whenboat.core.engine.parseInstant as instant
 
 class MainActivity : ComponentActivity() {
@@ -533,6 +535,7 @@ private fun Root(vm: AppViewModel) {
                         toLabel = variantStopLabel(board.to),
                         cannotLine = cannot,
                         live = live,
+                        zoneNote = sheetZoneNote(board, now, Plan(st.accessMinutes, st.marginMinutes), ZoneId.systemDefault().id, clock),
                     ),
                 onDismiss = { vm.sheets.close() },
                 onEdit = vm.sheets::edit,
