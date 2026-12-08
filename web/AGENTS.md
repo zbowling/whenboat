@@ -270,6 +270,10 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   (`site/lib/beta-form.ts` enhances it); CSP `form-action 'self'`. Store
   only the form's fields, never an IP, user agent or referrer, and log no
   address. A missing or failing email binding still stores the sign-up.
+  A repeat sign-up never clears an unsubscribe or turns updates on (the
+  form proves nothing about who typed the address). `BETA_FROM` and
+  `allowed_sender_addresses` change together. `preview:site` applies the
+  local migration; `dev:site` has no `/api`.
   Bindings change in `wrangler.site.jsonc`, then `npm run types:site`
   (`site/worker/worker-configuration.d.ts`, checked by `tsc -p
 site/worker` in `check:site`). `test:site` applies `web/migrations/` to a
