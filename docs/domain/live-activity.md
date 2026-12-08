@@ -1833,13 +1833,19 @@ more than the evidence supports. Each is pinned by a test on each platform
   never read, so a trip's band is never shorter than the main screen's;
   the **pace** is the rider's current one at every evaluation.
 - **The minutes a trip plans with** are the ones the rider tapped with:
-  the sheet's stepper, or the alert's own. A countdown already running for
-  that boat with other minutes is replaced first (iOS), or takes the
-  sheet's (Android).
+  the sheet's stepper, or the alert's own. The engine's offer is checked
+  with those minutes before anything changes, so a refusal leaves the
+  running countdown as it was (iOS `LiveActivityRun.onMyWayStart`; Android
+  `offersOnMyWay` before any write). How a countdown with other minutes
+  takes them differs (below).
 - **Notifications or Live Activities off.** iOS offers On my way only
-  with Live Activities on. On Android, after the ask, a tap with
-  notifications not allowed changes nothing: the countdown stays, no trip
-  starts and `Show on Lock Screen` shows nothing (it could never be seen).
+  with Live Activities on. Android's sheet offers `Show on Lock Screen`
+  and `On my way` before the notification ask (the tap asks, and the
+  action runs only when allowed), and neither once the ask was answered
+  with Don't allow, or below API 33 with notifications blocked, where
+  there is no ask (`liveCanPost`): a tap never silently does nothing. Any
+  other entry point (the countdown's or the alert's action) changes
+  nothing without notifications: the countdown stays and no trip starts.
 - **No location before this device's setup ask.** In the commute model a
   trip (and the main screen) reads location only once the device file's
   `askedAt` is set, on both: a restore brings `useLocation` back without
@@ -1855,11 +1861,6 @@ more than the evidence supports. Each is pinned by a test on each platform
   next-boat switch "that boat" is also the one the countdown follows now
   (`LiveActivityRun.endsWithAlert`; Android `reminderRemoved`). Owner
   decision 22.
-- **The arrival is said once.** When `lines[1]` already carries it (`Next:
-  6:05 ferry · arrives 6:30` after a `cannot` move), the island's corner,
-  the Lock Screen's column and the notification's text leave it out
-  (`LiveFace.arrivalShown`; Android `LiveNotification.parts`), as the
-  spoken sentence does.
 - **An ended or removed countdown** blocks only its own boat's alert from
   starting it again, never a different alert's (Android; iOS keys
   activities by boat already).
@@ -1884,7 +1885,9 @@ more than the evidence supports. Each is pinned by a test on each platform
   the Lock Screen honors the larger area is UNVERIFIED on a device). With
   tags on the route row the button moves under `lines[1]`, and its row is
   drawn even when there is no `lines[1]` (a trip on track with no buffer),
-  so `Stop` never disappears.
+  so `Stop` never disappears. The words there are one VoiceOver element on
+  the line that carries them, and the button is its own, so VoiceOver
+  reaches it (whether it does on a device's Lock Screen is UNVERIFIED).
 
 **Platform differences kept on purpose** (the platforms can't do the same):
 
@@ -1896,6 +1899,8 @@ more than the evidence supports. Each is pinned by a test on each platform
 | `Stop` on the Lock Screen | on a trip with location | on every trip |
 | The bar's boat | the fill moves by itself | moves only when the notification is reposted (at most once a minute on a trip, at `nextChangeAt` otherwise) |
 | `Leave now` text | in its slots | the two lines may wrap under the headline; whether the expanded template keeps the bar then is UNVERIFIED on a device |
+| On my way with other minutes than the running countdown | a new activity with the tapped minutes replaces it (ActivityKit's attributes can't change), only after the engine offers On my way with them; its follow starts afresh | the running countdown takes the sheet's minutes and keeps its follow |
+| The arrival after a `cannot` move | the island's trailing corner and the Lock Screen's column switch to the next boat's `Arrives 6:30` ([Moving to the next boat](#moving-to-the-next-boat-and-back)), with `Next: 6:05 ferry · arrives 6:30` under the claim | no column: the notification's one text line leaves the arrival out when `lines[1]` already says it (`LiveNotification.parts`), as the spoken sentence does on both. Owner question: whether the iOS column should go blank instead |
 
 ## Later
 
