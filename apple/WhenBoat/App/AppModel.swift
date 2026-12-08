@@ -497,12 +497,14 @@ final class AppModel {
     }
 
     func removeReminder(key: String) {
+        let sailingId = scheduler.armed.first { $0.key == key }?.sailingId
         scheduler.remove(key: key)
         recompute()
         Task {
             await rescheduleHeadsUps()
-            // That boat's countdown goes with its alert, whichever started it; a trip the rider started goes on (as on Android).
-            if !lockScreenTrips.contains(key) { await endLiveActivity(key: key) }
+            // That boat's countdown goes with its alert, whichever started it, also one that moved on to it
+            // after a next-boat switch; a trip the rider started goes on (as on Android).
+            await endLiveActivities(withAlert: key, sailingId: sailingId)
             #if DEBUG
             await Diagnostics.dumpPendingNotifications()
             #endif

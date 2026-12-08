@@ -32,11 +32,12 @@ final class LiveTripController {
     // MARK: Starting and stopping
 
     /// Whether On my way can be offered for a sailing: no trip yet, and the
-    /// engine's offer (today, within 90 minutes, before its departure).
+    /// engine's offer (today, within 90 minutes, before its departure), with
+    /// the minutes the trip will plan with (`onMyWay`).
     func canStart(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) -> Bool {
         if let a = LiveActivities.activity(key) {
             guard a.content.state.follow.trip == nil else { return false }
-            return offersOnMyWay(key: key, board: board)
+            if Self.sameMinutes(a.attributes, access: access, margin: margin) { return offersOnMyWay(key: key, board: board) }
         }
         let m = model.liveMoment
         let settings = LiveActivityRun.settings(
@@ -44,6 +45,11 @@ final class LiveTripController {
             deviceZone: TimeZone.current.identifier, style: m.style)
         let r = LiveContent.make(board: board, follow: LiveFollow(picked: sailingId), now: m.now, settings: settings)
         return r.status == .show && r.content?.face.onMyWay == true && LiveActivities.available
+    }
+
+    /// Whether a running activity already plans with these minutes (`T`, `M`).
+    static func sameMinutes(_ a: CatchActivityAttributes, access: Int, margin: Int) -> Bool {
+        a.accessMinutes == access && a.marginMinutes == margin
     }
 
     /// The engine's `offers.onMyWay` for the running activity now: false for a
@@ -70,9 +76,14 @@ final class LiveTripController {
     /// On my way: starts or reuses the boat's activity, then the trip, with
     /// location when every precondition holds. Only a rider's tap calls this.
     /// Refused (the plain countdown stays) when the engine doesn't offer it.
+    /// The trip plans with the minutes the rider tapped with (the sheet's
+    /// stepper, or the alert's own), as on Android: a countdown already
+    /// running for that boat with other minutes is replaced first.
     @discardableResult
     func onMyWay(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
-        if LiveActivities.activity(key) == nil {
+        let running = LiveActivities.activity(key)
+        if let running, running.content.state.follow.trip != nil { return false }
+        if running.map({ !Self.sameMinutes($0.attributes, access: access, margin: margin) }) ?? true {
             guard await model.showLiveActivity(key: key, board: board, sailingId: sailingId, access: access, margin: margin) else {
                 return false
             }
@@ -92,13 +103,14 @@ final class LiveTripController {
         stopSource()
         session = nil
         if located {
-            // A scripted demo trip walks when the settings give no mode.
-            let bands = LiveTripBands(
-                from: attributes.fromId, to: attributes.toId, mode: mode ?? .walk, parking: model.settings.parkAndWalkMinutes)
+            // A scripted demo trip walks when the settings give no mode. A
+            // drive's parking is the table's, as the main screen plans it.
+            let bands = LiveTripBands(from: attributes.fromId, to: attributes.toId, mode: mode ?? .walk)
             session = LiveTripSession(key: key, bands: bands)
         }
-        // The first post: the trip, before any fix (`You have`, no claim).
-        await evaluate(key: key, follow: follow, force: true)
+        // The first post: the trip, before any fix (`You have`, no claim), with
+        // the mode chosen at this tap, which a relaunch resumes with.
+        await evaluate(key: key, follow: follow, force: true, tripMode: session?.mode)
         if let demo {
             // Debug: a scripted trip in place of OS location (`Demo location`).
             if let face = LiveActivities.activity(key)?.content.state.face {
@@ -150,25 +162,29 @@ final class LiveTripController {
     }
 
     /// At every launch (including a relaunch by Core Location): a running
-    /// trip with location resumes its session only if the gate passes;
+    /// trip with location resumes its session only if the gate passes, and
+    /// only with the mode chosen at the tap (never the settings now);
     /// otherwise none is created and the trip goes on without location. A
-    /// trip the gate stopped was posted un-located, so it never resumes.
+    /// trip the gate stopped was posted un-located, so it never resumes; one
+    /// whose mode wasn't kept is posted un-located now.
     func resume() {
         guard session == nil, Self.demoTrip(model.config) == nil, let source = model.location.tripSource else { return }
         for a in LiveActivities.running {
-            let s = a.content.state
-            guard LiveTripSession.resumable(s.follow), gate(a.attributes.key) == nil,
-                let mode = LiveTripMode.mode(
-                    gettingThere: model.settings.gettingThere, ownTime: model.settings.terminals[a.attributes.fromId]?.ownTime == true,
-                    chosen: a.attributes.travelMode)
-            else { continue }
-            session = LiveTripSession(
-                key: a.attributes.key,
-                bands: LiveTripBands(
-                    from: a.attributes.fromId, to: a.attributes.toId, mode: mode, parking: model.settings.parkAndWalkMinutes))
-            self.source = source
-            source.startTrip(mode: mode) { [weak self] fix in self?.fix(fix) }
-            return
+            let key = a.attributes.key
+            switch LiveTripSession.resume(a.content.state) {
+            case .none:
+                continue
+            case .withoutLocation:
+                let follow = LiveTripSession.offLocation(a.content.state.follow)
+                Task { await evaluate(key: key, follow: follow, force: true) }
+                continue
+            case .locate(let mode):
+                guard gate(key) == nil else { continue }
+                session = LiveTripSession(key: key, bands: LiveTripBands(from: a.attributes.fromId, to: a.attributes.toId, mode: mode))
+                self.source = source
+                source.startTrip(mode: mode) { [weak self] fix in self?.fix(fix) }
+                return
+            }
         }
     }
 
@@ -221,7 +237,7 @@ final class LiveTripController {
     /// One evaluation of the trip's activity with the session's newest input
     /// (none for a trip without location). `follow` replaces the activity's
     /// own (On my way's first post, a gate stop).
-    private func evaluate(key: String, follow: LiveFollow?, force: Bool) async {
+    private func evaluate(key: String, follow: LiveFollow?, force: Bool, tripMode: TravelMode? = nil) async {
         guard let a = LiveActivities.activity(key) else {
             if session?.key == key { forget() }
             return
@@ -239,7 +255,7 @@ final class LiveTripController {
             settings: settings, alert: LiveActivityRun.alert(model.scheduler.armed, sailingId: f.sailingId), here: tracked?.input,
             memory: tracked?.memory ?? LiveMemory())
         if tracked != nil { session?.memory = r.memory }
-        let action = LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous)
+        let action = LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous, tripMode: tripMode)
         var post = true
         if !force, case .update(let s, _, let alert) = action, alert == nil {
             post = LiveActivityRun.changes(s, from: previous) || LiveActivityRun.needsRenewal(previous, next: s, now: m.now)

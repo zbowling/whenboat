@@ -266,11 +266,97 @@ struct LiveActivityRunTests {
         #expect(!LiveActivityRun.changes(later, from: s))
     }
 
-    /// A drive trip plans with the rider's parking, as the main screen does; a walk has none.
-    @Test func aDriveTripUsesTheRidersParking() {
-        #expect(LiveTripBands(from: "a", to: "b", mode: .drive, parking: 15).parking == 15)
-        #expect(LiveTripBands(from: "a", to: "b", mode: .drive).parking == nil, "nil: the table's")
-        #expect(LiveTripBands(from: "a", to: "b", mode: .walk, parking: 15).parking == nil)
+    /// A drive trip plans with the table's parking, as the main screen does:
+    /// a migrated rider's stored browse-era `Parking and walk to the gate`
+    /// (which the commute model can't set) is never read, so a trip's band is
+    /// never shorter than the main screen's (parity review 2026-12-07).
+    @Test func aDriveTripIgnoresAStoredLegacyParking() throws {
+        var settings = UserSettings()
+        settings.parkAndWalkMinutes = 3
+        #expect(settings.parkAndWalkMinutes == 3, "still decoded from an old build's settings")
+        let controller = try HereSourceChecks.read("WhenBoat/App/LiveTripController.swift")
+        #expect(!controller.contains("parkAndWalkMinutes"), "a trip never reads the rider's stored parking")
+        #expect(!controller.contains("parking:"), "nor passes any parking to its bands")
+        let bands = try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatKit/LiveTripRun.swift")
+        #expect(bands.contains("parking: nil, previous: last"), "the band lookup takes the table's parking")
+    }
+
+    /// A trip's mode is the one chosen at the tap, kept with the activity
+    /// while the trip lasts; a relaunch resumes location only with it (never
+    /// the settings at relaunch), and a trip from an older build that didn't
+    /// keep it goes on without location (parity review 2026-12-07: a driver
+    /// under `Walk or drive` must never resume as a walk).
+    @Test func aRelaunchResumesWithTheModeChosenAtTheTap() throws {
+        let start = Self.result("trip", "trip-no-location")
+        var located = start.follow
+        located.trip = LiveTrip(startedAt: Self.gateNow, located: true)
+        var r = start
+        r.follow = located
+        let at = Self.gateNow
+        guard case .update(let first, _, _) = LiveActivityRun.action(r, now: at, offset: 0, previous: nil, tripMode: .drive) else {
+            Issue.record("expected an update")
+            return
+        }
+        #expect(first.tripMode == .drive)
+        #expect(LiveTripSession.resume(first) == .locate(.drive))
+        // Later evaluations (the trip's, a data refresh's) keep it.
+        guard case .update(let later, _, _) = LiveActivityRun.action(r, now: at.addingTimeInterval(30), offset: 0, previous: first)
+        else {
+            Issue.record("expected an update")
+            return
+        }
+        #expect(later.tripMode == .drive)
+        // A state from an older build: located, with no mode kept.
+        var old = later
+        old.tripMode = nil
+        #expect(LiveTripSession.resume(old) == .withoutLocation)
+        // Un-located, stopped, or no trip: nothing to resume, and no mode outlives the trip.
+        old.follow = LiveTripSession.offLocation(old.follow)
+        #expect(LiveTripSession.resume(old) == .none)
+        var plain = start
+        plain.follow.trip = nil
+        guard case .update(let countdown, _, _) = LiveActivityRun.action(plain, now: at, offset: 0, previous: first) else {
+            Issue.record("expected an update")
+            return
+        }
+        #expect(countdown.tripMode == nil)
+        #expect(LiveTripSession.resume(countdown) == .none)
+        // An older build's state decodes without the field.
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(first)) as! [String: Any]
+        json.removeValue(forKey: "tripMode")
+        let decoded = try JSONDecoder().decode(LiveActivityState.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(decoded.tripMode == nil)
+    }
+
+    /// After a `cannot` move `lines[1]` already says the arrival (`Next: 6:05
+    /// ferry · arrives 6:30`): the island's corner and the Lock Screen's
+    /// column leave it out, as Android's notification does; otherwise it shows.
+    @Test(arguments: [ClockStyle.h12, .h24])
+    func theArrivalIsNeverShownTwice(_ style: ClockStyle) throws {
+        let moved = try #require(Self.result("trip", "trip-cannot-next-boat", style).content?.face)
+        #expect(moved.arrival != nil)
+        #expect(moved.lines[1]?.text.contains("arrives") == true)
+        #expect(moved.arrivalShown == nil)
+        let plain = try #require(Self.result("trip", "trip-no-location", style).content?.face)
+        #expect(plain.arrival != nil && plain.arrivalShown == plain.arrival)
+        // A trip on track with no buffer has no `lines[1]` (the Lock Screen still draws the button's row then).
+        let bare = try #require(Self.result("trip", "trip-buffer-0-on-track", style).content?.face)
+        #expect(bare.lines.count < 2 || bare.lines[1] == nil)
+        #expect(!bare.tags.isEmpty, "the button moves below the route row")
+    }
+
+    /// Removing a leave alert ends that boat's countdown, whichever started it,
+    /// and after a next-boat switch also the countdown that now follows it (as
+    /// Android's `reminderRemoved`); a trip goes on.
+    @Test func removingAnAlertEndsTheCountdownThatFollowsItsBoat() {
+        let switched = LiveFollow(picked: "s1", sailingId: "s2")
+        #expect(LiveActivityRun.endsWithAlert(key: "k1", follow: switched, removedKey: "k1", sailingId: "s1"))
+        #expect(LiveActivityRun.endsWithAlert(key: "k1", follow: switched, removedKey: "k2", sailingId: "s2"), "the boat it follows now")
+        #expect(!LiveActivityRun.endsWithAlert(key: "k1", follow: switched, removedKey: "k3", sailingId: "s3"))
+        #expect(!LiveActivityRun.endsWithAlert(key: "k1", follow: switched, removedKey: "k2", sailingId: nil))
+        var trip = switched
+        trip.trip = LiveTrip(startedAt: Self.gateNow, located: false)
+        #expect(!LiveActivityRun.endsWithAlert(key: "k1", follow: trip, removedKey: "k1", sailingId: "s1"), "a trip goes on")
     }
 
     /// Woodstock's countdown (decision 13a) waits for the owner (docs/design/woodstock.md "Not in v1").

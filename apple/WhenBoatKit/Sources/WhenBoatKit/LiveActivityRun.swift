@@ -22,12 +22,19 @@ public struct LiveActivityState: Codable, Hashable, Sendable {
     /// under Reduce Motion (the last update's fraction). Nil in a state
     /// posted by an older build.
     public var postedAt: Date?
+    /// The way of getting there a trip with location reads it for, chosen at
+    /// the rider's tap (`LiveTripMode`): a mode, never a location. A relaunch
+    /// resumes location only with it (`LiveTripSession.resumeMode`), so a
+    /// trip never changes mode with the settings, and `auto`'s drive is
+    /// never resumed as a walk. Nil without a trip, or posted by an older build.
+    public var tripMode: TravelMode?
 
     public init(
-        face: LiveFace, fallback: LiveFace?, stopLocation: Bool, follow: LiveFollow, offset: TimeInterval, postedAt: Date? = nil
+        face: LiveFace, fallback: LiveFace?, stopLocation: Bool, follow: LiveFollow, offset: TimeInterval, postedAt: Date? = nil,
+        tripMode: TravelMode? = nil
     ) {
         self.face = face; self.fallback = fallback; self.stopLocation = stopLocation; self.follow = follow; self.offset = offset
-        self.postedAt = postedAt
+        self.postedAt = postedAt; self.tripMode = tripMode
     }
 
     /// What a presentation draws: the fallback once the OS says the content is stale.
@@ -89,21 +96,37 @@ public enum LiveActivityRun {
         }
     }
 
+    /// The rider removed the leave alert `removedKey` (for `sailingId`):
+    /// whether the activity under `key` ends with it. That boat's countdown
+    /// goes, whichever started it, and after a next-boat switch "that boat"
+    /// is also the one the countdown follows now (as Android's
+    /// `reminderRemoved`). A trip the rider started goes on.
+    public static func endsWithAlert(key: String, follow: LiveFollow, removedKey: String, sailingId: String?) -> Bool {
+        guard follow.trip == nil else { return false }
+        return key == removedKey || (sailingId != nil && (follow.picked == sailingId || follow.sailingId == sailingId))
+    }
+
     /// The action for a result evaluated at `now`. `previous` keeps the compact
     /// ring's start while it counts to the same instant, so the minimal ring
-    /// doesn't restart on every update.
-    public static func action(_ r: LiveResult, now: Date, offset: TimeInterval, previous: LiveActivityState?) -> LiveActivityAction {
+    /// doesn't restart on every update, and the trip's mode while the trip
+    /// lasts. `tripMode` is On my way's first post (the mode at the tap).
+    public static func action(
+        _ r: LiveResult, now: Date, offset: TimeInterval, previous: LiveActivityState?, tripMode: TravelMode? = nil
+    ) -> LiveActivityAction {
+        let mode = r.follow.trip == nil ? nil : (tripMode ?? previous?.tripMode)
         switch r.status {
         case .keep:
             return .keep
         case .end:
             guard let c = r.content else { return .endNow }
-            let s = LiveActivityState(face: c.face, fallback: nil, stopLocation: true, follow: r.follow, offset: offset, postedAt: now)
+            let s = LiveActivityState(
+                face: c.face, fallback: nil, stopLocation: true, follow: r.follow, offset: offset, postedAt: now, tripMode: mode)
             return .end(s, dismissAt: c.face.dismissAt.map(s.wall))
         case .show:
             guard let c = r.content else { return .keep }
             var s = LiveActivityState(
-                face: c.face, fallback: c.fallback, stopLocation: c.stopLocation, follow: r.follow, offset: offset, postedAt: now)
+                face: c.face, fallback: c.fallback, stopLocation: c.stopLocation, follow: r.follow, offset: offset, postedAt: now,
+                tripMode: mode)
             if let p = previous {
                 s.face.compact = keepStart(s.face.compact, p.face.compact)
                 if var f = s.fallback {
@@ -170,5 +193,19 @@ public enum LiveActivityRun {
     /// content's `dismissAt`.
     public static func nextLook(_ states: [LiveActivityState]) -> Date? {
         states.flatMap { s in [s.face.nextChangeAt, s.face.dismissAt ?? s.face.endAt].compactMap { $0 } }.min()
+    }
+}
+
+extension LiveFace {
+    /// The arrival a presentation draws beside the big row (the island's
+    /// trailing corner, the Lock Screen's trailing column): none when
+    /// `lines[1]` already says it (`Next: 6:05 ferry · arrives 6:30` after a
+    /// `cannot` move), so it is never shown twice. The notification table's
+    /// rule (docs/domain/live-activity.md), as Android's `LiveNotification.parts`.
+    public var arrivalShown: LiveArrival? {
+        guard let arrival else { return nil }
+        guard lines.count > 1, let second = lines[1] else { return arrival }
+        let words = (second.timer != nil ? second.plain?.text : nil) ?? second.text
+        return words.contains(arrival.line.text.lowercased()) ? nil : arrival
     }
 }
