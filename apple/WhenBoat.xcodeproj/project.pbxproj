@@ -44,6 +44,7 @@
 		3A5C4E19C68DC6E275FF38AC /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5CD5AA3EF801767B09ED4696 /* WhenBoatKit */; };
 		3B9ADEE835A2BCD96EBFA0A8 /* LiveTripController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76AE0E13B5751F78694F2F57 /* LiveTripController.swift */; };
 		3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
+		410A338BF1D823D7366EFC9F /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
 		4346ECF034269ED806BB2086 /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
 		451228F0E338BDDEC958770D /* NoticesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31A6482B65DA8041A9CEA4A /* NoticesView.swift */; };
 		45B33E8AB90A792323CE97EF /* MenuBarContextMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CFB300DD1D0D804D807A4F9 /* MenuBarContextMenu.swift */; };
@@ -76,6 +77,7 @@
 		752E25896CCA9DAD41FE045A /* WoodstockTrackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5066E360D08129A67E1D371D /* WoodstockTrackTests.swift */; };
 		75C6D670D2BB47E794D21388 /* WoodstockWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A3779307A765D6F065A3B417 /* WoodstockWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		77285476AE387E8A1DFDD83C /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 59563BA8B026C11A25A823E2 /* PrivacyInfo.xcprivacy */; };
+		7784305067619BFDFC259734 /* WoodstockIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 435E04DB5535B3E3A65A2081 /* WoodstockIntents.swift */; };
 		79401E44885C3AF39B401CAC /* WoodstockSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31C655BF0D1F80B19AEBE2C /* WoodstockSettingsView.swift */; };
 		79ACBDAAE37914B32463569B /* AppModel+Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B32ABB50391EEA1BFB7213C /* AppModel+Location.swift */; };
 		7CD9AF212DBBBC8F4369BE3D /* AppModel+Background.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AAF929D51E0901DAAA48799 /* AppModel+Background.swift */; };
@@ -93,6 +95,7 @@
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		93AED4F9798DB15A1397AFE4 /* WhenBoat.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9677388E7659F08FD24A96D0 /* WhenBoat.app */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E824C1E1F614E2D71FBC6F /* RemindControl.swift */; };
+		9AF85ACCCFB4D28806F74971 /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
 		9BA8F348837E294A498A7183 /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 392A6E8E39B12E1AB6CD593F /* WhenBoatUI */; };
 		9CB2E23EFA42577EADB84398 /* WhenToLeaveIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 143DC2E6B55678339B8C8A07 /* WhenToLeaveIntent.swift */; };
 		9E8E4623DEE6DDD68FE78358 /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 053A464EDA3DE140CE261078 /* WhenBoatKit */; };
@@ -103,6 +106,7 @@
 		AB4CB765B17D45086E762CCB /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8814AD69DB237C5846EA67 /* AppModel.swift */; };
 		AB4FCAEE772FC54558113DD6 /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
 		ABACB7EADDBBC42BCAE9CF02 /* TimetableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC033862BD6C60EF662598D /* TimetableView.swift */; };
+		ADBE72EF70B19A3D3E43D757 /* IntentSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21586C18DAAE084EDDC6B194 /* IntentSupport.swift */; };
 		ADC245D2B4AB563748D3B1B0 /* AppModel+Notices.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */; };
 		AF6E63491DE589BEE74B0658 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0DF927F914C92A77411E3865 /* PrivacyInfo.xcprivacy */; };
 		AF996536FD31E4D25F2561B8 /* sfbay-snapshot.json in Resources */ = {isa = PBXBuildFile; fileRef = 754D6EF753EF65F1FACCF8B7 /* sfbay-snapshot.json */; };
@@ -119,7 +123,9 @@
 		C4746D0CA0F98D52D348414E /* WoodstockLockScreenLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDA517CEA34D8C8147DB86C6 /* WoodstockLockScreenLink.swift */; };
 		C4A9C76DDDBEB13F1F929D6B /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = CF33CD5619DB68E472D18812 /* WhenBoatKit */; };
 		C5FE4D09E28FC293B97375FC /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2516230FB50E49E74DBEDBA0 /* WhenBoatKit */; };
+		C823DF97EB26547ABE13F37A /* SiriTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63303227333AB24C3082E91C /* SiriTests.swift */; };
 		C9F2C206809DED17DE78F8B3 /* LeaveTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DFD4370DE2DBE3C2104C96B /* LeaveTimeline.swift */; };
+		CFD765E7F0B68E950DDA25C2 /* WoodstockSiriTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA9B905093B5C0D3C769E11 /* WoodstockSiriTests.swift */; };
 		D2376BBB4E0F498AE20EC913 /* CoreLocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A652A150AFBE6E9D43E6B338 /* CoreLocationProvider.swift */; };
 		D4F5E7C2F342AC4264E3A170 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B5BEFBEEE4B2194880222A6E /* PrivacyInfo.xcprivacy */; };
 		D8BC2825470B980E2D978CC8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 50CA8DD551BE5F1CFA80527B /* PrivacyInfo.xcprivacy */; };
@@ -252,6 +258,7 @@
 		07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WhenBoatWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A363E1005D00D15BB024D68 /* WoodstockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockWidget.swift; sourceTree = "<group>"; };
 		0CE04DCF617A52EB2853B1FC /* Woodstock.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Woodstock.entitlements; sourceTree = "<group>"; };
+		0DA9B905093B5C0D3C769E11 /* WoodstockSiriTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockSiriTests.swift; sourceTree = "<group>"; };
 		0DF927F914C92A77411E3865 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0E9C7DA95D37C9975BFEE99C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1167705DCB9BD08173638724 /* SceneSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneSupport.swift; sourceTree = "<group>"; };
@@ -265,6 +272,7 @@
 		1D4BE5259D2A88CDB1412B5C /* sfbay-snapshot.deflate */ = {isa = PBXFileReference; path = "sfbay-snapshot.deflate"; sourceTree = "<group>"; };
 		1DFD4370DE2DBE3C2104C96B /* LeaveTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeaveTimeline.swift; sourceTree = "<group>"; };
 		201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetParts.swift; sourceTree = "<group>"; };
+		21586C18DAAE084EDDC6B194 /* IntentSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentSupport.swift; sourceTree = "<group>"; };
 		223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhenBoatApp.swift; sourceTree = "<group>"; };
 		22807EB0B1D5E58D0914C306 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAttributes.swift; sourceTree = "<group>"; };
@@ -280,6 +288,7 @@
 		386FCFD6AF7A2B7AE6C36556 /* WhenBoatKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WhenBoatKit; path = WhenBoatKit; sourceTree = SOURCE_ROOT; };
 		3A8DE56180D496178EAF34B0 /* WhenBoat.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = WhenBoat.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3ECD8D2883784290895799FE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		435E04DB5535B3E3A65A2081 /* WoodstockIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockIntents.swift; sourceTree = "<group>"; };
 		4419076AD28229E0B638AE1A /* LiveActivities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivities.swift; sourceTree = "<group>"; };
 		4677304FE44310C615ABA034 /* LiveTripIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTripIntents.swift; sourceTree = "<group>"; };
 		47D9AD22D3D9DD76F4796FAE /* AppModel+Trip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Trip.swift"; sourceTree = "<group>"; };
@@ -291,6 +300,7 @@
 		5777ACFA56344F472D8718CE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		59563BA8B026C11A25A823E2 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		5C2602CED6B52720D31AA0E4 /* LiveActivityScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityScreens.swift; sourceTree = "<group>"; };
+		63303227333AB24C3082E91C /* SiriTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriTests.swift; sourceTree = "<group>"; };
 		6616A95571FCBECEDD5BB5F4 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		6C30C584F2885281960935D0 /* TrackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTests.swift; sourceTree = "<group>"; };
 		6CFB300DD1D0D804D807A4F9 /* MenuBarContextMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContextMenu.swift; sourceTree = "<group>"; };
@@ -500,6 +510,14 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		68A3F4A43F019C03C589F42C /* Intents */ = {
+			isa = PBXGroup;
+			children = (
+				435E04DB5535B3E3A65A2081 /* WoodstockIntents.swift */,
+			);
+			path = Intents;
+			sourceTree = "<group>";
+		};
 		71EF135FFD2EA685357FE641 /* Timetable */ = {
 			isa = PBXGroup;
 			children = (
@@ -515,6 +533,7 @@
 				EDBFADC049AA0B1490534728 /* LockScreenWidget.swift */,
 				7437035B458B41DF2F94EA27 /* WoodstockFlowTests.swift */,
 				B15311CB098E6F30C3334995 /* WoodstockLocationTests.swift */,
+				0DA9B905093B5C0D3C769E11 /* WoodstockSiriTests.swift */,
 				5066E360D08129A67E1D371D /* WoodstockTrackTests.swift */,
 			);
 			path = WoodstockUITests;
@@ -527,6 +546,7 @@
 				527E505196B5942DE4F999DD /* LocationTests.swift */,
 				80FF898F83D87B7C582DA8CF /* ReminderAcceptanceTests.swift */,
 				929FD423CFF50BCD81CA177E /* RoutePickerTests.swift */,
+				63303227333AB24C3082E91C /* SiriTests.swift */,
 				1D42FE54C4F822C84F047B47 /* SurfaceScreenshots.swift */,
 				6C30C584F2885281960935D0 /* TrackTests.swift */,
 			);
@@ -556,6 +576,7 @@
 			isa = PBXGroup;
 			children = (
 				1817887E1D6016CA01D06B56 /* App */,
+				68A3F4A43F019C03C589F42C /* Intents */,
 				8AD1C6106281E466A8DA52A8 /* Resources */,
 				5453B75F28C48199EBDF9035 /* Shared */,
 				B6DE39B9A4F432A5B7CE8E5E /* Views */,
@@ -587,6 +608,7 @@
 			isa = PBXGroup;
 			children = (
 				C2BA185594DCDA7940BEA121 /* AppConfig.swift */,
+				21586C18DAAE084EDDC6B194 /* IntentSupport.swift */,
 				4419076AD28229E0B638AE1A /* LiveActivities.swift */,
 				230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */,
 				4677304FE44310C615ABA034 /* LiveTripIntents.swift */,
@@ -1091,6 +1113,7 @@
 				DA4394A246AACF95CC311DFD /* LocationTests.swift in Sources */,
 				253523E7B706D6BE963D5D49 /* ReminderAcceptanceTests.swift in Sources */,
 				16C5072A2AD2BB4283BC1242 /* RoutePickerTests.swift in Sources */,
+				C823DF97EB26547ABE13F37A /* SiriTests.swift in Sources */,
 				80E2BC9BFDBF5F976C5EE915 /* SurfaceScreenshots.swift in Sources */,
 				52F2F13E0F9A1C936FB83001 /* TrackTests.swift in Sources */,
 			);
@@ -1112,6 +1135,7 @@
 				0136083A98AB13AC16CC8231 /* CoreLocationProvider.swift in Sources */,
 				4C00E461A76B7FA98424FE99 /* Diagnostics.swift in Sources */,
 				3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */,
+				9AF85ACCCFB4D28806F74971 /* IntentSupport.swift in Sources */,
 				AB4FCAEE772FC54558113DD6 /* LiveActivities.swift in Sources */,
 				21B49C42AE74E6E4927B4376 /* LiveActivityAttributes.swift in Sources */,
 				B503A95C7AAC2CECA706A9FB /* NoticesView.swift in Sources */,
@@ -1125,6 +1149,7 @@
 				E3890FFE8834376AC3788559 /* WaveMotionToggle.swift in Sources */,
 				2B89FEC01C84C3DDF3C00362 /* Woodstock.swift in Sources */,
 				EC64E70E1B89A64EFC7B667E /* WoodstockApp.swift in Sources */,
+				7784305067619BFDFC259734 /* WoodstockIntents.swift in Sources */,
 				C4746D0CA0F98D52D348414E /* WoodstockLockScreenLink.swift in Sources */,
 				823BE96FC3FFB1D3E5761B85 /* WoodstockScreen.swift in Sources */,
 				79401E44885C3AF39B401CAC /* WoodstockSettingsView.swift in Sources */,
@@ -1159,6 +1184,7 @@
 			files = (
 				A5582BC86A95D19256685601 /* AppConfig.swift in Sources */,
 				4346ECF034269ED806BB2086 /* CatchLiveActivity.swift in Sources */,
+				ADBE72EF70B19A3D3E43D757 /* IntentSupport.swift in Sources */,
 				DEE438F140FC3696856190E0 /* LeaveTimeline.swift in Sources */,
 				8E97545D4D7271692F8623F6 /* LiveActivities.swift in Sources */,
 				B1C8C01B5BAEE25DA035C63C /* LiveActivityAttributes.swift in Sources */,
@@ -1192,6 +1218,7 @@
 				07CA69B8A94C347591F707EC /* SurfaceScreenshots.swift in Sources */,
 				869A989C97E599D4CE77AFD1 /* WoodstockFlowTests.swift in Sources */,
 				E79FD4D3BA749835BF2298AF /* WoodstockLocationTests.swift in Sources */,
+				CFD765E7F0B68E950DDA25C2 /* WoodstockSiriTests.swift in Sources */,
 				752E25896CCA9DAD41FE045A /* WoodstockTrackTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1213,6 +1240,7 @@
 				69723C94F83E1D3F599F71D5 /* Diagnostics.swift in Sources */,
 				DF81626A39ADF7A24C4125F0 /* Entities.swift in Sources */,
 				92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */,
+				410A338BF1D823D7366EFC9F /* IntentSupport.swift in Sources */,
 				25D6452DDEB7DE6C5B90CF12 /* LiveActivities.swift in Sources */,
 				698DCC53E1A1AA1E2B62C047 /* LiveActivityAttributes.swift in Sources */,
 				3B9ADEE835A2BCD96EBFA0A8 /* LiveTripController.swift in Sources */,
@@ -1301,6 +1329,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -weak_framework AppIntentsTesting";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).woodstock.uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1346,6 +1375,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -weak_framework AppIntentsTesting";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1468,6 +1498,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -weak_framework AppIntentsTesting";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).woodstock.uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1597,6 +1628,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				OTHER_LDFLAGS = "$(inherited) -weak_framework AppIntentsTesting";
 				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).uitests";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

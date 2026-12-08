@@ -6,6 +6,46 @@ import WhenBoatUI
 // boat on the wave for the answer, plain rows for the list. Strings come from
 // the engine verbatim.
 
+/// What an intent shows beside its dialog (`IntentAnswers.Shown`).
+struct IntentSnippet: View {
+    let shown: IntentAnswers.Shown
+    let rows: [SailingRowData]
+
+    /// Rows in the list snippet; the spoken answer reads the first three (`Voice.spokenRows`).
+    static let rowLimit = 4
+
+    @MainActor
+    init(_ shown: IntentAnswers.Shown, ctx: IntentContext) {
+        self.shown = shown
+        if case .rows(let s) = shown {
+            let armed = Set(ArmedReminder.load(from: ctx.defaults).map(\.key))
+            rows = s.rows(limit: Self.rowLimit, armed: armed, now: ctx.now)
+        } else {
+            rows = []
+        }
+    }
+
+    var body: some View {
+        switch shown {
+        case .answer(let s): AnswerSnippet(state: s)
+        case .rows(let s): FerriesSnippet(state: s, rows: rows)
+        // The dialog already shows and says the one sentence: no card repeating it.
+        case .message: EmptyView()
+        }
+    }
+}
+
+/// The route as the engine writes it: `San Francisco → Alameda Seaplane`
+/// shown, `San Francisco to Alameda Seaplane` to VoiceOver (never "right arrow").
+private struct RouteText: View {
+    let state: ClockState
+
+    var body: some View {
+        let line = Labels.routeLine(from: state.from, to: state.to)
+        Text(line.text).accessibilityLabel(line.spoken)
+    }
+}
+
 /// The answer, as on the main screen but sized for a snippet.
 struct AnswerSnippet: View {
     let state: ClockState
@@ -14,7 +54,7 @@ struct AnswerSnippet: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(state.from.shortName) → \(state.to.shortName)")
+                    RouteText(state: state)
                         .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                     Spacer(minLength: 8)
                     if state.synthetic {
@@ -39,7 +79,7 @@ struct FerriesSnippet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("\(state.from.shortName) → \(state.to.shortName)")
+            RouteText(state: state)
                 .font(.helvetica(14, .medium, relativeTo: .footnote)).foregroundStyle(WB.ink2)
                 .padding(.bottom, 4)
             if rows.isEmpty {
@@ -57,16 +97,5 @@ struct FerriesSnippet: View {
         .padding(.vertical, 16)
         .background(WB.bg)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    }
-}
-
-/// Nothing on this device yet (the bundle couldn't be read).
-struct NeedsTimetableSnippet: View {
-    var body: some View {
-        Text(IntentContext.needsTimetable)
-            .font(.wbNext).foregroundStyle(WB.ink)
-            .padding(WB.Metric.panelPaddingSide)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(WB.panel)
     }
 }

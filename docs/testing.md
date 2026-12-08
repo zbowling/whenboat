@@ -132,6 +132,7 @@ Swift 167, Kotlin `:core` 597. 67 scenarios now.
 
 | Check | Where | Result |
 |---|---|---|
+| Siri phase 1 (docs/domain/siri.md): WhenBoatKit `IntentAnswersTests` (the NextFerriesIntent fix: the same terminal twice and a pair no boat joins are said, never the rider's trip; one terminal: options counted today + 6 days, the most served or the remembered other end from the decision and the setup pair, `also` only in `full`; Woodstock both ways, the shown one first) and `AppShortcutsTests` (5 and 2 App Shortcuts, every phrase names the app, one parameter per phrase, terminals the only indexed type, no hand-built words, Woodstock compiles only its own intents); XCUITest `SiriTests` and `WoodstockSiriTests` through AppIntentsTesting (Spotlight finds real terminals, opening Harbor Bay shows Harbor Bay → San Francisco, the intents run, both Settings show the Siri tip) | dev machine and a new iPhone 17 simulator (iOS 27.2), 2026-12-07 | ✅ dialogs not heard (AppIntentsTesting returns no dialog); not on a device; the Mac control not run |
 | Third parity pass after TestFlight build 3 (2026-12-07; docs/domain/live-activity.md "Built: one rule on both platforms", commute-model.md "Made the same in a third pass"). Apple: `LiveActivityRunTests` (`aDriveTripIgnoresAStoredLegacyParking`, `aRelaunchResumesWithTheModeChosenAtTheTap`, `theArrivalIsNeverShownTwice` on fixture `trip-cannot-next-boat`, `removingAnAlertEndsTheCountdownThatFollowsItsBoat`), `AppLogicTests.theNextDaysBoatCanBeRemindedOf`, `TripParityTests.aTypedLegKeepsTheLongerMinutes`. Android: `LiveTripChosenTest`, `LiveTripSourceTest.aTripNeverReadsTheStoredLegacyParking`, `LiveTripTest.withoutNotificationsNothingChanges` and `noLocationBeforeThisDevicesSetupAskIsAnswered`, `TripModelTest.theWidgetSaysTheTimetablesZoneAwayFromIt`, `AccessibilityTest.theSheetSaysTheTimetablesZoneAwayFromIt`, `WoodstockModelTest.theWidgetSaysTheZoneAndTurnsAtTheDecisionsNextLeg`. `verify.sh apple android web` | dev machine, 2026-12-07 | ✅ Apple 9 of 9 (460 Swift tests), Android 6 of 6 (after a detekt fix, rerun alone), web 8 of 8. Not run: a simulator or device run of the Lock Screen's button row and arrival column, a relaunch by Core Location (both pinned by unit tests only), the No more boats panel's remind action on a simulator |
 | `verify.sh apple`: swift-format + SwiftLint (strict), WhenBoatKit vs fixtures, xcodeproj in sync with `project.yml`, iOS Simulator, macOS and watchOS builds (unsigned); since Woodstock also the Woodstock (iOS) build and build-for-testing of `WhenBoatUITests` and `WoodstockUITests` | macOS dev machine, 2026-12-06 05:54; again after Woodstock round 2; again at 09:43 after the Woodstock Monday, Reset and timetable Demo marker fixes | ✅ all ok, 9 of 9 in the last run (see the note on the watch scheme below) |
 | iPhone 17 simulator (iOS 27.2), demo mode: main light, dark, 24 h, largest text, 15:30 caption wrap, timetable, reminder sheet, settings, setup; the real bundled timetable offline, and with a local stub service cancelling a sailing | dev machine, 2026-12-05 and 06 | ✅ `docs/screenshots/ios/` (`timetable.png`, `advisory-timetable.png` and `timetable-no-boats-weekend.png` recaptured 2026-12-06 with `Demo timetable` under the subtitle, otherwise as before) |
@@ -413,6 +414,11 @@ same lines in the same order and weights (`Leave`, the time, `5:20 ferry`,
 were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
+
+- **Siri by voice, and the Mac control.** The phase 1 intents ran through
+  AppIntentsTesting on an iPhone 17 simulator (iOS 27.2), not by voice on a
+  device; the spoken dialogs were never heard. The Mac Remind control
+  (macOS 26) needs a signed build in Control Center.
 
 - **Audible horn on real hardware.** On an iPhone and an Android phone,
   locked, with the app in the background, silent mode off and on, and

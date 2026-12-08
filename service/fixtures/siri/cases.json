@@ -1,0 +1,1924 @@
+{
+  "description": "What Siri, Shortcuts and Spotlight say (docs/domain/siri.md). Clients: Apple (the intents), Android and web (engine functions only). Every string comes from the engine; nothing reads location or the network. Run every case with a clock in h12 and in h24 where expect has both.",
+  "routes": {
+    "description": "routeLine(from, to): `{from.shortName} → {to.shortName}` shown and `{from.shortName} to {to.shortName}` heard; the Live Activity's route line, the same in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "sf-to-seaplane",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "text": "San Francisco → Alameda Seaplane",
+          "spoken": "San Francisco to Alameda Seaplane"
+        }
+      },
+      {
+        "id": "woodstock-short-names",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "expect": {
+          "text": "Alameda Bohol Circle → Jack London Water Shuttle",
+          "spoken": "Alameda Bohol Circle to Jack London Water Shuttle"
+        }
+      }
+    ]
+  },
+  "answers": {
+    "description": "answerDialog(answer, from, to, demo, also) for IntentDialog(full:supporting:). The answer is the scenario's (board, now, plan, deviceTimeZone; never location). full = `{route heard}. {answer.spoken}`, then ` {also}` when also is given, then ` Demo timetable.` when demo. supporting = `{route heard}. {the spoken answer's first sentence}.` (the text before its first `. `), then ` {also}` when also is given (with the snippet on screen the rider still hears the other destinations), then ` Demo timetable.` when demo. from and to are the board's.",
+    "cases": [
+      {
+        "id": "leave-in-12",
+        "scenario": "evening-12-min",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+          }
+        }
+      },
+      {
+        "id": "leave-now",
+        "scenario": "leave-now-25-seconds",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave now. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave now."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave now. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave now."
+          }
+        }
+      },
+      {
+        "id": "leave-at-far-away",
+        "scenario": "far-away-absolute",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave at 6:50 AM. Leave by 6:50 AM for the 7:10 AM ferry. Next option: leave at 8:20 AM.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave at 6:50 AM."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave at 06:50. Leave by 06:50 for the 07:10 ferry. Next option: leave at 08:20.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave at 06:50."
+          }
+        }
+      },
+      {
+        "id": "cancellation-note",
+        "scenario": "evening-cancelled-selects-next",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 57 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. 5:20 PM ferry cancelled.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 57 minutes."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 57 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. 17:20 ferry cancelled.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 57 minutes."
+          }
+        }
+      },
+      {
+        "id": "no-more-boats-today",
+        "scenario": "no-more-boats-today",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. No more boats today."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 20:10.",
+            "supporting": "San Francisco to Alameda Seaplane. No more boats today."
+          }
+        }
+      },
+      {
+        "id": "expired-is-never-no-service",
+        "scenario": "expired-coverage",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times.",
+            "supporting": "San Francisco to Alameda Seaplane. Timetable expired."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times.",
+            "supporting": "San Francisco to Alameda Seaplane. Timetable expired."
+          }
+        }
+      },
+      {
+        "id": "zone-note-is-heard",
+        "scenario": "device-in-another-time-zone",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Times in Pacific Time.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Times in Pacific Time.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes."
+          }
+        }
+      },
+      {
+        "id": "woodstock-short-names",
+        "note": "Woodstock's answer keeps the data's short names and the noun ferry (woodstock.md, pending decisions).",
+        "scenario": "shuttle-monday-no-boats-today",
+        "demo": false,
+        "also": null,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. No boats today. Next: tomorrow 7:20 AM ferry, leave by 7:05 AM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. No boats today."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. No boats today. Next: tomorrow 07:20 ferry, leave by 07:05.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. No boats today."
+          }
+        }
+      },
+      {
+        "id": "terminal-phrase-adds-also",
+        "note": "Next ferry from San Francisco: the pair's answer, then terminalChoice's also sentence, with or without a screen.",
+        "scenario": "evening-12-min",
+        "demo": false,
+        "also": "Boats from San Francisco also go to Oakland and Vallejo.",
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo."
+          }
+        }
+      },
+      {
+        "id": "demo-is-said-last",
+        "note": "Synthetic data (invariant 6): Demo timetable after everything else, in both.",
+        "scenario": "evening-12-min",
+        "demo": true,
+        "also": "Boats from San Francisco also go to Oakland and Vallejo.",
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Leave work by 17:00 for the 17:20 ferry. Next option: leave at 17:45. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. Leave in 12 minutes. Boats from San Francisco also go to Oakland and Vallejo. Demo timetable."
+          }
+        }
+      }
+    ]
+  },
+  "nextFerries": {
+    "description": "nextFerriesDialog(answer, rows, from, to, now, demo). rows are the scenario's main-screen rows (every sailing still in port, in board order; no location). A row heard: rowSentence = `{scheduled departure with day period} ferry{day}, {row spoken}`, day = labels rowDay as ` tomorrow`, ` on Mon`, ` on Mon Dec 14`, or nothing today (terminal zone). full = `{route heard}. {the first three row sentences joined with `. `}.`; supporting = `{route heard}. {the first row sentence}.`. With no rows, both are the answer dialog's (no also). ` Demo timetable.` ends both when demo.",
+    "cases": [
+      {
+        "id": "three-rows",
+        "scenario": "evening-12-min",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. 5:20 PM ferry, leave by 5:00 PM. 6:05 PM ferry, leave by 5:45 PM. 7:00 PM ferry, leave by 6:40 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. 5:20 PM ferry, leave by 5:00 PM."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. 17:20 ferry, leave by 17:00. 18:05 ferry, leave by 17:45. 19:00 ferry, leave by 18:40.",
+            "supporting": "San Francisco to Alameda Seaplane. 17:20 ferry, leave by 17:00."
+          }
+        }
+      },
+      {
+        "id": "a-cancelled-row-says-so",
+        "scenario": "evening-cancelled-selects-next",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. 5:20 PM ferry, cancelled. 6:05 PM ferry, leave by 5:45 PM. 7:00 PM ferry, leave by 6:40 PM.",
+            "supporting": "San Francisco to Alameda Seaplane. 5:20 PM ferry, cancelled."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. 17:20 ferry, cancelled. 18:05 ferry, leave by 17:45. 19:00 ferry, leave by 18:40.",
+            "supporting": "San Francisco to Alameda Seaplane. 17:20 ferry, cancelled."
+          }
+        }
+      },
+      {
+        "id": "tomorrows-rows-say-tomorrow",
+        "scenario": "no-more-boats-today",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. 7:10 AM ferry tomorrow, leave by 6:50 AM. 8:40 AM ferry tomorrow, leave by 8:20 AM.",
+            "supporting": "San Francisco to Alameda Seaplane. 7:10 AM ferry tomorrow, leave by 6:50 AM."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. 07:10 ferry tomorrow, leave by 06:50. 08:40 ferry tomorrow, leave by 08:20.",
+            "supporting": "San Francisco to Alameda Seaplane. 07:10 ferry tomorrow, leave by 06:50."
+          }
+        }
+      },
+      {
+        "id": "after-midnight-is-today",
+        "note": "At 12:05 AM Tuesday the GTFS 24:30 trip of Monday's service departs today at 12:30 AM.",
+        "scenario": "after-midnight-gtfs-over-24h",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. 12:30 AM ferry, leave by 12:10 AM. 7:10 AM ferry, leave by 6:50 AM.",
+            "supporting": "San Francisco to Alameda Seaplane. 12:30 AM ferry, leave by 12:10 AM."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. 00:30 ferry, leave by 00:10. 07:10 ferry, leave by 06:50.",
+            "supporting": "San Francisco to Alameda Seaplane. 00:30 ferry, leave by 00:10."
+          }
+        }
+      },
+      {
+        "id": "weekday-two-days-ahead",
+        "note": "Saturday 10:00 AM: Monday's two boats (no service Sat and Sun), each leave-by its departure − 15 − 5.",
+        "scenario": "weekend-no-service",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Harbor Bay. 7:00 AM ferry on Mon, leave by 6:40 AM. 8:00 AM ferry on Mon, leave by 7:40 AM.",
+            "supporting": "San Francisco to Harbor Bay. 7:00 AM ferry on Mon, leave by 6:40 AM."
+          },
+          "h24": {
+            "full": "San Francisco to Harbor Bay. 07:00 ferry on Mon, leave by 06:40. 08:00 ferry on Mon, leave by 07:40.",
+            "supporting": "San Francisco to Harbor Bay. 07:00 ferry on Mon, leave by 06:40."
+          }
+        }
+      },
+      {
+        "id": "no-rows-says-the-answer",
+        "scenario": "expired-coverage",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times.",
+            "supporting": "San Francisco to Alameda Seaplane. Timetable expired."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. Timetable expired. Verified timetable ended Sun Dec 6. Check the operator for current times.",
+            "supporting": "San Francisco to Alameda Seaplane. Timetable expired."
+          }
+        }
+      },
+      {
+        "id": "demo",
+        "scenario": "evening-12-min",
+        "demo": true,
+        "expect": {
+          "h12": {
+            "full": "San Francisco to Alameda Seaplane. 5:20 PM ferry, leave by 5:00 PM. 6:05 PM ferry, leave by 5:45 PM. 7:00 PM ferry, leave by 6:40 PM. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. 5:20 PM ferry, leave by 5:00 PM. Demo timetable."
+          },
+          "h24": {
+            "full": "San Francisco to Alameda Seaplane. 17:20 ferry, leave by 17:00. 18:05 ferry, leave by 17:45. 19:00 ferry, leave by 18:40. Demo timetable.",
+            "supporting": "San Francisco to Alameda Seaplane. 17:20 ferry, leave by 17:00. Demo timetable."
+          }
+        }
+      }
+    ]
+  },
+  "terminals": {
+    "description": "terminalChoice(fixed, end, options, remembered): a phrase or Shortcut that names one terminal. end = from (fixed is where the boat leaves; options are its destinations) or to (fixed is where it goes; options are origins). options = [{ terminal, sailings }]: sailings = the sailings the device's timetable lists for that pair departing on today's and the next six terminal-local dates (counted by the caller). pick: remembered (the rider's usual other end for fixed, as the caller reads it: on Apple the trip decision's legs, then the setup's pair; never the trip memory) when it is one of the options, even with 0 sailings; else the most sailings, ties by terminal name in code-unit order; null only with no options. others: the remaining options with sailings > 0, most first, ties by name. also: null with no others; from: `Boats from {fixed} also go to {A}.`, `… to {A} and {B}.`, `… to {A}, {B} and {n} more.` (n = others − 2); to: `Boats to {fixed} also come from …` the same way; short names. message: only with no options, `There's no timetable for boats {from|to} {fixed} on this device.` Expect pick and others as terminal ids. Identical in 12 h and 24 h.",
+    "cases": [
+      {
+        "id": "only-one-destination",
+        "fixed": {
+          "id": "larkspur",
+          "name": "Larkspur Ferry Terminal",
+          "shortName": "Larkspur"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "sailings": 40
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "sf-ferry-building",
+          "others": [],
+          "also": null,
+          "message": null
+        }
+      },
+      {
+        "id": "the-riders-usual-destination-wins",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 30
+          },
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 20
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 60
+          },
+          {
+            "terminal": {
+              "id": "main-street-alameda",
+              "name": "Main Street Alameda Ferry Terminal",
+              "shortName": "Main Street Alameda"
+            },
+            "sailings": 30
+          }
+        ],
+        "remembered": "alameda-seaplane",
+        "expect": {
+          "pick": "alameda-seaplane",
+          "others": [
+            "oakland",
+            "main-street-alameda",
+            "vallejo",
+            "harbor-bay"
+          ],
+          "also": "Boats from San Francisco also go to Oakland, Main Street Alameda and 2 more.",
+          "message": null
+        }
+      },
+      {
+        "id": "else-the-most-served",
+        "note": "Alameda Seaplane and Main Street Alameda both have 30: by name, Alameda Seaplane Lagoon Ferry Terminal first.",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 30
+          },
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 20
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 60
+          },
+          {
+            "terminal": {
+              "id": "main-street-alameda",
+              "name": "Main Street Alameda Ferry Terminal",
+              "shortName": "Main Street Alameda"
+            },
+            "sailings": 30
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "oakland",
+          "others": [
+            "alameda-seaplane",
+            "main-street-alameda",
+            "vallejo",
+            "harbor-bay"
+          ],
+          "also": "Boats from San Francisco also go to Alameda Seaplane, Main Street Alameda and 2 more.",
+          "message": null
+        }
+      },
+      {
+        "id": "a-remembered-terminal-not-served-from-here-is-ignored",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 30
+          },
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 20
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 60
+          },
+          {
+            "terminal": {
+              "id": "main-street-alameda",
+              "name": "Main Street Alameda Ferry Terminal",
+              "shortName": "Main Street Alameda"
+            },
+            "sailings": 30
+          }
+        ],
+        "remembered": "larkspur",
+        "expect": {
+          "pick": "oakland",
+          "others": [
+            "alameda-seaplane",
+            "main-street-alameda",
+            "vallejo",
+            "harbor-bay"
+          ],
+          "also": "Boats from San Francisco also go to Alameda Seaplane, Main Street Alameda and 2 more.",
+          "message": null
+        }
+      },
+      {
+        "id": "the-usual-destination-wins-even-without-sailings",
+        "note": "Its own answer then says what the timetable says (expired, or no boats); missing data is never a reason to switch.",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 0
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 12
+          }
+        ],
+        "remembered": "alameda-seaplane",
+        "expect": {
+          "pick": "alameda-seaplane",
+          "others": [
+            "oakland"
+          ],
+          "also": "Boats from San Francisco also go to Oakland.",
+          "message": null
+        }
+      },
+      {
+        "id": "two-others-by-name-on-a-tie",
+        "fixed": {
+          "id": "oakland",
+          "name": "Oakland Ferry Terminal",
+          "shortName": "Oakland"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "main-street-alameda",
+              "name": "Main Street Alameda Ferry Terminal",
+              "shortName": "Main Street Alameda"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "sailings": 30
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "sf-ferry-building",
+          "others": [
+            "alameda-seaplane",
+            "main-street-alameda"
+          ],
+          "also": "Boats from Oakland also go to Alameda Seaplane and Main Street Alameda.",
+          "message": null
+        }
+      },
+      {
+        "id": "no-sailings-anywhere-picks-the-first-by-name",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 0
+          },
+          {
+            "terminal": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            },
+            "sailings": 0
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "harbor-bay",
+          "others": [],
+          "also": null,
+          "message": null
+        }
+      },
+      {
+        "id": "others-without-sailings-are-not-named",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "from",
+        "options": [
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 0
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 20
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "oakland",
+          "others": [],
+          "also": null,
+          "message": null
+        }
+      },
+      {
+        "id": "no-destinations-is-missing-data",
+        "fixed": {
+          "id": "larkspur",
+          "name": "Larkspur Ferry Terminal",
+          "shortName": "Larkspur"
+        },
+        "end": "from",
+        "options": [],
+        "remembered": null,
+        "expect": {
+          "pick": null,
+          "others": [],
+          "also": null,
+          "message": "There's no timetable for boats from Larkspur on this device."
+        }
+      },
+      {
+        "id": "to-the-riders-usual-origin",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "to",
+        "options": [
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 30
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 60
+          }
+        ],
+        "remembered": "alameda-seaplane",
+        "expect": {
+          "pick": "alameda-seaplane",
+          "others": [
+            "oakland"
+          ],
+          "also": "Boats to San Francisco also come from Oakland.",
+          "message": null
+        }
+      },
+      {
+        "id": "to-the-most-served-origin",
+        "fixed": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "end": "to",
+        "options": [
+          {
+            "terminal": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            },
+            "sailings": 10
+          },
+          {
+            "terminal": {
+              "id": "vallejo",
+              "name": "Vallejo Ferry Terminal",
+              "shortName": "Vallejo"
+            },
+            "sailings": 20
+          },
+          {
+            "terminal": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            },
+            "sailings": 30
+          },
+          {
+            "terminal": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "sailings": 60
+          }
+        ],
+        "remembered": null,
+        "expect": {
+          "pick": "oakland",
+          "others": [
+            "alameda-seaplane",
+            "vallejo",
+            "harbor-bay"
+          ],
+          "also": "Boats to San Francisco also come from Alameda Seaplane, Vallejo and 1 more.",
+          "message": null
+        }
+      },
+      {
+        "id": "to-with-no-origins",
+        "fixed": {
+          "id": "larkspur",
+          "name": "Larkspur Ferry Terminal",
+          "shortName": "Larkspur"
+        },
+        "end": "to",
+        "options": [],
+        "remembered": null,
+        "expect": {
+          "pick": null,
+          "others": [],
+          "also": null,
+          "message": "There's no timetable for boats to Larkspur on this device."
+        }
+      }
+    ]
+  },
+  "reminded": {
+    "description": "reminded(from, to, text): `{route heard}. {text}`, with `.` added unless text already ends with `.`. text is the planner's or scheduler's own sentence (confirmation, cancelled or too-late message), said only after the OS accepted the alert.",
+    "cases": [
+      {
+        "id": "horn",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "text": "Boat horn set for 5:00 PM",
+        "expect": "San Francisco to Alameda Seaplane. Boat horn set for 5:00 PM."
+      },
+      {
+        "id": "quiet-24h",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "text": "Quiet alert set for 17:00",
+        "expect": "San Francisco to Alameda Seaplane. Quiet alert set for 17:00."
+      },
+      {
+        "id": "a-sentence-keeps-its-own-period",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "text": "The 5:20 PM ferry was cancelled, so its reminder was removed.",
+        "expect": "San Francisco to Alameda Seaplane. The 5:20 PM ferry was cancelled, so its reminder was removed."
+      },
+      {
+        "id": "woodstock",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "text": "Boat horn set for 5:16 PM",
+        "expect": "Alameda Bohol Circle to Jack London Water Shuttle. Boat horn set for 5:16 PM."
+      }
+    ]
+  },
+  "cancel": {
+    "description": "cancelChoice(alerts, now): alerts = the armed reminders { key, scheduledDeparture, timeZone, from, to }. Eligible: scheduledDeparture after now. Removed: the eligible one with the earliest departure, ties by key in code-unit order. text: `Leave alert removed for the {departure with day period} ferry{day} from {from.shortName} to {to.shortName}.`, day as alternatives have it (` tomorrow`, ` on Mon`, ` on Mon Dec 14`, by the departure's date in the alert's zone against now's), then ` 1 more leave alert is still set.` or ` {n} more leave alerts are still set.` when other eligible alerts remain. ask: the question Siri asks before it removes anything (a misheard request must not drop an alert): `Remove the leave alert for the {departure with day period} ferry{day} from {from.shortName} to {to.shortName}?`, the same day words, never the count of others. None eligible: key null, ask null, `No leave alert is set.`",
+    "cases": [
+      {
+        "id": "none-set",
+        "now": "2026-12-07T16:30:00-08:00",
+        "alerts": [],
+        "expect": {
+          "h12": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          },
+          "h24": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          }
+        }
+      },
+      {
+        "id": "one-today",
+        "now": "2026-12-07T16:30:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 5:20 PM ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 5:20 PM ferry from San Francisco to Alameda Seaplane."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 17:20 ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 17:20 ferry from San Francisco to Alameda Seaplane."
+          }
+        }
+      },
+      {
+        "id": "the-earliest-of-two",
+        "now": "2026-12-07T16:30:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-08|T0710|sf-ferry-building",
+            "scheduledDeparture": "2026-12-08T07:10:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          },
+          {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 5:20 PM ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 5:20 PM ferry from San Francisco to Alameda Seaplane. 1 more leave alert is still set."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 17:20 ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 17:20 ferry from San Francisco to Alameda Seaplane. 1 more leave alert is still set."
+          }
+        }
+      },
+      {
+        "id": "a-departed-boat-is-not-counted",
+        "note": "At 4:48 PM the 4:35 has left (reconcile ends it); of the other three the 5:20 goes and two remain.",
+        "now": "2026-12-07T16:48:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T1805|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T18:05:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          },
+          {
+            "key": "sfbay|2026-12-07|T1635|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T16:35:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          },
+          {
+            "key": "sfbay|2026-12-08|T0710|sf-ferry-building",
+            "scheduledDeparture": "2026-12-08T07:10:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          },
+          {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 5:20 PM ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 5:20 PM ferry from San Francisco to Alameda Seaplane. 2 more leave alerts are still set."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "ask": "Remove the leave alert for the 17:20 ferry from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 17:20 ferry from San Francisco to Alameda Seaplane. 2 more leave alerts are still set."
+          }
+        }
+      },
+      {
+        "id": "tomorrow",
+        "now": "2026-12-07T20:30:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-08|T0710|sf-ferry-building",
+            "scheduledDeparture": "2026-12-08T07:10:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-08|T0710|sf-ferry-building",
+            "ask": "Remove the leave alert for the 7:10 AM ferry tomorrow from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 7:10 AM ferry tomorrow from San Francisco to Alameda Seaplane."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-08|T0710|sf-ferry-building",
+            "ask": "Remove the leave alert for the 07:10 ferry tomorrow from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 07:10 ferry tomorrow from San Francisco to Alameda Seaplane."
+          }
+        }
+      },
+      {
+        "id": "after-midnight-trip-is-tomorrow",
+        "note": "Monday's GTFS 24:30 trip departs 12:30 AM Tuesday: labelled by the day it departs.",
+        "now": "2026-12-07T23:50:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T2430|sf-ferry-building",
+            "scheduledDeparture": "2026-12-08T00:30:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-07|T2430|sf-ferry-building",
+            "ask": "Remove the leave alert for the 12:30 AM ferry tomorrow from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 12:30 AM ferry tomorrow from San Francisco to Alameda Seaplane."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-07|T2430|sf-ferry-building",
+            "ask": "Remove the leave alert for the 00:30 ferry tomorrow from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 00:30 ferry tomorrow from San Francisco to Alameda Seaplane."
+          }
+        }
+      },
+      {
+        "id": "later-this-week",
+        "now": "2026-12-07T10:00:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-12|S0900|sf-ferry-building",
+            "scheduledDeparture": "2026-12-12T09:00:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-12|S0900|sf-ferry-building",
+            "ask": "Remove the leave alert for the 9:00 AM ferry on Sat from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 9:00 AM ferry on Sat from San Francisco to Alameda Seaplane."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-12|S0900|sf-ferry-building",
+            "ask": "Remove the leave alert for the 09:00 ferry on Sat from San Francisco to Alameda Seaplane?",
+            "text": "Leave alert removed for the 09:00 ferry on Sat from San Francisco to Alameda Seaplane."
+          }
+        }
+      },
+      {
+        "id": "a-week-ahead-names-the-date",
+        "now": "2026-12-07T10:00:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-14|H0700|sf-ferry-building",
+            "scheduledDeparture": "2026-12-14T07:00:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "harbor-bay",
+              "name": "Harbor Bay Ferry Terminal",
+              "shortName": "Harbor Bay"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-14|H0700|sf-ferry-building",
+            "ask": "Remove the leave alert for the 7:00 AM ferry on Mon Dec 14 from San Francisco to Harbor Bay?",
+            "text": "Leave alert removed for the 7:00 AM ferry on Mon Dec 14 from San Francisco to Harbor Bay."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-14|H0700|sf-ferry-building",
+            "ask": "Remove the leave alert for the 07:00 ferry on Mon Dec 14 from San Francisco to Harbor Bay?",
+            "text": "Leave alert removed for the 07:00 ferry on Mon Dec 14 from San Francisco to Harbor Bay."
+          }
+        }
+      },
+      {
+        "id": "same-departure-ties-by-key",
+        "note": "`sfbay|2026-12-07|O1720|oakland` sorts before `sfbay|2026-12-07|T1720|sf-ferry-building`.",
+        "now": "2026-12-07T16:30:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          },
+          {
+            "key": "sfbay|2026-12-07|O1720|oakland",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "oakland",
+              "name": "Oakland Ferry Terminal",
+              "shortName": "Oakland"
+            },
+            "to": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-07|O1720|oakland",
+            "ask": "Remove the leave alert for the 5:20 PM ferry from Oakland to San Francisco?",
+            "text": "Leave alert removed for the 5:20 PM ferry from Oakland to San Francisco. 1 more leave alert is still set."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-07|O1720|oakland",
+            "ask": "Remove the leave alert for the 17:20 ferry from Oakland to San Francisco?",
+            "text": "Leave alert removed for the 17:20 ferry from Oakland to San Francisco. 1 more leave alert is still set."
+          }
+        }
+      },
+      {
+        "id": "only-departed-boats",
+        "now": "2026-12-07T16:48:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T1635|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T16:35:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          },
+          "h24": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          }
+        }
+      },
+      {
+        "id": "departing-this-instant-has-departed",
+        "now": "2026-12-07T17:20:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-07|T1720|sf-ferry-building",
+            "scheduledDeparture": "2026-12-07T17:20:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "sf-ferry-building",
+              "name": "San Francisco Ferry Building",
+              "shortName": "San Francisco"
+            },
+            "to": {
+              "id": "alameda-seaplane",
+              "name": "Alameda Seaplane Lagoon Ferry Terminal",
+              "shortName": "Alameda Seaplane"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          },
+          "h24": {
+            "key": null,
+            "ask": null,
+            "text": "No leave alert is set."
+          }
+        }
+      },
+      {
+        "id": "woodstock-short-names",
+        "now": "2026-12-08T17:10:00-08:00",
+        "alerts": [
+          {
+            "key": "sfbay|2026-12-08|O1726|alameda-bohol-circle",
+            "scheduledDeparture": "2026-12-08T17:26:00-08:00",
+            "timeZone": "America/Los_Angeles",
+            "from": {
+              "id": "alameda-bohol-circle",
+              "name": "Alameda Bohol Circle Dock",
+              "shortName": "Alameda Bohol Circle"
+            },
+            "to": {
+              "id": "jack-london-water-shuttle",
+              "name": "Jack London Square Water Shuttle Dock",
+              "shortName": "Jack London Water Shuttle"
+            }
+          }
+        ],
+        "expect": {
+          "h12": {
+            "key": "sfbay|2026-12-08|O1726|alameda-bohol-circle",
+            "ask": "Remove the leave alert for the 5:26 PM ferry from Alameda Bohol Circle to Jack London Water Shuttle?",
+            "text": "Leave alert removed for the 5:26 PM ferry from Alameda Bohol Circle to Jack London Water Shuttle."
+          },
+          "h24": {
+            "key": "sfbay|2026-12-08|O1726|alameda-bohol-circle",
+            "ask": "Remove the leave alert for the 17:26 ferry from Alameda Bohol Circle to Jack London Water Shuttle?",
+            "text": "Leave alert removed for the 17:26 ferry from Alameda Bohol Circle to Jack London Water Shuttle."
+          }
+        }
+      }
+    ]
+  },
+  "sailingEntities": {
+    "description": "sailingEntity(departure, leaveBy, now, timeZone, from, to): SailingEntity's display in Shortcuts. title `{scheduled departure with day period} ferry`. subtitle `{day} · {from.shortName} → {to.shortName} · leave by {leave-by with day period}`; day is the engine's day label of the departure's terminal-local date against now's (today, tomorrow, Sat, Mon Dec 14); when the leave-by's date differs from the departure's, `leave by {its day label} {time}`.",
+    "cases": [
+      {
+        "id": "today",
+        "now": "2026-12-07T16:48:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "leaveBy": "2026-12-07T17:00:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "5:20 PM ferry",
+            "subtitle": "today · San Francisco → Alameda Seaplane · leave by 5:00 PM"
+          },
+          "h24": {
+            "title": "17:20 ferry",
+            "subtitle": "today · San Francisco → Alameda Seaplane · leave by 17:00"
+          }
+        }
+      },
+      {
+        "id": "tomorrow-morning",
+        "now": "2026-12-07T20:30:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "leaveBy": "2026-12-08T06:50:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "7:10 AM ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by 6:50 AM"
+          },
+          "h24": {
+            "title": "07:10 ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by 06:50"
+          }
+        }
+      },
+      {
+        "id": "leave-the-evening-before",
+        "note": "A 45-minute plan for the 12:30 AM: leave by 11:45 PM the day before, which is today.",
+        "now": "2026-12-07T22:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T00:30:00-08:00",
+        "leaveBy": "2026-12-07T23:45:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "12:30 AM ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by today 11:45 PM"
+          },
+          "h24": {
+            "title": "00:30 ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by today 23:45"
+          }
+        }
+      },
+      {
+        "id": "later-this-week",
+        "now": "2026-12-07T10:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-12T09:00:00-08:00",
+        "leaveBy": "2026-12-12T08:40:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "9:00 AM ferry",
+            "subtitle": "Sat · San Francisco → Alameda Seaplane · leave by 8:40 AM"
+          },
+          "h24": {
+            "title": "09:00 ferry",
+            "subtitle": "Sat · San Francisco → Alameda Seaplane · leave by 08:40"
+          }
+        }
+      },
+      {
+        "id": "a-week-ahead-names-the-date",
+        "now": "2026-12-07T10:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-14T07:00:00-08:00",
+        "leaveBy": "2026-12-14T06:40:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "7:00 AM ferry",
+            "subtitle": "Mon Dec 14 · San Francisco → Alameda Seaplane · leave by 6:40 AM"
+          },
+          "h24": {
+            "title": "07:00 ferry",
+            "subtitle": "Mon Dec 14 · San Francisco → Alameda Seaplane · leave by 06:40"
+          }
+        }
+      },
+      {
+        "id": "days-come-from-the-terminal-zone",
+        "note": "1:30 AM Tuesday in New York is 10:30 PM Monday at the terminal, so Tuesday's 7:10 is tomorrow.",
+        "now": "2026-12-08T01:30:00-05:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T07:10:00-08:00",
+        "leaveBy": "2026-12-08T06:50:00-08:00",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "to": {
+          "id": "alameda-seaplane",
+          "name": "Alameda Seaplane Lagoon Ferry Terminal",
+          "shortName": "Alameda Seaplane"
+        },
+        "expect": {
+          "h12": {
+            "title": "7:10 AM ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by 6:50 AM"
+          },
+          "h24": {
+            "title": "07:10 ferry",
+            "subtitle": "tomorrow · San Francisco → Alameda Seaplane · leave by 06:50"
+          }
+        }
+      },
+      {
+        "id": "woodstock-short-names",
+        "now": "2026-12-08T17:10:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "departure": "2026-12-08T17:26:00-08:00",
+        "leaveBy": "2026-12-08T17:16:00-08:00",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "expect": {
+          "h12": {
+            "title": "5:26 PM ferry",
+            "subtitle": "today · Alameda Bohol Circle → Jack London Water Shuttle · leave by 5:16 PM"
+          },
+          "h24": {
+            "title": "17:26 ferry",
+            "subtitle": "today · Alameda Bohol Circle → Jack London Water Shuttle · leave by 17:16"
+          }
+        }
+      }
+    ]
+  },
+  "messages": {
+    "description": "Fixed sentences: needsTimetable(appName), notificationsOff(appName), sameTerminal(terminal), noRoute(from, to), and the constants sailingGone, terminalGone (a terminal a phrase, Shortcut or Spotlight result names that the device's timetable no longer lists: never `Open WhenBoat once…` when a timetable is there), whichWay (Woodstock's remind intent asks it, with both directions to choose from, when the side the rider is on is unknown), noAlert and demo. appName is the app's display name (WhenBoat or Woodstock); terminals by short name.",
+    "needsTimetable": [
+      {
+        "appName": "WhenBoat",
+        "expect": "Open WhenBoat once to download the timetable."
+      },
+      {
+        "appName": "Woodstock",
+        "expect": "Open Woodstock once to download the timetable."
+      }
+    ],
+    "notificationsOff": [
+      {
+        "appName": "WhenBoat",
+        "expect": "Notifications are off for WhenBoat, so no alert was set."
+      },
+      {
+        "appName": "Woodstock",
+        "expect": "Notifications are off for Woodstock, so no alert was set."
+      }
+    ],
+    "sameTerminal": [
+      {
+        "terminal": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco"
+        },
+        "expect": "From and To are both San Francisco. Choose two different terminals."
+      }
+    ],
+    "noRoute": [
+      {
+        "from": {
+          "id": "larkspur",
+          "name": "Larkspur Ferry Terminal",
+          "shortName": "Larkspur"
+        },
+        "to": {
+          "id": "vallejo",
+          "name": "Vallejo Ferry Terminal",
+          "shortName": "Vallejo"
+        },
+        "expect": "The timetable on this device has no boats from Larkspur to Vallejo."
+      }
+    ],
+    "sailingGone": "That sailing is no longer in the timetable.",
+    "terminalGone": "That terminal is no longer in the timetable.",
+    "whichWay": "Which way are you going?",
+    "noAlert": "No leave alert is set.",
+    "demo": "Demo timetable."
+  },
+  "shuttle": {
+    "description": "shuttleDialog(directions, at, demo): Woodstock's \"When's the next shuttle?\". directions = both directions' answers (each computed from its board, now, plan and deviceTimeZone, no location), in the order the app shows them (`order`: the remembered direction first). at = the dock the rider is at, or null (Siri passes null: intents read no location). When at is one of the two docks: the answer dialog (no also) of the direction from it. Otherwise both in order: full = the two answer dialogs' full joined with a space, supporting likewise. ` Demo timetable.` once at the end of both when demo. Short names and the noun ferry, as every engine string in Woodstock.",
+    "plan": {
+      "accessMinutes": 8,
+      "marginMinutes": 2,
+      "placeLabel": null,
+      "mode": null,
+      "parkingMinutes": null,
+      "ownMinutes": true,
+      "accessTo": "dock"
+    },
+    "deviceTimeZone": "America/Los_Angeles",
+    "boards": {
+      "towardsOakland": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "to": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "generatedAt": "2026-12-01T00:00:00Z",
+        "schedule": {
+          "version": "fixture-1",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-08",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "fx:2026-12-08:O1726:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-08",
+            "tripId": "O1726",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T17:26:00-08:00",
+            "scheduledArrival": "2026-12-08T17:33:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:O1748:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-08",
+            "tripId": "O1748",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T17:48:00-08:00",
+            "scheduledArrival": "2026-12-08T17:55:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:O1810:alameda-bohol-circle:jack-london-water-shuttle",
+            "serviceDate": "2026-12-08",
+            "tripId": "O1810",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T18:10:00-08:00",
+            "scheduledArrival": "2026-12-08T18:17:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      },
+      "towardsAlameda": {
+        "apiVersion": 1,
+        "region": "sfbay",
+        "timeZone": "America/Los_Angeles",
+        "from": {
+          "id": "jack-london-water-shuttle",
+          "name": "Jack London Square Water Shuttle Dock",
+          "shortName": "Jack London Water Shuttle"
+        },
+        "to": {
+          "id": "alameda-bohol-circle",
+          "name": "Alameda Bohol Circle Dock",
+          "shortName": "Alameda Bohol Circle"
+        },
+        "generatedAt": "2026-12-01T00:00:00Z",
+        "schedule": {
+          "version": "fixture-1",
+          "synthetic": true,
+          "source": {
+            "id": "fixture",
+            "name": "WhenBoat golden fixture (synthetic, not a real timetable)",
+            "feedVersion": "fixture-1",
+            "url": null
+          },
+          "coverage": {
+            "start": "2026-11-02",
+            "end": "2027-03-01"
+          }
+        },
+        "realtime": {
+          "status": "none",
+          "observedAt": null,
+          "fetchedAt": null
+        },
+        "dates": [
+          {
+            "date": "2026-12-08",
+            "status": "service"
+          }
+        ],
+        "sailings": [
+          {
+            "id": "fx:2026-12-08:A1737:jack-london-water-shuttle:alameda-bohol-circle",
+            "serviceDate": "2026-12-08",
+            "tripId": "A1737",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T17:37:00-08:00",
+            "scheduledArrival": "2026-12-08T17:44:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:A1759:jack-london-water-shuttle:alameda-bohol-circle",
+            "serviceDate": "2026-12-08",
+            "tripId": "A1759",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T17:59:00-08:00",
+            "scheduledArrival": "2026-12-08T18:06:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          },
+          {
+            "id": "fx:2026-12-08:A1821:jack-london-water-shuttle:alameda-bohol-circle",
+            "serviceDate": "2026-12-08",
+            "tripId": "A1821",
+            "routeId": "77075",
+            "scheduledDeparture": "2026-12-08T18:21:00-08:00",
+            "scheduledArrival": "2026-12-08T18:28:00-08:00",
+            "predictedDeparture": null,
+            "predictionObservedAt": null,
+            "status": "scheduled",
+            "boarding": "normal",
+            "alighting": "normal",
+            "alertIds": []
+          }
+        ],
+        "alerts": []
+      }
+    },
+    "cases": [
+      {
+        "id": "both-ways-oakland-first",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsOakland",
+          "towardsAlameda"
+        ],
+        "at": null,
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          }
+        }
+      },
+      {
+        "id": "both-ways-in-the-shown-order",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsAlameda",
+          "towardsOakland"
+        ],
+        "at": null,
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+          },
+          "h24": {
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+          }
+        }
+      },
+      {
+        "id": "at-jack-london-goes-towards-alameda",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsOakland",
+          "towardsAlameda"
+        ],
+        "at": "jack-london-water-shuttle",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          },
+          "h24": {
+            "full": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          }
+        }
+      },
+      {
+        "id": "at-alameda-goes-towards-oakland",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsAlameda",
+          "towardsOakland"
+        ],
+        "at": "alameda-bohol-circle",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes."
+          }
+        }
+      },
+      {
+        "id": "a-terminal-that-is-neither-dock-is-unknown",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsOakland",
+          "towardsAlameda"
+        ],
+        "at": "sf-ferry-building",
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes."
+          }
+        }
+      },
+      {
+        "id": "demo-once-at-the-end",
+        "now": "2026-12-08T17:10:00-08:00",
+        "order": [
+          "towardsOakland",
+          "towardsAlameda"
+        ],
+        "at": null,
+        "demo": true,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 5:16 PM for the 5:26 PM ferry. Next option: leave at 5:38 PM. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 5:27 PM for the 5:37 PM ferry. Next option: leave at 5:49 PM. Demo timetable.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Demo timetable."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Leave by 17:16 for the 17:26 ferry. Next option: leave at 17:38. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Leave by 17:27 for the 17:37 ferry. Next option: leave at 17:49. Demo timetable.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave in 6 minutes. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 17 minutes. Demo timetable."
+          }
+        }
+      },
+      {
+        "id": "the-last-shuttles",
+        "note": "5:59:30 PM: Towards Oakland the 6:10 (leave by 6:00, 30 s: Leave now), the last; Towards Alameda the 6:21 (leave by 6:11, 11 min 30 s), the last. The 5:48 and 5:59 have left, so no note.",
+        "now": "2026-12-08T17:59:30-08:00",
+        "order": [
+          "towardsOakland",
+          "towardsAlameda"
+        ],
+        "at": null,
+        "demo": false,
+        "expect": {
+          "h12": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 6:00 PM for the 6:10 PM ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes. Leave by 6:11 PM for the 6:21 PM ferry. Last boat of the day.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes."
+          },
+          "h24": {
+            "full": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Leave by 18:00 for the 18:10 ferry. Last boat of the day. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes. Leave by 18:11 for the 18:21 ferry. Last boat of the day.",
+            "supporting": "Alameda Bohol Circle to Jack London Water Shuttle. Leave now. Jack London Water Shuttle to Alameda Bohol Circle. Leave in 11 minutes."
+          }
+        }
+      }
+    ]
+  }
+}
