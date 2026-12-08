@@ -74,10 +74,10 @@ struct TripStorageTests {
         s.seed = TripPair(from: TripWiring.home, to: TripWiring.work)
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back == s)
-        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 3)
-        // A fresh install: location off until asked, the middle pace, no buffer, a walk.
+        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 4)
+        // A fresh install: location off until asked, the middle pace, Arrive early at 5, a walk.
         let fresh = UserSettings()
-        #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 0)
+        #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 5)
         #expect(
             fresh.gettingThere == GettingThere.walk.rawValue && !fresh.gettingThereAsked && fresh.terminals.isEmpty && fresh.seed == nil)
     }
@@ -91,7 +91,7 @@ struct TripStorageTests {
     @Test func aV1SingleCommuteBecomesTheTrip() throws {
         let commute = try #require(try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(DemoData.commute)) as? [String: Any])
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: ["commute": commute, "routineHeadsUp": true]))
-        #expect(s.schemaVersion == 3)
+        #expect(s.schemaVersion == 4)
         #expect(s.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
         #expect(s.terminals[TripWiring.home]?.typedMinutes == 12 && s.terminals[TripWiring.work]?.typedMinutes == 15)
         #expect(s.bufferMinutes == 5)
@@ -275,7 +275,7 @@ struct TripStorageTests {
         var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(cleared)) as? [String: Any])
         raw["schemaVersion"] = 2
         let back = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(back.schemaVersion == 3 && back.seed == s.seed && back.terminals == s.terminals && back.bufferMinutes == s.bufferMinutes)
+        #expect(back.schemaVersion == 4 && back.seed == s.seed && back.terminals == s.terminals && back.bufferMinutes == s.bufferMinutes)
     }
 
     /// Corrupt or missing new keys read as their defaults, never a crash.
@@ -284,7 +284,7 @@ struct TripStorageTests {
             "schemaVersion": 3, "pace": 7, "bufferMinutes": "five", "terminals": ["x": ["typedMinutes": "ten"]], "seed": "nope",
         ]
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(s.pace == TripDefaults.pace && s.bufferMinutes == 0 && s.seed == nil)
+        #expect(s.pace == TripDefaults.pace && s.bufferMinutes == 5 && s.seed == nil)
         #expect(s.terminals["x"]?.typedMinutes == nil)
     }
 
@@ -474,11 +474,11 @@ struct TripSurfaceTests {
             TripSurface.state(settings: s, store: store, decision: nil, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
         #expect(state.from.id == TripWiring.work && state.plan.accessMinutes == 15)
         #expect(state.caption == nil, "captions are the app's: a surface without location shows none")
-        // Nothing saved at all: an answer all the same, with the default 10 minutes and no buffer.
+        // Nothing saved at all: an answer all the same, with the default 10 minutes and the default 5-minute buffer.
         let fresh = try #require(
             TripSurface.state(
                 settings: UserSettings(), store: store, decision: nil, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
-        #expect(fresh.plan.accessMinutes == PaceConstants.defaultMinutes && fresh.plan.marginMinutes == 0)
+        #expect(fresh.plan.accessMinutes == PaceConstants.defaultMinutes && fresh.plan.marginMinutes == 5)
     }
 
     /// Review 2026-12-07 a, finding 3: a terminal renamed before or after

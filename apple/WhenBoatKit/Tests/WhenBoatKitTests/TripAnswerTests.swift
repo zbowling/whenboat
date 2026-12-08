@@ -28,7 +28,8 @@ struct TripAnswerTests {
         s.bufferMinutes = 0
         let plain = Self.footnote(try Self.state(s))
         #expect(plain.hasPrefix("12 min to the terminal") && !plain.contains("early"))
-        #expect(Self.footnote(try Self.state(UserSettings())).hasPrefix("10 min to the terminal"))
+        // A new install: the default 10 minutes and the default 5 early (2026-12-07).
+        #expect(Self.footnote(try Self.state(UserSettings())).hasPrefix("10 min to the terminal + 5 min early"))
     }
 
     /// `Your usual` only once a date before today gives the learned minutes
@@ -85,6 +86,7 @@ struct TripAnswerTests {
     @Test func theBufferAndTheTimeMoveTheLeaveByEarlier() throws {
         var s = UserSettings()
         s.terminals = [TripWiring.home: TerminalTime(typedMinutes: 12)]
+        s.bufferMinutes = 0
         let early7 = WBTime.parse("2026-12-07T07:30:00-08:00")!
         let base = try #require(try Self.state(s, now: early7).answer.primary)
         s.bufferMinutes = 5

@@ -377,7 +377,7 @@ export function liveFixtures(h) {
   const r520 = mk(S("T1720N"), MON, "17:20", ["17:00", "17:04", "17:10", "17:15", "17:20", "17:20", "17:45"]);
   // Plan 3 + 2 (the short walk).
   const s520 = mk(S("T1720"), MON, "17:20", ["17:15", "17:16", "17:10", "17:18", "17:20", "17:20", "17:45"]);
-  // Plan 15 + 0 (buffer 0, commute-model.md's default).
+  // Plan 15 + 0 (a rider's chosen buffer of 0).
   const z520 = mk(S("T1720"), MON, "17:20", ["17:05", "17:05", "17:10", "17:20", "17:20", "17:20", "17:45"]);
   const z605 = mk(S("T1805"), MON, "18:05", ["17:50", "17:50", "17:55", "18:05", "18:05", "18:05", "18:30"]);
   const z700 = mk(S("T1900"), MON, "19:00", ["18:45", "18:45", "18:50", "19:00", "19:00", "19:00", "19:25"]);
@@ -897,7 +897,7 @@ export function liveFixtures(h) {
     ),
     cs(
       "countdown-buffer-0-before-leave-by",
-      "Buffer 0 (commute-model.md's default), plan 15 + 0: last call max(17:05, 17:20 − 16) = leave-by, so there is no Leave now phase and the leave post's fallback is the switch (Pinned 12): otherwise iOS would keep counting to a boat the rider's minutes no longer reach.",
+      "A rider's chosen buffer of 0, plan 15 + 0: last call max(17:05, 17:20 − 16) = leave-by, so there is no Leave now phase and the leave post's fallback is the switch (Pinned 12): otherwise iOS would keep counting to a boat the rider's minutes no longer reach.",
       { settings: settingsOf(plan(15, 0)), follow: FOLLOW_520, now: at("17:04:59") },
       {
         content: content({

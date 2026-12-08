@@ -106,14 +106,17 @@ class BikeTripTest {
 
     // ── The answer ──
 
-    /** About 1.4 km up Market Street at 4:48 PM: the ride's band, its boarding minute and the bike's own words. */
+    /**
+     * About 1.4 km up Market Street at 4:48 PM: the ride's band, its boarding minute and the bike's own words,
+     * with a fresh install's `Arrive early` (5 since build 4).
+     */
     @Test
     fun aBikeRideAwayTheLeaveTimeIsTheRides() {
         val m = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
         assertEquals(TravelMode.Bike, m.here?.mode)
         val answer = assertNotNull(m.answer)
-        assertEquals("Leave in 19 min", answer.text.headline)
-        assertEquals("Leave here by 5:07 · 5:20 ferry", answer.text.detail)
+        assertEquals("Leave in 14 min", answer.text.headline)
+        assertEquals("Leave here by 5:02 · 5:20 ferry", answer.text.detail)
         assertTrue(m.footnote.startsWith("13 min bike ride from here"), m.footnote)
         assertFalse("walk" in m.footnote || "drive" in m.footnote, m.footnote)
         // A look remembers the ride (its minutes and the mode, never where), and a rider on a bike is never asked `Not walking?`.

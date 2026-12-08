@@ -1699,7 +1699,8 @@ written, and where a case differs from them the case wins.
    stays `Next: 6:05 ferry · arrives 6:30` (the alert body's words), not
    commute-model.md's `6:05 ferry instead · arrives 6:30` (its open
    question 10). Each is one string to change if the owner picks otherwise.
-4. **Buffer 0** (commute-model.md's default) makes be-there-by the
+4. **Buffer 0** (a rider's choice; commute-model.md's default was 0 and
+   is 5 since 2026-12-07, Woodstock 2) makes be-there-by the
    departure. The trip caption is then commute-model.md's `For the 5:20
    ferry`; under a claim `lines[1]` is null (`Be there by 5:20` would only
    repeat the departure); the buoy sits at the pier, so it is dropped from
