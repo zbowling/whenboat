@@ -536,6 +536,8 @@ class AppGraph(
      * delivery). The tile words itself each time it is shown.
      */
     fun languageChanged() {
+        // Android 10–12 get no configuration change for an in-app pick: relabel here.
+        Channels.relabel(app)
         scope.launch { afterDataChange() }
     }
 

@@ -328,7 +328,7 @@ export async function handleUnsubscribe(request: Request, deps: Deps): Promise<R
     if (!TOKEN_RE.test(queryToken)) return incomplete();
     const page = await deps.confirmPage(pageIn(PAGES.unsubscribe, lang));
     if (!page.includes(TOKEN_SLOT)) return text(500, "Unsubscribe page missing");
-    return new Response(request.method === "HEAD" ? null : page.replace(TOKEN_SLOT, queryToken), {
+    return new Response(request.method === "HEAD" ? null : page.replaceAll(TOKEN_SLOT, queryToken), {
       status: 200,
       headers: { ...BASE_HEADERS, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": PAGE_CSP },
     });
