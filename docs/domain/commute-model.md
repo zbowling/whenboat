@@ -1402,11 +1402,17 @@ The journey line keeps that rule's purpose:
   used (`legLabel` takes the footnote's basis). It never makes a second
   estimate, so the firmness and pace rules above still govern it.
 - **The distance is exact**: a straight line from the fix the leave time
-  used to the terminal's nearest walk point (near.ts `crowMm`), computed on
-  the device, never stored, sent, or shown as an address or coordinates.
-- **It's shown only with a fresh, precise fix away from both ends**, and
-  never ticks down while the screen is open: the distance comes from the
-  estimate's fix, not a newer one.
+  used to the terminal's nearest walk point (near/cases.json `crow`),
+  computed on the device, never stored, sent, or shown as an address or
+  coordinates. A walk point 60 km or more away north–south or east–west
+  gives no distance, so the line never says `2486 mi away` (the most it
+  can say is about 53 mi, 85 km).
+- **It's shown only while the fix counts and away from both ends**: a
+  precise grant, and a fix the travel lookup the answer's number came from
+  would still take (labels/cases.json `youLocations`: the lookup's own
+  gates in its order). It never ticks down while the screen is open: the
+  distance comes from the estimate's fix, not a newer one, and the screen
+  is redrawn just after that fix stops counting, so the line goes with it.
 
 The picker still shows names only.
 
@@ -1418,6 +1424,9 @@ The picker still shows names only.
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
 | The rider's own way (`Bike, bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
 | No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used |
+| The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`) |
+| Past 60 km on either axis from every walk point | none: no distance |
+| A walker moving faster than 3 m/s | as the leave time: with the drive floor from that fix, the drive's limits (`at least 18 min to the terminal`); with no drive floor the walk lookup turns the fix away, so none |
 | Metric region | `You · 900 m away · 12 min walk`; `1 km` never `1.0 km` |
 | A held estimate (`from where you were at 4:40`), an old or pending fix | none: today's route (`0.6 mi away at 4:40` reads as a time) |
 | At the terminal (the answer's own `atFrom`) | none: the panel says `You're at the terminal`, so `under 0.1 mi away` never sits beside it |
@@ -1435,8 +1444,10 @@ so a bike commuter is the rider's own way, `15 min to the terminal`. A
 |---|---|---|
 | `distanceUnits(region)` | `mi` for US, GB, LR, MM and no region; else `km` | |
 | `hereDistance(crowMm, units)` | `0.6 mi away`, `under 0.1 mi away`, `41 mi away`, `900 m away`, `1 km away`, `under 100 m away` | `0.6 miles away in a straight line`, `1 mile …`, `900 metres …`, `1 kilometre …` |
-| `legLabel(basis, ownWay, accessTo)` | `15 min walk`, `14 min drive`, `at least 14 min walk`, `15 min to the terminal`, `at least 18 min to the terminal`; null for a held band, a usual time that isn't the rider's own way, and at the terminal | `15 minutes' walk`, `15 minutes to the terminal` (one number, never `about`) |
-| `youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, accessTo, from })` | `{ line: { text, distance, leg, spoken } \| null, spokenFrom }`; `text` = `You · {distance}[ · {leg}]` | `spokenFrom` = `From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk`, or `From {name}` with no line |
+| `legLabel(basis, ownWay, hereBand, accessTo)` | `15 min walk`, `14 min drive`, `at least 14 min walk`, `15 min to the terminal`, `at least 18 min to the terminal`, `39 min walk` (a learned time kept over a band from the same fix); null for a held band, a usual time with neither the rider's own way nor a band from the same fix, and at the terminal | `15 minutes' walk`, `15 minutes to the terminal` (one number, never `about`) |
+| `youLocation({ grant, fix, mode, now })` | `{ location, until }`: `fresh` with the last instant the fix counts, or `old`, `approximate`, `off` | |
+| `crowMm(table, terminal, fix)` (near/cases.json `crow`) | whole mm, or null past 60 km on either axis | |
+| `youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, hereBand, accessTo, from })` | `{ line: { text, distance, leg, spoken } \| null, spokenFrom }`; `text` = `You · {distance}[ · {leg}]` | `spokenFrom` = `From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk`, or `From {name}` with no line |
 
 - **Distance rounding**, nearest and half up, in integers: miles to one
   decimal below 10 (no trailing `.0`), whole from 10, `under 0.1 mi`
@@ -1447,15 +1458,28 @@ so a bike commuter is the rider's own way, `15 min to the terminal`. A
   the region code; Android the locale's country (API 28+ may use
   `LocaleData.getMeasurementSystem`); web the `Intl.Locale` region of
   `navigator.language`. Each agrees with `distanceUnits`.
-- `location` is what the app knows about the fix the leave time used:
-  `fresh` (a precise grant and a fix the travel lookup still accepts),
-  `old` (pending, or older than it accepts), `approximate` (a
-  reduced-accuracy grant, or a fix too rough for the lookup), `off`.
+- `location` is `youLocation`'s, for the fix the leave time used, by the
+  travel lookup's own gates in its order with the limits of the lookup the
+  answer's number came from (`drive` for a drive estimate, a usual time
+  kept over a drive band, or the drive floor; else `walk`): `fresh`, `old`
+  (pending, no accuracy, from the future, stale, or a walk fix moving
+  faster than 3 m/s), `approximate` (a reduced-accuracy grant, or `r`
+  over the lookup's radius: 150 m accuracy on foot, 750 m driving), `off`.
+  `until` is the last instant a fresh fix counts; each platform redraws
+  just after it.
+- `hereBand`: the same fix gave a band to FROM in the answer's mode, used
+  or not. It keeps the leg when the answer keeps the usual time over that
+  band, and is false far away, beyond the walk table, for the rider's own
+  way, and with no fix the lookup took.
 - **Accessibility.** The You line, its dot and leg, and the dots after TO
   are decorative and hidden from assistive tech. The distance and minutes
-  become part of the FROM stop's spoken value (`spokenFrom`): VoiceOver
-  `accessibilityValue`, TalkBack the FROM node's description, web
-  `aria-describedby` on the FROM button. Focus order stays FROM, TO, swap.
+  become part of the FROM stop's spoken form (`spokenFrom`): on Apple the
+  FROM button's accessibility label is `spokenFrom` (Woodstock's route
+  element says it with its dock words), on Android it is inside the
+  route's one element, and on the web the FROM picker is described
+  (`aria-describedby`) by the spoken distance and minutes. Focus order
+  stays FROM, TO, swap. The design review's `Getting there` custom action
+  is not built (not required).
 - **Not on other surfaces.** Widgets, the watch, the Live Activity, the
   Mac menu bar, Siri and App Intents never show it (they have no fresh
   fix, and a distance there would be a location shown off-device): see
@@ -1479,6 +1503,16 @@ are decided):
 - J6. Keep the footnote's travel segment unchanged (recommended, built: it
   is the arithmetic behind the leave time and carries the © line)?
 - J7. Rows without column headers? **Decided: no headers (B0).**
+- J8. When the answer keeps the usual time over a band from the same fix
+  (not firm yet, or the boat isn't near), the leg says the footnote's own
+  words without `Your usual` (`39 min walk`; `15 min to the terminal` for
+  a typed time) rather than dropping (recommended, built: the leg never
+  vanishes seconds after a first look is learned), or drop the leg?
+- J9. A walker moving faster than 3 m/s keeps the line only while the
+  drive floor from that fix sets the leave time (built: the line follows
+  the leave time's own lookup), or always hide it while moving?
+- J10. Past 60 km on either axis from every walk point there is no line
+  (built, so nobody sees `2486 mi away`), or a smaller limit?
 
 ### The reminder sheet
 
@@ -2181,7 +2215,7 @@ existing fixture keeps passing while platforms move one at a time.
 | at the terminal | the answer's state `atTerminal`; `here` gains `atTerminal` | the same | the same |
 | On my way | the answer's `onMyWayTarget` | the same | the same |
 | on the way | live-activity.md's `liveContent`, with the `You have` forms and `spare` | `LiveContent.make` | `liveContent` |
-| journey line (**built**, strings only) | `distanceUnits`, `hereDistance`, `legLabel`, `youLine` in `journey.ts` | `Journey.distanceUnits(region:)`, `.hereDistance(crowMm:units:)`, `.legLabel(basis:ownWay:accessTo:)`, `.youLine(…)` | `distanceUnits`, `hereDistance`, `legLabel`, `youLine(YouLineInput)` in `Journey.kt` |
+| journey line (**built**) | `distanceUnits`, `hereDistance`, `legLabel`, `youLocation`, `youLine` in `journey.ts`; `journeyCrowMm` in `near.ts` | `Journey.distanceUnits(region:)`, `.hereDistance(crowMm:units:)`, `.legLabel(basis:ownWay:hereBand:accessTo:)`, `.youLocation(grant:fix:mode:now:)`, `.crowMm(table:terminal:fix:)`, `.youLine(…)` | `distanceUnits`, `hereDistance`, `legLabel`, `youLocation`, `youLine(YouLineInput)` in `Journey.kt`; `crowMm` in `Near.kt` |
 
 **Built as pure functions (2026-12-07)**, in `near.ts`, `pace.ts` and
 `trip.ts` and their Swift and Kotlin twins: every row above from "at a
