@@ -6976,7 +6976,7 @@
     ]
   },
   "leaveBy": {
-    "description": "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; a new install starts at constants.buffer.default, 5 (Woodstock at buffer.woodstockDefault, 2), and a stored value, 0 included, is the rider's and is kept. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
+    "description": "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; a new install starts at constants.buffer.default, 5 (Woodstock at buffer.woodstockDefault, 2), and a stored value is the rider's and is kept, except a 0 stored before the default became 5, which each platform's settings migration turns into the variant's default once (per platform, pinned by each platform's unit tests, not here). A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
     "cases": [
       {
         "id": "quick",

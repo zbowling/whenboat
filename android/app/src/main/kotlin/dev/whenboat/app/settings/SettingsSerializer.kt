@@ -14,7 +14,13 @@
 // model (docs/domain/commute-model.md section 8): `tripFromCommutes` turns the
 // commutes, browse settings and dock times into the pace, the buffer, typed
 // times, a seed and seeded trips; the old keys stay as they were for one
-// release, so an older build still reads its own settings.
+// release, so an older build still reads its own settings. v8 (owner
+// decision 2026-12-08, "reset 0 to 5 for beta 3 users"): a v7 file's
+// `bufferMinutes` of 0, almost always v7's untouched default, becomes the
+// variant's default (WhenBoat 5, Woodstock 2) once; the version written with
+// it in the same file is the marker, so a 0 chosen later is kept. A file
+// migrating from commutes (v6 and earlier) skips it: its buffer already
+// follows today's rule, where a 0 is a margin the rider chose.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -39,7 +45,7 @@ import java.io.OutputStream
 
 object SettingsMigrations {
     private val steps: Map<Int, (JsonObject) -> JsonObject> =
-        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6, V6 to ::v6ToV7)
+        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6, V6 to ::v6ToV7, V7 to { v7ToV8(it) })
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -107,11 +113,25 @@ object SettingsMigrations {
      * are unchanged), [tripFromCommutes] works out the new keys, and they are
      * added beside the old ones: nothing is removed, so a downgrade keeps
      * working and upgrading again migrates again from the same content.
+     * Written as v8: the buffer follows today's rule, so [v7ToV8] doesn't apply.
      */
     private fun v6ToV7(v6: JsonObject): JsonObject {
         val legacy = StoreJson.decodeFromJsonElement(AppSettings.serializer(), v6)
         val migrated = StoreJson.encodeToJsonElement(AppSettings.serializer(), tripFromCommutes(legacy)).jsonObject
-        return JsonObject(v6 + migrated.filterKeys { it in TRIP_KEYS } + mapOf("schemaVersion" to JsonPrimitive(V7)))
+        return JsonObject(v6 + migrated.filterKeys { it in TRIP_KEYS } + mapOf("schemaVersion" to JsonPrimitive(V8)))
+    }
+
+    /**
+     * v8: v7 started `Arrive early` at 0, so a stored 0 becomes [variant]'s
+     * default (WhenBoat 5, Woodstock 2) once. Any other value is kept.
+     */
+    internal fun v7ToV8(
+        v7: JsonObject,
+        variant: Variant = Variant.current,
+    ): JsonObject {
+        val zero = (v7["bufferMinutes"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull == 0
+        val buffer = if (zero) mapOf("bufferMinutes" to JsonPrimitive(variant.bufferDefaultMinutes)) else emptyMap()
+        return JsonObject(v7 + buffer + mapOf("schemaVersion" to JsonPrimitive(V8)))
     }
 
     private val TRIP_KEYS =
@@ -133,6 +153,7 @@ object SettingsMigrations {
     private const val V5 = 5
     private const val V6 = 6
     private const val V7 = 7
+    private const val V8 = 8
 }
 
 object SettingsSerializer : Serializer<AppSettings> {
@@ -156,7 +177,8 @@ object SettingsSerializer : Serializer<AppSettings> {
     /**
      * A file without `bufferMinutes` (every v7 file has it; a hand-edited or
      * newer one may not) never stored one: the variant's new-install default,
-     * as [AppSettings.fresh]. A stored value, 0 included, is kept.
+     * as [AppSettings.fresh]. A stored value is kept (a v7 file's 0 has already
+     * become the default in [SettingsMigrations]).
      */
     internal fun withBufferDefault(
         obj: JsonObject,

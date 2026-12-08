@@ -3,6 +3,7 @@ package dev.whenboat.app
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SETTINGS_SCHEMA_VERSION
+import dev.whenboat.app.settings.SettingsMigrations
 import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
@@ -66,14 +67,20 @@ class TripMigrationTest {
         }
 
     @Test
-    fun aStoredBufferIsKeptEvenZeroAndOnlyAMissingOneTakesTheDefault() =
+    fun aV7ZeroBecomesTheDefaultOnceAndOtherStoredValuesAreKept() =
         runTest {
             assertEquals(5, PaceTuning.BUFFER_DEFAULT_MINUTES)
             assertEquals(2, PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES)
             assertEquals(5, AppSettings.fresh(Variant.WhenBoat).bufferMinutes)
             assertEquals(2, AppSettings.fresh(Variant.Woodstock).bufferMinutes)
-            // A saved file can't tell an untouched 0 from a chosen one, so every stored value is kept.
-            for (stored in listOf(0, 3, 45)) {
+            // v7 started `Arrive early` at 0, so its stored 0 becomes the variant's default (owner decision 2026-12-08).
+            assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7).bufferMinutes)
+            val v7 = StoreJson.parseToJsonElement(settingsV7).jsonObject
+            assertEquals(5, SettingsMigrations.v7ToV8(v7, Variant.WhenBoat)["bufferMinutes"].toString().toInt())
+            assertEquals(2, SettingsMigrations.v7ToV8(v7, Variant.Woodstock)["bufferMinutes"].toString().toInt())
+            assertEquals("8", SettingsMigrations.v7ToV8(v7, Variant.WhenBoat)["schemaVersion"].toString())
+            // Any other stored value is the rider's.
+            for (stored in listOf(1, 3, 45)) {
                 val s = read(settingsV7.replace("\"bufferMinutes\":0", "\"bufferMinutes\":$stored"))
                 assertEquals(stored, s.bufferMinutes, "stored $stored")
             }
@@ -82,6 +89,35 @@ class TripMigrationTest {
             assertEquals(5, SettingsSerializer.withBufferDefault(without, Variant.WhenBoat)["bufferMinutes"].toString().toInt())
             assertEquals(2, SettingsSerializer.withBufferDefault(without, Variant.Woodstock)["bufferMinutes"].toString().toInt())
             assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7.replace("\"bufferMinutes\":0,", "")).bufferMinutes)
+        }
+
+    @Test
+    fun theResetRunsOnceSoAZeroChosenAfterItIsKept() =
+        runTest {
+            // The version is the marker, written in the same file as the value.
+            val file = tmp.newFile("settings.json").apply { writeText(settingsV7) }
+            val store = SettingsStore.create(file, backgroundScope)
+            assertEquals(Variant.current.bufferDefaultMinutes, store.current().bufferMinutes)
+            store.update { it.copy(bufferMinutes = 0) }
+            val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
+            assertEquals("8", onDisk["schemaVersion"].toString())
+            assertEquals("0", onDisk["bufferMinutes"].toString())
+            assertEquals(0, read(file.readText()).bufferMinutes, "a 0 chosen after the reset stays 0")
+            assertEquals(0, read(write(read(file.readText()))).bufferMinutes, "and is never reset again")
+            // A new install is the default, and saving it changes nothing.
+            assertEquals(Variant.current.bufferDefaultMinutes, read(write(read(""))).bufferMinutes)
+        }
+
+    @Test
+    fun aMarginMigratedFromCommutesSkipsTheReset() =
+        runTest {
+            // A v6 rider's 0 is a margin they chose (the old browse default was 5): kept, and the file goes straight to v8.
+            val zero = """{"id":"c1","name":"","home":"alameda-seaplane","work":"sf-ferry-building","days":[1,2,3,4,5],
+                "morning":{"start":"06:30","end":"10:00","mode":"walk","minutes":12,"marginMinutes":0},
+                "evening":{"start":"16:00","end":"19:30","mode":"walk","minutes":18,"marginMinutes":0}}"""
+            val s = read(v6(""""commutes":[$zero],"defaultCommuteId":"c1","browse":{"accessMinutes":10,"marginMinutes":0}"""))
+            assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            assertEquals(0, s.bufferMinutes)
         }
 
     @Test
@@ -236,7 +272,7 @@ class TripMigrationTest {
             assertTrue(store.current().tripModel)
             store.update { it.copy(pace = "quick") }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
-            assertEquals("7", onDisk["schemaVersion"].toString())
+            assertEquals("8", onDisk["schemaVersion"].toString())
             assertEquals(1, onDisk["commutes"]!!.jsonArray.size)
             // Reset is a new install: the commute model with nothing carried.
             store.reset()

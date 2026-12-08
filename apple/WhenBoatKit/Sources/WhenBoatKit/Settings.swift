@@ -3,7 +3,7 @@ import Foundation
 /// Everything the rider chose. Lives only on the device (App Group defaults so
 /// widgets and the watch bridge can read it). Never sent to a server.
 public struct UserSettings: Codable, Hashable, Sendable {
-    public static let currentSchema = 3
+    public static let currentSchema = 4
 
     public enum ClockPreference: String, Codable, Sendable, CaseIterable { case system, h12, h24 }
 
@@ -97,9 +97,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// `Your pace`: a step id of `Pace.steps` (not a label).
     public var pace: String = TripDefaults.pace
     /// `Arrive early`, whole minutes. A new install, Reset or a blob without
-    /// the key starts at `newInstallBufferMinutes` (5; Woodstock 2). A stored
-    /// value, 0 included, is the rider's and is kept: a saved blob can't tell
-    /// an untouched 0 from a chosen one. A migrated rider keeps their old margin.
+    /// the key starts at `newInstallBufferMinutes` (5; Woodstock 2). A 0
+    /// stored by build 3 (schema 3, whose default was 0) becomes that default
+    /// once (`SettingsCodec.toV4`); any other stored value, and a 0 chosen
+    /// since, is kept. A migrated rider keeps their old margin.
     public var bufferMinutes: Int = Self.newInstallBufferMinutes
     /// `Getting there`: `walk`, `auto`, `drive` or `other` (`GettingThere`).
     public var gettingThere: String = GettingThere.walk.rawValue
@@ -249,14 +250,16 @@ public enum SettingsCodec {
 
     /// The schema steps, oldest first; `migrate` runs every one from the
     /// stored version up (a test checks that each version has a step).
-    static let steps: [Int: @Sendable ([String: Any]) -> [String: Any]] = [1: toV2, 2: toV3]
+    /// A step may return a later version than the next one, to skip steps
+    /// that don't apply to what it wrote (`toV3`).
+    static let steps: [Int: @Sendable ([String: Any]) -> [String: Any]] = [1: toV2, 2: toV3, 3: { toV4($0) }]
 
     static func migrate(_ input: [String: Any]) -> [String: Any] {
         var raw = input
         var version = raw["schemaVersion"] as? Int ?? 1
         while version < UserSettings.currentSchema, let step = steps[version] {
             raw = step(raw)
-            version += 1
+            version = max(version + 1, raw["schemaVersion"] as? Int ?? 0)
             raw["schemaVersion"] = version
         }
         return raw
@@ -302,6 +305,22 @@ public enum SettingsCodec {
         if let pending = try? JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(result.pending)) {
             raw["pendingTripMigration"] = pending
         }
+        // Straight to 4: this buffer follows today's rule (a 0 is a margin
+        // the rider chose), so `toV4`'s reset doesn't apply to it.
+        raw["schemaVersion"] = 4
+        return raw
+    }
+
+    /// v4 (owner decision 2026-12-08, "reset 0 to 5 for beta 3 users"):
+    /// build 3 started `Arrive early` at 0, so a 0 it stored is almost always
+    /// that untouched default. It becomes the variant's default once (5;
+    /// Woodstock 2); any other value is kept. Decoding is pure, so every
+    /// reader of a schema 3 blob (the app, widgets, intents, the watch) reads
+    /// the same default until the next save writes it with schema 4 in the
+    /// same blob; from then on a 0 the rider chooses is kept.
+    static func toV4(_ input: [String: Any], defaultBuffer: Int = UserSettings.newInstallBufferMinutes) -> [String: Any] {
+        var raw = input
+        if raw["bufferMinutes"] as? Int == 0 { raw["bufferMinutes"] = defaultBuffer }
         return raw
     }
 }

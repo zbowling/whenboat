@@ -179,7 +179,9 @@ or built):
   WhenBoat works out ("I usually need a few more minutes", "I'm fast", "or
   something fun"), plus an explicit **buffer** to arrive early ("because
   maybe the line gets long"), default 0. No typed-minute steppers as the
-  normal control. (2026-12-07: the default is now 5, Woodstock's 2; see
+  normal control. (2026-12-07: the default is now 5, Woodstock's 2; on
+  2026-12-08 the owner had a 0 stored before that become the default once;
+  see
   [Arrive early defaults to 5](domain/commute-model.md#arrive-early-defaults-to-5-owner-decision-2026-12-07).)
 - "We should just ask for location": one clear ask in setup, with the
   reason. The typed screen is only the fallback for a rider who refuses,

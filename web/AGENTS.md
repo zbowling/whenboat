@@ -194,7 +194,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `cache.ts` (offline cache; `activeCatalog`: the terminal catalog of the
   version that answers today, read before every render), `snapshot.ts`
   (bundled-timetable fallback),
-  `api.ts`, `prefs.ts` (schema 6 + migration), `trips.ts` (the trip
+  `api.ts`, `prefs.ts` (schema 7 + migration), `trips.ts` (the trip
   memory, the pick, the ask, and the memory list's words),
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind
