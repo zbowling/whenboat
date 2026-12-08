@@ -20,8 +20,9 @@ enum class Variant(
     /**
      * WhenBoat-only surfaces (the name is from before the commute model; the
      * product has no named commutes now): the app shortcuts (`Your trip`,
-     * `Your way back`, `Remind me for the next boat`) and their links, the On
-     * my way channel and the legacy commute screens' demo seed. Saved commutes
+     * `Your way back`, `Remind me for the next boat`), parsing their links and
+     * the Quick Settings tile's (`DeepLink`'s internal hosts), the On my way
+     * channel and the legacy commute screens' demo seed. Saved commutes
      * and the commute heads-up were retired with the commute model (build 3).
      * Not in Woodstock v1 (docs/design/woodstock.md, "Not in v1").
      */

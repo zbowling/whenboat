@@ -1956,7 +1956,9 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   Near close terminals the near hold counts a fix over 30 m for nothing
   (`close && !precise`), so keeping the first reading, which indoors can be
   Wi-Fi at 40–70 m before GPS settles, still ended in `Couldn't find you`
-  (review of the versionCode 3 fix). Apple asks 10 m with
+  (review of the versionCode 3 fix). A bike's request is the walk's in all of
+  this (provider order, high accuracy, the wait for a precise reading): only
+  a drive is different. Apple asks 10 m with
   `requestLocation()` and retries once at best after a `rough` fix (a walk's
   over 150 m, `⌈2 × accuracy⌉ > 300`) and, finding the terminal, after a fix
   over 30 m near close terminals (2026-12-07, `wantsPrecise`); far from close

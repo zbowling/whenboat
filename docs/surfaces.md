@@ -273,8 +273,9 @@ as on iPhone. Screenshots:
   (`engine/voice.ts`) pass the same cases, though only Apple speaks them.
 - **Code:** `apple/WhenBoat/Intents/WhenToLeaveIntent.swift`
   (`WhenToLeaveIntent`, `NextFerriesIntent`, `CancelReminderIntent`,
-  `OpenTerminalIntent`, `WhenBoatShortcuts`: 5 App Shortcuts),
-  `Intents/Entities.swift` (`TerminalEntity`, an `IndexedEntity`),
+  `WhenBoatShortcuts`: 5 App Shortcuts),
+  `Intents/Entities.swift` (`TerminalEntity`, an `IndexedEntity`;
+  `OpenTerminalIntent`; `TerminalIndex`, the Spotlight terminals),
   `Intents/Snippets.swift`; shared `apple/Shared/App/SharedIntents.swift`
   (`SwitchDirectionIntent`, `RemindMeToLeaveIntent`, `SailingEntity`) and
   `apple/Shared/App/IntentSupport.swift` (`IntentContext`,

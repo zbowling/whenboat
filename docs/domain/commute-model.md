@@ -1514,7 +1514,7 @@ The picker still shows names only.
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
 | The rider's own way (`Bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
 | No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used |
-| The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`) |
+| The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time with a date before today, `· 39 min to the terminal` for one learned from today's looks alone, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`, `after-the-first-look-on-the-first-day`) |
 | Past 60 km on either axis from every walk point | none: no distance |
 | A walker moving faster than 3 m/s | as the leave time: with the drive floor from that fix, the drive's limits (`at least 18 min to the terminal`); with no drive floor the walk lookup turns the fix away, so none |
 | Metric region | `You · 900 m away · 12 min walk`; `1 km` never `1.0 km` |
@@ -1523,9 +1523,11 @@ The picker still shows names only.
 | At the other end (`atTerminal` = TO) | none: today's route until owner question 16 (a swap nudge) settles |
 | Location off, denied, not asked, or approximate | none: today's route exactly |
 
-Bike: no build on `main` estimates a bike ride (`bike` is `notEstimated`),
-so a bike commuter is the rider's own way, `15 min to the terminal`. A
-`9 min bike ride` leg waits for a bike estimate.
+Bike: the bike estimate gives the leg (`13 min bike ride`, row above;
+[travel-time.md, "Bike"](travel-time.md#bike)). With Bike chosen and no bike band
+from the fix (outside the bike layer, or a table built before bike), the
+answer keeps the usual time, never a drive figure, so the fix counts by the
+walk's limits, as for `Bus or another way`.
 
 **Engine strings** (pinned in `labels/cases.json`; the same in 12 h and
 24 h; UI code adds nothing, `You` included):
