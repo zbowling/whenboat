@@ -272,9 +272,11 @@ struct CatalogTests {
         #expect(Pace.gettingThereChoices("en") == Pace.gettingThere)
     }
 
-    /// Every language has every key English has.
+    /// Every language has every template key English has. Plural word forms
+    /// (`@minute.one`, `@minuto.one`) are each language's own words.
     @Test func everyLanguageHasEveryKey() {
-        let en = Set(engineCatalog["en"]!.keys)
-        for lang in L10n.languages { #expect(Set(engineCatalog[lang]!.keys).isSuperset(of: en), "\(lang)") }
+        func templates(_ lang: String) -> Set<String> { Set(engineCatalog[lang]!.keys.filter { !$0.hasPrefix("@") }) }
+        let en = templates("en")
+        for lang in L10n.languages { #expect(templates(lang).isSuperset(of: en), "\(lang)") }
     }
 }

@@ -86,8 +86,9 @@ struct WoodstockSettingsView: View {
                     // The timetable's attribution (the data's wording), then directly the disclaimer.
                     Text(
                         [attribution, String(localized: "Not affiliated with San Francisco Bay Ferry.")].compactMap { $0 }
-                            .joined(separator: " "))
-                        .font(.wbZone).foregroundStyle(WB.ink2)
+                            .joined(separator: " ")
+                    )
+                    .font(.wbZone).foregroundStyle(WB.ink2)
                     Link("Terms", destination: model.config.site("terms"))
                     Link("Licenses & data sources", destination: model.config.site("licenses"))
                     Link("Support", destination: model.config.site("support"))

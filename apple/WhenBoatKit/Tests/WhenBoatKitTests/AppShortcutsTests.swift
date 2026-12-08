@@ -136,7 +136,10 @@ struct AppShortcutsTests {
             }
         }
         let support = Source.code(try Source.read("Shared/App/IntentSupport.swift"))
-        for word in ["Voice.reminded(", "Voice.notificationsOff(", "Voice.sailingGone", "Voice.cancelChoice(", "Voice.needsTimetable("] {
+        for word in [
+            "Voice.reminded(", "Voice.notificationsOff(", "Voice.sentences(ctx.lang).sailingGone", "Voice.cancelChoice(",
+            "Voice.needsTimetable(",
+        ] {
             #expect(support.contains(word), "\(word)")
         }
         let shared = Source.code(try Source.read("Shared/App/SharedIntents.swift"))

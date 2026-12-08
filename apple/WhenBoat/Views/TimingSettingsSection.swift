@@ -214,7 +214,8 @@ struct TimingSettingsSection: View {
         }
         .accessibilityValue(
             minutes == 0
-                ? String(localized: "None") : minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes"))
+                ? String(localized: "None") : minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes")
+        )
         .accessibilityIdentifier("timing-buffer")
         return Group {
             if typeSize.isAccessibilitySize {

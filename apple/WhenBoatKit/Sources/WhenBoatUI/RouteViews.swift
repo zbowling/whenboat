@@ -98,7 +98,8 @@ public struct RouteView: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(
-                (spokenCaption.map { "\($0). " } ?? "") + (spokenFrom ?? String(localized: "From \(from)", bundle: .module)))
+                (spokenCaption.map { "\($0). " } ?? "") + (spokenFrom ?? String(localized: "From \(from)", bundle: .module))
+            )
             .accessibilityHint(Text("Changes where you're leaving from.", bundle: .module))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-from")
