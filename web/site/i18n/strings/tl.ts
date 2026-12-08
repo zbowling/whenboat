@@ -30,7 +30,6 @@ const tl: Strings = {
     betaTeaser: "iPhone, iPad at Mac: private beta.",
     getEarlyAccess: "Kumuha ng maagang access",
     clockNote: "Parehong iskedyul, parehong patakaran gaya ng mga app.",
-    clockLangNote: "Nasa Ingles muna ang halimbawang orasan sa ngayon.",
     noscriptHtml:
       'Ito ang sagot para sa isang gabi ng karaniwang araw. I-on ang JavaScript para subukan ang orasan, o <a class="link" href="{board}">buksan ang web board</a>.',
 
@@ -172,6 +171,21 @@ const tl: Strings = {
         html: 'Sa ngayon, hindi ito malalaman ng WhenBoat. Hindi pa naka-on ang mga live update, kaya ipinapakita nito ang mga oras sa iskedyul at sinasabi ito (<span class="str">Oras sa iskedyul lang</span>). Tingnan ang mga abiso ng operator, lalo na kapag masama ang panahon, sa mga holiday at para sa huling barko. Kapag dumating ang mga live update, hindi ka pa rin bibigyan ng dagdag na oras ng pagkaantala, at aalisin sa sagot ang kanseladong barko, kasama ang alerto nito.',
       },
     ],
+  },
+  clock: {
+    tryIt: "Subukan. Piliin ang barko mo.",
+    example: "Halimbawa: {time}",
+    now: "Ngayon: {time}",
+    whenToLeave: "Kailan aalis",
+    nextSailings: "Mga susunod na biyahe",
+    margin: "Palugit",
+    pinLabel: "Ipakita ang isang karaniwang araw nang {time}",
+    pinHint: "Kapag naka-off, ang totoong oras ang gamit.",
+    failed:
+      "Hindi na-load ang iskedyul, kaya nananatili ang orasan sa isang gabi ng karaniwang araw. Nasa web board ang barko mo.",
+    saidFlip: "Binaligtad ang direksyon. ",
+    saidPinned: "Ipinapakita ang isang karaniwang araw. ",
+    saidReal: "Ipinapakita ang totoong oras. ",
   },
   beta: {
     h: "Kumuha ng maagang access.",

@@ -283,6 +283,8 @@ export function assumptions(args: {
   parkingMinutes?: number | null;
   /** The answer's sailing's boarding-line allowance (the engine's `lineMinutes`); 0 or absent: none. */
   lineMinutes?: number;
+  /** The engine's language; `en` when absent. */
+  lang?: Lang;
 }): string {
   const { mode, plan, operator } = args;
   const planned = footnotePlan(
@@ -294,6 +296,7 @@ export function assumptions(args: {
       accessTo: "terminal",
     },
     args.lineMinutes ?? 0,
+    args.lang ?? "en",
   );
   return [planned.text, operator].filter(Boolean).join(" · ");
 }

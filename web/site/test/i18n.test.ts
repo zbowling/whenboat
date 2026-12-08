@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { STRINGS, rich } from "../i18n";
 import { LANGS, LOCALES, pathIn } from "../i18n/locales";
 import { LOCALIZED } from "../worker/beta";
+import { EN_WORDS } from "../lib/clock";
 
 type Leaf = [path: string, value: string];
 const leaves = (v: unknown, path = ""): Leaf[] =>
@@ -17,7 +18,7 @@ const leaves = (v: unknown, path = ""): Leaf[] =>
 
 const en = new Map(leaves(STRINGS.en));
 /** Said only on a translated page; empty in English. */
-const ONLY_TRANSLATED = new Set(["site.legalNote", "home.clockLangNote", "beta.emailLangNote"]);
+const ONLY_TRANSLATED = new Set(["site.legalNote", "beta.emailLangNote"]);
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 
 describe("site languages", () => {
@@ -80,6 +81,15 @@ describe("site languages", () => {
         }
       });
     });
+
+  it("the hero clock's English words are the island's defaults, and every language keeps {time}", () => {
+    expect(STRINGS.en.clock).toEqual(EN_WORDS);
+    for (const lang of LANGS)
+      for (const [key, value] of Object.entries(STRINGS[lang].clock))
+        expect(count(value, /\{time\}/g), `${lang} clock.${key}`).toBe(
+          count(EN_WORDS[key as keyof typeof EN_WORDS], /\{time\}/g),
+        );
+  });
 
   it("rich() fills in the board and the home page", () => {
     expect(rich('<a href="{board}">x</a> <a href="{home}">y</a>', "/vi")).toBe(

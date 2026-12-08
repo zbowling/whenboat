@@ -89,10 +89,7 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
       <!-- The working clock: the app's screen in a drawn phone, then the demo controls. -->
       <div class="hero-clock justify-self-center lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:justify-self-end">
         <LeaveClock lang={lang} />
-        <p class="mx-1 mt-4 text-[14px] text-ink2">
-          {t.clockNote}
-          {t.clockLangNote && ` ${t.clockLangNote}`}
-        </p>
+        <p class="mx-1 mt-4 text-[14px] text-ink2">{t.clockNote}</p>
         <noscript>
           <p class="mx-1 mt-2 text-[14px] text-ink2" set:html={rich(t.noscriptHtml)} />
         </noscript>

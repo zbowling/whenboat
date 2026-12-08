@@ -30,7 +30,6 @@ const vi: Strings = {
     betaTeaser: "iPhone, iPad và Mac: bản thử nghiệm riêng.",
     getEarlyAccess: "Dùng thử sớm",
     clockNote: "Cùng lịch phà, cùng quy tắc như các ứng dụng.",
-    clockLangNote: "Đồng hồ mẫu hiện chỉ có tiếng Anh.",
     noscriptHtml:
       'Đây là câu trả lời cho một buổi tối ngày thường. Bật JavaScript để thử đồng hồ, hoặc <a class="link" href="{board}">mở bản web</a>.',
 
@@ -168,6 +167,20 @@ const vi: Strings = {
         html: 'Hiện tại, WhenBoat sẽ không biết. Cập nhật trực tiếp chưa được bật, nên ứng dụng hiển thị giờ theo lịch và ghi rõ (<span class="str">Chỉ giờ theo lịch</span>). Hãy xem thông báo của nhà vận hành, nhất là khi thời tiết xấu, ngày lễ và chuyến cuối. Khi có cập nhật trực tiếp, phà trễ vẫn không cho bạn thêm thời gian, và chuyến bị hủy sẽ bị bỏ khỏi câu trả lời, cùng với lời nhắc của nó.',
       },
     ],
+  },
+  clock: {
+    tryIt: "Thử ngay. Chọn chuyến phà.",
+    example: "Ví dụ: {time}",
+    now: "Bây giờ: {time}",
+    whenToLeave: "Khi nào đi",
+    nextSailings: "Các chuyến tiếp theo",
+    margin: "Dự phòng",
+    pinLabel: "Hiện một ngày thường lúc {time}",
+    pinHint: "Khi tắt, dùng giờ thực.",
+    failed: "Lịch phà không tải được, nên đồng hồ dừng ở một buổi tối ngày thường. Bản web có chuyến phà của bạn.",
+    saidFlip: "Đã đổi chiều. ",
+    saidPinned: "Đang hiện một ngày thường. ",
+    saidReal: "Đang hiện giờ thực. ",
   },
   beta: {
     h: "Dùng thử sớm.",

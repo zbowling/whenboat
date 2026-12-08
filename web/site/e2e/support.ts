@@ -2,7 +2,7 @@
 // clock state, read straight from the bundled timetable in Node, and the
 // page's rendering of it.
 import { expect, type Page } from "@playwright/test";
-import { clockView, timetable, type ClockState, type ClockView } from "../lib/clock";
+import { clockView, timetable, type ClockState, type ClockView, type Lang } from "../lib/clock";
 import { readSnapshot } from "../lib/snapshot-node";
 
 export const tt = timetable(readSnapshot());
@@ -10,7 +10,8 @@ export const tt = timetable(readSnapshot());
 export const FIXED = Date.parse("2026-12-07T16:48:00-08:00");
 export const PACIFIC = "America/Los_Angeles";
 
-export const expected = (s: ClockState, now: number, deviceTimeZone = PACIFIC) => clockView(tt, s, now, deviceTimeZone);
+export const expected = (s: ClockState, now: number, deviceTimeZone = PACIFIC, lang: Lang = "en") =>
+  clockView(tt, s, now, deviceTimeZone, lang);
 
 /** Opens the page with the browser clock fixed, and waits for the island to load the timetable. */
 export async function openSite(page: Page, path = "/") {

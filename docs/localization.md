@@ -145,7 +145,7 @@ catalog (`web/test/l10n.test.ts`).
   English until the script runs; `<noscript>` text stays English. The
   legal pages (privacy, terms, licenses, support) stay English and keep
   `lang="en"`. whenboat.com's hero clock imports the same view model and
-  stays English (`en` is every default).
+  passes its page's language (`en` is every default).
 - **whenboat.com** (built 2026-12-08): static pages per language at `/`
   (English), `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` (no trailing
   slash, like the rest of the site), each with `/<lang>/beta/{thanks,
@@ -159,8 +159,20 @@ catalog (`web/test/l10n.test.ts`).
   303 lands on that language's page; the language is never stored, and the
   emails stay English (each translated page says so). The legal and support
   pages stay English (the footer says the English text governs). The hero
-  clock's words stay English, marked `lang="en"`, until the engine catalog
-  lands; `LeaveClock` already takes the page's `lang`.
+  clock (built 2026-12-08) speaks the page's language: `LeaveClock.astro`
+  passes `engineLang(lang)` (`zh-hant` → `zh-Hant`) and the page's
+  `clock` words (`site/i18n/strings/<lang>.ts`) into `serverProps`, which
+  ride in `data-props`, so the server render and hydration use the same
+  language. The answer, rows, footnote, clock label and spoken answer are
+  the engine's (`computeAnswer`, `rowsFor`, `headlineLayout`, `operatorLine`
+  and `footnotePlan` with `lang`), labels the board also shows (From, To,
+  Switch direction, Full timetable, the steppers) are the board's
+  `ui-strings.ts`, and the minutes said after a step are the engine's
+  footnote words. The pinned weekday is still picked by its English
+  `Leave in 12 min`, the same instant in every language. Quoted app words
+  in the copy follow the engine catalog (answer words) and Apple's chrome
+  (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
+  (each language's first paint and running clock against the engine).
 - **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
   and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
   `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
@@ -221,7 +233,7 @@ natural; Vietnamese without pronouns where possible).
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift and Kotlin engines | generated catalog data only | Not wired: they still build English text in code. Next: read `engineCatalog`, take `lang`, pass `l10n/cases.json` |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
-| whenboat.com (`web/site`): home, beta pages, 404 | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock still English. |
+| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |
 | Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run. Engine strings still English until the catalog lands |
 | (others filled in as each lands) | | |

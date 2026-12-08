@@ -29,7 +29,6 @@ const zhHant: Strings = {
     betaTeaser: "iPhone、iPad 和 Mac：私人測試版。",
     getEarlyAccess: "搶先體驗",
     clockNote: "與 App 相同的時刻表、相同的規則。",
-    clockLangNote: "範例時鐘目前只有英文。",
     noscriptHtml: '這是平日傍晚的答案。開啟 JavaScript 即可試用時鐘，或<a class="link" href="{board}">開啟網頁版</a>。',
 
     howH: "三個步驟，一個數字。",
@@ -164,6 +163,20 @@ const zhHant: Strings = {
         html: '目前 WhenBoat 不會知道。即時更新尚未啟用，所以它顯示時刻表上的時間，並會說明（<span class="str">僅時刻表時間</span>）。請查看營運商的公告，尤其是天氣不好、假日和末班船時。即時更新推出後，誤點仍然不會讓你多出時間，而取消的船班會連同其提醒一起從答案中移除。',
       },
     ],
+  },
+  clock: {
+    tryIt: "試試看。選擇你的船。",
+    example: "範例：{time}",
+    now: "現在：{time}",
+    whenToLeave: "何時出發",
+    nextSailings: "接下來的班次",
+    margin: "緩衝",
+    pinLabel: "顯示平日 {time}",
+    pinHint: "關閉時使用實際時間。",
+    failed: "時刻表未能載入，所以時鐘停在平日傍晚。網頁版有你的船班。",
+    saidFlip: "已切換方向。",
+    saidPinned: "正在顯示平日。",
+    saidReal: "正在顯示實際時間。",
   },
   beta: {
     h: "搶先體驗。",

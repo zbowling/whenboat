@@ -21,7 +21,6 @@ if (root && json) {
     root,
     <LeaveClock
       {...props}
-      lang={root.dataset.lang}
       load={load}
       read={systemNow}
       deviceTimeZone={Intl.DateTimeFormat().resolvedOptions().timeZone}

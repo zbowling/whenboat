@@ -1,6 +1,7 @@
 // whenboat.com's languages (docs/localization.md): English at the root, the
 // others under their own prefix (/es, /zh-hant, …), each language named in
 // itself in the language menu. No automatic redirect: a visitor picks.
+import { isLang, type Lang as EngineLang } from "../../src/lib/engine/i18n";
 import { LOCALIZED, type Localized } from "../worker/beta";
 
 export type Lang = "en" | Localized;
@@ -36,3 +37,10 @@ export function pathIn(lang: Lang, path: string): string {
 
 /** getStaticPaths for a page that exists in every language but English (English stays at its own file). */
 export const localizedPaths = () => LOCALIZED.map((lang) => ({ params: { lang } }));
+
+/** The engine's language for a page's (`zh-hant` → `zh-Hant`): the same tag the engine catalog uses. */
+export function engineLang(lang: Lang): EngineLang {
+  const tag = LOCALES[lang].tag;
+  if (!isLang(tag)) throw new Error(`The engine has no language ${tag}`);
+  return tag;
+}

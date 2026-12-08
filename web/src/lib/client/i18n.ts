@@ -4,7 +4,8 @@
 // (`wb:lang`) and never in a URL or a request. Engine text takes the same
 // language (`uiLang()` is passed to every engine call); the board's own
 // words come from ui-strings.ts. Nothing here reads the browser at import
-// time, so whenboat.com's hero clock (server-rendered) stays English.
+// time: whenboat.com's hero clock (server-rendered) calls `uiIn` with its
+// page's language instead.
 
 import { fill, isLang, type Lang, LANGUAGE_NAMES, LANGUAGES, matchLanguage, tr } from "../engine/i18n";
 import type { KV } from "./storage";

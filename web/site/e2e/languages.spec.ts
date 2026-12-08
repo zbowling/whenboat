@@ -7,9 +7,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { STRINGS } from "../i18n";
-import { LANGS, LOCALES, pathIn } from "../i18n/locales";
+import { LANGS, LOCALES, engineLang, pathIn } from "../i18n/locales";
+import { DEFAULT_STATE, pinLabel } from "../lib/clock";
+import { tr } from "../../src/lib/engine/i18n";
+import { uiIn } from "../../src/lib/client/i18n";
 import { LOCALIZED } from "../worker/beta";
-import { openSite } from "./support";
+import { FIXED, PACIFIC, expectView, expected, openSite, pinOf, tt } from "./support";
 
 const SITE = "https://whenboat.com";
 const unique = () => `e2e-${Math.random().toString(36).slice(2, 10)}@example.com`;
@@ -62,9 +65,42 @@ for (const lang of LANGS)
       lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`,
     );
     await expect(page.locator("#beta-form input[name=lang]")).toHaveCount(0);
-    // The clock's words are the engine's English for now, and say so to screen readers.
-    await expect(page.locator("#leave-clock")).toHaveAttribute("lang", "en");
-    await expect(page.locator("#leave-clock")).toHaveAttribute("data-lang", lang);
+    // The clock speaks the page's language: no island of its own.
+    await expect(page.locator("#leave-clock")).not.toHaveAttribute("lang");
+  });
+
+// The hero clock in each language: the engine's words in the page's language
+// (computed here in Node by the same engine), the demo's labels from the
+// page's strings or the board's, the same before and after hydration.
+for (const lang of LANGS)
+  test(`hero clock in ${lang}: the engine's words, first paint and running`, async ({ page, browser }) => {
+    const w = STRINGS[lang].clock;
+    const el = engineLang(lang);
+    const home = pathIn(lang, "/");
+    const ctx = await browser.newContext({ javaScriptEnabled: false, timezoneId: PACIFIC });
+    const still = await ctx.newPage();
+    await still.goto(home);
+    const pin = await pinOf(still);
+    const pinned = expected(DEFAULT_STATE, pin, PACIFIC, el);
+    await expectView(still, pinned);
+    await expect(still.locator("#wb-try")).toHaveText(w.tryIt);
+    await expect(still.getByTestId("clock-when")).toHaveText(w.example.replace("{time}", pinned.clock));
+    await expect(still.locator("#wb-pin-label")).toHaveText(pinLabel(tt, pin, el, w.pinLabel));
+    await expect(still.locator("label[for=wb-to]")).toHaveText(uiIn(el, "board.to"));
+    await ctx.close();
+
+    await openSite(page, home);
+    await expect(page.locator(".clock")).toHaveAttribute("data-ready", "true");
+    const v = expected(DEFAULT_STATE, FIXED, PACIFIC, el);
+    await expectView(page, v);
+    await expect(page.getByTestId("clock-when")).toHaveText(w.now.replace("{time}", v.clock));
+    await page
+      .getByTestId("step-access")
+      .getByRole("button", { name: uiIn(el, "settings.moreMinute") })
+      .click();
+    await expect(page.getByTestId("announce")).toHaveText(
+      `${tr(el, "footnote.toTerminal", { n: 16 })}${tr(el, "punct.sentenceJoin")}${expected({ ...DEFAULT_STATE, access: 16 }, FIXED, PACIFIC, el).spoken}`,
+    );
   });
 
 test("the language menu opens from the keyboard, goes to the same page, and Escape closes it", async ({ page }) => {

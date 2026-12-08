@@ -37,8 +37,6 @@ const en = {
     betaTeaser: "iPhone, iPad and Mac: private beta.",
     getEarlyAccess: "Get early access",
     clockNote: "Same timetable, same rules as the apps.",
-    /** Said under the clock on a translated page only, while the clock's words are English. */
-    clockLangNote: "",
     noscriptHtml:
       'This is the answer for a weekday evening. Turn on JavaScript to try the clock, or <a class="link" href="{board}">open the web board</a>.',
 
@@ -177,6 +175,27 @@ const en = {
         html: "Today, WhenBoat won't know. Live updates aren't switched on yet, so it shows timetable times and says so (<span class=\"str\">Timetable times only</span>). Check the operator's notices, especially in bad weather, on holidays and for the last boat. When live updates arrive, a delay still won't give you extra time, and a cancelled boat will drop out of the answer, along with its alert.",
       },
     ],
+  },
+  /**
+   * The hero clock's own words (site/lib/clock.ts ClockWords) around the
+   * engine's, which are in the page's language. `{time}` is the engine's
+   * time; a `said…` line is read out before the new answer, so it ends where
+   * the answer can follow. Labels the board shows too are the board's
+   * (src/lib/client/ui-strings.ts), never copied here.
+   */
+  clock: {
+    tryIt: "Try it. Pick your boat.",
+    example: "Example: {time}",
+    now: "Now: {time}",
+    whenToLeave: "When to leave",
+    nextSailings: "Next sailings",
+    margin: "Margin",
+    pinLabel: "Show a weekday at {time}",
+    pinHint: "Off uses the real time.",
+    failed: "The timetable didn’t load, so the clock stays on a weekday evening. The web board has your boat.",
+    saidFlip: "Switched direction. ",
+    saidPinned: "Showing a weekday. ",
+    saidReal: "Showing the real time. ",
   },
   /** The private beta: the home page's form, its thanks, and the pages the Worker sends people to. */
   beta: {

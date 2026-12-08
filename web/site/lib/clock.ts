@@ -8,11 +8,16 @@
 // serializable values for the React island (LeaveClock.tsx), which the page
 // server-renders at build time and the browser hydrates.
 //
+// Every word the engine and the board's view model write is in the page's
+// language: `lang` is the engine's language input (docs/localization.md), the
+// same one the board passes as `uiLang()`.
+//
 // Pure: no clock reads, no I/O. `now` is always passed in (AGENTS.md
 // invariant 3); the clock provider is clock-provider.ts.
 
 import { computeAnswer } from "../../src/lib/engine/answer";
-import { absoluteDate, fullTime, isoWeekday, localDate, zonedInstant } from "../../src/lib/engine/time";
+import { clockTime, fullTime, isoWeekday, localDate, zonedInstant } from "../../src/lib/engine/time";
+import { type Lang, tr } from "../../src/lib/engine/i18n";
 import type { DepartureBoard, Plan } from "../../src/lib/engine/types";
 import type { PairTerminal } from "../../src/lib/engine/board";
 import { operatorLine } from "../../src/lib/engine/labels";
@@ -29,6 +34,7 @@ import {
 } from "../../src/lib/client/model";
 
 export { splitDot };
+export type { Lang };
 
 export const REGION = "sfbay";
 export const SNAPSHOT_URL = `/data/${REGION}-snapshot.deflate`;
@@ -150,8 +156,10 @@ export interface ClockView {
   zoneNote: string | null;
   rows: RowView[];
   foot: string;
-  /** The clock the demo is using, in the terminal's zone: "Mon 5:53 PM". */
+  /** The clock the demo is using, in the terminal's zone: "Mon 5:53 PM" (`週一 下午5:53`). */
   clock: string;
+  /** The drawn status bar's time: "5:53". */
+  time: string;
   /**
    * The terminal's zone, short ("PT"), when the visitor's differs: the label
    * above the phone then reads "Now: Sun 10:14 AM PT", not a time that looks
@@ -167,18 +175,24 @@ export interface ClockView {
   spoken: string;
 }
 
-function compute(tt: Timetable, s: ClockState, now: number, deviceTimeZone: string) {
+function compute(tt: Timetable, s: ClockState, now: number, deviceTimeZone: string, lang: Lang) {
   const board = boardAt(tt, s, now);
   const plan = planOf(s);
-  const answer = computeAnswer({ board, now, plan, deviceTimeZone, clock: "h12" });
-  return { answer, board, plan, rows: rowsFor(board, now, plan, "h12", answer) };
+  const answer = computeAnswer({ board, now, plan, deviceTimeZone, clock: "h12", lang });
+  return { answer, board, plan, rows: rowsFor(board, now, plan, "h12", answer, null, lang) };
 }
 
-export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZone: string): ClockView {
+export function clockView(
+  tt: Timetable,
+  s: ClockState,
+  now: number,
+  deviceTimeZone: string,
+  lang: Lang = "en",
+): ClockView {
   const tz = tt.timeZone;
-  const { answer, board, plan, rows: all } = compute(tt, s, now, deviceTimeZone);
+  const { answer, board, plan, rows: all } = compute(tt, s, now, deviceTimeZone, lang);
   const { headline, detail, next, notes, zoneNote } = answer.text;
-  const layout = headlineLayout(headline);
+  const layout = headlineLayout(headline, lang);
   return {
     // The board shows a caption only for a trip it picked for a reason it can name (`NEAR YOU`, `YOUR CHOICE`,
     // `YOUR WAY BACK`); a pair picked from the pickers here, with no location and no memory, has none.
@@ -202,13 +216,17 @@ export function clockView(tt: Timetable, s: ClockState, now: number, deviceTimeZ
       mode: null,
       plan,
       // The pair's operator, from the engine; `Demo timetable` never shows here (the bundle is real data).
-      operator: operatorLine(board, answer.primary?.sailing.serviceDate ?? localDate(now, tz)),
+      operator: operatorLine(board, answer.primary?.sailing.serviceDate ?? localDate(now, tz), lang),
+      lang,
     }),
-    clock: `${absoluteDate(localDate(now, tz)).split(" ")[0] ?? ""} ${fullTime(now, tz, "h12")}`,
+    clock: `${tr(lang, `weekday.${isoWeekday(localDate(now, tz))}`)} ${fullTime(now, tz, "h12", lang)}`,
+    time: clockTime(now, tz, "h12"),
     zone: zoneNote ? shortZone(tz, now) : null,
     sailingKey: `${s.from}>${s.to}|${answer.primary?.sailingId ?? answer.state}`,
     nextAt: nextChange(answer, all, now, tz),
-    spoken: `${[headline, detail.replaceAll(" · ", ", "), next].filter(Boolean).join(". ")}.`,
+    spoken: `${[headline, detail.replaceAll(" · ", tr(lang, "punct.spokenSeparator")), next]
+      .filter(Boolean)
+      .join(tr(lang, "punct.sentenceJoin"))}${tr(lang, "punct.sentenceEnd")}`,
   };
 }
 
@@ -257,7 +275,7 @@ export function pickPin(tt: Timetable, today: string, s: ClockState = DEFAULT_ST
       if (previous === undefined || dep < evening) continue;
       const pin = dep - travel - 12 * 60_000;
       if (pin <= previous) continue;
-      const { answer, rows } = compute(tt, s, pin, tz);
+      const { answer, rows } = compute(tt, s, pin, tz, "en");
       if (answer.text.headline === "Leave in 12 min" && upcoming(rows, answer).every((r) => r.kind === "catchable"))
         return pin;
     }
@@ -265,12 +283,60 @@ export function pickPin(tt: Timetable, today: string, s: ClockState = DEFAULT_ST
   return null;
 }
 
-/** "Show a weekday at 5:53 PM": the pinned clock's label, from the pin itself. */
-export const pinLabel = (tt: Timetable, pin: number) => `Show a weekday at ${fullTime(pin, tt.timeZone, "h12")}`;
+/** "Show a weekday at 5:53 PM": the pinned clock's label, from the pin itself, in the page's words. */
+export const pinLabel = (tt: Timetable, pin: number, lang: Lang = "en", words: string = EN_WORDS.pinLabel) =>
+  fillWords(words, { time: fullTime(pin, tt.timeZone, "h12", lang) });
 
 /** whenboat.app for this route. URLs carry from/to only. */
 export const boardHref = (s: ClockState) =>
   `${BOARD_URL}/?${new URLSearchParams({ from: s.from, to: s.to }).toString()}`;
+
+/**
+ * The demo's own words around the engine's (site/i18n/strings/<lang>.ts,
+ * `clock`), in the page's language. Labels the board also shows (From, To,
+ * Switch direction, Full timetable, the steppers) are the board's
+ * (ui-strings.ts), and the minutes said after a step are the engine's
+ * footnote words, so neither is copied here. `{time}` is filled by
+ * `fillWords`.
+ */
+export interface ClockWords {
+  tryIt: string;
+  /** "Example: {time}": the weekday example's label above the phone. */
+  example: string;
+  /** "Now: {time}": the real time's label. */
+  now: string;
+  whenToLeave: string;
+  nextSailings: string;
+  margin: string;
+  /** "Show a weekday at {time}". */
+  pinLabel: string;
+  pinHint: string;
+  failed: string;
+  /** Said before the new answer, each ending where the answer can follow. */
+  saidFlip: string;
+  saidPinned: string;
+  saidReal: string;
+}
+
+/** English, the words the island falls back to (and the tests' defaults). */
+export const EN_WORDS: ClockWords = {
+  tryIt: "Try it. Pick your boat.",
+  example: "Example: {time}",
+  now: "Now: {time}",
+  whenToLeave: "When to leave",
+  nextSailings: "Next sailings",
+  margin: "Margin",
+  pinLabel: "Show a weekday at {time}",
+  pinHint: "Off uses the real time.",
+  failed: "The timetable didn’t load, so the clock stays on a weekday evening. The web board has your boat.",
+  saidFlip: "Switched direction. ",
+  saidPinned: "Showing a weekday. ",
+  saidReal: "Showing the real time. ",
+};
+
+/** Fills `{name}` in one of the demo's words. */
+export const fillWords = (s: string, params: Readonly<Record<string, string>>) =>
+  s.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m);
 
 /** Everything the island needs to render and hydrate without the timetable. */
 export interface ClockProps {
@@ -279,13 +345,24 @@ export interface ClockProps {
   state: ClockState;
   routes: Routes;
   view: ClockView;
+  /** The engine's language for the page (`zh-Hant`, …). */
+  lang: Lang;
+  words: ClockWords;
 }
 
-export function serverProps(tt: Timetable, today: string): ClockProps {
+export function serverProps(tt: Timetable, today: string, lang: Lang = "en", words: ClockWords = EN_WORDS): ClockProps {
   const state = DEFAULT_STATE;
   const pin = pickPin(tt, today, state);
   if (pin === null)
     throw new Error(`No weekday-evening "Leave in 12 min" moment in the bundled timetable from ${today}`);
   // Server-side there is no visitor zone: render in the terminal's own.
-  return { pin, pinLabel: pinLabel(tt, pin), state, routes: routes(tt), view: clockView(tt, state, pin, tt.timeZone) };
+  return {
+    pin,
+    pinLabel: pinLabel(tt, pin, lang, words.pinLabel),
+    state,
+    routes: routes(tt),
+    view: clockView(tt, state, pin, tt.timeZone, lang),
+    lang,
+    words,
+  };
 }

@@ -3,7 +3,10 @@
 // phone, plus the demo's controls under it. The page's one React island.
 //
 // Every string in the panel and rows comes from the engine via
-// site/lib/clock.ts. The page server-renders this component at the pinned
+// site/lib/clock.ts, in the page's language (props.lang, the engine's
+// language input). The demo's labels are the board's own words where the
+// board shows the same thing (ui-strings.ts), else the page's (props.words,
+// site/i18n/strings/<lang>.ts). The page server-renders this component at the pinned
 // weekday instant (LeaveClock.astro), because static HTML can't know the
 // time; mount.tsx hydrates it from the same props, then loads the bundled
 // timetable and from there computes every answer in the browser, on the
@@ -15,11 +18,12 @@
 // another zone), and the switch says whether that's the weekday example (on)
 // or the real time (off, the default once the timetable is in).
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import {
   boardHref,
   canFlip,
   clockView,
+  fillWords,
   splitDot,
   step,
   withOrigin,
@@ -30,16 +34,12 @@ import {
   type Timetable,
 } from "../../lib/clock";
 import { pinnedClock, realClock, type DemoClock } from "../../lib/clock-provider";
+import { tr } from "../../../src/lib/engine/i18n";
+import { uiIn } from "../../../src/lib/client/i18n";
 import { Button } from "../ui/button";
 import { Switch } from "../ui/switch";
 
 export interface LeaveClockProps extends ClockProps {
-  /**
-   * The page's language (site/i18n/locales.ts). Not used yet: the clock shows
-   * the engine's English words on every page until the engine is localized
-   * (docs/localization.md); then it is the engine's language input.
-   */
-  lang?: string;
   /** Browser only: loads the bundled timetable (null if it can't). */
   load?: () => Promise<Timetable | null>;
   /** Browser only: the system clock (clock-provider.ts). */
@@ -54,7 +54,11 @@ const ROW_CLASS = { answer: "sel", catchable: undefined, off: "off" } as const;
 const WAVE = "M0 22 C 40 22, 60 14, 100 14 S 160 22, 200 22 S 260 14, 300 14 S 360 22, 390 22";
 
 export function LeaveClock(props: LeaveClockProps) {
-  const { pin, routes, load, read, deviceTimeZone, state: initial } = props;
+  const { pin, routes, load, read, deviceTimeZone, state: initial, lang, words } = props;
+  const ui = (key: Parameters<typeof uiIn>[1]) => uiIn(lang, key);
+  /** The engine's footnote words as a sentence: `15 min to the terminal. `. */
+  const minutes = (key: "toTerminal" | "margin", n: number) =>
+    `${tr(lang, `footnote.${key}`, { n })}${tr(lang, "punct.sentenceJoin")}`;
   const [state, setState] = useState<ClockState>(initial);
   const [tt, setTt] = useState<Timetable | null>(null);
   const [status, setStatus] = useState<Load>("loading");
@@ -68,7 +72,7 @@ export function LeaveClock(props: LeaveClockProps) {
   const [firstSailing, setFirstSailing] = useState(props.view.sailingKey);
 
   const ready = status === "ready" && tt !== null && clock !== null;
-  const view: ClockView = ready ? clockView(tt, state, now, deviceTimeZone ?? tt.timeZone) : props.view;
+  const view: ClockView = ready ? clockView(tt, state, now, deviceTimeZone ?? tt.timeZone, lang) : props.view;
   // Without a running clock (first paint, loading, a failed load) the page
   // shows the weekday example, so the switch says so.
   const pinned = clock?.pinned ?? true;
@@ -89,13 +93,13 @@ export function LeaveClock(props: LeaveClockProps) {
       setClock(c);
       setTt(t);
       setNow(at);
-      setFirstSailing(clockView(t, initial, at, deviceTimeZone ?? t.timeZone).sailingKey);
+      setFirstSailing(clockView(t, initial, at, deviceTimeZone ?? t.timeZone, lang).sailingKey);
       setStatus("ready");
     });
     return () => {
       live = false;
     };
-  }, [load, read, initial, deviceTimeZone]);
+  }, [load, read, initial, deviceTimeZone, lang]);
 
   // One timer, for the next moment anything shown can change: the answer
   // (view.nextAt) or the minute in the label and the status bar, which moves
@@ -134,7 +138,7 @@ export function LeaveClock(props: LeaveClockProps) {
     setState(next);
     setClock(nextClock);
     setNow(at);
-    const v = clockView(tt, next, at, deviceTimeZone ?? tt.timeZone);
+    const v = clockView(tt, next, at, deviceTimeZone ?? tt.timeZone, lang);
     setSaid("");
     setTimeout(() => {
       setSaid(`${prefix}${v.spoken}`);
@@ -148,11 +152,17 @@ export function LeaveClock(props: LeaveClockProps) {
   return (
     <figure className="clock" aria-labelledby="wb-try" data-ready={ready} data-pinned={pinned}>
       <figcaption className="clock-top">
-        <span id="wb-try">Try it. Pick your boat.</span>
+        <span id="wb-try">{words.tryIt}</span>
         <span className="when num" data-testid="clock-when">
-          {pinned ? "Example: " : "Now: "}
-          <span data-testid="clock-now">{view.clock}</span>
-          {view.zone && ` ${view.zone}`}
+          <When
+            template={pinned ? words.example : words.now}
+            time={
+              <>
+                <span data-testid="clock-now">{view.clock}</span>
+                {view.zone && ` ${view.zone}`}
+              </>
+            }
+          />
         </span>
       </figcaption>
 
@@ -160,7 +170,7 @@ export function LeaveClock(props: LeaveClockProps) {
       <div className="device phone live">
         <div className="frame">
           <div className="screen app">
-            <StatusBar time={view.clock.split(" ")[1] ?? ""} />
+            <StatusBar time={view.time} />
             {/* Under the status bar. On a desktop the phone keeps a phone's shape and this scrolls, as the app does. */}
             <div className="scroll">
               <div className="masthead" aria-hidden="true">
@@ -172,14 +182,14 @@ export function LeaveClock(props: LeaveClockProps) {
                 </span>
                 <Gear />
               </div>
-              <div className="route" role="group" aria-label="Route">
+              <div className="route" role="group" aria-label={ui("board.route")}>
                 <span className="line" aria-hidden="true">
                   <span className="dot from" />
                   <span className="dot to" />
                 </span>
                 <div className="stop">
                   <label className="lbl" htmlFor="wb-from">
-                    {view.caption ? `${view.caption} · From` : "From"}
+                    {view.caption ? `${view.caption} · ${ui("board.from")}` : ui("board.from")}
                   </label>
                   <Name text={nameOf(routes.origins, state.from)} />
                   <select
@@ -199,7 +209,7 @@ export function LeaveClock(props: LeaveClockProps) {
                 </div>
                 <div className="stop">
                   <label className="lbl" htmlFor="wb-to">
-                    To
+                    {ui("board.to")}
                   </label>
                   <Name text={nameOf(dests, state.to)} />
                   <select
@@ -221,10 +231,10 @@ export function LeaveClock(props: LeaveClockProps) {
                   variant="soft"
                   size="icon"
                   className="flip"
-                  aria-label="Switch direction"
+                  aria-label={ui("board.flip")}
                   disabled={!ready || !canFlip(routes, state)}
                   onClick={() => {
-                    act({ ...state, from: state.to, to: state.from }, "Switched direction. ");
+                    act({ ...state, from: state.to, to: state.from }, words.saidFlip);
                   }}
                 >
                   <svg
@@ -244,7 +254,7 @@ export function LeaveClock(props: LeaveClockProps) {
                 </Button>
               </div>
 
-              <section className="answer" aria-label="When to leave">
+              <section className="answer" aria-label={words.whenToLeave}>
                 <div key={view.sailingKey} className={changed ? "body changed" : "body"} data-testid="answer">
                   <p className="headline" data-testid="headline">
                     {view.headline.kind === "figure" ? (
@@ -296,7 +306,7 @@ export function LeaveClock(props: LeaveClockProps) {
                 </div>
               </section>
 
-              <ol className="rows" aria-label="Next sailings" data-testid="rows">
+              <ol className="rows" aria-label={words.nextSailings} data-testid="rows">
                 {view.rows.map((r) => (
                   <li key={r.id} className={ROW_CLASS[r.tone]}>
                     <b>
@@ -308,7 +318,7 @@ export function LeaveClock(props: LeaveClockProps) {
                 ))}
               </ol>
               <a className="more link" href={boardHref(state)}>
-                Full timetable
+                {ui("upcoming.more")}
               </a>
               <p className="foot" data-testid="foot">
                 <Dotted parts={splitDot(view.foot)} />
@@ -322,22 +332,26 @@ export function LeaveClock(props: LeaveClockProps) {
         <div className="steppers">
           <Stepper
             id="access"
-            label="Minutes to the terminal"
+            label={ui("reminder.access")}
+            less={ui("settings.lessMinute")}
+            more={ui("settings.moreMinute")}
             value={state.access}
             disabled={!ready}
             onStep={(d) => {
               const next = step(state, "access", d);
-              act(next, `${next.access} min to the terminal. `);
+              act(next, minutes("toTerminal", next.access));
             }}
           />
           <Stepper
             id="margin"
-            label="Margin"
+            label={words.margin}
+            less={ui("settings.lessMinute")}
+            more={ui("settings.moreMinute")}
             value={state.margin}
             disabled={!ready}
             onStep={(d) => {
               const next = step(state, "margin", d);
-              act(next, `${next.margin} min margin. `);
+              act(next, minutes("margin", next.margin));
             }}
           />
         </div>
@@ -349,24 +363,20 @@ export function LeaveClock(props: LeaveClockProps) {
             aria-labelledby="wb-pin-label"
             aria-describedby="wb-pin-hint"
             onCheckedChange={(on) => {
-              act(
-                state,
-                on ? "Showing a weekday. " : "Showing the real time. ",
-                on ? pinnedClock(pin, read) : realClock(read),
-              );
+              act(state, on ? words.saidPinned : words.saidReal, on ? pinnedClock(pin, read) : realClock(read));
             }}
           />
           <p>
             <span id="wb-pin-label">{props.pinLabel}</span>
             <br />
             <span id="wb-pin-hint" className="text-ink2">
-              Off uses the real time.
+              {words.pinHint}
             </span>
           </p>
         </div>
         {status === "failed" && (
           <p className="clock-note" role="status">
-            The timetable didn’t load, so the clock stays on a weekday evening. The web board has your boat.
+            {words.failed}
           </p>
         )}
       </div>
@@ -374,6 +384,19 @@ export function LeaveClock(props: LeaveClockProps) {
         {said}
       </p>
     </figure>
+  );
+}
+
+/** "Example: {time}" with the time (a node) where `{time}` is, wherever the language puts it. */
+function When({ template, time }: { template: string; time: ReactNode }) {
+  const at = template.indexOf("{time}");
+  if (at < 0) return <>{fillWords(template, {})}</>;
+  return (
+    <>
+      {template.slice(0, at)}
+      {time}
+      {template.slice(at + "{time}".length)}
+    </>
   );
 }
 
@@ -424,7 +447,15 @@ function Name({ text }: { text: string }) {
   );
 }
 
-function Stepper(props: { id: string; label: string; value: number; disabled: boolean; onStep: (d: number) => void }) {
+function Stepper(props: {
+  id: string;
+  label: string;
+  less: string;
+  more: string;
+  value: number;
+  disabled: boolean;
+  onStep: (d: number) => void;
+}) {
   const labelId = `wb-${props.id}-label`;
   return (
     <div>
@@ -435,7 +466,7 @@ function Stepper(props: { id: string; label: string; value: number; disabled: bo
         <Button
           variant="ghost"
           size="step"
-          aria-label="One minute less"
+          aria-label={props.less}
           disabled={props.disabled}
           onClick={() => {
             props.onStep(-1);
@@ -450,7 +481,7 @@ function Stepper(props: { id: string; label: string; value: number; disabled: bo
         <Button
           variant="ghost"
           size="step"
-          aria-label="One minute more"
+          aria-label={props.more}
           disabled={props.disabled}
           onClick={() => {
             props.onStep(1);

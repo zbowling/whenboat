@@ -30,7 +30,6 @@ const es: Strings = {
     betaTeaser: "iPhone, iPad y Mac: beta privada.",
     getEarlyAccess: "Obtén acceso anticipado",
     clockNote: "Mismo horario, mismas reglas que las apps.",
-    clockLangNote: "Por ahora, el reloj de ejemplo está en inglés.",
     noscriptHtml:
       'Esta es la respuesta para una tarde entre semana. Activa JavaScript para probar el reloj, o <a class="link" href="{board}">abre la versión web</a>.',
 
@@ -173,6 +172,21 @@ const es: Strings = {
         html: 'Hoy, WhenBoat no lo sabrá. Las actualizaciones en vivo todavía no están activadas, así que muestra las horas del horario y lo dice (<span class="str">Solo horas del horario</span>). Revisa los avisos del operador, sobre todo con mal tiempo, en días festivos y para el último barco. Cuando lleguen las actualizaciones en vivo, un retraso seguirá sin darte tiempo extra, y un barco cancelado desaparecerá de la respuesta, junto con su alerta.',
       },
     ],
+  },
+  clock: {
+    tryIt: "Pruébalo. Elige tu barco.",
+    example: "Ejemplo: {time}",
+    now: "Ahora: {time}",
+    whenToLeave: "Cuándo salir",
+    nextSailings: "Próximas salidas",
+    margin: "Margen",
+    pinLabel: "Mostrar un día entre semana a las {time}",
+    pinHint: "Desactivado, usa la hora real.",
+    failed:
+      "El horario no se cargó, así que el reloj se queda en una tarde entre semana. La versión web tiene tu barco.",
+    saidFlip: "Dirección cambiada. ",
+    saidPinned: "Mostrando un día entre semana. ",
+    saidReal: "Mostrando la hora real. ",
   },
   beta: {
     h: "Obtén acceso anticipado.",
