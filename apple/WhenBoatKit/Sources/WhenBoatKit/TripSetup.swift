@@ -327,11 +327,19 @@ extension UserSettings {
         return carriedMinutes.map { TerminalTime(typedMinutes: $0, ownTime: terminals[terminal]?.ownTime ?? false) } ?? terminals[terminal]
     }
 
-    /// `T` for a terminal: typed (or carried), learned from `memory`, or the default 10.
-    public func usualTime(terminal: String, memory: [TripEntry], locationOn: Bool) -> UsualTime {
+    /// `T` for a terminal: typed (or carried), learned from `memory`, or the
+    /// default 10. `now` in `timeZone` (the timetable's, as the memory dates a
+    /// look) says which remembered dates are before today.
+    public func usualTime(terminal: String, memory: [TripEntry], locationOn: Bool, now: Date, timeZone: String) -> UsualTime {
         var s = usualSettings(locationOn: locationOn)
         if let t = typedTime(terminal) { s.terminals[terminal] = UsualSettings.Terminal(typedMinutes: t.typedMinutes, ownTime: t.ownTime) }
-        return Pace.usualMinutes(terminal: terminal, settings: s, memory: memory, pace: pace)
+        return Pace.usualMinutes(terminal: terminal, settings: s, memory: memory, pace: pace, now: now, timeZone: timeZone)
+    }
+
+    /// `T` for a surface without the memory: typed (or carried), or the
+    /// default 10. With no memory no date is read, so no clock is needed.
+    public func usualTime(terminal: String, locationOn: Bool, catalog: TerminalCatalog? = nil) -> UsualTime {
+        usualTime(terminal: terminal, memory: [], locationOn: locationOn, catalog: catalog, now: .distantPast, timeZone: "UTC")
     }
 
     /// `T` for a terminal with every stored id followed through the
@@ -339,8 +347,12 @@ extension UserSettings {
     /// typed times, the terminal asked about and each remembered trip. So a
     /// terminal renamed before or after the update keeps the rider's own
     /// minutes, and no leave-by moves later. Every surface reads `T` here.
-    public func usualTime(terminal: String, memory: [TripEntry], locationOn: Bool, catalog: TerminalCatalog?) -> UsualTime {
-        guard let catalog, !catalog.retired.isEmpty else { return usualTime(terminal: terminal, memory: memory, locationOn: locationOn) }
+    public func usualTime(
+        terminal: String, memory: [TripEntry], locationOn: Bool, catalog: TerminalCatalog?, now: Date, timeZone: String
+    ) -> UsualTime {
+        guard let catalog, !catalog.retired.isEmpty else {
+            return usualTime(terminal: terminal, memory: memory, locationOn: locationOn, now: now, timeZone: timeZone)
+        }
         func current(_ id: String) -> String { catalog.resolved(id) ?? id }
         let followed = memory.map { e in
             var e = e
@@ -349,6 +361,7 @@ extension UserSettings {
             e.near = e.near.map(current)
             return e
         }
-        return following(catalog).usualTime(terminal: current(terminal), memory: followed, locationOn: locationOn)
+        return following(catalog).usualTime(
+            terminal: current(terminal), memory: followed, locationOn: locationOn, now: now, timeZone: timeZone)
     }
 }

@@ -27,10 +27,11 @@ const band = (lo: number, hi: number, floor: number, observedAt: number, firm = 
   agrees: firm,
   observedAt,
 });
-const usual = (minutes: number, source: Usual["source"] = "typed"): Usual => ({
+const usual = (minutes: number, source: Usual["source"] = "typed", pastDate = source === "learned"): Usual => ({
   minutes,
   source,
   mode: source === "learned" ? "walk" : null,
+  pastDate,
 });
 function answer(now: number, over: Partial<CommuteNow> & Pick<CommuteNow, "usual">) {
   const plan = commutePlan({
@@ -151,6 +152,11 @@ describe("without an estimate: the usual time", () => {
     expect(r.text.detail).toBe("Leave by 4:59 · 5:20 ferry");
     expect(r.footnote).toBe("Your usual 21 min walk");
   });
+  it("learned from today's looks alone (a first run): the same number, not yet `Your usual`", () => {
+    const r = answer(now, { usual: usual(21, "learned", false), near: false });
+    expect(r.text.detail).toBe("Leave by 4:59 · 5:20 ferry");
+    expect(r.footnote).toBe("21 min to the terminal");
+  });
   it("beyond the walk table: the drive figure may only add time (T 10, drive 9–18)", () => {
     const r = answer(now, { usual: usual(10, "default"), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
     expect(r.text.detail).toBe("Leave by 5:02 · 5:20 ferry");
@@ -178,7 +184,7 @@ describe("the answer's travel basis: the footnote's one number, for the journey 
   });
   it("the usual time: no leg unless it is the rider's own way or the fix gave a band", () => {
     const r = answer(now, { usual: usual(15), bufferMinutes: 5 });
-    expect(r.a.travelBasis).toEqual({ kind: "usual", minutes: 15, source: "typed", mode: null });
+    expect(r.a.travelBasis).toEqual({ kind: "usual", minutes: 15, source: "typed", mode: null, pastDate: false });
     expect(leg(r)).toBeNull();
     expect(legLabel(r.a.travelBasis!, true, false, "terminal")?.text).toBe("15 min to the terminal");
     expect(leg(r, true)).toBe("15 min to the terminal");

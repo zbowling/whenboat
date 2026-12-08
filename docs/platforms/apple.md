@@ -1154,7 +1154,8 @@ a simulator.
   `aRenamedTerminalKeepsItsTypedTimeEverywhere`), the pace on
   estimates only (`PaceHold.basis`, `Pace.rowBasis`), the buffer as
   `marginMinutes`. The footnote is the engine's, one number (`12 min to the
-  terminal + 5 min early`, `Your usual 36 min walk + 5 min early`): no band
+  terminal + 5 min early`, `Your usual 36 min walk + 5 min early` once a
+  date before today gives the learned number): no band
   range and no `no estimate from here` beside it. The drive floor beyond
   the walk table applies to every one of today's boats at any hour, and the
   reminder sheet defaults to it too. Any `Getting there` choice in Settings

@@ -12,7 +12,7 @@ struct TripAnswerTests {
     static func state(
         _ s: UserSettings, from: String = TripWiring.home, to: String = TripWiring.work, now: Date = TripWiring.morning
     ) throws -> ClockState {
-        let usual = s.usualTime(terminal: from, memory: [], locationOn: false)
+        let usual = s.usualTime(terminal: from, locationOn: false)
         return try #require(
             ClockState.make(
                 settings: s, store: TripWiring.store(now: now), now: now, deviceTimeZone: TripWiring.zone,
@@ -29,6 +29,56 @@ struct TripAnswerTests {
         let plain = Self.footnote(try Self.state(s))
         #expect(plain.hasPrefix("12 min to the terminal") && !plain.contains("early"))
         #expect(Self.footnote(try Self.state(UserSettings())).hasPrefix("10 min to the terminal"))
+    }
+
+    /// `Your usual` only once a date before today gives the learned minutes
+    /// (pace/cases.json `usual` pastDate): a first run's look from today
+    /// keeps its number with the terminal's words, on every surface that
+    /// follows the decision too.
+    @Test func yourUsualNeedsADateBeforeToday() throws {
+        func footnote(pastDate: Bool) throws -> String {
+            let leg = TripLeg(
+                at: TripWiring.morning, from: TripWiring.home, to: TripWiring.work, minutes: 21, mode: .walk, pastDate: pastDate)
+            let state = ClockState.make(
+                settings: UserSettings(), store: TripWiring.store(now: TripWiring.morning), now: TripWiring.morning,
+                deviceTimeZone: TripWiring.zone, leg: leg)
+            return Self.footnote(try #require(state))
+        }
+        #expect(try footnote(pastDate: true).hasPrefix("Your usual 21 min walk"))
+        #expect(try footnote(pastDate: false).hasPrefix("21 min to the terminal"))
+        // A decision written before legs carried `pastDate`: the minutes stand, the words wait for the next decision.
+        let json =
+            #"{"madeAt":"2026-12-07T16:00:00Z","timeline":[{"at":"2026-12-07T16:00:00Z","from":"a","to":"b","minutes":21,"mode":"walk"}]}"#
+        let usual = try #require(try JSONDecoder.wb.decode(TripDecision.self, from: Data(json.utf8)).timeline.first).usual
+        #expect(usual.minutes == 21 && usual.source == .learned && usual.mode == .walk && !usual.pastDate)
+    }
+
+    /// Each leg dates the memory against its own start: a first day's looks
+    /// are today's for this evening's leg and a date before the day of
+    /// tomorrow's, so only tomorrow's says `Your usual` (pace `usual`
+    /// pastDate). The minutes are the same either way.
+    @Test func eachLegDatesTheMemoryAtItsStart() throws {
+        let s = UserSettings()
+        let store = TripWiring.store(now: TripWiring.evening)
+        let scene = try #require(TripScene.make(store: store, now: TripWiring.evening))
+        let today = WBTime.localDate(TripWiring.evening, scene.timeZone)
+        func look(_ from: String, _ to: String, at minute: Int, hi: Int) -> TripEntry {
+            TripEntry(
+                date: today, near: from, from: from, to: to, firstAt: minute, lastAt: minute, boatAt: nil, picked: false,
+                guessed: false, est: TripEstimate(mode: .walk, hi: hi, floor: hi - 5), seeded: false)
+        }
+        let memory = [
+            look(TripWiring.home, TripWiring.work, at: 8 * 60, hi: 21), look(TripWiring.work, TripWiring.home, at: 16 * 60 + 45, hi: 18),
+        ]
+        let decision = TripChooser.decision(
+            .init(
+                scene: scene, now: TripWiring.evening, pick: nil, memory: memory, seed: nil,
+                usual: { s.usualTime(terminal: $0, memory: memory, locationOn: false, now: $1, timeZone: scene.timeZone) }))
+        let first = try #require(decision.timeline.first)
+        #expect(first.from == TripWiring.work && first.minutes == 18 && first.pastDate == false)
+        let later = decision.timeline.filter { WBTime.localDate($0.at, scene.timeZone) > today }
+        #expect(!later.isEmpty, "the timeline reaches tomorrow")
+        #expect(later.allSatisfy { $0.pastDate == true && $0.minutes == ($0.from == TripWiring.home ? 21 : 18) })
     }
 
     /// The buffer and the typed time each move the leave-by earlier, minute for minute.
@@ -119,7 +169,7 @@ struct TripHereTests {
         c.setEnabled(true)
         c.show()
         await c.settle()
-        let usual = settings.usualTime(terminal: TripWiring.work, memory: [], locationOn: true)
+        let usual = settings.usualTime(terminal: TripWiring.work, locationOn: true)
         let typed = try #require(
             ClockState.make(
                 settings: settings, store: screen.store, now: screen.now, deviceTimeZone: DemoData.zone,

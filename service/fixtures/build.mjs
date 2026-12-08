@@ -9021,7 +9021,7 @@ const SFFB = "San Francisco Ferry Building";
 const jWalk = (hi, floor = hi, pace = "usual", from = null) => ({ kind: "band", mode: "walk", band: { hiMinutes: hi, floorMinutes: floor }, pace, from });
 const jDrive = (hi, floor = hi) => ({ kind: "band", mode: "drive", band: { hiMinutes: hi, floorMinutes: floor }, pace: "usual", from: null });
 const jBike = (hi, floor = hi) => ({ kind: "band", mode: "bike", band: { hiMinutes: hi, floorMinutes: floor }, pace: "usual", from: null });
-const jUsual = (minutes, source = "typed", mode = null) => ({ kind: "usual", minutes, source, mode });
+const jUsual = (minutes, source = "typed", mode = null, pastDate = source === "learned") => ({ kind: "usual", minutes, source, mode, pastDate });
 const said = (text, spoken) => ({ text, spoken });
 
 labels.distanceUnits = {

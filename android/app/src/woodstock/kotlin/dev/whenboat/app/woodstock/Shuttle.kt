@@ -17,6 +17,7 @@ import dev.whenboat.core.engine.FootnoteSegment
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.typedFootnote
+import java.time.Instant
 
 /** The shuttle's two docks: terminal ids from the timetable, never looked up from a label. */
 object Docks {
@@ -133,18 +134,20 @@ data class WoodstockUiState(
  * gives Woodstock another pair (`inProduct`), and an answer for one is dropped
  * here as well, leaving the honest empty panel rather than a mislabelled
  * answer. With no answer the remembered direction decides the labels.
+ * [now] is the clock provider's, for the remembered direction's plan.
  */
 fun woodstockUiState(
     main: MainUiState?,
     settings: AppSettings,
     snapshot: TimetableSnapshot,
+    now: Instant,
 ): WoodstockUiState {
     val shown = main?.takeIf { m -> m.route == null || ShuttleDirection.of(m.route.from.id, m.route.to.id) != null }
     val route = shown?.route
     val direction = ShuttleDirection.of(route?.from?.id, route?.to?.id) ?: ShuttleDirection.remembered(settings)
     val fromName = route?.from?.name ?: snapshot.terminal(direction.from)?.name
     val toName = route?.to?.name ?: snapshot.terminal(direction.to)?.name
-    val plan = route?.plan ?: planFor(settings, direction.from, direction.to).first
+    val plan = route?.plan ?: planFor(settings, direction.from, direction.to, now, snapshot.timeZone).first
     return WoodstockUiState(
         main = shown,
         direction = direction,

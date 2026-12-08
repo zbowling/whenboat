@@ -173,7 +173,7 @@ class DriverDefaultsTest {
     fun planForCarriesTheFromTerminalsLine() {
         val line = inputs().lineFrom(seaplane)
         assertEquals(driver.line(seaplane, tz), line)
-        assertEquals(line, planFor(settings(), seaplane, sf, line).first.line)
+        assertEquals(line, planFor(settings(), seaplane, sf, at0631, tz, line).first.line)
         assertEquals(
             line,
             settings()

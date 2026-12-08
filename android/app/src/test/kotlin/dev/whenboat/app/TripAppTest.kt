@@ -1,11 +1,14 @@
 package dev.whenboat.app
 
+import android.Manifest
 import android.app.Application
 import android.net.Uri
 import android.os.Looper
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.whenboat.app.data.DemoConfig
+import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.TripSeed
@@ -206,6 +209,96 @@ class TripAppTest {
         )
         // No grant in this test: the answer is the usual time, never an estimate.
         assertFalse(vm.trips.inputs.value.locationOn)
+    }
+
+    /** The demo at [spot], location wished on, and the main screen up. */
+    private fun locatedAt(spot: DemoLocation): AppViewModel {
+        runBlocking {
+            app.graph.start()
+            app.graph.setDemo(DemoConfig())
+            app.graph.setDemoLocation(spot)
+            app.graph.current.settings
+                .update { AppSettings.fresh().copy(useLocation = true) }
+        }
+        val vm = AppViewModel(app, SavedStateHandle())
+        runMainUntil { vm.main.value != null }
+        return vm
+    }
+
+    private fun grantPrecise(vm: AppViewModel) {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        vm.here.refreshAccess()
+        vm.here.locateNow()
+    }
+
+    /**
+     * The picker's `Near you` (commute-model.md "The one-tap override"): the
+     * located terminal while location is on, and empty whenever it is off,
+     * even with the fix still held in memory: the wish turned off behind the
+     * switch's back, and precise location taken back in system settings.
+     */
+    @Test
+    fun nearYouIsTheLocatedTerminalAndOnlyWithLocationOn() {
+        val g = app.graph
+        val vm = locatedAt(TripDemo.atSf)
+        // No grant yet, so no fix either.
+        assertEquals(emptyList(), vm.trips.near.value)
+
+        grantPrecise(vm)
+        runMainUntil { vm.trips.near.value == listOf(TripDemo.SF) }
+
+        // The wish off without the switch (which would clear the fix): the fix is held, and still nothing is near.
+        runBlocking { g.current.settings.update { it.copy(useLocation = false) } }
+        runMainUntil {
+            vm.trips.near.value
+                .isEmpty()
+        }
+        assertEquals(
+            TripDemo.SF,
+            g.here.state.value
+                .located()
+                ?.terminal,
+            "the fix is still held; the gate empties Near you",
+        )
+        runBlocking { g.current.settings.update { it.copy(useLocation = true) } }
+        runMainUntil { vm.trips.near.value == listOf(TripDemo.SF) }
+
+        // Precise location taken back (approximate left): the fix is still held, and nothing is near.
+        shadowOf(app).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        vm.here.refreshAccess()
+        runMainUntil {
+            vm.trips.near.value
+                .isEmpty()
+        }
+        assertEquals(
+            TripDemo.SF,
+            g.here.state.value
+                .located()
+                ?.terminal,
+            "the fix is still held; the gate empties Near you",
+        )
+    }
+
+    /**
+     * Between terminals, with none nearer by enough, `Near you` is the
+     * engine's candidates in the engine's order (the Ferry Building first,
+     * though the other two names sort before it), through the real graph.
+     */
+    @Test
+    fun nearYouBetweenTerminalsIsTheCandidatesInTheEnginesOrder() {
+        val vm = locatedAt(TripDemo.between)
+        grantPrecise(vm)
+        runMainUntil {
+            vm.trips.near.value
+                .isNotEmpty()
+        }
+        assertNull(
+            app.graph.here.state.value
+                .located()
+                ?.terminal,
+            "no terminal held: the candidates stand in",
+        )
+        assertEquals(listOf(TripDemo.SF, TripDemo.SEAPLANE, "main-street-alameda"), vm.trips.near.value)
     }
 
     @Test

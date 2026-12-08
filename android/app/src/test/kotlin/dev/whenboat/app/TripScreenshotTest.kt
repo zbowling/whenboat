@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -21,11 +24,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.trips.TripDevice
+import dev.whenboat.app.trips.nearTerminals
+import dev.whenboat.app.trips.setupTerminals
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
@@ -88,8 +94,8 @@ class TripScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
-    private val terminals =
-        Demo.snapshot().let { snap -> snap.terminals.filter { it.destinations.isNotEmpty() }.map { TerminalChoice(it.id, it.name) } }
+    /** The first run's list as MainActivity builds it: every terminal with service, by name. */
+    private val terminals = Demo.snapshot().setupTerminals()
 
     private fun setup(
         name: String,
@@ -348,6 +354,55 @@ class TripScreenshotTest {
         compose.onNodeWithText("Closest to me", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Closest to me").performClick()
         assertEquals(1, chosen)
+    }
+
+    /**
+     * Located at the Ferry Building: the FROM picker has `Closest to me`, then
+     * `Near you` with the located terminal, then `All terminals` by name
+     * (commute-model.md "The one-tap override"). Rows are names only.
+     */
+    @Test
+    fun nearYouLeadsThePickerWhenLocated() {
+        val snapshot = Demo.snapshot()
+        val near = snapshot.nearTerminals(listOf(TripDemo.SF))
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = near.single().name, near = near)
+            }
+        }
+        compose.onNodeWithText("NEAR YOU").assertExists()
+        compose.onNodeWithText("ALL TERMINALS").assertExists()
+        val rows =
+            compose
+                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .fetchSemanticsNodes()
+                .map { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
+        assertEquals("San Francisco Ferry Building", rows.first())
+        assertEquals(listOf(near.single().name) + snapshot.boardingTerminals.map { it.name }, rows)
+        captureScreenRoboImage("src/test/screenshots/trip_picker_near_you.png", roborazziOptions = options)
+    }
+
+    /**
+     * Nothing located (location off, or no fix yet): no `Near you`, and every
+     * terminal by name under `All terminals`, which is always there, as on
+     * Apple (commute-model.md "The one-tap override").
+     */
+    @Test
+    fun withoutCandidatesThePickerIsAllTerminals() {
+        val snapshot = Demo.snapshot()
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = "Location is off")
+            }
+        }
+        compose.onNodeWithText("NEAR YOU").assertDoesNotExist()
+        compose.onNodeWithText("ALL TERMINALS").assertExists()
+        val rows =
+            compose
+                .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+                .fetchSemanticsNodes()
+                .map { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
+        assertEquals(snapshot.boardingTerminals.map { it.name }, rows)
     }
 
     /** The ask at 200% text on a small phone: `Use my location` stays pinned at the bottom; the quiet button ends the column. */

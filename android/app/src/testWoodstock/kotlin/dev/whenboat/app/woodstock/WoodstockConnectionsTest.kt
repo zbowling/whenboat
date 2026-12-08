@@ -179,7 +179,7 @@ class WoodstockConnectionsTest {
     fun theMainScreenAndTheWidgetNeverCarryALabel() {
         for (now in listOf(parseInstant("2026-12-08T07:30:00-08:00"), parseInstant("2026-12-11T08:20:00-08:00"))) {
             val i = inputs(now)
-            val main = woodstockUiState(mainUiState(i, null), i.settings, snap)
+            val main = woodstockUiState(mainUiState(i, null), i.settings, snap, now)
             assertEquals(ShuttleDirection.TowardsOakland, main.direction)
             assertTrue(
                 main.main

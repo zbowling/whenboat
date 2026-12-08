@@ -14,6 +14,7 @@ import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.here.grant
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.trips.setupTerminals
 import dev.whenboat.app.trips.tripInput
 import dev.whenboat.app.ui.HereInputs
 import dev.whenboat.app.ui.LocationUi
@@ -30,6 +31,7 @@ import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.noTripSetup
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.app.ui.tripSeed
+import dev.whenboat.app.variant.variantStopLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.TripPair
@@ -183,7 +185,7 @@ class WoodstockTripTest {
         assertTrue(line.text.startsWith("You · ") && line.distance.endsWith(" mi away"), line.text)
         val leg = assertNotNull(line.leg)
         assertTrue(main.footnote.startsWith("$leg from here"), "${main.footnote} / $leg")
-        val ui = woodstockUiState(main, inputs.settings, inputs.snapshot)
+        val ui = woodstockUiState(main, inputs.settings, inputs.snapshot, inputs.now)
         assertTrue(
             ui.spokenRoute.startsWith("From Alameda Landing, ") && ", ${line.spoken}, to Jack London Square" in ui.spokenRoute,
             ui.spokenRoute,
@@ -194,17 +196,27 @@ class WoodstockTripTest {
     fun atTheDockThereIsNoJourneyLine() {
         val main = mainUiState(scene(alamedaDock), null)
         assertNull(main.journey?.line)
-        assertFalse("straight line" in woodstockUiState(main, located, ShuttleFixture.snapshot(now)).spokenRoute)
+        assertFalse("straight line" in woodstockUiState(main, located, ShuttleFixture.snapshot(now), now).spokenRoute)
     }
 
     // --- Goldens (Harbor night) -------------------------------------------
 
-    private fun docks() =
-        ShuttleFixture.snapshot(now).let { s ->
-            listOf(Docks.ALAMEDA, Docks.JACK_LONDON).map {
-                TerminalChoice(it, Docks.label(s, it))
-            }
-        }
+    /** The dock list as MainActivity builds it (setupTerminals with the flavor's labels). */
+    private fun docks() = ShuttleFixture.snapshot(now).setupTerminals(::variantStopLabel)
+
+    /** The shared first-run list narrows to the shuttle's two docks, by their dock names. */
+    @Test
+    fun theTerminalListIsTheTwoDocksByName() {
+        val s = ShuttleFixture.snapshot(now)
+        assertEquals(
+            listOf(
+                TerminalChoice(Docks.ALAMEDA, Docks.label(s, Docks.ALAMEDA)),
+                TerminalChoice(Docks.JACK_LONDON, Docks.label(s, Docks.JACK_LONDON)),
+            ),
+            docks(),
+        )
+        assertEquals(listOf("Alameda Landing", "Jack London Square"), docks().map { it.name })
+    }
 
     private fun ask(
         name: String,
@@ -224,7 +236,7 @@ class WoodstockTripTest {
         dark: Boolean,
     ) {
         val inputs = scene(alamedaDock)
-        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
         capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
 
@@ -235,7 +247,7 @@ class WoodstockTripTest {
         dark: Boolean,
     ) {
         val inputs = scene(aWalkAway)
-        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
         capture(name, dark) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
 
@@ -249,7 +261,7 @@ class WoodstockTripTest {
     @Test
     fun aRideToTheDockDark() {
         val inputs = scene(inland, byBike)
-        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot)
+        val ui = woodstockUiState(mainUiState(inputs, null), inputs.settings, inputs.snapshot, inputs.now)
         capture("trip_bike_dark", dark = true) { WoodstockMainScreen(ui, syncing = false, reduceMotion = true, actions = MainActions()) }
     }
 

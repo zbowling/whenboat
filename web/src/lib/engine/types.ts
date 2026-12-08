@@ -111,7 +111,14 @@ export type PlanFootnote =
       pace: string;
       from: number | null;
     }
-  | { kind: "usual"; minutes: number; source: "typed" | "default" | "learned"; mode: "walk" | "drive" | "bike" | null }
+  | {
+      kind: "usual";
+      minutes: number;
+      source: "typed" | "default" | "learned";
+      mode: "walk" | "drive" | "bike" | null;
+      /** `Your usual …` only for a learned time with a date before today (pace.ts `usualMinutes`). */
+      pastDate: boolean;
+    }
   | { kind: "driveFloor"; minutes: number }
   | { kind: "atTerminal" };
 

@@ -1,5 +1,5 @@
 {
-  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, and tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"). Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
+  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
   "constants": {
     "note": "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
     "maxAgeSeconds": 120,
@@ -1022,6 +1022,348 @@
           }
         }
       }
+    },
+    "shared": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "version": "tt-261207-0shared0",
+      "terminals": {
+        "g-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122405000
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122410000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 6,
+            "unit": 50,
+            "lo": "AwAICQwP",
+            "hi": "BgIMDhIW"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122405000
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122420000
+            ],
+            "stepE6": [
+              20000,
+              40000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "AA==",
+            "hi": "Aw=="
+          }
+        },
+        "g-dock@other": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122403862
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122410000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 6,
+            "unit": 50,
+            "lo": "Bf4AAwYJ",
+            "hi": "CP4CBgoO"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122403862
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122420000
+            ],
+            "stepE6": [
+              20000,
+              40000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "AA==",
+            "hi": "Aw=="
+          }
+        },
+        "h-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122396000
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122407150
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 6,
+            "unit": 50,
+            "lo": "CQYDAAMG",
+            "hi": "DgoGAgYK"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122396000
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122420000
+            ],
+            "stepE6": [
+              20000,
+              40000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "AA==",
+            "hi": "Aw=="
+          }
+        }
+      }
+    },
+    "offset": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "version": "tt-261208-0offset0",
+      "terminals": {
+        "k-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122406000
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122410000
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 4,
+            "unit": 50,
+            "lo": "AgAC/w==",
+            "hi": "BAIF/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122406000
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122420000
+            ],
+            "stepE6": [
+              20000,
+              20000
+            ],
+            "rows": 1,
+            "cols": 2,
+            "unit": 1,
+            "lo": "/v8=",
+            "hi": "/v8="
+          }
+        },
+        "k-dock@other": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122402000
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122405725
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 4,
+            "unit": 50,
+            "lo": "AgACBA==",
+            "hi": "BQIEBw=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122402000
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122412000
+            ],
+            "stepE6": [
+              20000,
+              20000
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "/w==",
+            "hi": "/w=="
+          }
+        },
+        "m-dock": {
+          "e6PerKm": [
+            8994,
+            11381
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37701000,
+                -122394000
+              ]
+            ],
+            "originE6": [
+              37700000,
+              -122398600
+            ],
+            "stepE6": [
+              2250,
+              2850
+            ],
+            "rows": 1,
+            "cols": 3,
+            "unit": 50,
+            "lo": "CQAC",
+            "hi": "DgIE"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37701000,
+                -122394000
+              ]
+            ],
+            "originE6": [
+              37690000,
+              -122420000
+            ],
+            "stepE6": [
+              20000,
+              20000
+            ],
+            "rows": 1,
+            "cols": 2,
+            "unit": 1,
+            "lo": "Cv8=",
+            "hi": "FP8="
+          }
+        }
+      }
     }
   },
   "decode": {
@@ -1957,6 +2299,38 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "expect": null
+      },
+      {
+        "id": "shared-second-operators-gate",
+        "note": "tables.shared, on g-dock@other's gate at 15 m: m = 0 there, 99 − 30 = 69 to g-dock's own gate. Both are gates of g-dock, which is the answer; the key is never one.",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": "g-dock"
+      },
+      {
+        "id": "shared-between-one-terminals-gates",
+        "note": "Midway between g-dock's two gates at 30 m (49,995 mm from each: m = 0 for both entries). One terminal, so no tie: g-dock. h-dock is 740,796 mm away.",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122404431,
+          "accuracyMeters": 30,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": "g-dock"
       }
     ]
   },
@@ -3334,6 +3708,202 @@
             "location": false
           }
         }
+      },
+      {
+        "id": "shared-at-second-gate",
+        "note": "tables.shared, on g-dock@other's gate at 15 m: at g-dock (atTerminal names the slug, so it isn't atOther). Inside g-dock's and h-dock's walk grids: close.",
+        "table": "shared",
+        "a": "g-dock",
+        "b": "h-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "g-dock",
+          "via": "at",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-walk-quickest-gate",
+        "note": "g-dock@other's gate at 40 m (r 80, ±911 µ° of longitude): g1–g2 and h0–h1. g-dock's entries: hiMin 2, hiMax 12 and (g1 skipped as 254, not its own cell) hiMin 2, hiMax 2; merged hiMin 2, hiMax min(12, 2) = 2. h-dock hiMin 10. 2 < 10. (g-dock's first entry alone, hiMax 12, would tie.)",
+        "table": "shared",
+        "a": "g-dock",
+        "b": "h-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 40,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "g-dock",
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": false,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-gate-one-entry-without-value",
+        "note": "In g1 at 15 m (±342 µ°: g1 only, and h0 only), 158,158 mm from g-dock's gate (158 − 30 = 128: not at). g-dock's second entry has no walk value there (its own cell is 254), so it is skipped and the first entry's value stands: hiMin 2, hiMax 2. h-dock (h0) hiMin 14. 2 < 14. (With a value only when every entry has one, g-dock would have no walk value and the line would decide.)",
+        "table": "shared",
+        "a": "g-dock",
+        "b": "h-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122406800,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "g-dock",
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-key-is-not-a-terminal",
+        "note": "g-dock@other is a key of the table but not a terminal.",
+        "table": "shared",
+        "a": "g-dock@other",
+        "b": "h-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": null,
+          "via": null,
+          "off": "noTable",
+          "close": false,
+          "precise": false,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "offset-only-second-grid-holds",
+        "note": "tables.offset, x 23500 at 15 m (±342 µ°: o3 only, and m0 only). k-dock's own walk grid ends at x 21400, so only k-dock@other's holds the fix: k-dock holds it, so close, and its walk value is that entry's alone, hiMin 7, hiMax 7. m-dock (m0) hiMin 14. 7 < 14. Not at: 219 − 30 = 189 from m-dock's gate, 483 − 30 from k-dock@other's. (With a value only when every entry has one, k-dock would have none and the line wouldn't decide: lineClose.)",
+        "table": "offset",
+        "a": "k-dock",
+        "b": "m-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122396500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "k-dock",
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "offset-water-in-one-grid-only",
+        "note": "x 20700 at 15 m (±342 µ°: k3 and o2), west of m-dock's walk grid. k-dock's own walk cell is 255 in its first entry but o2 (lo 2, hi 4) in its second, so its own cell isn't water: every drive layer that holds the fix is 255, but k-dock's walk layer isn't, so not onWater. Only k-dock has a walk value and no drive disc has one; no 254. Line: k-dock is 237,237 mm away (k-dock@other's gate) and m-dock 465,688. k-dock worst 238 + 30 = 268, m-dock best 465 − 30 = 435 < 536; m-dock worst 466 + 30 = 496, k-dock best max(237, 50 × 2) − 30 = 207. Neither: lineClose. Not close: only k-dock's walk grid holds the fix.",
+        "table": "offset",
+        "a": "k-dock",
+        "b": "m-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122399300,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": null,
+          "via": null,
+          "off": "lineClose",
+          "close": false,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "offset-254-in-one-entry-is-no-bridge",
+        "note": "x 5000 at 15 m, west of every walk grid. Drive: k-dock's first entry's own cell is 254 (no value), and k-dock@other's drive grid (from x 8000) doesn't hold the fix, so k-dock isn't `own 254` and m-dock (lo 10, hi 20) gets no bridge. Line: k-dock 790,791 mm (its own gate), m-dock 1,845,180. k-dock worst 791 + 30 = 821, m-dock best 1845 − 30 = 1815 ≥ 1642 and > 0; m-dock worst 1846 + 30 = 1876, k-dock best 760. k-dock by line. (With `own 254` from any entry, m-dock would win by bridge.)",
+        "table": "offset",
+        "a": "k-dock",
+        "b": "m-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122415000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "end": "k-dock",
+          "via": "line",
+          "off": null,
+          "close": false,
+          "precise": true,
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
       }
     ]
   },
@@ -4037,6 +4607,218 @@
           "observedAt": null,
           "demo": {
             "table": false,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-nearest-second-gate",
+        "note": "tables.shared, on g-dock@other's gate at 15 m: g-dock, at its second operator's gate. Two terminals' walk grids hold the fix (g-dock's two entries count once): close.",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": "g-dock",
+          "candidates": [
+            "g-dock"
+          ],
+          "via": "at",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-nearest-between-gates",
+        "note": "Midway between g-dock's gates at 30 m: g-dock, at, never a tie between its entries.",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122404431,
+          "accuracyMeters": 30,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": "g-dock",
+          "candidates": [
+            "g-dock"
+          ],
+          "via": "at",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-nearest-walk",
+        "note": "shared-walk-quickest-gate's fix: g-dock beats h-dock by walk (2 < 10), the only rival. (With its keys as terminals, g-dock@other and g-dock would tie on the walk table and both be candidates.)",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 40,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": "g-dock",
+          "candidates": [
+            "g-dock"
+          ],
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": false,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-nearest-one-terminal-not-close",
+        "note": "In g0 at 15 m (314,120 mm from g-dock's gate: not at), west of h-dock's walk grid: only g-dock's two entries hold the fix, one terminal, so not close. h-dock has no walk value; drive doesn't decide. Line: g-dock worst 315 + 30 = 345; h-dock best 1104 − 30 = 1074 ≥ 690 and > g-dock's floor 50 × min(3, 5) = 150.",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122408575,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": "g-dock",
+          "candidates": [
+            "g-dock"
+          ],
+          "via": "line",
+          "off": null,
+          "close": false,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "shared-nearest-ambiguous-names-slugs",
+        "note": "In g3 = h2 at 15 m (not at: 337 − 30 and 353 − 30). g-dock's entries: hi 14 and 6, merged hiMin 6, hiMax 6; h-dock 6. A walk tie. Candidates by walk hiMax (6, 6), drive hiMax (3, 3), then id. (With its keys as terminals, the second entry would beat the first and the candidates would be g-dock@other and h-dock.)",
+        "table": "shared",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122400025,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": null,
+          "candidates": [
+            "g-dock",
+            "h-dock"
+          ],
+          "via": null,
+          "off": "ambiguous",
+          "close": true,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "offset-nearest-only-second-grid-holds",
+        "note": "offset-only-second-grid-holds's fix: k-dock beats m-dock by walk (7 < 14), its only rival. Close: k-dock@other's walk grid and m-dock's hold the fix.",
+        "table": "offset",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122396500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": "k-dock",
+          "candidates": [
+            "k-dock"
+          ],
+          "via": "walk",
+          "off": null,
+          "close": true,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
+            "location": false
+          }
+        }
+      },
+      {
+        "id": "offset-nearest-water-in-one-grid-only",
+        "note": "offset-water-in-one-grid-only's fix: not onWater (k-dock's walk layer has data there), and neither beats the other (lineClose). Both unbeaten: k-dock first by walk hiMax (4), m-dock with no value after it. Not close.",
+        "table": "offset",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122399300,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "terminal": null,
+          "candidates": [
+            "k-dock",
+            "m-dock"
+          ],
+          "via": null,
+          "off": "ambiguous",
+          "close": false,
+          "precise": true,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "demo": {
+            "table": true,
             "location": false
           }
         }
@@ -7225,7 +8007,7 @@
     ]
   },
   "crow": {
-    "description": "crowMm(table, terminal, fix) → whole millimetres | null: the straight line from the fix to the terminal's nearest WALK point, the journey line's distance (labels/cases.json `hereDistances` takes it). For each walk point dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋ and dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋; a point with dyMm ≥ 60,000,000 or dxMm ≥ 60,000,000 (60 km north–south or east–west) is skipped before squaring; else isqrt(dxMm² + dyMm²); the smallest. Null with no table, an unknown apiVersion, a terminal the table doesn't list, or no walk point left, so the line is hidden past the limit on every platform (the largest distance it can show is about 85 km, 53 mi). Only the fix's latitude and longitude are read: whether the fix still counts is labels/cases.json `youLocations`. Computed on the device and never stored or sent.",
+    "description": "crowMm(table, terminal, fix) → whole millimetres | null: the straight line from the fix to the terminal's nearest WALK point over all its entries (its plain key and its `slug@source` keys, as `nearestTerminal`'s crowMm; a `slug@source` key is never a terminal, so it gives null), the journey line's distance (labels/cases.json `hereDistances` takes it). For each walk point dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋ and dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋; a point with dyMm ≥ 60,000,000 or dxMm ≥ 60,000,000 (60 km north–south or east–west) is skipped before squaring; else isqrt(dxMm² + dyMm²); the smallest. Null with no table, an unknown apiVersion, a terminal the table doesn't list, or no walk point left, so the line is hidden past the limit on every platform (the largest distance it can show is about 85 km, 53 mi). Only the fix's latitude and longitude are read: whether the fix still counts is labels/cases.json `youLocations`. Computed on the device and never stored or sent.",
     "cases": [
       {
         "id": "on-the-gate",
@@ -7384,6 +8166,51 @@
         "fix": {
           "latE6": 37789500,
           "lonE6": -122293000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "expect": null
+      },
+      {
+        "id": "shared-second-gate",
+        "note": "tables.shared, on g-dock@other's gate: 0 to g-dock, whose second operator's gate it is.",
+        "table": "shared",
+        "terminal": "g-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "expect": 0
+      },
+      {
+        "id": "shared-nearest-entry",
+        "note": "On h-dock's gate: g-dock's own gate is Δlon 9,000 (790,791 mm), g-dock@other's 7,862: ⌊7,862 × 10⁶ / 11381⌋ = 690,800, the least.",
+        "table": "shared",
+        "terminal": "g-dock",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122396000,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "expect": 690800
+      },
+      {
+        "id": "shared-key-is-not-a-terminal",
+        "note": "g-dock@other is a key of the table but not a terminal.",
+        "table": "shared",
+        "terminal": "g-dock@other",
+        "fix": {
+          "latE6": 37701000,
+          "lonE6": -122403862,
           "accuracyMeters": 15,
           "speedMps": null,
           "observedAt": "2026-12-07T16:40:00-08:00",

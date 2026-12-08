@@ -5243,7 +5243,8 @@
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": true,
         "hereBand": false,
@@ -5259,7 +5260,8 @@
           "kind": "usual",
           "minutes": 1,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": true,
         "hereBand": false,
@@ -5276,7 +5278,8 @@
           "kind": "usual",
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": true,
         "hereBand": false,
@@ -5293,7 +5296,8 @@
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": false,
         "hereBand": false,
@@ -5307,7 +5311,8 @@
           "kind": "usual",
           "minutes": 21,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "ownWay": false,
         "hereBand": false,
@@ -5321,7 +5326,8 @@
           "kind": "usual",
           "minutes": 39,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "ownWay": false,
         "hereBand": true,
@@ -5337,7 +5343,8 @@
           "kind": "usual",
           "minutes": 21,
           "source": "learned",
-          "mode": "drive"
+          "mode": "drive",
+          "pastDate": true
         },
         "ownWay": false,
         "hereBand": true,
@@ -5353,7 +5360,8 @@
           "kind": "usual",
           "minutes": 16,
           "source": "learned",
-          "mode": "bike"
+          "mode": "bike",
+          "pastDate": true
         },
         "ownWay": false,
         "hereBand": true,
@@ -5370,7 +5378,8 @@
           "kind": "usual",
           "minutes": 15,
           "source": "typed",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": false,
         "hereBand": true,
@@ -5386,7 +5395,8 @@
           "kind": "usual",
           "minutes": 10,
           "source": "default",
-          "mode": null
+          "mode": null,
+          "pastDate": false
         },
         "ownWay": false,
         "hereBand": true,
@@ -5402,7 +5412,8 @@
           "kind": "usual",
           "minutes": 1,
           "source": "learned",
-          "mode": "walk"
+          "mode": "walk",
+          "pastDate": true
         },
         "ownWay": false,
         "hereBand": true,
@@ -6019,7 +6030,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": true,
           "hereBand": false,
@@ -6213,7 +6225,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": false,
           "hereBand": false,
@@ -6243,7 +6256,8 @@
             "kind": "usual",
             "minutes": 21,
             "source": "learned",
-            "mode": "walk"
+            "mode": "walk",
+            "pastDate": true
           },
           "ownWay": false,
           "hereBand": false,
@@ -6411,7 +6425,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": false,
           "hereBand": false,
@@ -6465,7 +6480,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": false,
           "hereBand": false,
@@ -6524,7 +6540,8 @@
             "kind": "usual",
             "minutes": 6,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": true,
           "hereBand": false,
@@ -6588,7 +6605,8 @@
             "kind": "usual",
             "minutes": 39,
             "source": "learned",
-            "mode": "walk"
+            "mode": "walk",
+            "pastDate": true
           },
           "ownWay": false,
           "hereBand": true,
@@ -6618,7 +6636,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": false,
           "hereBand": true,
@@ -6648,7 +6667,8 @@
             "kind": "usual",
             "minutes": 15,
             "source": "typed",
-            "mode": null
+            "mode": null,
+            "pastDate": false
           },
           "ownWay": false,
           "hereBand": false,

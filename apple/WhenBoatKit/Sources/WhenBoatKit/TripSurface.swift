@@ -111,7 +111,7 @@ public enum TripSurface {
     public static func leg(
         settings: UserSettings, decision: TripDecision?, now: Date, only pair: FixedPair? = nil, catalog: TerminalCatalog? = nil
     ) -> TripLeg {
-        func usual(_ from: String) -> UsualTime { settings.usualTime(terminal: from, memory: [], locationOn: false, catalog: catalog) }
+        func usual(_ from: String) -> UsualTime { settings.usualTime(terminal: from, locationOn: false, catalog: catalog) }
         if let leg = decision?.leg(at: now), pair.map({ $0.way(from: leg.from, to: leg.to) != nil }) ?? true {
             // The minutes are read again: a typed time changed on another device arrives with the settings.
             // The decision's minutes are only as fresh as the decision, so they may add time and never remove
@@ -153,7 +153,7 @@ public enum TripSurface {
     public static func usual(settings: UserSettings, decision: TripDecision?, from: String, catalog: TerminalCatalog? = nil) -> UsualTime {
         let from = catalog?.resolved(from) ?? from
         return decision?.timeline.last { $0.from == from }?.usual
-            ?? settings.usualTime(terminal: from, memory: [], locationOn: false, catalog: catalog)
+            ?? settings.usualTime(terminal: from, locationOn: false, catalog: catalog)
     }
 
     /// The plan an intent or a reminder uses for a pair that isn't on screen.
@@ -215,7 +215,10 @@ public enum TripSurface {
         let decision = TripChooser.decision(
             .init(
                 scene: scene, now: now, pick: nil, memory: memory, seed: settings.seed,
-                usual: { settings.usualTime(terminal: $0, memory: memory, locationOn: false, catalog: catalog) }))
+                usual: {
+                    settings.usualTime(
+                        terminal: $0, memory: memory, locationOn: false, catalog: catalog, now: $1, timeZone: scene.timeZone)
+                }))
         return decision.timeline.isEmpty ? nil : decision
     }
 
@@ -227,7 +230,7 @@ public enum TripSurface {
     ) -> ClockState? {
         guard pair == nil, let t = store.terminals?.terminals, let a = t.first, let b = t.first(where: { a.destinations.contains($0.id) })
         else { return nil }
-        let usual = settings.usualTime(terminal: a.id, memory: [], locationOn: false, catalog: store.terminals)
+        let usual = settings.usualTime(terminal: a.id, locationOn: false, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
             leg: TripLeg(at: now, from: a.id, to: b.id, minutes: usual.minutes, mode: nil))

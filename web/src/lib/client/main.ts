@@ -1649,7 +1649,7 @@ export function boot() {
     const trip = here.forRoute({
       board,
       now,
-      usual: usualFor(route.from),
+      usual: usualFor(route.from, now),
       pace: prefs.pace,
       bufferMinutes: prefs.bufferMinutes,
       setting: settingFor(route.from),
@@ -1755,8 +1755,8 @@ export function boot() {
   const sideFor = (from: string) => terminalSide({ ...prefs, terminals: terminalTimes() }, from);
   /** A terminal's own time, else the browse time carried over for every terminal without one. */
   const timeFor = (id: string): TerminalTime | undefined => sideFor(id).time;
-  /** The time to a terminal when there is no estimate from here: typed, the default 10, or learned (pace.ts). */
-  const usualFor = (from: string): Usual =>
+  /** The time to a terminal when there is no estimate from here: typed, the default 10, or learned (pace.ts), on today's date as recordLook dates a look. */
+  const usualFor = (from: string, now: number): Usual =>
     usualMinutes({
       terminal: from,
       settings: {
@@ -1766,6 +1766,8 @@ export function boot() {
       },
       memory: resolvedTrips(),
       pace: prefs.pace,
+      now,
+      timeZone: tz(),
     });
   /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
   const settingFor = (from: string): string => sideFor(from).setting;
@@ -1966,7 +1968,7 @@ export function boot() {
         ? shownTrip.plan
         : commutePlan({
             from: f,
-            usual: usualFor(f),
+            usual: usualFor(f, Date.now()),
             pace: prefs.pace,
             bufferMinutes: prefs.bufferMinutes,
             accessTo: "terminal",

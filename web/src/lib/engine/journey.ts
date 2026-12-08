@@ -74,7 +74,10 @@ export function legLabel(
       const percent = pacePercent(basis.pace);
       const n = scaleMinutes(basis.band, percent);
       const least = floorWon(basis.band, percent) ? "at least " : "";
-      return { text: `${least}${n} min ${modeWord(basis.mode)}`, spoken: `${least}${possessive(n)} ${modeWord(basis.mode)}` };
+      return {
+        text: `${least}${n} min ${modeWord(basis.mode)}`,
+        spoken: `${least}${possessive(n)} ${modeWord(basis.mode)}`,
+      };
     }
     case "driveFloor":
       return {

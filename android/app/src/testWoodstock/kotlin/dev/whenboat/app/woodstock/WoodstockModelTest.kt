@@ -152,12 +152,12 @@ class WoodstockModelTest {
         assertEquals(own(12), ui.main?.route?.plan)
         assertEquals("12 min to the dock + 3 min margin · Demo timetable", ui.footer)
         // The reminder sheet's pre-filled minutes come from the same place.
-        assertEquals(own(8), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON).first)
+        assertEquals(own(8), planFor(settings, Docks.ALAMEDA, Docks.JACK_LONDON, ShuttleFixture.TUE, ShuttleFixture.ZONE).first)
         // No time set for a dock yet: WhenBoat's browse defaults (10 + 5), not the study's examples. Woodstock's
         // dock time still counts as the rider's own (travel-time.md "Inputs"), as on Apple.
         assertEquals(
             Plan(10, 5, null, ownMinutes = true, accessTo = AccessTo.Dock),
-            planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA).first,
+            planFor(AppSettings(), Docks.JACK_LONDON, Docks.ALAMEDA, ShuttleFixture.TUE, ShuttleFixture.ZONE).first,
         )
     }
 
@@ -284,7 +284,7 @@ class WoodstockModelTest {
             assertEquals(ShuttleDirection.TowardsOakland.route, BrowseRoute(route.from.id, route.to.id))
         }
         val inputs = UiInputs(snap, stored, emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
-        val ui = woodstockUiState(mainUiState(inputs, sfToOakland), stored, snap)
+        val ui = woodstockUiState(mainUiState(inputs, sfToOakland), stored, snap, inputs.now)
         assertEquals(ShuttleDirection.TowardsOakland, ui.direction)
         assertEquals(
             Docks.ALAMEDA,
@@ -313,7 +313,7 @@ class WoodstockModelTest {
         assertNull(defaultPair(snap))
         assertNull(resolveRoute(snap, AppSettings(), null, ShuttleFixture.TUE))
         val inputs = UiInputs(snap, AppSettings(), emptyList(), ShuttleFixture.TUE, ShuttleFixture.ZONE, ClockFormat.H12)
-        val ui = woodstockUiState(mainUiState(inputs, null), AppSettings(), snap)
+        val ui = woodstockUiState(mainUiState(inputs, null), AppSettings(), snap, inputs.now)
         assertEquals(false, ui.main?.hasData)
         assertEquals("Alameda Landing" to "Jack London Square", ui.fromLabel to ui.toLabel)
         assertEquals("No timetable yet", woodstockWidgetUiState(inputs).headline)
@@ -323,7 +323,7 @@ class WoodstockModelTest {
     @Test
     fun anotherRoutesAnswerIsNeverShownUnderTheShuttlesLabels() {
         val elsewhere = ShuttleFixture.main().copy(route = RouteContext(sf, oakland, Plan(8, 2), null, null, null, TelemetrySource.Browse))
-        val ui = woodstockUiState(elsewhere, ShuttleFixture.settings(), ShuttleFixture.snapshot())
+        val ui = woodstockUiState(elsewhere, ShuttleFixture.settings(), ShuttleFixture.snapshot(), ShuttleFixture.TUE)
         assertNull(ui.main)
         assertEquals(ShuttleDirection.TowardsOakland, ui.direction)
         assertEquals("Alameda Landing" to "Jack London Square", ui.fromLabel to ui.toLabel)

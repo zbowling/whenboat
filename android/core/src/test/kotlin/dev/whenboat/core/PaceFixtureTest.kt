@@ -232,7 +232,12 @@ class PaceFixtureTest(
     }
 
     private fun usualTime(o: JsonObject) =
-        UsualTime(o["minutes"].number, UsualSource.entries.first { it.wire == o["source"].str }, CommuteFixtures.mode(o["mode"]))
+        UsualTime(
+            o["minutes"].number,
+            UsualSource.entries.first { it.wire == o["source"].str },
+            CommuteFixtures.mode(o["mode"]),
+            o["pastDate"].flag,
+        )
 
     private fun usual() {
         val s = c["settings"]!!.jsonObject
@@ -241,7 +246,8 @@ class PaceFixtureTest(
                 TerminalTiming(t.jsonObject["typedMinutes"].numberOrNull, t.jsonObject["ownTime"].flag)
             }
         val settings = TimingSettings(s["locationOn"].flag, GettingThere.of(s["gettingThere"].str), terminals)
-        val got = usualMinutes(c["terminal"].str!!, settings, CommuteFixtures.memory(c["memory"]), c["pace"].str)
+        val got =
+            usualMinutes(c["terminal"].str!!, settings, CommuteFixtures.memory(c["memory"]), c["pace"].str, at("now"), c["timeZone"].str!!)
         assertEquals(usualTime(c["expect"]!!.jsonObject), got)
     }
 

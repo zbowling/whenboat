@@ -87,7 +87,7 @@ describe("pace fixtures: beyondWalk", () => {
 });
 
 describe("pace fixtures: usual", () => {
-  it.each(each("usual"))("%s", (_id, c: Json) => expect(usualMinutes(c)).toEqual(c.expect));
+  it.each(each("usual"))("%s", (_id, c: Json) => expect(usualMinutes({ ...c, now: inst(c.now) })).toEqual(c.expect));
 });
 
 describe("pace fixtures: candidate", () => {
@@ -205,7 +205,7 @@ describe("pace fixtures: every case ran", () => {
       "atFrom",
       "atTerminalText",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 22, 4, 45, 9, 8, 27, 9, 6, 12, 41, 19, 15]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 22, 4, 60, 9, 8, 27, 9, 6, 12, 46, 19, 15]);
   });
 });
 

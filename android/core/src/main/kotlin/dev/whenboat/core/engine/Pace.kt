@@ -300,19 +300,25 @@ enum class UsualSource(
     Learned("learned"),
 }
 
-/** The usual time to a terminal. [mode] is the learned estimate's, else null. */
+/**
+ * The usual time to a terminal. [mode] is the learned estimate's, else null.
+ * [pastDate]: a learned time the dates before today alone give too (false
+ * for typed and default, and for a number resting on today's looks alone).
+ * The footnote reads `Your usual …` only with it.
+ */
 data class UsualTime(
     val minutes: Int,
     val source: UsualSource,
     val mode: TravelMode?,
+    val pastDate: Boolean = false,
 )
 
-/** The longest estimate among the most recent dates (at most five) with one from [terminal] in a mode the setting gives. */
-private fun learnedFrom(
+/** The most recent dates (at most five) with an estimate from [terminal] in a mode the setting gives, and their entries. */
+private fun learnedDates(
     terminal: String,
     setting: GettingThere,
     memory: List<TripEntry>,
-): Pair<Int, TripEstimate>? {
+): Pair<List<String>, List<TripEntry>> {
     val qualifying = memory.filter { it.from == terminal && it.est != null && setting.gives(it.est.mode) }
     val dates =
         qualifying
@@ -320,34 +326,46 @@ private fun learnedFrom(
             .distinct()
             .sortedDescending()
             .take(PaceTuning.USUAL_DATES)
-    val longest =
-        qualifying
-            .filter { it.date in dates }
-            .mapNotNull { it.est }
-            .maxWithOrNull(compareBy({ it.hi }, { it.floor }))
-    return longest?.let { dates.size to it }
+    return dates to qualifying.filter { it.date in dates }
 }
+
+/** The longest estimate among [entries]: the largest hi, equal hi the larger floor. */
+private fun longestOf(entries: List<TripEntry>): TripEstimate? =
+    entries.mapNotNull { it.est }.maxWithOrNull(compareBy({ it.hi }, { it.floor }))
 
 /**
  * `T`, the time to [terminal] when there is no estimate from here. The
  * rider's own number where they chose one (their own way there, or location
  * off and a typed time); else the longest estimate of their last five dates
  * at their pace, which until five dates exist can only raise the typed or
- * default time (a tie keeps it). Pinned by pace `usual`.
+ * default time (a tie keeps it). [now] in [timeZone] dates today as
+ * recordLook dates a look: a learned time is [UsualTime.pastDate] only when
+ * the dates before today alone give it too, in the same mode. Pinned by
+ * pace `usual`.
  */
+@Suppress("LongParameterList") // The fixture's inputs: terminal, settings, memory, pace, and the clock's now in the terminal's zone.
 fun usualMinutes(
     terminal: String,
     settings: TimingSettings,
     memory: List<TripEntry>,
     pace: String?,
+    now: Instant,
+    timeZone: String,
 ): UsualTime {
     val timing = settings.terminals[terminal]
     val typed = timing?.typedMinutes
     val base = UsualTime(typed ?: PaceTuning.DEFAULT_MINUTES, if (typed != null) UsualSource.Typed else UsualSource.Default, null)
     val ownWay = timing?.ownTime == true || settings.gettingThere == GettingThere.Other
     val chosen = !settings.locationOn && typed != null
-    val (dates, est) = learnedFrom(terminal, settings.gettingThere, memory).takeUnless { ownWay || chosen } ?: return base
-    val learned = UsualTime(pacedMinutes(PaceEstimate(est.hi, est.floor), pace), UsualSource.Learned, est.mode)
+    // The rider's own number (their own way there, or a typed time with location off): no date counts.
+    val (dates, entries) = if (ownWay || chosen) Pair(emptyList(), emptyList()) else learnedDates(terminal, settings.gettingThere, memory)
+    val est = longestOf(entries) ?: return base
+    val minutes = pacedMinutes(PaceEstimate(est.hi, est.floor), pace)
+    // Today's looks count toward the number; `Your usual` needs the dates before today to give it too, in the same mode.
+    val today = localDate(now, timeZone)
+    val past = longestOf(entries.filter { it.date < today })
+    val pastGives = past != null && past.mode == est.mode && pacedMinutes(PaceEstimate(past.hi, past.floor), pace) == minutes
+    val learned = UsualTime(minutes, UsualSource.Learned, est.mode, pastDate = pastGives)
     // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
-    return if (dates >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
+    return if (dates.size >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
 }

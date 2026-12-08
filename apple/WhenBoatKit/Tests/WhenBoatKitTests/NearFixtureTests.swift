@@ -164,6 +164,18 @@ struct NearFixtureTests {
         #expect(got?.demo == want?.demo)
     }
 
+    /// An accuracy JSON can't carry (NaN, infinity) is `noFix` on every
+    /// rule, and nothing builds the geometry from it first.
+    @Test(arguments: [Double.nan, Double.infinity, -Double.infinity])
+    func nonFiniteAccuracyIsNoFix(_ accuracy: Double) {
+        let table = Fixtures.nearTable("shared")
+        let now = Date(timeIntervalSince1970: 1_796_690_400)
+        let fix = HereFix(latE6: 37_701_000, lonE6: -122_403_862, accuracyMeters: accuracy, speedMps: nil, observedAt: now, injected: false)
+        #expect(Travel.atTerminal(table: table, fix: fix, grant: .precise, now: now) == nil)
+        #expect(Travel.nearerEnd(table: table, a: "g-dock", b: "h-dock", fix: fix, grant: .precise, now: now).off == .noFix)
+        #expect(Travel.nearestTerminal(table: table, fix: fix, grant: .precise, now: now).off == .noFix)
+    }
+
     /// Location-derived values never print what they hold.
     /// The journey line's distance (`Journey.crowMm`).
     @Test(arguments: Fixtures.ids(group("crow")))
