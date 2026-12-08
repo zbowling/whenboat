@@ -164,7 +164,7 @@ class TripScreenshotTest {
     }
 
     /** Granted but far from every terminal: the trip the rider is known for, on the usual time. */
-    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
+    @Test fun farAway() = main("trip_main_far_away", TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
 
     /** Refused: the same trip and the usual time, and nothing on screen about location. */
     @Test

@@ -2,8 +2,13 @@
 // quiet line above FROM, `You · 0.6 mi away · 15 min walk`. Engine strings,
 // built by hand so every platform renders them identically; the same in 12 h
 // and 24 h. Pinned by service/fixtures/labels/cases.json `distanceUnits`,
-// `hereDistances`, `legLabels` and `youLines`.
+// `hereDistances`, `legLabels`, `youLocations` and `youLines` (the distance
+// itself: near/cases.json `crow`, Near.kt `crowMm`).
 package dev.whenboat.core.engine
+
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.ceil
 
 /** The units the journey line's distance is shown in. */
 enum class DistanceUnits(
@@ -76,13 +81,16 @@ fun hereDistance(
 /**
  * The journey line's minutes: the one number the leave time used, without
  * `from here` or `at your pace`. `15 min walk`, `at least 14 min walk`, `14
- * min drive`, `15 min to the terminal` (the rider's own way only), `at least
- * 18 min to the terminal`. Null for a held estimate, a usual time that isn't
- * the rider's own way, and at the terminal.
+ * min drive`, `15 min to the terminal`, `at least 18 min to the terminal`.
+ * A usual time shows only for the rider's own way or when the same fix gave
+ * a band to FROM ([hereBand]), so a learned look never drops the leg. Null
+ * for a held estimate, a usual time with no estimate from here, and at the
+ * terminal.
  */
 fun legLabel(
     basis: TravelBasis,
     ownWay: Boolean,
+    hereBand: Boolean,
     accessTo: AccessTo,
 ): Spoken? =
     when (basis) {
@@ -106,10 +114,22 @@ fun legLabel(
         }
 
         is TravelBasis.Usual -> {
-            if (ownWay) {
-                Spoken("${basis.time.minutes} min to the ${accessTo.wire}", "${minutesHeard(basis.time.minutes)} to the ${accessTo.wire}")
-            } else {
-                null
+            val n = basis.time.minutes
+            val learnedMode = basis.time.mode.takeIf { !ownWay && basis.time.source == UsualSource.Learned }
+            when {
+                !ownWay && !hereBand -> {
+                    null
+                }
+
+                // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
+                learnedMode != null -> {
+                    val how = if (learnedMode == TravelMode.Drive) "drive" else "walk"
+                    Spoken("$n min $how", "${minutesPossessive(n)} $how")
+                }
+
+                else -> {
+                    Spoken("$n min to the ${accessTo.wire}", "${minutesHeard(n)} to the ${accessTo.wire}")
+                }
             }
         }
 
@@ -133,6 +153,42 @@ enum class YouLocation(
     }
 }
 
+/** [youLocation]'s result: how the fix counts, and the last instant it does (null unless fresh). */
+data class YouFix(
+    val location: YouLocation,
+    val until: Instant?,
+)
+
+/**
+ * Whether the fix the leave time used still counts for the line, by the
+ * travel lookup's own gates in its order (labels/cases.json
+ * `youLocations`), and the last instant it does: the screen wakes just
+ * after it, so the line goes with the fix. [mode] is the lookup the
+ * answer's number came from (drive for a drive estimate or the drive floor).
+ */
+fun youLocation(
+    grant: LocationGrant,
+    fix: Fix?,
+    mode: TravelMode,
+    now: Instant,
+): YouFix {
+    val maxAge = TravelTuning.maxAge(mode)
+    val speed = fix?.speedMps
+    val maxRadius = if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_RADIUS_METERS else TravelTuning.WALK_MAX_RADIUS_METERS
+    val location =
+        when {
+            grant == LocationGrant.Denied -> YouLocation.Off
+            grant == LocationGrant.Approximate -> YouLocation.Approximate
+            fix == null || !(fix.accuracyMeters > 0.0) || fix.accuracyMeters.isInfinite() -> YouLocation.Old
+            fix.observedAt > now.plusSeconds(TravelTuning.FUTURE_TOLERANCE_SECONDS) -> YouLocation.Old
+            Duration.between(minOf(fix.observedAt, now), now) > maxAge -> YouLocation.Old
+            mode == TravelMode.Walk && speed != null && speed > TravelTuning.WALK_MOVING_ABOVE_MPS -> YouLocation.Old
+            ceil(2 * fix.accuracyMeters) > maxRadius -> YouLocation.Approximate
+            else -> YouLocation.Fresh
+        }
+    return YouFix(location, fix?.observedAt?.plus(maxAge)?.takeIf { location == YouLocation.Fresh })
+}
+
 /** [youLine]'s input. */
 data class YouLineInput(
     val location: YouLocation,
@@ -145,6 +201,8 @@ data class YouLineInput(
     val units: DistanceUnits,
     val basis: TravelBasis,
     val ownWay: Boolean,
+    /** The same fix gave a band to FROM in the answer's mode, used or not ([legLabel]). */
+    val hereBand: Boolean,
     val accessTo: AccessTo,
     /** FROM's name, for what a screen reader hears. */
     val from: String,
@@ -178,7 +236,7 @@ fun youLine(input: YouLineInput): YouLineResult {
     val shown = input.location == YouLocation.Fresh && !atAnEnd && !held
     if (!shown || crowMm == null) return YouLineResult(null, "From ${input.from}")
     val distance = hereDistance(crowMm, input.units)
-    val leg = legLabel(basis, input.ownWay, input.accessTo)
+    val leg = legLabel(basis, input.ownWay, input.hereBand, input.accessTo)
     val spoken = if (leg != null) "${distance.spoken}, ${leg.spoken}" else distance.spoken
     val text = if (leg != null) "You · ${distance.text} · ${leg.text}" else "You · ${distance.text}"
     return YouLineResult(YouLine(text, distance.text, leg?.text, spoken), "From ${input.from}, $spoken")

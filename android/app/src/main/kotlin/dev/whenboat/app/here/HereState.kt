@@ -34,7 +34,6 @@ import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
-import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.UsualSource
 import dev.whenboat.core.engine.UsualTime
@@ -56,10 +55,9 @@ import dev.whenboat.core.engine.paceHold
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.usualTakesLine
+import dev.whenboat.core.engine.youLocation
 import dev.whenboat.core.model.TravelTable
-import java.time.Duration
 import java.time.Instant
-import kotlin.math.ceil
 
 /**
  * The route a location state is for: its terminals, the way the rider gets
@@ -130,34 +128,19 @@ fun usualPlan(trip: TripSide): PacedPlan =
 /**
  * The journey line's location side: the engine's `location` value, the
  * straight line to FROM from the fix the leave time used (only when fresh),
- * and whether the rider stands at TO. Memory only; prints redacted.
+ * whether that fix gave a band in the chosen mode ([hereBand]), and whether
+ * the rider stands at TO. Memory only; prints redacted.
  */
 class JourneyFix(
     val location: YouLocation,
     val crowMm: Long?,
     val atTo: Boolean,
-    /** When a fresh fix stops being one the lookup accepts: the line goes then, if no newer fix has come. */
+    /** The last instant a fresh fix counts (:core youLocation): the line goes just after, if no newer fix has come. */
     val until: Instant? = null,
+    val hereBand: Boolean = false,
 ) {
     override fun toString(): String = "JourneyFix(redacted)"
 }
-
-/** The lookup's own fix gates (travel-time.md "Lookup: fix → band"): an accuracy, not from the future, not stale, not moving on foot. */
-private fun lookupAccepts(
-    fix: Fix,
-    mode: TravelMode,
-    now: Instant,
-): Boolean {
-    val speed = fix.speedMps
-    return fix.accuracyMeters > 0.0 &&
-        !fix.accuracyMeters.isInfinite() &&
-        fix.observedAt <= now.plusSeconds(TravelTuning.FUTURE_TOLERANCE_SECONDS) &&
-        Duration.between(minOf(fix.observedAt, now), now) <= TravelTuning.maxAge(mode) &&
-        !(mode == TravelMode.Walk && speed != null && speed > TravelTuning.WALK_MOVING_ABOVE_MPS)
-}
-
-private fun maxRadius(mode: TravelMode): Long =
-    if (mode == TravelMode.Drive) TravelTuning.DRIVE_MAX_RADIUS_METERS else TravelTuning.WALK_MAX_RADIUS_METERS
 
 fun LocationAccess.grant(): LocationGrant =
     when (this) {
@@ -512,14 +495,14 @@ class HereState private constructor(
 
     /**
      * What the journey line knows about the fix the leave time used for
-     * [route] (commute-model.md "The journey line"): `off` without location
-     * ([wanted] is the rider's switch and a pair the table holds) or without
-     * the grant, `approximate` for a reduced-accuracy grant or a fix too rough
-     * for the lookup in [mode], `old` with no fix yet or one the lookup no
-     * longer accepts (stale, from the future, moving), else `fresh` with the
-     * straight line from that fix to FROM. Whether the rider stands at TO is
-     * the gate test the answer's `atFrom` uses. The same fix as the estimate,
-     * never a newer one: the distance only changes when the leave time does.
+     * [route] (commute-model.md "The journey line"): :core youLocation on the
+     * lookup [mode] the answer's number came from, `off` without location
+     * ([wanted] is the rider's switch and a pair the table holds); with a
+     * fresh fix, the straight line from it to FROM (:core crowMm, null past
+     * 60 km on either axis) and whether it gave a band in the chosen mode.
+     * Whether the rider stands at TO is the gate test the answer's `atFrom`
+     * uses. The same fix as the estimate, never a newer one: the distance
+     * only changes when the leave time does.
      */
     fun journey(
         route: HereRoute,
@@ -528,21 +511,15 @@ class HereState private constructor(
         mode: TravelMode,
         now: Instant,
     ): JourneyFix {
-        val f = fix
-        val location =
-            when {
-                !wanted || access == LocationAccess.Denied || access == LocationAccess.DeviceOff -> YouLocation.Off
-                access == LocationAccess.Approximate -> YouLocation.Approximate
-                f == null || !lookupAccepts(f, mode, now) -> YouLocation.Old
-                ceil(2 * f.accuracyMeters) > maxRadius(mode) -> YouLocation.Approximate
-                else -> YouLocation.Fresh
-            }
-        val fresh = location == YouLocation.Fresh
+        val grant = if (wanted) access.grant() else LocationGrant.Denied
+        val you = youLocation(grant, fix, mode, now)
+        val fresh = you.location == YouLocation.Fresh
         return JourneyFix(
-            location,
+            you.location,
             latest?.crows?.get(route.from).takeIf { fresh },
             atTo = gateAt(now)?.let { it == route.to } == true,
-            until = f?.takeIf { fresh }?.let { minOf(it.observedAt, now).plus(TravelTuning.maxAge(mode)).plusMillis(1) },
+            until = you.until,
+            hereBand = fresh && route.trip?.let { chosen(route, it, now).band } != null,
         )
     }
 

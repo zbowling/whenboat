@@ -260,9 +260,10 @@ advisory banner").
   (`ui/JourneyModel.kt` gathers its inputs, `ui/JourneyRail.kt` draws it).
   Its basis is the footnote's own (`Answer.travel`), its distance the
   straight line (`:core crowMm`) from the fix the leave time used, worked
-  out once per fix in `HereState` memory (`HereState.journey`: `fresh` only
-  with a precise grant and a fix the lookup still accepts; at TO by the
-  answer's gate test) and never ticking. Units are the phone's region
+  out once per fix in `HereState` memory (`HereState.journey`: `:core
+  youLocation` on the lookup the answer's number came from, `crowMm` null
+  past 60 km on an axis, `hereBand`; at TO by the answer's gate test) and
+  never ticking; the screen wakes just after the fix stops counting. Units are the phone's region
   (`deviceDistanceUnits`). The rail marks are measured from their texts
   (`RailMark`), so wrapping never moves a dot; three static dots fade out
   after TO. The line, dots and leg are not in the semantics tree: TalkBack

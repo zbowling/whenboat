@@ -17,17 +17,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
@@ -94,9 +100,12 @@ class JourneyMarks {
 
 /**
  * The engine's `You · 0.6 mi away · 15 min walk` in the You line's style,
- * broken only after a dot, with the You dot level with its first line. Its
- * words are FROM's spoken value, so the line itself is never read: it sits
- * inside the route's one element.
+ * `You` at weight 500, with the You dot level with its first line. It
+ * breaks only after a ` · `, never inside a part, and the dot that ends a
+ * wrapped line is not drawn (`You · 0.6 mi away` / `15 min walk`, as on
+ * Apple and the web): the characters stay the engine's, so the layout never
+ * changes when the dot goes. Its words are FROM's spoken value, so the line
+ * itself is never read: it sits inside the route's one element.
  */
 @Composable
 fun YouLineText(
@@ -104,14 +113,43 @@ fun YouLineText(
     marks: JourneyMarks,
     modifier: Modifier = Modifier,
 ) {
+    val joined = remember(line.text) { line.text.wholeParts() }
+    var unseen by remember(joined) { mutableStateOf(emptyList<Int>()) }
     Text(
-        line.text.wholeParts(),
+        remember(joined, unseen) { youLineText(joined, unseen) },
         modifier.onGloballyPositioned(marks.you.placed),
         style = capped(WB.type.youLine, WB.type.youLineMax),
         color = WB.colors.ink2,
-        onTextLayout = marks.you.firstLine,
+        onTextLayout = { layout ->
+            marks.you.firstLine(layout)
+            val ends = dotsEndingLines(layout, joined)
+            if (ends != unseen) unseen = ends
+        },
     )
 }
+
+/** Where a wrapped line ends in the ` · ` before a break: that dot's index in [text], one per line but the last. */
+internal fun dotsEndingLines(
+    layout: TextLayoutResult,
+    text: String,
+): List<Int> =
+    (0 until layout.lineCount - 1).mapNotNull { i ->
+        (layout.getLineEnd(i, visibleEnd = true) - 1).takeIf { it in text.indices && text[it] == DOT }
+    }
+
+/** [text] with `You` (the engine's first part) at weight 500 and the dots at [unseen] not drawn. */
+internal fun youLineText(
+    text: String,
+    unseen: List<Int>,
+): AnnotatedString =
+    buildAnnotatedString {
+        append(text)
+        if (text.startsWith(YOU)) addStyle(SpanStyle(fontWeight = FontWeight.Medium), 0, YOU.length)
+        unseen.forEach { addStyle(SpanStyle(color = Color.Transparent), it, it + 1) }
+    }
+
+private const val YOU = "You"
+private const val DOT = '·'
 
 /**
  * The rail beside the route's text: fill the row's height (the row measures
