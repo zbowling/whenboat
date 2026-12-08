@@ -36,8 +36,16 @@ const answers = [
       },
       spoken:
         "Sal en 12 minutos. Sal de work a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. Otra opción: sal a las 5:45 p. m.",
-      footnote: { text: ["A pie 15 min + 5 min de margen", null], spoken: ["A pie 15 minutos, más 5 minutos de margen", null] },
-      row: { status: "sal a las 5:00", spoken: "sal a más tardar a las 5:00 p. m.", arrival: "llega 5:45", arrivalSpoken: "llega a las 5:45 p. m." },
+      footnote: {
+        text: ["A pie 15 min + 5 min de margen", null],
+        spoken: ["A pie 15 minutos, más 5 minutos de margen", null],
+      },
+      row: {
+        status: "sal a las 5:00",
+        spoken: "sal a más tardar a las 5:00 p. m.",
+        arrival: "llega 5:45",
+        arrivalSpoken: "llega a las 5:45 p. m.",
+      },
     },
   },
   {
@@ -233,7 +241,11 @@ const answers = [
         "Sal en 24 minutos. Sal de aquí a más tardar a las 5:39 p. m. para el ferry de las 6:05 p. m. Otra opción: sal a las 6:34 p. m. No llegas a pie a tiempo para el ferry de las 5:20 p. m.",
       footnote: {
         text: ["11–21 min a pie desde aquí + 5 min de margen", null, "© colaboradores de OpenStreetMap"],
-        spoken: ["de 11 a 21 minutos a pie desde aquí, más 5 minutos de margen", null, "Copyright, colaboradores de OpenStreetMap"],
+        spoken: [
+          "de 11 a 21 minutos a pie desde aquí, más 5 minutos de margen",
+          null,
+          "Copyright, colaboradores de OpenStreetMap",
+        ],
       },
     },
   },
@@ -271,11 +283,29 @@ const labels = {
   ],
   dateLines: [
     { today: "2026-12-07", date: "2026-12-07", status: "noService", lang: "es", expect: "No hay barcos hoy" },
-    { today: "2026-12-07", date: "2026-12-08", status: "notCovered", lang: "zh-Hant", expect: "明天尚無已核實的時刻表" },
+    {
+      today: "2026-12-07",
+      date: "2026-12-08",
+      status: "notCovered",
+      lang: "zh-Hant",
+      expect: "明天尚無已核實的時刻表",
+    },
     { today: "2026-12-07", date: "2026-12-12", status: "noService", lang: "es", expect: "No hay barcos el sáb" },
-    { today: "2026-12-07", date: "2026-12-25", status: "notCovered", lang: "es", expect: "Aún no hay horario verificado para el vie 25 dic" },
+    {
+      today: "2026-12-07",
+      date: "2026-12-25",
+      status: "notCovered",
+      lang: "es",
+      expect: "Aún no hay horario verificado para el vie 25 dic",
+    },
     { today: "2026-12-07", date: "2026-12-14", status: "noService", lang: "zh-Hans", expect: "12月14日 周一没有船班" },
-    { today: "2026-12-07", date: "2026-12-10", status: "unknown", lang: "tl", expect: "Wala pang beripikadong iskedyul para sa Huw" },
+    {
+      today: "2026-12-07",
+      date: "2026-12-10",
+      status: "unknown",
+      lang: "tl",
+      expect: "Wala pang beripikadong iskedyul para sa Huw",
+    },
     { today: "2026-12-07", date: "2026-12-12", status: "noService", lang: "vi", expect: "T7 không có phà" },
   ],
   alternatives: [
@@ -314,7 +344,8 @@ const reminders = [
       title: "Hora de salir para el ferry",
       body: "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
       confirmation: "Bocina de barco programada para las 5:00 p. m.",
-      summary: "San Francisco → Alameda Seaplane · ferry de las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
+      summary:
+        "San Francisco → Alameda Seaplane · ferry de las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
       message: null,
     },
   },
@@ -326,7 +357,8 @@ const reminders = [
       title: "Đến giờ đi phà rồi",
       body: "Đi ngay để kịp chuyến phà 17:20 từ San Francisco đến Alameda Seaplane.",
       confirmation: "Đã đặt lời nhắc im lặng lúc 17:00",
-      summary: "San Francisco → Alameda Seaplane · chuyến phà 17:20 · 15 phút di chuyển + 5 phút dự phòng · nhắc lúc 17:00",
+      summary:
+        "San Francisco → Alameda Seaplane · chuyến phà 17:20 · 15 phút di chuyển + 5 phút dự phòng · nhắc lúc 17:00",
       message: null,
     },
   },
@@ -413,7 +445,10 @@ export function l10nFixtures() {
         "fullTime(at, timeZone America/Los_Angeles, clock, lang); absoluteDate(date, lang); dayLabel(date, today, lang); dateLine(date, status, today, lang); alternativeLabel(departure, now, timeZone, clock, lang).",
       ...labels,
     },
-    reminders: { description: "planReminder with the reminders/cases.json case's input, `clock` and `lang`: its text.", cases: reminders },
+    reminders: {
+      description: "planReminder with the reminders/cases.json case's input, `clock` and `lang`: its text.",
+      cases: reminders,
+    },
     live: {
       description:
         "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, as { text, spoken }.",
