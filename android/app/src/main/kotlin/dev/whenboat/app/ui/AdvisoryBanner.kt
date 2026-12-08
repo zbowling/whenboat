@@ -29,7 +29,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -70,21 +69,6 @@ private fun Glyph(
     )
 }
 
-/** How much of a 48 dp link target reaches into the lines above and below (it still takes the touch). */
-private val TARGET_OVERLAP = 12.dp
-
-/**
- * Lays the row out one text line tall while its 48 dp targets keep their
- * full height, reaching into the header above and the attribution below, as
- * on the web board (4 dp below the header, 2 dp above the attribution).
- */
-private fun Modifier.overlappingTargets(): Modifier =
-    layout { measurable, constraints ->
-        val p = measurable.measure(constraints)
-        val trim = TARGET_OVERLAP.roundToPx()
-        layout(p.width, (p.height - 2 * trim).coerceAtLeast(0)) { p.place(0, -trim) }
-    }
-
 /** `More` (when there is a link) and `+N more` (when there is more than one), in `blue`. */
 @Composable
 private fun Links(
@@ -93,7 +77,10 @@ private fun Links(
     actions: AdvisoryActions,
 ) {
     if (url == null && moreLabel == null) return
-    Row(Modifier.padding(top = 4.dp, bottom = 2.dp).overlappingTargets(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+    // Each link keeps its whole 48 dp target in its own row: laid out one text line tall (reaching into the
+    // header and attribution), the attribution drawn after it covered 10 dp of it, so TalkBack, Switch Access and
+    // the touch went to a 38 dp target that overlapped the header's own (build 4 audit, A11Y-AND-01).
+    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         url?.let { TextLink(AdvisoryLabels.MORE_LINK, { actions.onOpenUrl(it) }, style = WB.type.remind) }
         moreLabel?.let { TextLink(it, actions.onOpenList, style = WB.type.remind) }
     }

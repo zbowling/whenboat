@@ -269,4 +269,7 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.roborazzi.junit.rule)
+    // The accessibility audit (Accessibility Test Framework under Robolectric): AccessibilityAuditTest.
+    testImplementation(libs.compose.ui.test.junit4.accessibility)
+    testImplementation(libs.roborazzi.accessibility.check)
 }

@@ -489,11 +489,15 @@ class AccessibilityTest {
             }
         }
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Edit commute")).assertExists()
+        // Each control names its window, so the morning's and the evening's never read alike (A11Y-AND-04).
         assertEquals(
             Role.Button,
-            config("Window starts, ${windowTime(draft.morning.start, ClockFormat.H12)}").getOrNull(SemanticsProperties.Role),
+            config("Window starts, morning, ${windowTime(draft.morning.start, ClockFormat.H12)}").getOrNull(SemanticsProperties.Role),
         )
-        config("Window ends, ${windowTime(draft.evening.end, ClockFormat.H12)}")
+        config("Window ends, evening, ${windowTime(draft.evening.end, ClockFormat.H12)}")
+        config("More: Boarding margin, morning")
+        config("Less: Boarding margin, evening")
+        assertEquals(Role.RadioButton, config("Drive, evening").getOrNull(SemanticsProperties.Role))
         // The validation list is there (and a live region) before it has anything to say.
         compose
             .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
