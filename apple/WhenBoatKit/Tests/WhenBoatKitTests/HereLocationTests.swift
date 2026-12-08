@@ -319,7 +319,10 @@ struct HereLocationTests {
         _ = c.here(for: screen.typed, settings: screen.settings, now: screen.now)
         c.show()
         await c.settle(until: { !fake.requested.isEmpty })
-        #expect(fake.requested == [.hundredMeters])
+        // A slow runner can let the real-time refresh (`fixTimeout`, 15 s) fire before this check, so a
+        // second request may follow: the first one, and every one, must still be at a hundred metres.
+        #expect(fake.requested.first == .hundredMeters)
+        #expect(fake.requested.allSatisfy { $0 == .hundredMeters })
         #expect(c.parkAndWalkDefault(terminal: "sf-ferry-building") == 8)
     }
 
