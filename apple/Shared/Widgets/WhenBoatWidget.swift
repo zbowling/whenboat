@@ -73,7 +73,7 @@ struct LeaveWidgetView: View {
             case .accessoryCorner:
                 Text(glance.leaveTime ?? "—")
                     .font(.helvetica(fixed: 17, .bold).monospacedDigit())
-                    .widgetLabel { Text(glance.synthetic ? "Demo · Leave by" : "Leave by") }
+                    .widgetLabel { Text(glance.synthetic ? String(localized: "Demo · Leave by") : String(localized: "Leave by")) }
             #endif
             default:
                 #if os(macOS)

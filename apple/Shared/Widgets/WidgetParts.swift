@@ -73,7 +73,7 @@ struct LeaveBlock: View {
                     .lineLimit(3)
                     .minimumScaleFactor(0.7)
             }
-            Text(caption ?? "to \(glance.destination)")
+            Text(caption ?? String(localized: "to \(glance.destination)"))
                 .font(.helvetica(13, relativeTo: .footnote))
                 .foregroundStyle(WB.ink2)
                 .lineLimit(2)
@@ -124,7 +124,7 @@ struct WidgetRows: View {
                 .frame(height: r.day == nil ? 34 : 40)
                 .overlay(alignment: .bottom) { Rectangle().fill(WB.rule).frame(height: 1) }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(r.spoken + (r.armed ? ", leave alert set" : ""))
+                .accessibilityLabel(r.armed ? String(localized: "\(r.spoken), leave alert set") : r.spoken)
             }
         }
     }
@@ -158,7 +158,7 @@ struct LockScreenRectangular: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
-    static let demo = "Demo timetable"
+    static var demo: String { String(localized: "Demo timetable") }
 
     private var title: some View {
         Text(glance.title).font(.helvetica(17, .bold, relativeTo: .headline).monospacedDigit()).lineLimit(1)
@@ -189,7 +189,7 @@ struct InlineLeave: View {
 
     var body: some View {
         // Demo data always carries a visible marker, even here.
-        Text([glance.title, glance.ferry, glance.synthetic ? "Demo" : nil].compactMap { $0 }.joined(separator: " · "))
+        Text([glance.title, glance.ferry, glance.synthetic ? String(localized: "Demo") : nil].compactMap { $0 }.joined(separator: " · "))
     }
 }
 

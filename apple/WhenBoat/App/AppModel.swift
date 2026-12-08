@@ -389,7 +389,8 @@ final class AppModel {
         defer { syncing = false }
         let outcome = await sync.refresh(now: config.clock.now())
         if case .failed = outcome, store.isEmpty {
-            notice = "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one."
+            notice = String(
+                localized: "Couldn't download the timetable. Check your connection — \(config.appName) works offline once it has one.")
         }
         // The manifest may have just advertised realtime (or a new interval).
         if case .failed = outcome {} else { startRealtimePolling() }

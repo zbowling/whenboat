@@ -98,7 +98,7 @@ struct TimetableView: View {
         .padding(.horizontal, WB.Metric.gutter)
         .padding(.top, scrollsTitle ? 4 : showsClose ? 20 : 28)
         if let s = model.state {
-            Text("\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
+            Text(verbatim: "\(s.from.label(labels, short: true)) → \(s.to.label(labels, short: true))")
                 .font(.wbSubtitle).foregroundStyle(WB.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, WB.Metric.gutter)
@@ -291,7 +291,9 @@ struct TimetableView: View {
     private func header(_ date: String, _ s: ClockState) -> String {
         let today = WBTime.localDate(model.now, s.board.timeZone)
         let label = WBTime.dayLabel(date, today: today)
-        return label == "today" || label == "tomorrow" ? "\(label) · \(WBTime.absoluteDate(date))" : WBTime.absoluteDate(date)
+        // By the dates, not the label's words: the engine's labels are in the rider's language.
+        let near = date == today || date == WBTime.addDays(today, 1)
+        return near ? "\(label) · \(WBTime.absoluteDate(date))" : WBTime.absoluteDate(date)
     }
 }
 

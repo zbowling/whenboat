@@ -22,7 +22,7 @@ struct WatchTripPicker: View {
         NavigationStack {
             List {
                 Section {
-                    WatchPickerRow(title: "Use iPhone's trip", selected: !own) {
+                    WatchPickerRow(title: String(localized: "Use iPhone's trip"), selected: !own) {
                         WKInterfaceDevice.current().play(.click)
                         model.usePhoneTrip()
                         dismiss()
@@ -31,7 +31,7 @@ struct WatchTripPicker: View {
                 } header: {
                     // What the sheet is for (the iPhone's hint for the route), as a header
                     // that wraps: a navigation title this long would scroll under the close button.
-                    WatchPickerHeader(title: "Choose terminals")
+                    WatchPickerHeader(title: String(localized: "Choose terminals"))
                 }
                 let trips = model.usualTrips
                 if !trips.isEmpty {
@@ -39,7 +39,9 @@ struct WatchTripPicker: View {
                         ForEach(trips, id: \.self) { pair in
                             let from = Self.name(pair.from, catalog)
                             let to = Self.name(pair.to, catalog)
-                            WatchPickerRow(title: "\(from) → \(to)", spoken: "From \(from) to \(to)", selected: own && pair == shown) {
+                            WatchPickerRow(
+                                title: "\(from) → \(to)", spoken: String(localized: "From \(from) to \(to)"), selected: own && pair == shown
+                            ) {
                                 WKInterfaceDevice.current().play(.click)
                                 model.choose(pair)
                                 dismiss()
@@ -47,7 +49,7 @@ struct WatchTripPicker: View {
                             .accessibilityIdentifier("watch-trip-\(pair.from)-\(pair.to)")
                         }
                     } header: {
-                        WatchPickerHeader(title: "Your trips")
+                        WatchPickerHeader(title: String(localized: "Your trips"))
                     }
                 }
                 Section {
@@ -59,7 +61,7 @@ struct WatchTripPicker: View {
                         .accessibilityIdentifier("watch-from-\(t.id)")
                     }
                 } header: {
-                    WatchPickerHeader(title: "Leaving from")
+                    WatchPickerHeader(title: String(localized: "Leaving from"))
                 }
             }
             .navigationDestination(for: String.self) { from in

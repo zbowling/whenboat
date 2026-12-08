@@ -54,6 +54,17 @@ its flows).
 
 ## Invariants
 
+- Chrome strings are localized through String Catalogs, one
+  `Localizable.xcstrings` per target (plus `InfoPlist` and `AppShortcuts`
+  for WhenBoat and Woodstock, and WhenBoatUI's own with `bundle: .module`);
+  engine strings never go in them. A new user-visible string: a literal in
+  a SwiftUI text API, or `String(localized:)` where a `String` is passed,
+  whole sentences per variant, added translated to every catalog of every
+  target that compiles the file
+  ([docs/platforms/apple.md](../docs/platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device),
+  glossary in [docs/localization.md](../docs/localization.md)).
+  Settings → `Language` opens the system's per-app language; the app keeps
+  no language setting.
 - Domain logic lives only in `WhenBoatKit`. Views render
   `ClockState`/`Answer`; they never compute.
 - The commute model

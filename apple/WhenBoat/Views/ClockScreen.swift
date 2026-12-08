@@ -275,10 +275,11 @@ struct ClockPanel: View {
         if let armed {
             title =
                 model.remindersDeliverable
-                ? "Reminder set · \(WBTime.full(armed.fireAt, armed.timeZone, s.style))" : "Reminder set · notifications are off"
+                ? String(localized: "Reminder set · \(WBTime.full(armed.fireAt, armed.timeZone, s.style))")
+                : String(localized: "Reminder set · notifications are off")
             symbol = model.remindersDeliverable ? "bell.fill" : "bell.slash"
         } else {
-            title = "Remind me to leave"
+            title = String(localized: "Remind me to leave")
             symbol = "bell"
         }
         return Button {
@@ -517,7 +518,7 @@ struct EmptyClock: View {
     var body: some View {
         SkyPanel(showsWave: false) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Getting the timetable…", innerTracking: -0.8)
+                Text(String(localized: "Getting the timetable…"), innerTracking: -0.8)
                     .font(.wbHeadline(min(headline, WBType.headlineCap)))
                     .foregroundStyle(WB.ink)
                     .fixedSize(horizontal: false, vertical: true)

@@ -14,9 +14,9 @@ struct WoodstockLockScreenLink: View {
     var body: some View {
         let key = model.lockScreenKey(sailing.id)
         if let key, model.lockScreenKeys.contains(key) {
-            link("Remove from Lock Screen") { model.removeFromLockScreen(key: key) }
+            link(String(localized: "Remove from Lock Screen")) { model.removeFromLockScreen(key: key) }
         } else if let departure = WBTime.parse(sailing.scheduledDeparture), model.canShowOnLockScreen(departure: departure) {
-            link("Show on Lock Screen") {
+            link(String(localized: "Show on Lock Screen")) {
                 Task {
                     await model.showOnLockScreen(
                         sailingId: sailing.id, access: state.plan.accessMinutes, margin: state.plan.marginMinutes)

@@ -25,10 +25,10 @@ struct ReminderSheet: View {
                         marginMinutes: margin, sound: sound, style: s.style)
                     let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {
-                        WBValueRow("From", value: s.from.label(labels))
-                        WBValueRow("To", value: s.to.label(labels))
+                        WBValueRow(String(localized: "From"), value: s.from.label(labels))
+                        WBValueRow(String(localized: "To"), value: s.to.label(labels))
                         WBValueRow(
-                            "Ferry",
+                            String(localized: "Ferry"),
                             value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style) + " · "
                                 + WBTime.absoluteDate(sailing.serviceDate))
                     }
@@ -39,7 +39,8 @@ struct ReminderSheet: View {
                     Section {
                         // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
                         Stepper(
-                            labels[s.from.id].map { "Time to \($0): \(access) min" } ?? "Travel to the terminal: \(access) min",
+                            labels[s.from.id].map { String(localized: "Time to \($0): \(access) min") }
+                                ?? String(localized: "Travel to the terminal: \(access) min"),
                             value: $access, in: 0...180)
                         Stepper("Boarding margin: \(margin) min", value: $margin, in: 0...60)
                         Picker("Sound", selection: $sound) {
@@ -75,7 +76,7 @@ struct ReminderSheet: View {
                     Section {
                         VStack(spacing: 6) {
                             if plan.result == .armed {
-                                Button(armed == nil ? "Set leave alert" : "Update leave alert") {
+                                Button(armed == nil ? String(localized: "Set leave alert") : String(localized: "Update leave alert")) {
                                     working = true
                                     Task {
                                         outcome = await model.armReminder(

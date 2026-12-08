@@ -57,6 +57,7 @@ struct SettingsView: View {
                 } footer: {
                     WaveMotionToggle.footer
                 }
+                LanguageSection()
                 #if os(macOS)
                 Section {
                     Toggle("Show in Dock", isOn: $model.settings.showInDock)
@@ -76,7 +77,9 @@ struct SettingsView: View {
                     if Telemetry.available {
                         Toggle("Share anonymous route counts", isOn: $model.settings.shareRouteCounts)
                     }
-                    SettingsPageLink(title: "What stays on this device", identifier: "settings-privacy") { PrivacySummaryView() }
+                    SettingsPageLink(title: String(localized: "What stays on this device"), identifier: "settings-privacy") {
+                        PrivacySummaryView()
+                    }
                     Link("Privacy policy", destination: model.config.site("privacy"))
                 } header: {
                     Text("Privacy").wbFormNote()
@@ -96,14 +99,16 @@ struct SettingsView: View {
                         // words (one can run out before another); the joined source name isn't shown.
                         let ranges = Labels.operatorRanges(operators: m.schedule.operators, synthetic: m.schedule.synthetic)
                         if ranges.isEmpty {
-                            WBValueRow("Timetable", value: m.schedule.synthetic ? "Demo (synthetic)" : m.schedule.source.name)
+                            WBValueRow(
+                                String(localized: "Timetable"),
+                                value: m.schedule.synthetic ? String(localized: "Demo (synthetic)") : m.schedule.source.name)
                             if let c = m.schedule.coverage {
-                                WBValueRow("Verified through", value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
+                                WBValueRow(String(localized: "Verified through"), value: WBTime.absoluteDate(WBTime.addDays(c.end, -1)))
                             }
                         } else {
                             ForEach(ranges, id: \.self) { Text($0) }
                         }
-                        WBValueRow("Version", value: m.schedule.version)
+                        WBValueRow(String(localized: "Version"), value: m.schedule.version)
                         ForEach(m.operators, id: \.id) { op in Text(op.attribution).font(.wbZone).foregroundStyle(WB.ink2) }
                     }
                     Text(
@@ -154,10 +159,13 @@ struct PrivacySummaryView: View {
                 Text("On this device only").wbFormNote()
             }
             Section {
-                Text(
-                    Telemetry.available
-                        ? "Requests for the public timetable (no personal data in them). If you turn it on, one anonymous count per route per day."
-                        : "Requests for the public timetable (no personal data in them).")
+                if Telemetry.available {
+                    Text(
+                        "Requests for the public timetable (no personal data in them). If you turn it on, one anonymous count per route per day."
+                    )
+                } else {
+                    Text("Requests for the public timetable (no personal data in them).")
+                }
             } header: {
                 Text("Sent to the WhenBoat service").wbFormNote()
             }
