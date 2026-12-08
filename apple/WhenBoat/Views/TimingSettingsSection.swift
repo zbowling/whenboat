@@ -23,8 +23,8 @@ struct TimingSettingsSection: View {
     var body: some View {
         @Bindable var model = model
         // The pace and `Getting there` scale an estimate: shown only while one
-        // can be made (the wish, the grant and Precise Location).
-        let on = model.locationOn && model.location.permission == .granted(precise: true)
+        // can be made (the wish, the grant and Precise Location), the main screen's mode row's rule too.
+        let on = model.choosesGettingThere
         let from = model.state?.from
         let other = GettingThere(setting: model.settings.gettingThere) == .other
         let own = from.map { model.settings.terminals[$0.id]?.ownTime == true } ?? false
@@ -62,7 +62,7 @@ struct TimingSettingsSection: View {
         }
         if on {
             Section {
-                // Any choice here answers `Not walking?` too (as on Android and the web).
+                // The same choice as the main screen's mode row: a change in either shows in the other.
                 Picker(
                     "Getting there",
                     selection: Binding(
@@ -161,18 +161,8 @@ struct TimingSettingsSection: View {
         }
     }
 
-    /// Each `Getting there` choice's glyph (a UI choice; the words are the
-    /// engine's): `bicycle` for Bike (travel-time.md "Bike" B4), and a quiet
-    /// glyph for each of the others so the list reads as one.
-    static func symbol(_ way: GettingThere) -> String {
-        switch way {
-        case .walk: "figure.walk"
-        case .bike: "bicycle"
-        case .auto: "arrow.triangle.branch"
-        case .drive: "car"
-        case .other: "bus"
-        }
-    }
+    /// Each `Getting there` choice's glyph: the mode row's (`TravelModeRow.symbol`), so the two never differ.
+    static func symbol(_ way: GettingThere) -> String { TravelModeRow.symbol(way) }
 
     private var memoryLink: some View {
         SettingsPageLink(title: String(localized: "Trips \(app) remembers"), identifier: "timing-memory") { TripMemoryView() }
@@ -229,9 +219,12 @@ struct TimingSettingsSection: View {
         }
     }
 
-    /// The short list (5, 10, 15, 20, 30, 45, 60), with the rider's own number when it isn't one of them.
-    private func choices(_ terminal: String) -> [Int] {
-        let current = model.settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes
+    private func choices(_ terminal: String) -> [Int] { Self.typedChoices(model.settings, terminal: terminal) }
+
+    /// The short list (5, 10, 15, 20, 30, 45, 60), with the rider's own number when it isn't one of them
+    /// (here and in the mode row's `Time to {FROM}`).
+    static func typedChoices(_ settings: UserSettings, terminal: String) -> [Int] {
+        let current = settings.typedTime(terminal)?.typedMinutes ?? PaceConstants.defaultMinutes
         return Array(Set(PaceConstants.typedChoices + [current])).sorted()
     }
 

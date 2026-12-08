@@ -517,12 +517,37 @@ extension AppModel {
         recompute()
     }
 
-    /// `Not walking?`: the rider's word on how they get there, asked once.
+    /// `Getting there` shows, in Settings and as the main screen's mode row,
+    /// exactly while an estimate can be made: the wish, the grant and Precise
+    /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac
+    /// or the watch, where location never runs.
+    var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
+
+    /// The way the mode row shows: `Bus or another way` at a FROM the rider
+    /// reaches their own way (the engine treats it as `other` whatever the
+    /// setting says, and the journey line says so), else the setting.
+    var shownGettingThere: GettingThere {
+        if let from = state?.from.id, settings.terminals[from]?.ownTime == true { return .other }
+        return GettingThere(setting: settings.gettingThere)
+    }
+
+    /// Settings' `Getting there`: the rider's word on how they get there.
     func answerGettingThere(_ way: GettingThere) {
         var s = settings
         s.gettingThere = way.rawValue
         s.gettingThereAsked = true
         settings = s
+    }
+
+    /// A tap in the mode row: Settings' write, and at a FROM the rider reaches
+    /// their own way any way but `Bus or another way` also clears it (Settings'
+    /// `Use WhenBoat's estimate`): asking for an estimate here means one.
+    func chooseGettingThere(_ way: GettingThere) {
+        var s = settings
+        if way != .other, let from = state?.from.id, s.terminals[from]?.ownTime == true { s.terminals[from]?.ownTime = false }
+        s.gettingThere = way.rawValue
+        s.gettingThereAsked = true
+        settings = s  // One write: one recompute, as after Settings.
     }
 
     /// `Time to the terminal`: the rider's own minutes for one terminal.

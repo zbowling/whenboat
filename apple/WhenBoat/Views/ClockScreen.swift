@@ -119,14 +119,19 @@ struct ClockBody: View {
     var body: some View {
         if let s = model.state {
             VStack(alignment: .leading, spacing: 0) {
+                // The mode row follows the route in both orders (docs/design/mode-picker.md).
+                let modes = showsJourney && model.choosesGettingThere
                 if typeSize.isAccessibilitySize {
                     ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, 16)
                     ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? 16 : 12)
                     route(s).padding(.top, WB.Metric.routeToPanel)
+                    if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
                 } else {
+                    let toPanel = modes ? GettingThereRow.rowToPanel : WB.Metric.routeToPanel
                     route(s).padding(.top, WB.Metric.mastheadToRoute)
-                    ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, WB.Metric.routeToPanel - 8)
-                    ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? WB.Metric.routeToPanel : 12)
+                    if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
+                    ClockAdvisory(gutter: gutter, shows: showsAdvisory).padding(.top, toPanel - 8)
+                    ClockPanel(state: s, narrow: narrow).padding(.top, banner == nil ? toPanel : 12)
                 }
                 ClockFooter(
                     state: s, rowsLimit: rowsLimit, showsRows: showsRows, gutter: gutter,
@@ -353,8 +358,6 @@ struct ClockFooter: View {
                 .padding(.horizontal, gutter)
                 .padding(.top, showsRows ? 16 : 24)
         }
-        // After the footnote, its own element: only while the walk from here is long and the rider hasn't said how they get there.
-        if model.askMode { NotWalkingAction().padding(.horizontal, gutter) }
     }
 
     /// Notices sit under the answer panel: a sentence and up to two one-tap actions.
@@ -427,24 +430,75 @@ extension SailingRowData {
     }
 }
 
-/// `Not walking?` (a UI label, never in the engine's footnote): the five
-/// `Getting there` labels alone, as on Android. Any choice answers it for good.
-struct NotWalkingAction: View {
+/// The mode row under the route (docs/design/mode-picker.md): Settings'
+/// `Getting there`, one tap away, shown under Settings' own rule
+/// (`AppModel.choosesGettingThere`; the caller checks it). A tap writes what
+/// Settings writes (`AppModel.chooseGettingThere`) and the answer follows at
+/// once. Tapping the chosen way does nothing, except `Bus or another way`,
+/// which has no estimate: chosen at a FROM with no time of the rider's own,
+/// or tapped again, it asks `Time to {FROM}` with Settings' choices, so a
+/// 40-minute bus ride never quietly becomes the default 10 (Cancel keeps it).
+/// WhenBoat and Woodstock (after the dock route).
+struct GettingThereRow: View {
     @Environment(AppModel.self) private var model
-    @State private var choosing = false
+    @Environment(\.terminalLabels) private var labels
+    let state: ClockState
+    @State private var asking = false
+
+    /// The route block (or Woodstock's dock route) to the row, and the row to the answer panel.
+    static let routeToRow: CGFloat = 16
+    static let rowToPanel: CGFloat = 24
+
+    private var from: String { state.from.id }
 
     var body: some View {
-        Button("Not walking?") { choosing = true }
-            .buttonStyle(WBLinkButtonStyle(font: .wbFootnote))
-            .frame(minHeight: WB.Metric.tapTarget, alignment: .leading)
-            .accessibilityLabel("Not walking? Change how you get there.")
-            .accessibilityIdentifier("not-walking")
-            .confirmationDialog("Getting there", isPresented: $choosing, titleVisibility: .visible) {
-                ForEach(Pace.gettingThereChoices(model.lang), id: \.id) { option in
-                    Button(option.label) { model.answerGettingThere(option.id) }
+        let options = Pace.gettingThereChoices(model.lang)
+        TravelModeRow(options: options, selected: model.shownGettingThere, label: String(localized: "Getting there")) { choose($0) }
+            .padding(.horizontal, WB.Metric.panelMargin)
+            .overlay {
+                // The `Time to {FROM}` choice comes from the Bus segment itself: an
+                // invisible twin of each segment, the dialog on Bus's, so its popover
+                // points at the segment that asked (the segments are equal width).
+                HStack(spacing: 0) {
+                    ForEach(options, id: \.id) { option in
+                        if option.id == .other {
+                            Color.clear.confirmationDialog(
+                                "Time to \(state.from.label(labels))", isPresented: $asking, titleVisibility: .visible
+                            ) { minuteChoices }
+                        } else {
+                            Color.clear
+                        }
+                    }
                 }
-                Button("Cancel", role: .cancel) {}
+                .padding(.horizontal, WB.Metric.panelMargin)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             }
+    }
+
+    /// Settings' list, the rider's current minutes marked (as Android's radio rows mark them), then Cancel.
+    @ViewBuilder private var minuteChoices: some View {
+        let current = model.settings.typedTime(from)?.typedMinutes ?? PaceConstants.defaultMinutes
+        ForEach(TimingSettingsSection.typedChoices(model.settings, terminal: from), id: \.self) { minutes in
+            Button {
+                model.setTypedMinutes(minutes, terminal: from)
+            } label: {
+                if minutes == current {
+                    Label("\(minutes) min", systemImage: "checkmark")
+                } else {
+                    Text("\(minutes) min")
+                }
+            }
+        }
+        Button("Cancel", role: .cancel) {}
+    }
+
+    private func choose(_ way: GettingThere) {
+        let shown = model.shownGettingThere
+        if way != shown { model.chooseGettingThere(way) }
+        guard way == .other else { return }
+        // Tapped again, or chosen where the rider has no minutes of their own.
+        if way == shown || model.settings.typedTime(from)?.typedMinutes == nil { asking = true }
     }
 }
 

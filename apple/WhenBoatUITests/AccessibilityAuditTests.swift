@@ -70,12 +70,12 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// Location on, 1.7 km away: `Leave here by`, the way of getting there.
+    /// Location on, 1.7 km away: `Leave here by`, and the mode row on screen.
     func testMainLocationOn() throws {
         for v in variants {
             let app = launch(v, ["-WBFixedLocation", Self.nearby])
             _ = panel(app, "Leave in 33 minutes.")
-            wait(app.buttons["not-walking"], "the way of getting there")
+            wait(app.segmentedControls["getting-there"], "the mode row")
             audit(app, "main-location@\(v.rawValue)", pages: v.largest ? 4 : 1)
             app.terminate()
         }

@@ -30,6 +30,29 @@ final class WoodstockLocationTests: XCTestCase {
         attach(app, "location-on")
     }
 
+    /// The mode row (docs/design/mode-picker.md) under the dock route, above
+    /// the panel, with WhenBoat's five choices and labels in Woodstock's
+    /// colors; Drive changes the answer at once, and Settings agrees.
+    func testGettingThereRowUnderTheDockRoute() throws {
+        let app = launch(["-WBFixedLocation", Self.demoLocation])
+        let row = app.segmentedControls["getting-there"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"])
+        XCTAssertTrue(row.buttons["Walk"].isSelected)
+        XCTAssertGreaterThan(row.frame.minY, expect(app, "to Jack London Square").frame.maxY, "under the dock route")
+        XCTAssertLessThan(row.frame.maxY, expect(app, "for the 5:48 PM ferry").frame.minY, "above the answer panel")
+        attach(app, "getting-there")
+        row.buttons["Drive"].tap()
+        let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: row.buttons["Drive"])
+        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 5), .completed)
+        expect(app, "drive from here")
+        attach(app, "getting-there-drive")
+        app.buttons["Settings"].tap()
+        let form = app.collectionViews.firstMatch.descendants(matching: .any)
+        let drive = scrollTo(app, form.matching(NSPredicate(format: "label == 'Drive'")).firstMatch)
+        XCTAssertTrue(drive.isSelected, "Settings shows the row's choice")
+    }
+
     /// The journey line (woodstock.md): heard as the route element's FROM
     /// part, with the dock's official name, then TO.
     func testJourneyLineIsHeardWithTheDocks() throws {
@@ -51,6 +74,7 @@ final class WoodstockLocationTests: XCTestCase {
         let app = launch([])
         expect(app, "Leave by 5:16 PM for the 5:26 PM ferry")
         XCTAssertFalse(element(app, "from here").exists)
+        XCTAssertFalse(app.segmentedControls["getting-there"].exists, "no mode row while location is off")
         attach(app, "location-off")
         app.buttons["Settings"].tap()
         let toggle = scrollTo(app, app.switches["Use my location"])

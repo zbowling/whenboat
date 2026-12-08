@@ -166,6 +166,14 @@ enum Diagnostics {
         s.gettingThereAsked = true
     }
 
+    /// `-WBOwnTime <terminal id>` (demo mode): the rider reaches that
+    /// terminal their own way (`TerminalTime.ownTime`, as a migrated bike or
+    /// bus leg leaves it), for the mode row's UI test. Unknown ids change nothing.
+    static func applyOwnTimeIfAsked(_ s: inout UserSettings) {
+        guard let id = UserDefaults.standard.string(forKey: "WBOwnTime"), s.terminals[id] != nil else { return }
+        s.terminals[id]?.ownTime = true
+    }
+
     /// `-WBDemoFresh YES` (demo mode): starts from a clean demo state, with no
     /// commutes, reminders or pending notifications left by an earlier run, so
     /// a UI test can run again on the same simulator. Real data is untouched.

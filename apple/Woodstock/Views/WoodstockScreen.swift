@@ -128,12 +128,18 @@ struct WoodstockBody: View {
             .padding(.top, Self.mastheadToSwitch)
         if let s = model.state {
             let waveGap = Self.isQuiet(s) ? Self.quietWaveGap : nil
+            // The mode row follows the dock route in both orders (docs/design/mode-picker.md); the switch stays on top.
+            let modes = model.choosesGettingThere
             if typeSize.isAccessibilitySize {
                 ClockAdvisory(gutter: gutter).padding(.top, 16)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : 16)
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, WB.Metric.routeToPanel)
+                if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
             } else {
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, Self.switchToRoute)
+                // The dock route to the row is WhenBoat's 16 (one value on every platform; at 12 the dots
+                // after TO touched a chosen Walk's ring), and the row to the panel `routeToPanel`, 24, as WhenBoat's.
+                if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
                 ClockAdvisory(gutter: gutter).padding(.top, Self.routeToPanel - 8)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : Self.routeToPanel)
             }

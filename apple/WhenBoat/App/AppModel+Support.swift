@@ -131,6 +131,9 @@ extension AppModel {
         } else if s.seed == nil {
             s = DemoData.tripSettings(s)
         }
+        #if DEBUG
+        Diagnostics.applyOwnTimeIfAsked(&s)
+        #endif
     }
 
     static func sheet(from arg: String, state: ClockState?) -> Sheet? {

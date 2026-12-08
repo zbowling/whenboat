@@ -72,11 +72,8 @@ final class AppModel {
     @ObservationIgnored var tripScreen = TripScreen()
     @ObservationIgnored var tripsStarted = false
     @ObservationIgnored var sceneCache: (key: String, scene: TripScene)?
-    /// The estimate for the trip on screen, in memory only. `Not walking?` reads it.
-    private(set) var askMode = false
-    @ObservationIgnored var tripHere: TripHere? {
-        didSet { if (tripHere?.askMode ?? false) != askMode { askMode = tripHere?.askMode ?? false } }
-    }
+    /// The estimate for the trip on screen, in memory only.
+    @ObservationIgnored var tripHere: TripHere?
     /// The trip on screen across one visit: chosen again on a show, never on a clock tick.
     @ObservationIgnored var tripVisit = TripVisit()
     @ObservationIgnored var lastDecision: TripDecision?
