@@ -48,7 +48,8 @@ timetable counting down, one step a minute, on the same frame as the
 number. A small **buoy** marks your leave-by: when the boat's bow reaches
 it, the number says `Leave now`. The boat reaches the pier when boarding
 usually starts (10 minutes before departure, owner-stated, UNVERIFIED),
-waits there while a small `5:20 likely boarding` label sits at the berth,
+waits there while a small `⚠ Likely boarding` caption (a warning glyph,
+then the words; owner, 2026-12-07) sits at the berth,
 and at departure pulls away and fades out before it would pass behind the
 pier (the glyphs and these poses are the **owner's decision of
 2026-12-06**, [§3](#3-markers)). A boat you're past your leave time for turns
@@ -73,8 +74,9 @@ words say why.
 - The buoy is the salient marker (`ink`, a lamp buoy 11 pt wide). The pier
   is quiet (`ink2`) and drawn over the boats. No glyph from the route line appears on the track
   ([§3](#3-markers)).
-- The visible label **names the sailing** (`5:20 likely boarding`) and sits
-  at the berth. Its lane is **always reserved**, sized for the text size
+- The visible label is `Likely boarding` after a small warning glyph
+  (owner, 2026-12-07; revision 2 named the sailing, `5:20 likely
+  boarding`), and sits at the berth. Its lane is **always reserved**, sized for the text size
   ([§4](#4-the-boarding-status)).
 - `answer.spoken` is **unchanged**. The boarding sentence is a separate
   pinned field read only by views that draw the track; Siri and the Mac
@@ -123,8 +125,8 @@ words say why.
   carried by motion, color or opacity alone; shapes and the engine's words
   carry it.
 - **Strings come from the engine.** This draft adds two answer strings, the
-  visible `5:20 likely boarding` and the spoken `The 5:20 PM ferry is
-  likely boarding`, plus the Wave motion setting's label and footer, all
+  visible `Likely boarding` (after a warning glyph the engine names) and
+  the spoken `The 5:20 PM ferry is likely boarding`, plus the Wave motion setting's label and footer, all
   pinned in `service/fixtures/` ([§10](#10-engine-outputs-and-fixtures)).
 - **Owner knowledge is a named constant, never a promise.** "Boarding
   starts about 10 minutes before departure" is `BOARDING_LEAD_MINUTES =
@@ -157,7 +159,7 @@ playful element; the buoy and pier are quiet markers.
   parked          buoy (your leave-by)       berth      pier
     │              ▐boat▌ ♙                  ▐boat▌   ▖╤══╤══╤═ → shore (a departing boat fades out here)
  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-                               5:20 likely boarding        (reserved lane)
+                               ⚠ Likely boarding           (reserved lane)
  W min or more           leave-by            dep − B                departure
  before the pier
 ```
@@ -517,23 +519,32 @@ At most one label. It goes to the first boat in this order whose phase is
 
 | Field | 12-hour | 24-hour |
 |---|---|---|
-| Visible label, `track.boarding.label` | `5:20 likely boarding` | `17:20 likely boarding` |
+| Glyph before the label, `track.boarding.glyph` | `warning` | `warning` |
+| Visible label, `track.boarding.label` | `Likely boarding` | `Likely boarding` |
 | Spoken sentence, `track.boarding.spoken` | `The 5:20 PM ferry is likely boarding` | `The 17:20 ferry is likely boarding` |
 | Panel's spoken label, `track.panelSpoken` | `answer.spoken` with the sentence added after the notes and before the zone note | same |
 
-- The time is the boarding sailing's **scheduled** departure, written as
-  the notes write it (`the 5:20 ferry`). No day label is needed: a boarding
-  boat leaves within B minutes. Naming the sailing ties the label to its
-  boat even when it sits under the buoy, and matches what's spoken.
+- **No time in the visible label** (owner, 2026-12-07: "Why is the time
+  there? How about a warning emoji instead of a time there?"). The label
+  sits at the berth under the docked boat, which already says which
+  sailing it is. `glyph: warning` asks each view to draw a small warning
+  sign (a triangle with an exclamation mark) just before the words, in the
+  label's own color (`ink2`) and size, never a color emoji: Apple's SF
+  Symbol `exclamationmark.triangle`, Android's Material outlined warning
+  icon, an inline SVG on the web. The glyph is decorative and hidden from
+  screen readers.
+- The spoken sentence still names the sailing, by its **scheduled**
+  departure with its day period (`The 5:20 PM ferry`), so a screen-reader
+  user learns which boat. No day label is needed: a boarding boat leaves
+  within B minutes.
 - `track.panelSpoken` example: `Leave in 35 minutes. Leave work by 5:45 PM
   for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual
   leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.`
   It equals `answer.spoken` whenever `boarding` is null.
 - **`answer.spoken`, `text.notes` and `nextTextChange` don't change.** The
   label isn't a note: it lives in the track.
-- Alternatives the owner may prefer ([question 4](#14-owner-questions)):
-  bare `Likely boarding`, `5:20 probably boarding`. Not `Boarding` or
-  `Boarding now` (unhedged).
+- [Question 4](#14-owner-questions) is answered: bare `Likely boarding`
+  with the warning glyph. Not `Boarding` or `Boarding now` (unhedged).
 - Woodstock: no new expectation that contains "usual". Its rule-2 note
   changes in the engine first ([question 8](#14-owner-questions)).
 
@@ -646,7 +657,7 @@ Canonical plan (walk 15 + margin 5), the 5:20 and the 6:05, 390 pt phone:
 | 4:48 | `Leave in 12 min` | The 5:20 boat 12 steps (43 pt) before its `Leave now` place |
 | 4:59:35 | `Leave now` | The 5:20 boat with its bow at the buoy |
 | **5:00:00.001** | `Leave in 44 min` · `Past your usual leave time for the 5:20 ferry` | **The switch.** The panel text cross-fades (200 ms, as today). On the same frame the 5:20 boat **turns into an outline** (600 ms cross-fade) and hops past the buoy in its one step, and the 6:05 boat **fades in where the timetable puts it** (300 ms), 54 steps from the pier, near the left edge. |
-| 5:10:00 | the same; the panel's spoken label adds `The 5:20 PM ferry is likely boarding` | The outlined 5:20 has reached the pier; `5:20 likely boarding` fades in at the berth. Nothing below moves: the lane was already there. |
+| 5:10:00 | the same; the panel's spoken label adds `The 5:20 PM ferry is likely boarding` | The outlined 5:20 has reached the pier; `⚠ Likely boarding` fades in at the berth. Nothing below moves: the lane was already there. |
 | **5:20:00** | the note goes (`departsAt`) | **The sail-off** (owner decision 2026-12-06). The label fades, and the outlined boat pulls away toward the pier on the 2.4 s accelerating curve, riding the wave, and **fades out over its first 12 pt past the berth** (about 0.7 s): it never passes behind the dock. The 6:05 carries on alone. |
 
 - **The alternative** ([question 6](#14-owner-questions)): the 6:05 glides
@@ -939,7 +950,7 @@ function boardingLeadMinutes(routeId: string): number | null;                 //
 
 | Id | now | Plan (T) | Key expectations |
 |---|---|---|---|
-| `boarding-starts` | 17:10:00 | walk 15 + 5 (20) | `pastLeave` 17:20 noted, `boarding`, 0; `primary` 18:05, 45; `boarding` = 17:20, `5:20 likely boarding`, `The 5:20 PM ferry is likely boarding`; `panelSpoken` ends `Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.`; `spoken` unchanged; `nextChange` 17:10:00.001 |
+| `boarding-starts` | 17:10:00 | walk 15 + 5 (20) | `pastLeave` 17:20 noted, `boarding`, 0; `primary` 18:05, 45; `boarding` = 17:20, glyph `warning`, `Likely boarding`, `The 5:20 PM ferry is likely boarding`; `panelSpoken` ends `Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding.`; `spoken` unchanged; `nextChange` 17:10:00.001 |
 | `boarding-one-second-before` | 17:09:59 | 20 | `pastLeave` `approaching`, 0 (at the pier, no label); `boarding` null; `track.nextChange` **17:10:00.000** (boarding starts), before the minute boundary at .001; `nextTextChange` unchanged |
 | `boarding-ends-at-departure` | 17:20:00 | 20 | the 5:20 isn't listed (`boatPhase` = `departed`, so the platforms sail it off); no note; `primary` 18:05, 35; `Leave in 25 min` |
 | `boarding-short-walk-primary` | 17:12:00 | 3 + 2 (5), browsing | `Leave in 3 min`; `primary` 17:20 `boarding`, 0; `leaveMarkMinutes` 0 (buoy hidden: the pier is the mark); `next` 18:05, 43; `panelSpoken` `Leave in 3 minutes. Leave by 5:15 PM for the 5:20 PM ferry. Next option: leave at 6:00 PM. The 5:20 PM ferry is likely boarding.` |
@@ -1227,9 +1238,9 @@ the reviews:
 3. **Boarding lead, water shuttle (77075).** No boarding status (this
    draft), 4 minutes (the timetable's usual turnaround, our inference,
    UNVERIFIED; arrival isn't boarding), or 10?
-4. **Wording.** Visible `5:20 likely boarding`, naming the sailing to match
-   the spoken `The 5:20 PM ferry is likely boarding` (this draft)? Or bare
-   `Likely boarding`, or `5:20 probably boarding`?
+4. **Wording.** ANSWERED 2026-12-07: bare `Likely boarding` after a small
+   warning glyph, no time; the spoken sentence keeps `The 5:20 PM ferry is
+   likely boarding` ([§4.3](#43-strings-engine)).
 5. **Whose boarding to show.** With the usual walk (15 + 5), the boat that's
    likely boarding is one you're already past your leave time for. Show its
    label then (this draft: you may already be walking), or only for the
@@ -1344,7 +1355,7 @@ the measured contrast of each marker against its panel.
 2. `Leave now`: the boat with its bow at the buoy.
 3. The switch at 5:00:00.001: the 5:20 turning into an outline past the
    buoy, the 6:05 fading in.
-4. Boarding: `5:20 likely boarding` at the berth, in the reserved lane.
+4. Boarding: `⚠ Likely boarding` at the berth, in the reserved lane.
 5. The sail-off at 5:20: fading out before the pier.
 6. Woodstock through the same switch: one yellow boat, the later-sailing
    mark (a complete small outline boat), no label (pending question 3), no

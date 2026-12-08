@@ -473,7 +473,7 @@ time`). The later-sailing mark (the whole boat at 70 %, outline only) is
   bob, never the linger (4 frames a second while it fades). **Not built on
   the web:** the tap wobble of §17.1 (and the web board never plays the
   splash).
-- **The label.** `5:20 likely boarding` (the engine's `track.boarding.label`)
+- **The label.** `Likely boarding` (the engine's `track.boarding.label`)
   sits under the wave, ending at the docked boat's bow, 12/15 medium `ink2`
   with tabular figures, in rem up to a 22 px cap. Its lane is always
   reserved: `.sea` is `28px + lines × line height + 5px` (48 px by default)
@@ -1242,7 +1242,7 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   width, the ambient's conditions, phase and settle, the lane's lines) and
   `e2e/track.spec.ts` at the fixed clock (`Leave in 12 min`, `Leave now`
   with the bow at the buoy, the switch and the ten minutes after it with
-  the buoy never covered, `5:20 likely boarding` with its hidden sentence,
+  the buoy never covered, `Likely boarding` with its hidden sentence,
   an empty `#live` and axe, the boat that left lingering (the turn, the
   mirrored outline 27 px clear of the buoy, its fade and its end at 5:22;
   standing still under Reduce Motion; opened mid-window with Wave motion

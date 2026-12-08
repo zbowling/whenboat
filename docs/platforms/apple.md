@@ -1373,7 +1373,7 @@ isn't in this build.
   `28 + lines × 15 + 5` pt (48 at the default size; `@ScaledMetric`
   relative to Caption 1, capped at AX2), two lines when the widest label
   (`00:00 likely boarding`, measured in Helvetica Neue Medium) can't fit
-  between the 22 pt inset and the bow. The engine's `5:20 likely boarding`
+  between the 22 pt inset and the bow. The engine's `Likely boarding`
   is trailing-aligned to the docked boat's bow, 12 pt Medium `ink2` with
   tabular figures, and wraps rather than truncate. Woodstock never shows
   one (route 77075 has no boarding phase until the owner answers).

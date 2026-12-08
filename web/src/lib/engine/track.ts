@@ -6,7 +6,7 @@
 // service/fixtures/track/cases.json. Swift and Kotlin implement the same rules.
 
 import { type Evaluated, evaluate, evaluateBoard } from "./answer";
-import { clockTime, fullTime } from "./time";
+import { fullTime } from "./time";
 import type { Here } from "./travel";
 import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
 
@@ -70,9 +70,14 @@ export interface TrackDeparting {
   lingerUntil: number;
 }
 
+/** The glyph drawn just before the boarding label, in the label's own color and size; decorative, never heard. */
+export type TrackBoardingGlyph = "warning";
+
 export interface TrackBoarding {
   sailingId: string;
-  /** `5:20 likely boarding` / `17:20 likely boarding`. */
+  /** A small warning sign before the label (owner, 2026-12-07: no time in the caption). */
+  glyph: TrackBoardingGlyph;
+  /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
   label: string;
   /** `The 5:20 PM ferry is likely boarding`. */
   spoken: string;
@@ -258,7 +263,8 @@ export function track(args: {
     const dep = labelledAt;
     boarding = {
       sailingId: labelled.sailingId,
-      label: `${clockTime(dep, board.timeZone, clock)} likely boarding`,
+      glyph: "warning",
+      label: "Likely boarding",
       spoken: `The ${fullTime(dep, board.timeZone, clock)} ferry is likely boarding`,
     };
   }

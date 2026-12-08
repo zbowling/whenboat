@@ -167,7 +167,7 @@ class TrackModelTest {
     }
 
     @Test
-    fun boardingIsSpokenInThePanelOnlyAndTheLabelNamesTheSailing() {
+    fun boardingIsSpokenInThePanelOnlyAndTheLabelHasNoTime() {
         val s = main("2026-12-07T17:12:00-08:00")
         assertEquals(
             "Leave in 33 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. " +
@@ -176,14 +176,14 @@ class TrackModelTest {
         )
         assertFalse("likely boarding" in s.spoken, "answer.spoken never changes")
         val t = footTarget(s.track!!, 361f, TrackVariant.WhenBoat)
-        assertEquals("5:20 likely boarding", t.label)
+        assertEquals("Likely boarding", t.label)
         val past = t.boats.first { it.id == id("1720") }
         assertEquals(BoatLook.Outline, past.look)
         assertEquals(t.xDock, past.x, 0.001f)
         assertFalse(past.dashed, "only a confident Can't walk… is dashed")
         assertEquals(BoatLook.Solid, t.boats.first { it.id == id("1805") }.look)
         val h24 = main("2026-12-07T17:12:00-08:00", clock = ClockFormat.H24)
-        assertEquals("17:20 likely boarding", footTarget(h24.track!!, 361f, TrackVariant.WhenBoat).label)
+        assertEquals("Likely boarding", footTarget(h24.track!!, 361f, TrackVariant.WhenBoat).label)
     }
 
     @Test
@@ -236,7 +236,7 @@ class TrackModelTest {
     fun aStaleAnswerRestsWithNoPierNoBuoyAndNoLabel() {
         val ui = assertNotNull(main("2026-12-07T17:12:00-08:00").track)
         val live = footTarget(ui, 361f, TrackVariant.WhenBoat)
-        assertEquals("5:20 likely boarding", live.label)
+        assertEquals("Likely boarding", live.label)
         assertTrue(live.countdown)
         val t = restTarget(ui, 361f)
         assertFalse(t.countdown, "no pier, no ambient")
@@ -370,7 +370,7 @@ class TrackModelTest {
         val wb = footTarget(s.track!!, 361f, TrackVariant.WhenBoat)
         assertEquals(42f, wb.boats.first { it.look == BoatLook.Solid }.x, "parked at the text inset")
         assertTrue(wb.boats.none { it.look == BoatLook.Later })
-        assertEquals("7:00 likely boarding", wb.label)
+        assertEquals("Likely boarding", wb.label)
         // A short walk (3 + 2) at 17:12: the 5:20 is boarding and yours, the 6:05 is inside the window.
         val short =
             Demo.settings.copy(
@@ -395,7 +395,7 @@ class TrackModelTest {
         val ws = footTarget(shortWalk.track!!, 361f, TrackVariant.Woodstock)
         assertEquals(BoatLook.Later, ws.boats.single { it.id == next.sailingId }.look)
         assertNull(ws.buoyX, "the pier is the mark when the primary boards")
-        assertEquals("5:20 likely boarding", ws.label)
+        assertEquals("Likely boarding", ws.label)
         assertTrue(footTarget(shortWalk.track!!, 361f, TrackVariant.WhenBoat).boats.none { it.id == next.sailingId })
     }
 }
