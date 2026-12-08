@@ -47,6 +47,14 @@ enum LiveActivities {
 
     static func activity(_ key: String) -> Running? { running.first { $0.attributes.key == key } }
 
+    /// The activities that end with the removed leave alert (`LiveActivityRun.endsWithAlert`).
+    static func keys(endingWithAlert removedKey: String, sailingId: String?) -> [String] {
+        running.filter {
+            LiveActivityRun.endsWithAlert(
+                key: $0.attributes.key, follow: $0.content.state.follow, removedKey: removedKey, sailingId: sailingId)
+        }.map(\.attributes.key)
+    }
+
     /// Whether a boat leaving at `departure` can have an activity now (iOS
     /// keeps one running for at most 8 hours).
     static func canShow(departure: Date, now: Date) -> Bool {

@@ -91,15 +91,16 @@ public struct LiveTripBands: Sendable, LocationRedacted {
     public static let redactedName = "LiveTripBands"
     public let from: String
     public let to: String
+    /// A drive's parking and walk to the gate is always the table's, as the
+    /// main screen plans it: the commute model has no parking setting, and a
+    /// migrated rider's stored browse-era value is never read (it could only
+    /// make a claim rosier).
     public let mode: TravelMode
-    /// The rider's `Parking and walk to the gate` for a drive (nil: the
-    /// table's), as the main screen plans with it.
-    public let parking: Int?
     private var previous: [String: TravelBand] = [:]
     private var lastAt: Date?
 
-    public init(from: String, to: String, mode: TravelMode, parking: Int? = nil) {
-        self.from = from; self.to = to; self.mode = mode; self.parking = mode == .drive ? parking : nil
+    public init(from: String, to: String, mode: TravelMode) {
+        self.from = from; self.to = to; self.mode = mode
     }
 
     /// Whether a fix observed then should be evaluated (20 s after the last one evaluated).
@@ -127,13 +128,13 @@ public struct LiveTripBands: Sendable, LocationRedacted {
     {
         let last = previous[terminal].flatMap { $0.usable(mode, now: now) ? $0 : nil }
         let result = Travel.band(
-            table: table, terminal: terminal, mode: mode.accessMode, fix: fix, now: now, parking: parking, previous: last)
+            table: table, terminal: terminal, mode: mode.accessMode, fix: fix, now: now, parking: nil, previous: last)
         guard let b = result.band, let t = table?.terminals[terminal] else { return (nil, result.offReason) }
         previous[terminal] = b
         let floor = Pace.bandFloor(
             mode: mode, loMinutes: b.loMinutes, hiMinutes: b.hiMinutes, reachMinutes: b.reachMinutes,
             crossingDelayMinutes: t.crossingDelayMinutes, approachDelayMinutes: t.approachDelayMinutes,
-            parkingMinutes: mode == .drive ? (parking ?? t.parkAndWalkMinutes) : nil)
+            parkingMinutes: mode == .drive ? t.parkAndWalkMinutes : nil)
         let agrees =
             last.map {
                 WBTime.millis($0.observedAt) <= WBTime.millis(b.observedAt) - Int64(TravelConstants.agreeOlderSeconds) * 1000
@@ -219,6 +220,23 @@ public struct LiveTripSession: Sendable, LocationRedacted {
     public static func resumable(_ follow: LiveFollow) -> Bool {
         guard let t = follow.trip else { return false }
         return t.located && t.stopped == nil
+    }
+
+    /// What a launch (a Core Location relaunch included) does with a running activity's trip.
+    public enum Resume: Hashable, Sendable {
+        /// Nothing to resume: no trip with location, or one the engine or a gate stopped.
+        case none
+        /// Location resumes with the mode chosen at the tap, never the settings at relaunch.
+        case locate(TravelMode)
+        /// A trip with location whose mode wasn't kept (an older build): never
+        /// a guess (a walk for a driver would say a false "can't"). It goes on
+        /// without location, posted un-located as after a gate stop.
+        case withoutLocation
+    }
+
+    public static func resume(_ state: LiveActivityState) -> Resume {
+        guard resumable(state.follow) else { return .none }
+        return state.tripMode.map(Resume.locate) ?? .withoutLocation
     }
 }
 

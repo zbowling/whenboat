@@ -68,6 +68,13 @@ extension AppModel {
         #endif
     }
 
+    /// The removed leave alert's countdown (`LiveActivityRun.endsWithAlert`); never a trip.
+    func endLiveActivities(withAlert key: String, sailingId: String?) async {
+        #if os(iOS)
+        for k in LiveActivities.keys(endingWithAlert: key, sailingId: sailingId) { await endLiveActivity(key: k) }
+        #endif
+    }
+
     func endLiveActivity(key: String) async {
         #if os(iOS)
         #if !WOODSTOCK

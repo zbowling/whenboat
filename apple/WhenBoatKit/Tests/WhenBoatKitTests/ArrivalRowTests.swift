@@ -133,7 +133,8 @@ struct ArrivalRowTests {
     /// it draws the engine's `Arrives 5:45` (`LiveContent`'s `arrival`, only
     /// when reachable; docs/domain/live-activity.md), never a row's.
     @Test func onlyTheMainRowsAndTheTimetableShowArrivals() throws {
-        let word = try NSRegularExpression(pattern: #"departedRow|departed\(|spokenArrival|\.arrival\b|showsArrivals|Labels\.arrival"#)
+        let word = try NSRegularExpression(
+            pattern: #"departedRow|departed\(|spokenArrival|\.arrival\b|\.arrivalShown\b|showsArrivals|Labels\.arrival"#)
         var mentioning: [String] = []
         for dir in [
             "WhenBoat", "Shared", "Woodstock", "WoodstockWidgets", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets",

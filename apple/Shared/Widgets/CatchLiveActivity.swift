@@ -27,7 +27,7 @@ struct CatchLiveActivity: Widget {
                     LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 30, height: 18).padding(.leading, 6).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let arrival = face.arrival {
+                    if let arrival = face.arrivalShown {
                         Text(arrival.line.text)
                             .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                             .foregroundStyle(WB.ink)
@@ -179,7 +179,7 @@ struct LiveBody: View {
                 Spacer(minLength: 6)
                 if island {
                     LiveButton(attributes: attributes, state: state, face: face)
-                } else if let arrival = face.arrival {
+                } else if let arrival = face.arrivalShown {
                     Text(arrival.line.text)
                         .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                         .foregroundStyle(WB.ink)
@@ -193,9 +193,12 @@ struct LiveBody: View {
                     LiveLineText(
                         state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: WB.ink)
                 }
-                if face.lines.count > 1, let second = face.lines[1], showsSecond || buttonBelow {
+                // The button's row is drawn whenever the button moved below (tags on the route row), even with no
+                // `lines[1]` (a trip on track with no buffer): `Stop` never disappears from the Lock Screen.
+                let second = face.lines.count > 1 ? face.lines[1] : nil
+                if (second != nil && showsSecond) || buttonBelow {
                     HStack(alignment: .firstTextBaseline) {
-                        if showsSecond {
+                        if showsSecond, let second {
                             LiveLineText(
                                 state: state, line: second, size: 14, style: .footnote, weight: face.claim == .cannot ? .bold : .regular,
                                 color: face.claim == .cannot ? WB.ink : WB.ink2)
