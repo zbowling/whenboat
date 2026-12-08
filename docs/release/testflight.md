@@ -26,18 +26,12 @@ build to Public beta.
 
 ## Shipping a build
 
-1. Bump `CURRENT_PROJECT_VERSION` in `apple/project.yml` and regenerate the
-   project.
-2. Archive the three products from a clean checkout of `main` with green
-   CI: `WhenBoat` for iOS, `WhenBoat` for macOS and `Woodstock` for iOS.
-3. Upload each archive with `xcodebuild -exportArchive` (method
-   `app-store-connect`, destination `upload`). Uploads sign in with an App
-   Store Connect API key through `-authenticationKeyPath`,
-   `-authenticationKeyID` and `-authenticationKeyIssuerID`. The key needs
-   the Admin role, because cloud signing refuses lesser roles. The key
-   lives outside the repo; never commit it.
-4. In App Store Connect, add the build to Public beta with a short "What to
-   Test" note and submit it for review.
+The runbook is [ship-a-build.md](ship-a-build.md): bump
+`CURRENT_PROJECT_VERSION`, archive `WhenBoat` (iOS and macOS) and
+`Woodstock` (iOS) from a clean worktree at a pushed, CI-green commit,
+upload with an Admin App Store Connect API key, add the build to Public
+beta and submit it for Beta App Review. The scripts are in the
+[`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md) skill.
 
 ## Status
 
@@ -45,7 +39,7 @@ build to Public beta.
 |---|---|---|
 | 1.0.0 (1) | 2026-12-06 | All three products; submitted for Beta App Review. |
 | 1.0.0 (2) | 2026-12-06 | All three products; uploaded and submitted for Beta App Review. |
-| 1.0.0 (3) | 2026-12-07 | `CURRENT_PROJECT_VERSION` 3 on `main` for TestFlight beta 3. Its upload and review status isn't recorded in the repo (UNVERIFIED). |
+| 1.0.0 (3) | 2026-12-07 | All three products; uploaded, added to Public beta and submitted for Beta App Review through the API (`WAITING_FOR_REVIEW`), and attached to each App Store version 1.0. |
 
 What each build added: [../state.md](../state.md#build-and-beta-history).
 Update both tables when a build ships.

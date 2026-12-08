@@ -76,6 +76,7 @@ it is tied to a particular agent.
 | [`whenboat-feature`](.agents/skills/whenboat-feature/SKILL.md) | Any user-visible change: rules, strings, screens, settings, reminders, widgets, the API contract. It keeps Apple, Android and web in lockstep, starting from the spec and fixtures. |
 | [`whenboat-verify`](.agents/skills/whenboat-verify/SKILL.md) | After any change, before committing or pushing, and when CI fails. It runs lint, tests and builds for whatever you touched, plus the simulator, emulator and web acceptance recipes. |
 | [`whenboat-design`](.agents/skills/whenboat-design/SKILL.md) | Any visual or interaction work. It applies the design system (tokens, components, motifs, motion, accessibility) on each platform. |
+| [`whenboat-release`](.agents/skills/whenboat-release/SKILL.md) | Shipping a build to TestFlight, the App Store or Google Play, with the owner's OK: build numbers, archive and upload, App Store Connect API steps, signed Android bundles. Runbook: [docs/release/ship-a-build.md](docs/release/ship-a-build.md). |
 
 **How we work:** one worktree per branch, then build, review, fix and
 verify, then one integration branch:
