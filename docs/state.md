@@ -91,7 +91,7 @@ whether that happened is UNVERIFIED.
 | 1 | 2026-12-06 | The foundation: calm v3 design, bundled timetable, the answer and timetable, reminders with the horn, Apple widgets, Live Activity, App Intents, the Mac menu bar; the Android app, widget, tile, shortcuts and live update; the web board; advisories; Woodstock on iOS and Android |
 | 2 | 2026-12-06 (Apple and Android `versionCode` 2) | From where you are (location estimate) on iPhone, iPad, Android and the web; shuttle-to-ferry connections; arrival times; the boat-progress track; no telemetry in v1; review fixes |
 | 3 | 2026-12-07 (Apple only on `main`) | Golden Gate Ferry; driver defaults (Alameda Seaplane parking and boarding line); the commute model (trip picked for you, trip memory, migration from saved commutes); playful touches; the Live Activity and Android countdown rebuilt on the shared live content, with On my way; Woodstock's countdown built but off; the Mac right-click menu and settings as sheets |
-| after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up |
+| after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up; `Arrive early` defaults to 5 whenever nothing is stored: a new install, Reset, or settings without the key (WhenBoat on Apple, Android and the web; Woodstock 2; stored values kept, 0 included) |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.

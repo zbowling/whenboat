@@ -4,12 +4,13 @@
 // real fix), and the travel table is the fixtures' synthetic one, so every
 // band below is a fixture's hand-checked value: the mock's 16:48 Monday,
 // San Francisco → Alameda Seaplane (5:20, 6:05, 7:00). A rider of the commute
-// model: 10 min to the terminal until an estimate, no buffer, walking. One
+// model: 10 min to the terminal until an estimate, walking, and Arrive early
+// at the default 5 unless a test seeds ARRIVE_EARLY_0 (no buffer). One
 // fix gives the band's top as the one number (NEAR_GATE 12–30: 30 min).
 // The ask card, the trip location picks and the pace are in commute.spec.ts.
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi } from "./support/api";
-import { detail, headline, next, openBoard, rowTexts } from "./support/board";
+import { ARRIVE_EARLY_0, detail, headline, next, openBoard, rowTexts } from "./support/board";
 import {
   answerFix,
   COARSE,
@@ -58,7 +59,8 @@ test("off until the rider says so: the switch is there, and nothing is asked or 
   await stubGeolocation(page, { state: "prompt" });
   const table = await serveTravelTable(page);
   await openBoard(page, { path: LINK });
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // A new visitor: 10 minutes and the default 5 early (2026-12-07).
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await openSettings(page);
   const section = page.locator("#s-here");
   await expect(page.getByRole("switch", { name: SWITCH })).not.toBeChecked();
@@ -73,7 +75,8 @@ test("off until the rider says so: the switch is there, and nothing is asked or 
 test("the switch's tap asks, with the spec's options; allowed, the board leaves from here", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   const table = await serveTravelTable(page);
-  await openBoard(page, { path: LINK });
+  // A rider who set Arrive early to 0 (kept; the default is 5), so the band alone sets the leave time.
+  await openBoard(page, { path: LINK, prefs: ARRIVE_EARLY_0 });
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await openSettings(page);
   expect(await geoCalls(page)).toEqual([]);
@@ -313,9 +316,9 @@ test("denied from the switch: its status row says so, and the board keeps the us
   );
   await expect(page.locator("#s-here-use")).toBeHidden();
   await done(page);
-  // The main screen never nags: the usual answer and footnote.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  // The main screen never nags: the usual answer and footnote (a new visitor: the default 10 and 5 early).
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
+  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min early · ${OP}`);
   await expect(page.locator("#loc-note")).toHaveText("");
   await openSettings(page);
   await expect(page.locator("#s-here-status-text")).toHaveText("Location is off for WhenBoat");
@@ -439,21 +442,22 @@ test("switching off forgets the fix at once and keeps the trips; on again asks a
     // prompt is needed, so it isn't asked for inside the tap): wait for it.
     await expect.poll(() => geoCalls(page)).toHaveLength(n);
     await answerFix(page, NEAR_GATE);
-    // Acts at once, behind the open dialog; Escape only closes.
-    await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+    // Acts at once, behind the open dialog; Escape only closes. 30 and the default 5 early
+    // miss the 5:20 (4:45), so it's the 6:05: 6:05 − 35.
+    await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
     expect(await prefsStored(page)).toMatchObject({ useLocation: true });
     await page.keyboard.press("Escape");
     await expect(page.locator("#settings")).toBeHidden();
-    await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+    await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
   };
   await on(1);
   await openSettings(page);
   await page.getByRole("switch", { name: SWITCH }).uncheck();
   // Off in the dialog is off at once: nothing asked behind it.
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   expect(await prefsStored(page)).toMatchObject({ useLocation: false });
   await done(page);
-  await expect(foot(page)).toHaveText(`10 min to the terminal · ${OP}`);
+  await expect(foot(page)).toHaveText(`10 min to the terminal + 5 min early · ${OP}`);
   expect(await geoCalls(page)).toHaveLength(1);
   // The trips it remembers stay (Forget my trips is the way to drop them).
   expect(await page.evaluate(() => localStorage.getItem("wb:trips"))).not.toBeNull();
@@ -480,7 +484,8 @@ test("a grant the browser still reports as `prompt` after the fix: no automatic 
   await openSettings(page);
   await page.getByRole("switch", { name: SWITCH }).click();
   await answerFix(page, NEAR_GATE);
-  await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
+  // 30 and the default 5 early miss the 5:20, so it's the 6:05.
+  await expect(detail(page)).toHaveText("Leave here by 5:30 · 6:05 ferry");
   // While the band is usable, nothing to offer.
   await expect(page.locator("#s-here-status-text")).toHaveText("");
   await expect(page.locator("#s-here-use")).toBeHidden();

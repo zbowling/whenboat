@@ -20,7 +20,7 @@ import {
   REFIX_MIN_DELAY_MS,
   type TripHere,
 } from "../src/lib/client/here-session";
-import type { Usual } from "../src/lib/engine/pace";
+import { PACE, type Usual } from "../src/lib/engine/pace";
 import { type Access, FIX_OPTIONS, type FixResult, toE6, toFix } from "../src/lib/client/location";
 import { defaultPrefs, migratePrefs, PREFS_SCHEMA, resetPrefs, savePrefs } from "../src/lib/client/prefs";
 import { MemoryKV } from "../src/lib/client/storage";
@@ -38,16 +38,25 @@ const SEA = "alameda-seaplane";
 // ---------- preferences ----------
 
 describe("location preferences (wb:prefs schema 6: the commute model's switch)", () => {
-  it("default off: the switch, a walk, the middle pace and no buffer", () => {
+  it("default off: the switch, a walk, the middle pace and Arrive early at 5", () => {
     expect(PREFS_SCHEMA).toBe(6);
     expect(defaultPrefs()).toMatchObject({
       useLocation: false,
       gettingThere: "walk",
       gettingThereAsked: false,
       pace: "usual",
-      bufferMinutes: 0,
+      bufferMinutes: 5,
       terminals: {},
     });
+  });
+  it("Arrive early: a stored value is the rider's and is kept, 0 included; only one never stored takes the default 5", () => {
+    expect(PACE.buffer.default).toBe(5);
+    expect(migratePrefs({ ...defaultPrefs(), bufferMinutes: 0 }).bufferMinutes).toBe(0);
+    expect(migratePrefs({ ...defaultPrefs(), bufferMinutes: 3 }).bufferMinutes).toBe(3);
+    const without: Record<string, unknown> = { ...defaultPrefs() };
+    delete without.bufferMinutes;
+    expect(migratePrefs(without).bufferMinutes).toBe(5);
+    expect(migratePrefs({ ...defaultPrefs(), bufferMinutes: "x" }).bufferMinutes).toBe(5);
   });
   it("schema 3 → 4 adds the old switch, off, and keeps the browsing minutes for a rollback", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });

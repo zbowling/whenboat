@@ -76,7 +76,7 @@ export function migrationFixtures() {
       "(3) dockMinutes fill terminals not set yet (ownTime false, drove false). " +
       "(4) carriedMinutes = browse.accessMinutes when it isn't the default 10 and there are no dockMinutes, else null; it also fills both ends of browse.pair when they aren't set yet. Every other terminal with no time of its own reads it as its typed time. " +
       "(5) gettingThere: from every commute's walk and drive legs: walk or drive when they all agree, else auto; gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. " +
-      "(6) bufferMinutes = the largest margin anywhere: every commute leg and browse.marginMinutes (every route that wasn't a commute used it); 0 with neither. " +
+      "(6) bufferMinutes = the largest margin anywhere: every commute leg and browse.marginMinutes (every route that wasn't a commute used it), 0 included (a margin the rider had is kept, even 0); with neither, no margin was ever stored, so the new-install default, the pace fixtures' constants.buffer.default (5). Every platform passes a browse margin, so the case with neither is only a guard; it reads constants.buffer.default in Woodstock too (Woodstock's own default is constants.buffer.woodstockDefault, but no platform reaches this case). " +
       "(7) seed = the seed commute's home → work, else browse.pair. seedEntries are dated the day before today (dated today, the evening entry would be today's last look and turn the screen to the way home in the morning): the seed commute's home → work at the middle of its morning window and work → home at the middle of its evening window, picked false; then browse.pair, picked, at 12:00, when there is a seed commute and the pair is neither of its two directions (at noon it can't become the first trip). With no commute there are NO entries: the seed alone shows at any hour until the rider's first look, so a browse-only rider's screen doesn't change (chooseTrip rule 4). The middle of a window is (start + end) / 2 rounded down to 15 minutes, read forwards across midnight (22:00–01:00 → 23:30). " +
       "(8) setupShown = useLocation; useLocation is carried. headsUpNote = headsUp (the one-time note). What each platform lists as dropped is its own copy and isn't pinned. " +
       "Retired terminal ids are followed on read, wherever a stored id is read (chooseTrip, usualMinutes), so they are not part of this function.",
@@ -111,6 +111,18 @@ export function migrationFixtures() {
         "Commute margins 0 and 0 with the browse margin at its old default 5: every non-commute route used 5, so the buffer is 5 (the commute's own boats move 5 minutes earlier, never later).",
         { commutes: [commute({ morning: leg(12, 0, "bike", "06:30", "10:00"), evening: leg(18, 0, "walk", "16:00", "19:30") })] },
         {},
+      ),
+      c(
+        "no-margin-anywhere",
+        "No commute and no browse settings: no margin was ever stored, so the buffer is the new-install default 5 (constants.buffer.default), not 0. No seed, no entries, no times.",
+        { commutes: [], defaultCommuteId: null, browse: null },
+        { settings: { bufferMinutes: 5, terminals: {}, gettingThereAsked: false }, seed: null, seedEntries: [] },
+      ),
+      c(
+        "zero-margins-everywhere-kept",
+        "Commute margins 0 and 0 and a browse margin of 0: a 0 the rider had is theirs and is kept (only a margin never stored takes the default).",
+        { commutes: [commute({ morning: leg(12, 0, "bike", "06:30", "10:00"), evening: leg(18, 0, "walk", "16:00", "19:30") })], browse: browse(null, 10, 0) },
+        { settings: { bufferMinutes: 0 } },
       ),
       c(
         "no-commute-browse-only",

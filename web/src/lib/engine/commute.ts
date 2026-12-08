@@ -13,6 +13,7 @@
 import {
   atFrom,
   beyondWalkBasis,
+  PACE,
   type PaceBand,
   paceBasis,
   type PaceBandMinutes,
@@ -359,7 +360,8 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
     settings: {
       useLocation: legacy.useLocation,
       pace: "usual",
-      bufferMinutes: margins.length ? Math.max(0, ...margins) : 0,
+      // A margin the rider had is kept, 0 included; with none ever stored, the new-install default.
+      bufferMinutes: margins.length ? Math.max(0, ...margins) : PACE.buffer.default,
       gettingThere,
       gettingThereAsked: legs.length > 0 || browsedByCar,
       terminals,

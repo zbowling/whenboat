@@ -37,7 +37,7 @@ const CONSTANTS = {
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
   usualDates: 5,
-  buffer: { default: 0, min: 0, max: 30 },
+  buffer: { default: 5, woodstockDefault: 2, min: 0, max: 30 },
   hereHorizonMinutes: 90,
   holdKeepMinutes: 15,
 };
@@ -450,7 +450,7 @@ export function paceFixtures() {
 
     leaveBy: {
       description:
-        "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; it starts at 0. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
+        "leaveBy({ effectiveDeparture, travelMinutes, bufferMinutes }) = effectiveDeparture − travelMinutes − bufferMinutes, in instants. The buffer is added to every leave-by, never scaled by the pace and never changed by location; a new install starts at constants.buffer.default, 5 (Woodstock at buffer.woodstockDefault, 2), and a stored value, 0 included, is the rider's and is kept. A stored buffer that is null or negative counts as 0 (it can never make a leave-by later); a stored value above the stepper's 30 is used as it is, never clamped down (clamping would make a leave-by later). At the terminal there is no leave-by, so no buffer (atTerminalText).",
       cases: [
         { id: "quick", note: "5:20 − 17.", effectiveDeparture: at("17:20"), travelMinutes: 17, bufferMinutes: 0, expect: at("17:03") },
         { id: "usual", note: "5:20 − 21.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 0, expect: at("16:59") },
@@ -460,7 +460,7 @@ export function paceFixtures() {
         { id: "buffer-thirty", note: "The stepper's top: 5:20 − 21 − 30.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 30, expect: at("16:29") },
         { id: "typed-with-buffer", note: "Today's `evening-12-min` exactly: 15 typed and what was a 5-minute margin.", effectiveDeparture: at("17:20"), travelMinutes: 15, bufferMinutes: 5, expect: at("17:00") },
         { id: "buffer-above-thirty-is-not-clamped", note: "A stored 45 (a hand-edited or migrated blob): 5:20 − 21 − 45 = 4:14, not the stepper's 30.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: 45, expect: at("16:14") },
-        { id: "buffer-null-is-zero", note: "A settings blob without the key.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: null, expect: at("16:59") },
+        { id: "buffer-null-is-zero", note: "No buffer passed (settings decode a missing key to the default, so this is only a guard): never the default, never later.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: null, expect: at("16:59") },
         { id: "buffer-negative-is-zero", note: "A negative stored value never moves a leave-by later.", effectiveDeparture: at("17:20"), travelMinutes: 21, bufferMinutes: -5, expect: at("16:59") },
         { id: "spring-forward-in-instants", note: "A 3:10 AM PDT boat on 2027-03-14 less 26 minutes is 1:44 AM PST: instants, never wall clocks.", effectiveDeparture: "2027-03-14T03:10:00-07:00", travelMinutes: 21, bufferMinutes: 5, expect: "2027-03-14T01:44:00-08:00" },
         { id: "after-midnight", note: "A 12:10 AM boat less 21 and 5 is 11:44 PM the day before.", effectiveDeparture: at("00:10", "2026-12-08"), travelMinutes: 21, bufferMinutes: 5, expect: at("23:44") },
@@ -526,7 +526,7 @@ export function paceFixtures() {
           said({ h12: "21 min walk from where you were at 4:40 + 5 min early", h24: "21 min walk from where you were at 16:40 + 5 min early" }, { h12: "21 minutes' walk from where you were at 4:40 PM, plus 5 minutes early", h24: "21 minutes' walk from where you were at 16:40, plus 5 minutes early" }),
           { bufferMinutes: 5 },
         ),
-        foot("buffer-null-is-none", "A settings blob without the key: no buffer segment.", onBand(OFFICE), said("21 min walk from here", "21 minutes' walk from here"), { bufferMinutes: null }),
+        foot("buffer-null-is-none", "No buffer passed: no buffer segment (a settings blob without the key decodes to the default before it gets here).", onBand(OFFICE), said("21 min walk from here", "21 minutes' walk from here"), { bufferMinutes: null }),
         foot("buffer-negative-is-none", "A negative stored value.", { kind: "usual", minutes: 15, source: "typed", mode: null }, said("15 min to the terminal", "15 minutes to the terminal"), { bufferMinutes: -5 }),
         foot("buffer-above-thirty", "A stored 45 is said as it is.", onBand(OFFICE), said("21 min walk from here + 45 min early", "21 minutes' walk from here, plus 45 minutes early"), { bufferMinutes: 45 }),
         foot("at-the-terminal", "No travel segment at the gate.", { kind: "atTerminal" }, null),

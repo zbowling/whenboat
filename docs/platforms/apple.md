@@ -1037,7 +1037,9 @@ a simulator.
   (`atTheTerminalLapsesWithItsFix`).
 - **Your timing** (`TimingSettingsSection`, both apps): `Your pace` (three
   steps, with the engine's `From here now: 21 min → 17 min` when there is
-  an estimate), `Arrive early` (0 to 30, default 0; a migrated margin above
+  an estimate), `Arrive early` (0 to 30, default 5 in WhenBoat and 2 in
+  Woodstock, `UserSettings.newInstallBufferMinutes` from the bundle's
+  `WBVariant`; a stored value, 0 included, is kept; a migrated margin above
   30 is kept and the stepper reaches it), `Getting there` (Walk, Walk or
   drive, Drive, another way), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches

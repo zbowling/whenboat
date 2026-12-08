@@ -278,8 +278,8 @@ async function advisory(page: Page, scheme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await openBoard(page, { path: SHUTTLE, mock: { advisories: [WOODSTOCK_OUT, HOLIDAY_WEEK] } });
   await expect(page.locator("#advisory .adv-header")).toHaveText(WOODSTOCK_OUT.header);
-  // A new visitor: 10 min to the terminal, no buffer; the 5:15 leaves at 5:05.
-  await expect(headline(page)).toHaveText("Leave in 17 min");
+  // A new visitor: 10 min to the dock and the default 5 early (2026-12-07); the 5:15 leaves at 5:00.
+  await expect(headline(page)).toHaveText("Leave in 12 min");
 }
 
 test("advisory banner, light", async ({ page }) => {

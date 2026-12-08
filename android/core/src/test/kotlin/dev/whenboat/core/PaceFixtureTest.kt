@@ -351,13 +351,14 @@ class PaceFixtureTest(
         val buffer = k["buffer"]!!.jsonObject
         assertEquals(
             listOf("agePadMinutes", "autoWalkMaxMinutes", "defaultMinutes", "usualDates").map { k[it].number } +
-                listOf("default", "min", "max").map { buffer[it].number },
+                listOf("default", "woodstockDefault", "min", "max").map { buffer[it].number },
             listOf(
                 PaceTuning.AGE_PAD_MINUTES,
                 PaceTuning.AUTO_WALK_MAX_MINUTES,
                 PaceTuning.DEFAULT_MINUTES,
                 PaceTuning.USUAL_DATES,
                 PaceTuning.BUFFER_DEFAULT_MINUTES,
+                PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES,
                 PaceTuning.BUFFER_MIN_MINUTES,
                 PaceTuning.BUFFER_MAX_MINUTES,
             ),

@@ -174,7 +174,8 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
     }
     return MigratedTrip(
         useLocation = legacy.useLocation,
-        bufferMinutes = maxOf(0, margins.maxOrNull() ?: 0),
+        // A margin the rider had is kept, 0 included; with none ever stored, the new-install default.
+        bufferMinutes = maxOf(0, margins.maxOrNull() ?: PaceTuning.BUFFER_DEFAULT_MINUTES),
         gettingThere = gettingThere,
         gettingThereAsked = legs.isNotEmpty() || byCar,
         terminals = terminals,

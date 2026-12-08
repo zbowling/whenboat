@@ -8,6 +8,7 @@
 package dev.whenboat.app
 
 import dev.whenboat.core.engine.AccessTo
+import dev.whenboat.core.engine.PaceTuning
 
 enum class Variant(
     /** The Gradle product flavor (BuildConfig.FLAVOR). */
@@ -36,9 +37,29 @@ enum class Variant(
      * layout: its ride is 7 minutes (owner question 9).
      */
     val arrivals: Boolean,
+    /**
+     * `Arrive early` for a rider with nothing stored (a new install, Reset, an
+     * unreadable file, a file without the key): WhenBoat's 5; Woodstock has
+     * its own 2 (owner decision 2026-12-07; docs/domain/commute-model.md, "The buffer").
+     */
+    val bufferDefaultMinutes: Int,
 ) {
-    WhenBoat("whenboat", "whenboat", commuteSurfaces = true, accessTo = AccessTo.Terminal, arrivals = true),
-    Woodstock("woodstock", "woodstock", commuteSurfaces = false, accessTo = AccessTo.Dock, arrivals = false),
+    WhenBoat(
+        "whenboat",
+        "whenboat",
+        commuteSurfaces = true,
+        accessTo = AccessTo.Terminal,
+        arrivals = true,
+        bufferDefaultMinutes = PaceTuning.BUFFER_DEFAULT_MINUTES,
+    ),
+    Woodstock(
+        "woodstock",
+        "woodstock",
+        commuteSurfaces = false,
+        accessTo = AccessTo.Dock,
+        arrivals = false,
+        bufferDefaultMinutes = PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES,
+    ),
     ;
 
     companion object {

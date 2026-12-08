@@ -119,7 +119,7 @@ class TripModelTest {
 
     @Test
     fun theBufferOnlyEverMakesItEarlier() {
-        val base = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false)))
+        val base = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false, bufferMinutes = 0)))
         val early = main(TripDemo.inputs(at0700, settings = seeded.copy(useLocation = false, bufferMinutes = 5)))
         val a = assertNotNull(base.answer?.primary)
         val b = assertNotNull(early.answer?.primary)

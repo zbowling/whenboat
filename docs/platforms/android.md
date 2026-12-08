@@ -1361,7 +1361,13 @@ minutes or timed walks.
 `estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere`,
 `gettingThereAsked`, `terminals` (each with `typedMinutes`, `ownTime` and
 `drove`), `carriedMinutes`, `seed`, `carryOver`, beside the untouched
-commute-era keys. Device file (never backed up, never sent):
+commute-era keys. `bufferMinutes` starts at the variant's default
+(`Variant.bufferDefaultMinutes`: WhenBoat 5, Woodstock 2) on a new install,
+Reset, an unreadable file (a non-number `bufferMinutes` makes the whole
+file unreadable, so `AppSettings.fresh()` replaces every setting, unlike
+Apple and the web, which keep the rest) or a file without the key
+(`SettingsSerializer.withBufferDefault`); a stored value, 0 included, is
+kept, since a saved file can't tell an untouched 0 from a chosen one. Device file (never backed up, never sent):
 when setup was shown, the trip memory, the pick, the hint's visit count; and
 the decision in its own file. Neither holds a coordinate, an accuracy, a
 distance or a fix time (`TripStoreTest`). `Forget my trips` empties the

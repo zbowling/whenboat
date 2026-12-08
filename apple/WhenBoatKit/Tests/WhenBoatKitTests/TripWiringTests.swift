@@ -75,9 +75,9 @@ struct TripStorageTests {
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back == s)
         #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 3)
-        // A fresh install: location off until asked, the middle pace, no buffer, a walk.
+        // A fresh install: location off until asked, the middle pace, Arrive early at 5, a walk.
         let fresh = UserSettings()
-        #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 0)
+        #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 5)
         #expect(
             fresh.gettingThere == GettingThere.walk.rawValue && !fresh.gettingThereAsked && fresh.terminals.isEmpty && fresh.seed == nil)
     }
@@ -284,7 +284,7 @@ struct TripStorageTests {
             "schemaVersion": 3, "pace": 7, "bufferMinutes": "five", "terminals": ["x": ["typedMinutes": "ten"]], "seed": "nope",
         ]
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(s.pace == TripDefaults.pace && s.bufferMinutes == 0 && s.seed == nil)
+        #expect(s.pace == TripDefaults.pace && s.bufferMinutes == 5 && s.seed == nil)
         #expect(s.terminals["x"]?.typedMinutes == nil)
     }
 
@@ -474,11 +474,11 @@ struct TripSurfaceTests {
             TripSurface.state(settings: s, store: store, decision: nil, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
         #expect(state.from.id == TripWiring.work && state.plan.accessMinutes == 15)
         #expect(state.caption == nil, "captions are the app's: a surface without location shows none")
-        // Nothing saved at all: an answer all the same, with the default 10 minutes and no buffer.
+        // Nothing saved at all: an answer all the same, with the default 10 minutes and the default 5-minute buffer.
         let fresh = try #require(
             TripSurface.state(
                 settings: UserSettings(), store: store, decision: nil, now: TripWiring.morning, deviceTimeZone: TripWiring.zone))
-        #expect(fresh.plan.accessMinutes == PaceConstants.defaultMinutes && fresh.plan.marginMinutes == 0)
+        #expect(fresh.plan.accessMinutes == PaceConstants.defaultMinutes && fresh.plan.marginMinutes == 5)
     }
 
     /// Review 2026-12-07 a, finding 3: a terminal renamed before or after

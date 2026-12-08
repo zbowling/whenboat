@@ -438,7 +438,10 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 
 1. **Your timing:** `Time to Alameda Landing`, `Time to Jack London Square`
    (minute steppers) and `Margin`. The study shows 8 and 2 as examples,
-   not as defaults.
+   not as defaults. In the commute model this is `Arrive early`, whose
+   default is **2** in Woodstock while WhenBoat's is 5 (owner decisions
+   2026-12-07: "2 minutes is fine"; `constants.buffer.woodstockDefault`;
+   commute-model.md "Arrive early defaults to 5" and owner question 21).
 2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
    the notification permission state, worded as in WhenBoat.
 3. **Privacy:** the anonymous daily count toggle and the privacy policy

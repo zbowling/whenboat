@@ -95,11 +95,11 @@ test("/support quotes only what the board shows: the footnote's source, the vers
 
 test("a shared link says 'Leave by' with the default time to the terminal", async ({ page }) => {
   await openBoard(page, { path: LINK });
-  // A new visitor: the default 10 minutes and no buffer. A link is a pick.
-  await expect(headline(page)).toHaveText("Leave in 22 min");
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // A new visitor: the default 10 minutes and the default 5 early (2026-12-07). A link is a pick.
+  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
-  await expect(page.locator("#assume")).toHaveText("10 min to the terminal · Demo timetable");
+  await expect(page.locator("#assume")).toHaveText("10 min to the terminal + 5 min early · Demo timetable");
 });
 
 test("recomputes only at minute boundaries and fades once when the sailing changes", async ({ page }) => {
@@ -230,7 +230,7 @@ test("route pickers change the route and offer only direct destinations", async 
   await openBoard(page, { path: LINK });
   await page.locator("#to").selectOption("oakland");
   await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
-  await expect(detail(page)).toHaveText("Leave by 5:55 · 6:05 ferry");
+  await expect(detail(page)).toHaveText("Leave by 5:50 · 6:05 ferry"); // 10 + the default 5
   const toOptions = await page.locator("#to option:not([disabled])").allTextContents();
   expect(toOptions.sort()).toEqual([
     "Alameda Seaplane Lagoon Ferry Terminal",
