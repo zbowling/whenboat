@@ -2385,7 +2385,13 @@ unless noted. `held` is given when it's not simply the band's candidate.
       Alameda Access Project is adding a Webster-side path).
     - Bundled only, or also versioned in R2?
 16. **Later features.**
-    - Bike estimates.
+    - Bike estimates. Any new estimated mode (bike, scooter) needs its own
+      `maxAge`, `maxRadius`, `maxSpread`, `noNetPad` and `moving` rule (the
+      3 m/s cutoff is walk-only, and a bike or scooter goes faster), an
+      accuracy setting on each platform, a routing profile with a license
+      review, a table-size check, and probably a `TRAVEL_API_VERSION` bump.
+      All UNVERIFIED and for the owner; the agent-side steps are in
+      [guides/travel-mode.md](../guides/travel-mode.md).
     - An in-app "move alert earlier" notice for an armed reminder when the
       leave-by from here is earlier.
     - A "slower walker" or step-free setting (for example a 3.5 km/h upper
