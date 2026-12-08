@@ -1482,8 +1482,10 @@ as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
 deleted with `R.string.trip_not_walking`). `ui/TravelModeRow.kt`:
 `TravelModeRow` draws five equal 48 dp segments across the answer panel's
 width (gutter − 8 dp each side), one per `GettingThere` in the engine's
-order, each Settings' glyph at 22 dp (dp, so the font scale never crowds
-them; 320 dp gives 57 dp segments); the current one sits in a `panel`
+order, each Settings' glyph at 31 dp in a heavier line
+(`gettingThereGlyph(g, bold = true)`: `WhenBoatIcons.WalkBold` … `BusBold`,
+the same paths, so they match the iPhone's SF Symbols in size and weight;
+dp, so the font scale never crowds them; 320 dp gives 57 dp segments); the current one sits in a `panel`
 capsule inset 2 dp with a 1.5 dp `blue` ring and a `blue` glyph (Woodstock's
 `blue` role is its ink, so it matches the direction switch), the others
 `ink2`. No labels, no motion. TalkBack: a `selectableGroup` (a one-row

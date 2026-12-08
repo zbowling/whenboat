@@ -79,13 +79,16 @@ and Woodstock. Spec, rules and files:
   the Mac, the menu-bar popover, the watch, widgets or other glance
   surfaces.
 - **Where:** directly under the route (WhenBoat) or the dock route
-  (Woodstock): route → row 16, row → panel 24; an advisory banner goes
+  (Woodstock): route → row 16 (Apple Woodstock's dock route → row 24, so
+  the dots after TO clear the row by about 9 in both apps), row → panel 24;
+  an advisory banner goes
   between the row and the panel. At accessibility text sizes it follows
   the route below the answer.
 - **Look:** five equal segments, one per `Getting there` choice in the
   engine's order, spanning the answer panel's width (its 16 pt / 16 dp /
   `--panel-inset` margins); 44 pt / 48 dp / 44 px tall; no track, dividers
-  or labels. Settings' glyph for each choice at 20 pt / 22 dp / 22 px,
+  or labels. Settings' glyph for each choice at 20 pt / 31 dp / 22 px
+  (Android in a heavier line, to match the SF Symbols' size and weight),
   unselected `ink2`. The current choice: a capsule inset 2 from the
   segment's sides, filled `panel`, with a 1.5 inside ring and the glyph in
   the accent role (`blue`; Woodstock `ink`). No motion, no haptics.

@@ -2013,8 +2013,10 @@ PM`.
 - **`Getting there`** gains `bike`. `chooseMode`: bike → the bike band when
   it is usable, else **none** (the usual time): never the walk or the drive
   figure, as `drive` never falls back to the walk. Walk, `Walk or drive`
-  and Drive never read the bike band. `Not walking?` keeps its condition and
-  now lists Bike among the choices.
+  and Drive never read the bike band. Bike is one of the five glyphs in the
+  main screen's `Getting there` row ([mode-picker.md](../design/mode-picker.md)),
+  which replaced `Not walking?` on every platform (the engines' `askMode`
+  keeps its condition, pinned by `pace/cases.json`, and no screen asks it).
 - **The usual time** learns from bike estimates only under Bike (`dates`:
   bike → bike), and a terminal marked `ownTime` keeps its typed minutes.
 - **The floor** keeps the boarding minute, the age pad and the crossing
@@ -2129,8 +2131,10 @@ Hand-written, additive (no walk or drive expectation changed):
   and add it, or leave it?
 - **B14.** Glyphs in `Getting there` (built: a quiet glyph beside each of
   the five choices in both apps' Settings, SF Symbols on Apple and the
-  app's own line icons on Android; the web board and both apps'
-  `Not walking?` dialogs show the labels alone). Or only Bike's, or none?
+  app's own line icons on Android; the web board's Settings shows the
+  labels alone). The main screen's `Getting there` row is those glyphs
+  alone, on all three platforms ([mode-picker.md](../design/mode-picker.md)).
+  Or only Bike's, or none, in Settings?
 - **B15.** Bike cells that hold both shores are 254 (built: no estimate
   there, the usual time). Or the spec's later "refinement of cells that
   straddle a barrier" (finer bike cells near the water)?
@@ -2184,8 +2188,9 @@ What it found, and what changed:
 - **Docs, parity and copy (minor):** the status notes, Angel Island, the
   privacy inventory and the store text (`walk, bike or drive`), ideas.md;
   Android now passes the other end's band (the other-end rule) and refuses
-  a malformed bike layer at load, as Apple and the web do; the glyph and
-  `Not walking?` decisions are B14; the `I'm quick` line is mode-neutral
+  a malformed bike layer at load, as Apple and the web do; the glyph
+  decision is B14 (`Not walking?` has since given way to the `Getting
+  there` row); the `I'm quick` line is mode-neutral
   (`I get going and don't hang about.`); the licenses page no longer says
   no road reaches Angel Island.
 

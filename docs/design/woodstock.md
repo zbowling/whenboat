@@ -208,8 +208,10 @@ shared components stay unchanged:
 
 - Masthead as WhenBoat's (44 tall). Masthead → switch 16, switch → route
   24, route → panel 24 (WhenBoat's route → panel is 34). With the mode
-  row on screen: route → row 16, row → panel 24, as WhenBoat's (one value
-  on every platform). A banner sits between the route (or the row) and the
+  row on screen: route → row 16 (24 on Apple, whose dock route's dots after
+  TO hang 8 pt lower), row → panel 24, as WhenBoat's: the last dot clears
+  the row by about 9 on Apple and Android alike. A banner sits between
+  the route (or the row) and the
   panel with WhenBoat's spacing. At accessibility text sizes the switch
   stays on top, and the dock route and the row follow the panel.
 - The switch has the panel's 16 pt side margins, so it lines up with the

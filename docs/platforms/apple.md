@@ -1169,7 +1169,10 @@ a simulator.
   built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s five
   choices as glyphs under the route (the route block, or Woodstock's dock
   route, → 16 → row → 24 → panel, `GettingThereRow.routeToRow` and
-  `rowToPanel`, one value on every platform; at accessibility sizes after
+  `rowToPanel`; Woodstock's dock route → row is 24,
+  `WoodstockBody.routeToRow`, because its TO dot sits 8 pt lower in its
+  frame and the dots after TO hang below it: the last dot clears the row by
+  9 in both apps, `FadingDotsLayoutTests` and `WoodstockLocationTests`; at accessibility sizes after
   the route, below the panel). `TravelModeRow`
   (WhenBoatUI, iOS and macOS only; `symbol` is Settings' glyph too) draws
   it: five equal 44 pt segments at the panel's margins, the chosen one a
