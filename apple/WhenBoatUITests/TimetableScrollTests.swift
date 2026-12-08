@@ -3,21 +3,51 @@ import XCTest
 /// The full timetable beside the answer (iPad's two columns, as the Mac
 /// window): its own scroll area that opens on the answer's boat, keeps the
 /// rider's place once they scroll, and finds the answer's boat again when the
-/// trip changes (`TimetableCentering`). Demo mode at a fixed instant (the
-/// clock doesn't move, so the tick rule is pinned by `TimetableCenteringTests`).
+/// trip changes (`TimetableCentering`). On iPhone, the sheet a tapped alert
+/// opens lands on its sailing, however far down. Demo mode at a fixed
+/// instant (the clock doesn't move, so the tick and follow rules are pinned
+/// by `TimetableCenteringTests`). The list holds no departed rows, so for the
+/// answer's boat the centering clamps to the top: the iPad tests check the
+/// place is kept, the iPhone one that a far row is really scrolled to.
 /// Screenshots: apple/scripts/timetable-screenshots.sh, light and dark.
 @MainActor
 final class TimetableScrollTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
-        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("The side timetable is iPad's (and the Mac's)") }
     }
 
-    private func launch(_ time: String) -> XCUIApplication {
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func launch(_ time: String, _ extra: [String] = []) throws -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T\(time)-08:00", "-WBTrackStill", "YES"]
+        app.launchArguments =
+            ["-WBDemo", "YES", "-WBDemoFresh", "YES", "-WBFixedNow", "2026-12-07T\(time)-08:00", "-WBTrackStill", "YES"] + extra
         app.launch()
         return app
+    }
+
+    private func launchPad(_ time: String) throws -> XCUIApplication {
+        guard isPad else { throw XCTSkip("The side timetable is iPad's (and the Mac's)") }
+        return try launch(time)
+    }
+
+    /// A tapped alert for tomorrow's last boat (8:10 PM, the eighteenth row at
+    /// 7 AM Monday): the sheet opens with that row on screen, not the top of
+    /// the list. The scroll is retried until the row is there, so a List that
+    /// hasn't laid out that far on first appearance still lands on it.
+    func testATappedAlertsSailingFarDownIsInView() throws {
+        guard !isPad else { throw XCTSkip("The sheet on iPhone (on iPad the column behind it shares the view)") }
+        let id = "sfbay:2026-12-08:SEA-sf--2010:sf-ferry-building:alameda-seaplane"
+        let app = try launch("07:00:00", ["-WBOpenURL", "whenboat://sailing/\(id)?from=sf-ferry-building&to=alameda-seaplane"])
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), "the timetable sheet")
+        let list = timetable(app)
+        let row = app.buttons["timetable-row-\(id)"]
+        XCTAssertTrue(waitUntil { self.isInView(row, list) }, "tomorrow's 8:10 PM is on screen")
+        XCTAssertTrue(row.label.hasPrefix("8:10 PM ferry"), row.label)
+        // It stays there: nothing pulls the list back to the top.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertTrue(isInView(row, list), "still on screen")
+        attach(app, "timetable-4-alert-far-down")
     }
 
     /// 5:12 PM: the 5:20 is still in port (`past leave time`) above the 6:05,
@@ -25,7 +55,7 @@ final class TimetableScrollTests: XCTestCase {
     /// scroll away at most; the page itself doesn't grow (the list is as
     /// tall as the window, below its heading).
     func testOpensOnTheAnswersBoat() throws {
-        let app = launch("17:12:00")
+        let app = try launchPad("17:12:00")
         let list = timetable(app)
         XCTAssertLessThanOrEqual(list.frame.maxY, app.windows.firstMatch.frame.maxY + 1, "the list ends at the window")
         let row = answerRow(app)
@@ -36,7 +66,7 @@ final class TimetableScrollTests: XCTestCase {
     /// Scrolled down a few days, the list stays there; switching direction
     /// brings the new trip's answer into view.
     func testKeepsTheRidersPlaceUntilTheTripChanges() throws {
-        let app = launch("17:12:00")
+        let app = try launchPad("17:12:00")
         let list = timetable(app)
         let row = answerRow(app)
         for _ in 0..<4 { list.swipeUp(velocity: .fast) }
@@ -56,7 +86,7 @@ final class TimetableScrollTests: XCTestCase {
 
     /// The column is one region named `Timetable`, its heading first.
     func testTheColumnIsALabelledRegion() throws {
-        let app = launch("16:48:00")
+        let app = try launchPad("16:48:00")
         _ = timetable(app)
         let region = app.otherElements["Timetable"].firstMatch
         XCTAssertTrue(region.exists, "a region named Timetable")
