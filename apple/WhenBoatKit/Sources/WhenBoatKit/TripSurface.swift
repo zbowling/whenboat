@@ -99,11 +99,13 @@ public enum TripSurface {
         func usual(_ from: String) -> UsualTime { settings.usualTime(terminal: from, memory: [], locationOn: false, catalog: catalog) }
         if let leg = decision?.leg(at: now), pair.map({ $0.way(from: leg.from, to: leg.to) != nil }) ?? true {
             // The minutes are read again: a typed time changed on another device arrives with the settings.
-            // A learned leg keeps its minutes only while they are the longer (as on Android): a typed time raised
-            // since the decision was written can only make the widget's leave-by earlier, never later.
+            // The decision's minutes are only as fresh as the decision, so they may add time and never remove
+            // any: the longer of the leg's and the usual time now, for every leg (as Android's `tripSide`). A
+            // typed time raised since can only make the widget's leave-by earlier; a lowered one shows once
+            // the app writes the decision again.
             var leg = leg
             let typed = usual(leg.from).minutes
-            if leg.mode == nil || typed > leg.minutes {
+            if typed > leg.minutes {
                 leg.minutes = typed
                 leg.mode = nil
             }
