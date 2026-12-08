@@ -161,12 +161,12 @@ class TripScreenshotTest {
 
     @Test fun gettingThereDark() = main("trip_main_getting_there_dark", driveAway(), dark = true)
 
-    /** At 200 % text the answer comes first and the route and the row follow it; the glyphs stay 22 dp. */
+    /** At 200 % text the answer comes first and the route and the row follow it; the glyphs stay 31 dp. */
     @Test
     @Config(fontScale = 2f, qualifiers = "w393dp-h1700dp-xxhdpi")
     fun gettingThereLargeText() = main("trip_main_getting_there_font_200", driveAway())
 
-    /** Five segments at 320 dp, 49 dp each, edge to edge with the panel. */
+    /** Five segments at 320 dp, about 61 dp each, edge to edge with the panel. */
     @Test
     @Config(qualifiers = "w320dp-h852dp-xxhdpi")
     fun gettingThereNarrow() = main("trip_main_getting_there_w320", driveAway())
