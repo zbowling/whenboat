@@ -150,7 +150,7 @@ class LicensesTest {
         // One version across the stores: Apple's MARKETING_VERSION.
         val apple = File(android.parentFile, "apple/project.yml").readText()
         val marketing = assertNotNull(Regex("""MARKETING_VERSION:\s*"([^"]+)"""").find(apple)).groupValues[1]
-        assertEquals("1.0.0", marketing)
+        assertTrue(Regex("""\d+\.\d+\.\d+""").matches(marketing), "MARKETING_VERSION is x.y.z: $marketing")
         assertEquals(marketing, BuildConfig.VERSION_NAME)
     }
 }
