@@ -25,7 +25,8 @@ Both are cheap once one exists: the wording is the same, only script and a
 few words differ. Traditional is listed first.
 
 **Matching.** A rider's preferred languages pick the first supported one:
-`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant*` → `zh-Hant`; any other `zh*` →
+`zh-TW`, `zh-HK`, `zh-MO`, `zh-Hant*` → `zh-Hant` unless the tag names
+the `Hans` script (`zh-Hans-HK` → `zh-Hans`, as Android's resources pick); any other `zh*` →
 `zh-Hans`; `fil*`, `tl*` → `tl`; `es*` → `es`; `vi*` → `vi`; else `en`.
 
 ## What is never translated
@@ -236,7 +237,7 @@ natural; Vietnamese without pronouns where possible).
 | Engine catalog (`service/fixtures/strings/`, 351 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED. `L10nFixtureTests` runs `l10n/cases.json`; must pass with every English fixture on a Mac |
-| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). One open difference from TS: `matchLanguage` lets an explicit `Hans` script win over a Traditional region (`zh-Hans-HK` → `zh-Hans`, as Android's own resource match picks), where TS gives `zh-Hant`; the rule above doesn't say, and no fixture pins it |
+| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
 | whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |

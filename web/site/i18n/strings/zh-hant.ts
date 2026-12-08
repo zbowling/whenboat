@@ -180,20 +180,6 @@ const zhHant: Strings = {
     saidReal: "正在顯示實際時間。",
   },
   beta: {
-  clock: {
-    tryIt: "試試看。選擇你的船。",
-    example: "範例：{time}",
-    now: "現在：{time}",
-    whenToLeave: "何時出發",
-    nextSailings: "接下來的班次",
-    margin: "緩衝",
-    pinLabel: "顯示平日 {time}",
-    pinHint: "關閉時使用實際時間。",
-    failed: "時刻表未能載入，所以時鐘停在平日傍晚。網頁版有你的船班。",
-    saidFlip: "已切換方向。",
-    saidPinned: "正在顯示平日。",
-    saidReal: "正在顯示實際時間。",
-  },
     h: "搶先體驗。",
     intro:
       "WhenBoat 正透過 Apple 的 TestFlight 在 iPhone、iPad 和 Mac 上進行私人測試。留下你的電子郵件，我們會把連結寄給你。接下來是 Android。",

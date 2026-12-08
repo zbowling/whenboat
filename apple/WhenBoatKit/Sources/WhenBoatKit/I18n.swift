@@ -150,7 +150,7 @@ public enum L10n {
             guard let primary = parts.first else { continue }
             let rest = parts.dropFirst()
             if primary == "zh" {
-                if rest.contains("hant") || rest.contains(where: { $0 == "tw" || $0 == "hk" || $0 == "mo" }) { return "zh-Hant" }
+                if !rest.contains("hans") && (rest.contains("hant") || rest.contains(where: { $0 == "tw" || $0 == "hk" || $0 == "mo" })) { return "zh-Hant" }
                 return "zh-Hans"
             }
             if primary == "fil" || primary == "tl" { return "tl" }

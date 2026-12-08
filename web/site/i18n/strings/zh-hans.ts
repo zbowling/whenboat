@@ -181,20 +181,6 @@ const zhHans: Strings = {
     saidReal: "正在显示实际时间。",
   },
   beta: {
-  clock: {
-    tryIt: "试试看。选择你的船。",
-    example: "示例：{time}",
-    now: "现在：{time}",
-    whenToLeave: "何时出发",
-    nextSailings: "接下来的班次",
-    margin: "缓冲",
-    pinLabel: "显示工作日 {time}",
-    pinHint: "关闭时使用实际时间。",
-    failed: "时刻表未能加载，所以时钟停在工作日傍晚。网页版有你的船班。",
-    saidFlip: "已切换方向。",
-    saidPinned: "正在显示工作日。",
-    saidReal: "正在显示实际时间。",
-  },
     h: "抢先体验。",
     intro:
       "WhenBoat 正通过 Apple 的 TestFlight 在 iPhone、iPad 和 Mac 上进行私人测试。留下你的电子邮箱，我们会把链接发给你。接下来是 Android。",

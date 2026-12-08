@@ -68,7 +68,7 @@ export function fill(
 /**
  * The first supported language among the rider's preferred ones
  * (docs/localization.md, "Matching"): `zh-TW`, `zh-HK`, `zh-MO` and any
- * `zh-Hant…` → `zh-Hant`; any other `zh…` → `zh-Hans`; `fil…`, `tl…` → `tl`;
+ * `zh-Hant…` → `zh-Hant` (an explicit `Hans` script wins: `zh-Hans-HK` → `zh-Hans`); any other `zh…` → `zh-Hans`; `fil…`, `tl…` → `tl`;
  * `es…` → `es`; `vi…` → `vi`; `en…` → `en`. None: `en`.
  */
 export function matchLanguage(preferred: readonly string[]): Lang {
@@ -76,7 +76,8 @@ export function matchLanguage(preferred: readonly string[]): Lang {
     const tag = raw.toLowerCase().replaceAll("_", "-");
     const [primary, ...rest] = tag.split("-");
     if (primary === "zh") {
-      if (rest.includes("hant") || rest.some((r) => r === "tw" || r === "hk" || r === "mo")) return "zh-Hant";
+      if (!rest.includes("hans") && (rest.includes("hant") || rest.some((r) => r === "tw" || r === "hk" || r === "mo")))
+        return "zh-Hant";
       return "zh-Hans";
     }
     if (primary === "fil" || primary === "tl") return "tl";
