@@ -33,7 +33,8 @@ on:
       play_track:
         description: Google Play track
         type: choice
-        options: [internal, alpha, beta, production]
+        # No production: a production rollout stays a step in Play Console.
+        options: [internal, alpha, beta]
         default: internal
       play_status:
         description: >-
@@ -108,6 +109,9 @@ jobs:
       BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
       SCHEME: ${{ matrix.scheme }}
       PLATFORM: ${{ matrix.platform }}
+      # Fixed paths, so cleanup finds them even when setup stops halfway.
+      KEYCHAIN_PATH: ${{ runner.temp }}/release.keychain-db
+      ASC_KEY_PATH: ${{ runner.temp }}/AuthKey.p8
     steps:
       - uses: actions/checkout@v4
 
@@ -142,12 +146,11 @@ jobs:
       # cloud signing, which is why the key needs the Admin role.
       - name: Install signing identity and API key
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           APPLE_DIST_CERT_P12_BASE64: ${{ secrets.APPLE_DIST_CERT_P12_BASE64 }}
           APPLE_DIST_CERT_PASSWORD: ${{ secrets.APPLE_DIST_CERT_PASSWORD }}
         run: |
-          keychain="$RUNNER_TEMP/release.keychain-db"
+          keychain="$KEYCHAIN_PATH"
           kc_pass="$(uuidgen)"
           security create-keychain -p "$kc_pass" "$keychain"
           security set-keychain-settings -lut 3600 "$keychain"
@@ -159,11 +162,8 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           security find-identity -v -p codesigning "$keychain"
 
-          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$key"
-          chmod 600 "$key"
-          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
-          echo "KEYCHAIN_PATH=$keychain" >> "$GITHUB_ENV"
+          umask 077
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$ASC_KEY_PATH"
 
       - name: Archive ${{ matrix.scheme }} (${{ matrix.platform }}), build ${{ env.BUILD_NUMBER }}
         working-directory: apple
@@ -213,8 +213,8 @@ jobs:
       - name: Remove signing material
         if: always()
         run: |
-          [ -n "${KEYCHAIN_PATH:-}" ] && security delete-keychain "$KEYCHAIN_PATH" || true
-          rm -f "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/dist.p12"
+          if [ -e "$KEYCHAIN_PATH" ]; then security delete-keychain "$KEYCHAIN_PATH" || rm -f "$KEYCHAIN_PATH"; fi
+          rm -f "$ASC_KEY_PATH" "$RUNNER_TEMP/dist.p12"
 
   android:
     needs: prepare
@@ -262,27 +262,22 @@ jobs:
           done
           exit $missing
 
-      # app/build.gradle.kts reads android/keystore.properties (gitignored),
-      # the same file the owner keeps locally.
+      # Only the keystore touches the disk. app/build.gradle.kts takes the
+      # path and the passwords from the environment, so a password with a
+      # backslash reaches the signer unchanged (no properties-file escaping).
       - name: Install upload keystore
         env:
           ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+
+      - name: Build signed ${{ matrix.flavor }} bundle, versionCode ${{ env.BUILD_NUMBER }}
+        env:
+          ANDROID_UPLOAD_KEYSTORE_PATH: ${{ runner.temp }}/upload.jks
           ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
           ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
-        run: |
-          ks="$RUNNER_TEMP/upload.jks"
-          echo "$ANDROID_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$ks"
-          chmod 600 "$ks"
-          umask 077
-          {
-            echo "storeFile=$ks"
-            echo "storePassword=$ANDROID_UPLOAD_KEYSTORE_PASSWORD"
-            echo "keyAlias=$ANDROID_UPLOAD_KEY_ALIAS"
-            echo "keyPassword=$ANDROID_UPLOAD_KEY_PASSWORD"
-          } > keystore.properties
-
-      - name: Build signed ${{ matrix.flavor }} bundle, versionCode ${{ env.BUILD_NUMBER }}
         run: |
           task="bundle${FLAVOR^}Release"
           ./gradlew ":app:$task" -Pwhenboat.versionCode="$BUILD_NUMBER"
@@ -313,4 +308,4 @@ jobs:
 
       - name: Remove signing material
         if: always()
-        run: rm -f keystore.properties "$RUNNER_TEMP/upload.jks"
+        run: rm -f "$RUNNER_TEMP/upload.jks"

@@ -57,9 +57,11 @@ snapshot, API and shared code paths.
 - `app/src/debug/` demo timetable (built from fixtures copied at build time;
   Woodstock's is `ShuttleDemoTimetable`, a synthetic shuttle week);
   `app/src/release/` has no demo.
-- Release signing reads the gitignored `keystore.properties`; CI's store
-  release (`.github/workflows/release.yml`, [docs/release/ci-release.md](../docs/release/ci-release.md))
-  writes the same file from secrets and passes `-Pwhenboat.versionCode`.
+- Release signing reads the gitignored `keystore.properties`. CI's store
+  release (`.github/workflows/release.yml`,
+  [docs/release/ci-release.md](../docs/release/ci-release.md)) passes the
+  upload key through `ANDROID_UPLOAD_*` environment variables, which win
+  over the file, and the build number as `-Pwhenboat.versionCode`.
 - Flavors. `Variant.kt` (main) is what shared code asks
   (`Variant.current`: link scheme, whether
   the commute surfaces exist). Each flavor's `variant/VariantUi.kt` has the same

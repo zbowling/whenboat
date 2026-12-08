@@ -15,7 +15,10 @@ It runs only by hand: **Actions → release → Run workflow**, choosing the
 stores, the apps, the Play track and status, and optionally the build
 number. It never runs on a push, a tag or a pull request.
 
-It does not submit anything for review. TestFlight's Public beta, Beta App
+It cannot release to Play's production track: `production` is not one of
+the choices. A `completed` release to `alpha` or `beta` goes to Google's
+review as Play does for any testing release; `internal` needs none, and a
+`draft` waits for you in Play Console. TestFlight's Public beta, Beta App
 Review, App Store review and a Play production rollout stay manual steps
 in each console ([checklist.md](checklist.md#store-listings-needs-your-approval-to-submit)).
 
@@ -48,9 +51,12 @@ fastlane and `match` are not used: plain `xcodebuild` already does this
 with one key and one certificate, and there is no second repo of
 encrypted certificates to keep.
 
-**Android.** The job writes the same `android/keystore.properties` that
-the owner keeps locally (gitignored), pointing at the upload keystore
-decoded into the runner's temp folder, and deletes both at the end. Play
+**Android.** The job decodes the upload keystore into the runner's
+temp folder and deletes it at the end. `build.gradle.kts` takes its path
+and the passwords from the environment (`ANDROID_UPLOAD_KEYSTORE_PATH` and
+friends) instead of `keystore.properties`, so a password with a backslash
+isn't mangled by properties-file escaping; locally, the gitignored
+`keystore.properties` still works as before. Play
 App Signing re-signs for riders, so CI only ever holds the **upload** key.
 Both flavors use the one upload key, because `build.gradle.kts` has one
 release signing config. If Woodstock's Play listing gets its own upload
