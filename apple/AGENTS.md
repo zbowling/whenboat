@@ -299,10 +299,11 @@ its flows).
   journey line"): the main screen's route block only (iPhone, iPad, the Mac
   window; Woodstock's `DockRoute`), never the menu-bar popover
   (`ClockBody.showsJourney`), widgets, the watch, the Live Activity or
-  intents. `tripHere` adds the estimate's fix's `crowMm`, `you`
-  (`YouLocation`), `atTo` and `ownWay` to `TripHere`; `tripLocated` keeps
-  them with the answer's own `travelBasis` (the footnote's basis) in
-  `ClockState.journey`, in memory only; views read `ClockState.youLine(from:)`
+  intents. `tripHere` adds the estimate's fix's `crowMm`
+  (`Journey.crowMm`), `you` and `youUntil` (`Journey.youLocation`), `atTo`
+  and `ownWay` to `TripHere`; `tripLocated` keeps them with the answer's
+  own `travelBasis` (the footnote's basis) and `hereBand` in
+  `ClockState.journey`, in memory only, and wakes just after `youUntil`; views read `ClockState.youLine(from:)`
   (the engine's `Journey.youLine`) and draw `YouRow` above FROM and
   `RouteLine(continues:)` (the `FadingDots` after TO). Units are
   `DistanceUnits.current` (the phone's measurement system). The drawn line

@@ -208,12 +208,13 @@ public struct FadingDots: View {
 }
 
 /// The journey line's first row (components.md "The journey line"): the
-/// engine's `You · 0.6 mi away · 15 min walk` in 13 pt `ink2`, broken only
-/// between its parts, with the dimmed You dot level with its first line and,
-/// when the line has a leg, a short dotted leg down into the FROM dot (none
-/// far away: nothing ties the rider to the terminal). Hidden from assistive
-/// tech: FROM speaks it (`spokenFrom`). `toFromDot` is how far the FROM dot's
-/// top sits below this row's bottom edge, less `gap`.
+/// engine's `You · 0.6 mi away · 15 min walk` in 13 pt `ink2` (`You` at
+/// weight 500), broken only between its parts (no dot at a break), with
+/// the dimmed You dot level with its first line and, when the line has a
+/// leg, a short dotted leg down into the FROM dot (none far away: nothing
+/// ties the rider to the terminal). Hidden from assistive tech: FROM speaks
+/// it (`spokenFrom`). `toFromDot` is how far the FROM dot's top sits below
+/// this row's bottom edge, less `gap`.
 public struct YouRow: View {
     let line: YouLine
     let toFromDot: CGFloat
@@ -229,7 +230,8 @@ public struct YouRow: View {
     }
 
     public var body: some View {
-        DotSeparatedText(line.text)
+        // `You` (the engine's first part) at weight 500, as the study sets it.
+        DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t })
             .font(.wbZone)
             .foregroundStyle(WB.ink2)
             .fixedSize(horizontal: false, vertical: true)
