@@ -84,16 +84,46 @@ is cancelled. It runs on local updates only; there's no push server.
 
 ## Apple Watch
 
-- **App:** the short route (`San Francisco → Alameda Seaplane`, 2 lines max),
-  then the answer (number 44 bold with its unit), then the detail and the
-  next line. The wave runs under the answer without the boat. Dark tokens.
+- **App:** the short route (`San Francisco → Alameda Seaplane`, the full
+  width), with the round swap button (↑↓, the iPhone's flip) in the
+  top-leading corner across from the time, then the answer
+  (number 44 bold with its unit), then the detail and the next line. The
+  wave runs under the answer without the boat. Dark tokens, Helvetica, the
+  system's side margins (`scenePadding`).
+- **Swap and trip picker** (as built, 2026-12-07; owner approved "add
+  both"). The swap reverses the trip. Tapping the route opens a short list
+  the Digital Crown scrolls: `Use iPhone's trip`, `Your trips` (the phone's
+  trip and the seed, and their reverses, from the decision the phone
+  already sends; never the trip memory), then `Leaving from`, whose
+  terminal opens `Going to` with only the terminals it serves. One tap picks
+  (a click) and closes; rows are short names only, 44 pt tall, with one
+  checkmark at most (`Leaving from` rows are never checked); the first
+  header is `Choose terminals`. A swap or pick that lands on the phone's
+  own trip is no choice: the watch follows the phone again.
+  - **Decisions (owner):** the choice is local to the watch (a file in its
+    App Group, never sent anywhere) and shows `YOUR CHOICE` over the route,
+    as a pick does on the iPhone. It lasts until the phone sends a new trip
+    (a new automatic choice or a change on the phone), which then wins, or
+    until the phone's own timeline comes round to the chosen trip (a
+    morning swap to the way home ends at the phone's evening leg; owner,
+    2026-12-07); `Use iPhone's trip` clears it at once. Complications
+    follow the watch's current choice.
+  - **Owner questions (open):** should the choice also lapse on its own
+    like the phone's pick (2 hours unseen)? Should an explicit pick of the
+    same trip on the phone win too? Is `Your trips` (at most four, reverses
+    included) the right size? Keep the wording `Use iPhone's trip`? Short
+    names in `Leaving from` and `Going to` (as built) or full names as on
+    the iPhone? Keep `Choose terminals` as the sheet's header? Should the
+    choice end when the phone's own trip comes round to it?
+    Details: [platforms/apple.md](../platforms/apple.md#the-watchs-own-choice-swap-and-trip-picker).
 - **Complications** (as built, 2026-12-06): the watch shares the Lock
   Screen accessories (`WhenBoatWidget.swift`). The rectangular shows `Leave
   5:00`, `5:20 ferry · Alameda Seaplane` (just `5:20 ferry` when that
   doesn't fit) and the engine's next line, `Next option: leave 5:45` (the
   zone note instead when there is one); the inline is `Leave 5:00 · 5:20
   ferry`; the circular is `LEAVE` over `5:00`; the corner is `5:00` with a
-  `Leave by` label. Demo data adds its marker on each: `Demo timetable` as
+  `Leave by` label. They follow the trip the watch shows, its own choice
+  included. Demo data adds its marker on each: `Demo timetable` as
   the rectangular's third line, `· Demo` inline, `DEMO` on the circular and
   `Demo · Leave by` on the corner.
 
