@@ -77,6 +77,10 @@ it is tied to a particular agent.
 | [`whenboat-verify`](.agents/skills/whenboat-verify/SKILL.md) | After any change, before committing or pushing, and when CI fails. It runs lint, tests and builds for whatever you touched, plus the simulator, emulator and web acceptance recipes. |
 | [`whenboat-design`](.agents/skills/whenboat-design/SKILL.md) | Any visual or interaction work. It applies the design system (tokens, components, motifs, motion, accessibility) on each platform. |
 
+**How we work:** one worktree per branch, then build, review, fix and
+verify, then one integration branch:
+[docs/guides/agent-workflows.md](docs/guides/agent-workflows.md).
+
 ## Commands
 
 ```bash

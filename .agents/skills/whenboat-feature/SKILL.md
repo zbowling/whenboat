@@ -24,6 +24,12 @@ Before you start, read the three maps:
   its own worked case:
   [docs/guides/travel-mode.md](../../../docs/guides/travel-mode.md).
 
+If several agents share the work (one per platform, reviewers, an
+integration branch), follow
+[docs/guides/agent-workflows.md](../../../docs/guides/agent-workflows.md):
+one worktree per branch, the build, review, fix and verify stages, and the
+merge order and conflict hot spots.
+
 ## 1. Classify the change
 
 First check the change against [docs/product.md](../../../docs/product.md):
