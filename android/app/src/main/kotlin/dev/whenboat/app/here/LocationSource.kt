@@ -16,22 +16,22 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
-import android.location.LocationRequest
-import android.os.Build
-import android.os.CancellationSignal
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
-import androidx.core.util.Consumer
 import dev.whenboat.core.engine.Fix
+import dev.whenboat.core.engine.NearTuning
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TravelTuning
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.math.floor
 
@@ -39,6 +39,13 @@ private const val FIX_TIMEOUT_SECONDS = 15L
 
 /** How long one fix may take; a pending one is cancelled on hide. */
 val FIX_TIMEOUT: Duration = Duration.ofSeconds(FIX_TIMEOUT_SECONDS)
+
+/**
+ * A walk's fix ends its request at this accuracy: the engine's `precise`
+ * (30 m), the most the near hold and a band's `confident` take from one fix.
+ * Both are pinned by fixtures; never a copy of their number.
+ */
+internal val PRECISE_METERS: Double = minOf(NearTuning.PRECISE_ACCURACY_METERS, TravelTuning.PRECISE_ACCURACY_METERS)
 
 /** One-shot fixes, behind an interface so tests and the debug demo inject their own (never the OS in demo mode). */
 fun interface LocationSource {
@@ -149,17 +156,43 @@ class AndroidLocationAccess(
 }
 
 /**
- * The platform provider: `LocationManagerCompat.getCurrentLocation`, which is
- * `LocationManager.getCurrentLocation` on API 30+ and, on API 29 (minSdk), a
- * single update request (or a last location under 10 s old) with its own
- * timeout. Ours is 15 s, and cancelling the coroutine cancels the request.
- * [elapsedMillis] is the graph's monotonic clock; [Location] never leaves.
+ * The platform provider: one update request (`LocationManagerCompat.requestLocationUpdates`,
+ * the platform call with a quality on API 31+), stopped by the first reading
+ * taken for it that is enough (a walk: within [PRECISE_METERS]; a drive: any),
+ * by our timeout (15 s, which gives a walk the most accurate new reading it
+ * saw) or by cancelling the coroutine.
+ *
+ * A walk waits for a precise reading because near close terminals the near
+ * hold counts a fix over 30 m for nothing (`close && !precise`): indoors the
+ * first reading can be Wi-Fi at 40–70 m with GPS settling seconds later, and
+ * keeping that first reading ended in `Couldn't find you`. This is stricter
+ * than Apple: Apple asks `requestLocation()` at 10 m and retries at best only
+ * after a `rough` fix (a walk's over 150 m), so a 40–150 m answer there is
+ * kept with no retry and may hit the same near hold (UNVERIFIED on a phone).
+ * The cost: a walk that never gets under 30 m answers at the timeout, not at
+ * once, even far from close terminals where the first reading would have
+ * decided. A drive asks a balanced quality that is rarely under 30 m, so it
+ * keeps the first (Apple's drive asks only 100 m). A new reading with no
+ * accuracy ends either request, as on Apple, with the best kept so far or
+ * null. Timings UNVERIFIED on a real phone.
+ *
+ * A fix is a reading taken after it was asked for, as the web board's
+ * `maximumAge: 0`: a reading the platform had before the ask is never one.
+ * `getCurrentLocation` (used until 2026-12-07) hands back the provider's last
+ * location while it is under 30 s old on API 31+ (10 s on API 29), so the
+ * commute model's confirming fix, asked for 20 s after the first, came back
+ * as the first reading again and could never confirm a terminal: the owner's
+ * `Finding your terminal…`, then `Couldn't find you just now`. The update
+ * request's interval is 0, so the platform delivers no historical reading
+ * either (it only does so for intervals over 30 s); any it did would be
+ * skipped here. Readings are compared on [elapsedMillis], the graph's
+ * monotonic clock, never the wall clock. [Location] never leaves.
  */
 class AndroidLocationSource(
     private val context: Context,
     private val elapsedMillis: () -> Long,
 ) : LocationSource {
-    /** The consumer only resumes a continuation, so it runs wherever the platform calls it. */
+    /** The listener only resumes a continuation or removes itself, so it runs wherever the platform calls it. */
     private val direct = Executor { it.run() }
 
     // Precise access is checked just before the call; a revoke in between is caught as a SecurityException.
@@ -185,17 +218,23 @@ class AndroidLocationSource(
         ) {
             null
         } else {
-            withTimeoutOrNull(timeout.toMillis()) { request(lm, provider, mode, timeout, now) }
+            request(lm, provider, mode, timeout, now)
         }
     }
 
     /**
-     * One getCurrentLocation call; the reading is converted where it arrives
-     * and dropped. From API 31 the request names its quality: high accuracy
-     * for a walk (waterfront Wi-Fi is sparse, and a coarse fix would be
-     * `rough` exactly where barriers matter), balanced for a drive. Before
-     * that, LocationManagerCompat: the platform call on API 30, one update
-     * request (or a last location under 10 s old) on API 29.
+     * One update request. A reading taken at or after the ask is converted
+     * where it arrives and dropped. A walk's request ends with the first one
+     * within [PRECISE_METERS]; a rougher one is kept if it is the most
+     * accurate so far, and when the timeout comes without a precise one the
+     * best kept is the fix (null only if no new reading came at all). A
+     * drive's request ends with its first new reading, as before. A new
+     * reading with no accuracy ends either request with the best kept so far
+     * (null for a drive, or a walk with none yet), as Apple's.
+     * High accuracy for a walk (waterfront Wi-Fi is sparse, and a coarse fix
+     * would be `rough` exactly where barriers matter), balanced for a drive.
+     * The request's own duration is our timeout, so the platform ends it even
+     * if nothing else does; the timeout and cancelling the coroutine remove it.
      */
     @SuppressLint("MissingPermission")
     private suspend fun request(
@@ -204,51 +243,78 @@ class AndroidLocationSource(
         mode: TravelMode,
         timeout: Duration,
         now: () -> Instant,
-    ): Fix? =
-        suspendCancellableCoroutine { cont ->
-            val signal = CancellationSignal()
-            cont.invokeOnCancellation { signal.cancel() }
-            val consumer =
-                Consumer<Location?> { location ->
-                    // Converted here and dropped: only the engine's Fix leaves.
-                    val fix =
-                        location?.let {
-                            fixOf(
-                                it.latitude,
-                                it.longitude,
-                                it.accuracy.takeIf { _ -> it.hasAccuracy() },
-                                it.speed.takeIf { _ -> it.hasSpeed() },
-                                elapsedMillis() - LocationCompat.getElapsedRealtimeMillis(it),
-                                now(),
-                            )
+    ): Fix? {
+        val asked = elapsedMillis()
+        val enough = if (mode == TravelMode.Drive) Double.POSITIVE_INFINITY else PRECISE_METERS
+        // The most accurate new reading so far: the platform's thread writes it, the timeout reads it.
+        val best = AtomicReference<Fix?>(null)
+        val answered = AtomicBoolean(false)
+        val precise =
+            withTimeoutOrNull(timeout.toMillis()) {
+                suspendCancellableCoroutine { cont ->
+                    val listener =
+                        object : LocationListenerCompat {
+                            override fun onLocationChanged(location: Location) {
+                                val at = LocationCompat.getElapsedRealtimeMillis(location)
+                                // Taken before the ask: the platform's cached reading, never a fix. Wait for the next.
+                                if (at < asked || !cont.isActive) return
+                                // Converted here and dropped: only the engine's Fix leaves.
+                                val fix =
+                                    fixOf(
+                                        location.latitude,
+                                        location.longitude,
+                                        location.accuracy.takeIf { location.hasAccuracy() },
+                                        location.speed.takeIf { location.hasSpeed() },
+                                        elapsedMillis() - at,
+                                        now(),
+                                    )
+                                if (fix == null) {
+                                    // No accuracy (`noFix`): the request ends, as Apple's (its ask gives nil, its
+                                    // retry at best keeps the first fix). The best kept so far, or null, is the answer.
+                                    LocationManagerCompat.removeUpdates(lm, this)
+                                    if (answered.compareAndSet(false, true)) cont.resume(null)
+                                    return
+                                }
+                                // Kept before resuming: if the timeout cancels between the check above and the
+                                // resume, the resume is ignored and the timeout's answer is still this reading.
+                                best.updateAndGet { kept ->
+                                    if (kept == null || fix.accuracyMeters < kept.accuracyMeters) fix else kept
+                                }
+                                if (fix.accuracyMeters <= enough) {
+                                    LocationManagerCompat.removeUpdates(lm, this)
+                                    if (answered.compareAndSet(false, true)) cont.resume(fix)
+                                }
+                            }
                         }
-                    if (cont.isActive) cont.resume(fix)
+                    cont.invokeOnCancellation { LocationManagerCompat.removeUpdates(lm, listener) }
+                    try {
+                        LocationManagerCompat.requestLocationUpdates(lm, provider, updateRequest(mode, timeout), direct, listener)
+                    } catch (_: SecurityException) {
+                        // Revoked between the check and the call: no fix. Nothing is logged.
+                        if (answered.compareAndSet(false, true)) cont.resume(null)
+                    }
                 }
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val quality =
-                        if (mode ==
-                            TravelMode.Drive
-                        ) {
-                            LocationRequest.QUALITY_BALANCED_POWER_ACCURACY
-                        } else {
-                            LocationRequest.QUALITY_HIGH_ACCURACY
-                        }
-                    val request =
-                        LocationRequest
-                            .Builder(0)
-                            .setQuality(quality)
-                            .setDurationMillis(timeout.toMillis())
-                            .build()
-                    lm.getCurrentLocation(provider, request, signal, direct) { consumer.accept(it) }
-                } else {
-                    LocationManagerCompat.getCurrentLocation(lm, provider, signal, direct, consumer)
-                }
-            } catch (_: SecurityException) {
-                // Revoked between the check and the call: no fix. Nothing is logged.
-                if (cont.isActive) cont.resume(null)
             }
-        }
+        // No precise reading by the timeout (or a reading with no accuracy): the most accurate new one, or null.
+        return precise ?: best.get()
+    }
+
+    /** Interval 0, no minimum distance, the mode's quality, and our timeout as the request's own duration. */
+    private fun updateRequest(
+        mode: TravelMode,
+        timeout: Duration,
+    ): LocationRequestCompat =
+        LocationRequestCompat
+            .Builder(0)
+            .setQuality(
+                if (mode == TravelMode.Drive) {
+                    LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY
+                } else {
+                    LocationRequestCompat.QUALITY_HIGH_ACCURACY
+                },
+            ).setMinUpdateDistanceMeters(0f)
+            .setDurationMillis(timeout.toMillis())
+            .build()
 }
 
 /** A fix every 15 s on a trip (UNVERIFIED tuning, owner decision 18); the engine looks at most every 20 s. */
