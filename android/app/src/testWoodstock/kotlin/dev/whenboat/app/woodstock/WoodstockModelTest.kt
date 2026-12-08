@@ -8,6 +8,7 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.RouteContext
+import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.defaultPair
 import dev.whenboat.app.ui.dotLines
@@ -25,6 +26,8 @@ import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.AccessTo
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.Decision
+import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
 import dev.whenboat.core.engine.ReminderSound
@@ -349,6 +352,36 @@ class WoodstockModelTest {
         val back = widget(ShuttleFixture.inputs(settings = ShuttleFixture.settings(ShuttleDirection.TowardsAlameda)))
         assertEquals("Towards Alameda", back.ferry?.destination)
         assertEquals("Jack London Square" to "Alameda Landing", back.fromName to back.toName)
+    }
+
+    /**
+     * Parity review 2026-12-07, as Apple's widgets: with the device in
+     * another zone the widget's last line is the engine's zone note; and in
+     * the commute model the widget redraws at the decision's next leg, so it
+     * turns to the other side without the app.
+     */
+    @Test
+    fun theWidgetSaysTheZoneAndTurnsAtTheDecisionsNextLeg() {
+        val away = widget(ShuttleFixture.inputs().copy(deviceZone = "America/New_York"))
+        assertEquals("Times in Pacific Time", away.next)
+        assertEquals("Times in Pacific Time", away.spokenNext)
+        assertEquals("Next option: leave 5:38", widget(ShuttleFixture.inputs()).next, "no note in the board's own zone")
+
+        val now = ShuttleFixture.TUE
+        val turn = now.plusSeconds(5 * 60)
+        val decision =
+            Decision(
+                now,
+                listOf(
+                    DecisionLeg(now.minusSeconds(3600), Docks.ALAMEDA, Docks.JACK_LONDON, 8, null),
+                    DecisionLeg(turn, Docks.JACK_LONDON, Docks.ALAMEDA, 8, null),
+                ),
+            )
+        val base = ShuttleFixture.inputs()
+        val trips = base.copy(settings = base.settings.copy(tripModel = true), trips = TripsInputs(decision = decision))
+        assertEquals(turn, widget(trips).nextUpdate)
+        // Not in the legacy model: the decision isn't read there.
+        assertTrue(widget(base.copy(trips = TripsInputs(decision = decision))).nextUpdate != turn)
     }
 
     @Test

@@ -161,6 +161,16 @@ class TripModelTest {
         assertEquals("Pick your terminal", none.headline)
     }
 
+    /** In another zone the widget's last line is the engine's `Times in Pacific Time`, as Apple's widgets (parity review 2026-12-07). */
+    @Test
+    fun theWidgetSaysTheTimetablesZoneAwayFromIt() {
+        val home = widgetUiState(TripDemo.inputs(at0700, settings = seeded))
+        assertTrue(home.next != "Times in Pacific Time", "no note in the board's own zone")
+        val away = widgetUiState(TripDemo.inputs(at0700, settings = seeded).copy(deviceZone = "America/New_York"))
+        assertEquals("Times in Pacific Time", away.next)
+        assertEquals("Times in Pacific Time", away.spokenNext)
+    }
+
     @Test
     fun anAnswerIsAlwaysAnEngineAnswer() {
         val m = main(TripDemo.inputs(at0700, settings = seeded))

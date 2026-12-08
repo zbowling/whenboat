@@ -123,12 +123,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                     glanceNextChange(answer, now),
                     route.choice?.nextAutoChange,
                     route.choice?.overrideExpiresAt,
-                    // The decision's next leg: the trip turns there without the app running.
-                    inputs.trips.decision
-                        ?.timeline
-                        ?.map { it.at }
-                        ?.firstOrNull { it > now }
-                        .takeIf { trips },
+                    decisionNextLeg(inputs),
                 ).filter { it > now }
                     .minOrNull()
             WidgetUiState(
@@ -139,17 +134,26 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 fromLabel = listOfNotNull(directionLabel(route.choice), "FROM").joinToString(" · "),
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
-                next = answer.text.next,
+                // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
+                next = answer.text.zoneNote ?: answer.text.next,
                 demo = snapshot.synthetic,
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
                 spoken = spoken(answer, board, route, inputs),
-                spokenNext = spokenGlance(answer, board, route.plan, inputs.clock, now).next,
+                spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, route.plan, inputs.clock, now).next,
             )
         }
     }
 }
+
+/** The commute model's decision's next leg: a widget turns there without the app running (WhenBoat and Woodstock). */
+fun decisionNextLeg(inputs: UiInputs): Instant? =
+    inputs.trips.decision
+        ?.timeline
+        ?.map { it.at }
+        ?.firstOrNull { it > inputs.now }
+        ?.takeIf { inputs.settings.tripModel }
 
 /** `Leave 5:00 PM. 5:20 PM ferry to Alameda Seaplane`: the glance text as TalkBack says it. */
 private fun spoken(

@@ -10,6 +10,7 @@ import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.FerryParts
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
+import dev.whenboat.app.ui.decisionNextLeg
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.resolveRoute
 import dev.whenboat.core.engine.AnswerState
@@ -64,13 +65,15 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         fromLabel = null,
         fromName = Docks.label(route.from.id, route.from.name),
         toName = Docks.label(route.to.id, route.to.name),
-        next = answer.text.next,
+        // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
+        next = answer.text.zoneNote ?: answer.text.next,
         demo = snapshot.synthetic,
         deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = inputs.settings.tripModel),
-        // glanceNextChange already includes the next terminal-local midnight.
-        nextUpdate = glanceNextChange(answer, now)?.takeIf { it > now },
+        // glanceNextChange already includes the next terminal-local midnight; the decision's next leg turns the
+        // widget to the other side without the app, as WhenBoat's and Apple's shared timeline do.
+        nextUpdate = listOfNotNull(glanceNextChange(answer, now), decisionNextLeg(inputs)).filter { it > now }.minOrNull(),
         sailingId = if (leaving) answer.primary?.sailingId else null,
         spoken = listOfNotNull(heard.title, heard.detail, direction.label.takeIf { leaving }).joinToString(". "),
-        spokenNext = heard.next,
+        spokenNext = answer.text.zoneNote ?: heard.next,
     )
 }
