@@ -62,13 +62,15 @@ class FindingTerminalTest {
     private fun now(): Instant = t0.plusMillis(SystemClock.elapsedRealtime() - base)
 
     /** About 400 m west of the Seaplane Lagoon gate, inside Main Street's walk grid too: a close fix (TripReviewTest). */
-    private fun westAlameda(at: Long = SystemClock.elapsedRealtime()) =
-        Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = 37.7764
-            longitude = -122.3033
-            accuracy = 10f
-            elapsedRealtimeNanos = at * 1_000_000
-        }
+    private fun westAlameda(
+        at: Long = SystemClock.elapsedRealtime(),
+        accuracy: Float = 10f,
+    ) = Location(LocationManager.GPS_PROVIDER).apply {
+        latitude = 37.7764
+        longitude = -122.3033
+        this.accuracy = accuracy
+        elapsedRealtimeNanos = at * 1_000_000
+    }
 
     private fun requested() =
         listOf(FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).any {
@@ -83,15 +85,18 @@ class FindingTerminalTest {
         }
     }
 
-    /** One `locate`, as the controller makes it: the platform answers a request it still waits on with a reading taken now. */
-    private fun locate(session: HereSession) {
+    /** One `locate`, as the controller makes it: the platform answers a request it still waits on with [readings] taken now. */
+    private fun locate(
+        session: HereSession,
+        readings: () -> List<Location> = { listOf(westAlameda()) },
+    ) {
         val source = AndroidLocationSource(app) { SystemClock.elapsedRealtime() }
         val pending =
             CoroutineScope(Dispatchers.Default).async {
                 session.locate(source, { DemoTravel.table }, { null }, ::now, trips = true)
             }
         runMainUntil { requested() || pending.isCompleted }
-        if (!pending.isCompleted) shadowOf(lm).simulateLocation(westAlameda())
+        if (!pending.isCompleted) readings().forEach { shadowOf(lm).simulateLocation(it) }
         runMainUntil { pending.isCompleted }
         runBlocking { pending.await() }
     }
@@ -101,14 +106,46 @@ class FindingTerminalTest {
         if (!by.isNegative && !by.isZero) ShadowSystemClock.advanceBy(by)
     }
 
-    @Test
-    fun aRiderBetweenCloseTerminalsIsFoundNotToldCouldntFindYou() {
+    private fun startSession(): HereSession {
         shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
         shadowOf(lm).setLocationEnabled(true)
         shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         ShadowSystemClock.advanceBy(Duration.ofMinutes(10))
         base = SystemClock.elapsedRealtime()
-        val session = HereSession(AndroidLocationAccess(app))
+        return HereSession(AndroidLocationAccess(app))
+    }
+
+    /**
+     * Indoors the first new reading of each ask is Wi-Fi at 65 m, which near
+     * close terminals counts for nothing (`close && !precise`); GPS at 8 m
+     * follows within the window. Keeping the first reading ended in
+     * `Couldn't find you`; the walk's request waits for the precise one.
+     */
+    @Test
+    fun aRoughWiFiReadingFirstStillFindsTheTerminal() {
+        val session = startSession()
+        assertEquals(LocationAccess.Precise, session.refreshAccess())
+        session.onShowNear(now())
+        val wifiThenGps = { listOf(westAlameda(accuracy = 65f), westAlameda(accuracy = 8f)) }
+
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+        locate(session, wifiThenGps)
+        assertEquals(SetupUi.Finding, noTripSetup(true, LocationAccess.Precise, session.state.value), "waits for its confirming fix")
+        repeat(2) {
+            val next = session.state.value.confirmDue(null, now()) ?: return@repeat
+            advanceTo(next)
+            locate(session, wifiThenGps)
+        }
+        session.settle()
+
+        val located = assertNotNull(session.state.value.located(), "the precise reading of each ask is the fix: it is found")
+        assertEquals(TripDemo.SEAPLANE, located.terminal)
+        assertTrue(located.confirmed)
+    }
+
+    @Test
+    fun aRiderBetweenCloseTerminalsIsFoundNotToldCouldntFindYou() {
+        val session = startSession()
         assertEquals(LocationAccess.Precise, session.refreshAccess())
         session.onShowNear(now())
 
