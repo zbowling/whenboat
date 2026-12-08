@@ -855,9 +855,9 @@ class Live {
   classify(b: Boat, band: LiveBand, memory: LiveMemory): { claim: LiveClaim; memory: LiveMemory } {
     const raw = this.cannotRaw(b, band);
     const firm = band.precise && band.agrees;
-    // Walk at lo 0; a bike at reach 0 (its lo holds the minute to wheel it aboard); never a drive.
-    const mode = this.here!.mode;
-    if (firm && ((mode === "walk" && band.loMinutes === 0) || (mode === "bike" && band.reachMinutes === 0)))
+    // Walk at lo 0 only. Never a drive (parking and the walk are ahead), and never a bike: its
+    // reach 0 is anything within about 500 m and may come from a cell across the water.
+    if (firm && this.here!.mode === "walk" && band.loMinutes === 0)
       return { claim: "arrived", memory: { cannotSeen: null } };
     let next: LiveMemory = { cannotSeen: null };
     if (band.precise && raw) {

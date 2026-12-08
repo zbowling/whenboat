@@ -1144,7 +1144,7 @@ export function liveFixtures(h) {
       ...over,
     });
   const B520 = W.boarding("17:20");
-  // At the gate at 17:12 (walk lo 0, or bike reach 0): You're at the terminal; location stops.
+  // At the gate at 17:12 (walk lo 0; never a bike or a drive band): You're at the terminal; location stops.
   const arrived520 = (staleAt) =>
     content({
       layer: "trip",
@@ -1487,7 +1487,7 @@ export function liveFixtures(h) {
       { follow: TL, now: at("17:12"), here: here(band(0, 3, 0, 3, at("17:12"))) },
       { content: arrived520(at("17:14:00.001")), follow: tripFollow(at("17:00"), true, { trip: trip(at("17:00"), true, "arrived") }) },
     ),
-    // Bike (travel-time.md "Bike"): maxAge 90 s like drive, `Can't bike to …`, and arrival at reach 0.
+    // Bike (travel-time.md "Bike"): maxAge 90 s like drive, `Can't bike to …`, and never arrival from the band (as drive).
     cs(
       "trip-bike-close",
       "Bike, band 11–21 r9 confident by agreement @17:00:30: 17:21:30 is after 17:15 and not can't, so Might make; bike maxAge is 90 s (as drive), so the claim lasts until 17:02:00.001.",
@@ -1507,10 +1507,16 @@ export function liveFixtures(h) {
       { content: onTrack520(at("17:11"), at("17:12:30.001"), { boarding: B520, spoken: say(W.onTrack("17:20"), ARR545.line, W.beThereShort("17:15"), B520, DEMO) }), follow: TL },
     ),
     cs(
-      "trip-bike-arrived",
-      "Bike, band 1–3 r0 @17:12, precise and agreeing: reach 0 is the gate (lo 1 is the minute to wheel the bike aboard), so You're at the terminal as trip-arrived and location stops; the claim is stale at 17:13:30.001 (90 s).",
+      "trip-bike-reach-0-not-arrived",
+      "Bike, band 1–3 r0 @17:12, precise and agreeing: a bike never latches arrival from its band (as drive). Reach 0 is anything within about 500 m in a straight line, and a 250 m bike cell can hold both shores of the Oakland estuary, so a rider still riding along the far waterfront must not lose the trip. On track (17:12 + 3 = 17:15 ≤ 17:15), location keeps running; stale at 17:13:30.001 (90 s).",
       { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:12"), here: here(band(1, 3, 0, 3, at("17:12")), { mode: "bike" }) },
-      { content: arrived520(at("17:13:30.001")), follow: tripFollow(at("17:00"), true, { trip: trip(at("17:00"), true, "arrived") }) },
+      { content: onTrack520(at("17:12"), at("17:13:30.001"), { boarding: B520, spoken: say(W.onTrack("17:20"), ARR545.line, W.beThereShort("17:15"), B520, DEMO) }), follow: TL },
+    ),
+    cs(
+      "trip-bike-reach-0-across-the-water",
+      "Bike, band 1–24 r0 @17:12, precise and agreeing, from a bike cell that straddles the estuary (lo 0 from the near shore, hi from the far one): not arrived; 17:12 + 24 = 17:36 is after 17:15 and the reach 0 can't be can't, so Might make, and location keeps running.",
+      { settings: settingsOf(plan(15, 5, "bike")), follow: TL, now: at("17:12"), here: here(band(1, 24, 0, 3, at("17:12")), { mode: "bike" }) },
+      { content: close520(at("17:12"), at("17:13:30.001"), { boarding: B520, spoken: say(W.mightMake("17:20"), ARR545.line, MISS, B520, DEMO) }), follow: TL },
     ),
     cs(
       "trip-bike-arrived-imprecise-agrees",
@@ -2018,7 +2024,7 @@ export function liveFixtures(h) {
     },
     trip: {
       description:
-        "On my way (live-activity.md \"Layer 2\"): You have to be-there-by then Departs in; the claims On track for / Might make / Can't walk (drive, bike) to … in time with their staleAt; two precise, agreeing fixes before a move; the move back; expiry; arrival at the terminal (walk at lo 0, bike at reach 0 since its lo holds the minute to wheel it aboard, never drive); the last boat; the pace; the cap; a delay; demo tags; buffer 0.",
+        "On my way (live-activity.md \"Layer 2\"): You have to be-there-by then Departs in; the claims On track for / Might make / Can't walk (drive, bike) to … in time with their staleAt; two precise, agreeing fixes before a move; the move back; expiry; arrival at the terminal (walk at lo 0 only; never a bike, whose reach 0 is anything within about 500 m and may be across the water, and never a drive); the last boat; the pace; the cap; a delay; demo tags; buffer 0.",
       cases: trips,
     },
     woodstock: {

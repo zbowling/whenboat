@@ -128,7 +128,8 @@ data class AtFrom(
 
 /**
  * At the gate: a firm band to FROM that starts at 0 (a drive's test is its
- * reach, as its lower bound includes drop-off), or [atTerminal] naming FROM.
+ * reach, as its lower bound includes drop-off; a bike's band never counts),
+ * or [atTerminal] naming FROM.
  * [band] is the usable band to [from] or null; [atTerminal] is [atTerminal]'s
  * result for the fix (null without a precise grant). A band counts only when
  * it is firm (precise AND agrees: stricter than the spec's `confident`,
@@ -145,9 +146,10 @@ fun atFrom(
         when (mode) {
             TravelMode.Walk -> band?.loMinutes == 0
 
-            // A bike's lower bound holds the minute to wheel it aboard, so its test is reach 0, as a drive's.
-            TravelMode.Drive, TravelMode.Bike -> band?.reachMinutes == 0
+            TravelMode.Drive -> band?.reachMinutes == 0
 
+            // A bike's band never says "at the gate": its reach 0 is anything within about 500 m and
+            // may come from a cell across the water. A bike is at the terminal only through atTerminal.
             else -> false
         }
     val byBand = band != null && band.precise && band.agrees && zero

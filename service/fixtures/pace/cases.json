@@ -30,7 +30,7 @@
         "id": "quick",
         "percent": 80,
         "label": "I'm quick",
-        "line": "I walk fast and don't hang about.",
+        "line": "I get going and don't hang about.",
         "default": false
       },
       {
@@ -9154,7 +9154,7 @@
     ]
   },
   "atFrom": {
-    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode is drive or bike AND band.reachMinutes = 0))) OR atTerminal = from. A bike's lo includes the minute to wheel it aboard, so its test is reach 0, as a drive's. firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
+    "description": "atFrom({ mode, band, atTerminal, from }) → { atFrom, suppressReach }. band is the usable band to FROM or null ({ precise, agrees, loMinutes, reachMinutes }); atTerminal is near/cases.json `atTerminal`'s result for the fix, which is null without a precise grant. atFrom = (band ≠ null AND firm(band) AND ((mode = walk AND band.loMinutes = 0) OR (mode = drive AND band.reachMinutes = 0))) OR atTerminal = from. A bike's band never puts the rider at the gate: its reach 0 is anything within about 500 m in a straight line (the 30 km/h floor, and bike_lo at 25 km/h), and a 250 m bike cell can hold both shores of the Oakland estuary, so a bike is at the terminal only through atTerminal (the walk gates, within 100 m). firm = precise AND agrees: PINNED STRICTER THAN THE SPEC'S `confident` (which today is precise OR agrees), because basis 0 with no leave-by is the least conservative state in the model: two agreeing 150 m fixes whose disc touches the gate are not `at the terminal`. With mode none (Bus or another way) a band never counts; atTerminal still does. suppressReach = atTerminal ≠ null AND atTerminal ≠ from (standing at another terminal while a pick or a trip keeps FROM: no reach classes, and rule 2's non-reach wording).",
     "cases": [
       {
         "id": "walk-firm-lo-0",
@@ -9277,7 +9277,7 @@
       },
       {
         "id": "bike-reach-0",
-        "note": "A bike's lo includes the boarding minute, so its test is reach 0.",
+        "note": "A firm bike band at reach 0 is not the gate: reach 0 covers about 500 m in a straight line. On track, not at the terminal.",
         "mode": "bike",
         "band": {
           "precise": true,
@@ -9286,6 +9286,40 @@
           "reachMinutes": 0
         },
         "atTerminal": null,
+        "from": "sf-ferry-building",
+        "expect": {
+          "atFrom": false,
+          "suppressReach": false
+        }
+      },
+      {
+        "id": "bike-reach-0-across-the-water",
+        "note": "A firm reach 0 from a bike cell that straddles the estuary while the rider stands at the other dock: not at FROM, and the reach classes go.",
+        "mode": "bike",
+        "band": {
+          "precise": true,
+          "agrees": true,
+          "loMinutes": 1,
+          "reachMinutes": 0
+        },
+        "atTerminal": "oakland",
+        "from": "sf-ferry-building",
+        "expect": {
+          "atFrom": false,
+          "suppressReach": true
+        }
+      },
+      {
+        "id": "bike-at-the-gate",
+        "note": "A bike rider within 100 m of a walk gate (atTerminal says FROM): at the terminal, whatever the band.",
+        "mode": "bike",
+        "band": {
+          "precise": true,
+          "agrees": true,
+          "loMinutes": 1,
+          "reachMinutes": 0
+        },
+        "atTerminal": "sf-ferry-building",
         "from": "sf-ferry-building",
         "expect": {
           "atFrom": true,

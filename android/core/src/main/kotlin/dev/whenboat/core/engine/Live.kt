@@ -1002,15 +1002,11 @@ private class Live(
         return band.observedAt.plusMinutes(band.reachMinutes.toLong()) > b.endAt.plusMinutes(slack)
     }
 
-    /** At the gate: walk at a firm lo 0; a bike at a firm reach 0 (its lo holds the minute to wheel it aboard); never a drive. */
-    private fun atGate(band: LiveBand): Boolean {
-        val firm = band.precise && band.agrees
-        return when (here?.mode) {
-            TravelMode.Walk -> firm && band.loMinutes == 0
-            TravelMode.Bike -> firm && band.reachMinutes == 0
-            else -> false
-        }
-    }
+    /**
+     * At the gate: walk at a firm lo 0 only. Never a drive (parking and the walk are ahead), and
+     * never a bike: its reach 0 is anything within about 500 m and may come from a cell across the water.
+     */
+    private fun atGate(band: LiveBand): Boolean = here?.mode == TravelMode.Walk && band.precise && band.agrees && band.loMinutes == 0
 
     /** The claim for [b] from [band] (the order arrived, cannot, onTrack, close, none), and the memory after it. */
     @Suppress("ReturnCount") // One return per claim, in the pinned order.

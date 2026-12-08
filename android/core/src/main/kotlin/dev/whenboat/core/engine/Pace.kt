@@ -56,7 +56,7 @@ data class PaceStep(
 object PaceSteps {
     val ALL =
         listOf(
-            PaceStep("quick", percent = 80, label = "I'm quick", line = "I walk fast and don't hang about."),
+            PaceStep("quick", percent = 80, label = "I'm quick", line = "I get going and don't hang about."),
             PaceStep("usual", percent = 100, label = "About right", line = "WhenBoat's estimate suits me.", isDefault = true),
             PaceStep("unhurried", percent = 125, label = "I need a few more minutes", line = "Stairs, bags, kids or a slow elevator."),
         )

@@ -237,7 +237,8 @@ public enum LiveFeatures {
 /// OS location): a band chosen so the engine gives the named claim for the
 /// followed boat at `now`, tagged `Demo location` and `Demo travel times`,
 /// for the trip's way of getting there (a ride's `lo` keeps the minute to
-/// wheel the bike aboard, and it arrives at reach 0).
+/// wheel the bike aboard; a bike never arrives from its band, so `arrived`
+/// by bike shows On track at reach 0).
 public enum LiveDemoTrip: String, CaseIterable, Sendable {
     case onTrack, close, cannot, arrived
 

@@ -144,7 +144,7 @@ public struct UsualSettings: Hashable, Sendable {
 public enum Pace {
     /// Owner question 1: label set A, plain (recommended), three steps.
     public static let steps: [PaceStep] = [
-        PaceStep(id: "quick", percent: 80, label: "I'm quick", line: "I walk fast and don't hang about.", isDefault: false),
+        PaceStep(id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", isDefault: false),
         PaceStep(id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", isDefault: true),
         PaceStep(
             id: "unhurried", percent: 125, label: "I need a few more minutes", line: "Stairs, bags, kids or a slow elevator.",
@@ -316,9 +316,10 @@ public enum Pace {
     public static func atFrom(mode: TravelMode?, band: PaceBand?, atTerminal: String?, from: String) -> AtFrom {
         let byBand =
             band.map { b in
-                // A bike's lo holds the minute to wheel it aboard, so its test is reach 0, as a drive's.
+                // A bike's band never says "at the gate": its reach 0 is anything within about 500 m and
+                // may come from a cell across the water. A bike is at the terminal only through atTerminal.
                 b.precise && b.agrees
-                    && ((mode == .walk && b.loMinutes == 0) || ((mode == .drive || mode == .bike) && b.reachMinutes == 0))
+                    && ((mode == .walk && b.loMinutes == 0) || (mode == .drive && b.reachMinutes == 0))
             } ?? false
         return AtFrom(atFrom: byBand || atTerminal == from, suppressReach: atTerminal != nil && atTerminal != from)
     }

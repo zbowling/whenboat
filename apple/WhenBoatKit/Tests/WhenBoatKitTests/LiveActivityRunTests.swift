@@ -378,7 +378,10 @@ struct LiveActivityRunTests {
         if mode == .bike { #expect((here.band?.loMinutes ?? 0) >= 1, "a ride's lo keeps the minute to wheel the bike aboard") }
         let r = LiveContent.make(board: board, follow: follow, now: now, settings: settings, here: here, memory: memory)
         let face = try #require(r.content?.face)
-        let want: [LiveDemoTrip: LiveClaim] = [.onTrack: .onTrack, .close: .close, .cannot: .cannot, .arrived: .arrived]
+        // A bike never arrives from its band (its reach 0 is anything within about 500 m): On track.
+        let want: [LiveDemoTrip: LiveClaim] = [
+            .onTrack: .onTrack, .close: .close, .cannot: .cannot, .arrived: mode == .bike ? .onTrack : .arrived,
+        ]
         #expect(face.claim == want[demo])
         #expect(face.tags.map(\.text).contains("Demo location"))
         if demo == .cannot {
