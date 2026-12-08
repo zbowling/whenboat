@@ -91,6 +91,25 @@ test("five segments named by the engine, Walk pressed, under the route and above
   await expect(page.getByRole("button", { name: /Not walking/ })).toHaveCount(0);
 });
 
+test("route → row 16; with no note under the route, the dots after TO clear the Walk capsule", async ({ page }) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  // The hint has had its visits: nothing sits between the route and the row.
+  await seedStorage(page, { ...tripStorage({ route: ROUTE }), "wb:hint": { visits: 3, done: true } });
+  await openBoard(page);
+  await answerFix(page, FAR_SHORE);
+  await expect(row(page)).toBeVisible();
+  await expect(page.locator("#trip-hint")).toBeHidden();
+  const m = await page.evaluate(() => {
+    const route = document.querySelector(".route")!.getBoundingClientRect();
+    const dot = [...document.querySelectorAll(".line .after span")].at(-1)!.getBoundingClientRect();
+    const walk = document.querySelector("#modes button")!.getBoundingClientRect();
+    return { route: route.bottom, dot: dot.bottom, row: walk.top };
+  });
+  expect(Math.round(m.row - m.route)).toBe(16);
+  expect(m.row - m.dot).toBeGreaterThanOrEqual(1);
+});
+
 test("a tap writes Settings' choice and the answer follows at once; Settings shows it", async ({ page }) => {
   await walking(page);
   const before = await page.locator("#detail").textContent();

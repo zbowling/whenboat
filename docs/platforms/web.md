@@ -1101,7 +1101,12 @@ Firefox not tried).
   a `role="toolbar"` named `Getting there` with five
   `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
   order, each named by a visually hidden span with the engine's label
-  (`Walk`, `Bike`, `Walk or drive`, `Drive`, `Bus or another way`). The
+  (`Walk`, `Bike`, `Walk or drive`, `Drive`, `Bus or another way`). In the
+  board's language, as Settings: the toolbar's name is
+  `settings.gettingThere` (`data-i18n-aria-label`, `Cómo llegas`,
+  `前往方式`, …) and each span is `engine:gettingThere.{id}.label`
+  (`data-i18n`, the engine catalog's `A pie`, `步行`, …), so a language
+  change renames the row at once with the rest of the page. The
   glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Branch,
   Car, Bus), the same paths and stroke widths, inline at 22 px and
   `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
@@ -1133,9 +1138,9 @@ Firefox not tried).
   glyphs `ink2` (`ink` on hover); the chosen one is a capsule 2 px in from
   the segment's sides in `panel` with a 1.5 px inset ring and the glyph in
   `--accent`. No motion. Forced colours: `ButtonText`, the chosen in
-  `Highlight` with a 2 px border. Route → row 20 (the spec says 16; at 16
-  the dots fading out after TO touched the capsule's ring under `Walk`),
-  row → panel 24, a banner between them keeps its own 28/16. At large text
+  `Highlight` with a 2 px border. Route block → row 16, as the spec and
+  the apps (with no note under the route, the last dot fading out after TO
+  clears the `Walk` capsule's rounded ring by about 3 px), row → panel 24, a banner between them keeps its own 28/16. At large text
   (the `17em` query) the row moves with the route below the answer; the
   glyphs follow page zoom, not the text size.
 - **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; five segments
@@ -1144,11 +1149,14 @@ Firefox not tried).
   with no time opens `Time to San Francisco Ferry Building`, `20` gives
   `20 min to the terminal`, Escape keeps 10, a typed time opens nothing; an
   own-time FROM shows Bus and `Walk` clears it; the keyboard; 320 px with
-  no horizontal scroll; the largest text). `test/mode-row.test.ts`
+  no horizontal scroll; the largest text; route → row 16 with the dots
+  after TO clear of the capsule; every language names the row and its
+  segments in Settings' and the engine's words, and a language chosen with
+  the row on screen renames it). `test/mode-row.test.ts`
   (`locationInUse`). `e2e/a11y.spec.ts` runs axe with the row on screen,
   light and dark. `e2e/commute.spec.ts` and `e2e/location.spec.ts` check
   the row where they checked `Not walking?`. Screenshots
-  `getting-there-{light,dark,320,large-text,desktop}.png`.
+  `getting-there-{light,dark,320,large-text,desktop,es,zh-hant}.png`.
 
 ## Driver defaults (parking and the boarding line)
 

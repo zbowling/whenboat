@@ -369,13 +369,14 @@
    chosen one is the Woodstock direction switch's selected half at icon size:
    a capsule in `panel` with a 1.5 px inside ring and the glyph in the accent.
    No motion: the capsule moves at once. */
-/* Route → row 20, not the spec's 16: the three fading dots after TO spill
-   about 17 px below the route, and at 16 the last one touched the chosen
-   capsule's ring under Walk. */
+/* Route block → row 16, as the spec and the apps. The three fading dots
+   after TO end about 14 px below the route, so with no note under it the
+   last (10 %) dot clears the Walk capsule's rounded ring by about 3 px
+   (e2e/mode-row.spec.ts checks it never overlaps). */
 .modes {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  margin: 20px calc(var(--panel-inset) - var(--gutter)) 0;
+  margin: 16px calc(var(--panel-inset) - var(--gutter)) 0;
 }
 
 .mode {

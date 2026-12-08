@@ -1,14 +1,17 @@
 # Getting there on the main screen (the mode row)
 
-> **Design spec, 2026-12-08.** Apple: built (iPhone and iPad, both apps;
-> branch `mode-picker-v2-apple`, not merged), with route → row 16 in
-> Woodstock too and `Time to {FROM}` as a popover from the Bus segment
-> with the current minutes checked. One recommended design, written
+> **Design spec, 2026-12-08. Built on all three platforms 2026-12-08**
+> (Apple iPhone and iPad, Android, the web board; WhenBoat and Woodstock;
+> in every language): [platforms/apple.md](../platforms/apple.md),
+> [platforms/android.md](../platforms/android.md),
+> [platforms/web.md](../platforms/web.md#the-mode-row-getting-there-on-the-board).
+> As built, route → row is 16 in Woodstock too, and Apple's `Time to
+> {FROM}` is a popover from the Bus segment with the current minutes
+> checked. One recommended design, written
 > to be built as it stands on Apple, Android and the web board, in WhenBoat
 > and Woodstock. It changes no engine rule and no fixture: the row writes
 > the same stored setting Settings writes, and every word it uses already
-> exists. Build it after the translation PR (#5) merges, because both touch
-> the same screen files (see [Strings](#strings)).
+> exists in every language (see [Strings](#strings)).
 
 ## The ask
 
@@ -79,7 +82,7 @@ and stroke widths stay.
 |---|---|---|
 | WhenBoat, iPhone, Android, web phone | masthead, route (with the You line, `Not your trip? Tap to change.`, `Back to my commute`), **mode row**, advisory banner, answer panel, rows, `Full timetable`, footnote | route block → row 16, row → panel 24 (was route → panel 34); a banner sits between the row and the panel with today's banner spacing |
 | WhenBoat, iPad and the web board from 720 px | the left column as above; the timetable column is unchanged | as above |
-| Woodstock (iPhone, iPad, Android) | masthead, direction switch, dock route, **mode row**, banner, panel, … | dock route → row 12, row → panel 24 |
+| Woodstock (iPhone, iPad, Android) | masthead, direction switch, dock route, **mode row**, banner, panel, … | dock route → row 16, row → panel 24 (one value on every platform) |
 | Accessibility text sizes (Apple AX1+; Android's `answerFirst`: an accessibility font scale or a window under 480 dp) | the answer first, then the route, **then the row**, exactly as the route moves today. Woodstock's direction switch stays on top (it decides what the answer is); the row follows the dock route below the panel. | row under the route, 16 |
 
 Why under the route: it's where every maps app puts the mode choice, under
@@ -168,8 +171,10 @@ location request, permission, stored key or network call.
   the mode with the default 10, which the journey line and footnote show
   (`10 min to the terminal`). Tapping the selected Bus segment opens the
   same choice again, to change the time.
-  - Apple: a `confirmationDialog` titled `Time to {name}`, one button per
-    `{n} min`, and Cancel.
+  - Apple (as built): a popover from the Bus segment itself titled `Time
+    to {name}`, one row per `{n} min` with the current minutes checked; a
+    tap outside closes it (iOS 27 draws a `confirmationDialog` as a
+    popover too, with no Cancel and no way to mark the current value).
   - Android: an `AlertDialog` with radio rows (`GettingTherePicker`'s
     pattern), title `trip_time_to`, rows `{n} min`, `cancel`.
   - Web: the board has one dialog, Settings; it opens with focus on the
@@ -248,17 +253,18 @@ today:
 
 | What | Apple | Android | Web |
 |---|---|---|---|
-| Group name `Getting there` | `TimingSettingsSection` | `R.string.trip_getting_there` | `SettingsDialog.astro` legend (repeated once as the row's `aria-label` in `index.astro`) |
-| Mode names | `Pace.gettingThere[].label` (engine) | `GettingThere.label` (engine) | `GETTING_THERE[].label` (engine, rendered at build time) |
+| Group name `Getting there` | `TimingSettingsSection` | `R.string.trip_getting_there` | `SettingsDialog.astro` legend, `settings.gettingThere` (the row's `aria-label` in `index.astro`, with `data-i18n-aria-label`) |
+| Mode names | `Pace.gettingThere[].label` (engine) | `GettingThere.label` (engine) | `GETTING_THERE[].label` (engine, rendered at build time; `data-i18n="engine:gettingThere.{id}.label"` as Settings' radios) |
 | `Time to {name}` | `TimingSettingsSection.typedRow` | `R.string.trip_time_to` | `settings-ui.ts` time label |
 | `{n} min`, `Cancel` | `TimingSettingsSection.typedRow`, existing `Cancel` | the `"$m min"` literal in `TimeToRow`, `R.string.cancel` | the Settings select's options |
 
 **Removed:** `Not walking?` and its spoken form `Not walking? Change how
 you get there.` (Apple `NotWalkingAction` in `ClockScreen.swift`; Android
-`R.string.trip_not_walking`; web `#not-walking` in `index.astro`), and
+`R.string.trip_not_walking`; web `#not-walking` in `index.astro`, `foot.notWalking` and
+`foot.notWalkingLabel` in `ui-strings.ts`), and
 with them the dialog-only use of the labels in Android's
-`GettingTherePicker`. After #5 merges, delete those keys from the catalog
-rather than translating them.
+`GettingTherePicker`. Their keys are deleted from every language's
+catalog on all three platforms, not translated.
 
 ## Files to change
 

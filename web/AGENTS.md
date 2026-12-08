@@ -113,7 +113,8 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   shown exactly when `locationInUse` (`settings-ui.ts`) says Settings shows
   it. A tap is Settings' own write (`chooseMode` → `setPrefs`); never a
   separate setting, never words of its own (the engine's labels, visually
-  hidden). A new `GETTING_THERE` choice needs a glyph in `index.astro`'s
+  hidden, with `data-i18n="engine:gettingThere.{id}.label"`; the toolbar's
+  name is `settings.gettingThere` through `data-i18n-aria-label`). A new `GETTING_THERE` choice needs a glyph in `index.astro`'s
   `GLYPHS`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log

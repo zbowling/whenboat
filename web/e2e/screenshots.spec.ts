@@ -684,6 +684,21 @@ test("getting there: largest text", async ({ page }) => {
   });
 });
 
+// In the board's language: the row's name and segments are Settings' and the
+// engine catalog's words (each segment is named by its hidden label).
+for (const [lang, group, walk, file] of [
+  ["es", "Cómo llegas", "A pie", "getting-there-es"],
+  ["zh-Hant", "前往方式", "步行", "getting-there-zh-hant"],
+] as const) {
+  test(`getting there: ${lang}`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem("wb:lang", l), lang);
+    await journey(page);
+    const row = page.getByRole("toolbar", { name: group, exact: true });
+    await expect(row.getByRole("button", { name: walk, exact: true })).toHaveAttribute("aria-pressed", "true");
+    await shot(page, file);
+  });
+}
+
 test("getting there: desktop", async ({ page }) => {
   await journey(page, { size: DESKTOP });
   await expect(modes(page)).toBeVisible();
