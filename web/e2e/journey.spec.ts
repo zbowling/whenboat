@@ -147,6 +147,35 @@ test("the line goes when its fix stops counting, and never counts down in betwee
   await expectNoLine(page);
 });
 
+test("a wrapped line: it breaks between parts, and no line ends or starts with a dot", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openOn(page);
+  await answerFix(page, NEAR_GATE);
+  await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 28, fixed: 22 } });
+  const box = (await youText(page).boundingBox())!;
+  const parts = youText(page).locator(".you-part");
+  await expect(parts).toHaveCount(3);
+  const lines = new Set<number>();
+  for (let i = 0; i < 3; i++) {
+    const part = (await parts.nth(i).boundingBox())!;
+    lines.add(Math.round(part.y));
+    if (i === 0) continue;
+    const sep = (await parts.nth(i).locator(".you-sep").boundingBox())!;
+    const previous = (await parts.nth(i - 1).boundingBox())!;
+    if (Math.round(part.y) === Math.round(previous.y)) {
+      // Mid-line: the dot is drawn inside the text's box.
+      expect(sep.x).toBeGreaterThanOrEqual(box.x - 0.5);
+    } else {
+      // A wrapped line's first part: its dot sits left of the box and is clipped.
+      expect(sep.x + sep.width).toBeLessThanOrEqual(box.x + 0.5);
+    }
+  }
+  // It did wrap at this size (else the test proves nothing).
+  expect(lines.size).toBeGreaterThan(1);
+});
+
 test("location off: today's route, and the dots after TO still fade out", async ({ page }) => {
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");

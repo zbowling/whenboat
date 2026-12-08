@@ -168,14 +168,38 @@
   display: none;
 }
 
-/* The words: a wrap falls only between the engine's ` · ` parts. */
+/* The words: a wrap falls only between the engine's ` · ` parts. Each part
+   after the first carries its ` · ` in front, in a fixed width; the flow
+   starts that far to the left (the first part steps back in), so a ` · `
+   that starts a wrapped line falls outside and is clipped: no line ends or
+   starts with a dangling `·`. */
 .you-text {
   grid-column: 2;
   min-width: 0;
+  overflow: hidden;
+}
+
+.you-flow {
+  --you-sep: 0.9em;
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline-start: calc(-1 * var(--you-sep));
 }
 
 .you-part {
   white-space: nowrap;
+}
+
+.you-part:first-child {
+  margin-inline-start: var(--you-sep);
+}
+
+.you-sep {
+  display: inline-block;
+  width: var(--you-sep);
+  text-align: center;
+  white-space: pre;
+  font-weight: 400;
 }
 
 .you-who {

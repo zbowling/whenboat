@@ -855,14 +855,16 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
     expect(s.journey(syntheticTable(), route, "granted", T0)).toEqual({
       location: "fresh",
       crowMm: 1_072_534,
+      hereBand: true,
       atTo: false,
-      until: T0 + 120_000 + 1,
+      until: T0 + 120_000,
     });
     // Two minutes on (TRAVEL_LIMITS.walk.maxAgeSeconds) it still counts; a millisecond later it is old.
     expect(s.journey(syntheticTable(), route, "granted", T0 + 120_000).location).toBe("fresh");
     expect(s.journey(syntheticTable(), route, "granted", T0 + 120_001)).toEqual({
       location: "old",
       crowMm: null,
+      hereBand: false,
       atTo: false,
       until: null,
     });
@@ -871,7 +873,7 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
   it("a driver's fix counts for 90 s", () => {
     const drive = { ...route, setting: "drive" };
     const s = located(DRIVE_FIX, drive);
-    expect(s.journey(syntheticTable(), drive, "granted", T0).until).toBe(T0 + 90_000 + 1);
+    expect(s.journey(syntheticTable(), drive, "granted", T0).until).toBe(T0 + 90_000);
     expect(s.journey(syntheticTable(), drive, "granted", T0 + 90_001).location).toBe("old");
   });
 
@@ -882,6 +884,7 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
     expect(located({ ...WALK_FIX, accuracy: 3000 }).journey(syntheticTable(), route, "granted", T0)).toEqual({
       location: "approximate",
       crowMm: null,
+      hereBand: false,
       atTo: false,
       until: null,
     });
@@ -892,11 +895,22 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
     const beyond = located({ ...WALK_FIX, accuracy: 151 });
     expect(beyond.journey(syntheticTable(), route, "granted", T0)).toMatchObject({
       location: "fresh",
-      until: T0 + 90_000 + 1,
+      until: T0 + 90_000,
     });
     expect(located({ ...WALK_FIX, accuracy: 751 }).journey(syntheticTable(), route, "granted", T0).location).toBe(
       "approximate",
     );
+  });
+
+  it("a walker moving faster than 3 m/s: the walk lookup turns the fix away, so the drive floor's limits apply", () => {
+    const fix = toFix({ ...WALK_FIX, speed: 3.1, timestamp: T0 }, T0)!;
+    const moving = HereState.EMPTY.locatedAt(fix, syntheticTable(), route, T0);
+    // labels/cases.json `moving-walker-on-the-drive-floor`: the leave time's floor came from the drive band.
+    expect(moving.journey(syntheticTable(), route, "granted", T0)).toMatchObject({
+      location: "fresh",
+      hereBand: false,
+      until: T0 + 90_000,
+    });
   });
 
   it("at the other end: atTo, from the gate test on the same fix", () => {

@@ -92,8 +92,9 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `_headers` say `geolocation=(self)`.
 - The journey line (`../docs/platforms/web.md` "The journey line"): the
   engine's `youLine` above FROM, drawn by `drawJourney` from the answer's
-  `travelBasis` and `TripHere.journey` (`HereState.journey`: the current
-  fix's freshness, `crowMm` to FROM, `atTo`, and when it stops counting).
+  `travelBasis` and `TripHere.journey` (`HereState.journey`: journey.ts
+  `youLocation` on the current fix, near.ts `journeyCrowMm` to FROM,
+  `hereBand`, `atTo`, and the last instant it counts).
   Never compute a distance or a leg in UI code. `#you` and the dots fading
   out after TO are `aria-hidden`; FROM is described by `#you-heard`.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is

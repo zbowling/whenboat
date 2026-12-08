@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   atTerminal,
+  journeyCrowMm,
   located,
   NEAR,
   nearerEnd,
@@ -97,11 +98,17 @@ describe("near fixtures: located", () => {
   });
 });
 
+describe("near fixtures: crow (the journey line's distance)", () => {
+  it.each(each("crow"))("%s", (_id, c: Json) => {
+    expect(journeyCrowMm(table(c.table), c.terminal, fixIn(c.fix))).toBe(c.expect);
+  });
+});
+
 describe("near fixtures: every case ran", () => {
   it("has the counts the fixtures were written with", () => {
     const count = (g: string) => doc[g].cases.length;
-    expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located"].map(count)).toEqual([
-      20, 47, 23, 40, 7,
+    expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow"].map(count)).toEqual([
+      20, 47, 23, 40, 7, 13,
     ]);
   });
 });

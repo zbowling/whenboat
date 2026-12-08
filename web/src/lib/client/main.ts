@@ -1697,7 +1697,7 @@ export function boot() {
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
     // The journey line goes when the fix it measured from stops counting (never a countdown in between).
-    targets.push(trip.journey.until);
+    if (trip.journey.until !== null) targets.push(trip.journey.until + 1);
     // And the moment this trip has been on screen long enough to be remembered.
     if (choice) targets.push(noteLook(now, route, choice, answer, trip));
     else actNow = null; // an action on the default pair never carries over to a later trip
@@ -1878,20 +1878,28 @@ export function boot() {
           units,
           basis: o.answer.travelBasis,
           ownWay: o.settingFor === "other",
+          hereBand: o.trip.journey.hereBand,
           accessTo: "terminal",
           from: o.from.name,
         }).line
       : null;
     const youEl = $("you");
     const text = $("you-text");
-    // The engine's line as it is, laid out in its ` · ` parts so a wrap falls only between them.
+    // The engine's line as it is, laid out in its ` · ` parts so a wrap falls
+    // only between them; each part after the first carries its ` · ` in front
+    // (board.css clips the one that starts a wrapped line, so no line ends in `·`).
     const parts = shown ? shown.text.split(" · ") : [];
     if (text.dataset.text !== (shown?.text ?? "")) {
       text.replaceChildren(
-        ...parts.flatMap((p, i) => [
-          ...(i > 0 ? [h("span", { class: "you-sep" }, " · ")] : []),
-          h("span", { class: i === 0 ? "you-part you-who" : "you-part" }, p),
-        ]),
+        h(
+          "span",
+          { class: "you-flow" },
+          ...parts.map((p, i) =>
+            i === 0
+              ? h("span", { class: "you-part you-who" }, p)
+              : h("span", { class: "you-part" }, h("span", { class: "you-sep" }, " · "), p),
+          ),
+        ),
       );
       text.dataset.text = shown?.text ?? "";
     }
