@@ -23,6 +23,7 @@ import { liveFixtures } from "./live-content.mjs";
 import { siriFixtures } from "./siri.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
+import { l10nFixtures } from "./l10n.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CHECK = process.argv.includes("--check");
@@ -9221,6 +9222,7 @@ emit("live/cases.json", liveFixtures({ board, sailing, SF, SEA }));
 const siri = siriFixtures({ board, sailing });
 for (const g of [...siri.answers.cases, ...siri.nextFerries.cases]) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`siri names unknown scenario ${g.scenario}`);
 emit("siri/cases.json", siri);
+emit("l10n/cases.json", l10nFixtures());
 
 const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;

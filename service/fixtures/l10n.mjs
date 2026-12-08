@@ -1,0 +1,424 @@
+// l10n/cases.json: the engine's text in each language (docs/localization.md,
+// docs/domain/leave-time.md "Text").
+//
+// Hand-written, like everything build.mjs emits: each expectation below was
+// put together by reading the templates in strings/<lang>.json and filling
+// them in by hand. Nothing here is computed by a WhenBoat implementation.
+//
+// The cases reuse inputs the English fixtures already pin (a scenario, a
+// reminder case, a live case, a pace case) and add `lang`. Only the text
+// differs: the times, sailings and states are the English case's own, so a
+// client runs the English case's input with `lang` and compares the text.
+// The English expectations stay where they are, byte for byte.
+
+// The language input: a BCP 47 tag the catalog has (strings/<lang>.json).
+// Anything else is English (the apps match the rider's preferred languages
+// first: docs/localization.md "Choosing the language").
+const LANGUAGES = ["en", "es", "zh-Hant", "zh-Hans", "tl", "vi"];
+
+// Every answer field the English scenario pins as text, in one clock.
+// footnote: the shown text of each segment (null where the client renders it,
+// like the operator line) and its spoken form. row: the first row's words.
+const answers = [
+  {
+    id: "es-leave-in-minutes-h12",
+    scenario: "evening-12-min",
+    lang: "es",
+    clock: "h12",
+    note: "The hour article: las 5:00. Shown times drop the day period; spoken ones say it (p. m.), and the sentence after p. m. gets no second period.",
+    expect: {
+      text: {
+        headline: "Sal en 12 min",
+        detail: "Sal de work a más tardar a las 5:00 · ferry de las 5:20",
+        next: "Otra opción: sal a las 5:45",
+        notes: [],
+        zoneNote: null,
+      },
+      spoken:
+        "Sal en 12 minutos. Sal de work a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m. Otra opción: sal a las 5:45 p. m.",
+      footnote: { text: ["A pie 15 min + 5 min de margen", null], spoken: ["A pie 15 minutos, más 5 minutos de margen", null] },
+      row: { status: "sal a las 5:00", spoken: "sal a más tardar a las 5:00 p. m.", arrival: "llega 5:45", arrivalSpoken: "llega a las 5:45 p. m." },
+    },
+  },
+  {
+    id: "zh-Hant-leave-in-minutes-h24",
+    scenario: "evening-12-min",
+    lang: "zh-Hant",
+    clock: "h24",
+    note: "No spaces inside a Chinese sentence except around numbers; sentences end with 。.",
+    expect: {
+      text: {
+        headline: "12 分鐘後出發",
+        detail: "17:00 前從work出發 · 17:20 的渡輪",
+        next: "下一個選擇：17:45 前出發",
+        notes: [],
+        zoneNote: null,
+      },
+      spoken: "12 分鐘後出發。17:00 前從work出發，搭乘17:20 的渡輪。下一個選擇：17:45 前出發。",
+      footnote: { text: ["步行 15 分鐘 + 5 分鐘緩衝", null], spoken: ["步行 15 分鐘，再加 5 分鐘緩衝", null] },
+      row: { status: "17:00 出發", spoken: "17:00 前出發", arrival: "17:45 抵達", arrivalSpoken: "17:45 抵達" },
+    },
+  },
+  {
+    id: "zh-Hans-leave-in-minutes-h12",
+    scenario: "evening-12-min",
+    lang: "zh-Hans",
+    clock: "h12",
+    note: "The day period comes before the time: 下午5:00.",
+    expect: {
+      text: {
+        headline: "12 分钟后出发",
+        detail: "5:00 前从work出发 · 5:20 的渡轮",
+        next: "下一个选择：5:45 前出发",
+        notes: [],
+        zoneNote: null,
+      },
+      spoken: "12 分钟后出发。下午5:00 前从work出发，搭乘下午5:20 的渡轮。下一个选择：下午5:45 前出发。",
+      footnote: { text: ["步行 15 分钟 + 5 分钟缓冲", null], spoken: ["步行 15 分钟，再加 5 分钟缓冲", null] },
+      row: { status: "5:00 出发", spoken: "下午5:00 前出发", arrival: "5:45 抵达", arrivalSpoken: "下午5:45 抵达" },
+    },
+  },
+  {
+    id: "vi-zone-note-h12",
+    scenario: "device-in-another-time-zone",
+    lang: "vi",
+    clock: "h12",
+    note: "The zone's name comes from the catalog (zone.America/Los_Angeles), never the platform's.",
+    expect: {
+      text: {
+        headline: "Đi sau 12 phút",
+        detail: "Rời work trước 5:00 · chuyến phà 5:20",
+        next: "Lựa chọn tiếp theo: đi trước 5:45",
+        notes: [],
+        zoneNote: "Giờ theo giờ Thái Bình Dương",
+      },
+    },
+  },
+  {
+    id: "tl-hours-away-h12",
+    scenario: "hours-away",
+    lang: "tl",
+    clock: "h12",
+    expect: {
+      text: {
+        headline: "Umalis sa loob ng 1 oras 15 min",
+        detail: "Umalis sa work bago mag-4:15 · 4:35 na ferry",
+        next: "Susunod na opsyon: umalis bago mag-5:00",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "es-leave-at-h12",
+    scenario: "far-away-absolute",
+    lang: "es",
+    clock: "h12",
+    expect: {
+      text: {
+        headline: "Sal a las 6:50",
+        detail: "Sal a más tardar a las 6:50 · ferry de las 7:10",
+        next: "Otra opción: sal a las 8:20",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "zh-Hans-leave-at-h24",
+    scenario: "far-away-absolute",
+    lang: "zh-Hans",
+    clock: "h24",
+    expect: {
+      text: {
+        headline: "06:50 出发",
+        detail: "06:50 前出发 · 07:10 的渡轮",
+        next: "下一个选择：08:20 前出发",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "es-cancelled-note-h24",
+    scenario: "evening-cancelled-selects-next",
+    lang: "es",
+    clock: "h24",
+    expect: {
+      text: {
+        headline: "Sal en 57 min",
+        detail: "Sal de work a más tardar a las 17:45 · ferry de las 18:05",
+        next: "Otra opción: sal a las 18:40",
+        notes: ["Se canceló el ferry de las 17:20"],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "es-next-tomorrow-h12",
+    scenario: "no-more-boats-today",
+    lang: "es",
+    clock: "h12",
+    note: "The Next: line names another day, so its times carry the day period even when shown.",
+    expect: {
+      text: {
+        headline: "No hay más barcos hoy",
+        detail: "Siguiente: ferry de mañana a las 7:10 a. m. · sal a más tardar a las 6:50 a. m.",
+        next: "El último barco de hoy salió a las 8:10",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "zh-Hant-next-weekday-h12",
+    scenario: "weekend-no-service",
+    lang: "zh-Hant",
+    clock: "h12",
+    expect: {
+      text: {
+        headline: "今天沒有船班",
+        detail: "下一班：週一 上午7:00 的渡輪 · 上午6:40 前出發",
+        next: null,
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "tl-expired-date",
+    scenario: "expired-coverage",
+    lang: "tl",
+    clock: "h12",
+    expect: {
+      text: {
+        headline: "Luma na ang iskedyul",
+        detail: "Natapos ang beripikadong iskedyul noong Lin, Dis 6",
+        next: "Tingnan sa operator ang kasalukuyang oras",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "zh-Hans-expired-date",
+    scenario: "expired-coverage",
+    lang: "zh-Hans",
+    clock: "h24",
+    expect: {
+      text: {
+        headline: "时刻表已过期",
+        detail: "已核实的时刻表于 12月6日 周日 结束",
+        next: "请向运营商查询最新时刻",
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
+    id: "es-here-cannot-h12",
+    scenario: "here-cannot",
+    lang: "es",
+    clock: "h12",
+    note: "A band from here, the can't-make-it note, and the map attribution.",
+    expect: {
+      text: {
+        headline: "Sal en 24 min",
+        detail: "Sal de aquí a más tardar a las 5:39 · ferry de las 6:05",
+        next: "Otra opción: sal a las 6:34",
+        notes: ["No llegas a pie a tiempo para el ferry de las 5:20"],
+        zoneNote: null,
+      },
+      spoken:
+        "Sal en 24 minutos. Sal de aquí a más tardar a las 5:39 p. m. para el ferry de las 6:05 p. m. Otra opción: sal a las 6:34 p. m. No llegas a pie a tiempo para el ferry de las 5:20 p. m.",
+      footnote: {
+        text: ["11–21 min a pie desde aquí + 5 min de margen", null, "© colaboradores de OpenStreetMap"],
+        spoken: ["de 11 a 21 minutos a pie desde aquí, más 5 minutos de margen", null, "Copyright, colaboradores de OpenStreetMap"],
+      },
+    },
+  },
+];
+
+// time.ts and labels.ts, each with its own inputs.
+const labels = {
+  fullTime: [
+    // 2026-12-07T17:20 Pacific; 13:05 for the hour article's `la`.
+    { at: "2026-12-07T17:20:00-08:00", lang: "en", expect: { h12: "5:20 PM", h24: "17:20" } },
+    { at: "2026-12-07T17:20:00-08:00", lang: "es", expect: { h12: "5:20 p. m.", h24: "17:20" } },
+    { at: "2026-12-07T17:20:00-08:00", lang: "zh-Hant", expect: { h12: "下午5:20", h24: "17:20" } },
+    { at: "2026-12-07T17:20:00-08:00", lang: "zh-Hans", expect: { h12: "下午5:20", h24: "17:20" } },
+    { at: "2026-12-07T17:20:00-08:00", lang: "tl", expect: { h12: "5:20 PM", h24: "17:20" } },
+    { at: "2026-12-07T17:20:00-08:00", lang: "vi", expect: { h12: "5:20 CH", h24: "17:20" } },
+    { at: "2026-12-08T07:10:00-08:00", lang: "es", expect: { h12: "7:10 a. m.", h24: "07:10" } },
+    { at: "2026-12-08T07:10:00-08:00", lang: "zh-Hant", expect: { h12: "上午7:10", h24: "07:10" } },
+    { at: "2026-12-08T07:10:00-08:00", lang: "vi", expect: { h12: "7:10 SA", h24: "07:10" } },
+  ],
+  absoluteDate: [
+    { date: "2026-12-14", lang: "en", expect: "Mon Dec 14" },
+    { date: "2026-12-14", lang: "es", expect: "lun 14 dic" },
+    { date: "2026-12-14", lang: "zh-Hant", expect: "12月14日 週一" },
+    { date: "2026-12-14", lang: "zh-Hans", expect: "12月14日 周一" },
+    { date: "2026-12-14", lang: "tl", expect: "Lun, Dis 14" },
+    { date: "2026-12-14", lang: "vi", expect: "T2, 14/12" },
+    { date: "2027-01-06", lang: "es", expect: "mié 6 ene" },
+    { date: "2027-01-06", lang: "vi", expect: "T4, 6/1" },
+  ],
+  dayLabel: [
+    { today: "2026-12-07", date: "2026-12-07", lang: "es", expect: "hoy" },
+    { today: "2026-12-07", date: "2026-12-08", lang: "zh-Hant", expect: "明天" },
+    { today: "2026-12-07", date: "2026-12-09", lang: "tl", expect: "Miy" },
+    { today: "2026-12-07", date: "2026-12-14", lang: "vi", expect: "T2, 14/12" },
+  ],
+  dateLines: [
+    { today: "2026-12-07", date: "2026-12-07", status: "noService", lang: "es", expect: "No hay barcos hoy" },
+    { today: "2026-12-07", date: "2026-12-08", status: "notCovered", lang: "zh-Hant", expect: "明天尚無已核實的時刻表" },
+    { today: "2026-12-07", date: "2026-12-12", status: "noService", lang: "es", expect: "No hay barcos el sáb" },
+    { today: "2026-12-07", date: "2026-12-25", status: "notCovered", lang: "es", expect: "Aún no hay horario verificado para el vie 25 dic" },
+    { today: "2026-12-07", date: "2026-12-14", status: "noService", lang: "zh-Hans", expect: "12月14日 周一没有船班" },
+    { today: "2026-12-07", date: "2026-12-10", status: "unknown", lang: "tl", expect: "Wala pang beripikadong iskedyul para sa Huw" },
+    { today: "2026-12-07", date: "2026-12-12", status: "noService", lang: "vi", expect: "T7 không có phà" },
+  ],
+  alternatives: [
+    {
+      now: "2026-12-07T16:10:00-08:00",
+      departure: "2026-12-08T13:20:00-08:00",
+      timeZone: "America/Los_Angeles",
+      lang: "es",
+      note: "One o'clock takes `la`, 13:20 takes `las`.",
+      expect: { h12: "Toma el ferry de mañana a la 1:20 p. m.", h24: "Toma el ferry de mañana a las 13:20" },
+    },
+    {
+      now: "2026-12-07T16:10:00-08:00",
+      departure: "2026-12-07T18:05:00-08:00",
+      timeZone: "America/Los_Angeles",
+      lang: "zh-Hant",
+      expect: { h12: "改搭 下午6:05 的渡輪", h24: "改搭 18:05 的渡輪" },
+    },
+    {
+      now: "2026-12-07T16:10:00-08:00",
+      departure: "2026-12-14T07:10:00-08:00",
+      timeZone: "America/Los_Angeles",
+      lang: "tl",
+      expect: { h12: "Sumakay sa 7:10 AM na ferry sa Lun, Dis 14", h24: "Sumakay sa 07:10 na ferry sa Lun, Dis 14" },
+    },
+  ],
+};
+
+// reminders/cases.json `cases`, by id, with the text in `lang`.
+const reminders = [
+  {
+    case: "pick-1720-although-earlier-boat-available",
+    lang: "es",
+    clock: "h12",
+    expect: {
+      title: "Hora de salir para el ferry",
+      body: "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
+      confirmation: "Bocina de barco programada para las 5:00 p. m.",
+      summary: "San Francisco → Alameda Seaplane · ferry de las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
+      message: null,
+    },
+  },
+  {
+    case: "quiet-alert",
+    lang: "vi",
+    clock: "h24",
+    expect: {
+      title: "Đến giờ đi phà rồi",
+      body: "Đi ngay để kịp chuyến phà 17:20 từ San Francisco đến Alameda Seaplane.",
+      confirmation: "Đã đặt lời nhắc im lặng lúc 17:00",
+      summary: "San Francisco → Alameda Seaplane · chuyến phà 17:20 · 15 phút di chuyển + 5 phút dự phòng · nhắc lúc 17:00",
+      message: null,
+    },
+  },
+];
+
+// live/cases.json `countdown` cases, by id, with settings.lang. Only the
+// fields named here are pinned; the rest are the English case's own.
+const live = [
+  {
+    group: "countdown",
+    case: "countdown",
+    lang: "es",
+    clock: "h12",
+    expect: {
+      ferry: { text: "ferry de las 5:20", spoken: "El ferry de las 5:20 p. m." },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
+      lead: { text: "Sal en", spoken: "Sal en" },
+      arrival: { text: "Llega 5:45", spoken: "Llega a las 5:45 p. m." },
+      lines: [
+        {
+          text: "Sal a más tardar a las 5:00 · ferry de las 5:20",
+          spoken: "Sal a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m.",
+        },
+        {
+          text: "Luego: ferry de las 6:05 · sal a más tardar a las 5:45",
+          spoken: "Luego, el ferry de las 6:05 p. m., sal a más tardar a las 5:45 p. m.",
+        },
+      ],
+    },
+  },
+  {
+    group: "countdown",
+    case: "countdown",
+    lang: "zh-Hans",
+    clock: "h24",
+    expect: {
+      ferry: { text: "17:20 的渡轮", spoken: "17:20 的渡轮" },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco到Alameda Seaplane" },
+      lead: { text: "出发倒数", spoken: "出发倒数" },
+      arrival: { text: "17:45 抵达", spoken: "17:45 抵达" },
+      lines: [
+        { text: "17:00 前出发 · 17:20 的渡轮", spoken: "17:00 前出发，搭乘17:20 的渡轮" },
+        { text: "接着是18:05 的渡轮 · 17:45 前出发", spoken: "接着是18:05 的渡轮，17:45 前出发" },
+      ],
+    },
+  },
+];
+
+// pace/cases.json `paceEffect`: the footer under Your pace. No times.
+const pace = [
+  {
+    band: { hiMinutes: 21, floorMinutes: 14 },
+    pace: "quick",
+    lang: "es",
+    expect: { text: "Desde aquí ahora: 21 min → 17 min.", spoken: "Desde aquí ahora: 21 minutos, ahora 17 minutos." },
+  },
+  {
+    band: { hiMinutes: 21, floorMinutes: 14 },
+    pace: "quick",
+    lang: "zh-Hant",
+    expect: { text: "從這裡現在：21 分鐘 → 17 分鐘。", spoken: "從這裡現在：21 分鐘，調整後 17 分鐘。" },
+  },
+  {
+    band: { hiMinutes: 1, floorMinutes: 1 },
+    pace: "unhurried",
+    lang: "es",
+    note: "One minute is singular: 1 minuto. 125% of 1 rounds up to 2.",
+    expect: { text: "Desde aquí ahora: 1 min → 2 min.", spoken: "Desde aquí ahora: 1 minuto, ahora 2 minutos." },
+  },
+];
+
+export function l10nFixtures() {
+  return {
+    description:
+      "The engine's text in each language (docs/localization.md, docs/domain/leave-time.md \"Text\"). Every case reuses an input the English fixtures pin (a scenario by id, a reminders/cases.json case, a live/cases.json case, a pace band) and adds `lang`, the engine's language input: one of `languages`. The engine looks every string up in strings/<lang>.json by key and fills its {placeholders}; `{x|form}` is a word from that catalog's `forms`, `one` when x's first number is exactly 1, else `other` (Spanish `a la 1:20`, `a las 5:20`; English `1 minute`). Shown times drop the day period, as in English; spoken and other-day times carry it from the catalog (time.am, time.pm, time.withPeriod). Day and month names come from the catalog, never the platform. Times, states, sailings and every non-text field are the English case's own.",
+    languages: LANGUAGES,
+    answers: {
+      description:
+        "computeAnswer with the scenario's input, `clock` and `lang`. text is the answer's text; spoken, footnote (segments' text and spoken, in order) and row (the first row's status, spoken, arrival, arrivalSpoken) are pinned where present.",
+      cases: answers,
+    },
+    labels: {
+      description:
+        "fullTime(at, timeZone America/Los_Angeles, clock, lang); absoluteDate(date, lang); dayLabel(date, today, lang); dateLine(date, status, today, lang); alternativeLabel(departure, now, timeZone, clock, lang).",
+      ...labels,
+    },
+    reminders: { description: "planReminder with the reminders/cases.json case's input, `clock` and `lang`: its text.", cases: reminders },
+    live: {
+      description:
+        "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, as { text, spoken }.",
+      cases: live,
+    },
+    pace: { description: "paceEffect(band, pace, lang).", cases: pace },
+  };
+}
