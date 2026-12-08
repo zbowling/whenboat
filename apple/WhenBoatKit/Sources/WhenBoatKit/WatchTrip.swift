@@ -10,7 +10,8 @@ import Foundation
 //   it, and it never feeds the trip memory);
 // - it shows `YOUR CHOICE` (the engine's caption for a pick) and holds until
 //   the phone sends a new decision whose trip differs, which then wins;
-//   `Use iPhone's trip` clears it at once;
+//   `Use iPhone's trip` clears it at once, and so does a swap or pick that
+//   lands on the phone's own trip (`choosing`);
 // - the complications read the same file, so they follow the watch's choice.
 //
 // The phone's decision and settings are all the watch has: `Your trips` comes
@@ -76,11 +77,37 @@ public enum WatchTrip {
         let followed = decision(phone: phone, choice: choice, settings: settings, catalog: catalog)
         guard var state = TripSurface.state(settings: settings, store: store, decision: followed, now: now, deviceTimeZone: deviceTimeZone)
         else { return nil }
-        if let pair = live(choice, catalog: catalog), state.route.from == pair.from, state.route.to == pair.to {
+        if shows(choice, state: state, catalog: catalog) {
             state.caption = TripCaption.pick.caption
             state.spokenCaption = TripCaption.pick.spokenCaption
         }
         return state
+    }
+
+    /// Whether `state` shows the watch's own choice: a served choice that is
+    /// the trip on screen. The caption and the picker's checkmarks go by it,
+    /// so a stored choice the timetable no longer serves reads as following
+    /// the phone (which it does).
+    public static func shows(_ choice: WatchChoice?, state: ClockState?, catalog: TerminalCatalog?) -> Bool {
+        guard let pair = live(choice, catalog: catalog), let state else { return false }
+        return state.route.from == pair.from && state.route.to == pair.to
+    }
+
+    /// The trip the phone gives the watch now: what `Use iPhone's trip` shows.
+    public static func phoneTrip(
+        settings: UserSettings, store: SnapshotStore, phone: TripDecision?, now: Date,
+        deviceTimeZone: String = TimeZone.current.identifier
+    ) -> TripPair? {
+        TripSurface.state(settings: settings, store: store, decision: phone, now: now, deviceTimeZone: deviceTimeZone)
+            .map { TripPair(from: $0.route.from, to: $0.route.to) }
+    }
+
+    /// The choice a swap or a pick of `pair` makes: nil when `pair` is the
+    /// phone's trip now, so swapping back, or picking the phone's own trip,
+    /// follows the phone again (no `YOUR CHOICE`, and the phone's later legs
+    /// take over) instead of pinning that trip to the wrist.
+    public static func choosing(_ pair: TripPair, phoneTrip: TripPair?, now: Date) -> WatchChoice? {
+        pair == phoneTrip ? nil : WatchChoice(from: pair.from, to: pair.to, setAt: now)
     }
 
     /// The choice after the phone sends a decision. A decision equal to the

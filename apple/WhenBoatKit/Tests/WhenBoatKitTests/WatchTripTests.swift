@@ -79,9 +79,47 @@ struct WatchTripTests {
         #expect(swapped.pair == pair.reversed && swapped.setAt == now)
         let s = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: swapped, now: now))
         #expect(s.route.from == pair.to && s.route.to == pair.from && s.caption == "YOUR CHOICE")
-        // Swapping again is still the watch's choice (a choice is a choice, as on the phone).
+        // Swapping again is the reverse once more: the swap itself doesn't know the phone's trip.
         let back = try #require(WatchTrip.swapped(swapped.pair, catalog: store.terminals, now: now))
         #expect(back.pair == pair)
+    }
+
+    @Test func swappingBackOrPickingThePhonesTripFollowsThePhoneAgain() throws {
+        let (settings, store, phone) = try Self.scene()
+        let now = TripWiring.morning
+        let phoneTrip = try #require(WatchTrip.phoneTrip(settings: settings, store: store, phone: phone, now: now))
+        #expect(phoneTrip == phone.leg(at: now)?.pair)
+        // Swapped once: the watch's own choice.
+        let away = try #require(WatchTrip.choosing(phoneTrip.reversed, phoneTrip: phoneTrip, now: now))
+        #expect(away.pair == phoneTrip.reversed && away.setAt == now)
+        // Swapped back, or the phone's trip picked under `Your trips`: no choice, so the
+        // phone's evening leg takes over as usual instead of the morning trip staying pinned.
+        #expect(WatchTrip.choosing(phoneTrip, phoneTrip: phoneTrip, now: now) == nil)
+        let evening = now.addingTimeInterval(10 * 3600)
+        let later = try #require(WatchTrip.state(settings: settings, store: store, phone: phone, choice: nil, now: evening))
+        let eveningLeg = try #require(phone.leg(at: evening))
+        #expect(later.route.from == eveningLeg.from && later.route.to == eveningLeg.to && later.caption == nil)
+        // No phone trip known: every pick is the watch's own.
+        #expect(WatchTrip.choosing(phoneTrip, phoneTrip: nil, now: now)?.pair == phoneTrip)
+    }
+
+    @Test func theWatchShowsItsChoiceOnlyWhileItIsServedAndOnScreen() throws {
+        let (settings, store, phone) = try Self.scene()
+        let now = TripWiring.morning
+        let catalog = store.terminals
+        let choice = WatchChoice(from: Self.oakland, to: Self.mainStreet, setAt: now)
+        let mine = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now)
+        #expect(WatchTrip.shows(choice, state: mine, catalog: catalog))
+        let theirs = WatchTrip.state(settings: settings, store: store, phone: phone, choice: nil, now: now)
+        #expect(!WatchTrip.shows(nil, state: theirs, catalog: catalog))
+        // A stored choice the timetable no longer serves: the screen follows the
+        // phone, so the picker checks `Use iPhone's trip`, not a trip.
+        var oneWay = try #require(catalog)
+        for i in oneWay.terminals.indices where oneWay.terminals[i].id == Self.oakland {
+            oneWay.terminals[i].destinations.removeAll { $0 == Self.mainStreet }
+        }
+        #expect(!WatchTrip.shows(choice, state: theirs, catalog: oneWay))
+        #expect(!WatchTrip.shows(choice, state: nil, catalog: catalog))
     }
 
     @Test func noSwapWhenTheWayBackIsNotServed() throws {

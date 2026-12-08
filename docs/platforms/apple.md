@@ -1180,16 +1180,26 @@ a simulator.
 As built (2026-12-07), WhenBoat only (Woodstock has no watch app). Owner
 approved "add both": a swap button and a trip picker on the watch.
 
-- **Swap.** `FlipButton` (WhenBoatUI, the iPhone's round ↑↓ button: 44 pt,
-  `Switch direction`, hint `Shows … to …`) sits beside the route. It
-  reverses the trip on screen (`WatchTrip.swapped`), with a click haptic.
-  It is off when the way back isn't served.
+- **Swap.** `WatchSwapButton`: the iPhone's flip (↑↓, `Switch direction`,
+  hint `Shows … to …`) in the top-leading toolbar slot, across from the
+  time (the clock is in a `NavigationStack` for it). Out of the route's
+  row, the route keeps the full width, so on a 42 mm watch the route stays
+  on two lines and the answer stays on the first screen, and the two tap
+  targets don't sit side by side. It reverses the trip on screen
+  (`WatchTrip.swapped`), with a click haptic. It is off, dimmed to the
+  secondary ink, when the way back isn't served (checked once with the
+  button forced off; no demo route lacks a way back).
 - **Picker.** The route is a button (`Choose terminals`, the iPhone's hint)
   that opens `WatchTripPicker` as a sheet: a `List` the Digital Crown
-  scrolls, 44 pt rows, names only (as the iPhone's picker), a checkmark on
-  the current choice:
-  1. `Use iPhone's trip`: checked while the watch follows the phone; a tap
-     clears the watch's choice.
+  scrolls, 44 pt rows, short names only (as the route on the clock), a
+  click haptic on every pick, and one checkmark at most (sized with the
+  row's text): `Use iPhone's trip`, or the watch's own choice. The sheet's
+  first header is `Choose terminals` (the iPhone's hint, reused), so
+  VoiceOver has context after the close button; as a navigation title it
+  scrolled under the close button on 42 mm.
+  1. `Use iPhone's trip`: checked while the watch follows the phone
+     (`WatchTrip.shows`: also when a stored choice is no longer served); a
+     tap clears the watch's choice.
   2. `Your trips` (`WatchTrip.usualTrips`): the phone's decision from the
      leg now onward, then its earlier legs, then the seed, then each of
      those reversed; only served pairs, each once, at most four. Short
@@ -1197,9 +1207,16 @@ approved "add both": a swap button and a trip picker on the watch.
      watch has only the decision and the settings: the trip memory never
      leaves the phone, and this doesn't change that.
   3. `Leaving from` (`WatchTrip.origins`): every terminal with a boat, in
-     the catalog's order, from the watch's own timetable. A terminal opens
-     `Going to` (`WatchTrip.destinations`): only the terminals it serves.
-     One tap on a trip or a destination picks and closes.
+     the catalog's order, from the watch's own timetable. These rows only
+     open the next list and are never checked. A terminal opens `Going to`
+     (`WatchTrip.destinations`): only the terminals it serves, the watch's
+     own choice checked. One tap on a trip or a destination picks and closes.
+- **The phone's own trip is no choice** (`WatchTrip.choosing`, with
+  `WatchTrip.phoneTrip`). A swap or a pick that lands on the trip the
+  phone gives now clears the choice instead of storing it: swapping there
+  and back, or picking the phone's trip under `Your trips`, follows the
+  phone again (no `YOUR CHOICE`, and the phone's later legs take over), so
+  one stray swap can't pin a trip to the wrist and the complications.
 - **Where it lives.** `WatchChoice` (from, to, when) in
   `watch-choice.json` beside the decision in the watch's App Group
   (`TripFiles.watchChoice`), `isExcludedFromBackup`, printed redacted. It
@@ -1226,14 +1243,18 @@ approved "add both": a swap button and a trip picker on the watch.
   caption and holding past the phone's next leg, its usual time, the swap
   and no swap on a one-way route, a renamed terminal, kept by a re-sent or
   re-decided decision, cleared by a new trip, none or a first decision,
-  `Use iPhone's trip` (no choice) giving the phone's state exactly, the
+  `Use iPhone's trip` (no choice) giving the phone's state exactly,
+  swapping back or picking the phone's trip storing no choice, a stored
+  choice no longer served not shown as the watch's own, the
   picker's lists (only served destinations), `Your trips`, the file beside
   the decision outside backups, and the complications' state equal to the
   app's. `WhenBoatWatchUITests` (its own scheme, so the `WhenBoatWatch`
-  scheme is unchanged) swaps, picks Oakland → Main Street Alameda through
-  `Leaving from` and `Going to` (Harbor Bay and the Seaplane Lagoon not
-  offered), and goes back with `Use iPhone's trip`, at the default and the
-  largest accessibility text size; `apple/scripts/watch-picker-screenshots.sh`
+  scheme is unchanged) swaps and swaps back (no caption), checks the one
+  checkmark, picks Oakland → Main Street Alameda through `Leaving from` and
+  `Going to` (Harbor Bay and the Seaplane Lagoon not offered), goes back
+  with `Use iPhone's trip`, and picks the phone's own trip (no caption), at
+  the default and the largest accessibility text size (where the route
+  must leave room for the answer); `apple/scripts/watch-picker-screenshots.sh`
   runs it on new 46 mm and 42 mm simulators and deletes them.
 - **Owner decisions recorded** (approved with "add both"): the choice is
   local to the watch and never sent; it shows `YOUR CHOICE`; it lasts until
@@ -1255,6 +1276,18 @@ approved "add both": a swap button and a trip picker on the watch.
   - W4. `Use iPhone's trip` is new UI copy (owner wording from the
     request); the iPhone's own picker has `Closest to me` in that place.
     Keep it?
+  - W5. The picker's `Leaving from` and `Going to` rows use short names
+    (`Oakland`, `Main Street Alameda`), as the clock's route and `Your
+    trips` do; the iPhone's picker uses full names (`Oakland Ferry
+    Terminal`), which wrap to two or three lines on a 42 mm watch. Short
+    names on the wrist, or full names as on the iPhone?
+  - W6. The sheet's first header is `Choose terminals` (the iPhone's route
+    hint, reused) so the sheet has a name; there is no iPhone string for
+    the whole picker. Keep it, use another word (`Trips`), or none?
+  - W7. Should the choice also end when the phone's own trip comes round
+    to it (a morning swap to the way home, then the phone's evening leg
+    is that trip)? As built it still holds, with `YOUR CHOICE`, into the
+    next morning unless the phone sends a new trip (see W1).
 
 ## Commute setup (retired)
 
