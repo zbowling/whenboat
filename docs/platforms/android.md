@@ -1881,8 +1881,30 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   (`LocationManagerCompat.requestLocationUpdates`, interval 0, quality
   `HIGH_ACCURACY` for a walk and `BALANCED_POWER_ACCURACY` for a drive; on the
   emulator a balanced fused request never got the emulator's GPS fix, so the
-  walk asks for high accuracy, as Apple asks for 10 m), removed by the first
-  reading taken for it. **A fix is a reading taken at or after the ask**
+  walk asks for high accuracy, as Apple asks for 10 m). A drive's request is
+  removed by the first reading taken for it. **A walk's request waits for a
+  precise reading** (2026-12-07): it is removed by the first new reading
+  within the engine's `precise` (`PRECISE_METERS`, the smaller of
+  `NearTuning` and `TravelTuning`'s `PRECISE_ACCURACY_METERS`, 30 m); a
+  rougher one is kept if it is the most accurate so far, and at the 15 s
+  timeout that best new reading is the fix (null only if no new reading came).
+  Near close terminals the near hold counts a fix over 30 m for nothing
+  (`close && !precise`), so keeping the first reading, which indoors can be
+  Wi-Fi at 40–70 m before GPS settles, still ended in `Couldn't find you`
+  (review of the versionCode 3 fix). This is stricter than Apple: Apple asks
+  10 m with `requestLocation()` and retries at best only after a `rough` fix
+  (a walk's over 150 m, `⌈2 × accuracy⌉ > 300`), so a 40–150 m answer there
+  is kept with no retry and may still hit the near hold (UNVERIFIED on a
+  phone; open for Apple). A new reading with no accuracy (`noFix`) ends
+  either request, as Apple's, with the most accurate one kept so far or none;
+  the most accurate new reading is kept before a precise one resumes the
+  caller, so one arriving just as the timeout fires still answers. The trade-off: a walk that never gets
+  under 30 m answers at the timeout instead of at once, even far from close
+  terminals where the first reading would have decided; the provider can't
+  know in advance whether precision matters, and the mode is its only hint (a
+  drive asks a balanced quality that is rarely under 30 m, as Apple's drive
+  asks only 100 m). How long a real phone takes to get under 30 m indoors and
+  outdoors is UNVERIFIED. **A fix is a reading taken at or after the ask**
   (its `elapsedRealtime` on the graph's monotonic clock is not before the
   ask's), as the web's `maximumAge: 0`: a reading the platform had before it
   is skipped, never the fix. Until 2026-12-07 this was
@@ -1894,8 +1916,8 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   Jack London Square near the shuttle docks) showed `Finding your terminal…`
   for about 25 s, then `Couldn't find you just now` (owner report,
   versionCode 3; reproduced on an API 36 emulator, `FindingTerminalTest`).
-  15 s timeout (also the request's own duration); cancelling the coroutine
-  removes the request. The adapter (`fixOf`) turns
+  15 s timeout (also the request's own duration); the timeout and cancelling
+  the coroutine remove the request, and hiding cancels it without a fix. The adapter (`fixOf`) turns
   the reading into the engine's `Fix` where it arrives: `floor(deg × 1e6 +
   0.5)`, `noFix` without a positive accuracy, speed only with `hasSpeed()`,
   and `observedAt = injected now − (elapsedMillis() − elapsedRealtimeMillis)`,
@@ -2465,6 +2487,19 @@ not approved. The AVD was created for this run and deleted after it.
   denied through the app graph: the right reason, no request), and Apple's
   `aReadingFromBeforeTheAskIsNeverAFix`. Not verified on a real phone, nor
   whether iOS `requestLocation()` ever returns a cached reading.
+- These runs predate the walk's wait for a precise reading (the same day,
+  "The provider" above). Rerun with it (emulator-5598, own AVD on API 36
+  Google APIs, deleted after): a fresh install of the WhenBoat debug APK,
+  `geo fix` at the same spot, first run → `Use my location` → Precise,
+  `While using the app`. The emulator's fused reading is 5 m, so each walk
+  request ended with its first new reading: three fused `HIGH_ACCURACY`
+  requests 24 s apart, each delivered in about 4 s and removed at once (none
+  ran to its 15 s timeout), and the main screen showed `Near you · from
+  Oakland Ferry Terminal` between +29 s and +33 s (at 11:18 PM, `No more
+  boats today`). Never `Couldn't find you`. The emulator never reports a
+  reading over 30 m, so the wait itself (Wi-Fi first, GPS later) is tested
+  only in Robolectric (`AndroidLocationSourceTest`, `FindingTerminalTest`);
+  real-phone timing UNVERIFIED.
 
 ### From where you are (2026-12-06, macOS arm64, emulators 5562 and 5564, AVDs `whenboat-qa-1` and `whenboat-qa-2`, API 36)
 

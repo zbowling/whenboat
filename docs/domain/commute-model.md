@@ -615,7 +615,13 @@ First match first:
   reading is the first fix again, never 20 s after it, so it can never
   confirm (Android versionCode 3 asked `getCurrentLocation`, which returns
   a last location under 30 s old, and every first run between close
-  terminals ended `Couldn't find you just now`).
+  terminals ended `Couldn't find you just now`). Near close terminals a fix
+  over 30 m counts for nothing. Android's walk request waits up to its 15 s
+  for a new reading within 30 m and otherwise takes the most accurate new one
+  (real-phone timing UNVERIFIED). Apple is looser: it asks 10 m and retries
+  at best only after a `rough` fix (a walk's over 150 m), so a 40–150 m
+  answer is kept with no retry and may hit the same near hold (UNVERIFIED on
+  a phone; open: a retry at best over 30 m when finding the terminal).
 - In memory only, with the travel hold's lifetime: dropped by a show more
   than 15 minutes after its last confirming fix, the switch going off,
   Reset and process death. Never restored. (What the rider looked at is

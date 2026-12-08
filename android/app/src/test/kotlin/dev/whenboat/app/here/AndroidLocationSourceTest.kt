@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -19,6 +20,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -37,10 +40,12 @@ class AndroidLocationSourceTest {
     private fun reading(
         at: Long = READ,
         latitude: Double = 37.812345,
+        accuracy: Float? = 8f,
     ) = Location(LocationManager.GPS_PROVIDER).apply {
         this.latitude = latitude
         longitude = -122.276543
-        accuracy = 8f
+        // Null: a reading with no accuracy (`hasAccuracy()` false).
+        accuracy?.let { this.accuracy = it }
         speed = 1.5f
         time = now.toEpochMilli()
         elapsedRealtimeNanos = at * 1_000_000
@@ -108,6 +113,19 @@ class AndroidLocationSourceTest {
     @Test
     fun theCompatPathOnApi30GivesTheSameFix() = theCompatPathOnMinSdkGivesTheSameFix()
 
+    /** The walk's wait for a precise reading through the compat path too (an update request on 29, the platform call on 30). */
+    @Config(sdk = [29])
+    @Test
+    fun theCompatPathOnMinSdkWaitsForThePreciseReading() = aRoughReadingThenAPreciseOneGivesThePreciseOne()
+
+    @Config(sdk = [30])
+    @Test
+    fun theCompatPathOnApi30WaitsForThePreciseReading() = aRoughReadingThenAPreciseOneGivesThePreciseOne()
+
+    @Config(sdk = [29])
+    @Test
+    fun theCompatPathOnMinSdkGivesTheBestRoughReadingAtTheTimeout() = onlyRoughReadingsGiveTheBestOfThemAtTheTimeout()
+
     /**
      * A fix is a reading taken for this request, as the web board's
      * `maximumAge: 0`: never one the platform had before it was asked.
@@ -139,6 +157,109 @@ class AndroidLocationSourceTest {
         shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
         assertNull(fix(readings = listOf(reading(at = ASKED - 20_000))))
         assertTrue(!requested(), "the timeout removes the request")
+    }
+
+    /**
+     * Near close terminals the near hold counts a fix over 30 m for nothing,
+     * so a walk's request waits for a precise reading: indoors the first can
+     * be Wi-Fi at 65 m, and GPS comes a few seconds later.
+     */
+    @Test
+    fun aRoughReadingThenAPreciseOneGivesThePreciseOne() {
+        grantPrecise()
+        val fix = assertNotNull(fix(readings = listOf(reading(latitude = 37.810000, accuracy = 65f), reading(accuracy = 8f))))
+        assertEquals(37_812_345L to -122_276_543L, fix.latE6 to fix.lonE6, "the precise reading, not the first")
+        assertEquals(8.0, fix.accuracyMeters)
+        assertTrue(!requested(), "the precise reading ends the request")
+    }
+
+    /** No precise reading within the window: the most accurate new one at the timeout, and the request is gone. */
+    @Test
+    fun onlyRoughReadingsGiveTheBestOfThemAtTheTimeout() {
+        grantPrecise()
+        val readings =
+            listOf(
+                reading(latitude = 37.810000, accuracy = 65f),
+                reading(latitude = 37.811000, accuracy = 40f),
+                reading(latitude = 37.812000, accuracy = 90f),
+            )
+        val fix = assertNotNull(fix(readings = readings))
+        assertEquals(37_811_000L, fix.latE6, "the 40 m reading")
+        assertEquals(40.0, fix.accuracyMeters)
+        assertTrue(!requested(), "the timeout removes the request")
+    }
+
+    /** A precise reading from before the ask is still never the fix, even when every new one is rough. */
+    @Test
+    fun aPreciseReadingFromBeforeTheAskIsNeverTheFixEvenAgainstRoughOnes() {
+        grantPrecise()
+        shadowOf(lm).setLastKnownLocation(LocationManager.GPS_PROVIDER, reading(at = ASKED - 5_000, latitude = 37.810000))
+        val readings = listOf(reading(at = ASKED - 1, latitude = 37.810000, accuracy = 5f), reading(latitude = 37.811000, accuracy = 65f))
+        val fix = assertNotNull(fix(readings = readings))
+        assertEquals(37_811_000L to 65.0, fix.latE6 to fix.accuracyMeters, "the new rough reading, never the cached precise one")
+    }
+
+    /** A drive asks a balanced quality that is rarely under 30 m: its first new reading is the fix, at once. */
+    @Test
+    fun aDriveKeepsItsFirstNewReading() {
+        grantPrecise()
+        val fix = assertNotNull(fix(TravelMode.Drive, listOf(reading(latitude = 37.810000, accuracy = 65f), reading())))
+        assertEquals(37_810_000L to 65.0, fix.latE6 to fix.accuracyMeters)
+        assertTrue(!requested(), "the first new reading ends the request")
+    }
+
+    /**
+     * A new reading with no accuracy ends the request, as Apple's (its ask
+     * gives nil; its retry at best keeps the first fix): a walk with nothing
+     * kept gets no fix, and the precise reading after it is never asked for.
+     */
+    @Test
+    fun aReadingWithNoAccuracyEndsTheRequestWithNoFix() {
+        grantPrecise()
+        assertNull(fix(readings = listOf(reading(accuracy = null), reading(accuracy = 8f))))
+        assertTrue(!requested(), "the reading with no accuracy ends the request")
+        assertNull(fix(TravelMode.Drive, listOf(reading(accuracy = null), reading(accuracy = 65f))))
+        assertTrue(!requested())
+    }
+
+    /** A walk that kept a rough reading answers with it when a reading with no accuracy ends the request. */
+    @Test
+    fun aReadingWithNoAccuracyAfterARoughOneGivesTheRoughOne() {
+        grantPrecise()
+        val fix = assertNotNull(fix(readings = listOf(reading(latitude = 37.810000, accuracy = 65f), reading(accuracy = null), reading())))
+        assertEquals(37_810_000L to 65.0, fix.latE6 to fix.accuracyMeters, "the rough reading kept, not the one after the end")
+        assertTrue(!requested())
+    }
+
+    /**
+     * Hiding cancels the request from outside: even with a rough reading
+     * kept, the caller gets no fix (the cancellation is rethrown, as
+     * `HereSession` expects), and the request is gone.
+     */
+    @Test
+    fun cancellingAfterARoughReadingGivesNoFixAndRemovesTheRequest() {
+        grantPrecise()
+        val pending =
+            CoroutineScope(Dispatchers.Default).async {
+                AndroidLocationSource(app) { elapsed }.currentFix(TravelMode.Walk, { now }, Duration.ofSeconds(30))
+            }
+        runMainUntil { requested() || pending.isCompleted }
+        assertTrue(requested(), "the walk is asked for")
+        elapsed = ARRIVED
+        shadowOf(lm).simulateLocation(reading(latitude = 37.810000, accuracy = 65f))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(pending.isCompleted, "a rough reading is kept, and the walk waits")
+        pending.cancel()
+        runMainUntil { pending.isCompleted }
+        assertTrue(pending.isCancelled)
+        assertFailsWith<CancellationException> { runBlocking { pending.await() } }
+        assertTrue(!requested(), "cancelling removes the request")
+    }
+
+    private fun grantPrecise() {
+        shadowOf(app).grantPermissions(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        shadowOf(lm).setLocationEnabled(true)
+        shadowOf(lm).setProviderEnabled(LocationManager.GPS_PROVIDER, true)
     }
 
     @Test
