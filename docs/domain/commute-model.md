@@ -220,8 +220,10 @@ One list, in the app's design:
   **Rows are names only.** The picker never shows minutes, a distance or a
   way of getting there beside a terminal: that would be a second set of
   numbers derived from location, with no rule for firmness or pace behind
-  them. The time to a terminal is shown in one place, the footnote of the
-  trip on screen.
+  them. The time to the trip's FROM is shown in the footnote and, since
+  2026-12-07, on [the journey line](#the-journey-line-owner-decision-2026-12-07)
+  above FROM, which repeats the footnote's own number beside an exact
+  straight-line distance.
 - The first time the app picks a trip for a rider, one quiet line sits
   under the route: `Not your trip? Tap to change.` (UI label, `ink2`). It
   goes after the rider's first pick or the third visit, whichever comes
@@ -1374,6 +1376,110 @@ from here` range goes: a percentage of a range reads as arithmetic.)
   ([Getting there](#getting-there)). It's a UI label and a separate
   control, never part of the engine string.
 
+### The journey line (owner decision 2026-12-07)
+
+The owner: "below the terminal, I'm thinking we should show roughly how
+long we think it takes to travel to that terminal somewhere subtle … don't
+clutter the UI too much", then, choosing the design review's **A6
+compact**: "yeah lets try the journey line thing. then after the
+destination terminal we can have a dots fade out after to imply it's not
+the end of your journey". The review (three-person panel, two rounds) is
+summarised here; its renders stay with the owner.
+
+**What it is.** The route grows into a journey: one quiet `ink2` line
+**above** FROM, `You · 0.6 mi away · 15 min walk`, with a dimmed You dot
+and a short dotted leg into the FROM dot. Then FROM, the ferry line and TO
+as today. After the TO dot, a few small dots fade out below it: the trip
+goes on past the ferry. No mode glyphs and no halos. Drawing:
+[components.md "Route"](../design/components.md#route).
+
+**Why it's allowed now.** This page used to keep the time to a terminal in
+one place, the footnote, so that no second location-derived number would
+appear without a firmness rule ([The one-tap override](#the-one-tap-override)).
+The journey line keeps that rule's purpose:
+
+- **The minutes are the footnote's own number**, the one the leave time
+  used (`legLabel` takes the footnote's basis). It never makes a second
+  estimate, so the firmness and pace rules above still govern it.
+- **The distance is exact**: a straight line from the fix the leave time
+  used to the terminal's nearest walk point (near.ts `crowMm`), computed on
+  the device, never stored, sent, or shown as an address or coordinates.
+- **It's shown only with a fresh, precise fix away from both ends**, and
+  never ticks down while the screen is open: the distance comes from the
+  estimate's fix, not a newer one.
+
+The picker still shows names only.
+
+| State | The line |
+|---|---|
+| Walk, drive | `You · 0.6 mi away · 15 min walk`, `You · 2.8 mi away · 14 min drive` (the drive figure includes parking; `+ 8 min line` stays in the footnote) |
+| The floor won | `You · 0.6 mi away · at least 14 min walk` |
+| Another pace | `You · 0.6 mi away · 17 min walk` (no `at your pace`: the footnote says it) |
+| Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
+| The rider's own way (`Bike, bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
+| No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used |
+| Metric region | `You · 900 m away · 12 min walk`; `1 km` never `1.0 km` |
+| A held estimate (`from where you were at 4:40`), an old or pending fix | none: today's route (`0.6 mi away at 4:40` reads as a time) |
+| At the terminal (the answer's own `atFrom`) | none: the panel says `You're at the terminal`, so `under 0.1 mi away` never sits beside it |
+| At the other end (`atTerminal` = TO) | none: today's route until owner question 16 (a swap nudge) settles |
+| Location off, denied, not asked, or approximate | none: today's route exactly |
+
+Bike: no build on `main` estimates a bike ride (`bike` is `notEstimated`),
+so a bike commuter is the rider's own way, `15 min to the terminal`. A
+`9 min bike ride` leg waits for a bike estimate.
+
+**Engine strings** (pinned in `labels/cases.json`; the same in 12 h and
+24 h; UI code adds nothing, `You` included):
+
+| Function | Display | Spoken |
+|---|---|---|
+| `distanceUnits(region)` | `mi` for US, GB, LR, MM and no region; else `km` | |
+| `hereDistance(crowMm, units)` | `0.6 mi away`, `under 0.1 mi away`, `41 mi away`, `900 m away`, `1 km away`, `under 100 m away` | `0.6 miles away in a straight line`, `1 mile …`, `900 metres …`, `1 kilometre …` |
+| `legLabel(basis, ownWay, accessTo)` | `15 min walk`, `14 min drive`, `at least 14 min walk`, `15 min to the terminal`, `at least 18 min to the terminal`; null for a held band, a usual time that isn't the rider's own way, and at the terminal | `15 minutes' walk`, `15 minutes to the terminal` (one number, never `about`) |
+| `youLine({ location, atFrom, atTo, crowMm, units, basis, ownWay, accessTo, from })` | `{ line: { text, distance, leg, spoken } \| null, spokenFrom }`; `text` = `You · {distance}[ · {leg}]` | `spokenFrom` = `From San Francisco Ferry Building, 0.6 miles away in a straight line, 15 minutes' walk`, or `From {name}` with no line |
+
+- **Distance rounding**, nearest and half up, in integers: miles to one
+  decimal below 10 (no trailing `.0`), whole from 10, `under 0.1 mi`
+  below 0.1; kilometres as metres to the nearest 100 below 1 km, one
+  decimal below 10 km, whole from 10, `under 100 m` below 100 m.
+- **Units follow the phone's region** (owner question J5; no app setting
+  yet): Apple `Locale.current.measurementSystem` (`.us`, `.uk` → miles) or
+  the region code; Android the locale's country (API 28+ may use
+  `LocaleData.getMeasurementSystem`); web the `Intl.Locale` region of
+  `navigator.language`. Each agrees with `distanceUnits`.
+- `location` is what the app knows about the fix the leave time used:
+  `fresh` (a precise grant and a fix the travel lookup still accepts),
+  `old` (pending, or older than it accepts), `approximate` (a
+  reduced-accuracy grant, or a fix too rough for the lookup), `off`.
+- **Accessibility.** The You line, its dot and leg, and the dots after TO
+  are decorative and hidden from assistive tech. The distance and minutes
+  become part of the FROM stop's spoken value (`spokenFrom`): VoiceOver
+  `accessibilityValue`, TalkBack the FROM node's description, web
+  `aria-describedby` on the FROM button. Focus order stays FROM, TO, swap.
+- **Not on other surfaces.** Widgets, the watch, the Live Activity, the
+  Mac menu bar, Siri and App Intents never show it (they have no fresh
+  fix, and a distance there would be a location shown off-device): see
+  [surfaces.md](../design/surfaces.md).
+- **Column headers** on the rows: none (the review's B0, accepted by the
+  owner). Revisit only if riders say the full timetable is hard to scan.
+
+**Journey-line owner questions** (built on the recommendations; J1 and J7
+are decided):
+
+- J1. A6 compact, A6 minimal or A1? **Decided: A6 compact**, plus the
+  fading dots after TO.
+- J2. Keep `EVENING · AUTOMATIC · FROM` on the station (recommended,
+  built), or lift it above the You line (+16 pt)?
+- J3. `away` on screen and "in a straight line" heard (recommended,
+  built), or "as the crow flies" somewhere, such as the Getting there
+  sheet?
+- J4. Far away: the distance without a leg (recommended, built), or hide
+  the line?
+- J5. Units from the device's region (recommended, built), or a setting?
+- J6. Keep the footnote's travel segment unchanged (recommended, built: it
+  is the arithmetic behind the leave time and carries the © line)?
+- J7. Rows without column headers? **Decided: no headers (B0).**
+
 ### The reminder sheet
 
 travel-time.md's rule is **kept exactly**: the estimate applies only when
@@ -2075,6 +2181,7 @@ existing fixture keeps passing while platforms move one at a time.
 | at the terminal | the answer's state `atTerminal`; `here` gains `atTerminal` | the same | the same |
 | On my way | the answer's `onMyWayTarget` | the same | the same |
 | on the way | live-activity.md's `liveContent`, with the `You have` forms and `spare` | `LiveContent.make` | `liveContent` |
+| journey line (**built**, strings only) | `distanceUnits`, `hereDistance`, `legLabel`, `youLine` in `journey.ts` | `Journey.distanceUnits(region:)`, `.hereDistance(crowMm:units:)`, `.legLabel(basis:ownWay:accessTo:)`, `.youLine(…)` | `distanceUnits`, `hereDistance`, `legLabel`, `youLine(YouLineInput)` in `Journey.kt` |
 
 **Built as pure functions (2026-12-07)**, in `near.ts`, `pace.ts` and
 `trip.ts` and their Swift and Kotlin twins: every row above from "at a
