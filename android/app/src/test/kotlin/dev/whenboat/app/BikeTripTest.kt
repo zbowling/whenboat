@@ -117,9 +117,8 @@ class BikeTripTest {
         assertEquals("Leave here by 5:02 · 5:20 ferry", answer.text.detail)
         assertTrue(m.footnote.startsWith("13 min bike ride from here"), m.footnote)
         assertFalse("walk" in m.footnote || "drive" in m.footnote, m.footnote)
-        // A look remembers the ride (its minutes and the mode, never where), and a rider on a bike is never asked `Not walking?`.
+        // A look remembers the ride (its minutes and the mode, never where).
         assertEquals(TravelMode.Bike, m.est?.mode)
-        assertFalse(m.askMode)
     }
 
     /** The same spot on foot misses the 5:20; on a bike it is the boat to take. */

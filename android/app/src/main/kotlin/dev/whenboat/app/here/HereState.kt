@@ -107,14 +107,14 @@ data class TripSide(
 
 /**
  * The commute model's travel for one answer, from the in-memory state: the
- * engine's [paced] plan, the `here` its reach classes read, whether to offer
- * `Not walking?`, the estimate a look may remember, and the band the pace
- * footer shows (`From here now: 21 min → 17 min.`). Never stored.
+ * engine's [paced] plan, the `here` its reach classes read, the estimate a
+ * look may remember, and the band the pace footer shows (`From here now: 21
+ * min → 17 min.`). Never stored. (The engine's `askMode`, which offered `Not
+ * walking?`, isn't carried: the main screen's `Getting there` row answers it.)
  */
 class HereTravel(
     val paced: PacedPlan,
     val here: Here?,
-    val askMode: Boolean,
     val est: TripEstimate?,
     val effect: PaceEstimate?,
 ) {
@@ -411,7 +411,6 @@ class HereState private constructor(
     @Suppress("LongParameterList") // chooseMode's answer with the bands it chose between.
     private class Chosen(
         val mode: TravelMode?,
-        val askMode: Boolean,
         val band: PaceBand?,
         val raw: Band?,
         val drive: PaceBand?,
@@ -448,7 +447,6 @@ class HereState private constructor(
             }
         return Chosen(
             choice.mode,
-            choice.askMode,
             band,
             raw,
             drive,
@@ -477,12 +475,11 @@ class HereState private constructor(
                 ?: return HereTravel(
                     usualPlan(TripSide(GettingThere.DEFAULT, true, UsualTime(route.accessMinutes, UsualSource.Typed, null), "usual")),
                     null,
-                    false,
                     null,
                     null,
                 )
         val plain = usualPlan(side)
-        if (!on || access != LocationAccess.Precise || fix == null) return HereTravel(plain, null, false, null, null)
+        if (!on || access != LocationAccess.Precise || fix == null) return HereTravel(plain, null, null, null)
         val c = chosen(route, side, now)
         val held = trip.paced?.takeIf { it.key == c.key }
         val pb = paceBasis(route.near, held, side.usual.minutes, c.band)
@@ -523,7 +520,6 @@ class HereState private constructor(
         return HereTravel(
             paced.copy(suppressReach = gate.suppressReach, atFrom = gate.atFrom, atUntil = gateUntil().takeIf { standing != null }),
             here,
-            c.askMode,
             lookEstimate(gate.atFrom, c.mode, c.band?.estimate),
             c.band?.estimate,
         )

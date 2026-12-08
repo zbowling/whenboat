@@ -3,13 +3,16 @@ package dev.whenboat.app
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.trips.TripDevice
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.deviceDistanceUnits
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.spokenRoute
 import dev.whenboat.core.engine.DistanceUnits
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Test
@@ -153,5 +156,33 @@ class JourneyModelTest {
         val line = assertNotNull(m.journey?.line)
         assertFalse(line.distance in m.toString(), "the screen state prints no distance")
         assertEquals("JourneyUi(redacted)", assertNotNull(m.journey).toString())
+    }
+
+    /**
+     * The basis is the same decision in every language (review of the mode
+     * row's es and zh-Hant screenshots): a fresh walk band words the leave
+     * time from here, and a look remembered earlier today that makes `T` the
+     * same 33 minutes is the pace hold's unfirm tie, worded as the usual time,
+     * in English too. Only the words change with the language.
+     */
+    @Test
+    fun theBasisIsTheSameDecisionInEveryLanguage() {
+        val fresh = main(TripDemo.inputs(at1648, spot = TripDemo.downtown))
+        val look = TripEntry("2026-12-07", null, TripDemo.SF, TripDemo.SEAPLANE, 1008, 1008, 1085, false, false, fresh.est, false)
+        val remembered = TripDevice(memory = listOf(look))
+        val words =
+            mapOf(
+                ENGLISH to listOf("Leave here by 5:27", "33 min walk", "Leave by 5:27", "33 min to the terminal"),
+                "es" to listOf("Sal de aquí a más tardar a las 5:27", "33 min a pie", "Sal a más tardar a las 5:27", "33 min a la terminal"),
+                "zh-Hant" to listOf("5:27 前從這裡出發", "步行 33 分鐘", "5:27 前出發", "到碼頭 33 分鐘"),
+            )
+        for ((lang, w) in words) {
+            val here = main(TripDemo.inputs(at1648, spot = TripDemo.downtown).copy(lang = lang))
+            val tie = main(TripDemo.inputs(at1648, spot = TripDemo.downtown, device = remembered).copy(lang = lang))
+            assertTrue(assertNotNull(here.answer).text.detail.startsWith(w[0] + " · "), "$lang ${here.answer?.text?.detail}")
+            assertEquals(w[1], here.journey?.line?.leg, lang)
+            assertTrue(assertNotNull(tie.answer).text.detail.startsWith(w[2] + " · "), "$lang ${tie.answer?.text?.detail}")
+            assertEquals(w[3], tie.journey?.line?.leg, lang)
+        }
     }
 }

@@ -201,8 +201,6 @@ data class MainUiState(
     val spokenCaption: String? = null,
     /** `Not your trip? Tap to change.`: until the rider's first pick or the third visit. */
     val hint: Boolean = false,
-    /** `Not walking?`: a long walk a drive estimate could answer, asked once (the engine's; the row answers it). */
-    val askMode: Boolean = false,
     /**
      * The `Getting there` row under the route (docs/design/mode-picker.md):
      * shown exactly when Settings shows `Getting there` (location in use,
@@ -614,7 +612,6 @@ fun mainUiState(
         tripModel = route.trip != null,
         spokenCaption = route.tripChoice?.spokenCaption,
         hint = route.trip != null && inputs.trips.hint,
-        askMode = travel?.second?.askMode == true,
         gettingThere = route.trip?.setting?.takeIf { inputs.trips.locationOn },
         fromMinutes = inputs.settings.typedTime(route.from.id)?.typedMinutes,
         est = travel?.second?.est,

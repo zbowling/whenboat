@@ -217,7 +217,10 @@ data class AppSettings(
     val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
     /** `Getting there`: `walk`, `auto`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. */
     val gettingThere: String = "walk",
-    /** The rider has answered `Not walking?` once. */
+    /**
+     * The rider has chosen how they get there (Settings' `Getting there` or the
+     * main screen's row); the engine's `chooseMode` reads it (`gettingThereAsked`).
+     */
     val gettingThereAsked: Boolean = false,
     /** A time the rider chose to a terminal (or one migration carried over), and whether they get there their own way. */
     val terminals: Map<String, TerminalTime> = emptyMap(),
