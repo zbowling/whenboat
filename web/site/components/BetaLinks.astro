@@ -1,0 +1,24 @@
+---
+// The two public TestFlight links (docs/release/testflight.md), from the same
+// constant the welcome email uses (site/worker/message.ts). Shown on
+// /beta/thanks and in the inline thanks, so the links are there even if the
+// email is slow.
+import { TESTFLIGHT } from "../worker/message";
+---
+
+<ul class="beta-links m-0 list-none space-y-4 p-0 text-[17px] leading-[1.5]">
+  <li>
+    <span class="block font-bold text-ink">WhenBoat</span>
+    <span class="block text-ink2">iPhone, iPad and Mac</span>
+    <a class="link" href={TESTFLIGHT.whenboat}>
+      Join the WhenBoat beta
+    </a>
+  </li>
+  <li>
+    <span class="block font-bold text-ink">Woodstock by WhenBoat</span>
+    <span class="block text-ink2">The Oakland–Alameda Water Shuttle, on iPhone and iPad</span>
+    <a class="link" href={TESTFLIGHT.woodstock}>
+      Join the Woodstock beta
+    </a>
+  </li>
+</ul>

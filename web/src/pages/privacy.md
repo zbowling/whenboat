@@ -5,7 +5,7 @@ description: What WhenBoat and Woodstock by WhenBoat keep on your device, what t
 lastUpdated: "December 7, 2026"
 ---
 
-WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
+WhenBoat tells you when to leave for the ferry. It does that on your device, from a timetable it downloads. There is no account and no server-side profile of you. The one exception is the optional beta sign-up on whenboat.com: a list of email addresses, kept apart from the apps ([Beta sign-up](#beta-sign-up-whenboatcom)). This page covers the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android, and Woodstock by WhenBoat, the Oakland Alameda Water Shuttle app for iPhone, iPad and Android. Where it says "WhenBoat" or "the apps", it means Woodstock too, except where [Woodstock by WhenBoat](#woodstock-by-whenboat) below says otherwise.
 
 This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, CA 94501. Contact: [hello@whenboat.com](mailto:hello@whenboat.com).
 
@@ -14,6 +14,7 @@ This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, C
 - Your times to the terminal, the trips WhenBoat remembers, your reminders and your preferences stay on your device.
 - WhenBoat downloads timetables and, when available, live updates from the WhenBoat API, which runs on Cloudflare. Like any web request, these reveal your IP address to Cloudflare.
 - This version of WhenBoat sends no usage counts or analytics of any kind. A future version may offer anonymous route counts that stay off unless you turn them on; this policy will say so before that version is released.
+- If you sign up for the beta on whenboat.com, WhenBoat keeps your email address to send you the beta links, and updates only if you ask ([Beta sign-up](#beta-sign-up-whenboatcom)). It is never linked to how you use the apps.
 - No ads, and no third-party analytics or tracking SDKs. Location is optional: WhenBoat asks once when you set it up, and only if you tap **Use my location**. Your location stays on your device, and WhenBoat keeps no coordinates ([Trips WhenBoat remembers](#trips-whenboat-remembers)).
 
 ## What stays on your device
@@ -86,9 +87,20 @@ The website and the web board are also served by Cloudflare, with the same kind 
 
 ### No usage counts
 
-The apps and the website send nothing else. In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
+The apps and the websites send nothing else, apart from the beta sign-up form on whenboat.com if you send it ([Beta sign-up](#beta-sign-up-whenboatcom)). In particular, this version of WhenBoat sends no anonymous route counts (which routes people view) and no other usage data. If an earlier version stored a route-count setting on your device, this version ignores it, and it deletes any record that earlier version kept of counts it sent.
 
 A future version may offer anonymous route counts as an option. It would be off unless you turn it on, it would never include an identifier, the count would never use your device's location, and on the web it would respect [Global Privacy Control](https://globalprivacycontrol.org/). Before any version that can send them is released, this policy will describe exactly what is sent, and the app or site will let you choose.
+
+## Beta sign-up (whenboat.com)
+
+While the apps are in a private beta, whenboat.com has a form to get early access. If you use it, WhenBoat keeps a short list so it can email you the beta links. This is the one place WhenBoat stores personal data on a server. It is about the beta sign-up, never about how you use WhenBoat: the apps and the web board still have no account, and the list is never joined with anything from them.
+
+- **What is kept:** your email address, when you signed up, the platforms you ticked (iPhone & iPad, Mac, Android), whether you ticked **Email me occasional updates**, a random code for your unsubscribe link, when the welcome email was sent, and when you unsubscribed, if you do. Nothing else: not your IP address, your browser, the page you came from or where you are.
+- **Why:** to email you the TestFlight links once, and, only if you ticked **Email me occasional updates** (it starts unticked), an occasional note about the beta, such as when the Android app is ready. Never advertising, and the list is never sold or shared.
+- **Where and who:** in a database on WhenBoat's Cloudflare account (Cloudflare D1), and the emails are sent by Cloudflare Email Service. Cloudflare already hosts the site, so no other company gets your address. When you send the form, Cloudflare sees your IP address, as with any request; WhenBoat uses it only to limit how many sign-ups can come from one place in a minute, and doesn't store or log it.
+- **Unsubscribe:** every email has an unsubscribe link, and your mail app's own unsubscribe button works too. After that, WhenBoat sends you nothing more. Signing up again later puts you back on the list.
+- **Delete:** email [hello@whenboat.com](mailto:hello@whenboat.com) and WhenBoat deletes your address from the list. The whole list is deleted when the beta no longer needs it.
+- **TestFlight** is Apple's service: joining a beta through it is covered by Apple's own terms and privacy policy.
 
 ## What WhenBoat does not do
 
@@ -117,7 +129,7 @@ WhenBoat is a general-audience transit tool and is not directed at children unde
 - **Website**: Settings → "Reset WhenBoat on this device", or clear this site's data in your browser.
 - **Only the remembered trips**: Settings → Trips WhenBoat remembers → **Forget my trips**, in the apps and on the web board.
 
-WhenBoat has no accounts and keeps no profile of you on a server. Your settings, the trips WhenBoat remembers and your reminders are kept on your device, and your settings and reminders in your own device backups if you use them ([Backups](#backups)). The steps above delete them from the device, and so does deleting the app. If you turn on **Use my location**, your position is used only on your device, and WhenBoat keeps no coordinates. For any question or request about your privacy, email [hello@whenboat.com](mailto:hello@whenboat.com).
+WhenBoat has no accounts and keeps no profile of you on a server; the only personal data it keeps on a server is the beta sign-up list, if you joined it ([Beta sign-up](#beta-sign-up-whenboatcom)). Your settings, the trips WhenBoat remembers and your reminders are kept on your device, and your settings and reminders in your own device backups if you use them ([Backups](#backups)). The steps above delete them from the device, and so does deleting the app. If you turn on **Use my location**, your position is used only on your device, and WhenBoat keeps no coordinates. For any question or request about your privacy, email [hello@whenboat.com](mailto:hello@whenboat.com).
 
 ## Changes to this policy
 

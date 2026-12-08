@@ -12,11 +12,13 @@ interface Props {
   description: string;
   /** The 404 page: no canonical address, and not indexed. */
   notFound?: boolean;
+  /** The private beta's thanks and unsubscribe pages: reached from the form or an email, never indexed. */
+  noindex?: boolean;
 }
 
-const { title, description, notFound = false } = Astro.props;
+const { title, description, notFound = false, noindex = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
-const canonical = notFound ? null : new URL(path, Astro.site);
+const canonical = notFound || noindex ? null : new URL(path, Astro.site);
 const footer = [
   { href: BOARD_URL, label: "Open WhenBoat on the web" },
   { href: "/privacy", label: "Privacy" },
@@ -47,7 +49,7 @@ const operators = bundledOperators();
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonical} />}
     {canonical && <link rel="canonical" href={canonical} />}
-    {notFound && <meta name="robots" content="noindex" />}
+    {(notFound || noindex) && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
