@@ -1,0 +1,17 @@
+{
+  "store": "google-play",
+  "app": "woodstock",
+  "locale": "es-ES",
+  "version": "1.1",
+  "review": {
+    "status": "machine-translated",
+    "nativeReview": "pending",
+    "note": "Machine translation from en-US 1.1. Needs a native speaker before it is final."
+  },
+  "listing": {
+    "title": "Woodstock by WhenBoat",
+    "shortDescription": "Cuándo salir para el Oakland–Alameda Water Shuttle. Sin conexión ni cuenta.",
+    "fullDescription": "El Oakland–Alameda Water Shuttle es una pequeña lancha amarilla, la Woodstock. Por eso tiene su propia app, pequeña y amarilla.\n\nWoodstock responde una pregunta sencilla: ¿cuándo salgo hacia el muelle? Elige Hacia Oakland o Hacia Alameda y te muestra “Sal en 12 min”, la lancha para la que es y la siguiente. Si pierdes esta, la siguiente está ahí mismo.\n\n• Un toque para elegir tu dirección, entre Alameda Landing y Jack London Square.\n• Si le permites usar tu ubicación, empieza desde el muelle donde estás o el más cercano, y calcula cuánto tardarás en llegar. Tu ubicación nunca sale de tu teléfono.\n• A pie, en bici, a pie o en auto, en auto, o en autobús u otro medio: con tu ubicación activada, elige cómo llegas desde la pantalla principal.\n• Recuérdame salir toca una bocina de barco corta cuando es hora de salir, una grabación real. Suena con la app cerrada y sin señal.\n• Un widget en la pantalla principal muestra a qué hora salir para la próxima lancha.\n• El horario completo está a un toque.\n• Los días sin lanchas, te lo dice claramente y te muestra la siguiente.\n• En Español, English, 繁體中文, 简体中文, Tagalog y Tiếng Việt. Woodstock usa el idioma de tu teléfono, o puedes elegir uno solo para Woodstock en Ajustes → Idioma.\n• El horario viene incluido, así que funciona sin conexión. No sigue a la lancha ni sabe de retrasos, y redondea hacia abajo, nunca hacia arriba.\n• Sin cuenta. Sin anuncios, sin rastreo, sin analíticas.\n\nLleva el nombre de la lancha. Woodstock by WhenBoat es un proyecto independiente de los creadores de WhenBoat. No está afiliado a San Francisco Bay Ferry ni a ningún operador de ferris, ni cuenta con su respaldo. Los horarios vienen del que publica San Francisco Bay Ferry, y los cálculos de trayecto usan datos de OpenStreetMap. Ante cambios en el servicio, revisa los avisos del operador."
+  },
+  "releaseNotes": "Woodstock ahora habla español, 繁體中文, 简体中文, Tagalog y Tiếng Việt, además de inglés. Elige en Ajustes → Idioma.\n• Cómo llegas, en la pantalla principal: con tu ubicación activada, toca a pie, en bici, a pie o en auto, en auto, o en autobús u otro medio, y tu hora para salir se actualiza al instante.\n• Abre en la lancha que sale del muelle donde estás, nunca en la de regreso.\n• Correcciones menores."
+}

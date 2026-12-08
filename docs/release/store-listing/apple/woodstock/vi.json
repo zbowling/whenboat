@@ -1,0 +1,25 @@
+{
+  "store": "app-store",
+  "app": "woodstock",
+  "locale": "vi",
+  "version": "1.1",
+  "review": {
+    "status": "machine-translated",
+    "nativeReview": "pending",
+    "note": "Machine translation from en-US 1.1. Needs a native speaker before it is final."
+  },
+  "appInfo": {
+    "name": "Woodstock by WhenBoat",
+    "subtitle": "Tàu đưa đón Oakland–Alameda",
+    "privacyPolicyUrl": "https://whenboat.com/privacy"
+  },
+  "versions": {
+    "ios": {
+      "promotionalText": "Khi nào cần đi để kịp chuyến kế tiếp của Oakland–Alameda Water Shuttle, và chuyến sau nữa. Giờ đã có tiếng Việt, và chọn cách đến bến chỉ cần một lần chạm.",
+      "description": "Oakland–Alameda Water Shuttle chỉ có một chiếc tàu nhỏ màu vàng, tên là Woodstock. Vì vậy nó có một ứng dụng nhỏ màu vàng của riêng mình.\n\nWoodstock trả lời một câu hỏi đơn giản: khi nào tôi nên ra bến? Chọn Về Oakland hoặc Về Alameda và ứng dụng hiện “Đi sau 12 phút”, chuyến tàu đó, và chuyến sau nữa. Lỡ chuyến này thì chuyến sau đã có ngay đó.\n\n• Một lần chạm để chọn hướng, giữa Alameda Landing và Jack London Square.\n• Nếu bạn cho phép dùng vị trí, ứng dụng bắt đầu từ bến bạn đang ở hoặc gần hơn, và ước tính bạn mất bao lâu để đến đó. Vị trí của bạn không bao giờ rời khỏi thiết bị.\n• Đi bộ, đạp xe, đi bộ hoặc lái xe, lái xe, hay xe buýt hoặc cách khác: khi bật vị trí, chọn cách đến bến ngay trên màn hình chính.\n• Nhắc tôi đi phát một tiếng còi tàu ngắn đúng giờ bạn cần đi, là bản ghi âm thật. Vẫn kêu khi ứng dụng đã đóng và không có sóng.\n• Tiện ích trên Màn hình chính và Màn hình khóa cho biết khi nào cần đi để kịp chuyến kế tiếp.\n• Trên iPad, đồng hồ nằm cạnh toàn bộ lịch phà.\n• Vào ngày không có chuyến, ứng dụng nói rõ và hiện chuyến kế tiếp.\n• Có Tiếng Việt, English, Español, 繁體中文, 简体中文 và Tagalog. Woodstock theo ngôn ngữ của iPhone, hoặc chọn riêng một ngôn ngữ cho Woodstock trong Cài đặt → Ngôn ngữ.\n• Lịch có sẵn trong ứng dụng, nên dùng được khi ngoại tuyến. Ứng dụng không theo dõi tàu, không biết về chuyến trễ, và luôn làm tròn xuống, không bao giờ làm tròn lên.\n• Không cần tài khoản. Không quảng cáo, không theo dõi, không phân tích.\n\nĐược đặt theo tên con tàu. Woodstock by WhenBoat là một dự án độc lập của những người làm ra WhenBoat, không liên kết với và không được San Francisco Bay Ferry hay bất kỳ nhà khai thác phà nào bảo trợ. Giờ giấc lấy từ lịch do San Francisco Bay Ferry công bố, và ước tính đường đi dùng dữ liệu OpenStreetMap. Khi dịch vụ thay đổi, hãy xem thông báo của nhà khai thác.",
+      "keywords": "phà,thuyền,Jack London Square,Landing,bến phà,lịch trình,lời nhắc,chuyến kế tiếp",
+      "whatsNew": "Woodstock giờ đã nói ngôn ngữ của bạn, và chọn cách đến bến chỉ cần một lần chạm.\n\n• Bằng ngôn ngữ của bạn: Español, 繁體中文, 简体中文, Tagalog và Tiếng Việt, bên cạnh tiếng Anh. Woodstock theo ngôn ngữ của iPhone, hoặc chọn riêng một ngôn ngữ cho Woodstock trong Cài đặt → Ngôn ngữ.\n• Cách đến bến, ngay trên màn hình chính: khi dùng vị trí, một hàng biểu tượng dưới tuyến cho chọn đi bộ, đạp xe, đi bộ hoặc lái xe, lái xe, hay xe buýt hoặc cách khác. Chạm một biểu tượng và giờ cần đi cập nhật ngay.\n• Đúng bờ bạn đang đứng: khi bật vị trí, Woodstock mở ở chuyến tàu rời bến bạn đang ở, không bao giờ ở chuyến quay về bến đó.\n• Các sửa lỗi nhỏ và cải tiến.",
+      "supportUrl": "https://whenboat.com/support"
+    }
+  }
+}

@@ -64,6 +64,17 @@ Watch the first real run of each.
 [references/asc-api.md](references/asc-api.md) lists each App Store
 Connect call and whether it has been made against the real API.
 
+## Listing text in every language
+
+The store listings (App Store name, subtitle, promotional text,
+description, keywords, What's New; Play title, short and full description,
+release notes) live as one JSON per app and locale in
+[docs/release/store-listing/](../../../docs/release/store-listing/README.md),
+which also says how to apply them. After any edit, run
+`node $S/listing-check.mjs`: it fails on any field over its store's limit
+(Apple keywords in UTF-8 bytes). `node $S/listing-check.mjs --play-notes
+whenboat` prints Play's release notes in its `<locale>` tag form.
+
 ## Don't
 
 - Don't upload, submit or press "Send for review" without the owner's yes

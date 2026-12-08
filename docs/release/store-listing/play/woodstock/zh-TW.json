@@ -1,0 +1,17 @@
+{
+  "store": "google-play",
+  "app": "woodstock",
+  "locale": "zh-TW",
+  "version": "1.1",
+  "review": {
+    "status": "machine-translated",
+    "nativeReview": "pending",
+    "note": "Machine translation from en-US 1.1. Needs a native speaker before it is final."
+  },
+  "listing": {
+    "title": "Woodstock by WhenBoat",
+    "shortDescription": "Oakland–Alameda Water Shuttle 何時該出發。離線可用，不需帳號。",
+    "fullDescription": "Oakland–Alameda Water Shuttle 只有一艘黃色小船，名叫 Woodstock。所以它也有自己的黃色小 App。\n\nWoodstock 只回答一個簡單的問題：我什麼時候該出發去碼頭？選擇「往 Oakland」或「往 Alameda」，它就會顯示「12 分鐘後出發」、這是哪一班船，以及再下一班。錯過這班，下一班就在眼前。\n\n• 點一下選擇方向，往返 Alameda Landing 和 Jack London Square。\n• 如果你允許它使用位置，它會從你所在或較近的碼頭開始，並估算你需要多久到達。你的位置絕不會離開你的手機。\n• 步行、騎車、步行或開車、開車，或公車或其他方式：開啟位置時，直接在主畫面選擇前往方式。\n• 「提醒我出發」會在你該出發時播放一段簡短的船笛聲，是真實錄音。即使關閉 App、沒有訊號也會響。\n• 主畫面小工具會顯示下一班船該何時出發。\n• 點一下就能看到完整時刻表。\n• 沒有船班的日子，它會清楚說明，並顯示下一班。\n• 支援繁體中文、简体中文、English、Español、Tagalog 和 Tiếng Việt。Woodstock 會跟隨你手機的語言，也可以在「設定」→「語言」中只為 Woodstock 另選一種。\n• 時刻表內建在 App 中，所以離線也能用。它不追蹤船隻，也不知道誤點，而且分鐘數只捨不入。\n• 不需帳號。沒有廣告、沒有追蹤、沒有分析。\n\n以這艘接駁船的名字命名。Woodstock by WhenBoat 是 WhenBoat 的製作者推出的獨立專案，與 San Francisco Bay Ferry 或任何渡輪營運商均無關聯，也未獲其背書。時間來自 San Francisco Bay Ferry 公布的時刻表，行程估算使用 OpenStreetMap 資料。服務若有變動，請查看營運商的公告。"
+  },
+  "releaseNotes": "Woodstock 現在支援 Español、繁體中文、简体中文、Tagalog 和 Tiếng Việt，以及英文。可在「設定」→「語言」中選擇。\n• 主畫面上的前往方式：開啟位置時，點選步行、騎車、步行或開車、開車，或公車或其他方式，出發時間立即更新。\n• 顯示從你所在碼頭出發的船，不會顯示開回這裡的船。\n• 其他小修正。"
+}

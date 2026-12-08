@@ -1,5 +1,10 @@
 # Google Play listing: WhenBoat
 
+> **Superseded for 1.1:** the Play text for both apps in every language is
+> in [../../docs/release/store-listing/](../../docs/release/store-listing/README.md)
+> (`play/<app>/<locale>.json`). The notes for the owner at the end of this
+> page still apply.
+
 > **Out of date:** this draft describes saved commutes, morning and evening
 > windows and the walk timer, which the trip picked for you replaced
 > ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)),

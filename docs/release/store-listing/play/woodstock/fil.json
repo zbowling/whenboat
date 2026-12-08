@@ -1,0 +1,17 @@
+{
+  "store": "google-play",
+  "app": "woodstock",
+  "locale": "fil",
+  "version": "1.1",
+  "review": {
+    "status": "machine-translated",
+    "nativeReview": "pending",
+    "note": "Machine translation from en-US 1.1. Needs a native speaker before it is final."
+  },
+  "listing": {
+    "title": "Woodstock by WhenBoat",
+    "shortDescription": "Kailan aalis para sa Oakland–Alameda Water Shuttle. Offline, walang account.",
+    "fullDescription": "Iisa lang ang barko ng Oakland–Alameda Water Shuttle: isang maliit na dilaw na bangka, ang Woodstock. Kaya may sarili rin itong maliit na dilaw na app.\n\nIsang simpleng tanong ang sinasagot ng Woodstock: kailan ako dapat pumunta sa daungan? Piliin ang Papuntang Oakland o Papuntang Alameda at ipapakita nito ang “Umalis sa loob ng 12 min”, ang barkong para roon, at ang kasunod. Kapag naiwan mo ito, nandiyan agad ang susunod.\n\n• Isang tap para sa direksyon mo, sa pagitan ng Alameda Landing at Jack London Square.\n• Kung papayagan mo itong gamitin ang lokasyon mo, magsisimula ito sa daungang kinaroroonan mo o mas malapit, at tatantiyahin kung gaano katagal ka bago makarating. Hindi kailanman lumalabas sa phone mo ang lokasyon mo.\n• Lakad, bisikleta, lakad o drive, drive, o bus o ibang paraan: kapag naka-on ang lokasyon, piliin kung paano ka pupunta mismo sa main screen.\n• Ang Paalalahanan akong umalis ay nagpapatugtog ng maikling busina ng barko sa oras ng pag-alis mo, isang totoong recording. Tumutunog ito kahit sarado ang app at walang signal.\n• Ipinapakita ng widget sa home screen kung kailan aalis para sa susunod na barko.\n• Isang tap lang ang layo ng buong iskedyul.\n• Sa araw na walang biyahe, malinaw nitong sinasabi iyon at ipinapakita ang susunod.\n• Sa Tagalog, English, Español, 繁體中文, 简体中文 at Tiếng Việt. Sinusunod ng Woodstock ang wika ng phone mo, o pumili ng wika para lang sa Woodstock sa Mga Setting → Wika.\n• Nasa loob na ng app ang iskedyul, kaya gumagana ito offline. Hindi nito sinusubaybayan ang barko at hindi nito alam ang mga pagkaantala, at ibinababa nito ang bilang ng minuto, hindi kailanman itinataas.\n• Walang account. Walang ads, walang tracking, walang analytics.\n\nIpinangalan sa barko ng shuttle. Ang Woodstock by WhenBoat ay isang independiyenteng proyekto mula sa mga gumawa ng WhenBoat. Hindi ito kaanib o ineendorso ng San Francisco Bay Ferry o anumang operator ng ferry. Ang mga oras ay mula sa iskedyul na inilalathala ng San Francisco Bay Ferry, at ang mga tantiya ng biyahe ay gumagamit ng data ng OpenStreetMap. Para sa mga pagbabago sa serbisyo, tingnan ang mga abiso ng operator."
+  },
+  "releaseNotes": "Nagsasalita na ang Woodstock ng Tagalog, Español, 繁體中文, 简体中文 at Tiếng Việt, bukod sa English. Pumili sa Mga Setting → Wika.\n• Paano pupunta, nasa main screen na: kapag naka-on ang lokasyon, i-tap ang lakad, bisikleta, lakad o drive, drive, o bus o ibang paraan, at agad na mag-a-update ang oras ng pag-alis mo.\n• Nagbubukas sa barkong aalis mula sa daungang kinaroroonan mo, hindi kailanman sa pabalik doon.\n• Maliliit na ayos."
+}
