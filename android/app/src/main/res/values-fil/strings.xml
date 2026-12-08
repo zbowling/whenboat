@@ -304,6 +304,7 @@
     <string name="spoken_reminder_restricted">may paalala para sa %1$s, pero limitado ang paggamit ng baterya</string>
     <string name="route_spoken">Mula %1$s papuntang %2$s</string>
     <string name="route_spoken_from">%1$s, papuntang %2$s</string>
+    <string name="dock_route_spoken">Mula %1$s, papuntang %2$s</string>
     <string name="summary_none">Wala pang na-download na iskedyul.</string>
     <string name="summary_coverage_unknown">hindi alam ang saklaw</string>
     <string name="summary_no_days">walang naka-save na araw</string>

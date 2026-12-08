@@ -171,7 +171,7 @@ fun woodstockUiState(
         spokenRoute =
             shown?.journey?.takeIf { it.line != null }?.spokenFrom(Docks.spoken(direction.from, fromName))?.let {
                 "${words.routeSpokenFrom.format(it, Docks.spoken(direction.to, toName))}."
-            } ?: "${words.routeSpoken.format(Docks.spoken(direction.from, fromName), Docks.spoken(direction.to, toName))}.",
+            } ?: "${words.dockRouteSpoken.format(Docks.spoken(direction.from, fromName), Docks.spoken(direction.to, toName))}.",
         footer = dockFooter(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
         footerSpoken = dockFooterSpoken(plan, snapshot.synthetic, shown?.answer?.footnote, lang),
         footerLinks = footnoteLinks(shown?.answer?.footnote.orEmpty()),

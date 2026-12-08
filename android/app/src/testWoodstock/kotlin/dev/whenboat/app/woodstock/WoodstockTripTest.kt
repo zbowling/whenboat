@@ -284,7 +284,7 @@ class WoodstockTripTest {
 
     /** `Your timing` in dock words, location off: the buffer and the time to each dock, and nothing about pace. */
     @Test
-    @Config(qualifiers = "w393dp-h1700dp-xxhdpi")
+    @Config(qualifiers = "w393dp-h2100dp-xxhdpi")
     fun settingsWithLocationOff() {
         val snapshot = ShuttleFixture.snapshot(now)
         capture("trip_settings", dark = true) {

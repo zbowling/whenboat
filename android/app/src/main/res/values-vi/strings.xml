@@ -302,6 +302,7 @@
     <string name="spoken_reminder_restricted">đã đặt lời nhắc lúc %1$s, nhưng pin bị hạn chế</string>
     <string name="route_spoken">Từ %1$s đến %2$s</string>
     <string name="route_spoken_from">%1$s, đến %2$s</string>
+    <string name="dock_route_spoken">Từ %1$s, đến %2$s</string>
     <string name="summary_none">Chưa tải lịch phà nào.</string>
     <string name="summary_coverage_unknown">không rõ phạm vi</string>
     <string name="summary_no_days">chưa lưu ngày nào</string>

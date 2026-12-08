@@ -38,6 +38,8 @@ data class ChromeWords(
     val routeSpoken: String = "From %1\$s to %2\$s",
     /** With the journey line's spoken FROM: `You are …, Ferry Building, to Alameda Seaplane`. */
     val routeSpokenFrom: String = "%1\$s, to %2\$s",
+    /** Woodstock's dock route, whose names hold commas: `From Alameda Landing, Alameda Bohol Circle Dock, to …`. */
+    val dockRouteSpoken: String = "From %1\$s, to %2\$s",
     /** TalkBack's fresh estimate after a timetable row's words: `estimated 5:25 PM`. */
     val estimatedSpoken: String = "estimated %1\$s",
     /** An advisory's operator when the manifest doesn't name exactly one (web ui-string `advisory.operator`). */
@@ -72,6 +74,7 @@ data class ChromeWords(
                 reminderRestricted = res.getString(R.string.spoken_reminder_restricted),
                 routeSpoken = res.getString(R.string.route_spoken),
                 routeSpokenFrom = res.getString(R.string.route_spoken_from),
+                dockRouteSpoken = res.getString(R.string.dock_route_spoken),
                 estimatedSpoken = res.getString(R.string.timetable_estimated_spoken),
                 operator = res.getString(R.string.advisory_operator),
                 resources = res,

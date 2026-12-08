@@ -306,6 +306,7 @@
     <string name="spoken_reminder_restricted">recordatorio para las %1$s, pero el uso de batería está restringido</string>
     <string name="route_spoken">De %1$s a %2$s</string>
     <string name="route_spoken_from">%1$s, a %2$s</string>
+    <string name="dock_route_spoken">De %1$s, a %2$s</string>
     <string name="summary_none">Todavía no se descargó ningún horario.</string>
     <string name="summary_coverage_unknown">cobertura desconocida</string>
     <string name="summary_no_days">ningún día guardado</string>

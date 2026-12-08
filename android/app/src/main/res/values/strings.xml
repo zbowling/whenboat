@@ -375,6 +375,8 @@
          %1$s is the engine's spoken FROM (with the journey line). -->
     <string name="route_spoken">From %1$s to %2$s</string>
     <string name="route_spoken_from">%1$s, to %2$s</string>
+    <!-- TalkBack: Woodstock's dock route; the dock names hold commas, so a comma ends FROM. -->
+    <string name="dock_route_spoken">From %1$s, to %2$s</string>
 
     <!-- Settings → About: the timetable line. Dates and the operators' ranges are the engine's. -->
     <string name="summary_none">No timetable downloaded yet.</string>

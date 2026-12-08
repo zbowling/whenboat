@@ -302,6 +302,7 @@
     <string name="spoken_reminder_restricted">已設定 %1$s 的提醒，但電池用量受限</string>
     <string name="route_spoken">從 %1$s 到 %2$s</string>
     <string name="route_spoken_from">%1$s，到 %2$s</string>
+    <string name="dock_route_spoken">從 %1$s，到 %2$s</string>
     <string name="summary_none">尚未下載時刻表。</string>
     <string name="summary_coverage_unknown">涵蓋範圍不明</string>
     <string name="summary_no_days">未儲存任何日期</string>
