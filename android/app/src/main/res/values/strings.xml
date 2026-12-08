@@ -170,6 +170,10 @@
     <string name="evening_title">Evening · %1$s → %2$s</string>
     <string name="leave_home_window">Window</string>
     <string name="leave_work_window">Window</string>
+    <!-- TalkBack only: a control inside a window names it, so the morning's and the evening's read apart
+         (the screen shows them under the window's heading). `Drive, morning`, `Less: Boarding margin, evening`. -->
+    <string name="in_morning">%1$s, morning</string>
+    <string name="in_evening">%1$s, evening</string>
     <!-- TalkBack labels of a commute window's two times, and the time picker's title. -->
     <string name="window_starts">Window starts</string>
     <string name="window_ends">Window ends</string>

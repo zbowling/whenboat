@@ -29,6 +29,26 @@ and graphics):
 | ink2 on bg / panel | 5.4 / 5.1 | 7.3 / 6.6 | 9.9 / 9.0 | 14.3 / 11.9 |
 | blue on bg / panel | 5.0 / 4.7 | 7.9 / 7.2 | 7.8 / 7.1 | 12.1 / 10.1 |
 
+### Derived roles (mixes of the tokens, not new colors)
+
+| Role | Derived as | Light | Dark | Light, increased contrast | Dark, increased contrast | Use |
+|---|---|---|---|---|---|---|
+| `control` | `ink2` mixed toward `bg`: 75 % in light, 60 % in dark | `#8490A1` | `#5B6D84` | `#667385` | `#79808B` | The outline of a control whose boundary is its only cue: text, number and time fields, picker faces, stepper circles, an off switch's track |
+
+`control` against bg / panel (WCAG 1.4.11 asks 3:1): light 3.2 / 3.0, dark
+3.4 / 3.1, HC light 4.8 / 4.4, HC dark 5.3 / 4.4. `rule` (1.2:1 in light)
+stays the hairline between rows and sections and never outlines a control.
+Built (build 4 accessibility audit):
+
+- **Web:** `--control` in `web/src/styles/tokens.css` (the board's sheets
+  and whenboat.com).
+- **Android:** `WB.colors.control` in `WhenBoatTheme.kt`, also Material's
+  `outline`: text and number fields, chips' borders, stepper circles, an off
+  switch's border, the reminder sheet's drag handle.
+- **Apple:** not needed. It outlines nothing with `rule` (only hairlines
+  between rows), and its fields, steppers, pickers and toggles are system
+  controls, drawn by the system at its own contrast.
+
 There are no other colors. Cancelled and skipped sailings use `ink2` plus a
 strike-through and the word itself, never red. The watch is always dark and
 uses the dark set.

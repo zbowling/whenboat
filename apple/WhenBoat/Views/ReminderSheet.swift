@@ -25,13 +25,14 @@ struct ReminderSheet: View {
                         marginMinutes: margin, sound: sound, style: s.style)
                     let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {
-                        LabeledContent("From", value: s.from.label(labels))
-                        LabeledContent("To", value: s.to.label(labels))
-                        LabeledContent(
+                        WBValueRow("From", value: s.from.label(labels))
+                        WBValueRow("To", value: s.to.label(labels))
+                        WBValueRow(
                             "Ferry",
                             value: WBTime.full(WBTime.parse(sailing.scheduledDeparture)!, s.board.timeZone, s.style) + " · "
                                 + WBTime.absoluteDate(sailing.serviceDate))
                     }
+                    .listRowBackground(WB.panel)
                     let sheetDefault = ReminderPlanner.sheetAccessMinutes(
                         board: s.board, sailingId: sailingId, plan: s.plan, here: s.here, armedMinutes: armed?.accessMinutes,
                         now: model.now, style: s.style)
@@ -46,7 +47,7 @@ struct ReminderSheet: View {
                             Text("Quiet").tag(ReminderSound.quiet)
                         }
                     } header: {
-                        Text("Your timing")
+                        Text("Your timing").wbFormNote()
                     } footer: {
                         // Why the travel minutes start where they do, while they still do:
                         // `22–38 min walk from here · © OpenStreetMap contributors`.
@@ -58,6 +59,7 @@ struct ReminderSheet: View {
                                     links: Footnote.links(sheetDefault.caption)))
                         }
                     }
+                    .listRowBackground(WB.panel)
                     // The main screen's row says this boat can't be reached in time
                     // (travel-time.md, "Interactions"): the sheet keeps saying so, from the
                     // live clock and fix, never `Time to leave now`.
@@ -131,7 +133,7 @@ struct ReminderSheet: View {
                     } footer: {
                         Text(
                             "\(model.config.appName) asks for notification permission the first time you set an alert. Alerts are scheduled on this device and work offline and with the app closed. Your Focus and sound settings still apply."
-                        ).font(.wbZone)
+                        ).font(.wbZone).wbFormNote()
                     }
                     .onAppear {
                         if !loaded {
@@ -141,10 +143,15 @@ struct ReminderSheet: View {
                     }
                 } else {
                     Text(Voice.sailingGone)
+                        .listRowBackground(WB.panel)
                 }
             }
-            .formStyle(.grouped)
-            .font(.wbBody)
+            .wbForm()
+            // The app's own ground, as in the trip picker: the actions on it
+            // (`Remove reminder`, `Show on Lock Screen`, `On my way`) are `blue`
+            // on `bg`, 5.02:1, not on the grouped #F2F2F7, 4.50:1.
+            .scrollContentBackground(.hidden)
+            .background(WB.bg.ignoresSafeArea())
             .tint(WB.accent)
             .navigationTitle("Remind me to leave")
             #if os(iOS)

@@ -22,9 +22,19 @@ async function noHorizontalScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: board, settings and reminder sheet (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+// The four token sets: light, dark and both increased-contrast sets.
+const LOOKS = [
+  { colorScheme: "light", contrast: "no-preference" },
+  { colorScheme: "dark", contrast: "no-preference" },
+  { colorScheme: "light", contrast: "more" },
+  { colorScheme: "dark", contrast: "more" },
+] as const;
+const lookName = (l: (typeof LOOKS)[number]) =>
+  `${l.colorScheme}${l.contrast === "more" ? ", increased contrast" : ""}`;
+
+for (const look of LOOKS) {
+  test(`axe: board, settings and reminder sheet (${lookName(look)})`, async ({ page }) => {
+    await page.emulateMedia(look);
     await openBoard(page, { prefs: COMMUTE_PREFS });
     await expect(headline(page)).toHaveText("Leave in 12 min");
     expect(await seriousViolations(page)).toEqual([]);
@@ -35,6 +45,65 @@ for (const scheme of ["light", "dark"] as const) {
     await page.locator("#remind-answer").click();
     await expect(page.locator("#reminder")).toBeVisible();
     expect(await seriousViolations(page)).toEqual([]);
+  });
+}
+
+/**
+ * WCAG 1.4.11: a control whose outline is its only boundary needs 3:1
+ * against what it sits on. axe doesn't check non-text contrast, so this
+ * measures each outlined control's border against the nearest opaque
+ * background behind it (the sheet). Colors are read through a canvas, so a
+ * `color-mix()` token resolves to the sRGB the browser paints.
+ */
+async function outlineContrast(page: Page, selectors: string[]) {
+  return page.evaluate((sels) => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data] as [number, number, number, number];
+    };
+    const lum = ([r, g, b]: number[]) => {
+      const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * lin(r!) + 0.7152 * lin(g!) + 0.0722 * lin(b!);
+    };
+    const backdrop = (el: Element) => {
+      for (let e: Element | null = el.parentElement; e; e = e.parentElement) {
+        const c = rgba(getComputedStyle(e).backgroundColor);
+        if (c[3] === 255) return c;
+      }
+      return rgba(getComputedStyle(document.documentElement).getPropertyValue("--bg"));
+    };
+    return Object.fromEntries(
+      sels.map((sel) => {
+        const el = document.querySelector(sel)!;
+        const cs = getComputedStyle(el);
+        if (parseFloat(cs.borderTopWidth) < 1) return [sel, 0];
+        const [a, b] = [lum(rgba(cs.borderTopColor)), lum(backdrop(el))];
+        return [sel, Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100];
+      }),
+    );
+  }, selectors);
+}
+
+for (const look of LOOKS) {
+  test(`field and stepper outlines reach 3:1 against the sheet (${lookName(look)})`, async ({ page }) => {
+    await page.emulateMedia(look);
+    await openBoard(page, { prefs: COMMUTE_PREFS });
+    await page.locator("#open-settings").click();
+    await expect(page.locator("#s-buffer")).toBeVisible();
+    // Location off: the terminal's time is a select; Arrive early is a stepper.
+    await expect(page.locator("#s-time-select")).toBeVisible();
+    const settings = ["#s-time-select", "#s-buffer", "#s-buffer-less", "#s-buffer-more"];
+    for (const [sel, ratio] of Object.entries(await outlineContrast(page, settings)))
+      expect(ratio, `${sel} outline`).toBeGreaterThanOrEqual(3);
+    await page.keyboard.press("Escape");
+    await page.locator("#remind-answer").click();
+    await expect(page.locator("#r-access")).toBeVisible();
+    for (const [sel, ratio] of Object.entries(await outlineContrast(page, ["#r-access", "#r-margin"])))
+      expect(ratio, `${sel} outline`).toBeGreaterThanOrEqual(3);
   });
 }
 

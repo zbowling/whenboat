@@ -339,6 +339,7 @@ public struct WaveFoot: View {
     let showsBoat: Bool
     let height: CGFloat
     let accentable: Bool
+    @Environment(\.colorSchemeContrast) private var contrast
 
     public init(showsBoat: Bool = true, height: CGFloat = 34, accentable: Bool = false) {
         self.showsBoat = showsBoat
@@ -347,8 +348,9 @@ public struct WaveFoot: View {
     }
 
     public var body: some View {
+        // Under Increase Contrast at 100 % (`sea`), as the track draws it (TrackDrawing).
         WaveShape()
-            .stroke(WB.wave, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .stroke(contrast == .increased ? WB.sea : WB.wave, style: StrokeStyle(lineWidth: 2, lineCap: .round))
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .overlay(alignment: .topTrailing) {
@@ -418,5 +420,46 @@ public struct WBLinkButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.6 : 1)
             .frame(minHeight: WB.Metric.tapTarget)
             .contentShape(Rectangle())
+    }
+}
+
+// MARK: Forms
+
+public extension View {
+    /// A settings-style form (Settings and its pages, the reminder sheet, the
+    /// trip picker): grouped, in `wbBody`.
+    func wbForm() -> some View {
+        formStyle(.grouped).font(.wbBody)
+    }
+
+    /// A form's secondary text (section headers and footers, a row's value
+    /// such as Settings' version) in `ink2`, not the system's secondary
+    /// label, which is #85858B on the grouped #F2F2F7 in light mode, 3.29:1
+    /// (accessibility audit A11Y-IOS-03; `ink2` is 4.85:1 there). Each one
+    /// is set where it is written: a style set on the whole form also
+    /// recolors the steppers and the links.
+    func wbFormNote() -> some View {
+        foregroundStyle(WB.ink2)
+    }
+}
+
+/// A form row with a value (`Version 1.0.0`): the value in `ink2` (see `wbFormNote`).
+public struct WBValueRow: View {
+    let title: String
+    let value: String
+    public init(_ title: String, value: String) {
+        self.title = title
+        self.value = value
+    }
+
+    public var body: some View {
+        LabeledContent {
+            Text(value).wbFormNote()
+        } label: {
+            Text(title)
+        }
+        // One element, `Version, 1.0.0`, as `LabeledContent(_:value:)` reads: with its own
+        // content view the value would be an element of its own.
+        .accessibilityElement(children: .combine)
     }
 }

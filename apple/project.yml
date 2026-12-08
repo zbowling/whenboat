@@ -216,6 +216,7 @@ targets:
       - path: WhenBoat/App/AppModel+Support.swift
       - path: WhenBoat/App/SceneSupport.swift
       - path: WhenBoat/Views/ClockScreen.swift
+      - path: WhenBoat/Views/Footnote.swift
       - path: WhenBoat/Views/NoticesView.swift
       - path: WhenBoat/Views/ReminderSheet.swift
       - path: WhenBoat/Views/TimetableView.swift
@@ -360,6 +361,7 @@ targets:
       - path: WoodstockUITests
       - path: WhenBoatUITests/SurfaceScreenshots.swift
       - path: WhenBoatUITests/LiveActivityScreens.swift
+      - path: WhenBoatUITests/AccessibilityAudit.swift
     dependencies:
       - target: Woodstock
     settings:
