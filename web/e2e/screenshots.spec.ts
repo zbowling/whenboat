@@ -108,6 +108,41 @@ test("desktop dark", async ({ page }) => {
   await shot(page, "desktop-dark");
 });
 
+// The timetable beside the answer scrolls in place (tt-scroll.ts): late on
+// Monday, with today's boats gone and none on Tuesday, it opens on
+// Wednesday's 5:20 in the middle, today's departed rows above it and the
+// day's heading pinned, the page no longer than the window.
+for (const scheme of ["light", "dark"] as const)
+  test(`desktop: the timetable scrolled to the next boat (${scheme})`, async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await openBoard(page, { at: "2026-12-07T21:50:00-08:00", path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+    await expect(headline(page)).toHaveText("No more boats today");
+    const first = page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]').first();
+    await expect(first).toBeInViewport();
+    await expect(page.locator("#tt-frame")).toHaveAttribute("data-above", "");
+    expect(
+      await page.locator("#timetable").evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
+    ).toBe(true);
+    await shot(page, `desktop-timetable-${scheme}`);
+    // Scrolled to the top: today's departed rows, and the fade only at the bottom.
+    await page.locator("#tt-days").evaluate((el) => el.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.locator("#tt-frame")).not.toHaveAttribute("data-above", "");
+    await shot(page, `desktop-timetable-top-${scheme}`);
+  });
+
+// A phone, same moment: `Full timetable` scrolls the page to Wednesday's
+// 5:20 in the middle of the window, today's departed rows above it.
+test("mobile: Full timetable lands on the next boat", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await openBoard(page, { at: "2026-12-07T21:50:00-08:00", path: "/?from=sf-ferry-building&to=alameda-seaplane" });
+  await page.locator("#more").click();
+  await expect(page.locator("#timetable")).toBeFocused();
+  await expect(page.locator('#tt-days [data-date="2026-12-09"] tr[data-sailing-row]').first()).toBeInViewport();
+  await shot(page, "mobile-timetable-light");
+});
+
 // The two-column layout from 720 px, including iPad portrait (768, 834).
 for (const width of [720, 768, 834, 1024])
   test(`two columns at ${width}`, async ({ page }) => {

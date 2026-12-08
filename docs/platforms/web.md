@@ -412,6 +412,60 @@ for 4:58 PM. Edit or remove` once set); a row with no button reads its
   and the time without a day period are never heard. Real screen readers
   are UNVERIFIED.
 
+### The timetable beside the answer
+
+Built 2026-12-07 for the owner's "too much scrolling, days of schedules"
+(`client/tt-scroll.ts`, `board.css`). Real devices and screen readers are
+UNVERIFIED.
+
+- **Two columns (from 720 px, `45em`).** `#tt-days` is its own scroll area
+  inside `#tt-frame`. The column is sticky, at most the window's height
+  less the masthead, so days of rows never lengthen the page.
+- **Which row.** `centerTarget(rows)`: the answer's row, else the first row
+  not `departed` (today's, then the next days'). `centerTop` puts its row
+  group (the row and any connection line) in the middle, clamped to what
+  can scroll, so near the top of the list it sits as near the middle as the
+  list allows.
+- **When it moves (`CenterPolicy`, the same rule as the apps'
+  `TimetableCentering`).** On open (a jump) and on every new trip
+  (`from|to`; a glide). Until the rider scrolls it, it keeps that boat
+  centred: when the boat changes (it sailed) it glides on, and when the
+  list's height or its content's height changes (the window, the
+  connections note, a row's line) it jumps back to centre at once, from the
+  `ResizeObserver` or the redraw that changed it. A redraw with the same
+  boat and size, a minute tick, never moves it. Under Reduce Motion every
+  move is a jump.
+- **The rider's scroll** ends that until the trip changes: a wheel, a
+  touch drag, a scroll key (arrows, Page Up/Down, Home, End; Space on the
+  area itself), a press on the scrollbar, or a Tab onto a row. A click on a
+  row, the focus a closing sheet hands back, and Enter or Space on a row
+  are not scrolling, so setting a reminder leaves the list following.
+- **A notification's day.** A tapped alert's `serviceDate` puts that day's
+  heading at the top of the list in one jump and holds the list there (no
+  glide to fight it, and the page itself doesn't move).
+- **Look.** Day headings are sticky with the page's background. A fade sits
+  under the pinned heading once rows are above it (`data-stuck`,
+  `data-above`) and at the bottom while there is more (`data-below`); none
+  in forced colours. No overscroll containment: at either end a wheel goes
+  on to the page.
+- **Keyboard and screen readers.** The area is a focusable `group` named by
+  `#tt-sub` (the trip, `San Francisco → Alameda Seaplane`), inside the
+  region named `Timetable`, so the name isn't said twice. It comes after
+  the heading, Tab goes on into the rows, and rows keep their action (the
+  reminder sheet).
+- **Phones (under 720 px).** The timetable stays part of the page with no
+  tab stop or role. `Full timetable` scrolls the page so the next boat is in
+  the middle of the window, never past the timetable's heading (with no
+  boat gone yet it lands on the heading as the link did), and focuses the
+  section. It is centred on that open only.
+- **Display only.** Never an input to the answer, a row's words or an
+  alert. Pinned by `test/tt-scroll.test.ts`, `e2e/timetable-scroll.spec.ts`
+  and the wide notification case in `e2e/alert.spec.ts`.
+- **Differs from the apps.** The web lists today's departed rows above the
+  next boat, so centring does visible work there. The apps list no boat
+  that has left (except the boat you're on), so for the answer's boat their
+  list stays at the top.
+
 ### The track (boat progress on the panel's foot)
 
 Built 2026-12-06 on the DRAFT motion spec

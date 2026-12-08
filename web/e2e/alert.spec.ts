@@ -259,6 +259,37 @@ test("tapping the notification shows that sailing without persisting the route",
   await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
 });
 
+test("beside the answer, tapping the notification puts its day at the top of the list, and the list stays there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await instrument(page, "granted");
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
+  await armFor520(page);
+  await page.locator("#to").selectOption("oakland");
+  await expect(page.locator("#to-name")).toHaveText("Oakland Ferry Terminal");
+  // The rider scrolls the Oakland list down.
+  const list = page.locator("#tt-days");
+  await list.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: "instant" }));
+  await page.clock.runFor("01:30:00");
+  await expect(page.locator("#alert-title")).toHaveText("Time to leave for the ferry");
+  await page.evaluate(() => window.__noteObjs[0]?.onclick?.());
+  await expect(page.locator("#tt-sub")).toHaveText("San Francisco → Alameda Seaplane");
+  // Today's heading at the top of the area, in one jump (no glide fighting it), and the page itself unmoved.
+  const where = () =>
+    list.evaluate((el) => ({
+      top: el.scrollTop,
+      want: el.querySelector<HTMLElement>('[data-date="2026-12-07"]')!.offsetTop,
+      page: window.scrollY,
+    }));
+  const first = await where();
+  expect(first.top).toBe(first.want);
+  expect(first.page).toBe(0);
+  await page.waitForTimeout(600);
+  await page.clock.runFor(60_000);
+  expect(await where()).toEqual(first);
+});
+
 test("Quiet: the alert shows at 5:00 PM without the horn, and never unlocks audio", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T15:30:00-08:00" });
