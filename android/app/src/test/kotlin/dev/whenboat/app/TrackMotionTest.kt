@@ -400,7 +400,7 @@ class TrackMotionTest {
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { MainScreen(s, false, true, MainActions()) } }
         compose.onNodeWithContentDescription(s.panelSpoken).assertExists()
         // TalkBack reads the merged tree, where the foot's label is cleared: the panel says it in words.
-        compose.onAllNodesWithText("5:20 likely boarding").assertCountEquals(0)
+        compose.onAllNodesWithText("Likely boarding").assertCountEquals(0)
         compose
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
             .assertCountEquals(0)

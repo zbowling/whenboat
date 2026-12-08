@@ -74,7 +74,12 @@ function expectTrack(t: Track, e: Json, clock: Clock, spoken: string) {
     expect(d.lingerUntil - d.departedAt).toBe(TRACK_LINGER_MINUTES * 60_000);
   }
   expect(t.boarding).toEqual(
-    e.boarding && { sailingId: e.boarding.sailingId, label: e.boarding.label[clock], spoken: e.boarding.spoken[clock] },
+    e.boarding && {
+      sailingId: e.boarding.sailingId,
+      glyph: e.boarding.glyph,
+      label: e.boarding.label[clock],
+      spoken: e.boarding.spoken[clock],
+    },
   );
   expect(t.panelSpoken).toBe(e.panelSpoken ? e.panelSpoken[clock] : spoken);
   expect(t.nextChange).toBe(inst(e.nextChange));

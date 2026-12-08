@@ -172,7 +172,7 @@ final class TrackTests: XCTestCase {
     /// No element on the track: no label text, no image, no progress bar.
     private func expectTheTrackIsDecorative(_ app: XCUIApplication) {
         XCTAssertEqual(app.progressIndicators.count, 0, "never a progress bar")
-        XCTAssertFalse(app.staticTexts["5:20 likely boarding"].exists, "the visible label is part of the hidden track")
+        XCTAssertFalse(app.staticTexts["Likely boarding"].exists, "the visible label is part of the hidden track")
         let boarding = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'likely boarding'"))
         XCTAssertLessThanOrEqual(boarding.count, 1, "only the panel says it")
     }

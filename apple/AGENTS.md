@@ -227,7 +227,8 @@ its flows).
 - Boat progress (DRAFT spec,
   [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
   `Track.swift` has `Engine.track` (which sailings are on the panel's track,
-  their whole minutes to the pier, `5:20 likely boarding`, the panel's
+  their whole minutes to the pier, `Likely boarding` with its `warning`
+  glyph, the panel's
   spoken label, `nextChange`), `Engine.boatPhase`,
   `Engine.boardingLeadMinutes`, `Engine.trackLayout` and `TrackConstants`,
   pinned by `service/fixtures/track/cases.json` (`TrackTests`). The app's

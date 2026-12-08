@@ -43,9 +43,14 @@ public struct TrackDeparting: Hashable, Sendable {
     public var lingerUntil: Date
 }
 
+/// The glyph drawn just before the boarding label, in the label's own color and size; decorative, never heard.
+public enum TrackBoardingGlyph: String, Hashable, Sendable { case warning }
+
 public struct TrackBoarding: Hashable, Sendable {
     public var sailingId: String
-    /// `5:20 likely boarding` / `17:20 likely boarding`.
+    /// A small warning sign before the label (owner, 2026-12-07: no time in the caption).
+    public var glyph: TrackBoardingGlyph
+    /// `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing.
     public var label: String
     /// `The 5:20 PM ferry is likely boarding`.
     public var spoken: String
@@ -302,7 +307,7 @@ extension Engine {
             let dep = find(b.sailingId)?.scheduled
         else { return nil }
         return TrackBoarding(
-            sailingId: b.sailingId, label: "\(WBTime.clock(dep, zone, style)) likely boarding",
+            sailingId: b.sailingId, glyph: .warning, label: "Likely boarding",
             spoken: "The \(WBTime.full(dep, zone, style)) ferry is likely boarding")
     }
 

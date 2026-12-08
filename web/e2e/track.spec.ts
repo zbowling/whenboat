@@ -1,6 +1,6 @@
 // The answer panel's track (docs/design/studies/motion/spec-draft.md), at the
 // fixed clock: the boat's place in minute steps, the buoy and the pier, the
-// outline past your leave time, `5:20 likely boarding`, the boat that left
+// outline past your leave time, `Likely boarding`, the boat that left
 // lingering on its way out (§17.2), the
 // ambient's run conditions and the Wave motion switch. Places are asserted
 // under Reduce Motion (phase 0, no bob, nothing in flight); motion with the
@@ -115,7 +115,7 @@ test("likely boarding: the label at the berth, the sentence for screen readers, 
   await page.clock.runFor(1000);
   const label = page.locator("#sea .track-label").first();
   await expect(label).toBeVisible();
-  await expect(label).toHaveText("5:20 likely boarding");
+  await expect(label).toHaveText("Likely boarding");
   // The lane was already there: nothing below moved.
   expect(await answerHeight(page)).toBe(before);
   // It ends at the docked boat's bow (305 of the 358 px panel) and clears the wave (y 28 of the foot).
@@ -463,7 +463,7 @@ for (const size of [
     const before = await place();
 
     await page.clock.runFor(1000); // 17:10:00: boarding, and the boat is still yours
-    await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+    await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
     await expect(page.locator("#notes li")).toHaveText(["The 5:20 PM ferry is likely boarding"]);
     await expect(page.locator("#notes li")).toHaveClass("vh");
     expect(await place()).toEqual(before);
@@ -497,7 +497,7 @@ test("a device in another zone: the notes, then the boarding sentence, then the 
   });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:10:00-08:00" });
   await expect(headline(page)).toHaveText("Leave in 35 min");
-  await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+  await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
   await expect(page.locator("#notes li")).toHaveText([
     "Past your usual leave time for the 5:20 ferry",
     "The 5:20 PM ferry is likely boarding",

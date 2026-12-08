@@ -96,7 +96,8 @@ the region config or the terminal catalog
 ([connections.md](../../docs/domain/connections.md#build-order), step 3).
 
 - `boarding-starts` (track): at 5:10:00, exactly 10 minutes before the 5:20, the boat you're past your leave time for
-  reaches the pier and the label says `5:20 likely boarding`; the panel's spoken label adds `The 5:20 PM ferry is likely
+  reaches the pier and the label says `Likely boarding` (no time; `glyph: warning`, a small warning sign before it, owner
+  2026-12-07); the panel's spoken label adds `The 5:20 PM ferry is likely
 boarding` after the notes and before the zone note (`boarding-before-the-zone-note`). `answer.spoken` never changes.
   `boarding-one-second-before` changes the track at 5:10:00.000, a millisecond before the headline's minute.
 - `track-close-headway-rule-2-moves-on` (track): rule 2 moves on to the 5:35, but the 5:20 stays at the pier under

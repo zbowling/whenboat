@@ -92,8 +92,10 @@
   directly under the masthead. The route follows it, capped at AX2.
 - No truncation of terminal names at any size. Rows wrap their middle
   column.
-- The track's `5:20 likely boarding` scales with Caption 1, capped at AX2,
-  and wraps rather than truncate. Its lane under the wave is always
+- The track's `Likely boarding` caption (the engine's label, no time,
+  after a small warning glyph of the same size and color, owner
+  2026-12-07) scales with Caption 1, capped at AX2, and wraps rather than
+  truncate. Its lane under the wave is always
   reserved for it (one or two lines by width and text size), so nothing
   below the panel moves when it comes or goes.
 
@@ -105,8 +107,9 @@
   `panelSpoken`: the same words, plus "The 5:20 PM ferry is likely
   boarding." after the notes while the timetable says so. Nothing is
   announced when boarding starts or a boat moves.
-- The track (wave, buoy, boats, pier and the visible `5:20 likely boarding`
-  label) is hidden from assistive tech. It is never a progress bar and has
+- The track (wave, buoy, boats, pier and the visible `Likely boarding`
+  label with its warning glyph) is hidden from assistive tech: the spoken
+  sentence above names the sailing instead. It is never a progress bar and has
   no value.
 - The route is one element: "Evening. From … to …".
 - Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM".

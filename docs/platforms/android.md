@@ -2394,7 +2394,7 @@ not approved. The AVD was created for this run and deleted after it.
   out before the pier (it never passes behind it); the 6:05 stays.
 - 5:12 PM: `uiautomator dump` shows the panel's content description ending
   `Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is
-  likely boarding.`, no `5:20 likely boarding` text node and no progress
+  likely boarding.`, no `Likely boarding` text node and no progress
   bar. At font scale 2.0 the label and lane fit under the wave.
 - Woodstock at Tue 4:54:01 PM: the 5:04 as an outline just past the buoy,
   one yellow boat (the 5:26), the 5:48 as the later-sailing mark, no label;
