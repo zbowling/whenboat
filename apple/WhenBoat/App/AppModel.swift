@@ -197,6 +197,7 @@ final class AppModel {
         #if DEBUG
         Diagnostics.applyWidgetDemo(appGroup: config.appGroup)
         Diagnostics.applyTimingIfAsked(&s, pair: config.fixedPair, store: settingsStore)
+        Diagnostics.applyGettingThereToRealData(&s, demo: config.demo, store: settingsStore)
         #endif
         if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s

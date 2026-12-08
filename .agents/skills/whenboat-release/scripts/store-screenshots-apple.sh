@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# App Store screenshots for WhenBoat and Woodstock, per language, on the real
+# bundled timetable at a pinned instant (docs/release/ship-a-build.md
+# section 7). For each app, device and language it makes a new simulator,
+# sets the device language, pins the status bar (9:41-style time, full
+# battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
+# (it launches the app with -AppleLanguages "(xx)", -WBFixedNow and a
+# simulated location, scene by scene) and deletes the simulator.
+#
+#   store-screenshots-apple.sh [options] <out-dir>
+#
+#   --apps whenboat,woodstock       (default both)
+#   --devices iphone,ipad,mac       (default all three; Woodstock has no Mac)
+#   --languages en,es,...           (default en,es,zh-Hant,zh-Hans,vi,tl)
+#   --scenes a,b,...                (override the default story, every app)
+#   --skip-build                    (reuse <out-dir>/DerivedData)
+#
+# Environment:
+#   STORE_NOW            where WhenBoat's clock starts (default 2026-12-08T09:28:00-08:00, a
+#                        Tuesday morning: `Leave in 12 min` on foot from Alameda Point); the
+#                        status bar shows its time
+#   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)
+#   IPHONE_TYPE          default "iPhone 16 Plus" (1290x2796, APP_IPHONE_67);
+#                        "iPhone 17 Pro Max" gives 1320x2868, also accepted as APP_IPHONE_67
+#   IPAD_TYPE            default "iPad Pro (12.9-inch) (6th generation)" (2048x2732, APP_IPAD_PRO_3GEN_129)
+#   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
+#   STORE_LOCK_NOW       live (default): the lock-screen scene on the real clock and the real
+#                        status-bar time, since the Lock Screen draws an overridden date as if
+#                        the year were 2000; run it during service hours (a boat within 8 h).
+#                        pinned: at STORE_NOW like the rest (the date reads wrong).
+#   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
+#                        that runs one Apple build or test at a time
+#   KEEP=1               keep the simulators
+#
+# Output: <out-dir>/<app>/<DISPLAY_TYPE>/<language>/NN-<scene>.png (RGB, no
+# alpha), plus raw/ (result bundles, every attachment) and logs/. The folder
+# must be outside the repo. Open every PNG before uploading; nothing here
+# uploads anything.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(git -C "$HERE" rev-parse --show-toplevel)
+# shellcheck source=lib.sh
+. "$HERE/lib.sh"
+export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
+
+APPS=whenboat,woodstock
+DEVICES=iphone,ipad,mac
+LANGUAGES=en,es,zh-Hant,zh-Hans,vi,tl
+SCENES=""
+BUILD=1
+while [ $# -gt 0 ]; do
+  case $1 in
+    --apps) APPS=$2; shift 2 ;;
+    --devices) DEVICES=$2; shift 2 ;;
+    --languages) LANGUAGES=$2; shift 2 ;;
+    --scenes) SCENES=$2; shift 2 ;;
+    --skip-build) BUILD=0; shift ;;
+    -h | --help) sed -n '2,33p' "$0"; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || die "usage: store-screenshots-apple.sh [options] <out-dir> (--help)"
+OUT=$(out_dir "$1")
+mkdir -p "$OUT/raw" "$OUT/logs"
+DERIVED="$OUT/DerivedData"
+NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
+NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
+IPHONE_TYPE=${IPHONE_TYPE:-iPhone 16 Plus}
+IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
+
+# The story, in order (the files are numbered by it). Each name is a
+# `StoreScreenshots.Scene`; `dark` runs last, on its own, with the simulator
+# in dark appearance. WhenBoat's: the answer on foot from Alameda, the
+# reminder sheet, the alert set and the Live Activity on the Lock Screen, the
+# journey line by bike (the alert still set), Golden Gate Ferry's Larkspur
+# timetable, and Larkspur in dark mode.
+# TODO(mode picker): when the main-screen travel-mode picker merges, put
+# `mode-picker` after `answer` in the WhenBoat lists (iPhone and iPad).
+scenes_for() { # <app> <device>
+  [ -n "$SCENES" ] && { echo "$SCENES"; return; }
+  case "$1/$2" in
+    whenboat/iphone) echo answer,reminder,lock-screen,bike,timetable,dark ;;
+    whenboat/ipad) echo answer,reminder,bike,timetable,dark ;;
+    woodstock/*) echo towards-oakland,towards-alameda,reminder,timetable,dark ;;
+  esac
+}
+
+# AppleLanguages and AppleLocale for a store language.
+apple_locale() {
+  case $1 in
+    en) echo en_US ;;
+    es) echo es_US ;;
+    zh-Hant) echo zh_TW ;;
+    zh-Hans) echo zh_CN ;;
+    vi) echo vi_VN ;;
+    tl) echo fil_PH ;;
+    *) die "unknown language $1" ;;
+  esac
+}
+
+with_lock() { # runs "$@" holding $APPLE_LOCK when set
+  if [ -z "${APPLE_LOCK:-}" ]; then "$@"; return; fi
+  until mkdir "$APPLE_LOCK" 2>/dev/null; do sleep 20; done
+  local rc=0
+  "$@" || rc=$?
+  rmdir "$APPLE_LOCK"
+  return $rc
+}
+
+# The image helper.
+IMG="$OUT/store-image"
+if [ ! -x "$IMG" ] || [ "$HERE/store-image.swift" -nt "$IMG" ]; then
+  xcrun swiftc -O -o "$IMG" "$HERE/store-image.swift" 2>"$OUT/logs/store-image.log" || die "store-image.swift didn't compile (logs/store-image.log)"
+fi
+
+wants() { case ",$1," in *",$2,"*) return 0 ;; *) return 1 ;; esac; }
+
+if [ $BUILD = 1 ]; then
+  for scheme in WhenBoatUITests WoodstockUITests; do
+    app=$(echo "$scheme" | sed 's/UITests//' | tr '[:upper:]' '[:lower:]')
+    wants "$APPS" "$app" || continue
+    if wants "$DEVICES" iphone || wants "$DEVICES" ipad; then
+      say "build $scheme"
+      with_lock xcodebuild build-for-testing -project "$REPO/apple/WhenBoat.xcodeproj" -scheme "$scheme" \
+        -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" -quiet \
+        >"$OUT/logs/build-$scheme.log" 2>&1 || die "build failed: logs/build-$scheme.log"
+    fi
+  done
+fi
+
+# Names the result bundle's screenshots after their scenes.
+export_shots() { # <xcresult> <dir>
+  mkdir -p "$2"
+  xcrun xcresulttool export attachments --path "$1" --output-path "$2" >/dev/null 2>&1 || true
+  python3 -I - "$2" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+m = os.path.join(d, "manifest.json")
+if os.path.exists(m):
+    for test in json.load(open(m)):
+        for a in test.get("attachments", []):
+            src = os.path.join(d, a["exportedFileName"])
+            name = a.get("suggestedHumanReadableName", a["exportedFileName"]).split("_0_")[0]
+            if os.path.exists(src) and name:
+                os.replace(src, os.path.join(d, name + os.path.splitext(src)[1]))
+PY
+}
+
+# status_bar <udid> <ISO instant|real>: full battery and signal, and the
+# instant's wall-clock time (two calls: the iPad's status bar draws its date
+# only with the time on its own), or the real time.
+status_bar() {
+  xcrun simctl status_bar "$1" clear
+  xcrun simctl status_bar "$1" override --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 \
+    --dataNetwork wifi --operatorName ""
+  [ "$2" = real ] || xcrun simctl status_bar "$1" override --time "${2:0:19}.000${2:19}"
+}
+
+# Every simulator this run made goes at exit, even after a failure (KEEP=1 keeps them).
+SIMS=()
+delete_sims() {
+  [ "${KEEP:-0}" = 1 ] && return
+  local u
+  for u in "${SIMS[@]:-}"; do [ -n "$u" ] && { xcrun simctl shutdown "$u" 2>/dev/null; xcrun simctl delete "$u" 2>/dev/null; }; done
+  return 0
+}
+trap delete_sims EXIT
+
+FAILED=()
+run_ios() { # <app> <device>
+  local app=$1 device=$2 type display scheme bundle now xctestrun
+  case $device in
+    iphone) type=$IPHONE_TYPE; display=APP_IPHONE_67 ;;
+    ipad) type=$IPAD_TYPE; display=APP_IPAD_PRO_3GEN_129 ;;
+  esac
+  case $app in
+    whenboat) scheme=WhenBoatUITests; bundle=com.whenboat.app; now=$NOW_WB ;;
+    woodstock) scheme=WoodstockUITests; bundle=com.whenboat.woodstock; now=$NOW_WS ;;
+  esac
+  xctestrun=$(find "$DERIVED/Build/Products" -maxdepth 1 -name "${scheme}_*.xctestrun" | head -1)
+  [ -n "$xctestrun" ] || die "no $scheme build in $DERIVED (run without --skip-build)"
+  local scenes langs list
+  scenes=$(scenes_for "$app" "$device")
+  IFS=, read -ra list <<<"$scenes"
+  IFS=, read -ra langs <<<"$LANGUAGES"
+  # The status bar's time: the pinned instant's wall clock (9:41).
+  local clock=${now:11:5}
+  for lang in "${langs[@]}"; do
+    local locale; locale=$(apple_locale "$lang")
+    local tag="$app-$device-$lang"
+    say "$tag: $scenes"
+    local udid
+    udid=$(xcrun simctl create "WB store $tag $$" "$type") || die "can't create a $type simulator"
+    SIMS+=("$udid")
+    # The device language first (SpringBoard, the Lock Screen and the widgets follow it), then a reboot.
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$lang"
+    xcrun simctl spawn "$udid" defaults write -g AppleLocale -string "$locale"
+    xcrun simctl shutdown "$udid" 2>/dev/null || true
+    until xcrun simctl list devices | grep "$udid" | grep -q Shutdown; do sleep 2; done
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    xcrun simctl privacy "$udid" grant location "$bundle" 2>/dev/null || true
+    local res="$OUT/raw/$tag" light=() lock=() dark=()
+    rm -rf "$res" "$res".*.xcresult
+    for scene in "${list[@]}"; do
+      case $scene in dark) dark+=(dark) ;; lock-screen) lock+=(lock-screen) ;; *) light+=("$scene") ;; esac
+    done
+    # Three test runs: the light scenes at the pinned instant, dark mode, then
+    # the Lock Screen on the real clock (its big clock ignores the status bar's
+    # time and draws the date as if the year were 2000). The Lock Screen goes
+    # last: a dark run after it once came up on the real clock.
+    local pass names
+    for pass in light dark lock; do
+      case $pass in
+        light) names=$(IFS=,; echo "${light[*]:-}") ;;
+        lock) names=$(IFS=,; echo "${lock[*]:-}") ;;
+        dark) names=$(IFS=,; echo "${dark[*]:-}") ;;
+      esac
+      [ -n "$names" ] || continue
+      status_bar "$udid" "$([ $pass = lock ] && [ "${STORE_LOCK_NOW:-live}" = live ] && echo real || echo "$now")"
+      xcrun simctl ui "$udid" appearance "$([ $pass = dark ] && echo dark || echo light)"
+      local rc=0
+      with_lock env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
+        TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
+        TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-live}" \
+        xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
+        -resultBundlePath "$res.$pass.xcresult" -only-testing:"$scheme/StoreScreenshots/testStoreScenes" \
+        >"$OUT/logs/$tag-$pass.log" 2>&1 || rc=$?
+      [ $rc = 0 ] || FAILED+=("$tag $pass (logs/$tag-$pass.log; raw/$tag/$pass/debug-*)")
+      export_shots "$res.$pass.xcresult" "$res/$pass"
+      find "$res/$pass" -maxdepth 1 -name '*.png' -exec cp {} "$res/" \;
+    done
+    local dest="$OUT/$app/$display/$lang" n=0
+    mkdir -p "$dest"
+    for scene in "${list[@]}"; do
+      n=$((n + 1))
+      if [ -f "$res/$scene.png" ]; then
+        "$IMG" flatten "$res/$scene.png" "$dest/$(printf %02d "$n")-$scene.png"
+      else
+        FAILED+=("$tag: no $scene")
+      fi
+    done
+    [ "${KEEP:-0}" = 1 ] || { xcrun simctl shutdown "$udid" 2>/dev/null; xcrun simctl delete "$udid"; }
+    echo "   $(find "$dest" -name '*.png' | wc -l | tr -d ' ') shots in $dest (status bar $clock)"
+  done
+}
+
+run_mac() {
+  "$HERE/store-screenshots-mac.sh" --languages "$LANGUAGES" "$OUT" || FAILED+=("mac")
+}
+
+for app in ${APPS//,/ }; do
+  for device in ${DEVICES//,/ }; do
+    case $device in
+      iphone | ipad) run_ios "$app" "$device" ;;
+      mac) [ "$app" = whenboat ] && run_mac ;;
+      *) die "unknown device $device" ;;
+    esac
+  done
+done
+
+if [ ${#FAILED[@]} -gt 0 ]; then
+  echo "Not everything ran:" >&2
+  printf '  %s\n' "${FAILED[@]}" >&2
+  exit 1
+fi
+say "done: $OUT"

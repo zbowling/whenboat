@@ -1,0 +1,414 @@
+#!/usr/bin/env bash
+# Google Play phone screenshots for WhenBoat and Woodstock, per language, on
+# the real bundled timetable (docs/release/ship-a-build.md section 7). It
+# makes its own emulator (1080x2160, the size Play took for build 4) on a
+# free port, pins the emulator's clock and time zone to the store instant,
+# puts the status bar in demo mode (9:41, full battery), sets each app's
+# language with the per-app locale (`cmd locale set-app-locales`), places the
+# rider with `emu geo fix`, and drives the debug build through uiautomator.
+# Every tap names a string resource, read from the app's own strings.xml for
+# that language (store-android-ui.py), so every language runs the same steps.
+# The emulator and its AVD are deleted at the end.
+#
+#   store-screenshots-android.sh [options] <out-dir>
+#
+#   --apps whenboat,woodstock   (default both)
+#   --languages en,es,...       (default en,es,zh-Hant,zh-Hans,vi,tl)
+#   --scenes a,b,...            (override the default story, every app)
+#   --port 5610                 (an even console port no other emulator uses)
+#   --skip-build                (use the debug APKs already built in android/app/build)
+#
+# Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: `Leave in 12 min` on foot),
+# STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
+# (default system-images;android-36;google_apis;arm64-v8a: a google_apis
+# image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
+#
+# Output: <out-dir>/<app>/phone/<language>/NN-<scene>.png (RGB, 1080x2160),
+# plus raw/ (UI dumps when a step fails) and logs/. Outside the repo. Nothing
+# here uploads anything.
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(git -C "$HERE" rev-parse --show-toplevel)
+# shellcheck source=lib.sh
+. "$HERE/lib.sh"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+# JDK 21 from android/mise.toml, for Gradle and avdmanager.
+JAVA_HOME="${JAVA_HOME:-$(cd "$REPO/android" && mise where java)}" || die "no JDK: run mise install in android/"
+export JAVA_HOME
+ADB="$ANDROID_HOME/platform-tools/adb"
+UI="python3 -I $HERE/store-android-ui.py"
+
+APPS=whenboat,woodstock
+LANGUAGES=en,es,zh-Hant,zh-Hans,vi,tl
+SCENES=""
+PORT=5610
+BUILD=1
+while [ $# -gt 0 ]; do
+  case $1 in
+    --apps) APPS=$2; shift 2 ;;
+    --languages) LANGUAGES=$2; shift 2 ;;
+    --scenes) SCENES=$2; shift 2 ;;
+    --port) PORT=$2; shift 2 ;;
+    --skip-build) BUILD=0; shift ;;
+    -h | --help) sed -n '2,29p' "$0"; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 1 ] || die "usage: store-screenshots-android.sh [options] <out-dir> (--help)"
+OUT=$(out_dir "$1")
+mkdir -p "$OUT/raw" "$OUT/logs"
+NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
+NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
+IMAGE=${SYSTEM_IMAGE:-system-images;android-36;google_apis;arm64-v8a}
+SERIAL=emulator-$PORT
+AVD=wb-store-$PORT-$$
+
+# The story, in order (see `scene` below).
+# TODO(mode picker): when the main-screen travel-mode picker merges, add a
+# `mode-picker` scene after `answer` for WhenBoat (and a step in `scene`).
+scenes_for() {
+  [ -n "$SCENES" ] && { echo "$SCENES"; return; }
+  case $1 in
+    whenboat) echo answer,bike,reminder,live-update,widget,timetable ;;
+    woodstock) echo towards-oakland,towards-alameda,reminder,widget,timetable,dark ;;
+  esac
+}
+
+# The per-app locale for a store language.
+android_locale() {
+  case $1 in
+    en) echo en-US ;;
+    es) echo es-US ;;
+    zh-Hant) echo zh-Hant-TW ;;
+    zh-Hans) echo zh-Hans-CN ;;
+    vi) echo vi-VN ;;
+    tl) echo fil-PH ;;
+    *) die "unknown language $1" ;;
+  esac
+}
+
+# Places (lon lat for `geo fix`). Shots show only the engine's distance and time.
+ALAMEDA_POINT="-122.2930 37.7760"   # a walk from Seaplane Lagoon
+WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
+ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
+JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
+
+# The image helper (shared with the Apple script).
+IMG="$OUT/store-image"
+if [ ! -x "$IMG" ] || [ "$HERE/store-image.swift" -nt "$IMG" ]; then
+  xcrun swiftc -O -o "$IMG" "$HERE/store-image.swift" 2>"$OUT/logs/store-image.log" || die "store-image.swift didn't compile"
+fi
+
+wants() { case ",$1," in *",$2,"*) return 0 ;; *) return 1 ;; esac; }
+
+if [ $BUILD = 1 ]; then
+  tasks=()
+  wants "$APPS" whenboat && tasks+=(:app:assembleWhenboatDebug)
+  wants "$APPS" woodstock && tasks+=(:app:assembleWoodstockDebug)
+  say "build ${tasks[*]}"
+  (cd "$REPO/android" && ./gradlew "${tasks[@]}" --console=plain) \
+    >"$OUT/logs/gradle.log" 2>&1 || die "gradle failed: logs/gradle.log"
+fi
+
+# --- The emulator -----------------------------------------------------------
+EMU=""
+if "$ADB" devices | grep -q "^$SERIAL\b"; then
+  # Only an emulator this script made (KEEP=1 on an earlier run) is reused.
+  name=$("$ADB" -s "$SERIAL" emu avd name 2>/dev/null | head -1 | tr -d '\r')
+  case $name in wb-store-*) AVD=$name; say "reusing $SERIAL ($AVD)" ;; *) die "$SERIAL is already running: pick another --port" ;; esac
+else
+  say "emulator $AVD on port $PORT"
+  echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s create avd -n "$AVD" -k "$IMAGE" -d pixel_7 --force \
+    >"$OUT/logs/avd.log" 2>&1 || die "avdmanager failed: logs/avd.log"
+  CFG="$HOME/.android/avd/$AVD.avd/config.ini"
+  # 1080x2160 (2:1, Play's largest allowed ratio), no skin.
+  sed -i '' -e 's/^hw.lcd.height=.*/hw.lcd.height=2160/' -e 's/^hw.lcd.width=.*/hw.lcd.width=1080/' \
+    -e 's/^hw.lcd.density=.*/hw.lcd.density=420/' -e 's/^skin.name=.*/skin.name=1080x2160/' -e 's/^showDeviceFrame=.*/showDeviceFrame=no/' "$CFG"
+  "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -port "$PORT" -no-window -no-audio -no-boot-anim -no-snapshot \
+    -timezone America/Los_Angeles >"$OUT/logs/emulator.log" 2>&1 &
+  EMU=$!
+fi
+cleanup() {
+  [ "${KEEP:-0}" = 1 ] && { echo "kept $SERIAL ($AVD)"; return; }
+  "$ADB" -s "$SERIAL" emu kill >/dev/null 2>&1 || { [ -n "$EMU" ] && kill "$EMU" 2>/dev/null; } || true
+  sleep 3
+  "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s delete avd -n "$AVD" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+A() { "$ADB" -s "$SERIAL" "$@"; }
+A wait-for-device
+for _ in $(seq 1 180); do [ "$(A shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
+A root >/dev/null; sleep 3; A wait-for-device
+A shell settings put global auto_time 0
+A shell settings put global auto_time_zone 0
+A shell settings put secure show_ime_with_hard_keyboard 0
+A shell settings put global window_animation_scale 0.5
+# Demo mode: a clean status bar.
+A shell settings put global sysui_demo_allowed 1
+demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+
+# set_clock <ISO instant>: the emulator's wall clock (Pacific) and the status bar's.
+set_clock() {
+  local t=$1 # 2026-12-08T09:41:00-08:00
+  A shell date "${t:5:2}${t:8:2}${t:11:2}${t:14:2}${t:0:4}.${t:17:2}" >/dev/null
+  demo enter
+  demo clock -e hhmm "${t:11:2}${t:14:2}"
+  demo battery -e level 100 -e plugged false
+  demo network -e wifi show -e level 4 -e fully true
+  demo network -e mobile hide
+  demo notifications -e visible false
+}
+# place "<lon> <lat>": the rider's position. The app takes only a fix newer than
+# its ask, so a feeder sends the place again every 2 s for the whole run.
+PLACE="$OUT/raw/.place"
+place() { echo "$1" >"$PLACE"; A emu geo fix $1 >/dev/null; }
+echo "$ALAMEDA_POINT" >"$PLACE"
+(while [ -f "$PLACE" ]; do "$ADB" -s "$SERIAL" emu geo fix $(cat "$PLACE" 2>/dev/null) >/dev/null 2>&1; sleep 2; done) &
+FEEDER=$!
+disown "$FEEDER" 2>/dev/null || true
+trap 'rm -f "$PLACE"; kill $FEEDER 2>/dev/null; cleanup' EXIT
+# The emulator's own `Serial console enabled` notification would show in the shade.
+snooze_system() {
+  local key
+  for key in $(A shell dumpsys notification --noredact | grep -o 'key=-1|android|[0-9]*|null|1000' | sed 's/^key=//' | sort -u); do
+    A shell "cmd notification snooze --for 604800000 '$key'" >/dev/null 2>&1 || true
+  done
+}
+snooze_system
+
+# system_locale <tag>: the device language too (the shade, the launcher and
+# its dialogs), by a framework restart (root): about a minute.
+system_locale() {
+  [ "$(A shell getprop persist.sys.locale | tr -d '\r')" = "$1" ] && return 0
+  A shell "setprop persist.sys.locale $1; setprop ctl.restart zygote"
+  sleep 15
+  local i
+  for i in $(seq 1 60); do
+    case "$(A shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')" in running) ;; *) A shell pidof com.android.systemui >/dev/null 2>&1 && break ;; esac
+    sleep 3
+  done
+  sleep 10
+  A shell settings put global sysui_demo_allowed 1
+  snooze_system
+}
+
+# --- UI steps -----------------------------------------------------------------
+XML="$OUT/raw/ui.xml"
+dump() { A shell uiautomator dump /sdcard/wb-ui.xml >/dev/null 2>&1; A exec-out cat /sdcard/wb-ui.xml >"$XML"; }
+str() { $UI text "$REPO" "$FLAVOR" "$LANG_ID" "$1"; }
+# tap_str <resource name> [timeout s]: waits for the string on screen, then taps it.
+tap_str() { tap_text "$(str "$1")" "${2:-20}" "$1"; }
+tap_text() { # <text> <timeout> [what]
+  local text=$1 limit=${2:-20} xy="" i
+  for ((i = 0; i < limit; i += 2)); do
+    dump
+    xy=$($UI find "$XML" "$text" 2>/dev/null) && break
+    sleep 2
+  done
+  if [ -z "$xy" ]; then
+    cp "$XML" "$OUT/raw/$TAG-missing-${3:-text}.xml"
+    $UI dump "$XML" >"$OUT/raw/$TAG-missing-${3:-text}.txt" || true
+    A exec-out screencap -p >"$OUT/raw/$TAG-missing-${3:-text}.png"
+    echo "   missing: ${3:-$text}" >&2
+    touch "$OUT/raw/.failed"
+    return 1
+  fi
+  # shellcheck disable=SC2086
+  A shell input tap $xy
+}
+wait_str() { # <resource name> [timeout]
+  local text i limit=${2:-30}
+  text=$(str "$1")
+  for ((i = 0; i < limit; i += 2)); do dump; $UI has "$XML" "$text" && return 0; sleep 2; done
+  return 1
+}
+# scroll_to_str <name>: swipes up until the string shows, then taps it.
+scroll_to_str() {
+  local text i
+  text=$(str "$1")
+  for i in 1 2 3 4 5 6 7 8; do
+    dump
+    if xy=$($UI find "$XML" "$text"); then
+      # shellcheck disable=SC2086
+      A shell input tap $xy
+      return 0
+    fi
+    A shell input swipe 540 1700 540 900 400
+    sleep 1
+  done
+  tap_text "$text" 2 "$1"
+}
+shot() { # <file>
+  sleep "${STORE_SETTLE:-3}"
+  A exec-out screencap -p >"$1.raw.png"
+  "$IMG" flatten "$1.raw.png" "$1" && rm "$1.raw.png"
+}
+launch() { A shell am start -W -n "$ACTIVITY" >/dev/null; sleep 3; }
+# The main screen shows the gear (its content description is the Settings string).
+on_main() { dump; $UI has "$XML" "$(str settings)"; }
+wait_main() { # [timeout s]
+  local i
+  for ((i = 0; i < ${1:-60}; i += 2)); do on_main && return 0; sleep 2; done
+  tap_text "$(str settings)" 1 main-screen
+}
+# to_main: back out of a sheet or Settings (never past the main screen).
+to_main() {
+  local i
+  for i in 1 2 3 4; do
+    on_main && return 0
+    A shell input keyevent BACK
+    sleep 1
+  done
+  launch
+  wait_main 30
+}
+# relaunch [settle s]: a cold start, so the app looks at the place again
+# (a first fix, the confirming one 20 s later, then the journey line).
+relaunch() {
+  A shell am force-stop "$PKG"
+  launch
+  wait_main 90
+  sleep $((${1:-30} * ${STORE_SLOW:-1}))
+}
+settings_open() { tap_text "$(str settings)" 20 settings; sleep 2; }
+# getting_there <mode_walk|mode_bike|…>: Settings → Getting there, as a rider answers it.
+getting_there() {
+  to_main
+  settings_open
+  scroll_to_str "$1"
+  sleep 1
+  to_main
+}
+
+# scene <name> <file>: drives one scene and saves its screenshot.
+scene() {
+  local name=$1 file=$2
+  case $name in
+    answer)
+      place "$ALAMEDA_POINT"
+      relaunch
+      shot "$file" ;;
+    towards-oakland)
+      place "$ALAMEDA_LANDING"
+      relaunch
+      shot "$file" ;;
+    towards-alameda)
+      place "$JACK_LONDON"
+      relaunch
+      shot "$file" ;;
+    bike)
+      getting_there mode_bike
+      place "$WEST_END"
+      relaunch
+      shot "$file" ;;
+    reminder)
+      to_main
+      tap_str action_remind 20
+      sleep 2
+      shot "$file" ;;
+    live-update)
+      # Set the alert from the sheet, then the live countdown in the shade.
+      on_main && tap_str action_remind 20 && sleep 2
+      scroll_to_str set_reminder
+      sleep 3
+      A shell input keyevent HOME
+      sleep 1
+      A shell cmd statusbar expand-notifications
+      sleep 2
+      shot "$file"
+      A shell cmd statusbar collapse ;;
+    widget)
+      # Pinned once per emulator; a later language's run redraws the same widget.
+      if [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; then
+        touch "$OUT/raw/.widget-$AVD-$PKG"
+        launch
+        to_main
+        settings_open
+        scroll_to_str add_widget
+        sleep 3
+        # The launcher's confirmation, in the system language: its last labelled button.
+        dump
+        if xy=$($UI confirm "$XML" "$PKG"); then
+          # shellcheck disable=SC2086
+          A shell input tap $xy
+        else
+          tap_text "Add to home screen" 2 pin-confirm || true
+        fi
+        sleep 2
+      fi
+      A shell input keyevent HOME
+      sleep 6
+      shot "$file" ;;
+    timetable)
+      launch
+      to_main
+      scroll_to_str full_timetable
+      sleep 2
+      shot "$file"
+      A shell input keyevent BACK ;;
+    dark)
+      A shell cmd uimode night yes
+      relaunch 10
+      shot "$file"
+      A shell cmd uimode night no ;;
+    *) die "unknown scene $name" ;;
+  esac
+}
+
+FAILED=()
+for app in ${APPS//,/ }; do
+  case $app in
+    whenboat) FLAVOR=whenboat PKG=com.whenboat.app NOW=$NOW_WB ;;
+    woodstock) FLAVOR=woodstock PKG=com.whenboat.woodstock NOW=$NOW_WS ;;
+    *) die "unknown app $app" ;;
+  esac
+  apk=$(find "$REPO/android/app/build/outputs/apk/${FLAVOR}/debug" -name '*.apk' | head -1)
+  [ -n "$apk" ] || die "no $FLAVOR debug APK (run without --skip-build)"
+  A install -r -g "$apk" >/dev/null
+  ACTIVITY=$(A shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$PKG" | tr -d '\r' | tail -1)
+  IFS=, read -ra scenes <<<"$(scenes_for "$app")"
+  IFS=, read -ra langs <<<"$LANGUAGES"
+  for LANG_ID in "${langs[@]}"; do
+    TAG="$app-$LANG_ID"
+    say "$TAG: ${scenes[*]}"
+    # The device language first: the framework restart would lose permission
+    # grants made just before it (they are written to disk a little later).
+    system_locale "$(android_locale "$LANG_ID")"
+    # A fresh install's state, in this language, location and notifications allowed.
+    A shell pm clear "$PKG" >/dev/null
+    for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
+      A shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true
+    done
+    A shell cmd locale set-app-locales "$PKG" --locales "$(android_locale "$LANG_ID")"
+    A shell cmd uimode night no
+    set_clock "$NOW"
+    place "$([ "$FLAVOR" = woodstock ] && echo "$ALAMEDA_LANDING" || echo "$ALAMEDA_POINT")"
+    launch
+    # The first run's ask (Use my location), then `Getting there` answered (Walk):
+    # until it is, the app plans with the typed minutes and shows no leg.
+    {
+      tap_str trip_ask_use 25 && wait_main 90 && getting_there mode_walk
+    } >>"$OUT/logs/$TAG.log" 2>&1 || FAILED+=("$TAG: first run (logs/$TAG.log)")
+    dest="$OUT/$app/phone/$LANG_ID"
+    mkdir -p "$dest"
+    n=0
+    for s in "${scenes[@]}"; do
+      n=$((n + 1))
+      set_clock "$NOW"
+      rm -f "$OUT/raw/.failed"
+      (scene "$s" "$dest/$(printf %02d "$n")-$s.png") >>"$OUT/logs/$TAG.log" 2>&1 || touch "$OUT/raw/.failed"
+      if [ -f "$OUT/raw/.failed" ]; then
+        FAILED+=("$TAG: $s (logs/$TAG.log, raw/$TAG-missing-*)")
+      fi
+    done
+    echo "   $(find "$dest" -name '*.png' | wc -l | tr -d ' ') shots in $dest"
+  done
+done
+
+if [ ${#FAILED[@]} -gt 0 ]; then
+  echo "Not everything ran:" >&2
+  printf '  %s\n' "${FAILED[@]}" >&2
+  exit 1
+fi
+say "done: $OUT"

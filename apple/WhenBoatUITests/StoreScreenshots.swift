@@ -1,0 +1,299 @@
+import CoreLocation
+import XCTest
+
+/// The App Store screenshots (docs/release/ship-a-build.md section 7), on the
+/// real bundled timetable at a pinned instant, in one language per run. Only
+/// `.agents/skills/whenboat-release/scripts/store-screenshots-apple.sh` runs
+/// it: it makes a fresh simulator per language (device language set, status
+/// bar overridden, location allowed) and passes
+///
+/// - `WB_STORE=1`, `WB_STORE_APP` (`whenboat` or `woodstock`),
+/// - `WB_STORE_LANGUAGE` (`es`), `WB_STORE_LOCALE` (`es_US`),
+/// - `WB_STORE_NOW` (where the app's clock starts, an ISO instant),
+/// - `WB_STORE_SCENES` (comma-separated scene names, in story order),
+/// - `WB_STORE_SLOW` (multiplies the settle waits) and `WB_STORE_LOCK_NOW`
+///   (`pinned`: the lock-screen scene at `WB_STORE_NOW` too; else the real clock).
+///
+/// Each scene relaunches the app with `-AppleLanguages (xx)`, the pinned
+/// clock and the simulated location (`XCUIDevice.location`: CoreLocation, so
+/// no `Demo location` marker), waits for the app to settle on that place (a
+/// new place takes a first fix and a confirming one about 20 s later), and
+/// attaches one screenshot named after the scene. Elements are found by
+/// accessibility identifier, never by label, so every language runs the same
+/// steps. Dark mode comes from the script (`simctl ui appearance dark`:
+/// `XCUIDevice.appearance` doesn't reach the app on iOS 27.2), so `dark` runs
+/// on its own. WoodstockUITests compiles this file too.
+///
+/// To add a scene (the main-screen mode picker once it merges): add a case
+/// to `Scene`, give it a location and launch arguments in `setup`, drive it in
+/// `drive`, and add its name to the script's scene list where it belongs in
+/// the story.
+@MainActor
+final class StoreScreenshots: XCTestCase {
+    private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+    private let env = ProcessInfo.processInfo.environment
+
+    override func setUp() async throws {
+        continueAfterFailure = true
+        guard env["WB_STORE"] == "1" else { throw XCTSkip("Store screenshot run: store-screenshots-apple.sh sets TEST_RUNNER_WB_STORE=1") }
+    }
+
+    /// Places on the real map. A shot never shows coordinates, only the
+    /// engine's distance and time to the terminal.
+    enum Spot {
+        /// Alameda Point, a walk from Seaplane Lagoon.
+        static let alamedaPoint = CLLocation(latitude: 37.7760, longitude: -122.2930)
+        /// Alameda's West End (Webster Street): a ride to Seaplane Lagoon.
+        static let westEnd = CLLocation(latitude: 37.7716, longitude: -122.2775)
+        /// Larkspur, a walk from the Golden Gate Ferry terminal.
+        static let larkspur = CLLocation(latitude: 37.9470, longitude: -122.5110)
+        /// Alameda Landing, near the water shuttle's Alameda dock.
+        static let alamedaLanding = CLLocation(latitude: 37.7880, longitude: -122.2885)
+        /// Jack London Square, near the shuttle's Oakland dock.
+        static let jackLondon = CLLocation(latitude: 37.7950, longitude: -122.2775)
+    }
+
+    enum Scene: String {
+        /// WhenBoat: the answer from where you are, on foot (`Leave in 14 min`, the journey line).
+        case answer
+        /// The journey line by bike (`You · 1.2 mi away · 8 min bike ride`).
+        case bike
+        /// Reserved for the main-screen travel-mode picker (not merged yet): skipped until it is built.
+        case modePicker = "mode-picker"
+        /// The reminder sheet: boat horn, the alert time, On my way.
+        case reminder
+        /// A leave alert set, then the Live Activity on the Lock Screen (iPhone, WhenBoat only).
+        case lockScreen = "lock-screen"
+        /// The full timetable, on Golden Gate Ferry's Larkspur trip (WhenBoat) or the shuttle (Woodstock).
+        case timetable
+        /// The main screen again, for the script's dark run (the simulator in dark appearance).
+        case dark
+        /// Woodstock: Towards Oakland, from Alameda Landing.
+        case towardsOakland = "towards-oakland"
+        /// Woodstock: Towards Alameda, from Jack London Square.
+        case towardsAlameda = "towards-alameda"
+    }
+
+    private var woodstock: Bool { env["WB_STORE_APP"] == "woodstock" }
+
+    func testStoreScenes() throws {
+        let names = (env["WB_STORE_SCENES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        XCTAssertFalse(names.isEmpty, "WB_STORE_SCENES")
+        for name in names {
+            guard let scene = Scene(rawValue: name) else {
+                XCTFail("unknown scene \(name)")
+                continue
+            }
+            XCTContext.runActivity(named: name) { _ in run(scene) }
+        }
+    }
+
+    // MARK: Scenes
+
+    private struct Setup {
+        var location: CLLocation
+        var arguments: [String] = []
+        /// Runs on the real clock unless `WB_STORE_LOCK_NOW=pinned`.
+        var liveClock = false
+    }
+
+    private func setup(_ scene: Scene) -> Setup {
+        let walk = ["-WBGettingThere", "walk"]
+        // Woodstock's scenes keep to Towards Oakland, from Alameda Landing.
+        let oakland = walk + ["-WBWay", "outbound"]
+        switch scene {
+        case .answer: return Setup(location: Spot.alamedaPoint, arguments: walk)
+        case .bike, .modePicker: return Setup(location: Spot.westEnd, arguments: ["-WBGettingThere", "bike"])
+        case .reminder:
+            return woodstock
+                ? Setup(location: Spot.alamedaLanding, arguments: oakland) : Setup(location: Spot.alamedaPoint, arguments: walk)
+        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: true)
+        case .timetable, .dark:
+            return woodstock ? Setup(location: Spot.alamedaLanding, arguments: oakland) : Setup(location: Spot.larkspur, arguments: walk)
+        case .towardsOakland: return Setup(location: Spot.alamedaLanding, arguments: oakland)
+        case .towardsAlameda: return Setup(location: Spot.jackLondon, arguments: walk + ["-WBWay", "inbound"])
+        }
+    }
+
+    private func run(_ scene: Scene) {
+        if scene == .modePicker {
+            // TODO(mode picker): once the main-screen picker merges, tap it here and choose Bike.
+            XCTFail("mode-picker: the main-screen travel-mode picker isn't built yet")
+            return
+        }
+        let s = setup(scene)
+        if woodstock, woodstockSkips.contains(scene) {
+            XCTFail("\(scene.rawValue) isn't a Woodstock scene")
+            return
+        }
+        let app = launch(s)
+        switch scene {
+        case .reminder:
+            waitFor(app, "remind-me", 20).tap()
+            waitFor(app, "reminder-set-alert", 20)
+            sleep(2)
+            attach(scene.rawValue)
+        case .lockScreen:
+            waitFor(app, "remind-me", 20).tap()
+            lockScreen(app)
+        case .timetable:
+            // The iPad's timetable is beside the answer: no link, the main screen is the shot.
+            let link = app.buttons["full-timetable"]
+            if link.waitForExistence(timeout: 3) {
+                link.tap()
+                waitFor(app, "timetable-list", 20)
+                sleep(2)
+            }
+            attach(scene.rawValue)
+        default:
+            attach(scene.rawValue)
+        }
+    }
+
+    private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }
+
+    /// The place the previous scene left the simulator at.
+    private var lastLocation: CLLocation?
+
+    /// Launches with the run's language, clock and the scene's place, past the
+    /// first-run ask, and waits until the answer is for that place.
+    private func launch(_ s: Setup) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.terminate()
+        let moved = lastLocation.map { $0.distance(from: s.location) > 50 } ?? true
+        lastLocation = s.location
+        XCUIDevice.shared.location = XCUILocation(location: s.location)
+        let language = env["WB_STORE_LANGUAGE"] ?? "en"
+        let locale = env["WB_STORE_LOCALE"] ?? "en_US"
+        let now = env["WB_STORE_NOW"] ?? "2026-12-08T09:28:00-08:00"
+        // The clock starts at `now` and runs (`-WBStartNow`, Debug): a pinned clock
+        // (`-WBFixedNow`) can't space the confirming fix 20 s after the first, so the
+        // app would never settle on the terminal you're at. `live`: the real clock, for
+        // the Lock Screen, whose own clock ignores the status-bar override on iOS 27.2.
+        let clock = s.liveClock && env["WB_STORE_LOCK_NOW"] != "pinned" ? [] : ["-WBStartNow", now]
+        app.launchArguments =
+            ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-WBClock", "h12"] + clock + s.arguments
+        app.launch()
+        // A fresh install asks first: `Use my location` (the script allowed location already).
+        let ask = app.buttons["setup-use-location"]
+        if ask.waitForExistence(timeout: 6) {
+            ask.tap()
+            allowSystemAlert(preferring: 1, timeout: 1)
+        }
+        // The main screen (`Finding your terminal…` has neither). The app takes only a fix
+        // newer than its ask, and the simulator reports a place once, so `hold` keeps
+        // moving it by a metre or two. `Couldn't find you just now` (the terminal list)
+        // tries again at the next launch.
+        let main = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier IN %@", ["route-from", "direction"]))
+            .firstMatch
+        let fallback = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'setup-terminal-'")).firstMatch
+        var tries = 0
+        held = 0
+        while !main.exists {
+            hold(s.location, seconds: 4)
+            if fallback.exists {
+                guard tries < 2 else {
+                    dump(app, "no-main")
+                    break
+                }
+                tries += 1
+                app.terminate()
+                app.launch()
+            } else if held > 150 {
+                dump(app, "no-main")
+                break
+            }
+        }
+        // A new place: the first fix, then the confirming one (`nearHold`), then the journey line.
+        hold(s.location, seconds: Int(moved ? 30 : 6) * slow)
+        return app
+    }
+
+    /// Seconds spent in `hold` while waiting for the main screen.
+    private var held = 0
+
+    /// Keeps the simulator's location at `place`, nudged a metre or two every 2 s, for `seconds`.
+    private func hold(_ place: CLLocation, seconds: Int) {
+        var i = 0
+        repeat {
+            let nudge = i % 2 == 0 ? 0.00001 : -0.00001
+            XCUIDevice.shared.location = XCUILocation(
+                location: CLLocation(latitude: place.coordinate.latitude + nudge, longitude: place.coordinate.longitude))
+            sleep(2)
+            i += 2
+            held += 2
+        } while i < seconds
+    }
+
+    private var slow: Int { env["WB_STORE_SLOW"].flatMap(Int.init) ?? 1 }
+
+    /// Sets a leave alert from the sheet, then shows the Live Activity on the Lock Screen.
+    private func lockScreen(_ app: XCUIApplication) {
+        let set = waitFor(app, "reminder-set-alert", 20)
+        set.tap()
+        // Notifications: `Allow` is the alert's second button in every language.
+        allowSystemAlert(preferring: 1)
+        sleep(2)
+        let show = app.buttons["reminder-show-lock-screen"]
+        if show.waitForExistence(timeout: 4) { show.tap() }
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(3)
+        // iOS asks once whether to allow the app's Live Activities on the Lock Screen.
+        let allow = springboard.buttons.matching(NSPredicate(format: "label IN %@", Self.allowWords)).firstMatch
+        if allow.waitForExistence(timeout: 3) {
+            allow.tap()
+            sleep(2)
+        }
+        attach(Scene.lockScreen.rawValue)
+        // Unlock for the next scene.
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+    }
+
+    /// `Allow` in the languages the store sets use (SpringBoard follows the device language).
+    static let allowWords = ["Allow", "Permitir", "允許", "允许", "Payagan", "Cho phép"]
+
+    /// Answers a SpringBoard alert if one is up: the button at `index` (location:
+    /// 1 is While Using the App; notifications: 1 is Allow).
+    private func allowSystemAlert(preferring index: Int, timeout: TimeInterval = 5) {
+        let alert = springboard.alerts.firstMatch
+        guard alert.waitForExistence(timeout: timeout) else { return }
+        let buttons = alert.buttons.allElementsBoundByIndex
+        let named = buttons.first { Self.allowWords.contains($0.label) || $0.label.hasPrefix("Allow While") }
+        (named ?? (buttons.count > index ? buttons[index] : buttons.last))?.tap()
+        sleep(1)
+    }
+
+    // MARK: Helpers
+
+    @discardableResult
+    private func waitFor(_ app: XCUIApplication, _ id: String, _ timeout: TimeInterval) -> XCUIElement {
+        let el = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        if !el.waitForExistence(timeout: timeout) { dump(app, "missing-\(id)") }
+        return el
+    }
+
+    private func dump(_ app: XCUIApplication, _ name: String) {
+        attach("debug-\(name)")
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "debug-\(name)-tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        XCTFail(name)
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

@@ -375,6 +375,7 @@ targets:
       - path: WhenBoatUITests/SurfaceScreenshots.swift
       - path: WhenBoatUITests/LiveActivityScreens.swift
       - path: WhenBoatUITests/AccessibilityAudit.swift
+      - path: WhenBoatUITests/StoreScreenshots.swift
     dependencies:
       - target: Woodstock
     settings:

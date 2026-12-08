@@ -308,6 +308,7 @@ struct ClockPanel: View {
         }
         .buttonStyle(WBLinkButtonStyle(font: .wbAction))
         .accessibilityLabel(title)
+        .accessibilityIdentifier("remind-me")
     }
 }
 
@@ -361,6 +362,7 @@ struct ClockFooter: View {
                 }
             }
             .buttonStyle(WBLinkButtonStyle())
+            .accessibilityIdentifier("full-timetable")
             .padding(.horizontal, gutter)
             .padding(.top, listsRows ? WB.Metric.rowsToLink - 11 : Self.linkUnderPanel)
         }

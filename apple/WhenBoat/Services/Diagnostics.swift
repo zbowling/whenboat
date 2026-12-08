@@ -159,10 +159,11 @@ enum Diagnostics {
         store.save(s)
     }
 
-    /// `-WBGettingThere walk|bike|drive|other` (demo mode): the rider's
-    /// answer to `Getting there`, as a tap in Settings gives it, for
-    /// screenshots and UI tests (a ride from the demo location, On my way by
-    /// bike). Unknown values change nothing.
+    /// `-WBGettingThere walk|bike|drive|other` (Debug builds, demo mode or
+    /// the real timetable): the rider's app-wide answer to `Getting there`,
+    /// as a tap in Settings gives it, for screenshots and UI tests (a ride
+    /// from the demo location, On my way by bike, the store screenshots' bike
+    /// scene). A terminal's own way still wins. Unknown values change nothing.
     static func applyGettingThereIfAsked(_ s: inout UserSettings) {
         guard let raw = UserDefaults.standard.string(forKey: "WBGettingThere"), let way = GettingThere(rawValue: raw) else { return }
         s.gettingThere = way.rawValue
@@ -175,6 +176,15 @@ enum Diagnostics {
     static func applyOwnTimeIfAsked(_ s: inout UserSettings) {
         guard let id = UserDefaults.standard.string(forKey: "WBOwnTime"), s.terminals[id] != nil else { return }
         s.terminals[id]?.ownTime = true
+    }
+
+    /// `-WBGettingThere` on the real timetable (the store screenshots), saved so
+    /// `reloadSettings` keeps it. Demo mode applies it in `startDemo`.
+    static func applyGettingThereToRealData(_ s: inout UserSettings, demo: Bool, store: SettingsStore) {
+        guard !demo else { return }
+        let before = s
+        applyGettingThereIfAsked(&s)
+        if s != before { store.save(s) }
     }
 
     /// `-WBDemoFresh YES` (demo mode): starts from a clean demo state, with no

@@ -32,6 +32,10 @@ struct MenuBarLabel: View {
                 openSettings()
                 NSApp.activate()
             }
+            #if DEBUG
+            // `-WBStoreShot <folder>`: the store screenshots' in-process capture.
+            StoreShot.start(openWindow: openWindow)
+            #endif
         }
     }
 

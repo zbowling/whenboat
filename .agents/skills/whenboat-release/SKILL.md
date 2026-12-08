@@ -46,6 +46,27 @@ $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
 # 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
 
+## Store screenshots (per language)
+
+Runbook section 7 has the story, the sizes and what to check. Output goes
+outside the repo; nothing here touches App Store Connect or Play Console.
+
+```bash
+S=.agents/skills/whenboat-release/scripts
+OUT=<scratch>/shots-1.1
+# iPhone 6.7" (APP_IPHONE_67) and iPad 12.9" (APP_IPAD_PRO_3GEN_129), both apps;
+# a new simulator per app, device and language, deleted afterwards
+APPLE_LOCK=<scratch>/apple-verify.lock $S/store-screenshots-apple.sh --languages en,es $OUT
+$S/store-screenshots-apple.sh --apps whenboat --devices iphone --languages es --skip-build $OUT
+# Mac (APP_DESKTOP, 2880x1800), WhenBoat only (also run by the line above unless --devices leaves out mac)
+$S/store-screenshots-mac.sh --languages en,es $OUT
+# Play phone (1080x2160), both flavors, on a new emulator on a free port, deleted afterwards
+$S/store-screenshots-android.sh --languages en,es --port 5610 $OUT
+```
+
+Every script defaults to all six languages (`en,es,zh-Hant,zh-Hans,vi,tl`)
+and the 1.1 story; `--scenes` overrides it. Then open every PNG.
+
 Run them from the main checkout or any worktree; every script reads the
 env file itself. `ASC_DRY_RUN=1` prints writes without sending them.
 Output folders must be outside the repo: their logs hold the key id and
@@ -58,9 +79,16 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-Apart from `asc.mjs what-to-test`, these scripts have run offline only
-(usage, missing env, dry-run writes, the CI check against a real commit).
-Watch the first real run of each.
+Store screenshots (2026-12-08): `store-screenshots-apple.sh` on iPhone 6.7"
+and `store-screenshots-android.sh` on a 1080x2160 emulator, WhenBoat, en and
+es. The iPad, Woodstock and Mac paths are written but not yet run.
+
+The scratch versions of these scripts shipped builds 1 to 3. Build 4's
+What to Test note went in with `asc.mjs what-to-test` (2026-12-08,
+runbook step 4). Otherwise the generalized versions here are recorded as
+syntax-checked and run offline only (usage, missing env, dry-run writes,
+the CI check against a real commit). Treat their first real run as
+UNVERIFIED and watch it.
 [references/asc-api.md](references/asc-api.md) lists each App Store
 Connect call and whether it has been made against the real API.
 

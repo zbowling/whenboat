@@ -93,6 +93,7 @@ struct ReminderSheet: View {
                                 }
                                 .buttonStyle(WBPrimaryButtonStyle())
                                 .disabled(working)
+                                .accessibilityIdentifier("reminder-set-alert")
                             }
                             if let armed {
                                 Button("Remove reminder") {
@@ -114,6 +115,7 @@ struct ReminderSheet: View {
                                         Task { await model.showOnLockScreen(sailingId: sailingId, access: access, margin: margin) }
                                     }
                                     .buttonStyle(WBLinkButtonStyle())
+                                    .accessibilityIdentifier("reminder-show-lock-screen")
                                 }
                             }
                             #if os(iOS) && !WOODSTOCK

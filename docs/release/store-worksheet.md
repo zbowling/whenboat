@@ -520,6 +520,10 @@ background mode.
 
 ## Screenshot recipe
 
+These are the dev captures. The store sets (every language, real
+timetable, store sizes) come from the store screenshot scripts:
+[ship-a-build.md section 7](ship-a-build.md#7-screenshots).
+
 | Platform | Command |
 |---|---|
 | iPhone, iPad | `apple/scripts/run-ios.sh "iPhone 17 Pro"` (or an iPad), then `xcrun simctl io booted screenshot docs/screenshots/ios/main-light.png`. Add `-WBClock h24` or `-WBOpen reminder`, and switch appearance with `xcrun simctl ui booted appearance dark`. |
