@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine translation, unreviewed by native speakers (docs/localization.md).
+     Same names, order and placeholders as values/strings.xml. -->
+<resources>
+    <string name="no_data_body">Isang beses lang dina-download ng Woodstock ang iskedyul ng ferry, at gumagana na ito offline pagkatapos. Hindi ito nagpapakita ng oras na hindi nito ma-verify.</string>
+    <string name="armed_inexact">May alerto para sa mga %1$s. Hindi pinapayagan ang Woodstock na mag-set ng eksaktong alarm, kaya maaaring ihatid ito ng Android nang hanggang 10 minutong mas maaga, o huli habang idle ang telepono.</string>
+    <string name="armed_restricted">May alerto para sa %1$s, pero limitado ang paggamit ng baterya ng Woodstock, kaya hinahawakan ng Android ang alerto hanggang buksan mo ang app.</string>
+    <string name="notifications_off">Naka-off ang mga notification para sa Woodstock, kaya walang paalalang na-set.</string>
+    <string name="status_notifications_off">Naka-off ang mga notification para sa Woodstock.</string>
+    <string name="status_restricted">Limitado ang paggamit ng baterya ng Woodstock, kaya hindi tutunog ang mga alerto hanggang buksan mo ang app.</string>
+    <string name="notification_settings_explain">Tunog at vibration para sa mga alerto sa pag-alis</string>
+    <string name="reset_explain">Inaalis sa device na ito ang mga paalala mo, mga setting at ang mga biyaheng tanda ng Woodstock, pati ang oras mo papunta sa bawat daungan, at ibinabalik ang iskedyul na kasama ng Woodstock.</string>
+    <string name="widget_label">Umalis para sa ferry</string>
+    <string name="widget_description">Kung kailan aalis para sa ferry, mula sa iskedyul sa device na ito.</string>
+    <string name="woodstock_by">by WhenBoat</string>
+    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+    <string name="time_to_dock">Oras papunta sa %1$s</string>
+    <string name="margin">Palugit</string>
+    <string name="not_affiliated">Hindi kaanib ng San Francisco Bay Ferry.</string>
+    <string name="here_mode">Pagpunta roon</string>
+    <string name="here_location_off">Naka-off ang lokasyon para sa Woodstock</string>
+    <string name="here_footer">Ginagamit ng Woodstock ang iyong lokasyon sa device na ito, habang bukas lang ito, para tantiyahin kung gaano katagal ka makakarating sa daungan. Hindi kailanman ipinapadala o sine-save ng Woodstock ang iyong lokasyon. Galing sa data ng OpenStreetMap ang mga oras ng biyahe.</string>
+    <string name="trip_ask_headline">Nasaang panig ka?</string>
+    <string name="trip_ask_reason">Masasabi ng Woodstock kung aling daungan ang mas malapit sa iyo at kung kailan ka dapat umalis.</string>
+    <string name="trip_ask_pick">Ako na ang pipili</string>
+    <string name="trip_finding">Hinahanap ang daungan mo…</string>
+    <string name="trip_pick_title">Nasaang panig ka?</string>
+    <string name="trip_pick_approximate">Nakatakda sa tantiya ang lokasyon mo, kaya hindi masabi ng Woodstock kung aling daungan ang mas malapit.</string>
+    <string name="trip_pick_no_fix">Hindi ka mahanap ngayon. Pumili ng daungan at susubukan ulit ng Woodstock sa susunod.</string>
+    <string name="trip_pick_far">Malayo ka sa shuttle ngayon. Piliin ang daungan na gagamitin mo.</string>
+    <string name="trip_pick_footer">Mapapalitan mo ito anumang oras gamit ang switch.</string>
+    <string name="trip_all_terminals">Mga daungan</string>
+    <string name="trip_pace_footer">Gaano ka kabilis makarating sa daungan. %1$s</string>
+    <string name="trip_pace_scales">Inaayon ng Woodstock ang tantiya nito mula sa kinaroroonan mo.</string>
+    <string name="trip_buffer_spoken">Dumating nang maaga sa daungan</string>
+    <string name="trip_buffer_footer">Dagdag na minuto sa daungan, kung sakaling humaba ang pila.</string>
+    <string name="trip_time_to_terminal">Oras papunta sa daungan</string>
+    <string name="trip_privacy_footer">Ginagamit ng Woodstock ang iyong lokasyon sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at kalkulahin kung kailan ka dapat umalis. Para hulaan ang susunod mong biyahe, tinatandaan nito kung aling mga daungan ang pinagbibiyahian mo, humigit-kumulang kung kailan, aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Wala itong itinatagong coordinate at hindi nito ipinapadala kahit saan ang lokasyon mo. Ipinapakita sa mga widget mo ang biyaheng pinipili nito.</string>
+    <string name="trip_memory">Mga biyaheng tanda ng Woodstock</string>
+    <string name="trip_memory_footer">Itinatago sa device na ito nang 8 linggo. Wala sa mga backup mo. Hindi kailanman ipinapadala sa WhenBoat o sa iba. Ipinapakita sa mga widget mo ang susunod na biyaheng pinipili ng Woodstock mula rito.</string>
+    <string name="trip_guess">Hula ng Woodstock</string>
+    <string name="trip_note_body">Ang Woodstock na ang pumipili ng panig mo, at itinago ang mga oras mo bilang karaniwan mong oras papunta sa bawat daungan.</string>
+    <string name="towards_oakland">Papuntang Oakland</string>
+    <string name="towards_alameda">Papuntang Alameda</string>
+</resources>

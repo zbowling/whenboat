@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.res.Resources
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Build
@@ -200,7 +201,7 @@ fun SettingsScreen(
                 }
             }
 
-            // 4. Display: clock, Wave motion and the home-screen widget
+            // 4. Display: clock, language, Wave motion and the home-screen widget
             Section(stringResource(R.string.display))
             Subheader(stringResource(R.string.clock))
             val systemLabel = stringResource(if (DateFormat.is24HourFormat(context)) R.string.clock_system_24 else R.string.clock_system_12)
@@ -213,6 +214,7 @@ fun SettingsScreen(
                     actions.update { it.copy(clock = ClockPreference.H24) }
                 }
             }
+            LanguageSection()
             WaveMotionToggle(settings, actions.update)
             val widgets = remember { AppWidgetManager.getInstance(context) }
             if (widgets.isRequestPinAppWidgetSupported) {
@@ -233,7 +235,12 @@ fun SettingsScreen(
 
             // 6. About: the timetable, attribution and links
             Section(stringResource(R.string.about))
-            Text(timetableSummary(snapshot), Modifier.padding(vertical = 4.dp), style = WB.type.note, color = WB.colors.ink)
+            Text(
+                timetableSummary(snapshot, LocalContext.current.resources),
+                Modifier.padding(vertical = 4.dp),
+                style = WB.type.note,
+                color = WB.colors.ink,
+            )
             if (!snapshot.synthetic) {
                 SettingsRow(
                     stringResource(R.string.update_now),
@@ -243,7 +250,12 @@ fun SettingsScreen(
                     enabled = !syncing,
                 )
             }
-            Text(attribution(snapshot), Modifier.padding(vertical = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(
+                attribution(snapshot, LocalContext.current.resources),
+                Modifier.padding(vertical = 8.dp),
+                style = WB.type.zoneNote,
+                color = WB.colors.ink2,
+            )
             SettingsRow(
                 stringResource(R.string.privacy_policy),
                 { uri.openUri(BuildConfig.PRIVACY_URL) },
@@ -306,42 +318,70 @@ private fun syncStatus(
     }
 }
 
-internal fun timetableSummary(s: TimetableSnapshot): String {
-    val m = s.manifest ?: return "No timetable downloaded yet."
+/** Settings → About's timetable line, in [res]' language (English without it, for plain JVM tests). */
+internal fun timetableSummary(
+    s: TimetableSnapshot,
+    res: Resources? = null,
+): String {
+    val m = s.manifest ?: return res.text(R.string.summary_none, "No timetable downloaded yet.")
     val cov = m.schedule.coverage
-    val range = cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" } ?: "coverage unknown"
+    val range =
+        cov?.let { "${absoluteDate(it.start)} – ${absoluteDate(addDays(it.end, -1))}" }
+            ?: res.text(R.string.summary_coverage_unknown, "coverage unknown")
     val days = s.days.keys.sorted()
     val cached =
         if (days.isEmpty()) {
-            "no days saved"
+            res.text(R.string.summary_no_days, "no days saved")
         } else {
-            "${days.size} days saved offline (${absoluteDate(
-                days.first(),
-            )} – ${absoluteDate(days.last())})"
+            val first = absoluteDate(days.first())
+            val last = absoluteDate(days.last())
+            res?.getQuantityString(R.plurals.summary_days_saved, days.size, days.size, first, last)
+                ?: "${days.size} days saved offline ($first – $last)"
         }
     // Each operator's own last date, in the engine's words: one can run out before another.
     val ranges = operatorRanges(m.schedule.operators, s.synthetic)
-    val name = if (s.synthetic) "Demo timetable (synthetic)" else (s.sourceName() ?: m.schedule.source.name)
+    val name =
+        if (s.synthetic) {
+            res.text(R.string.summary_demo, "Demo timetable (synthetic)")
+        } else {
+            s.sourceName() ?: m.schedule.source.name
+        }
+    val version = m.schedule.version
     return if (ranges.isNotEmpty()) {
-        "${ranges.joinToString(" · ")} · version ${m.schedule.version} · $cached"
+        val joined = ranges.joinToString(" · ")
+        res?.getString(R.string.summary_ranges, joined, version, cached) ?: "$joined · version $version · $cached"
     } else {
-        "$name · version ${m.schedule.version} · verified $range · $cached"
+        res?.getString(R.string.summary_verified, name, version, range, cached) ?: "$name · version $version · verified $range · $cached"
     }
 }
+
+/** [res]' words for [id], or the English ones without resources (plain JVM tests). */
+private fun Resources?.text(
+    id: Int,
+    english: String,
+): String = this?.getString(id) ?: english
 
 /** The one attribution wording, as the service manifest gives it (service/src/regions/sfbay.ts) and the web shows it. */
 internal const val FALLBACK_ATTRIBUTION = "Timetable data from San Francisco Bay Ferry."
 
 /** Every operator's credit, as the manifest words it, then the one independence line. */
-internal fun attribution(s: TimetableSnapshot): String {
+internal fun attribution(
+    s: TimetableSnapshot,
+    res: Resources? = null,
+): String {
     val credits =
         s.manifest
             ?.operators
             .orEmpty()
             .map { it.attribution }
             .ifEmpty { listOf(FALLBACK_ATTRIBUTION) }
-    val whom = if (credits.size > 1) "any ferry operator" else "the operator"
-    return "${credits.joinToString(" ")} WhenBoat is an independent app and is not affiliated with or endorsed by $whom."
+    val many = credits.size > 1
+    val whom = if (many) "any ferry operator" else "the operator"
+    val independent =
+        res?.getString(if (many) R.string.independent_many else R.string.independent_one)
+            ?: "WhenBoat is an independent app and is not affiliated with or endorsed by $whom."
+    // The operators' credits are the timetable's own words (never translated); the independence line is ours.
+    return "${credits.joinToString(" ")} $independent"
 }
 
 @Composable

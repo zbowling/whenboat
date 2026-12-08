@@ -169,8 +169,10 @@ catalog (`web/test/l10n.test.ts`).
   on the Mac the row explains the system setting.
 - **Android**: translated `strings.xml` per language, `locales_config.xml`
   for Android 13+'s per-app language, and a "Language" picker in Settings
-  using `AppCompatDelegate.setApplicationLocales` (works back to
-  Android 10, stored by the system, not by us).
+  (Display): `LocaleManager` on Android 13+ (stored by the system), and on
+  Android 10–12 one device-local preference applied to every context the
+  app creates, so widgets and notifications follow it (no AppCompat in the
+  app). Detail: [platforms/android.md](platforms/android.md#languages-app-chrome).
 
 ## Glossary (use these words on every surface)
 
@@ -221,3 +223,5 @@ natural; Vietnamese without pronouns where possible).
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
 | whenboat.com (`web/site`): home, beta pages, 404 | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock still English. |
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |
+| Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run. Engine strings still English until the catalog lands |
+| (others filled in as each lands) | | |

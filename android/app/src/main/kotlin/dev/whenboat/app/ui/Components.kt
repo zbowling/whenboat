@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -490,9 +491,10 @@ fun Stepper(
         Text(label, Modifier.weight(1f).padding(end = 8.dp), style = WB.type.body, color = WB.colors.ink)
         // The value is each button's state, so TalkBack says the new value after every press ("1 minute", "15 minutes").
         val spokenValue = pluralStringResource(R.plurals.minutes_spoken, value, value)
+        val spokenState = stringResource(R.string.stepper_value, spokenLabel, spokenValue)
         CircleButton(
             WhenBoatIcons.Minus,
-            "Less: $spokenLabel",
+            stringResource(R.string.stepper_less, spokenLabel),
             { onChange((value - 1).coerceAtLeast(min)) },
             enabled = value > min,
             filled = false,
@@ -500,7 +502,7 @@ fun Stepper(
         )
         Text(
             "$value $unit",
-            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = "$spokenLabel: $spokenValue" },
+            Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = spokenState },
             style = style,
             color = WB.colors.ink,
             textAlign = TextAlign.Center,
@@ -508,7 +510,7 @@ fun Stepper(
         )
         CircleButton(
             WhenBoatIcons.Plus,
-            "More: $spokenLabel",
+            stringResource(R.string.stepper_more, spokenLabel),
             { onChange((value + 1).coerceAtMost(max)) },
             enabled = value < max,
             filled = false,

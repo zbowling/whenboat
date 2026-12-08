@@ -79,6 +79,8 @@ data class UiInputs(
     val trips: TripsInputs = TripsInputs(),
     /** The journey line's distance units, from the phone's region (the main screen only; [deviceDistanceUnits]). */
     val units: DistanceUnits = DistanceUnits.Miles,
+    /** The app's own words in its language, for pure models (never the engine's; [ChromeWords]). */
+    val words: ChromeWords = ChromeWords.English,
 ) {
     /** A plan's `line` for a board from [fromId]: that terminal's windows on the timetable's clock, or null. */
     fun lineFrom(fromId: String): PlanLine? = driver.line(fromId, snapshot.timeZone)
@@ -344,8 +346,9 @@ fun spokenRoute(
     from: String,
     to: String,
     spokenFrom: String? = null,
+    words: ChromeWords = ChromeWords.English,
 ): String {
-    val route = if (spokenFrom != null) "$spokenFrom, to $to" else "From $from to $to"
+    val route = if (spokenFrom != null) words.routeSpokenFrom.format(spokenFrom, to) else words.routeSpoken.format(from, to)
     if (caption.isEmpty()) return route
     val said = caption.split(" · ").joinToString(", ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
     return "$said. $route"

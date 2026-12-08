@@ -43,6 +43,7 @@ import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.FALLBACK_ATTRIBUTION
+import dev.whenboat.app.ui.LanguageSection
 import dev.whenboat.app.ui.LeaveAlertsSection
 import dev.whenboat.app.ui.LicensesDialog
 import dev.whenboat.app.ui.LocationSection
@@ -142,8 +143,9 @@ fun WoodstockSettingsScreen(
             // 3. Leave alerts: WhenBoat's, without the commute heads-up.
             LeaveAlertsSection(settings, actions.update, resumed)
 
-            // 4. Display: only WhenBoat's `Wave motion` switch (the track's drift and bob).
+            // 4. Display: the language (as WhenBoat's) and WhenBoat's `Wave motion` switch (the track's drift and bob).
             Section(stringResource(R.string.display))
+            LanguageSection()
             WaveMotionToggle(settings, actions.update)
 
             // 5. Privacy: the route-count switch (only in a build with the counter, not v1) and the policy.

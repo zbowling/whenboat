@@ -106,11 +106,12 @@ data class TimetableUiState(
 fun relativeDay(
     date: String,
     today: String,
+    words: ChromeWords = ChromeWords.English,
 ): String? =
     when (date) {
-        today -> "Today"
-        addDays(today, 1) -> "Tomorrow"
-        addDays(today, -1) -> "Yesterday"
+        today -> words.today
+        addDays(today, 1) -> words.tomorrow
+        addDays(today, -1) -> words.yesterday
         else -> null
     }
 
@@ -118,7 +119,8 @@ fun relativeDay(
 fun sectionHeader(
     date: String,
     today: String,
-): String = relativeDay(date, today)?.let { "$it · ${absoluteDate(date)}" } ?: absoluteDate(date)
+    words: ChromeWords = ChromeWords.English,
+): String = relativeDay(date, today, words)?.let { "$it · ${absoluteDate(date)}" } ?: absoluteDate(date)
 
 /** `5:00 PM` and how it will arrive, when a reminder is armed for this sailing. */
 private fun armedFor(
@@ -178,7 +180,7 @@ private fun row(
             words.spoken + predicted?.let { ", estimated ${heard(it)}" }.orEmpty(),
             words.arrivalSpoken.takeIf { inputs.arrivals },
         ).joinToString(", ")
-    val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery) })
+    val spoken = rowSpoken(said, link?.spoken, reminderAt?.let { spokenReminder(it, delivery, inputs.words) })
     return TimetableRowUi(
         sailingId = e.sailing.id,
         date = date,
@@ -352,7 +354,7 @@ private fun section(
     val upcoming = rows.isNotEmpty()
     return TimetableSection(
         date,
-        sectionHeader(date, today),
+        sectionHeader(date, today, inputs.words),
         message,
         rows,
         upcoming,

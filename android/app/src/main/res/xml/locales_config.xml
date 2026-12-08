@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's languages for Android 13+'s per-app language (system Settings →
+     Apps → WhenBoat → Language) and the in-app picker (docs/localization.md).
+     Keep in step with locale/AppLanguage.kt and the res/values-* folders:
+     zh-Hant is values-b+zh+Hant, zh-Hans is values-zh, tl is values-tl
+     (values-fil holds the same words for devices that report Filipino). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="es" />
+    <locale android:name="zh-Hant" />
+    <locale android:name="zh-Hans" />
+    <locale android:name="tl" />
+    <locale android:name="vi" />
+</locale-config>

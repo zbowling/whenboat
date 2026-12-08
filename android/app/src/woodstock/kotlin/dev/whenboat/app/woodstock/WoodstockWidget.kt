@@ -38,8 +38,8 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     if (route == null || board == null) {
         // Glance surfaces show the mark, never the app's name.
         return WidgetUiState(
-            "No timetable yet",
-            "Open the app to download it",
+            inputs.words.noTimetable,
+            inputs.words.noTimetableDetail,
             null,
             null,
             null,
@@ -60,7 +60,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         detail = g.ferry ?: answer.text.detail,
         leave = if (leaving) leaveParts(g.title) else null,
         // `Towards Oakland` replaces WhenBoat's `to …` line.
-        ferry = g.ferry?.let { FerryParts(it, direction.label) },
+        ferry = g.ferry?.let { FerryParts(it, direction.label(inputs.words)) },
         // No captions on the route, as in the app (no commutes, so no `EVENING · FROM`).
         fromLabel = null,
         fromName = Docks.label(route.from.id, route.from.name),
@@ -73,7 +73,7 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         // widget to the other side without the app, as WhenBoat's and Apple's shared timeline do.
         nextUpdate = listOfNotNull(glanceNextChange(answer, now), decisionNextLeg(inputs)).filter { it > now }.minOrNull(),
         sailingId = if (leaving) answer.primary?.sailingId else null,
-        spoken = listOfNotNull(heard.title, heard.detail, direction.label.takeIf { leaving }).joinToString(". "),
+        spoken = listOfNotNull(heard.title, heard.detail, direction.label(inputs.words).takeIf { leaving }).joinToString(". "),
         spokenNext = answer.text.zoneNote ?: heard.next,
     )
 }

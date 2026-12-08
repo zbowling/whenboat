@@ -17,6 +17,7 @@ import dev.whenboat.app.ui.TimetableUiState
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
+import dev.whenboat.app.ui.rememberChromeWords
 import dev.whenboat.app.woodstock.Docks
 import dev.whenboat.app.woodstock.ShuttleDirection
 import dev.whenboat.app.woodstock.WoodstockMainScreen
@@ -41,7 +42,7 @@ fun VariantMainScreen(
     motion: TrackMotion,
 ) {
     WoodstockMainScreen(
-        ui = woodstockUiState(state, settings, snapshot, motion.now()),
+        ui = woodstockUiState(state, settings, snapshot, motion.now(), rememberChromeWords()),
         syncing = syncing,
         reduceMotion = reduceMotion,
         actions = actions,

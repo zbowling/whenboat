@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Machine translation, unreviewed by native speakers (docs/localization.md).
+     Same names, order and placeholders as values/strings.xml. -->
+<resources>
+    <string name="no_data_body">Woodstock 只需下載一次渡輪時刻表，之後即可離線使用。無法核實的時間絕不顯示。</string>
+    <string name="armed_inexact">已設定約 %1$s 的提醒。Woodstock 未獲准設定精確鬧鐘，因此 Android 可能最多提早 10 分鐘送出，或在手機閒置時延遲。</string>
+    <string name="armed_restricted">已設定 %1$s 的提醒，但 Woodstock 的電池用量受限，Android 會等到你開啟 App 才送出提醒。</string>
+    <string name="notifications_off">Woodstock 的通知已關閉，因此未設定提醒。</string>
+    <string name="status_notifications_off">Woodstock 的通知已關閉。</string>
+    <string name="status_restricted">Woodstock 的電池用量受限，因此在你開啟 App 之前提醒無法響起。</string>
+    <string name="notification_settings_explain">出發提醒的聲音與震動</string>
+    <string name="reset_explain">從此裝置移除你的提醒、設定和 Woodstock 記住的行程（包括你到每個碼頭的時間），並恢復 Woodstock 內建的時刻表。</string>
+    <string name="widget_label">出發搭渡輪</string>
+    <string name="widget_description">依此裝置上的時刻表，告訴你何時出發搭渡輪。</string>
+    <string name="woodstock_by">by WhenBoat</string>
+    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+    <string name="time_to_dock">到 %1$s 的時間</string>
+    <string name="margin">預留時間</string>
+    <string name="not_affiliated">與 San Francisco Bay Ferry 無關。</string>
+    <string name="here_mode">前往方式</string>
+    <string name="here_location_off">Woodstock 的位置存取已關閉</string>
+    <string name="here_footer">Woodstock 只在 App 開啟時於此裝置上使用你的位置，估算你到碼頭需要多久。Woodstock 絕不傳送或儲存你的位置。交通時間來自 OpenStreetMap 資料。</string>
+    <string name="trip_ask_headline">你在哪一邊？</string>
+    <string name="trip_ask_reason">Woodstock 能判斷你離哪個碼頭比較近，以及你該何時出發。</string>
+    <string name="trip_ask_pick">我自己選</string>
+    <string name="trip_finding">正在尋找你的碼頭…</string>
+    <string name="trip_pick_title">你在哪一邊？</string>
+    <string name="trip_pick_approximate">你的位置設為大概位置，因此 Woodstock 無法判斷哪個碼頭比較近。</string>
+    <string name="trip_pick_no_fix">目前無法找到你的位置。請選擇一個碼頭，Woodstock 下次會再試一次。</string>
+    <string name="trip_pick_far">你目前離接駁船很遠。請選擇你會使用的碼頭。</string>
+    <string name="trip_pick_footer">你隨時可以用切換按鈕變更。</string>
+    <string name="trip_all_terminals">碼頭</string>
+    <string name="trip_pace_footer">你到碼頭的速度。%1$s</string>
+    <string name="trip_pace_scales">Woodstock 會依你所在位置調整估算。</string>
+    <string name="trip_buffer_spoken">提早抵達碼頭</string>
+    <string name="trip_buffer_footer">在碼頭多留幾分鐘，以防隊伍變長。</string>
+    <string name="trip_time_to_terminal">到碼頭的時間</string>
+    <string name="trip_privacy_footer">Woodstock 在 App 開啟時於此裝置上使用你的位置，判斷你離哪個碼頭比較近並算出你該何時出發。為了猜測你的下一趟行程，它會記住你往返哪些碼頭、大約什麼時間、你離哪個碼頭最近，以及大約相距幾分鐘。它不保留任何座標，也不會把你的位置傳送到任何地方。它選出的行程會顯示在你的小工具上。</string>
+    <string name="trip_memory">Woodstock 記住的行程</string>
+    <string name="trip_memory_footer">在此裝置上保留 8 週。不包含在你的備份中。絕不傳送給 WhenBoat 或任何人。Woodstock 從中選出的下一趟行程會顯示在你的小工具上。</string>
+    <string name="trip_guess">Woodstock 的猜測</string>
+    <string name="trip_note_body">Woodstock 現在會替你選擇方向，你的時間會保留為你到每個碼頭的一般時間。</string>
+    <string name="towards_oakland">往 Oakland</string>
+    <string name="towards_alameda">往 Alameda</string>
+</resources>
