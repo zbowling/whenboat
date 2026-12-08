@@ -54,20 +54,29 @@ fun tripSeed(
     settings.seed?.let { TripPair(it.from, it.to) }
         ?: variantRoutes?.let { defaultPair(snapshot) }?.let { TripPair(it.from, it.to) }
 
-/** The commute model's travel inputs for a board from [fromId]: `Getting there`, the usual time `T` and the pace. */
+/**
+ * The commute model's travel inputs for a board from [fromId]: `Getting
+ * there`, the usual time `T` and the pace. [now] in [timeZone] (the
+ * timetable's, as recordLook dates a look) says which remembered dates are
+ * before today.
+ */
 fun tripSide(
     settings: AppSettings,
     fromId: String,
     trips: TripsInputs,
+    now: Instant,
+    timeZone: String,
     minutes: Int? = null,
 ): TripSide {
-    val usual = usualMinutes(fromId, settings.timing(trips.locationOn, listOf(fromId)), trips.memory, settings.pace)
+    val usual = usualMinutes(fromId, settings.timing(trips.locationOn, listOf(fromId)), trips.memory, settings.pace, now, timeZone)
     return TripSide(
         setting = GettingThere.of(settings.gettingThere),
         asked = settings.gettingThereAsked,
         // A decision leg's minutes are the usual time as the app last worked it out. It is only as fresh as the
-        // last decision, so it may add time and never remove any: the longer of it and the usual time now.
-        usual = if (minutes != null && minutes > usual.minutes) usual.copy(minutes = minutes) else usual,
+        // last decision, so it may add time and never remove any: the longer of it and the usual time now. A
+        // leg's longer number isn't one the dates before today give now (a pace changed since, say), so it
+        // never reads `Your usual`.
+        usual = if (minutes != null && minutes > usual.minutes) usual.copy(minutes = minutes, pastDate = false) else usual,
         pace = settings.pace,
         typedDrive = settings.typedTime(fromId)?.drove == true,
         ownTime = settings.typedTime(fromId)?.ownTime == true,
@@ -121,7 +130,7 @@ internal fun tripRoute(
     val to = pair?.let { snapshot.terminal(it.to) }
     if (pair == null || from == null || to == null) return null
     val minutes = leg?.takeIf { chosen == null && browse == null && it.from == pair.from && it.to == pair.to }?.minutes
-    val side = tripSide(settings, pair.from, trips, minutes)
+    val side = tripSide(settings, pair.from, trips, now, snapshot.timeZone, minutes)
     val plan = tripPlan(side, settings, driver.line(pair.from, snapshot.timeZone))
     return RouteContext(from, to, plan, null, null, null, TelemetrySource.Browse, side, choice.takeIf { chosen == pair })
 }

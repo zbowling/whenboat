@@ -26,10 +26,11 @@ const band = (lo: number, hi: number, floor: number, observedAt: number, firm = 
   agrees: firm,
   observedAt,
 });
-const usual = (minutes: number, source: Usual["source"] = "typed"): Usual => ({
+const usual = (minutes: number, source: Usual["source"] = "typed", pastDate = source === "learned"): Usual => ({
   minutes,
   source,
   mode: source === "learned" ? "walk" : null,
+  pastDate,
 });
 function answer(now: number, over: Partial<CommuteNow> & Pick<CommuteNow, "usual">) {
   const plan = commutePlan({
@@ -149,6 +150,11 @@ describe("without an estimate: the usual time", () => {
     const r = answer(now, { usual: usual(21, "learned"), near: false });
     expect(r.text.detail).toBe("Leave by 4:59 · 5:20 ferry");
     expect(r.footnote).toBe("Your usual 21 min walk");
+  });
+  it("learned from today's looks alone (a first run): the same number, not yet `Your usual`", () => {
+    const r = answer(now, { usual: usual(21, "learned", false), near: false });
+    expect(r.text.detail).toBe("Leave by 4:59 · 5:20 ferry");
+    expect(r.footnote).toBe("21 min to the terminal");
   });
   it("beyond the walk table: the drive figure may only add time (T 10, drive 9–18)", () => {
     const r = answer(now, { usual: usual(10, "default"), beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });

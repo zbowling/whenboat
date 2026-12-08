@@ -13,7 +13,7 @@
 // `GETTING_THERE` (question 6) and `PACE` (the tuning). A later pick edits
 // those tables, not the rules.
 
-import { clockTime, fullTime } from "./time";
+import { clockTime, fullTime, localDate } from "./time";
 import type { TravelMode } from "./travel";
 import type { Clock } from "./types";
 
@@ -212,30 +212,41 @@ export interface UsualSettings {
 
 export interface Usual {
   minutes: number;
-  /** The footnote reads `Your usual …` only for `learned`. */
+  /** The footnote reads `Your usual …` only for `learned` with `pastDate`. */
   source: "typed" | "default" | "learned";
   /** The learned entry's mode, else null. */
   mode: TravelMode | null;
+  /**
+   * A learned time the dates before today alone give too. False for typed
+   * and default, and for a number that rests on today's looks alone (a first
+   * run): still the number, but not yet the rider's usual.
+   */
+  pastDate: boolean;
 }
 
 /**
  * The time to a terminal when there is no estimate from here: typed, the
  * default 10, or learned from the estimates of the last five dates, at the
- * rider's pace. A learned time can only add time until five dates exist.
+ * rider's pace. A learned time can only add time until five dates exist,
+ * and is the rider's usual (`pastDate`) only once the dates before today
+ * give it too.
  */
 export function usualMinutes(args: {
   terminal: string;
   settings: UsualSettings;
   memory: readonly UsualEntry[];
   pace: string;
+  /** The injected clock's now and the terminal's zone: today is dated as recordLook dates an entry. */
+  now: number;
+  timeZone: string;
 }): Usual {
   const { terminal, settings, memory, pace } = args;
   const own = settings.terminals[terminal];
   const typed = own?.typedMinutes ?? null;
   const base: Usual =
     typed !== null
-      ? { minutes: typed, source: "typed", mode: null }
-      : { minutes: PACE.defaultMinutes, source: "default", mode: null };
+      ? { minutes: typed, source: "typed", mode: null, pastDate: false }
+      : { minutes: PACE.defaultMinutes, source: "default", mode: null, pastDate: false };
   if (own?.ownTime === true || settings.gettingThere === "other") return base;
   if (!settings.locationOn && typed !== null) return base;
 
@@ -246,17 +257,24 @@ export function usualMinutes(args: {
   const dates = [...new Set(counted.map((e) => e.date))].sort().reverse().slice(0, PACE.usualDates);
   if (dates.length === 0) return base;
 
-  let longest: NonNullable<UsualEntry["est"]> | null = null;
-  for (const e of counted) {
-    if (e.est === null || !dates.includes(e.date)) continue;
-    if (!longest || e.est.hi > longest.hi || (e.est.hi === longest.hi && e.est.floor > longest.floor)) longest = e.est;
-  }
-  if (!longest) return base;
-  const learned: Usual = {
-    minutes: pacedMinutes({ hiMinutes: longest.hi, floorMinutes: longest.floor }, pace),
-    source: "learned",
-    mode: longest.mode,
+  // The learned value over the dates `only` keeps: the largest hi, equal hi the larger floor, at the rider's pace.
+  const longestOver = (only: (date: string) => boolean): Usual | null => {
+    let longest: NonNullable<UsualEntry["est"]> | null = null;
+    for (const e of counted) {
+      if (e.est === null || !dates.includes(e.date) || !only(e.date)) continue;
+      if (!longest || e.est.hi > longest.hi || (e.est.hi === longest.hi && e.est.floor > longest.floor))
+        longest = e.est;
+    }
+    if (!longest) return null;
+    const minutes = pacedMinutes({ hiMinutes: longest.hi, floorMinutes: longest.floor }, pace);
+    return { minutes, source: "learned", mode: longest.mode, pastDate: false };
   };
+  const all = longestOver(() => true);
+  if (!all) return base;
+  // Today's looks count toward the number; `Your usual` needs the dates before today to give it too, in the same mode.
+  const today = localDate(args.now, args.timeZone);
+  const past = longestOver((date) => date < today);
+  const learned: Usual = { ...all, pastDate: past?.minutes === all.minutes && past.mode === all.mode };
   // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
   if (dates.length >= PACE.usualDates) return learned;
   return learned.minutes > base.minutes ? learned : base;
@@ -461,7 +479,8 @@ export function leaveBy(args: {
 export type FootnoteBasis =
   /** An estimate. `from` is null for `from here`, or the held band's fix time for `from where you were at …`. */
   | { kind: "band"; mode: TravelMode; band: PaceBandMinutes; pace: string; from: number | null }
-  | { kind: "usual"; minutes: number; source: Usual["source"]; mode: TravelMode | null }
+  /** `Your usual …` only for a learned time with `pastDate` (usualMinutes). */
+  | { kind: "usual"; minutes: number; source: Usual["source"]; mode: TravelMode | null; pastDate: boolean }
   /** Beyond the walk table, the drive figure as a floor. */
   | { kind: "driveFloor"; minutes: number }
   | { kind: "atTerminal" };
@@ -500,7 +519,7 @@ export function travelFootnote(args: {
       text: `${least}${n} min ${basis.mode} ${where(basis.from === null ? null : clockTime(basis.from, timeZone, clock))}`,
       spoken: `${least}${minutesOf(n)} ${basis.mode} ${where(basis.from === null ? null : fullTime(basis.from, timeZone, clock))}`,
     };
-  } else if (basis.kind === "usual" && basis.source === "learned" && basis.mode !== null) {
+  } else if (basis.kind === "usual" && basis.source === "learned" && basis.pastDate && basis.mode !== null) {
     said = {
       text: `Your usual ${basis.minutes} min ${basis.mode}`,
       spoken: `Your usual ${minutesOf(basis.minutes)} ${basis.mode}`,

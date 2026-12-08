@@ -1165,6 +1165,10 @@ usual(X) = base(X)                        when terminals[X].ownTime, or gettingT
            base(X)                        when dates(X) is empty
            max(base(X), learned(X))       when dates(X) has 1 to 4 dates                       an estimate may only add time
            learned(X)                     when dates(X) has 5 dates                            now it replaces the typed or default time
+
+pastDate(X) = usual(X) is learned(X), and learned(X) worked out over the dates in dates(X)
+              before today alone is the same number in the same mode
+                                                        (today: the terminal-local date of now, as recordLook dates a look)
 ```
 
 - **Learned, not asked.** A rider with location never types a time: their
@@ -1192,8 +1196,24 @@ usual(X) = base(X)                        when terminals[X].ownTime, or gettingT
 - A typed time is in whole minutes from the short list. It's shown only
   where it's used.
 - The footnote follows the source: `Your usual 21 min walk` only when the
-  value is `learned`; a typed or default value keeps `15 min to the
-  terminal`.
+  value is `learned` **and** `pastDate`; a typed or default value keeps `15
+  min to the terminal`, and so does a learned value that rests on today's
+  looks alone, with the same number (`49 min to the terminal`).
+- **Pinned: today's looks count, but aren't yet a habit.** On a first run
+  the main screen records a look after about 10 seconds; from then on the
+  memory holds one date, today, with that look's estimate. The learned
+  value still uses it (a rider 49 minutes away leaves 49 minutes early
+  everywhere, never the default 10: widgets, other days and rows beyond the
+  horizon read the usual time). Only the words wait for a date before
+  today: `pastDate` is true when the dates before today alone give the same
+  number in the same mode (cases `usual-first-run-today-only`,
+  `usual-mixed-*`, `usual-five-dates-today-*`,
+  `usual-yesterday-after-midnight`, `usual-today-in-the-terminal-zone`).
+  This is stricter than "some date before today counts": today 49 and Dec 4
+  21 is 49, and Dec 4 never gave 49, so it reads `49 min to the terminal`
+  (`usual-mixed-today-longer`). Likewise a 21 drive today tied with a 21
+  walk on Dec 4 isn't `Your usual 21 min drive`
+  (`usual-mixed-tie-other-mode-today`).
 - **Pinned: a look at the gate is never a date.**
   `lookEstimate({ atFrom, mode, band }) → { mode, hi, floor } | null` is
   what a look gives `recordLook`: null at the terminal, with no estimate
@@ -1359,7 +1379,8 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 | the floor won | `at least 14 min walk from here` | `at least 14 minutes' walk from here` |
 | a held estimate | `21 min walk from where you were at 4:40` (h24 `16:40`) | `… from where you were at 4:40 PM` |
 | drive | `18 min drive from here`, `at least 13 min drive from here` | the same pattern |
-| the usual time, when it is learned from estimates | `Your usual 21 min walk` | `Your usual 21 minutes' walk` |
+| the usual time, when it is learned from estimates and a date before today gives it (`pastDate`) | `Your usual 21 min walk` | `Your usual 21 minutes' walk` |
+| the usual time, learned from today's looks alone | `49 min to the terminal` (Woodstock `to the dock`) | `49 minutes to the terminal` |
 | beyond the walk table, the drive figure as a floor | `at least 18 min to the terminal` | `at least 18 minutes to the terminal` |
 | a typed time | `15 min to the terminal` (Woodstock `to the dock`) | `15 minutes to the terminal` |
 | the default | `10 min to the terminal` (unchanged) | unchanged |
@@ -2057,7 +2078,7 @@ existing fixture keeps passing while platforms move one at a time.
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
 | pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
 | mode | `chooseMode(setting, walkBand, driveBand)`; the answer's `here.askMode` | `TravelEngine.chooseMode(…)` | `chooseMode(…)` |
-| usual time | `usualMinutes(terminal, settings, memory, pace)` | `Pace.usualMinutes(…)` | `usualMinutes(…)` |
+| usual time | `usualMinutes(terminal, settings, memory, pace, now, timeZone)` → `{ minutes, source, mode, pastDate }` | `Pace.usualMinutes(…)` | `usualMinutes(…)` |
 | a look's estimate | `lookEstimate({ atFrom, mode, band })` | `Pace.lookEstimate(atFrom:mode:band:)` | `lookEstimate(atFrom, mode, band)` |
 | at the gate | `atFrom({ mode, band, atTerminal, from })` | `Pace.atFrom(mode:band:atTerminal:from:)` | `atFrom(mode, band, atTerminal, from)` |
 | basis candidate | `holdCandidate(band, T, pace)`; `HoldKey` gains `pace`, `Held` gains `source` | `TravelEngine.holdCandidate(…)` | `holdCandidate(…)` |
@@ -2283,6 +2304,11 @@ stated):
 | `usual-location-off-nothing-typed` | location off, nothing typed, five dates, largest `hi` 21 | 21 |
 | `usual-wrong-mode-ignored` | setting walk; five dates, all with a drive `est` | 10 (no date counts) |
 | `usual-other-terminal` | estimates only from another terminal | 10 |
+| `usual-first-run-today-only` | nothing typed; one look today, 16:59, `hi` 49 floor 35 | 49, learned, `pastDate` false (footnote `49 min to the terminal`) |
+| `usual-mixed-today-longer` · `usual-mixed-past-longer` | today 49 and Dec 4 21 · today 12 and Dec 4 21 | 49, `pastDate` false · 21, `pastDate` true |
+| `usual-mixed-tie-larger-floor-today(-quick)` | today 21 floor 18, Dec 4 21 floor 14 | middle pace 21, `pastDate` true; `quick` 18 (today's floor), `pastDate` false |
+| `usual-mixed-tie-other-mode-today` · `usual-mixed-tie-same-mode-past` | `auto`; today a drive 21 floor 18, Dec 4 a walk 21 floor 14 · Dec 4 a drive 21 floor 18, today a walk 21 floor 14 | 21 drive, `pastDate` false (Dec 4 gives a walk) · 21 drive, `pastDate` true |
+| `usual-yesterday-after-midnight` · `usual-today-in-the-terminal-zone` | Dec 7's 49 at 12:05 AM Dec 8 · at 07:55 UTC Dec 8 (11:55 PM Dec 7 at the terminal) | `pastDate` true · false |
 
 `hold`: every existing sequence keeps its values; its inputs gain `pace:
 "usual"` in the key and `source` in the held value. New sequences (bands
@@ -2468,7 +2494,8 @@ New (board B0, buffer 0, firm bands unless stated):
 | `here-below-T-beyond-horizon` | 16:48, held 17 below T 21 | the 5:20 and 6:05 rows use 17; the 7:00 and 8:10 rows (after 6:18) say `leave 6:39` and `leave 7:49` |
 | `usual-time-typed` | 16:48, location off, typed 15, buffer 5 | exactly today's `evening-12-min` times: `Leave in 12 min` / `Leave by 5:00 · 5:20 ferry`; footnote `15 min to the terminal + 5 min early` |
 | `usual-time-default` | location off, nothing typed, buffer 0 | `Leave in 22 min` / `Leave by 5:10 · 5:20 ferry`; footnote `10 min to the terminal` |
-| `usual-time-learned` | no band, T 21 from memory | `Leave by 4:59 · 5:20 ferry`; footnote `Your usual 21 min walk` |
+| `usual-time-learned` | no band, T 21 from memory (a date before today) | `Leave by 4:59 · 5:20 ferry`; footnote `Your usual 21 min walk` |
+| `usual-time-learned-today` | no band, T 21 from today's looks alone | the same times; footnote `21 min to the terminal` |
 | `here-drive-auto` | walk band 40–62, drive 9–18 floor 13, setting `auto`, usual | mode drive; footnote `18 min drive from here`; `askMode` false |
 | `here-long-walk-never-assumes-a-car` | 06:20, board S → F 07:15, 08:00, 08:45; setting `walk` (the default), walk band 24–38 floor 27 firm, drive 5–11, T 10 | mode walk: `Leave in 17 min` / `Leave here by 6:37 · 7:15 ferry` / `Next option: leave 7:22`; rows `leave 6:37`, `leave 7:22`, `leave 8:07`; footnote `38 min walk from here`; `askMode` true |
 | `here-long-walk-cannot` | the same at 06:58 (even the running bound, 24, misses the 7:15) | the 7:15 is `can't walk there in time`; note `Can't walk to the 7:15 ferry in time`; `askMode` true |
@@ -2491,6 +2518,12 @@ New (board B0, buffer 0, firm bands unless stated):
 | `arrival-order-differs` | a later direct boat arrives before an earlier one via Oakland | both arrivals on their rows; the answer unchanged |
 | `woodstock-break` | section 6, middle pace; `quick`; location off | as section 6's table |
 | `woodstock-no-break` | 10:10, primary 10:26 | `Next option: leave 11:25` |
+
+`usual-time-learned` and `usual-time-learned-today` aren't scenario files
+yet. The engine side is pinned by pace `usual` and `footnote` on every
+platform; the answer side by `web/test/commute-answer.test.ts`, Apple's
+`TripAnswerTests.yourUsualNeedsADateBeforeToday` and Android's
+`TripModelTest.yourUsualNeedsADateBeforeToday`.
 
 #### F. `reminders/cases.json` `sheet`
 

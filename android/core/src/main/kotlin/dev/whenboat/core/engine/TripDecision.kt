@@ -54,7 +54,7 @@ fun tripDecision(
         if (from == null || to == null) break
         val last = legs.lastOrNull()
         if (last == null || last.from != from || last.to != to) {
-            val usual = usualMinutes(from, settings, input.memory, pace)
+            val usual = usualMinutes(from, settings, input.memory, pace, input.now, input.timeZone)
             legs += DecisionLeg(at, from, to, usual.minutes, usual.mode)
         }
         at = choice.nextChange?.takeIf { it > at }

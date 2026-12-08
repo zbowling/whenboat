@@ -56,7 +56,7 @@ struct NextFerriesIntent: AppIntent {
                 settings: settings, decision: ctx.decisionStore.load(), from: from.id, catalog: ctx.store.terminals)
             chosen = ClockState.make(
                 settings: settings, store: ctx.store, now: ctx.now,
-                leg: TripLeg(at: ctx.now, from: from.id, to: to.id, minutes: usual.minutes, mode: usual.mode))
+                leg: TripLeg(at: ctx.now, from: from.id, to: to.id, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate))
         }
         guard let state = chosen ?? ctx.state(settings: settings) else {
             return .result(dialog: IntentDialog(stringLiteral: IntentContext.needsTimetable), view: NeedsTimetableSnippet())

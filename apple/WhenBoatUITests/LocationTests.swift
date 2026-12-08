@@ -29,9 +29,9 @@ final class LocationTests: XCTestCase {
     /// footnote's walk, attribution and demo markers; the reminder sheet
     /// starts from the estimate. The first look reads `Leave here by` and
     /// `39 minutes' walk from here`; once that look is in the trip memory the
-    /// same 39 minutes read `Leave by` and `Your usual 39 minutes' walk`
-    /// (commute-model.md "Without an estimate"), so only what both share is
-    /// asserted.
+    /// same 39 minutes read `Leave by` and `39 minutes to the terminal` (a
+    /// look from today alone is not yet `Your usual`, commute-model.md
+    /// "Without an estimate"), so only what both share is asserted.
     func testLocationOnLeavesFromHere() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
         expect(app, "Leave in 33 minutes. Leave")

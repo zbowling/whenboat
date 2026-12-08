@@ -65,7 +65,7 @@ object ShuttleFixture {
     /** The main screen as a cold start computes it: the browse flow is empty, so the remembered direction decides. */
     fun main(inputs: UiInputs = inputs()): MainUiState = mainUiState(inputs, null)
 
-    fun ui(inputs: UiInputs = inputs()): WoodstockUiState = woodstockUiState(main(inputs), inputs.settings, inputs.snapshot)
+    fun ui(inputs: UiInputs = inputs()): WoodstockUiState = woodstockUiState(main(inputs), inputs.settings, inputs.snapshot, inputs.now)
 
     /** An owner-written advisory on the shuttle's route, active all Tuesday (a banner only; never the answer). */
     val advisories: AdvisoryState by lazy {
