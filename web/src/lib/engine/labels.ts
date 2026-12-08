@@ -5,7 +5,7 @@
 // Kotlin build the same text.
 
 import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
-import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator } from "./types";
+import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator, TerminalRef } from "./types";
 
 /**
  * The one line under a timetable date with nothing to list, from the
@@ -20,6 +20,15 @@ export function dateLine(date: string, status: DateStatus, today: string): strin
   const day = dayLabel(date, today);
   if (status === "noService") return day === "today" || day === "tomorrow" ? `No boats ${day}` : `No boats on ${day}`;
   return `No verified timetable for ${day} yet`;
+}
+
+/**
+ * The route as a line: `San Francisco → Alameda Seaplane`, heard `San
+ * Francisco to Alameda Seaplane` (short names). The Live Activity's route
+ * and Siri's (docs/domain/siri.md "The route"); pinned by siri `routes`.
+ */
+export function routeLine(from: Pick<TerminalRef, "shortName">, to: Pick<TerminalRef, "shortName">) {
+  return { text: `${from.shortName} → ${to.shortName}`, spoken: `${from.shortName} to ${to.shortName}` };
 }
 
 /**

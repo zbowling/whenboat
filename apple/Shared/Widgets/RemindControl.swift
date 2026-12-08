@@ -1,11 +1,14 @@
-#if os(iOS)
+#if os(iOS) || os(macOS)
 import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Control Center, the Lock Screen and the Action button (iOS 18):
-/// "Remind me for the next boat". The intent runs in the app's process, arms
-/// the leave alert from local data and shows the Live Activity.
+/// Control Center, the Lock Screen and the Action button (iOS 18), and
+/// Control Center on the Mac (macOS 26): "Remind me for the next boat". The
+/// intent runs in the app's process (iOS: `LiveActivityIntent`; the Mac: it
+/// opens the menu-bar app), arms the leave alert from local data and, on iOS,
+/// shows the Live Activity.
+@available(iOS 18.0, macOS 26.0, *)
 struct RemindNextBoatControl: ControlWidget {
     static let kind = "com.whenboat.app.remind-next-boat"
 

@@ -466,9 +466,8 @@ private class Live(
     fun plainFerry(b: Boat) = LiveLine("${d(b.scheduled)} $n", "The ${s(b.scheduled)} $n")
 
     fun route(): LiveLine {
-        val a = board.from.shortName
-        val b = board.to.shortName
-        return LiveLine("$a → $b", "$a to $b")
+        val r = routeLine(board.from, board.to)
+        return LiveLine(r.text, r.spoken)
     }
 
     fun caption(

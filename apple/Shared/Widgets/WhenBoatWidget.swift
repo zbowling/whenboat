@@ -190,6 +190,9 @@ struct WhenBoatWidgetBundle: WidgetBundle {
         #if os(iOS)
         CatchLiveActivity()
         RemindNextBoatControl()
+        #elseif os(macOS)
+        // Control Center on the Mac (macOS 26): the same control, run by the app.
+        if #available(macOS 26.0, *) { RemindNextBoatControl() }
         #endif
     }
 }

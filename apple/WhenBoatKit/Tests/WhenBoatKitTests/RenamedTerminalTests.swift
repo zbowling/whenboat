@@ -125,7 +125,7 @@ struct RenamedTerminalTests {
         #expect(evening != browsing)
         // Another pair is still the browsing minutes.
         #expect(s.plan(from: "sf-ferry-building", to: "oakland", catalog: store.terminals) == browsing)
-        let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/SharedIntents.swift"))
+        let intents = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/IntentSupport.swift"))
         // The commute model: an intent plans with the typed time of the terminal as the timetable names it now.
         #expect(intents.contains("TripSurface.plan(settings: settings, store: store"))
         var typed = UserSettings()

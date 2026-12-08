@@ -280,7 +280,8 @@ struct TrackSourceChecks {
         let words = ["TrackFoot", "track(now:", "panelSpoken", "TrackFootInput", "trackMotion"]
         var checked = 0
         for dir in [
-            "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents", "WhenBoat/Mac",
+            "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents",
+            "Woodstock/Intents", "WhenBoat/Mac",
         ] {
             for f in Src.swiftFiles(under: dir) {
                 let text = Src.code(try Src.read(f))

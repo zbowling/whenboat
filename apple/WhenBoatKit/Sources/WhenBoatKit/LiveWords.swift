@@ -14,8 +14,8 @@ extension LiveEngine {
     }
     func plainFerry(_ b: LiveSailing) -> LiveLine { LiveLine("\(d(b.scheduled)) \(n)", "The \(s(b.scheduled)) \(n)") }
     func route() -> LiveLine {
-        let a = board.from.shortName, b = board.to.shortName
-        return LiveLine("\(a) → \(b)", "\(a) to \(b)")
+        let r = Labels.routeLine(from: board.from, to: board.to)
+        return LiveLine(r.text, r.spoken)
     }
     func caption(_ b: LiveSailing, dayWords: Bool) -> LiveLine {
         let l = b.leaveBy, dep = b.scheduled

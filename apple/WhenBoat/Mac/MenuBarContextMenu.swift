@@ -14,7 +14,21 @@ final class MenuBarContextMenu: NSObject {
     static let shared = MenuBarContextMenu()
 
     /// Set by the menu-bar label, which has SwiftUI's window and settings actions.
-    var openMain: () -> Void = {}
+    /// A `showMain()` asked before then (Spotlight cold-launching the app on a
+    /// terminal) waits here and opens the window as soon as it is set.
+    var openMain: (() -> Void)? {
+        didSet {
+            guard mainWanted, let openMain else { return }
+            mainWanted = false
+            openMain()
+        }
+    }
+    private var mainWanted = false
+
+    /// Opens (or brings forward) the main window, now or once the label can.
+    func showMain() {
+        if let openMain { openMain() } else { mainWanted = true }
+    }
     var openSettings: () -> Void = {}
 
     private var monitor: Any?
@@ -66,7 +80,7 @@ final class MenuBarContextMenu: NSObject {
         return item
     }
 
-    @objc private func openMainAction() { openMain() }
+    @objc private func openMainAction() { showMain() }
     @objc private func openSettingsAction() {
         openSettings()
         NSApp.activate()

@@ -129,7 +129,8 @@ struct HereSourceChecks {
     /// Shortcuts and controls plan from settings with typed minutes.
     @Test func typedOnlySurfacesNeverTakeTheLocationState() throws {
         let dirs = [
-            "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents", "WhenBoat/Mac",
+            "Shared", "WhenBoatWidgets", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets", "WhenBoat/Intents",
+            "Woodstock/Intents", "WhenBoat/Mac",
         ]
         let words = [
             "located(", "tripLocated(", "tripHere", "HereController", "LocationProvider", "HereFix", "HereHold", "TravelBand",
@@ -225,7 +226,8 @@ struct HereSourceChecks {
             #expect(!handler.contains(word), "the URL handler: \(word)")
         }
         let surfaces = [
-            "Shared", "WhenBoatWidgets", "WhenBoat/Intents", "WhenBoat/Mac", "WhenBoatWatch", "WhenBoatWatchWidgets", "WoodstockWidgets",
+            "Shared", "WhenBoatWidgets", "WhenBoat/Intents", "Woodstock/Intents", "WhenBoat/Mac", "WhenBoatWatch", "WhenBoatWatchWidgets",
+            "WoodstockWidgets",
         ]
         for dir in surfaces {
             for f in Self.swiftFiles(under: dir) {
