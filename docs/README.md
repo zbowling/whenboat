@@ -28,6 +28,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
        case for a new travel mode (bike, scooter): the three mode types,
        the hard-coded walk/drive branches and what older builds do with a
        new value.
+     - [Integrating several feature branches](guides/integrate-branches.md):
+       merging parallel features into one beta: merge order, files never
+       hand-merged (pbxproj, fixture JSON, goldens), the cross-branch
+       checks a clean merge hides, and the checks after each merge.
 3. **Domain**
    - [Leave-time rules](domain/leave-time.md): states, exact strings,
      direction, reminders, estimates, offline boards.
