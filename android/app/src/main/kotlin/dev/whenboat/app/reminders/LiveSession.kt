@@ -73,7 +73,7 @@ data class LiveSession(
     val toId: String,
     val accessMinutes: Int,
     val marginMinutes: Int,
-    /** A [TravelMode] wire value: what a trip started from it reads location for (walk or drive). */
+    /** A [TravelMode] wire value: what a trip started from it reads location for (walk, bike or drive). */
     val mode: String = TravelMode.Walk.wire,
     val follow: StoredFollow,
     /** Its alert has sounded (or was due): the countdown carries on without it, following the engine. */
