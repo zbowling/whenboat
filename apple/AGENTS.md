@@ -228,8 +228,9 @@ its flows).
   [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
   `Track.swift` has `Engine.track` (which sailings are on the panel's track,
   their whole minutes to the pier, `Likely boarding` with its `warning`
-  glyph, the panel's
-  spoken label, `nextChange`), `Engine.boatPhase`,
+  glyph, which `TrackLabel` draws as the SF Symbol
+  `exclamationmark.triangle` inline in the label's font and `ink2`, the
+  panel's spoken label, `nextChange`), `Engine.boatPhase`,
   `Engine.boardingLeadMinutes`, `Engine.trackLayout` and `TrackConstants`,
   pinned by `service/fixtures/track/cases.json` (`TrackTests`). The app's
   answer panel draws it (iPhone, iPad, the Mac window and menu-bar popover;

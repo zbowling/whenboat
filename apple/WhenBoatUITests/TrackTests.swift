@@ -49,9 +49,10 @@ final class TrackTests: XCTestCase {
         attach(app, "track-3-switch")
     }
 
-    /// 5:12 PM: the outlined 5:20 waits at the pier with `5:20 likely boarding`
-    /// at the berth; the panel's label adds the engine's sentence after the
-    /// notes. The visible label is part of the hidden track, never its own element.
+    /// 5:12 PM: the outlined 5:20 waits at the pier with the warning glyph and
+    /// `Likely boarding` (no time) at the berth; the panel's label adds the
+    /// engine's sentence, which names the sailing, after the notes. The
+    /// visible label is part of the hidden track, never its own element.
     func testLikelyBoarding() throws {
         let app = launch("17:12:00")
         let panel = answer(app, "Leave in 33 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")

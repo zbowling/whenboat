@@ -173,7 +173,7 @@ struct TrackFootBody: View {
     /// The foot draws the track: the answer counts down, the panel is wide
     /// enough, and the shown answer is still current. Once it isn't (a
     /// stalled timer), the foot rests: no boat stays at the pier under
-    /// `likely boarding` beside a stale number.
+    /// `Likely boarding` beside a stale number.
     private var isTrack: Bool { input.track.mode == .countdown && width >= TrackConstants.minWidth && current }
 
     /// The shown answer is still valid on the injected clock (a fixed clock never lapses).
@@ -213,7 +213,7 @@ struct TrackFootBody: View {
 
     var body: some View {
         // One line until the width is known, so the first layout doesn't jump.
-        let lines = width > 0 ? TrackLane.lines(width: width) { TrackText.width($0, size: labelSize) } : 1
+        let lines = width > 0 ? TrackLane.lines(width: width, size: labelSize) { TrackText.width($0, size: labelSize) } : 1
         let height = TrackLane.height(lines: lines, lineHeight: labelLine)
         let fast = busyUntil != nil
         let moving = ambient.isRunning || settleUntil != nil
@@ -345,7 +345,7 @@ struct TrackFootBody: View {
 
     private var label: some View {
         TrackLabel(
-            text: labelKey == nil ? nil : input.track.boarding?.label, key: labelKey, width: width, size: labelSize, line: labelLine,
+            boarding: labelKey == nil ? nil : input.track.boarding, key: labelKey, width: width, size: labelSize, line: labelLine,
             transition: labelTransition
         )
         .animation(style == .full ? .easeOut(duration: 0.3) : nil, value: labelKey)
@@ -353,11 +353,15 @@ struct TrackFootBody: View {
     }
 }
 
-/// `5:20 likely boarding` at the berth, under the wave, trailing-aligned to
-/// the docked boat's bow; it wraps rather than truncate. The lane is reserved
-/// whether or not it shows.
+/// The warning glyph and `Likely boarding` at the berth, under the wave,
+/// trailing-aligned to the docked boat's bow: the engine's glyph (an SF
+/// Symbol in the words' own font, size and `ink2`, never a color emoji) and
+/// its label, with no time (owner, 2026-12-07: the boat at the pier and the
+/// spoken sentence name the sailing). It wraps rather than truncate. The
+/// lane is reserved whether or not it shows. Nothing here is heard: the foot
+/// is hidden and the panel speaks `The 5:20 PM ferry is likely boarding`.
 struct TrackLabel: View {
-    let text: String?
+    let boarding: TrackBoarding?
     let key: String?
     /// The foot's width, and the label's font size and line height (Caption 1's, scaled).
     let width: CGFloat
@@ -368,13 +372,14 @@ struct TrackLabel: View {
     var body: some View {
         let bow = width - TrackConstants.dockInset + 19
         ZStack(alignment: .topTrailing) {
-            if let text {
-                Text(text)
-                    .font(.helvetica(fixed: size, .medium).monospacedDigit())
+            if let boarding {
+                Text("\(Image(systemName: boarding.glyph.symbolName)) \(boarding.label)")
+                    .font(.helvetica(fixed: size, .medium))
                     .foregroundStyle(WB.ink2)
                     .multilineTextAlignment(.trailing)
                     .lineSpacing(max(0, line - size * 1.2))
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityHidden(true)
                     .id(key)
                     .transition(transition)
             }
@@ -390,12 +395,12 @@ struct TrackLabel: View {
 /// render tests (a 288 pt panel at AX2 has no simulator to run on).
 struct TrackFootStill: View {
     let frame: TrackFrame
-    let label: String?
+    let boarding: TrackBoarding?
     /// Caption 1 at the text size to show: 12 / 15 by default, 22 / 27.5 at AX2 (the cap).
     var size: CGFloat = 12
     var line: CGFloat = 15
 
-    var lines: Int { TrackLane.lines(width: frame.width) { TrackText.width($0, size: size) } }
+    var lines: Int { TrackLane.lines(width: frame.width, size: size) { TrackText.width($0, size: size) } }
     var height: CGFloat { TrackLane.height(lines: lines, lineHeight: line) }
 
     var body: some View {
@@ -406,7 +411,18 @@ struct TrackFootStill: View {
                     .frame(height: height + TrackFootBody.above)
                     .offset(y: -TrackFootBody.above)
             }
-            .overlay(alignment: .topTrailing) { TrackLabel(text: label, key: label, width: frame.width, size: size, line: line) }
+            .overlay(alignment: .topTrailing) {
+                TrackLabel(boarding: boarding, key: boarding?.sailingId, width: frame.width, size: size, line: line)
+            }
+    }
+}
+
+public extension TrackBoardingGlyph {
+    /// The SF Symbol drawn for the glyph, inline in the label's text so it takes the words' font, size and color.
+    var symbolName: String {
+        switch self {
+        case .warning: "exclamationmark.triangle"
+        }
     }
 }
 
