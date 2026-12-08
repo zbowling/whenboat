@@ -3,7 +3,10 @@
 // as in WhenBoat).
 package dev.whenboat.app.ui
 
+import android.app.Activity
 import android.app.AlarmManager
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -16,12 +19,15 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.whenboat.app.BuildConfig
 import dev.whenboat.app.R
+import dev.whenboat.app.locale.AppLanguage
+import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
@@ -157,3 +163,33 @@ internal fun ResetDialog(
         textContentColor = WB.colors.ink2,
     )
 }
+
+/**
+ * Settings → Display → `Language` (docs/localization.md): `Automatic`
+ * (the phone's language) or one of the app's languages, each in its own
+ * name. Android 13+ keeps the choice with the system (also under system
+ * Settings → Apps → Language); Android 10–12 keep it on this device
+ * (locale/AppLanguage.kt). Not app settings: Reset leaves it.
+ */
+@Composable
+internal fun LanguageSection() {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val chosen = remember(configuration) { AppLocales.chosen(context) }
+    Subheader(stringResource(R.string.language))
+    Column(Modifier.selectableGroup()) {
+        AppLanguage.entries.forEach { language ->
+            val label = language.nativeName ?: stringResource(R.string.language_automatic)
+            Choice(label, language == chosen) {
+                if (language != chosen) AppLocales.set(context, language, context.findActivity())
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }

@@ -1,6 +1,7 @@
 package dev.whenboat.app
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -57,6 +58,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.data.DemoLocation
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
 import dev.whenboat.app.shortcuts.Shortcuts
@@ -88,6 +90,7 @@ import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
+import dev.whenboat.app.ui.rememberChromeWords
 import dev.whenboat.app.ui.rememberPowerSaveMode
 import dev.whenboat.app.ui.reminderDelivery
 import dev.whenboat.app.ui.sheetZoneNote
@@ -114,6 +117,10 @@ import dev.whenboat.core.engine.parseInstant as instant
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -403,6 +410,7 @@ private fun Root(vm: AppViewModel) {
                     advisories = advisories,
                     driver = driver,
                     trips = tripsInputs,
+                    words = rememberChromeWords(),
                 )
             val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory

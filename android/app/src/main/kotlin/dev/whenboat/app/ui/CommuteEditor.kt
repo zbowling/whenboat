@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -85,8 +86,6 @@ import dev.whenboat.core.engine.walkEstimate
 import dev.whenboat.core.engine.zonedInstant
 import kotlinx.coroutines.delay
 import java.time.LocalTime
-
-private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -163,7 +162,8 @@ fun CommuteEditor(
 
             Group(stringResource(R.string.days))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DAY_NAMES.forEachIndexed { i, name ->
+                // Monday first, ISO numbering (res/values/strings.xml `weekdays_short`).
+                stringArrayResource(R.array.weekdays_short).forEachIndexed { i, name ->
                     val iso = i + 1
                     QuietChip(name, iso in draft.days) {
                         onChange(draft.copy(days = if (iso in draft.days) draft.days - iso else (draft.days + iso).sorted()))
@@ -633,7 +633,9 @@ private fun WalkTimer(
     }
     Label(stringResource(R.string.time_my_walk), Modifier.padding(top = 12.dp))
 
-    fun fmt(s: Long) = "%d min %02d s".format(s / 60, s % 60)
+    val timerFormat = stringResource(R.string.walk_timer)
+
+    fun fmt(s: Long) = timerFormat.format(s / 60, s % 60)
     when {
         startedAt != null -> {
             Text(fmt(elapsed), style = WB.type.detail, color = WB.colors.ink)

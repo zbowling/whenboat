@@ -174,6 +174,8 @@ class AppViewModel(
                     trips = t,
                     // Read each time: a region change in Settings applies at the next recompute.
                     units = deviceDistanceUnits(),
+                    // Read each time too: the app's language can change while the model lives.
+                    words = ChromeWords.from(getApplication<Application>().resources),
                 )
             mainUiState(inputs, b)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)

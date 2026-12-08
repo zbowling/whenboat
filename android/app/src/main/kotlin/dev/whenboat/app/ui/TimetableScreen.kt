@@ -97,11 +97,12 @@ fun TimetableScreen(
         }
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item {
+                val pair = stringResource(R.string.trip_row_pair_spoken, state.fromName, state.toName)
                 Column(Modifier.padding(horizontal = gutter).padding(bottom = 8.dp)) {
                     Text(stringResource(R.string.timetable), Modifier.semantics { heading() }, style = WB.type.title, color = WB.colors.ink)
                     Text(
                         state.subtitle,
-                        Modifier.padding(top = 2.dp).semantics { contentDescription = "${state.fromName} to ${state.toName}" },
+                        Modifier.padding(top = 2.dp).semantics { contentDescription = pair },
                         style = WB.type.stopName.copy(fontWeight = WB.type.body.fontWeight),
                         color = WB.colors.ink2,
                     )
@@ -160,7 +161,7 @@ private fun TimetableRow(
     onClick: () -> Unit,
 ) {
     val clickLabel =
-        row.reminderAt?.let { spokenReminder(it, row.reminderDelivery).replaceFirstChar { c -> c.uppercase() } }
+        row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, rememberChromeWords()).replaceFirstChar { c -> c.uppercase() } }
             ?: stringResource(R.string.action_remind)
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop

@@ -21,9 +21,15 @@ import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import dev.whenboat.app.graph
+import dev.whenboat.app.locale.AppLocales
 import kotlinx.coroutines.launch
 
 class TripService : Service() {
+    // Below Android 13, the rider's language pick (locale/AppLanguage.kt).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
+
     private val looks =
         object : BroadcastReceiver() {
             override fun onReceive(

@@ -36,6 +36,7 @@ import dev.whenboat.app.here.LocationSource
 import dev.whenboat.app.here.LocationUpdates
 import dev.whenboat.app.here.TravelTableSource
 import dev.whenboat.app.live.LiveTrips
+import dev.whenboat.app.locale.AppLocales
 import dev.whenboat.app.reminders.AndroidAlarmScheduler
 import dev.whenboat.app.reminders.AndroidNotificationGate
 import dev.whenboat.app.reminders.AndroidReminderPoster
@@ -711,9 +712,24 @@ open class WhenBoatApplication :
                 .setSchedulingExceptionHandler { e -> Log.w(TAG, "background refresh unavailable: WorkManager can't schedule", e) }
                 .build()
 
+    // Below Android 13 the rider's language pick (Settings → Display → Language) applies to the
+    // application's own context, which receivers, workers and widgets use (locale/AppLanguage.kt).
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocales.wrap(base))
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // A system language change resets the application's resources below Android 13: put the pick back.
+        AppLocales.reapply(this)
+        // Channel names follow the app's language (only their names and descriptions change).
+        Channels.relabel(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         Channels.ensure(this)
+        Channels.relabel(this)
         // Off the main thread: read the cache, answer from the bundled timetable
         // before the first sync (no network needed), and re-arm stored alarms.
         graph.scope.launch { graph.start() }

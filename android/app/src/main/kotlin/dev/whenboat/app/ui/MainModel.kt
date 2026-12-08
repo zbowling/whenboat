@@ -333,13 +333,14 @@ fun reminderDelivery(
 fun spokenReminder(
     at: String,
     delivery: ReminderDelivery,
+    words: ChromeWords = ChromeWords.English,
 ): String =
     when (delivery) {
-        ReminderDelivery.OnTime -> "reminder set for $at"
-        ReminderDelivery.About -> "reminder set for about $at"
-        ReminderDelivery.NotificationsOff -> "reminder set for $at, but notifications are off"
-        ReminderDelivery.Restricted -> "reminder set for $at, but battery use is restricted"
-    }
+        ReminderDelivery.OnTime -> words.reminderOnTime
+        ReminderDelivery.About -> words.reminderAbout
+        ReminderDelivery.NotificationsOff -> words.reminderNotificationsOff
+        ReminderDelivery.Restricted -> words.reminderRestricted
+    }.format(at)
 
 /**
  * Notices about reminders: removed ones with the alternatives the rider may

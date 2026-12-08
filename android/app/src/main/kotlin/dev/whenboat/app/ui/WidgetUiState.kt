@@ -11,9 +11,6 @@ import dev.whenboat.core.engine.spokenGlance
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
-/** The same words as the footnote's and the widget's demo marker. */
-private const val DEMO_MARKER = "Demo timetable"
-
 data class WidgetUiState(
     /** The engine's glance title: `Leave 5:00`, `No more boats today`. */
     val headline: String,
@@ -98,16 +95,16 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
     return when {
         trips && !known && snapshot.hasData -> {
             // No trip yet (the ask wasn't answered, or the trips were forgotten): never another route's answer.
-            message("Pick your terminal", "Tap to choose where you catch the boat")
+            message(inputs.words.pickTerminal, inputs.words.pickTerminalDetail)
         }
 
         !trips && commute == null -> {
-            message("Set up your commute", "Tap to pick your usual ferry")
+            message(inputs.words.setUpCommute, inputs.words.setUpCommuteDetail)
         }
 
         route == null || board == null -> {
             // Glance surfaces show the mark, never the app's name.
-            message("No timetable yet", "Open the app to download it")
+            message(inputs.words.noTimetable, inputs.words.noTimetableDetail)
         }
 
         else -> {
@@ -116,7 +113,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending the
             // owner's decision); outside leave states the engine's own detail.
-            val detail = g.ferry?.let { "$it to ${route.to.shortName}" } ?: answer.text.detail
+            val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: answer.text.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =
                 listOfNotNull(
@@ -130,8 +127,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 headline = g.title,
                 detail = detail,
                 leave = if (leaving) leaveParts(g.title) else null,
-                ferry = g.ferry?.let { FerryParts(it, "to ${route.to.shortName}") },
-                fromLabel = listOfNotNull(directionLabel(route.choice), "FROM").joinToString(" · "),
+                ferry = g.ferry?.let { FerryParts(it, inputs.words.to(route.to.shortName)) },
+                fromLabel = listOfNotNull(directionLabel(route.choice), inputs.words.widgetFrom).joinToString(" · "),
                 fromName = route.from.shortName,
                 toName = route.to.shortName,
                 // `Times in Pacific Time` when the device's zone isn't the timetable's (as Apple's widgets).
@@ -191,10 +188,12 @@ data class TileUiState(
     val demo: Boolean,
     /** How that alert can actually arrive. */
     val reminderDelivery: ReminderDelivery = ReminderDelivery.OnTime,
+    /** The app's words for [stateDescription], in its language. */
+    val words: ChromeWords = ChromeWords.English,
 ) {
     /** The tile's state for TalkBack: `Reminder set for 5:00 PM`, `… for about 5:00 PM`, or that it can't sound. */
     val stateDescription: String?
-        get() = reminderAt?.let { spokenReminder(it, reminderDelivery).replaceFirstChar { c -> c.uppercase() } }
+        get() = reminderAt?.let { spokenReminder(it, reminderDelivery, words).replaceFirstChar { c -> c.uppercase() } }
 }
 
 fun tileUiState(inputs: UiInputs): TileUiState {
@@ -206,10 +205,11 @@ fun tileUiState(inputs: UiInputs): TileUiState {
         armed = armed != null,
         sailingId = w.sailingId,
         // Synthetic data is always marked, also to TalkBack.
-        description = listOfNotNull(w.spoken, DEMO_MARKER.takeIf { w.demo }).joinToString(". "),
+        description = listOfNotNull(w.spoken, inputs.words.demoMarker.takeIf { w.demo }).joinToString(". "),
         reminderAt = armed?.let { fullTime(Instant.ofEpochMilli(it.fireAt), it.timeZone, inputs.clock) },
         demo = w.demo,
         reminderDelivery =
             armed?.let { reminderDelivery(it, inputs.silencedSounds, inputs.backgroundRestricted) } ?: ReminderDelivery.OnTime,
+        words = inputs.words,
     )
 }

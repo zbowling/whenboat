@@ -317,7 +317,7 @@ private fun Route(
     val marks = remember { JourneyMarks() }
     val line = state.journey?.line
     val caption = if (state.tripModel) state.spokenCaption.orEmpty() else state.caption
-    val spoken = spokenRoute(caption, state.fromName, state.toName, state.journey?.takeIf { line != null }?.spokenFrom(state.fromName))
+    val spoken = spokenRoute(caption, state.fromName, state.toName, state.journey?.takeIf { line != null }?.spokenFrom(state.fromName), rememberChromeWords())
     val chooseLabel = stringResource(R.string.change_route)
     Row(
         Modifier
@@ -614,7 +614,8 @@ private fun UpcomingRow(
     timeWidth: Dp,
     onClick: () -> Unit,
 ) {
-    val reminder = row.spokenReminder
+    val words = rememberChromeWords()
+    val reminder = row.reminderAt?.let { spokenReminder(it, row.reminderDelivery, words) }
     val spoken = listOfNotNull(row.spokenDeparture, reminder).joinToString(", ")
     val clickLabel = reminder?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.action_remind)
     // Rows.md: past leave time is bold ink2; cancelled / skips stop is ink2 struck through; the word always shows.
