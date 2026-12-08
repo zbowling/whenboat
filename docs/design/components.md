@@ -40,8 +40,10 @@ screens are built and checked at 320 pt, AX2 and in dark).
 
 - **You line, above FROM:** the engine's `youLine.text` (`You · 0.6 mi away
   · 15 min walk`, or `You · 41 mi away` with no leg) in the route-label
-  row's slot style: 13 pt Regular `ink2`, one line, breaking only between
-  its ` · ` parts, never inside one. No glyph. Shown only when the engine
+  row's slot style: 13 pt Regular `ink2` with `You` at weight 500, one
+  line, breaking only between its ` · ` parts, never inside one; the ` · `
+  at a break is not drawn, so no line ends or starts with a dangling dot
+  (`You · 0.6 mi away` / `15 min walk`). No glyph. Shown only when the engine
   returns a line; otherwise the route is exactly today's. Adds about 33 pt
   (the first-trip hint and `Full timetable` stay on screen at 393 pt).
 - **You dot:** an 8 pt filled `ink2` dot at 60 % opacity, centred on the
