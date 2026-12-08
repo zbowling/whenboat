@@ -15,7 +15,7 @@ Screenshots are in [`docs/screenshots/site/`](../screenshots/site/).
 
 | Path | Source | Notes |
 |---|---|---|
-| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the private-beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
+| `/` (and `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi`, [localization.md](../localization.md)) | `web/site/views/Home.astro` (words in `web/site/i18n/strings/`) | Static HTML apart from the hero clock (one React island, drawn as the app inside a phone), the horn button (a few lines of bundled JS) and the beta form's enhancement (`site/lib/beta-form.ts`; the form works without it). Nine pictures from real screenshots of the built apps: the apps' screens in drawn devices (the Mac's window under a drawn menu bar), the widgets and the Live Activity as themselves (see "Screenshots on the home page"). There is no design page and no design history on the site. |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `web/src/pages/*.md` via the `legal` content collection (`web/site/content.config.ts`) and `web/site/pages/[legal].astro` | The same Markdown files the board serves, rendered by the same Markdown pipeline. Typography comes from the board's `prose.css`. The content collection doesn't import the board's `Legal` layout or its CSS. |
 | `/apps` | `web/site/public/_redirects` | 302 to `https://whenboat.app/apps`. The shared support page links there. |
 | `/third-party-notices.txt` | Written by the build (`web/site/scripts/third-party.mjs`) | The copyright notice and license text of every library the page ships. See "Third-party notices" below. |
@@ -27,6 +27,63 @@ Every page's footer credits the operator in the board's own words,
 `OPERATOR_ATTRIBUTION` from `web/src/lib/config.ts` ("Timetable data from
 San Francisco Bay Ferry", the wording the service manifest publishes), linked
 to the operator as the board's footer links it.
+
+## Store links
+
+The apps went live on the App Store on 2026-12-08: WhenBoat (one record,
+`id6843750387`) and Woodstock by WhenBoat (`id6843750368`). Both Google Play
+listings (`com.whenboat.app`, `com.whenboat.woodstock`) are in review and
+answer 404 until Google approves them.
+
+- `web/site/lib/stores.ts` holds the listings (country-neutral App Store
+  links, `https://apps.apple.com/app/…/id…`, so Apple sends each visitor to
+  their own storefront), the Smart App Banner's app id, the store names
+  (`App Store`, `Google Play`: never translated) and `storeLines`, which
+  builds one app's lines from a language's words.
+- The words are each language's `site/i18n/strings/<lang>.ts`
+  ([localization.md](../localization.md)): `stores.*` (the store lines and
+  each link's spoken name), `home.wood` (the Woodstock aside, without the
+  old "In private beta" sentence), the FAQ's apps answer (`html` with
+  `SHOW_PLAY` off, `playHtml` with it on; `{appStore}` and `{googlePlay}`
+  are filled in by `rich`), and `beta.h` and `beta.intro`. The old hero
+  line's keys (`home.betaTeaser`, `home.getEarlyAccess`) are gone from
+  every language.
+- `web/site/components/StoreLinks.astro` (props `app`, `lang`) draws one
+  app's lines in the page's text style: for WhenBoat `iPhone, iPad and
+  Apple Watch: App Store`, for Woodstock (no watch app) `iPhone and iPad:
+  App Store` (the store's name a plain `.link`), then `Android: Google
+  Play` with `SHOW_PLAY` on, or the plain, unlinked `Android: coming soon
+  to Google Play` with it off. A screen reader hears each link with its app
+  (`WhenBoat on the App Store`, `Woodstock by WhenBoat on the App Store`).
+  The list's `data-play` (`on`/`off`) says which state the build is in. No
+  badge artwork: whether to use Apple's and Google's official badges is an
+  open owner decision.
+- Where, on the home page in every language (`/`, `/es`, `/zh-hant`,
+  `/zh-hans`, `/tl`, `/vi`; `views/Home.astro`): beside the hero's button
+  (replacing `iPhone, iPad and Mac: private beta. Get early access`),
+  under the Woodstock aside's words (replacing `In private beta on iPhone
+  and iPad.`), and in the FAQ's "Is there an Android app?" answer (App
+  Store linked; with `SHOW_PLAY` off, `Android is coming soon to Google
+  Play. To hear when the Android app is ready, join the beta list and tick
+  Android and occasional updates.`, the same promise as the privacy
+  policy's update emails).
+- Every page in every language carries the Smart App Banner for WhenBoat
+  (`<meta name="apple-itunes-app" content="app-id=6843750387">`, in
+  `layouts/Site.astro`); Safari draws it, and nothing is requested.
+- The lines leave out Mac: on 2026-12-08 the listing read "Designed for
+  iPad. Not verified for macOS.", so the native Mac app wasn't confirmed
+  live there (UNVERIFIED). Once it is, change `stores.whenboatApple` in
+  every language to name Mac (`iPhone, iPad, Mac and Apple Watch: {link}`
+  in English) and the FAQ's answers with it.
+- The board's `/apps` page (whenboat.app) reads
+  `web/src/data/store-links.json`, which has the App Store link and a null
+  Google Play link; `site/test/stores.test.ts` keeps the two in step.
+- The beta section stays (its Worker, privacy section and
+  [beta-signup.md](beta-signup.md) depend on it), now as the beta for
+  upcoming versions: "Get new versions first." TestFlight's public beta
+  stays open; Android's beta (Play closed testing) isn't open to the list,
+  so the page says to tick Android and updates to hear when it is, as the
+  welcome email already says.
 
 ## The hero clock
 
@@ -389,6 +446,19 @@ owner wording change, listed below).
 
 ## Flags and hosting
 
+- `SHOW_PLAY=true` links both apps' Google Play listings (hero, Woodstock
+  aside, FAQ). Off by default, because the listings answer 404 until Google
+  approves them; Android then reads `coming soon to Google Play`, unlinked.
+  Once both listings load, flip it and redeploy (the build reads the flag,
+  so it must be on the same command line as `build:site`):
+
+  ```bash
+  SHOW_PLAY=true npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
+  ```
+
+  Set `googlePlay.url` in `web/src/data/store-links.json` (the board's
+  `/apps`) at the same time, and redeploy the board.
+
 - `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
   footer "Source code" link. The flag is off by default, and the build
   refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 (2026-12-08), but
@@ -401,7 +471,9 @@ owner wording change, listed below).
   `whenboat-beta` D1 database, the `send_email` binding and a rate limiter;
   the default (local) environment has a local D1 and a simulated email
   binding. It is config only. Deploying is an owner step (the first time,
-  after the beta steps in [beta-signup.md](beta-signup.md)):
+  after the beta steps in [beta-signup.md](beta-signup.md)), from `web/`,
+  with `SHOW_PLAY` unset so Google Play stays unlinked until its listings
+  load:
 
   ```bash
   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
@@ -490,7 +562,34 @@ owner wording change, listed below).
   - **Third-party notices:** banners kept, every shipped package's notice
     and full license text served, `/licenses` naming exactly what ships,
     and no script on the server that no page loads.
-  - **The private beta** (`beta.spec.ts`): the form without JavaScript
+  - **Store links** (`pages.spec.ts` in English, `languages.spec.ts` in
+    every language, and `site/test/stores.test.ts` for both flag states in
+    every language without a build): the hero's and the Woodstock aside's
+    lines, each link's address and spoken name, Apple Watch on WhenBoat's
+    line only and Mac on neither, Google Play linked only with `SHOW_PLAY`,
+    no Play link at all while it's off, the FAQ's answer (the beta list
+    "to hear when the Android app is ready" while it's off), the beta
+    section's new words, none of the old "private beta" or "early access"
+    words in any language, and the Smart App Banner on every page of every
+    language. The unit tests also pin the listings to
+    `android/gradle.properties` and to the board's `store-links.json`, and
+    `i18n.test.ts` keeps each language's `{link}`, `{app}`, `{appStore}`,
+    `{googlePlay}` and the store names.
+    The specs read `SHOW_PLAY` from the same environment as the test
+    server's build, and first check the page's `data-play`, so a reused
+    server built in the other state fails instead of passing quietly. Each
+    state has its own default port (8792 off, 8793 on); both builds write
+    `dist-site/`, so run them one after the other:
+
+    ```bash
+    npm run test:site                                  # SHOW_PLAY off (ships today)
+    SHOW_PLAY=true npm run test:site                   # Google Play linked, fresh build on 8793
+    SHOW_PLAY=true SITE_PORT=8894 npm run test:site    # the same on any free port
+    ```
+
+    A server already listening on the chosen port is reused without a
+    rebuild (outside CI): stop it first when the code changed.
+  - **The beta** (`beta.spec.ts`): the section's words, the form without JavaScript
     (urlencoded, lands on `/beta/thanks`) and with it (JSON, a short thanks
     in the live region, the links below it with focus moved there, a
     refusal kept in place), both against a routed API and
@@ -499,7 +598,7 @@ owner wording change, listed below).
     nothing), the origin check, the unsubscribe confirm page and one-click
     POST, and axe on the beta pages. `npm test` runs the Worker's and the
     owner scripts' unit tests (`site/test/beta*.test.ts`).
-  - **Shared legal pages,** the licenses list, no store badges, the
+  - **Shared legal pages,** the licenses list, no store badge images, the
     open-source block off, the footer's operator credit, canonical links,
     the horn, `/apps` and 404 (no canonical, `noindex`).
   - **axe** (WCAG 2.2 AA + best practice) in light and dark at 390 and 1440,
@@ -569,10 +668,18 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   journey line's distance, shown on screen and never saved or sent); if it
   deploys on a later day, set `lastUpdated` to that day.
 - Deploying both Workers.
-- **The private beta** (built 2026-12-07, not deployed): the hero's
-  `iPhone, iPad and Mac: private beta. Get early access`, the "Get early
-  access." section and its copy, Woodstock's `In private beta on iPhone
-  and iPad.`, the FAQ line, the email's words
+- **Store links** (built 2026-12-08, not deployed): the words in every
+  language (`stores.*`, `home.wood`, the FAQ's apps answer, `beta.h`,
+  `beta.intro` in `site/i18n/strings/<lang>.ts`; the translations are
+  machine translations, unreviewed), `iPhone, iPad and Apple Watch` for
+  WhenBoat and `iPhone and iPad` for Woodstock, Mac left out until the Mac
+  app is confirmed on the App Store, the plain store
+  names instead of Apple's and Google's badges, and when to flip
+  `SHOW_PLAY`. The privacy policy's "Beta sign-up" section no longer says
+  "While the apps are in a private beta" (it went untrue); deploy it with
+  the site.
+- **The beta** (built 2026-12-07 as a private beta; reworded 2026-12-08
+  as "Get new versions first."): the section's copy, the email's words
   (`web/site/worker/message.ts`), and showing the two public TestFlight
   links on the thanks page as well as in the email (they are public and
   shared freely, so nobody waits on an email that the open-beta sender

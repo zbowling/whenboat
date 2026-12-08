@@ -576,8 +576,12 @@ merged manifest.
   Runbook [marketing/beta-signup.md](marketing/beta-signup.md). Tests
   `web/site/test/beta*.test.ts`, `web/site/e2e/beta.spec.ts`.
 - **Beta links:** `web/site/components/BetaLinks.astro` (TestFlight for
-  WhenBoat and Woodstock). Store links: `web/src/data/store-links.json`
-  (both `null`, so `whenboat.app/apps` says "not yet available").
+  WhenBoat and Woodstock). Store links on whenboat.com:
+  `web/site/lib/stores.ts` and `web/site/components/StoreLinks.astro`,
+  words in each language's `site/i18n/strings/<lang>.ts` (`stores`), on
+  every language's home page (the App Store for both apps; Google Play
+  only with the `SHOW_PLAY` build flag); on `whenboat.app/apps`: `web/src/data/store-links.json`
+  (App Store set 2026-12-08, Google Play `null`, "not yet available").
 
 ## Service (not a rider surface)
 

@@ -20,9 +20,10 @@ import { buttonVariants } from "../components/ui/button";
 import { Separator } from "../components/ui/separator";
 import Site from "../layouts/Site.astro";
 import { BOARD_URL } from "../lib/clock";
-import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
+import { SHOW_OSS, SHOW_PLAY, SOURCE_URL } from "../lib/flags";
 import Chevron from "../components/Chevron.astro";
 import BetaLinks from "../components/BetaLinks.astro";
+import StoreLinks from "../components/StoreLinks.astro";
 import { STRINGS, rich } from "../i18n";
 import type { Lang } from "../i18n/locales";
 import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
@@ -77,12 +78,7 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
           <a href={BOARD_URL} class={buttonVariants({ size: "lg" })}>
             {STRINGS[lang].site.openBoard}
           </a>
-          <p class="text-[16px] text-ink2">
-            {t.betaTeaser}{" "}
-            <a class="link" href="#beta">
-              {t.getEarlyAccess}
-            </a>
-          </p>
+          <StoreLinks app="whenboat" lang={lang} />
         </div>
       </div>
 
@@ -292,6 +288,7 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
         {t.woodH}
       </h2>
       <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">{t.wood}</p>
+      <StoreLinks app="woodstock" lang={lang} class="mt-5" />
     </div>
     <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
       <Device kind="phone" src={woodstock} width={284} sizes="(min-width: 1024px) 284px, 246px" alt={t.alt.woodstock} />
@@ -319,7 +316,7 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
     </section>
   )}
 
-  <!-- ───────── Private beta ───────── -->
+  <!-- ───────── The beta: new versions first ───────── -->
   <!-- A plain form that works without JavaScript (POST /api/beta, the site's
        Worker; docs/marketing/beta-signup.md). site/lib/beta-form.ts sends the
        same fields with fetch and shows the thanks in place. -->
@@ -424,7 +421,11 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
             <Chevron />
           </summary>
           <div class="a">
-            <p set:html={rich(item.html)} />
+            {/* The apps answer has a second form for when Google Play is linked (SHOW_PLAY). */}
+            <p
+              data-testid={item.playHtml === undefined ? undefined : "faq-apps"}
+              set:html={rich(SHOW_PLAY && item.playHtml !== undefined ? item.playHtml : item.html)}
+            />
           </div>
         </details>
       ))}

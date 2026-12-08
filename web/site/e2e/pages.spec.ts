@@ -1,11 +1,12 @@
 // whenboat.com's pages: the shared legal/support Markdown (one source with the
-// board), the page's promises (no store badges, the web board link, the
-// open-source block off by default), and the hosting rules.
+// board), the page's promises (store links in text, no store badges, the web
+// board link, the open-source block off by default), and the hosting rules.
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { readSnapshot } from "../lib/snapshot-node";
-import { openSite } from "./support";
+import { APP_STORE, GOOGLE_PLAY } from "../lib/stores";
+import { SHOW_PLAY, openSite } from "./support";
 
 const md = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../src/pages/${name}.md`, import.meta.url)), "utf8");
@@ -93,13 +94,13 @@ test("/licenses lists what whenboat.com ships, and the board's promise stays", a
   await expect(prose).toContainText("contains no third-party code");
 });
 
-test("the marketing page: one h1, no store badges, the web board link, no open-source block", async ({ page }) => {
+test("the marketing page: one h1, store links in text, the web board link, no open-source block", async ({ page }) => {
   await openSite(page);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveText("Not when the boat leaves.When you do.");
-  await expect(page.locator("#hero")).toContainText("iPhone, iPad and Mac: private beta. Get early access");
-  await expect(page.locator("#hero").getByRole("link", { name: "Get early access" })).toHaveAttribute("href", "#beta");
+  // The store links are words in the page's own style: no badge artwork.
   await expect(page.locator("img[alt*='App Store' i], img[alt*='Google Play' i]")).toHaveCount(0);
+  await expect(page.getByText(/private beta|early access/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the web board" }).first()).toHaveAttribute(
     "href",
     "https://whenboat.app",
@@ -112,6 +113,57 @@ test("the marketing page: one h1, no store badges, the web board link, no open-s
   await expect(page.getByTestId("oss")).toHaveCount(0);
   await expect(page.getByText(/open source/i)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Source code" })).toHaveCount(0);
+});
+
+for (const [app, where, name] of [
+  ["whenboat", "#hero", "WhenBoat"],
+  ["woodstock", "aside[aria-labelledby=wood-h]", "Woodstock by WhenBoat"],
+] as const)
+  test(`${name}'s store links: the App Store, and Google Play ${SHOW_PLAY ? "linked" : "coming soon"}`, async ({
+    page,
+  }) => {
+    await openSite(page);
+    const list = page.locator(where).getByTestId(`stores-${app}`);
+    await expect(list).toBeVisible();
+    // The server's build is in the state this run expects (support.ts, SHOW_PLAY).
+    await expect(list).toHaveAttribute("data-play", SHOW_PLAY ? "on" : "off");
+    await expect(list.locator("li")).toHaveText([
+      // Woodstock has no watch app; Mac stays out until the Mac app is confirmed on the App Store.
+      app === "whenboat" ? "iPhone, iPad and Apple Watch: App Store" : "iPhone and iPad: App Store",
+      SHOW_PLAY ? "Android: Google Play" : "Android: coming soon to Google Play",
+    ]);
+    const apple = list.getByRole("link", { name: `${name} on the App Store`, exact: true });
+    await expect(apple).toHaveAttribute("href", APP_STORE[app]);
+    await expect(apple).toHaveText("App Store");
+    const play = list.getByRole("link", { name: `${name} on Google Play`, exact: true });
+    if (SHOW_PLAY) await expect(play).toHaveAttribute("href", GOOGLE_PLAY[app]);
+    else await expect(play).toHaveCount(0);
+  });
+
+test(`the FAQ says where to get the apps (Google Play ${SHOW_PLAY ? "live" : "coming soon"})`, async ({ page }) => {
+  await openSite(page);
+  await page.getByText("Is there an Android app? Can I use it on the web?").click();
+  const answer = page.getByTestId("faq-apps");
+  await expect(answer).toBeVisible();
+  await expect(answer.getByRole("link", { name: "App Store" })).toHaveAttribute("href", APP_STORE.whenboat);
+  await expect(answer.getByRole("link", { name: "whenboat.app" })).toHaveAttribute("href", "https://whenboat.app");
+  if (SHOW_PLAY) {
+    await expect(answer.getByRole("link", { name: "Google Play" })).toHaveAttribute("href", GOOGLE_PLAY.whenboat);
+  } else {
+    await expect(answer).toContainText("Android is coming soon to Google Play.");
+    // The same promise as the privacy policy's "occasional updates": a note when the Android app is ready.
+    await expect(answer).toContainText("To hear when the Android app is ready, join the beta list");
+    await expect(answer.getByRole("link", { name: "join the beta list" })).toHaveAttribute("href", "#beta");
+  }
+  // No Play link anywhere while the listings aren't live.
+  if (!SHOW_PLAY) await expect(page.locator("a[href*='play.google.com']")).toHaveCount(0);
+});
+
+test("every page offers WhenBoat in Safari's Smart App Banner", async ({ page }) => {
+  for (const path of ["/", "/privacy", "/beta/thanks", "/beta/try-again", "/beta/unsubscribed", "/no-such-page"]) {
+    await openSite(page, path);
+    await expect(page.locator('meta[name="apple-itunes-app"]')).toHaveAttribute("content", "app-id=6843750387");
+  }
 });
 
 test("the footer credits every operator in the board's words, linked like the board's", async ({ page }) => {

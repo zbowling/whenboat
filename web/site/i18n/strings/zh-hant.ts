@@ -26,8 +26,6 @@ const zhHant: Strings = {
       "WhenBoat 告訴你何時該出發，趕上下一班 San Francisco Bay Ferry 或 Golden Gate Ferry 渡輪。免費、注重隱私，而且離線也能用。",
     hero: ["不是船何時開，", "而是你何時走。"],
     lede: "WhenBoat 把 San Francisco Bay Ferry 和 Golden Gate Ferry 的時刻表變成一個答案：你還有多少時間才需要出門。免費、注重隱私，而且離線也能用。",
-    betaTeaser: "iPhone、iPad 和 Mac：私人測試版。",
-    getEarlyAccess: "搶先體驗",
     clockNote: "與 App 相同的時刻表、相同的規則。",
     noscriptHtml: '這是平日傍晚的答案。開啟 JavaScript 即可試用時鐘，或<a class="link" href="{board}">開啟網頁版</a>。',
 
@@ -123,7 +121,7 @@ const zhHant: Strings = {
     free: "沒有價格、沒有訂閱、沒有廣告。WhenBoat 是一個為搭船的人而做的小型獨立專案。",
 
     woodH: "認識 Woodstock by WhenBoat。",
-    wood: "Oakland–Alameda Water Shuttle 是一艘黃色小船：Woodstock。所以它有自己專屬的黃色小 App。輕點一下選方向，一個答案告訴你何時出發。iPhone 和 iPad 私人測試版。",
+    wood: "Oakland–Alameda Water Shuttle 是一艘黃色小船：Woodstock。所以它有自己專屬的黃色小 App。輕點一下選方向，一個答案告訴你何時出發。",
 
     ossH: "開放原始碼，讓你檢查我們的成果。",
     ossHtml: [
@@ -157,7 +155,9 @@ const zhHant: Strings = {
       },
       {
         q: "有 Android App 嗎？可以在網頁上用嗎？",
-        html: '兩者都有。iPhone、iPad、Mac 和 Apple Watch 的 App 正透過 Apple 的 TestFlight 進行私人測試，接下來是 Android。<a href="#beta" class="link">搶先體驗</a>。它們即將上架 App Store 和 Google Play，需要 iOS 18、macOS 15、watchOS 11 或 Android 10 以上版本。網頁版現在就能在任何新版瀏覽器使用：<a href="{board}" class="link">whenboat.app</a>。',
+        html: 'Android 版即將上架 Google Play。想知道 Android App 何時推出，請<a href="#beta" class="link">加入測試版名單</a>，並勾選 Android 和「偶爾寄最新消息給我」。iPhone、iPad 和 Apple Watch 版的 WhenBoat 現已在 <a href="{appStore}" class="link">App Store</a> 上架。App 需要 iOS 18、macOS 15、watchOS 11 或 Android 10 以上版本。網頁版現在就能在任何新版瀏覽器使用：<a href="{board}" class="link">whenboat.app</a>。',
+        playHtml:
+          '兩者都有。Android 版 WhenBoat 已在 <a href="{googlePlay}" class="link">Google Play</a> 上架，iPhone、iPad 和 Apple Watch 版則在 <a href="{appStore}" class="link">App Store</a>。App 需要 iOS 18、macOS 15、watchOS 11 或 Android 10 以上版本。網頁版現在就能在任何新版瀏覽器使用：<a href="{board}" class="link">whenboat.app</a>。',
       },
       {
         q: "如果船誤點或取消怎麼辦？",
@@ -179,10 +179,18 @@ const zhHant: Strings = {
     saidPinned: "正在顯示平日。",
     saidReal: "正在顯示實際時間。",
   },
+  stores: {
+    whenboatApple: "iPhone、iPad 和 Apple Watch：{link}",
+    woodstockApple: "iPhone 和 iPad：{link}",
+    androidPlay: "Android：{link}",
+    androidSoon: "Android：即將上架 Google Play",
+    heardAppStore: "App Store 上的 {app}",
+    heardGooglePlay: "Google Play 上的 {app}",
+  },
   beta: {
-    h: "搶先體驗。",
+    h: "搶先用到新版本。",
     intro:
-      "WhenBoat 正透過 Apple 的 TestFlight 在 iPhone、iPad 和 Mac 上進行私人測試。留下你的電子郵件，我們會把連結寄給你。接下來是 Android。",
+      "新版本會先透過 Apple 的 TestFlight 推出測試版，再上架 App Store：iPhone、iPad 和 Mac 上的 WhenBoat，以及 iPhone 和 iPad 上的 Woodstock。留下你的電子郵件，我們會把連結寄給你。Android 測試版尚未開放：勾選 Android 和「偶爾寄最新消息給我」，開放時我們會寄信通知你。",
     email: "電子郵件",
     useOn: "我會在這些裝置上使用",
     iphone: "iPhone 和 iPad",

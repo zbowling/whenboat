@@ -18,6 +18,9 @@
 //                   SOURCE_URL (required with it). Default: off; the code is
 //                   Apache-2.0, but the repository stays private until the
 //                   owner publishes it (docs/release/open-source.md).
+//   SHOW_PLAY=true  link both apps' Google Play listings (site/lib/stores.ts).
+//                   Default: off, while the Play listings aren't live yet;
+//                   Android then reads "coming soon to Google Play".
 //   SITE_NOW=<ISO>  the build clock the hero's pinned weekday is derived from
 //                   (default: the real time; tests and screenshots pin it).
 import react from "@astrojs/react";
@@ -32,6 +35,7 @@ import { thirdPartyNotices } from "./site/scripts/third-party.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const SHOW_OSS = process.env.SHOW_OSS === "true";
 const SOURCE_URL = process.env.SOURCE_URL ?? "";
+const SHOW_PLAY = process.env.SHOW_PLAY === "true";
 // "See the code" needs somewhere to go: the block never ships without it.
 if (SHOW_OSS && !/^https:\/\//.test(SOURCE_URL))
   throw new Error("SHOW_OSS=true needs SOURCE_URL=https://… (the public repository)");
@@ -167,7 +171,11 @@ export default defineConfig({
     // (docs/screenshots/, outside web/); the build reads them anyway, and
     // the dev server may serve them too.
     server: { fs: { allow: [here, join(here, "../docs/screenshots")] } },
-    define: { __WB_SHOW_OSS__: JSON.stringify(SHOW_OSS), __WB_SOURCE_URL__: JSON.stringify(SOURCE_URL) },
+    define: {
+      __WB_SHOW_OSS__: JSON.stringify(SHOW_OSS),
+      __WB_SOURCE_URL__: JSON.stringify(SOURCE_URL),
+      __WB_SHOW_PLAY__: JSON.stringify(SHOW_PLAY),
+    },
     // Keep the libraries' own license banners (/** @license React … */) in
     // the shipped JavaScript; the minifier drops them by default.
     environments: { client: { build: { rolldownOptions: { output: { comments: { legal: true } } } } } },

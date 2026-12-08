@@ -1,4 +1,4 @@
-// whenboat.com's private-beta sign-up: the hero's line, the form with and
+// whenboat.com's beta sign-up (new versions first): the section's words, the form with and
 // without JavaScript (the API routed in the browser), the real Worker under
 // wrangler dev (local D1, simulated email: nothing leaves the machine), the
 // unsubscribe page, and axe on all of it.
@@ -31,7 +31,9 @@ test("the form: email, three platforms, an unticked updates box, a hidden honeyp
 }) => {
   await openSite(page);
   const form = page.locator("#beta-form");
-  await expect(page.getByRole("heading", { name: "Get early access." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get new versions first." })).toBeVisible();
+  await expect(page.locator("#beta")).toContainText("New versions go to the beta before the App Store");
+  await expect(page.locator("#beta")).toContainText("Android's beta isn't open yet");
   await expect(form).toHaveAttribute("method", "post");
   await expect(form).toHaveAttribute("action", "/api/beta");
   await expect(form.getByLabel("Email", { exact: true })).toHaveAttribute("type", "email");

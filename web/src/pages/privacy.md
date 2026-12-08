@@ -93,7 +93,7 @@ A future version may offer anonymous route counts as an option. It would be off 
 
 ## Beta sign-up (whenboat.com)
 
-While the apps are in a private beta, whenboat.com has a form to get early access. If you use it, WhenBoat keeps a short list so it can email you the beta links. This is the one place WhenBoat stores personal data on a server. It is about the beta sign-up, never about how you use WhenBoat: the apps and the web board still have no account, and the list is never joined with anything from them.
+whenboat.com has a form to join the apps' beta, which gets new versions before the app stores do. If you use it, WhenBoat keeps a short list so it can email you the beta links. This is the one place WhenBoat stores personal data on a server. It is about the beta sign-up, never about how you use WhenBoat: the apps and the web board still have no account, and the list is never joined with anything from them.
 
 - **What is kept:** your email address, when you signed up, the platforms you ticked (iPhone & iPad, Mac, Android), whether you ticked **Email me occasional updates**, a random code for your unsubscribe link, when the welcome email was sent, and when you unsubscribed, if you do. Nothing else: not your IP address, your browser, the page you came from or where you are.
 - **Why:** to email you the TestFlight links when you sign up (and again only if you sign up again at least a day later), and, only if you ticked **Email me occasional updates** (it starts unticked), an occasional note about the beta, such as when the Android app is ready. Never advertising, and the list is never sold or shared.

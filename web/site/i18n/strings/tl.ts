@@ -27,8 +27,6 @@ const tl: Strings = {
       "Sinasabi ng WhenBoat kung kailan ka dapat umalis para sa susunod na barko ng San Francisco Bay Ferry o Golden Gate Ferry. Libre, pribado, at gumagana kahit offline.",
     hero: ["Hindi kung kailan aalis ang barko.", "Kung kailan ka aalis."],
     lede: "Ginagawa ng WhenBoat na isang sagot ang mga iskedyul ng San Francisco Bay Ferry at Golden Gate Ferry: gaano pa katagal bago ka kailangang umalis. Libre, pribado, at gumagana kahit offline.",
-    betaTeaser: "iPhone, iPad at Mac: private beta.",
-    getEarlyAccess: "Kumuha ng maagang access",
     clockNote: "Parehong iskedyul, parehong patakaran gaya ng mga app.",
     noscriptHtml:
       'Ito ang sagot para sa isang gabi ng karaniwang araw. I-on ang JavaScript para subukan ang orasan, o <a class="link" href="{board}">buksan ang web board</a>.',
@@ -128,7 +126,7 @@ const tl: Strings = {
     free: "Walang bayad, walang subscription, walang ads. Ang WhenBoat ay isang maliit at independiyenteng proyekto para sa mga sumasakay ng barko.",
 
     woodH: "Kilalanin ang Woodstock by WhenBoat.",
-    wood: "Ang Oakland–Alameda Water Shuttle ay isang maliit na dilaw na barko: ang Woodstock. Kaya may sarili rin itong maliit na dilaw na app. Isang tap para sa direksyon mo, isang sagot kung kailan aalis. Nasa private beta sa iPhone at iPad.",
+    wood: "Ang Oakland–Alameda Water Shuttle ay isang maliit na dilaw na barko: ang Woodstock. Kaya may sarili rin itong maliit na dilaw na app. Isang tap para sa direksyon mo, isang sagot kung kailan aalis.",
 
     ossH: "Open source, para masuri mo ang gawa namin.",
     ossHtml: [
@@ -162,7 +160,9 @@ const tl: Strings = {
       },
       {
         q: "May Android app ba? Magagamit ko ba ito sa web?",
-        html: 'Pareho. Nasa private beta sa pamamagitan ng TestFlight ng Apple ang mga app para sa iPhone, iPad, Mac at Apple Watch, at Android ang susunod. <a href="#beta" class="link">Kumuha ng maagang access</a>. Darating ang mga ito sa App Store at Google Play, at kailangan ng iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Malapit nang dumating ang Android sa Google Play. Para malaman kung kailan handa na ang Android app, <a href="#beta" class="link">sumali sa beta list</a> at i-tick ang Android at ang paminsan-minsang balita. Nasa <a href="{appStore}" class="link">App Store</a> na ngayon ang WhenBoat para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
+        playHtml:
+          'Pareho. Nasa <a href="{googlePlay}" class="link">Google Play</a> ang WhenBoat para sa Android, at nasa <a href="{appStore}" class="link">App Store</a> para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "Paano kung nahuli o kanselado ang isang barko?",
@@ -185,10 +185,18 @@ const tl: Strings = {
     saidPinned: "Ipinapakita ang isang karaniwang araw. ",
     saidReal: "Ipinapakita ang totoong oras. ",
   },
+  stores: {
+    whenboatApple: "iPhone, iPad at Apple Watch: {link}",
+    woodstockApple: "iPhone at iPad: {link}",
+    androidPlay: "Android: {link}",
+    androidSoon: "Android: malapit na sa Google Play",
+    heardAppStore: "{app} sa App Store",
+    heardGooglePlay: "{app} sa Google Play",
+  },
   beta: {
-    h: "Kumuha ng maagang access.",
+    h: "Mauna sa mga bagong bersyon.",
     intro:
-      "Nasa private beta ang WhenBoat sa iPhone, iPad at Mac, sa pamamagitan ng TestFlight ng Apple. Iwan ang email mo at ipapadala namin ang mga link. Android ang susunod.",
+      "Nauuna sa beta ang mga bagong bersyon bago sa App Store: ang WhenBoat sa iPhone, iPad at Mac, at ang Woodstock sa iPhone at iPad, sa pamamagitan ng TestFlight ng Apple. Iwan ang email mo at ipapadala namin ang mga link. Hindi pa bukas ang beta ng Android: i-tick ang Android at ang paminsan-minsang balita, at mag-e-email kami kapag bukas na ito.",
     email: "Email",
     useOn: "Gagamitin ko ito sa",
     iphone: "iPhone at iPad",

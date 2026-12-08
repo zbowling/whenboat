@@ -10,6 +10,7 @@ import LangMenu from "../components/LangMenu.astro";
 import { STRINGS } from "../i18n";
 import { LANGS, LOCALES, pathIn, type Lang } from "../i18n/locales";
 import { TOKEN_SLOT } from "../worker/beta";
+import { SMART_BANNER } from "../lib/stores";
 
 interface Props {
   title: string;
@@ -84,6 +85,8 @@ const operators = bundledOperators();
     {(notFound || noindex) && <meta name="robots" content="noindex" />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Safari on iPhone and iPad offers WhenBoat from the App Store (lib/stores.ts); nothing is loaded for it. -->
+    <meta name="apple-itunes-app" content={SMART_BANNER} />
   </head>
   <body class="font-sans">
     <a class="skip" href="#main">

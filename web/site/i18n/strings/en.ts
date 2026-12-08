@@ -2,7 +2,9 @@
 // (./es.ts, …) translates, key for key (docs/localization.md). A value that
 // ends in `Html` is a small piece of trusted HTML written here (links,
 // <span class="str"> for the apps' own words, <b>); `{board}` in one is the
-// web board's address. Everything else is plain text.
+// web board's address, `{appStore}` and `{googlePlay}` WhenBoat's store
+// listings. Everything else is plain text. Product and store names (App
+// Store, Google Play) are never translated.
 //
 // The apps' answer words quoted in the copy (`Leave in 12 min`, …) follow
 // docs/localization.md's glossary in each language. The screenshots stay
@@ -34,8 +36,6 @@ const en = {
       "WhenBoat tells you when to leave for the next San Francisco Bay Ferry or Golden Gate Ferry boat. Free, private, and it works offline.",
     hero: ["Not when the boat leaves.", "When you do."],
     lede: "WhenBoat turns the San Francisco Bay Ferry and Golden Gate Ferry timetables into one answer: how long you have before you need to head out. Free, private, and it works offline.",
-    betaTeaser: "iPhone, iPad and Mac: private beta.",
-    getEarlyAccess: "Get early access",
     clockNote: "Same timetable, same rules as the apps.",
     noscriptHtml:
       'This is the answer for a weekday evening. Turn on JavaScript to try the clock, or <a class="link" href="{board}">open the web board</a>.',
@@ -134,7 +134,7 @@ const en = {
     free: "No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.",
 
     woodH: "Meet Woodstock by WhenBoat.",
-    wood: "The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave. In private beta on iPhone and iPad.",
+    wood: "The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave.",
 
     ossH: "Open source, so you can check our work.",
     ossHtml: [
@@ -168,7 +168,11 @@ const en = {
       },
       {
         q: "Is there an Android app? Can I use it on the web?",
-        html: 'Both. The apps for iPhone, iPad, Mac and Apple Watch are in a private beta through Apple\'s TestFlight, and Android is next. <a href="#beta" class="link">Get early access</a>. They\'re coming to the App Store and Google Play, and need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
+        /** While Google Play isn't linked (SHOW_PLAY off). */
+        html: 'Android is coming soon to Google Play. To hear when the Android app is ready, <a href="#beta" class="link">join the beta list</a> and tick Android and occasional updates. WhenBoat for iPhone, iPad and Apple Watch is on the <a href="{appStore}" class="link">App Store</a> now. The apps need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
+        /** Once Google Play is linked (SHOW_PLAY on). */
+        playHtml:
+          'Both. WhenBoat is on <a href="{googlePlay}" class="link">Google Play</a> for Android, and on the <a href="{appStore}" class="link">App Store</a> for iPhone, iPad and Apple Watch. The apps need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any current browser at <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "What if a boat is late or cancelled?",
@@ -197,11 +201,28 @@ const en = {
     saidPinned: "Showing a weekday. ",
     saidReal: "Showing the real time. ",
   },
-  /** The private beta: the home page's form, its thanks, and the pages the Worker sends people to. */
+  /**
+   * The apps' stores (components/StoreLinks.astro): one line per store under
+   * WhenBoat (the hero) and Woodstock (its aside). `{link}` is the store's
+   * name, App Store or Google Play, as a link; `{app}` the product's name.
+   * Mac stays out of the lines until the native Mac app is confirmed on the
+   * App Store (docs/marketing/site.md, Store links).
+   */
+  stores: {
+    whenboatApple: "iPhone, iPad and Apple Watch: {link}",
+    woodstockApple: "iPhone and iPad: {link}",
+    androidPlay: "Android: {link}",
+    /** With SHOW_PLAY off: plain words, no link. */
+    androidSoon: "Android: coming soon to Google Play",
+    /** What a screen reader calls each link, so two "App Store" links say which app. */
+    heardAppStore: "{app} on the App Store",
+    heardGooglePlay: "{app} on Google Play",
+  },
+  /** The beta (new versions first): the home page's form, its thanks, and the pages the Worker sends people to. */
   beta: {
-    h: "Get early access.",
+    h: "Get new versions first.",
     intro:
-      "WhenBoat is in a private beta on iPhone, iPad and Mac, through Apple's TestFlight. Leave your email and we'll send you the links. Android is next.",
+      "New versions go to the beta before the App Store: WhenBoat on iPhone, iPad and Mac, and Woodstock on iPhone and iPad, through Apple's TestFlight. Leave your email and we'll send you the links. Android's beta isn't open yet: tick Android and occasional updates, and we'll email you when it is.",
     email: "Email",
     useOn: "I'd use it on",
     iphone: "iPhone & iPad",

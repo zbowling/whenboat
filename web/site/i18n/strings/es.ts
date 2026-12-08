@@ -27,8 +27,6 @@ const es: Strings = {
       "WhenBoat te dice cuándo salir para el próximo barco de San Francisco Bay Ferry o Golden Gate Ferry. Gratis, privado y funciona sin conexión.",
     hero: ["No cuándo sale el barco.", "Cuándo sales tú."],
     lede: "WhenBoat convierte los horarios de San Francisco Bay Ferry y Golden Gate Ferry en una sola respuesta: cuánto tiempo te queda antes de salir. Gratis, privado y funciona sin conexión.",
-    betaTeaser: "iPhone, iPad y Mac: beta privada.",
-    getEarlyAccess: "Obtén acceso anticipado",
     clockNote: "Mismo horario, mismas reglas que las apps.",
     noscriptHtml:
       'Esta es la respuesta para una tarde entre semana. Activa JavaScript para probar el reloj, o <a class="link" href="{board}">abre la versión web</a>.',
@@ -131,7 +129,7 @@ const es: Strings = {
     free: "Sin precio, sin suscripción, sin anuncios. WhenBoat es un proyecto pequeño e independiente para la gente que viaja en barco.",
 
     woodH: "Conoce Woodstock by WhenBoat.",
-    wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para tu dirección, una respuesta para cuándo salir. En beta privada en iPhone y iPad.",
+    wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para tu dirección, una respuesta para cuándo salir.",
 
     ossH: "Código abierto, para que revises nuestro trabajo.",
     ossHtml: [
@@ -165,7 +163,9 @@ const es: Strings = {
       },
       {
         q: "¿Hay app para Android? ¿Puedo usarlo en la web?",
-        html: 'Las dos cosas. Las apps para iPhone, iPad, Mac y Apple Watch están en beta privada a través de TestFlight de Apple, y Android viene después. <a href="#beta" class="link">Obtén acceso anticipado</a>. Llegarán al App Store y a Google Play, y necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y las novedades de vez en cuando. WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
+        playHtml:
+          'Las dos cosas. WhenBoat está en <a href="{googlePlay}" class="link">Google Play</a> para Android y en el <a href="{appStore}" class="link">App Store</a> para iPhone, iPad y Apple Watch. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "¿Y si un barco va retrasado o se cancela?",
@@ -188,10 +188,18 @@ const es: Strings = {
     saidPinned: "Mostrando un día entre semana. ",
     saidReal: "Mostrando la hora real. ",
   },
+  stores: {
+    whenboatApple: "iPhone, iPad y Apple Watch: {link}",
+    woodstockApple: "iPhone y iPad: {link}",
+    androidPlay: "Android: {link}",
+    androidSoon: "Android: pronto en Google Play",
+    heardAppStore: "{app} en el App Store",
+    heardGooglePlay: "{app} en Google Play",
+  },
   beta: {
-    h: "Obtén acceso anticipado.",
+    h: "Recibe las nuevas versiones primero.",
     intro:
-      "WhenBoat está en beta privada en iPhone, iPad y Mac, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. Android viene después.",
+      "Las nuevas versiones llegan a la beta antes que al App Store: WhenBoat en iPhone, iPad y Mac, y Woodstock en iPhone y iPad, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. La beta de Android aún no está abierta: marca Android y las novedades de vez en cuando, y te escribiremos cuando abra.",
     email: "Correo electrónico",
     useOn: "Lo usaría en",
     iphone: "iPhone y iPad",

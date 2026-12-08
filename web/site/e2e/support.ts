@@ -10,6 +10,16 @@ export const tt = timetable(readSnapshot());
 export const FIXED = Date.parse("2026-12-07T16:48:00-08:00");
 export const PACIFIC = "America/Los_Angeles";
 
+/**
+ * The SHOW_PLAY state this run expects. The test server's build reads the
+ * same environment (playwright.config.ts), which puts each state on its own
+ * default port (8792 off, 8793 on) so a server left running for one state is
+ * never reused for the other; the store tests also check the page's
+ * `data-play` first, so a stale server fails loudly instead of testing the
+ * wrong state. `SHOW_PLAY=true npm run test:site` checks the Google Play state.
+ */
+export const SHOW_PLAY = process.env.SHOW_PLAY === "true";
+
 export const expected = (s: ClockState, now: number, deviceTimeZone = PACIFIC, lang: Lang = "en") =>
   clockView(tt, s, now, deviceTimeZone, lang);
 

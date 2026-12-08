@@ -32,6 +32,9 @@ the `Hans` script (`zh-Hans-HK` → `zh-Hans`, as Android's resources pick); any
 ## What is never translated
 
 - Product names: **WhenBoat**, **Woodstock by WhenBoat**, **Woodstock**.
+- Store and platform names: **App Store**, **Google Play**, **TestFlight**,
+  iPhone, iPad, Mac, Apple Watch, Android (whenboat.com's store lines and
+  FAQ; `site/test/i18n.test.ts` checks the store names).
 - Data from the timetable: operator, route, terminal and stop names.
 - Owner-written advisory text (shown verbatim; only its label
   "WhenBoat advisory" is translated, [advisories.md](domain/advisories.md)).
@@ -178,6 +181,21 @@ catalog (`web/test/l10n.test.ts`).
   in the copy follow the engine catalog (answer words) and Apple's chrome
   (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
   (each language's first paint and running clock against the engine).
+  **Store links** (built 2026-12-08, [marketing/site.md](marketing/site.md#store-links)):
+  each language's `stores` section holds the store lines
+  (`whenboatApple` `iPhone, iPad and Apple Watch: {link}`,
+  `woodstockApple` `iPhone and iPad: {link}`, `androidPlay`
+  `Android: {link}`, `androidSoon` `Android: coming soon to Google Play`)
+  and each link's spoken name (`heardAppStore` `{app} on the App Store`,
+  `heardGooglePlay`); `{link}` is the store's name as written, `{app}` the
+  product's. The FAQ's apps answer has `html` (Google Play not linked yet)
+  and `playHtml` (with `SHOW_PLAY`), with `{appStore}` and `{googlePlay}`
+  for the listings. `home.wood`, `beta.h` and `beta.intro` were reworded
+  for the App Store release, and `home.betaTeaser` and
+  `home.getEarlyAccess` were removed from every language. Tests:
+  `site/test/stores.test.ts` (both flag states in every language) and
+  `site/e2e/languages.spec.ts` (each home page's store lines, FAQ and beta
+  section in the build's `SHOW_PLAY` state).
 - **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
   and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
   `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
@@ -224,7 +242,12 @@ catalog (`web/test/l10n.test.ts`).
 | water shuttle | lancha | 水上接駁船 | 水上接驳船 | water shuttle | tàu đưa đón |
 | live countdown | cuenta regresiva en vivo | 即時倒數 | 实时倒计时 | live na countdown | đếm ngược trực tiếp |
 | widget | widget | 小工具 | 小组件 | widget | tiện ích |
-| private beta | beta privada | 私人測試版 | 私人测试版 | private beta | bản thử nghiệm riêng |
+| private beta (no longer on whenboat.com) | beta privada | 私人測試版 | 私人测试版 | private beta | bản thử nghiệm riêng |
+| beta (new versions first) | beta | 測試版 | 测试版 | beta | bản thử nghiệm |
+| Get new versions first. | Recibe las nuevas versiones primero. | 搶先用到新版本。 | 抢先用上新版本。 | Mauna sa mga bagong bersyon. | Dùng phiên bản mới trước tiên. |
+| coming soon to Google Play | pronto en Google Play | 即將上架 Google Play | 即将上架 Google Play | malapit na sa Google Play | sắp có trên Google Play |
+| {app} on the App Store | {app} en el App Store | App Store 上的 {app} | App Store 上的 {app} | {app} sa App Store | {app} trên App Store |
+| join the beta list | únete a la lista de la beta | 加入測試版名單 | 加入测试版名单 | sumali sa beta list | tham gia danh sách thử nghiệm |
 
 Tone: short, calm and friendly, like the English. Imperatives to the rider
 (`tú` in Spanish; no honorific particles in Tagalog beyond what reads
@@ -239,7 +262,7 @@ natural; Vietnamese without pronouns where possible).
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED. `L10nFixtureTests` runs `l10n/cases.json`; must pass with every English fixture on a Mac |
 | Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
-| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
+| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Store lines, FAQ apps answer and the reworded beta section (2026-12-08, machine, unreviewed). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed; not yet built or run on a Mac |
 | Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
 | Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | Wired 2026-12-08, lint only: not compiled or run here (no Android SDK); Robolectric suites, screenshot goldens and the a11y baseline not re-run |

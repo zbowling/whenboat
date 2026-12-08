@@ -11,8 +11,13 @@ import { fileURLToPath } from "node:url";
 //   npm run test:site                 (e2e: island, CSP, pages, a11y)
 //   npm run screenshots:site          (docs/screenshots/site/*.png)
 //   SITE_PORT=8892 npm run test:site  (another port, e.g. beside a running one)
-// SITE_PORT moves the server (and every test, through baseURL) off 8792.
-const PORT = Number(process.env.SITE_PORT) || 8792;
+//   SHOW_PLAY=true npm run test:site  (the build with Google Play linked)
+// SITE_PORT moves the server (and every test, through baseURL) off its
+// default: 8792, or 8793 with SHOW_PLAY=true, so a server reused from a run
+// in the other flag state is never picked up (both builds write dist-site/,
+// so run the two states one after the other, not side by side).
+const SHOW_PLAY = process.env.SHOW_PLAY === "true";
+const PORT = Number(process.env.SITE_PORT) || (SHOW_PLAY ? 8793 : 8792);
 export const SITE_NOW = "2026-12-07T16:48:00-08:00";
 
 export default defineConfig({
@@ -49,6 +54,6 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { WRANGLER_SEND_METRICS: "false", SITE_NOW },
+    env: { WRANGLER_SEND_METRICS: "false", SITE_NOW, SHOW_PLAY: String(SHOW_PLAY) },
   },
 });

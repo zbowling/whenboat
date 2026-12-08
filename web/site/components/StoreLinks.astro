@@ -1,0 +1,39 @@
+---
+// Where to get one app: a short list, one line per store, in the page's own
+// text style (the store's name as a plain `.link`, no badge artwork). The App
+// Store is always linked; Google Play only with SHOW_PLAY on, otherwise
+// Android reads "coming soon to Google Play" with no link. The links are
+// lib/stores.ts's, the words the page language's `stores` section.
+// `data-play` says which state the build is in (the e2e tests check it).
+import { STRINGS } from "../i18n";
+import type { Lang } from "../i18n/locales";
+import { SHOW_PLAY } from "../lib/flags";
+import { storeLines, type App } from "../lib/stores";
+
+interface Props {
+  app: App;
+  lang: Lang;
+  class?: string;
+}
+
+const { app, lang, class: className } = Astro.props;
+const lines = storeLines(app, SHOW_PLAY, STRINGS[lang].stores);
+---
+
+<ul
+  class:list={["store-links m-0 list-none p-0 text-[16px] leading-[1.6] text-ink2", className]}
+  data-testid={`stores-${app}`}
+  data-play={SHOW_PLAY ? "on" : "off"}
+>
+  {lines.map((l) => (
+    <li data-store={l.store}>
+      {l.before}
+      {l.link && (
+        <a class="link" href={l.link.href} aria-label={l.link.heard} rel="noreferrer">
+          {l.link.text}
+        </a>
+      )}
+      {l.after}
+    </li>
+  ))}
+</ul>

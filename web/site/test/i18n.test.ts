@@ -56,13 +56,24 @@ describe("site languages", () => {
       it("keeps English's links, placeholders, bold and quoted app words", () => {
         for (const [path, source] of en) {
           const value = t.get(path)!;
-          for (const re of [/\{board\}/g, /\{home\}/g, /<a /g, /class="str"/g, /<b>/g, /href="[^"]*"/g])
+          for (const re of [
+            /\{board\}/g,
+            /\{home\}/g,
+            /\{appStore\}/g,
+            /\{googlePlay\}/g,
+            /\{link\}/g,
+            /\{app\}/g,
+            /<a /g,
+            /class="str"/g,
+            /<b>/g,
+            /href="[^"]*"/g,
+          ])
             expect(count(value, re), `${path} ${String(re)}`).toBe(count(source, re));
           for (const href of source.match(/href="[^"]*"/g) ?? []) expect(value, path).toContain(href);
         }
       });
 
-      it("never translates WhenBoat, Woodstock or a terminal's name, and uses ASCII digits", () => {
+      it("never translates WhenBoat, Woodstock, a store's or a terminal's name, and uses ASCII digits", () => {
         const names = [
           "WhenBoat",
           "Woodstock",
@@ -70,6 +81,8 @@ describe("site languages", () => {
           "Jack London Square",
           "TestFlight",
           "Golden Gate Ferry",
+          "App Store",
+          "Google Play",
         ];
         for (const [path, source] of en) {
           const value = t.get(path)!;

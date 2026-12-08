@@ -281,6 +281,12 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
 - The open-source block needs `SHOW_OSS=true SOURCE_URL=https://…` at build;
   it is off by default. Keep the site free of analytics, cookies and
   third-party requests (`site/e2e/csp.spec.ts` checks).
+- Store links (`site/lib/stores.ts`, `site/components/StoreLinks.astro`,
+  words in `site/i18n/strings/<lang>.ts` `stores`): the App Store always,
+  Google Play only with `SHOW_PLAY=true` at build (off until both Play
+  listings load). Test the other state with
+  `SHOW_PLAY=true npm run test:site` (its own port, a fresh build;
+  `../docs/marketing/site.md#store-links`).
 - Third-party code the site ships is listed by the build, never by hand:
   `site/scripts/third-party.mjs` writes `/third-party-notices.txt` (each
   package's notice and license text) from Rolldown's module list, and the

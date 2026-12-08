@@ -27,8 +27,6 @@ const vi: Strings = {
       "WhenBoat cho biết khi nào cần đi để kịp chuyến phà San Francisco Bay Ferry hoặc Golden Gate Ferry tiếp theo. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
     hero: ["Không phải lúc phà chạy.", "Mà là lúc bạn đi."],
     lede: "WhenBoat biến lịch phà của San Francisco Bay Ferry và Golden Gate Ferry thành một câu trả lời: còn bao lâu nữa thì cần ra khỏi nhà. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
-    betaTeaser: "iPhone, iPad và Mac: bản thử nghiệm riêng.",
-    getEarlyAccess: "Dùng thử sớm",
     clockNote: "Cùng lịch phà, cùng quy tắc như các ứng dụng.",
     noscriptHtml:
       'Đây là câu trả lời cho một buổi tối ngày thường. Bật JavaScript để thử đồng hồ, hoặc <a class="link" href="{board}">mở bản web</a>.',
@@ -126,7 +124,7 @@ const vi: Strings = {
     free: "Không tốn tiền, không thuê bao, không quảng cáo. WhenBoat là một dự án nhỏ, độc lập dành cho người đi phà.",
 
     woodH: "Làm quen với Woodstock by WhenBoat.",
-    wood: "Oakland–Alameda Water Shuttle là một chiếc phà nhỏ màu vàng: Woodstock. Vì vậy nó có ứng dụng nhỏ màu vàng của riêng mình. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào đi. Đang thử nghiệm riêng trên iPhone và iPad.",
+    wood: "Oakland–Alameda Water Shuttle là một chiếc phà nhỏ màu vàng: Woodstock. Vì vậy nó có ứng dụng nhỏ màu vàng của riêng mình. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào đi.",
 
     ossH: "Mã nguồn mở, để bạn kiểm tra.",
     ossHtml: [
@@ -160,7 +158,9 @@ const vi: Strings = {
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",
-        html: 'Cả hai. Ứng dụng cho iPhone, iPad, Mac và Apple Watch đang thử nghiệm riêng qua TestFlight của Apple, và Android sẽ đến sau. <a href="#beta" class="link">Dùng thử sớm</a>. Ứng dụng sắp có trên App Store và Google Play, cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android cùng tin cập nhật thỉnh thoảng. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
+        playHtml:
+          'Cả hai. WhenBoat có trên <a href="{googlePlay}" class="link">Google Play</a> cho Android, và trên <a href="{appStore}" class="link">App Store</a> cho iPhone, iPad và Apple Watch. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "Nếu phà trễ hoặc bị hủy thì sao?",
@@ -182,10 +182,18 @@ const vi: Strings = {
     saidPinned: "Đang hiện một ngày thường. ",
     saidReal: "Đang hiện giờ thực. ",
   },
+  stores: {
+    whenboatApple: "iPhone, iPad và Apple Watch: {link}",
+    woodstockApple: "iPhone và iPad: {link}",
+    androidPlay: "Android: {link}",
+    androidSoon: "Android: sắp có trên Google Play",
+    heardAppStore: "{app} trên App Store",
+    heardGooglePlay: "{app} trên Google Play",
+  },
   beta: {
-    h: "Dùng thử sớm.",
+    h: "Dùng phiên bản mới trước tiên.",
     intro:
-      "WhenBoat đang thử nghiệm riêng trên iPhone, iPad và Mac qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi đường dẫn cho bạn. Android sẽ đến sau.",
+      "Phiên bản mới có trong bản thử nghiệm trước khi lên App Store: WhenBoat trên iPhone, iPad và Mac, và Woodstock trên iPhone và iPad, qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi đường dẫn cho bạn. Bản thử nghiệm Android chưa mở: hãy chọn Android và tin cập nhật thỉnh thoảng, chúng tôi sẽ email cho bạn khi mở.",
     email: "Email",
     useOn: "Tôi sẽ dùng trên",
     iphone: "iPhone và iPad",

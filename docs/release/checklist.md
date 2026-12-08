@@ -71,9 +71,11 @@ or production also need the owner's Cloudflare login.
   - `/licenses`, the horn, the logo and the travel-time method: the
     Pixabay and logo lines state the source without a bracket. **Open:** the
     horn, logo and travel-table (ODbL §4.6) items below.
-  - `/apps`: "not yet available on the App Store." (and Google Play).
-    **Open:** set the store URLs in `web/src/data/store-links.json` once
-    the listings are live.
+  - `/apps`: the App Store link is set (2026-12-08); Google Play still
+    reads "not yet available". **Open:** set `googlePlay.url` in
+    `web/src/data/store-links.json`, and build whenboat.com with
+    `SHOW_PLAY=true` ([site.md](../marketing/site.md#store-links)), once the
+    Play listings are live.
   - The layouts no longer print a placeholder date: a page shows "Last
     updated" only when its front matter sets one (`/apps` sets none).
 - [ ] **The legal pages name Woodstock.** `/privacy` says it covers "the
