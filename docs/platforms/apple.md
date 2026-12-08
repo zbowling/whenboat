@@ -862,7 +862,7 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   `CLLocationUpdate.liveUpdates` (`.fitness` walking and riding,
   `.automotiveNavigation` driving; which suits a walk or a ride best is
   probe P1, UNVERIFIED). A ride's claims use the bike band (maxAge 90 s,
-  `Can't bike to the 5:20 ferry in time`, arrived at a firm reach 0).
+  `Can't bike to the 5:20 ferry in time`; never arrived from the bike band, as a drive).
   Each fix passes `LiveTripGate.check` first (the activity running, a
   located trip not stopped, before `P`, within 90 minutes, the switch, a
   precise grant, Live Activities on; any failure stops location and the trip
@@ -1043,7 +1043,9 @@ a simulator.
   30 is kept and the stepper reaches it), `Getting there` (Walk, Bike, Walk or
   drive, Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
   `figure.walk`, `bicycle`, `arrow.triangle.branch`, `car`, `bus`; a UI
-  choice, the words are the engine's `Pace.gettingThere`), `Time to the terminal` (only when no estimate
+  choice, the words are the engine's `Pace.gettingThere`; Android draws the
+  same five in its own line-icon set, the web board none: owner question
+  B14 in travel-time.md), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches
   their own way; Woodstock lists both docks) and `Use my location`. `Your
   pace` and `Getting there` show only while an estimate can be made (the

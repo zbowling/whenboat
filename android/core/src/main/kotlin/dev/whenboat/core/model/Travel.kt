@@ -46,7 +46,18 @@ data class TravelTerminal(
     val drive: TravelLayer,
     /** The optional bike layer (minutes); absent in a table built before bike, where bike is `noTable`. */
     val bike: TravelLayer? = null,
-)
+) {
+    /**
+     * The bike layer comes with its boarding minutes or not at all, and in
+     * minutes (unit 1). A table with a terminal that breaks this is refused
+     * whole, as the web's `parseTravelTable` and Swift's decoder refuse it.
+     */
+    val bikeWellFormed: Boolean
+        get() =
+            (bike == null) == (bikeBoardingMinutes == null) &&
+                (bikeBoardingMinutes ?: 0) >= 0 &&
+                (bike?.unit ?: 1) == 1
+}
 
 /**
  * One window of a terminal's boarding-line allowance: [minutes] for sailings

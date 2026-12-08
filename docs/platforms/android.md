@@ -1421,15 +1421,28 @@ from here`, `Can't bike to the 5:20 ferry in time`, `can't bike there in
 time`, the sheet's cannot line, the trip notification's claims); the trip
 memory's rows use `TravelMode.word` (`13 min bike ride away`). On my way by
 bike reads location in `TripService` exactly as a walk does (high accuracy,
-15 s), with bike's 90 s `maxAge` and arrival at a firm reach 0. A terminal
+15 s), with bike's 90 s `maxAge`, and never arrives from the bike band (as a drive: its reach 0 is anything within about 500 m). A terminal
 marked `ownTime` (a migrated bike or bus leg) is `Bus or another way` to the
 location side (`tripSide`), as on Apple and the web board: its typed minutes
 answer until `Use WhenBoat's estimate`; before this change Android used the
-estimate there. `Not walking?` opens the `Getting there` choices
+estimate there. The location side also looks up the route's other end in
+each mode (`HereState.otherLayers`) and passes that band as `Here.other`,
+as Apple and the web board do, so the engine's other-end rule (the reach
+rows go when the rider is plainly nearer TO) runs on Android too
+(`TripReviewTest.aRideBesideTheOtherEndCarriesItsBandToTheEngine`; before
+the bike review the trip path never set it). A table whose bike layer is
+malformed (a bike layer without `bikeBoardingMinutes` or the other way
+round, or not in minutes) is refused whole at load (`decodeTravelTable`),
+as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
+`Not walking?` opens the `Getting there` choices
 (`ui/GettingTherePicker.kt`, a dialog that covers the main screen like the
-route picker), where it used to set Drive at once. No mode glyphs: the list
-shows none for any mode, so Bike has no `directions_bike` icon either
-(owner question). The demo table (`DemoTravel`) has a synthetic bike layer
+route picker), where it used to set Drive at once: the labels alone, as
+Apple's `confirmationDialog`. **Glyphs** (decision 2026-12-07, owner
+question B14): Settings' `Getting there` list draws a quiet `ink2` glyph
+beside each choice, as Apple's SF Symbols (`figure.walk`, `bicycle`,
+`arrow.triangle.branch`, `car`, `bus`), in the app's own line-icon set
+(`WhenBoatIcons.Walk`, `Bike`, `Branch`, `Car`, `Bus`; no Material icon
+library is bundled). The web board's list has none. The demo table (`DemoTravel`) has a synthetic bike layer
 (±8 km at 250 m, 1 min boarding). Tests: `BikeTripTest`
 (`app/src/test/screenshots/bike_*.png`), `LiveTripTest`
 (`aBikeTripReadsLocationForTheRide`), `LiveNotificationScreenshotTest`

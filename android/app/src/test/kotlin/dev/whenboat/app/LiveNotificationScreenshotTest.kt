@@ -20,6 +20,7 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.LiveBand
 import dev.whenboat.core.engine.LiveCannotSeen
+import dev.whenboat.core.engine.LiveClaim
 import dev.whenboat.core.engine.LiveContent
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
@@ -218,10 +219,14 @@ class LiveNotificationScreenshotTest {
             capture("trip_bike_cannot", at("17:14:30"), s, c, trip = true)
         }
 
-    /** A bike at the gate: firm reach 0 (its lower bound holds the minute to wheel it aboard). */
-    @Test fun atTheTerminalByBike() =
-        result(at("17:12:00"), trip(), here(band(1, 6, 0, at("17:12:00")), TravelMode.Bike)).let { (s, c) ->
-            capture("trip_bike_at_terminal", at("17:12:00"), s, c, trip = true)
+    /**
+     * A bike at a firm reach 0 is not at the gate (reach 0 is anything within about 500 m, and a
+     * bike cell can hold both shores of the estuary): the trip stays On track and keeps location.
+     */
+    @Test fun nearTheTerminalByBike() =
+        result(at("17:12:00"), trip(), here(band(1, 3, 0, at("17:12:00")), TravelMode.Bike)).let { (s, c) ->
+            assertEquals(LiveClaim.OnTrack, c.face.claim)
+            capture("trip_bike_near_terminal", at("17:12:00"), s, c, trip = true)
         }
 
     @Test fun atTheTerminal() =

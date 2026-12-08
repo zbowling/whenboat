@@ -32,8 +32,9 @@ import dev.whenboat.core.engine.GettingThere
 
 /**
  * The `Getting there` choices in the engine's order and words (`Walk`,
- * `Bike`, `Walk or drive`, `Drive`, `Bus or another way`, each with its
- * line), [current] marked. Every row stays an action, the current one
+ * `Bike`, `Walk or drive`, `Drive`, `Bus or another way`), [current] marked.
+ * The labels alone, as Apple's `Not walking?` dialog: each choice's line and
+ * glyph are in Settings, on both apps. Every row stays an action, the current one
  * included (a tap on it still answers the question), so its state is said
  * in words rather than with the `selected` semantic, as the route picker does.
  */
@@ -66,10 +67,12 @@ internal fun GettingTherePicker(
                             onClick = null,
                             colors = RadioButtonDefaults.colors(selectedColor = WB.colors.blue, unselectedColor = WB.colors.ink2),
                         )
-                        Column(Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp)) {
-                            Text(g.label, style = WB.type.body, color = WB.colors.ink)
-                            g.line?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
-                        }
+                        Text(
+                            g.label,
+                            Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+                            style = WB.type.body,
+                            color = WB.colors.ink,
+                        )
                     }
                 }
             }

@@ -341,12 +341,13 @@ class HereState private constructor(
         var computed = lookups
         var bands = trip.bands
         if (side.setting != GettingThere.Other) {
-            tripLayers(route).forEach { k ->
+            val fromKeys = tripLayers(route)
+            (fromKeys + otherLayers(route)).forEach { k ->
                 if (k !in computed) {
                     val earlier = previous[k.terminal to k.mode]?.takeIf { bandUsable(it, k.mode, now) }
                     val found = travelBand(table, k.terminal, k.mode, f, now, k.parking, earlier)
                     computed = computed + (k to found)
-                    (found as? TravelLookup.Found)?.let { b ->
+                    (found as? TravelLookup.Found)?.takeIf { k in fromKeys }?.let { b ->
                         paceBand(table, k.terminal, k.mode, f, k.parking, earlier, b.band)?.let { bands = bands + (k to it) }
                     }
                 }
@@ -364,6 +365,13 @@ class HereState private constructor(
             // A table built before bike gives `noTable` here, and Bike then keeps the usual time.
             LayerKey(route.from, TravelMode.Bike, null),
         )
+
+    /**
+     * The same fix to the route's other end, in each mode (no parking, as Apple and the web): the
+     * engine's other-end rule drops the reach rows when the rider is plainly nearer TO than FROM.
+     */
+    private fun otherLayers(route: HereRoute) =
+        listOf(TravelMode.Walk, TravelMode.Drive, TravelMode.Bike).map { LayerKey(route.to, it, null) }
 
     @Suppress("LongParameterList") // chooseMode's answer with the bands it chose between.
     private class Chosen(
@@ -473,7 +481,8 @@ class HereState private constructor(
             }
         val here =
             c.mode?.let { m ->
-                c.raw?.let { Here(m, HereStatus.Band, band = it, demo = demo) }
+                val other = (lookups[LayerKey(route.to, m, null)] as? TravelLookup.Found)?.band
+                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo) }
                     ?: Here(m, HereStatus.Pending, demo = demo)
             }
         return HereTravel(
