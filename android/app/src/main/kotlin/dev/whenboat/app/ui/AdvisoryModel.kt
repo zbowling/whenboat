@@ -14,6 +14,7 @@ import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.operatorAlerts
 import dev.whenboat.core.engine.pairRouteIds
 import dev.whenboat.core.engine.selectAdvisories
+import dev.whenboat.core.engine.trMap
 import java.time.Instant
 
 /** One banner per view, and the list behind it. */
@@ -25,6 +26,8 @@ data class AdvisoryUi(
     val moreLabel: String?,
     /** `Alameda Bohol Circle → Jack London Water Shuttle`, under the list's title. */
     val route: String,
+    /** The route as TalkBack reads it, in the engine's words (`… to …`, `… a …`). */
+    val routeSpoken: String,
 )
 
 /** The banner (or none) and the next instant the selection can change without a new fetch. */
@@ -82,6 +85,8 @@ fun advisoryPick(
             ),
         )
     val banner = selection.banner ?: return AdvisoryPick(null, selection.nextChange)
-    val route = "${snapshot.terminal(fromId)?.shortName.orEmpty()} → ${snapshot.terminal(toId)?.shortName.orEmpty()}"
-    return AdvisoryPick(AdvisoryUi(banner, selection.list, selection.moreLabel, route), selection.nextChange)
+    // The engine's route words, shown and heard (`route.text`, `route.spoken`), in the app's language.
+    val names = mapOf("from" to snapshot.terminal(fromId)?.shortName.orEmpty(), "to" to snapshot.terminal(toId)?.shortName.orEmpty())
+    val ui = AdvisoryUi(banner, selection.list, selection.moreLabel, trMap(lang, "route.text", names), trMap(lang, "route.spoken", names))
+    return AdvisoryPick(ui, selection.nextChange)
 }

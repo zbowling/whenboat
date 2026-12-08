@@ -197,8 +197,19 @@ class AdvisoryTest {
         assertEquals("+1 more", banner.moreLabel)
         assertEquals(listOf("wb-fx-out", "wb-holiday-week"), banner.list.map { it.id })
         assertEquals("San Francisco → Alameda Seaplane", banner.route)
+        assertEquals("San Francisco to Alameda Seaplane", banner.routeSpoken)
         // The countdown still drives the next redraw; the banner adds its own instants (here 9 PM, later).
         assertEquals(without.nextChange, with.nextChange)
+    }
+
+    /** The list's route line is heard in the app's language: the engine's `route.spoken`, never an English `to`. */
+    @Test
+    fun theRouteIsHeardInTheAppsLanguage() {
+        val heard = { lang: String -> mainUiState(inputs(cached()).copy(lang = lang), null).advisory!!.routeSpoken }
+        assertEquals("San Francisco a Alameda Seaplane", heard("es"))
+        assertEquals("San Francisco到Alameda Seaplane", heard("zh-Hant"))
+        assertEquals("San Francisco đến Alameda Seaplane", heard("vi"))
+        assertEquals("San Francisco papuntang Alameda Seaplane", heard("tl"))
     }
 
     @Test

@@ -288,16 +288,18 @@ struct TripMemoryView: View {
     var body: some View {
         let app = model.config.appName
         let zone = model.store.manifest?.timeZone ?? TimeZone.current.identifier
+        let words = TripMemoryWords.localized(lang: model.lang)
         let rows = model.rememberedTrips.enumerated().map { index, entry in
             TripMemoryText.row(
                 entry, index: index, name: { model.store.terminal($0)?.name ?? $0 }, appName: app, timeZone: zone,
-                style: model.settings.clockStyle)
+                style: model.settings.clockStyle, words: words)
         }
         let localDates = model.rememberedTrips.reduce(into: [String]()) { if !$0.contains($1.date) { $0.append($1.date) } }
         // Each day is a heading: `Today`, `Yesterday`, else the date.
         let today = WBTime.localDate(model.now, zone)
         let pick = model.tripDevice.pick.map {
-            TripMemoryText.pickRow($0, name: { model.store.terminal($0)?.name ?? $0 }, timeZone: zone, style: model.settings.clockStyle)
+            TripMemoryText.pickRow(
+                $0, name: { model.store.terminal($0)?.name ?? $0 }, timeZone: zone, style: model.settings.clockStyle, words: words)
         }
         Form {
             if let pick {
@@ -330,7 +332,7 @@ struct TripMemoryView: View {
                         .accessibilityLabel(row.spoken)
                     }
                 } header: {
-                    Text(TripMemoryText.heading(local, today: today)).wbFormNote()
+                    Text(TripMemoryText.heading(local, today: today, words: words)).wbFormNote()
                 }
             }
             Section {
@@ -426,3 +428,31 @@ private struct MacPageSheet<Page: View>: View {
     }
 }
 #endif
+
+extension TripMemoryWords {
+    /// The memory list's words from this target's String Catalog (WhenBoat's
+    /// or Woodstock's), in the language the app's chrome resolved to; `lang`
+    /// is the engine language for the times, dates and the way there.
+    static func localized(lang: String) -> TripMemoryWords {
+        var w = TripMemoryWords()
+        w.lang = lang
+        w.today = String(localized: "Today", comment: "Remembered trips: the heading over today's trips")
+        w.yesterday = String(localized: "Yesterday", comment: "Remembered trips: the heading over yesterday's trips")
+        w.around = { String(localized: "around \($0)", comment: "Remembered trips: when the rider looked (a time)") }
+        w.span = { String(localized: "\($0) to \($1)", comment: "Remembered trips: from one time to another (6:45 to 7:30 AM)") }
+        w.boat = { String(localized: "boat around \($0)", comment: "Remembered trips: the boat's time") }
+        w.nearest = { String(localized: "nearest \($0)", comment: "Remembered trips: the terminal the rider was nearest") }
+        w.away = { String(localized: "\($0) min \($1) away", comment: "Remembered trips: minutes and the way there (12 min walk away)") }
+        w.awaySpoken = {
+            String(localized: "\($0) minute \($1) away", comment: "Remembered trips, read aloud: minutes and the way there")
+        }
+        w.picked = String(localized: "you picked this", comment: "Remembered trips: the rider chose this route")
+        w.guess = { String(localized: "\($0)'s guess", comment: "Remembered trips: the app's name, then guess") }
+        w.seeded = String(localized: "from your old commute", comment: "Remembered trips: carried over from the old commute")
+        w.pickAt = { String(localized: "your choice at \($0)", comment: "Remembered trips: when the rider picked (a time)") }
+        w.pickNear = { String(localized: "picked near \($0)", comment: "Remembered trips: terminal names joined by ' or '") }
+        w.pickOr = String(localized: " or ", comment: "Remembered trips: between two terminal names")
+        w.pickKept = String(localized: "kept for 2 hours after you last look", comment: "Remembered trips: how long a pick is kept")
+        return w
+    }
+}

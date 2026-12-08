@@ -178,7 +178,7 @@ fun AdvisoryListContent(
         )
         Text(
             ui.route,
-            Modifier.padding(top = 4.dp, bottom = 14.dp).semantics { contentDescription = ui.route.replace(" → ", " to ") },
+            Modifier.padding(top = 4.dp, bottom = 14.dp).semantics { contentDescription = ui.routeSpoken },
             style = WB.type.note,
             color = WB.colors.ink2,
         )
