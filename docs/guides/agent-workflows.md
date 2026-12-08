@@ -190,6 +190,15 @@ ones:
 - **The simulator panel tool is off limits to sub-agents**: each new
   device there needs the owner's approval and stalls the run. Use
   `xcodebuild` and `simctl` through the `apple/scripts/*.sh` recipes.
+- **Delete every simulator and emulator you boot before you report**
+  (`xcrun simctl shutdown <id> && xcrun simctl delete <id>`; `avdmanager
+  delete avd`). Give them a recognizable name (`wb-<task>-…`). A booted
+  simulator left behind shows up in the owner's Simulator panel waiting to
+  be attached; on 2026-12-08 several sat there for hours. The coordinator
+  checks `xcrun simctl list devices booted` after each workflow and deletes
+  agent-made leftovers; default-named devices may be the owner's, so leave
+  them. Anything that waits on the owner (an access prompt, an attach, a
+  permission) gets reported to them at once.
 - **SwiftLint is strict.** A file past 600 lines fails lint
   (`apple/.swiftlint.yml`); put new tests in a new file.
 - **Goldens are looked at, never blindly accepted.** Besides Roborazzi:
