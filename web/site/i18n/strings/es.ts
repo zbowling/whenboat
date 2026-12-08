@@ -55,7 +55,7 @@ const es: Strings = {
       },
       {
         h: "Sal cuando te diga.",
-        html: 'WhenBoat hace las cuentas del horario y cuenta hacia atrás hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20</span> explica por qué, y <span class="str">Siguiente opción: sal a las 5:45</span> está ahí por si lo pierdes.',
+        html: 'WhenBoat hace las cuentas del horario y cuenta hacia atrás hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
       },
     ],
     remembers:
@@ -64,24 +64,24 @@ const es: Strings = {
 
     whereH: "Dondequiera que mires.",
     whereHtml:
-      'Los widgets muestran la hora de salir, como <span class="str">Sal a las 5:00</span>, así que aciertan aunque no puedan actualizarse cada minuto.',
+      'Los widgets muestran la hora de salir, como <span class="str">Sal 5:00</span>, así que aciertan aunque no puedan actualizarse cada minuto.',
     alt: {
       widgetLight:
-        "Widget pequeño, modo claro: salir a las 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
+        "Widget pequeño, modo claro: Sal 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
       widgetDark:
-        "Widget pequeño, modo oscuro: salir a las 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
+        "Widget pequeño, modo oscuro: Sal 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
       liveActivity:
-        "Actividad en vivo: de San Francisco a Alameda Seaplane. Salir en 11:46. Salir a más tardar a las 5:00 · ferry de las 5:20. Horario de demostración.",
+        "Actividad en vivo: de San Francisco a Alameda Seaplane. Sal en 11:46. Sal a más tardar a las 5:00 · ferry de las 5:20. Horario de demostración.",
       android:
-        "WhenBoat en Android, en modo oscuro. Por la tarde, de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal. Salir en 12 min. Salir del trabajo a más tardar a las 5:00 · ferry de las 5:20. Siguiente opción: salir a las 5:45. Recordatorio a las 5:00 p. m. A pie 15 min + 5 min de margen · Horario de demostración.",
-      ipad: "WhenBoat en iPad: el reloj, salir en 12 min, salir del trabajo a más tardar a las 5:00 · ferry de las 5:20, junto al horario completo de San Francisco a Alameda Seaplane, cada barco con su llegada. Horario de demostración.",
+        "WhenBoat en Android, en modo oscuro. Por la tarde, de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal. Sal en 12 min. Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20. Otra opción: sal a las 5:45. Recordatorio a las 5:00 p. m. A pie 15 min + 5 min de margen · Horario de demostración.",
+      ipad: "WhenBoat en iPad: el reloj, Sal en 12 min, Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20, junto al horario completo de San Francisco a Alameda Seaplane, cada barco con su llegada. Horario de demostración.",
       watch:
-        "WhenBoat en Apple Watch: de San Francisco a Alameda Seaplane. Salir en 12 min. Salir del trabajo a más tardar a las 5:00, ferry de las 5:20. Siguiente opción: salir a las 5:45. Horario de demostración.",
-      mac: "La ventana de WhenBoat abierta bajo su barco en la barra de menús del Mac, en modo oscuro, a las 12:35 p. m. de un domingo. De San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal: no hay más barcos hoy. Siguiente: mañana, ferry de las 6:55 a. m. · salir a más tardar a las 6:40 a. m. Luego las salidas de las 6:55, 7:50 y 8:45: salir a las 6:40, 7:35 y 8:30.",
+        "WhenBoat en Apple Watch: de San Francisco a Alameda Seaplane. Sal en 12 min. Sal del trabajo a más tardar a las 5:00, ferry de las 5:20. Otra opción: sal a las 5:45. Horario de demostración.",
+      mac: "La ventana de WhenBoat abierta bajo su barco en la barra de menús del Mac, en modo oscuro, a las 12:35 p. m. de un domingo. De San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal: no hay más barcos hoy. Siguiente: mañana, ferry de las 6:55 a. m. · sal a más tardar a las 6:40 a. m. Luego las salidas de las 6:55, 7:50 y 8:45: sal a las 6:40, 7:35 y 8:30.",
       reminder:
         "Programar una alerta en iPhone: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, el ferry de las 5:20 p. m. del lunes 7 de diciembre. Trayecto a la terminal 15 min, margen para abordar 5 min, sonido bocina de barco. Alerta a las 5:00 p. m. Bocina de barco programada para las 5:00 p. m. Horario de demostración.",
       woodstock:
-        "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Salir en 12 min. Salir a más tardar a las 5:16 · ferry de las 5:26. Siguiente opción: salir a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
+        "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · ferry de las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Widgets, claros u oscuros, y una cuenta regresiva cuando pones una alerta.",
@@ -96,14 +96,14 @@ const es: Strings = {
     macClock: "Sun 12:35 PM",
     mac: "Mac",
     macHtml:
-      'Un pequeño reloj en la barra de menús: <span class="str">12 min</span>, o <span class="str">Sal a las 5:00</span>. Haz clic para ver la respuesta completa.',
+      'Un pequeño reloj en la barra de menús: <span class="str">12 min</span>, o <span class="str">Sal 5:00</span>. Haz clic para ver la respuesta completa.',
     web: "Web",
     webHtml:
       'El tablero completo en cualquier navegador en <a href="{board}" class="link">whenboat.app</a>. Nada que instalar.',
 
     hornH: "¡Tuu-tuu! Hora de salir.",
     hornHtml: [
-      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono suena con una bocina de barco corta, una grabación real: dos toques amistosos. ¿Prefieres que no? Elige Silencio.',
+      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono suena con una bocina de barco corta, una grabación real: dos toques amistosos. ¿Prefieres que no? Elige Silencioso.',
       'La alerta se programa en tu teléfono, así que suena con la app cerrada y sin señal. WhenBoat solo dice <span class="str">Bocina de barco programada para las 5:00 p. m.</span> cuando tu teléfono de verdad la aceptó. Tu reloj recibe un toque.',
       "En la versión web, las alertas funcionan mientras la página está abierta.",
     ],
@@ -115,7 +115,7 @@ const es: Strings = {
       { b: "Sin cuenta.", rest: "No hay nada en qué registrarse." },
       {
         b: "Tu ubicación se queda en tu dispositivo.",
-        rest: "La ubicación es opcional. Actívala y WhenBoat encuentra tu terminal más cercana y calcula cuándo tienes que salir, mientras está abierta y durante un viaje que empiezas con En camino. No guarda coordenadas y no envía tu ubicación a ningún lado.",
+        rest: "La ubicación es opcional. Actívala y WhenBoat encuentra tu terminal más cercana y calcula cuándo tienes que salir, mientras está abierta y durante un viaje que empiezas con Voy en camino. No guarda coordenadas y no envía tu ubicación a ningún lado.",
       },
       {
         b: "Tus ajustes se quedan en tu dispositivo.",
@@ -161,7 +161,7 @@ const es: Strings = {
       { q: "¿Cuánto cuesta?", html: "Nada. Sin precio, sin suscripción, sin anuncios." },
       {
         q: "¿Qué sabe WhenBoat de mí?",
-        html: 'Casi nada. No hay cuenta. La ubicación es opcional: WhenBoat la usa en tu dispositivo mientras está abierta y durante un viaje que empiezas con En camino. Tu ubicación se queda en tu dispositivo y WhenBoat no guarda coordenadas. Los viajes que recuerda y tus alertas también se quedan en tu dispositivo. Como cualquier app o sitio web, nuestro proveedor de hosting (Cloudflare) ve tu dirección IP cuando se descarga el horario. WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que usas. <a href="/privacy" class="link" hreflang="en">Política de privacidad (en inglés)</a>.',
+        html: 'Casi nada. No hay cuenta. La ubicación es opcional: WhenBoat la usa en tu dispositivo mientras está abierta y durante un viaje que empiezas con Voy en camino. Tu ubicación se queda en tu dispositivo y WhenBoat no guarda coordenadas. Los viajes que recuerda y tus alertas también se quedan en tu dispositivo. Como cualquier app o sitio web, nuestro proveedor de hosting (Cloudflare) ve tu dirección IP cuando se descarga el horario. WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que usas. <a href="/privacy" class="link" hreflang="en">Política de privacidad (en inglés)</a>.',
       },
       {
         q: "¿Hay app para Android? ¿Puedo usarlo en la web?",
@@ -169,7 +169,7 @@ const es: Strings = {
       },
       {
         q: "¿Y si un barco va retrasado o se cancela?",
-        html: 'Hoy, WhenBoat no lo sabrá. Las actualizaciones en vivo todavía no están activadas, así que muestra las horas del horario y lo dice (<span class="str">Solo horas del horario</span>). Revisa los avisos del operador, sobre todo con mal tiempo, en días festivos y para el último barco. Cuando lleguen las actualizaciones en vivo, un retraso seguirá sin darte tiempo extra, y un barco cancelado desaparecerá de la respuesta, junto con su alerta.',
+        html: 'Hoy, WhenBoat no lo sabrá. Las actualizaciones en vivo todavía no están activadas, así que muestra las horas del horario, y la línea bajo la respuesta dice de quién son (<span class="str">Horario de San Francisco Bay Ferry</span>). Revisa los avisos del operador, sobre todo con mal tiempo, en días festivos y para el último barco. Cuando lleguen las actualizaciones en vivo, un retraso seguirá sin darte tiempo extra, y un barco cancelado desaparecerá de la respuesta, junto con su alerta.',
       },
     ],
   },

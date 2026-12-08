@@ -172,7 +172,7 @@ const en = {
       },
       {
         q: "What if a boat is late or cancelled?",
-        html: "Today, WhenBoat won't know. Live updates aren't switched on yet, so it shows timetable times and says so (<span class=\"str\">Timetable times only</span>). Check the operator's notices, especially in bad weather, on holidays and for the last boat. When live updates arrive, a delay still won't give you extra time, and a cancelled boat will drop out of the answer, along with its alert.",
+        html: "Today, WhenBoat won't know. Live updates aren't switched on yet, so it shows timetable times, and the line under the answer says whose (<span class=\"str\">San Francisco Bay Ferry timetable</span>). Check the operator's notices, especially in bad weather, on holidays and for the last boat. When live updates arrive, a delay still won't give you extra time, and a cancelled boat will drop out of the answer, along with its alert.",
       },
     ],
   },

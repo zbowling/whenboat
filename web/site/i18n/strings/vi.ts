@@ -54,7 +54,7 @@ const vi: Strings = {
       },
       {
         h: "Đi khi được báo.",
-        html: 'WhenBoat tính toán lịch phà và đếm ngược đến lúc cần đi: <span class="str">Đi sau 12 phút</span>. Bên dưới, <span class="str">Rời chỗ làm trước 5:00 · chuyến phà 5:20</span> cho biết lý do, và <span class="str">Lựa chọn tiếp theo: đi lúc 5:45</span> luôn sẵn nếu bạn lỡ chuyến.',
+        html: 'WhenBoat tính toán lịch phà và đếm ngược đến lúc cần đi: <span class="str">Đi sau 12 phút</span>. Bên dưới, <span class="str">Rời chỗ làm trước 5:00 · chuyến phà 5:20</span> cho biết lý do, và <span class="str">Lựa chọn tiếp theo: đi trước 5:45</span> luôn sẵn nếu bạn lỡ chuyến.',
       },
     ],
     remembers:
@@ -63,22 +63,22 @@ const vi: Strings = {
 
     whereH: "Liếc ở đâu cũng thấy.",
     whereHtml:
-      'Tiện ích hiển thị giờ cần đi, như <span class="str">Đi lúc 5:00</span>, nên vẫn đúng dù không thể làm mới mỗi phút.',
+      'Tiện ích hiển thị giờ cần đi, như <span class="str">Đi 5:00</span>, nên vẫn đúng dù không thể làm mới mỗi phút.',
     alt: {
-      widgetLight: "Tiện ích nhỏ, nền sáng: đi lúc 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà mẫu.",
-      widgetDark: "Tiện ích nhỏ, nền tối: đi lúc 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà mẫu.",
+      widgetLight: "Tiện ích nhỏ, nền sáng: Đi 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà demo.",
+      widgetDark: "Tiện ích nhỏ, nền tối: Đi 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà demo.",
       liveActivity:
-        "Hoạt động trực tiếp: San Francisco đến Alameda Seaplane. Đi sau 11:46. Đi trước 5:00 · chuyến phà 5:20. Lịch phà mẫu.",
+        "Hoạt động trực tiếp: San Francisco đến Alameda Seaplane. Đi sau 11:46. Đi trước 5:00 · chuyến phà 5:20. Lịch phà demo.",
       android:
-        "WhenBoat trên Android, chế độ tối. Buổi tối, từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal. Đi sau 12 phút. Rời chỗ làm trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi lúc 5:45. Đã đặt lời nhắc · 5:00 CH. Đi bộ 15 phút + 5 phút dự phòng · Lịch phà mẫu.",
-      ipad: "WhenBoat trên iPad: đồng hồ, đi sau 12 phút, rời chỗ làm trước 5:00 · chuyến phà 5:20, bên cạnh lịch phà đầy đủ từ San Francisco đến Alameda Seaplane, mỗi chuyến kèm giờ đến. Lịch phà mẫu.",
+        "WhenBoat trên Android, chế độ tối. Buổi tối, từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal. Đi sau 12 phút. Rời chỗ làm trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Đã đặt lời nhắc · 5:00 CH. Đi bộ 15 phút + 5 phút dự phòng · Lịch phà demo.",
+      ipad: "WhenBoat trên iPad: đồng hồ, đi sau 12 phút, rời chỗ làm trước 5:00 · chuyến phà 5:20, bên cạnh lịch phà đầy đủ từ San Francisco đến Alameda Seaplane, mỗi chuyến kèm giờ đến. Lịch phà demo.",
       watch:
-        "WhenBoat trên Apple Watch: San Francisco đến Alameda Seaplane. Đi sau 12 phút. Rời chỗ làm trước 5:00, chuyến phà 5:20. Lựa chọn tiếp theo: đi lúc 5:45. Lịch phà mẫu.",
+        "WhenBoat trên Apple Watch: San Francisco đến Alameda Seaplane. Đi sau 12 phút. Rời chỗ làm trước 5:00, chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Lịch phà demo.",
       mac: "Cửa sổ WhenBoat mở dưới biểu tượng chiếc phà trên thanh menu của Mac, chế độ tối, lúc 12:35 CH ngày Chủ nhật. Từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal: hôm nay hết phà. Tiếp theo: ngày mai, chuyến phà 6:55 SA · đi trước 6:40 SA. Sau đó là các chuyến 6:55, 7:50 và 8:45, đi lúc 6:40, 7:35 và 8:30.",
       reminder:
-        "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH ngày T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi tàu lúc 5:00 CH. Lịch phà mẫu.",
+        "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH ngày T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi phà lúc 5:00 CH. Lịch phà demo.",
       woodstock:
-        "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc phà vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi lúc 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
+        "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc phà vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Tiện ích, nền sáng hoặc tối, và đếm ngược khi bạn đặt lời nhắc.",
@@ -92,14 +92,14 @@ const vi: Strings = {
     macClock: "Sun 12:35 PM",
     mac: "Mac",
     macHtml:
-      'Một đồng hồ nhỏ trên thanh menu: <span class="str">12 phút</span>, hoặc <span class="str">Đi lúc 5:00</span>. Bấm vào để xem toàn bộ câu trả lời.',
+      'Một đồng hồ nhỏ trên thanh menu: <span class="str">12 phút</span>, hoặc <span class="str">Đi 5:00</span>. Bấm vào để xem toàn bộ câu trả lời.',
     web: "Web",
     webHtml: 'Bản đầy đủ trên mọi trình duyệt tại <a href="{board}" class="link">whenboat.app</a>. Không cần cài đặt.',
 
     hornH: "Tu-tu! Đến giờ đi rồi.",
     hornHtml: [
       'Chạm vào bất kỳ chuyến nào và chọn <span class="font-semibold text-ink">Nhắc tôi đi</span>. Đến giờ đi, điện thoại sẽ phát một tiếng còi tàu ngắn, là bản ghi âm thật: hai tiếng tu tu thân thiện. Không thích? Chọn Im lặng.',
-      'Lời nhắc được hẹn trên điện thoại, nên vẫn kêu khi ứng dụng đã đóng và không có sóng. WhenBoat chỉ hiện <span class="str">Đã đặt còi tàu lúc 5:00 CH</span> khi điện thoại đã thật sự nhận lời nhắc. Đồng hồ cũng rung nhẹ.',
+      'Lời nhắc được hẹn trên điện thoại, nên vẫn kêu khi ứng dụng đã đóng và không có sóng. WhenBoat chỉ hiện <span class="str">Đã đặt còi phà lúc 5:00 CH</span> khi điện thoại đã thật sự nhận lời nhắc. Đồng hồ cũng rung nhẹ.',
       "Trên bản web, lời nhắc hoạt động khi trang đang mở.",
     ],
     playHorn: "Nghe còi tàu",
@@ -110,7 +110,7 @@ const vi: Strings = {
       { b: "Không cần tài khoản.", rest: "Không có gì phải đăng ký." },
       {
         b: "Vị trí ở lại trên thiết bị.",
-        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đi. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả.",
+        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đến. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả.",
       },
       {
         b: "Cài đặt ở lại trên thiết bị.",
@@ -156,7 +156,7 @@ const vi: Strings = {
       { q: "Có tốn tiền không?", html: "Không. Không tốn tiền, không thuê bao, không quảng cáo." },
       {
         q: "WhenBoat biết gì về tôi?",
-        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đi. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
+        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đến. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",
@@ -164,7 +164,7 @@ const vi: Strings = {
       },
       {
         q: "Nếu phà trễ hoặc bị hủy thì sao?",
-        html: 'Hiện tại, WhenBoat sẽ không biết. Cập nhật trực tiếp chưa được bật, nên ứng dụng hiển thị giờ theo lịch và ghi rõ (<span class="str">Chỉ giờ theo lịch</span>). Hãy xem thông báo của nhà vận hành, nhất là khi thời tiết xấu, ngày lễ và chuyến cuối. Khi có cập nhật trực tiếp, phà trễ vẫn không cho bạn thêm thời gian, và chuyến bị hủy sẽ bị bỏ khỏi câu trả lời, cùng với lời nhắc của nó.',
+        html: 'Hiện tại, WhenBoat sẽ không biết. Cập nhật trực tiếp chưa được bật, nên ứng dụng hiển thị giờ theo lịch, và dòng dưới câu trả lời ghi rõ lịch của ai (<span class="str">Lịch phà San Francisco Bay Ferry</span>). Hãy xem thông báo của nhà vận hành, nhất là khi thời tiết xấu, ngày lễ và chuyến cuối. Khi có cập nhật trực tiếp, phà trễ vẫn không cho bạn thêm thời gian, và chuyến bị hủy sẽ bị bỏ khỏi câu trả lời, cùng với lời nhắc của nó.',
       },
     ],
   },

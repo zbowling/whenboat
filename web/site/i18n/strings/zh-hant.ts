@@ -52,7 +52,7 @@ const zhHant: Strings = {
       },
       {
         h: "它說走，你就走。",
-        html: 'WhenBoat 幫你算好時刻表，倒數到你該出發的那一刻：<span class="str">12 分鐘後出發</span>。下方的 <span class="str">5:00 前從公司出發 · 5:20 渡輪</span> 說明原因，錯過的話還有 <span class="str">下一個選擇：5:45 出發</span>。',
+        html: 'WhenBoat 幫你算好時刻表，倒數到你該出發的那一刻：<span class="str">12 分鐘後出發</span>。下方的 <span class="str">5:00 前從公司出發 · 5:20 的渡輪</span> 說明原因，錯過的話還有 <span class="str">下一個選擇：5:45 前出發</span>。',
       },
     ],
     remembers: "它會記住你常走的行程，所以早上自動顯示去程，傍晚自動顯示回程。輕點一下就能切換方向。",
@@ -60,21 +60,22 @@ const zhHant: Strings = {
 
     whereH: "隨時一眼就看到。",
     whereHtml:
-      '小工具顯示出發的時間，例如 <span class="str">5:00 出發</span>，所以即使無法每分鐘更新，顯示也依然正確。',
+      '小工具顯示出發的時間，例如 <span class="str">出發 5:00</span>，所以即使無法每分鐘更新，顯示也依然正確。',
     alt: {
-      widgetLight: "小型小工具，淺色：5:00 出發，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
-      widgetDark: "小型小工具，深色：5:00 出發，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
-      liveActivity: "即時動態：San Francisco 到 Alameda Seaplane。11:46 後出發。5:00 前出發 · 5:20 渡輪。示範時刻表。",
+      widgetLight: "小型小工具，淺色：出發 5:00，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
+      widgetDark: "小型小工具，深色：出發 5:00，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
+      liveActivity:
+        "即時動態：San Francisco 到 Alameda Seaplane。11:46 後出發。5:00 前出發 · 5:20 的渡輪。示範時刻表。",
       android:
-        "Android 上的 WhenBoat，深色模式。傍晚，從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal。12 分鐘後出發。5:00 前從公司出發 · 5:20 渡輪。下一個選擇：5:45 出發。已設定提醒 · 下午5:00。步行 15 分鐘 + 5 分鐘緩衝 · 示範時刻表。",
-      ipad: "iPad 上的 WhenBoat：時鐘顯示 12 分鐘後出發、5:00 前從公司出發 · 5:20 渡輪，旁邊是 San Francisco 到 Alameda Seaplane 的完整時刻表，每班船都附抵達時間。示範時刻表。",
+        "Android 上的 WhenBoat，深色模式。傍晚，從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal。12 分鐘後出發。5:00 前從公司出發 · 5:20 的渡輪。下一個選擇：5:45 前出發。已設定提醒 · 下午5:00。步行 15 分鐘 + 5 分鐘緩衝 · 示範時刻表。",
+      ipad: "iPad 上的 WhenBoat：時鐘顯示 12 分鐘後出發、5:00 前從公司出發 · 5:20 的渡輪，旁邊是 San Francisco 到 Alameda Seaplane 的完整時刻表，每班船都附抵達時間。示範時刻表。",
       watch:
-        "Apple Watch 上的 WhenBoat：San Francisco 到 Alameda Seaplane。12 分鐘後出發。5:00 前從公司出發，5:20 渡輪。下一個選擇：5:45 出發。示範時刻表。",
+        "Apple Watch 上的 WhenBoat：San Francisco 到 Alameda Seaplane。12 分鐘後出發。5:00 前從公司出發，5:20 的渡輪。下一個選擇：5:45 前出發。示範時刻表。",
       mac: "Mac 選單列中，WhenBoat 的小船下方開啟的視窗，深色模式，週日下午12:35。從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal：今天已無船班。下一班：明天上午6:55 的渡輪 · 上午6:40 前出發。接著是 6:55、7:50 和 8:45 的班次，分別在 6:40、7:35 和 8:30 出發。",
       reminder:
-        "在 iPhone 上設定提醒：從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日週一下午5:20 的渡輪。到碼頭 15 分鐘，登船緩衝 5 分鐘，聲音為船笛。下午5:00 提醒。船笛已設定於下午5:00。示範時刻表。",
+        "在 iPhone 上設定提醒：從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日週一下午5:20 的渡輪。到碼頭 15 分鐘，登船緩衝 5 分鐘，聲音為船笛。下午5:00 提醒。已設定 下午5:00 響起船笛。示範時刻表。",
       woodstock:
-        "iPhone 上的 Woodstock by WhenBoat，海軍藍配一艘黃色小船。往 Oakland，從 Alameda Landing 到 Jack London Square。12 分鐘後出發。5:16 前出發 · 5:26 渡輪。下一個選擇：5:38 出發。接著是 5:26、5:48 和 6:10 的班次。",
+        "iPhone 上的 Woodstock by WhenBoat，海軍藍配一艘黃色小船。往 Oakland，從 Alameda Landing 到 Jack London Square。12 分鐘後出發。5:16 前出發 · 5:26 的渡輪。下一個選擇：5:38 前出發。接著是 5:26、5:48 和 6:10 的班次。",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> 淺色或深色的小工具，設定提醒後還有倒數。",
@@ -88,14 +89,14 @@ const zhHant: Strings = {
     macClock: "Sun 12:35 PM",
     mac: "Mac",
     macHtml:
-      '選單列中的小時鐘：<span class="str">12 分鐘</span>，或 <span class="str">5:00 出發</span>。點一下就能看到完整答案。',
+      '選單列中的小時鐘：<span class="str">12 分鐘</span>，或 <span class="str">出發 5:00</span>。點一下就能看到完整答案。',
     web: "網頁",
     webHtml: '在任何瀏覽器開啟 <a href="{board}" class="link">whenboat.app</a> 就是完整版。不需安裝。',
 
     hornH: "嘟嘟！該出發了。",
     hornHtml: [
       '點選任一班次，選擇<span class="font-semibold text-ink">提醒我出發</span>。到了出發時間，你的手機會播放一段短短的船笛聲，是真實錄音：兩聲親切的嘟嘟。不想要？選擇靜音。',
-      '提醒是排定在你的手機上的，所以即使 App 已關閉、沒有訊號也會響。只有在你的手機確實接受後，WhenBoat 才會顯示 <span class="str">船笛已設定於下午5:00</span>。你的手錶會輕觸提醒。',
+      '提醒是排定在你的手機上的，所以即使 App 已關閉、沒有訊號也會響。只有在你的手機確實接受後，WhenBoat 才會顯示 <span class="str">已設定 下午5:00 響起船笛</span>。你的手錶會輕觸提醒。',
       "在網頁版上，提醒只在頁面開著時有效。",
     ],
     playHorn: "播放船笛",
@@ -160,7 +161,7 @@ const zhHant: Strings = {
       },
       {
         q: "如果船誤點或取消怎麼辦？",
-        html: '目前 WhenBoat 不會知道。即時更新尚未啟用，所以它顯示時刻表上的時間，並會說明（<span class="str">僅時刻表時間</span>）。請查看營運商的公告，尤其是天氣不好、假日和末班船時。即時更新推出後，誤點仍然不會讓你多出時間，而取消的船班會連同其提醒一起從答案中移除。',
+        html: '目前 WhenBoat 不會知道。即時更新尚未啟用，所以它顯示時刻表上的時間，答案下方那一行會註明是誰的時刻表（<span class="str">San Francisco Bay Ferry時刻表</span>）。請查看營運商的公告，尤其是天氣不好、假日和末班船時。即時更新推出後，誤點仍然不會讓你多出時間，而取消的船班會連同其提醒一起從答案中移除。',
       },
     ],
   },
@@ -179,6 +180,20 @@ const zhHant: Strings = {
     saidReal: "正在顯示實際時間。",
   },
   beta: {
+  clock: {
+    tryIt: "試試看。選擇你的船。",
+    example: "範例：{time}",
+    now: "現在：{time}",
+    whenToLeave: "何時出發",
+    nextSailings: "接下來的班次",
+    margin: "緩衝",
+    pinLabel: "顯示平日 {time}",
+    pinHint: "關閉時使用實際時間。",
+    failed: "時刻表未能載入，所以時鐘停在平日傍晚。網頁版有你的船班。",
+    saidFlip: "已切換方向。",
+    saidPinned: "正在顯示平日。",
+    saidReal: "正在顯示實際時間。",
+  },
     h: "搶先體驗。",
     intro:
       "WhenBoat 正透過 Apple 的 TestFlight 在 iPhone、iPad 和 Mac 上進行私人測試。留下你的電子郵件，我們會把連結寄給你。接下來是 Android。",

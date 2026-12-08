@@ -33,13 +33,13 @@ const zhHans: Strings = {
       '这是工作日傍晚的答案。打开 JavaScript 即可试用时钟，或<a class="link" href="{board}">打开网页版</a>。',
 
     howH: "三个步骤，一个数字。",
-    sumSpoken: "例如：5:20 的渡轮，减去到码头的 15 分钟，再减去 5 分钟余量，等于 5:00，就是你出发的时间。",
+    sumSpoken: "例如：5:20 的渡轮，减去到码头的 15 分钟，再减去 5 分钟缓冲，等于 5:00，就是你出发的时间。",
     sum: {
       ferry: "渡轮",
       walk: "15 分钟",
       toTerminal: "到码头",
       margin: "5 分钟",
-      marginLabel: "余量",
+      marginLabel: "缓冲",
       youLeave: "你出发",
     },
     steps: [
@@ -49,11 +49,11 @@ const zhHans: Strings = {
       },
       {
         h: "告诉它你要多久。",
-        html: "你步行、骑车或开车到码头的时间，再加上几分钟余量。在 App 中，你可以实际计时走一次，之后就用这个时间。",
+        html: "你步行、骑车或开车到码头的时间，再加上几分钟缓冲。在 App 中，你可以实际计时走一次，之后就用这个时间。",
       },
       {
         h: "它说走，你就走。",
-        html: 'WhenBoat 帮你算好时刻表，倒计时到你该出发的那一刻：<span class="str">12 分钟后出发</span>。下方的 <span class="str">5:00 前从公司出发 · 5:20 渡轮</span> 说明原因，错过的话还有 <span class="str">下一个选择：5:45 出发</span>。',
+        html: 'WhenBoat 帮你算好时刻表，倒计时到你该出发的那一刻：<span class="str">12 分钟后出发</span>。下方的 <span class="str">5:00 前从公司出发 · 5:20 的渡轮</span> 说明原因，错过的话还有 <span class="str">下一个选择：5:45 前出发</span>。',
       },
     ],
     remembers: "它会记住你常走的行程，所以早上自动显示去程，傍晚自动显示回程。轻点一下就能切换方向。",
@@ -61,21 +61,22 @@ const zhHans: Strings = {
 
     whereH: "随时一眼就看到。",
     whereHtml:
-      '小组件显示出发的时间，例如 <span class="str">5:00 出发</span>，所以即使无法每分钟刷新，显示也依然正确。',
+      '小组件显示出发的时间，例如 <span class="str">出发 5:00</span>，所以即使无法每分钟刷新，显示也依然正确。',
     alt: {
-      widgetLight: "小号小组件，浅色：5:00 出发，5:20 开往 Alameda Seaplane 的渡轮。演示时刻表。",
-      widgetDark: "小号小组件，深色：5:00 出发，5:20 开往 Alameda Seaplane 的渡轮。演示时刻表。",
-      liveActivity: "实时活动：San Francisco 到 Alameda Seaplane。11:46 后出发。5:00 前出发 · 5:20 渡轮。演示时刻表。",
+      widgetLight: "小号小组件，浅色：出发 5:00，5:20 开往 Alameda Seaplane 的渡轮。演示时刻表。",
+      widgetDark: "小号小组件，深色：出发 5:00，5:20 开往 Alameda Seaplane 的渡轮。演示时刻表。",
+      liveActivity:
+        "实时活动：San Francisco 到 Alameda Seaplane。11:46 后出发。5:00 前出发 · 5:20 的渡轮。演示时刻表。",
       android:
-        "Android 上的 WhenBoat，深色模式。傍晚，从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal。12 分钟后出发。5:00 前从公司出发 · 5:20 渡轮。下一个选择：5:45 出发。已设置提醒 · 下午5:00。步行 15 分钟 + 5 分钟余量 · 演示时刻表。",
-      ipad: "iPad 上的 WhenBoat：时钟显示 12 分钟后出发、5:00 前从公司出发 · 5:20 渡轮，旁边是 San Francisco 到 Alameda Seaplane 的完整时刻表，每班船都附到达时间。演示时刻表。",
+        "Android 上的 WhenBoat，深色模式。傍晚，从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal。12 分钟后出发。5:00 前从公司出发 · 5:20 的渡轮。下一个选择：5:45 前出发。已设置提醒 · 下午5:00。步行 15 分钟 + 5 分钟缓冲 · 演示时刻表。",
+      ipad: "iPad 上的 WhenBoat：时钟显示 12 分钟后出发、5:00 前从公司出发 · 5:20 的渡轮，旁边是 San Francisco 到 Alameda Seaplane 的完整时刻表，每班船都附到达时间。演示时刻表。",
       watch:
-        "Apple Watch 上的 WhenBoat：San Francisco 到 Alameda Seaplane。12 分钟后出发。5:00 前从公司出发，5:20 渡轮。下一个选择：5:45 出发。演示时刻表。",
+        "Apple Watch 上的 WhenBoat：San Francisco 到 Alameda Seaplane。12 分钟后出发。5:00 前从公司出发，5:20 的渡轮。下一个选择：5:45 前出发。演示时刻表。",
       mac: "Mac 菜单栏中，WhenBoat 的小船下方打开的窗口，深色模式，周日下午12:35。从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal：今天已无船班。下一班：明天上午6:55 的渡轮 · 上午6:40 前出发。接着是 6:55、7:50 和 8:45 的班次，分别在 6:40、7:35 和 8:30 出发。",
       reminder:
-        "在 iPhone 上设置提醒：从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日周一下午5:20 的渡轮。到码头 15 分钟，登船余量 5 分钟，声音为船笛。下午5:00 提醒。船笛已设定于下午5:00。演示时刻表。",
+        "在 iPhone 上设置提醒：从 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日周一下午5:20 的渡轮。到码头 15 分钟，登船缓冲 5 分钟，声音为船笛。下午5:00 提醒。已设定 下午5:00 响起船笛。演示时刻表。",
       woodstock:
-        "iPhone 上的 Woodstock by WhenBoat，海军蓝配一艘黄色小船。往 Oakland，从 Alameda Landing 到 Jack London Square。12 分钟后出发。5:16 前出发 · 5:26 渡轮。下一个选择：5:38 出发。接着是 5:26、5:48 和 6:10 的班次。",
+        "iPhone 上的 Woodstock by WhenBoat，海军蓝配一艘黄色小船。往 Oakland，从 Alameda Landing 到 Jack London Square。12 分钟后出发。5:16 前出发 · 5:26 的渡轮。下一个选择：5:38 前出发。接着是 5:26、5:48 和 6:10 的班次。",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> 浅色或深色的小组件，设置提醒后还有倒计时。",
@@ -89,14 +90,14 @@ const zhHans: Strings = {
     macClock: "Sun 12:35 PM",
     mac: "Mac",
     macHtml:
-      '菜单栏中的小时钟：<span class="str">12 分钟</span>，或 <span class="str">5:00 出发</span>。点一下就能看到完整答案。',
+      '菜单栏中的小时钟：<span class="str">12 分钟</span>，或 <span class="str">出发 5:00</span>。点一下就能看到完整答案。',
     web: "网页",
     webHtml: '在任何浏览器打开 <a href="{board}" class="link">whenboat.app</a> 就是完整版。无需安装。',
 
     hornH: "嘟嘟！该出发了。",
     hornHtml: [
       '点按任一班次，选择<span class="font-semibold text-ink">提醒我出发</span>。到了出发时间，你的手机会播放一段短短的船笛声，是真实录音：两声亲切的嘟嘟。不想要？选择静音。',
-      '提醒是安排在你的手机上的，所以即使 App 已关闭、没有信号也会响。只有在你的手机确实接受后，WhenBoat 才会显示 <span class="str">船笛已设定于下午5:00</span>。你的手表会轻触提醒。',
+      '提醒是安排在你的手机上的，所以即使 App 已关闭、没有信号也会响。只有在你的手机确实接受后，WhenBoat 才会显示 <span class="str">已设定 下午5:00 响起船笛</span>。你的手表会轻触提醒。',
       "在网页版上，提醒只在页面打开时有效。",
     ],
     playHorn: "播放船笛",
@@ -161,7 +162,7 @@ const zhHans: Strings = {
       },
       {
         q: "如果船晚点或取消怎么办？",
-        html: '目前 WhenBoat 不会知道。实时更新尚未启用，所以它显示时刻表上的时间，并会说明（<span class="str">仅时刻表时间</span>）。请查看运营商的公告，尤其是天气不好、节假日和末班船时。实时更新推出后，晚点仍然不会让你多出时间，而取消的船班会连同其提醒一起从答案中移除。',
+        html: '目前 WhenBoat 不会知道。实时更新尚未启用，所以它显示时刻表上的时间，答案下方那一行会注明是谁的时刻表（<span class="str">San Francisco Bay Ferry时刻表</span>）。请查看运营商的公告，尤其是天气不好、节假日和末班船时。实时更新推出后，晚点仍然不会让你多出时间，而取消的船班会连同其提醒一起从答案中移除。',
       },
     ],
   },
@@ -180,6 +181,20 @@ const zhHans: Strings = {
     saidReal: "正在显示实际时间。",
   },
   beta: {
+  clock: {
+    tryIt: "试试看。选择你的船。",
+    example: "示例：{time}",
+    now: "现在：{time}",
+    whenToLeave: "何时出发",
+    nextSailings: "接下来的班次",
+    margin: "缓冲",
+    pinLabel: "显示工作日 {time}",
+    pinHint: "关闭时使用实际时间。",
+    failed: "时刻表未能加载，所以时钟停在工作日傍晚。网页版有你的船班。",
+    saidFlip: "已切换方向。",
+    saidPinned: "正在显示工作日。",
+    saidReal: "正在显示实际时间。",
+  },
     h: "抢先体验。",
     intro:
       "WhenBoat 正通过 Apple 的 TestFlight 在 iPhone、iPad 和 Mac 上进行私人测试。留下你的电子邮箱，我们会把链接发给你。接下来是 Android。",

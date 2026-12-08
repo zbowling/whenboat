@@ -55,7 +55,7 @@ const tl: Strings = {
       },
       {
         h: "Umalis kapag sinabi nito.",
-        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagbibilang pababa hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis nang 5:45</span> kung maiwan ka.',
+        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagbibilang pababa hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
       },
     ],
     remembers:
@@ -64,24 +64,22 @@ const tl: Strings = {
 
     whereH: "Saan ka man sumulyap.",
     whereHtml:
-      'Ipinapakita ng mga widget ang oras ng pag-alis, gaya ng <span class="str">Umalis nang 5:00</span>, kaya tama sila kahit hindi sila makapag-refresh bawat minuto.',
+      'Ipinapakita ng mga widget ang oras ng pag-alis, gaya ng <span class="str">Umalis 5:00</span>, kaya tama sila kahit hindi sila makapag-refresh bawat minuto.',
     alt: {
-      widgetLight:
-        "Maliit na widget, light: umalis nang 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
-      widgetDark:
-        "Maliit na widget, dark: umalis nang 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
+      widgetLight: "Maliit na widget, light: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
+      widgetDark: "Maliit na widget, dark: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
       liveActivity:
         "Live Activity: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 11:46. Umalis bago mag-5:00 · 5:20 na ferry. Demo na iskedyul.",
       android:
-        "WhenBoat sa Android, naka-dark mode. Gabi, mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal. Umalis sa loob ng 12 min. Umalis sa trabaho bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis nang 5:45. May paalala · 5:00 PM. Lakad 15 min + 5 min na palugit · Demo na iskedyul.",
+        "WhenBoat sa Android, naka-dark mode. Gabi, mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal. Umalis sa loob ng 12 min. Umalis sa trabaho bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. May paalala · 5:00 PM. Lakad 15 min + 5 min na palugit · Demo na iskedyul.",
       ipad: "WhenBoat sa iPad: ang orasan, umalis sa loob ng 12 min, umalis sa trabaho bago mag-5:00 · 5:20 na ferry, katabi ang buong iskedyul mula San Francisco papuntang Alameda Seaplane, bawat barko may oras ng pagdating. Demo na iskedyul.",
       watch:
-        "WhenBoat sa Apple Watch: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 12 min. Umalis sa trabaho bago mag-5:00, 5:20 na ferry. Susunod na opsyon: umalis nang 5:45. Demo na iskedyul.",
+        "WhenBoat sa Apple Watch: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 12 min. Umalis sa trabaho bago mag-5:00, 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. Demo na iskedyul.",
       mac: "Ang window ng WhenBoat na nakabukas sa ilalim ng barko nito sa menu bar ng Mac, naka-dark mode, 12:35 PM ng Linggo. Mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal: wala nang barko ngayon. Susunod: bukas, 6:55 AM na ferry · umalis bago mag-6:40 AM. Pagkatapos, ang mga biyahe ng 6:55, 7:50 at 8:45, umalis nang 6:40, 7:35 at 8:30.",
       reminder:
         "Pag-set ng alerto sa iPhone: mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal, ang 5:20 PM na ferry sa Lun, Dis 7. Biyahe papunta sa terminal 15 min, palugit sa pagsakay 5 min, tunog busina ng barko. Alerto nang 5:00 PM. Naka-set ang busina ng barko sa 5:00 PM. Demo na iskedyul.",
       woodstock:
-        "Woodstock by WhenBoat sa iPhone, navy na may dilaw na barko. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis nang 5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10.",
+        "Woodstock by WhenBoat sa iPhone, navy na may dilaw na barko. Papuntang Oakland, mula Alameda Landing papuntang Jack London Square. Umalis sa loob ng 12 min. Umalis bago mag-5:16 · 5:26 na ferry. Susunod na opsyon: umalis bago mag-5:38. Pagkatapos, ang mga biyahe ng 5:26, 5:48 at 6:10.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Mga widget, light o dark, at countdown kapag nag-set ka ng alerto.",
@@ -95,7 +93,7 @@ const tl: Strings = {
     macClock: "Sun 12:35 PM",
     mac: "Mac",
     macHtml:
-      'Isang maliit na orasan sa menu bar: <span class="str">12 min</span>, o <span class="str">Umalis nang 5:00</span>. I-click para makita ang buong sagot.',
+      'Isang maliit na orasan sa menu bar: <span class="str">12 min</span>, o <span class="str">Umalis 5:00</span>. I-click para makita ang buong sagot.',
     web: "Web",
     webHtml:
       'Ang buong board sa kahit anong browser sa <a href="{board}" class="link">whenboat.app</a>. Walang kailangang i-install.',
@@ -114,7 +112,7 @@ const tl: Strings = {
       { b: "Walang account.", rest: "Walang kailangang i-sign up." },
       {
         b: "Sa device mo lang ang lokasyon mo.",
-        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na. Hindi ito nag-iingat ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo.",
+        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Hindi ito nag-iingat ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo.",
       },
       {
         b: "Sa device mo lang ang mga setting mo.",
@@ -151,7 +149,7 @@ const tl: Strings = {
       },
       {
         q: "Saan galing ang mga oras, at gaano katumpak ang mga ito?",
-        html: 'Mula sa mga iskedyul na inilalathala ng San Francisco Bay Ferry at Golden Gate Ferry, walang binagong oras. Sa ilalim ng bawat sagot, pinangangalanan ng WhenBoat ang operator na ang mga oras ang ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito mapanindigan ang data, sinasabi nito ang <span class="str">Expired na ang iskedyul</span> sa halip na manghula. Kasinghusay lang ng oras ng pag-alis mo ang mga minutong ibinibigay mo, kaya orasan mo ang lakad mo nang isang beses.',
+        html: 'Mula sa mga iskedyul na inilalathala ng San Francisco Bay Ferry at Golden Gate Ferry, walang binagong oras. Sa ilalim ng bawat sagot, pinangangalanan ng WhenBoat ang operator na ang mga oras ang ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito mapanindigan ang data, sinasabi nito ang <span class="str">Luma na ang iskedyul</span> sa halip na manghula. Kasinghusay lang ng oras ng pag-alis mo ang mga minutong ibinibigay mo, kaya orasan mo ang lakad mo nang isang beses.',
       },
       {
         q: "Gumagana ba ito offline?",
@@ -160,7 +158,7 @@ const tl: Strings = {
       { q: "Magkano ito?", html: "Wala. Walang bayad, walang subscription, walang ads." },
       {
         q: "Ano ang alam ng WhenBoat tungkol sa akin?",
-        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na. Sa device mo lang ang lokasyon mo, at walang iniingatang coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
+        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo, at walang iniingatang coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
       },
       {
         q: "May Android app ba? Magagamit ko ba ito sa web?",
@@ -168,8 +166,23 @@ const tl: Strings = {
       },
       {
         q: "Paano kung nahuli o kanselado ang isang barko?",
-        html: 'Sa ngayon, hindi ito malalaman ng WhenBoat. Hindi pa naka-on ang mga live update, kaya ipinapakita nito ang mga oras sa iskedyul at sinasabi ito (<span class="str">Oras sa iskedyul lang</span>). Tingnan ang mga abiso ng operator, lalo na kapag masama ang panahon, sa mga holiday at para sa huling barko. Kapag dumating ang mga live update, hindi ka pa rin bibigyan ng dagdag na oras ng pagkaantala, at aalisin sa sagot ang kanseladong barko, kasama ang alerto nito.',
+        html: 'Sa ngayon, hindi ito malalaman ng WhenBoat. Hindi pa naka-on ang mga live update, kaya ipinapakita nito ang mga oras sa iskedyul, at sinasabi ng linya sa ilalim ng sagot kung kanino ito (<span class="str">Iskedyul ng San Francisco Bay Ferry</span>). Tingnan ang mga abiso ng operator, lalo na kapag masama ang panahon, sa mga holiday at para sa huling barko. Kapag dumating ang mga live update, hindi ka pa rin bibigyan ng dagdag na oras ng pagkaantala, at aalisin sa sagot ang kanseladong barko, kasama ang alerto nito.',
       },
+  clock: {
+    tryIt: "Subukan. Piliin ang barko mo.",
+    example: "Halimbawa: {time}",
+    now: "Ngayon: {time}",
+    whenToLeave: "Kailan aalis",
+    nextSailings: "Mga susunod na biyahe",
+    margin: "Palugit",
+    pinLabel: "Ipakita ang isang karaniwang araw nang {time}",
+    pinHint: "Kapag naka-off, ang totoong oras ang gamit.",
+    failed:
+      "Hindi na-load ang iskedyul, kaya nananatili ang orasan sa isang gabi ng karaniwang araw. Nasa web board ang barko mo.",
+    saidFlip: "Binaligtad ang direksyon. ",
+    saidPinned: "Ipinapakita ang isang karaniwang araw. ",
+    saidReal: "Ipinapakita ang totoong oras. ",
+  },
     ],
   },
   clock: {
