@@ -22,6 +22,7 @@
 		12A7A574464C6075C12D3E3F /* TimetableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC033862BD6C60EF662598D /* TimetableView.swift */; };
 		169F7F81C90983FECEE5722B /* MenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E3163A702AD54BEAA2213C /* MenuBar.swift */; };
 		16C5072A2AD2BB4283BC1242 /* RoutePickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929FD423CFF50BCD81CA177E /* RoutePickerTests.swift */; };
+		1DA94E214BBC45B7C6B923F7 /* WoodstockAccessibilityAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CE288DEE491ADF63F7FB15 /* WoodstockAccessibilityAuditTests.swift */; };
 		1DB20FA8C495ACF7CF5BFDEC /* LiveTripIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4677304FE44310C615ABA034 /* LiveTripIntents.swift */; };
 		1EE66065092FE5B90DD08491 /* WhenBoatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */; };
 		20478C243179991D620C501F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 95AD1D3D519E99AA9BC445A8 /* Assets.xcassets */; };
@@ -30,6 +31,7 @@
 		25D6452DDEB7DE6C5B90CF12 /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
 		283484B6B58EEC0D46CAD0AC /* WaveMotionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292A81CA5B7884156AC64EA1 /* WaveMotionToggle.swift */; };
 		29D5B81E766A267BFC4E458F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F29E87E07CC6618BCA508E85 /* SettingsView.swift */; };
+		2A82AE6D9A408D02230B987A /* AccessibilityAuditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0134FF1E5F62CCE858487CA1 /* AccessibilityAuditTests.swift */; };
 		2B89FEC01C84C3DDF3C00362 /* Woodstock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F7ACC4B9CB150DF52D48A8 /* Woodstock.swift */; };
 		2E8363B16F839F6EABE637BA /* SceneSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1167705DCB9BD08173638724 /* SceneSupport.swift */; };
 		2F5757F1D3835CC91C8833D9 /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 97C2EA803F22986238621DB3 /* WhenBoatKit */; };
@@ -41,6 +43,7 @@
 		38EE6EB3147EC24F63A7FA52 /* WidgetParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 201D1D45685EBBFBDFD0C267 /* WidgetParts.swift */; };
 		39120CBE74D00B66AB271109 /* TimingSettingsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */; };
 		3A5C4E19C68DC6E275FF38AC /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5CD5AA3EF801767B09ED4696 /* WhenBoatKit */; };
+		3B3E624C8550B9DDE7C56128 /* AccessibilityAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */; };
 		3B9ADEE835A2BCD96EBFA0A8 /* LiveTripController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76AE0E13B5751F78694F2F57 /* LiveTripController.swift */; };
 		3D0715C23ECBCC0A138F67B2 /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		4346ECF034269ED806BB2086 /* CatchLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 940F71B2EC0C3A59CA3CF3E1 /* CatchLiveActivity.swift */; };
@@ -89,6 +92,7 @@
 		8C17FD519F565EE8D3B7CF30 /* TripSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD291FA69FB27C11834A35E /* TripSetupView.swift */; };
 		8E97545D4D7271692F8623F6 /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
+		938950C1543A17C92371FF31 /* AccessibilityAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */; };
 		93AED4F9798DB15A1397AFE4 /* WhenBoat.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9677388E7659F08FD24A96D0 /* WhenBoat.app */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E824C1E1F614E2D71FBC6F /* RemindControl.swift */; };
 		9BA8F348837E294A498A7183 /* WhenBoatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 392A6E8E39B12E1AB6CD593F /* WhenBoatUI */; };
@@ -240,6 +244,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0134FF1E5F62CCE858487CA1 /* AccessibilityAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAuditTests.swift; sourceTree = "<group>"; };
 		07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WhenBoatWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A363E1005D00D15BB024D68 /* WoodstockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockWidget.swift; sourceTree = "<group>"; };
 		0CE04DCF617A52EB2853B1FC /* Woodstock.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Woodstock.entitlements; sourceTree = "<group>"; };
@@ -310,6 +315,7 @@
 		9D359EFF7D10010B202260C2 /* TimingSettingsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimingSettingsSection.swift; sourceTree = "<group>"; };
 		9DC033862BD6C60EF662598D /* TimetableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimetableView.swift; sourceTree = "<group>"; };
 		9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HornPreview.swift; sourceTree = "<group>"; };
+		A1CE288DEE491ADF63F7FB15 /* WoodstockAccessibilityAuditTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WoodstockAccessibilityAuditTests.swift; sourceTree = "<group>"; };
 		A31A6482B65DA8041A9CEA4A /* NoticesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticesView.swift; sourceTree = "<group>"; };
 		A36E7F6A6C8CBE58C339BE53 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A3779307A765D6F065A3B417 /* WoodstockWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = WoodstockWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -330,6 +336,7 @@
 		D0A07350F88B93E6E97E76C0 /* WhenBoatWidgets-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "WhenBoatWidgets-macOS.entitlements"; sourceTree = "<group>"; };
 		D66D5E80A0DDA30905ED8CAD /* sfbay-snapshot.deflate */ = {isa = PBXFileReference; path = "sfbay-snapshot.deflate"; sourceTree = "<group>"; };
 		DDB4C3000AE18CF14AAC2205 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityAudit.swift; sourceTree = "<group>"; };
 		E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Notices.swift"; sourceTree = "<group>"; };
 		E9B3B218678E1FBB718A69D4 /* Entities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entities.swift; sourceTree = "<group>"; };
 		ECEE8B0AC2E77154E2A743EA /* AppModel+Live.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+Live.swift"; sourceTree = "<group>"; };
@@ -500,6 +507,7 @@
 			isa = PBXGroup;
 			children = (
 				EDBFADC049AA0B1490534728 /* LockScreenWidget.swift */,
+				A1CE288DEE491ADF63F7FB15 /* WoodstockAccessibilityAuditTests.swift */,
 				7437035B458B41DF2F94EA27 /* WoodstockFlowTests.swift */,
 				B15311CB098E6F30C3334995 /* WoodstockLocationTests.swift */,
 				5066E360D08129A67E1D371D /* WoodstockTrackTests.swift */,
@@ -510,6 +518,8 @@
 		7D771F9E50F0B88ACFD15400 /* WhenBoatUITests */ = {
 			isa = PBXGroup;
 			children = (
+				DEA5746F972C072404DE6D6E /* AccessibilityAudit.swift */,
+				0134FF1E5F62CCE858487CA1 /* AccessibilityAuditTests.swift */,
 				5C2602CED6B52720D31AA0E4 /* LiveActivityScreens.swift */,
 				527E505196B5942DE4F999DD /* LocationTests.swift */,
 				80FF898F83D87B7C582DA8CF /* ReminderAcceptanceTests.swift */,
@@ -1040,6 +1050,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				3B3E624C8550B9DDE7C56128 /* AccessibilityAudit.swift in Sources */,
+				2A82AE6D9A408D02230B987A /* AccessibilityAuditTests.swift in Sources */,
 				DA383AABA7A5A9E336549180 /* LiveActivityScreens.swift in Sources */,
 				DA4394A246AACF95CC311DFD /* LocationTests.swift in Sources */,
 				253523E7B706D6BE963D5D49 /* ReminderAcceptanceTests.swift in Sources */,
@@ -1139,9 +1151,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				938950C1543A17C92371FF31 /* AccessibilityAudit.swift in Sources */,
 				8B1CF6D7763F48AA440BF8DC /* LiveActivityScreens.swift in Sources */,
 				60A457223414990B18428807 /* LockScreenWidget.swift in Sources */,
 				07CA69B8A94C347591F707EC /* SurfaceScreenshots.swift in Sources */,
+				1DA94E214BBC45B7C6B923F7 /* WoodstockAccessibilityAuditTests.swift in Sources */,
 				869A989C97E599D4CE77AFD1 /* WoodstockFlowTests.swift in Sources */,
 				E79FD4D3BA749835BF2298AF /* WoodstockLocationTests.swift in Sources */,
 				752E25896CCA9DAD41FE045A /* WoodstockTrackTests.swift in Sources */,
