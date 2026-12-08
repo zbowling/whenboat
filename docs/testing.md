@@ -319,6 +319,7 @@ fails, unless `A11yFindings.notAnIssue` filters it.
 | Run | Where | Result |
 |---|---|---|
 | `apple/scripts/accessibility-audit.sh`, both apps, light and dark, default and AX5, after the review fixes (A11Y-IOS-01 to 09) | new iPhone 17 Pro simulator, iOS 27.2, deleted afterwards; 2026-12-08 | ✅ 38 of 38 test cases passed (`testLiveActivity` skipped: opt-in), `A11yFindings.known` empty, 418 issues logged, none new. Two pages went unaudited (the audit timed out three times): Woodstock's reminder sheet at AX5, one page near the bottom, light and dark. The same test alone, on a fresh simulator, audited every page (and on the code before the review fixes too), so it is the audit's timing late in a long run, not the page |
+| The same, on the build 4 integration branch (with Siri phase 1's tip in Settings and the timetable that opens centered on the next boat) | new iPhone 17 Pro simulator, iOS 27.2, deleted afterwards; 2026-12-08 | First run: 30 of 38 passed. Not regressions in the app: `testSettings` (both apps) met the system `SiriTipView` (filtered, above), and `testTimetable` (both) didn't find the title at AX5 because the list now opens centered on the next boat past the title row (the test now scrolls back to the top first, so the audit covers the list from the top as before). Those four tests rerun, light and dark: all passed. Unaudited after a timeout: the reminder sheet at light AX5 (both apps), as in the run above |
 
 **What `notAnIssue` lets through** (each filter sits next to its reason).
 Narrowed in the review (2026-12-08):
@@ -333,6 +334,10 @@ Narrowed in the review (2026-12-08):
   named clipped text fails.
 - `Close` / `Done` contrast: the system's glass toolbar button only
   (`XCUIElement.ElementType.button`).
+- Settings' `SiriTipView` (Siri phase 1, met in the build 4 integration):
+  its ✕ (`xmark`, `Close`, an 11 pt hit area) and its phrase's
+  `textClipped` (drawn whole, wrapping at AX5). App Intents draws the tip;
+  the app can't size it, and `Siri & Shortcuts` stays below it.
 - The status bar and home indicator bounds are an iPhone 17 Pro's
   (`A11yFindings.screen`); `a11yLaunch` now fails on any other screen size.
 
