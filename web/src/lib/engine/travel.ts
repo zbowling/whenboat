@@ -10,6 +10,7 @@
 // 2026-12-06). The answer engine takes the in-memory `Here` state as an
 // optional input (answer.ts), and with none every rule is unchanged.
 
+import { type Lang, tr } from "./i18n";
 import { clockTime, fullTime } from "./time";
 import type { Clock, LineWindow, PlanLine } from "./types";
 
@@ -425,10 +426,8 @@ export const bandUsable = (band: Band | null | undefined, mode: TravelMode, now:
 
 // ─── Labels ───
 
-const minutesWord = (n: number) => (n === 1 ? "minute's" : "minutes'");
-
 /** The noun after the minutes: `walk`, `drive`, `bike ride` (owner question B6). */
-export const modeWord = (mode: TravelMode): string => (mode === "bike" ? "bike ride" : mode);
+export const modeWord = (mode: TravelMode, lang: Lang = "en"): string => tr(lang, `mode.${mode}`);
 
 /**
  * `11–21 min walk from here`, `14 min walk from here`, `up to 6 min walk
@@ -444,20 +443,20 @@ export function bandLabel(
   from: number | null,
   timeZone: string,
   clock: Clock,
+  lang: Lang = "en",
 ): { text: string; spoken: string } {
   const { loMinutes: lo, hiMinutes: hi } = band;
-  const word = modeWord(mode);
-  const where = (t: string) => (from === null ? `${word} from here` : `${word} from where you were at ${t}`);
-  const text = lo === hi ? `${hi} min` : lo === 0 ? `up to ${hi} min` : `${lo}–${hi} min`;
-  const spoken =
-    lo === hi
-      ? `${hi} ${minutesWord(hi)}`
-      : lo === 0
-        ? `up to ${hi} ${minutesWord(hi)}`
-        : `${lo} to ${hi} ${minutesWord(hi)}`;
+  const kind = lo === hi ? "exact" : lo === 0 ? "upTo" : "range";
+  const label = (minutes: string, time: string | null) =>
+    time === null
+      ? tr(lang, "band.fromHere", { minutes, mode: modeWord(mode, lang) })
+      : tr(lang, "band.fromWhere", { minutes, mode: modeWord(mode, lang), time });
   return {
-    text: `${text} ${where(from === null ? "" : clockTime(from, timeZone, clock))}`,
-    spoken: `${spoken} ${where(from === null ? "" : fullTime(from, timeZone, clock))}`,
+    text: label(tr(lang, `band.${kind}`, { lo, hi }), from === null ? null : clockTime(from, timeZone, clock)),
+    spoken: label(
+      tr(lang, `band.spoken.${kind}`, { lo, hi }),
+      from === null ? null : fullTime(from, timeZone, clock, lang),
+    ),
   };
 }
 

@@ -3,8 +3,9 @@
 // (Voice.kt) build the same text. Only Apple speaks it today; the web keeps
 // the engine so a later assistant surface starts from the same words.
 
-import { routeLine, rowDay } from "./labels";
-import { dayLabel, fullTime, localDate, parseInstant } from "./time";
+import { firstSentence, type Lang, listOf, sentences, tr } from "./i18n";
+import { routeLine } from "./labels";
+import { dayKind, dayLabel, dayTime, fullTime, localDate, parseInstant } from "./time";
 import type { Answer, Clock, DepartureBoard, RowStatus, TerminalRef } from "./types";
 
 type Named = Pick<TerminalRef, "shortName">;
@@ -23,22 +24,34 @@ export const TERMINAL_GONE = "That terminal is no longer in the timetable.";
 /** Woodstock's remind intent, when the side the rider is on is unknown. */
 export const WHICH_WAY = "Which way are you going?";
 
-export const needsTimetable = (appName: string) => `Open ${appName} once to download the timetable.`;
-export const notificationsOff = (appName: string) => `Notifications are off for ${appName}, so no alert was set.`;
-export const sameTerminal = (t: Named) => `From and To are both ${t.shortName}. Choose two different terminals.`;
-export const noRoute = (from: Named, to: Named) =>
-  `The timetable on this device has no boats from ${from.shortName} to ${to.shortName}.`;
-export const noTimetable = (t: Named, end: "from" | "to") =>
-  `There's no timetable for boats ${end} ${t.shortName} on this device.`;
+/** The fixed sentences in `lang`: DEMO_SENTENCE, SAILING_GONE, NO_ALERT, TERMINAL_GONE, WHICH_WAY. */
+export const voiceSentences = (lang: Lang = "en") => ({
+  demo: tr(lang, "voice.demo"),
+  sailingGone: tr(lang, "voice.sailingGone"),
+  noAlert: tr(lang, "voice.noAlert"),
+  terminalGone: tr(lang, "voice.terminalGone"),
+  whichWay: tr(lang, "voice.whichWay"),
+});
 
-/** The spoken answer's first sentence: the headline in words (`Leave in 12 minutes`, `No more boats today`). */
-function firstSentence(spoken: string): string {
-  const i = spoken.indexOf(". ");
-  return i >= 0 ? spoken.slice(0, i) : spoken.replace(/\.$/, "");
-}
+export const needsTimetable = (appName: string, lang: Lang = "en") =>
+  tr(lang, "voice.needsTimetable", { app: appName });
+export const notificationsOff = (appName: string, lang: Lang = "en") =>
+  tr(lang, "voice.notificationsOff", { app: appName });
+export const sameTerminal = (t: Named, lang: Lang = "en") => tr(lang, "voice.sameTerminal", { terminal: t.shortName });
+export const noRoute = (from: Named, to: Named, lang: Lang = "en") =>
+  tr(lang, "voice.noRoute", { from: from.shortName, to: to.shortName });
+export const noTimetable = (t: Named, end: "from" | "to", lang: Lang = "en") =>
+  tr(lang, end === "from" ? "voice.noTimetableFrom" : "voice.noTimetableTo", { terminal: t.shortName });
 
-const withDemo = (d: VoiceDialog, demo: boolean): VoiceDialog =>
-  demo ? { full: `${d.full} ${DEMO_SENTENCE}`, supporting: `${d.supporting} ${DEMO_SENTENCE}` } : d;
+/** What goes between two whole sentences: a space, or nothing after `。`. */
+const space = (lang: Lang) => (tr(lang, "punct.sentenceJoin").endsWith(" ") ? " " : "");
+
+const withDemo = (d: VoiceDialog, demo: boolean, lang: Lang): VoiceDialog => {
+  if (!demo) return d;
+  const sp = space(lang);
+  const sentence = tr(lang, "voice.demo");
+  return { full: `${d.full}${sp}${sentence}`, supporting: `${d.supporting}${sp}${sentence}` };
+};
 
 /**
  * The answer as Siri says it: full `{route}. {answer.spoken}[ {also}][ Demo
@@ -50,15 +63,18 @@ export function answerDialog(args: {
   to: Named;
   demo: boolean;
   also?: string | null;
+  lang?: Lang;
 }): VoiceDialog {
-  const route = routeLine(args.from, args.to).spoken;
-  const also = args.also ? ` ${args.also}` : "";
+  const lang = args.lang ?? "en";
+  const route = routeLine(args.from, args.to, lang).spoken;
+  const also = args.also ? `${space(lang)}${args.also}` : "";
   return withDemo(
     {
-      full: `${route}. ${args.answer.spoken}${also}`,
-      supporting: `${route}. ${firstSentence(args.answer.spoken)}.${also}`,
+      full: `${sentences(lang, [route, args.answer.spoken])}${also}`,
+      supporting: `${sentences(lang, [route, firstSentence(lang, args.answer.spoken)])}${also}`,
     },
     args.demo,
+    lang,
   );
 }
 
@@ -69,10 +85,15 @@ export function rowSentence(
   timeZone: string,
   clock: Clock,
   spokenStatus: string,
+  lang: Lang = "en",
 ): string {
-  const day = rowDay(departure, now, timeZone);
-  const words = day === null ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
-  return `${fullTime(departure, timeZone, clock)} ferry${words}, ${spokenStatus}`;
+  const date = localDate(departure, timeZone);
+  const today = localDate(now, timeZone);
+  const kind = dayKind(date, today);
+  const time = fullTime(departure, timeZone, clock, lang);
+  if (kind === "today") return tr(lang, "voice.row", { time, status: spokenStatus });
+  if (kind === "tomorrow") return tr(lang, "voice.rowTomorrow", { time, status: spokenStatus });
+  return tr(lang, "voice.rowOn", { time, day: dayLabel(date, today, lang), status: spokenStatus });
 }
 
 /** Rows Siri reads aloud: the main screen's first three. */
@@ -90,16 +111,22 @@ export function nextFerriesDialog(args: {
   now: number;
   clock: Clock;
   demo: boolean;
+  lang?: Lang;
 }): VoiceDialog {
   const { board, now, clock } = args;
-  const sentences = args.rows.slice(0, SPOKEN_ROWS).flatMap((r) => {
+  const lang = args.lang ?? "en";
+  const said = args.rows.slice(0, SPOKEN_ROWS).flatMap((r) => {
     const s = board.sailings.find((x) => x.id === r.sailingId);
-    return s ? [rowSentence(parseInstant(s.scheduledDeparture), now, board.timeZone, clock, r.spoken)] : [];
+    return s ? [rowSentence(parseInstant(s.scheduledDeparture), now, board.timeZone, clock, r.spoken, lang)] : [];
   });
-  if (sentences.length === 0)
-    return answerDialog({ answer: args.answer, from: board.from, to: board.to, demo: args.demo });
-  const route = routeLine(board.from, board.to).spoken;
-  return withDemo({ full: `${route}. ${sentences.join(". ")}.`, supporting: `${route}. ${sentences[0]}.` }, args.demo);
+  if (said.length === 0)
+    return answerDialog({ answer: args.answer, from: board.from, to: board.to, demo: args.demo, lang });
+  const route = routeLine(board.from, board.to, lang).spoken;
+  return withDemo(
+    { full: sentences(lang, [route, ...said]), supporting: sentences(lang, [route, said[0]!]) },
+    args.demo,
+    lang,
+  );
 }
 
 export interface TerminalOption<T extends TerminalRef = TerminalRef> {
@@ -127,32 +154,30 @@ export function terminalChoice<T extends TerminalRef>(args: {
   end: "from" | "to";
   options: readonly TerminalOption<T>[];
   remembered: string | null;
+  lang?: Lang;
 }): TerminalPick<T> {
   const { fixed, end, options, remembered } = args;
-  if (options.length === 0) return { pick: null, others: [], also: null, message: noTimetable(fixed, end) };
+  const lang = args.lang ?? "en";
+  if (options.length === 0) return { pick: null, others: [], also: null, message: noTimetable(fixed, end, lang) };
   const ranked = [...options].sort((a, b) => b.sailings - a.sailings || byName(a.terminal, b.terminal));
   const pick = ranked.find((o) => o.terminal.id === remembered) ?? ranked[0]!;
   const others = ranked.filter((o) => o !== pick && o.sailings > 0).map((o) => o.terminal);
-  return { pick: pick.terminal, others, also: alsoSentence(fixed, end, others), message: null };
+  return { pick: pick.terminal, others, also: alsoSentence(fixed, end, others, lang), message: null };
 }
 
-function alsoSentence(fixed: Named, end: "from" | "to", others: readonly Named[]): string | null {
+function alsoSentence(fixed: Named, end: "from" | "to", others: readonly Named[], lang: Lang): string | null {
   if (others.length === 0) return null;
   const names = others.map((t) => t.shortName);
   const list =
-    names.length === 1
-      ? names[0]
-      : names.length === 2
-        ? `${names[0]} and ${names[1]}`
-        : `${names[0]}, ${names[1]} and ${names.length - 2} more`;
-  return end === "from"
-    ? `Boats from ${fixed.shortName} also go to ${list}.`
-    : `Boats to ${fixed.shortName} also come from ${list}.`;
+    names.length <= 2
+      ? listOf(lang, names)
+      : tr(lang, "list.andMore", { first: names[0]!, second: names[1]!, n: names.length - 2 });
+  return tr(lang, end === "from" ? "voice.alsoGoTo" : "voice.alsoComeFrom", { terminal: fixed.shortName, list });
 }
 
 /** `{route}. {text}`, ending with one `.`: a reminder's confirmation with the way it goes. */
-export function reminded(from: Named, to: Named, text: string): string {
-  return `${routeLine(from, to).spoken}. ${text}${text.endsWith(".") ? "" : "."}`;
+export function reminded(from: Named, to: Named, text: string, lang: Lang = "en"): string {
+  return sentences(lang, [routeLine(from, to, lang).spoken, text]);
 }
 
 export interface VoiceAlert {
@@ -171,22 +196,29 @@ export function cancelChoice(
   alerts: readonly VoiceAlert[],
   now: number,
   clock: Clock,
+  lang: Lang = "en",
 ): { key: string | null; ask: string | null; text: string } {
   const eligible = alerts
     .filter((a) => a.scheduledDeparture > now)
     .sort((a, b) => a.scheduledDeparture - b.scheduledDeparture || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const a = eligible[0];
-  if (!a) return { key: null, ask: null, text: NO_ALERT };
-  const day = dayLabel(localDate(a.scheduledDeparture, a.timeZone), localDate(now, a.timeZone));
-  const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
+  if (!a) return { key: null, ask: null, text: tr(lang, "voice.noAlert") };
+  const date = localDate(a.scheduledDeparture, a.timeZone);
+  const today = localDate(now, a.timeZone);
+  const kind = dayKind(date, today);
   const rest = eligible.length - 1;
-  const more =
-    rest === 0 ? "" : rest === 1 ? " 1 more leave alert is still set." : ` ${rest} more leave alerts are still set.`;
-  const alert = `${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry${when} from ${a.from.shortName} to ${a.to.shortName}`;
+  const more = rest === 0 ? "" : `${space(lang)}${tr(lang, "voice.moreAlerts", { n: rest })}`;
+  const which = kind === "today" ? "voice.alert" : kind === "tomorrow" ? "voice.alertTomorrow" : "voice.alertOn";
+  const alert = tr(lang, which, {
+    time: fullTime(a.scheduledDeparture, a.timeZone, clock, lang),
+    day: kind === "today" || kind === "tomorrow" ? undefined : dayLabel(date, today, lang),
+    from: a.from.shortName,
+    to: a.to.shortName,
+  });
   return {
     key: a.key,
-    ask: `Remove the leave alert for the ${alert}?`,
-    text: `Leave alert removed for the ${alert}.${more}`,
+    ask: tr(lang, "voice.removeAsk", { alert }),
+    text: `${tr(lang, "voice.removed", { alert })}${more}`,
   };
 }
 
@@ -199,15 +231,20 @@ export function sailingEntity(args: {
   from: Named;
   to: Named;
   clock: Clock;
+  lang?: Lang;
 }): { title: string; subtitle: string } {
   const { departure, leaveBy, now, timeZone: tz, clock } = args;
+  const lang = args.lang ?? "en";
   const today = localDate(now, tz);
   const depDate = localDate(departure, tz);
   const leaveDate = localDate(leaveBy, tz);
-  const leaveDay = leaveDate === depDate ? "" : `${dayLabel(leaveDate, today)} `;
   return {
-    title: `${fullTime(departure, tz, clock)} ferry`,
-    subtitle: `${dayLabel(depDate, today)} · ${routeLine(args.from, args.to).text} · leave by ${leaveDay}${fullTime(leaveBy, tz, clock)}`,
+    title: tr(lang, "voice.entityTitle", { time: fullTime(departure, tz, clock, lang) }),
+    subtitle: tr(lang, "voice.entitySubtitle", {
+      day: dayLabel(depDate, today, lang),
+      route: routeLine(args.from, args.to, lang).text,
+      leave: dayTime(fullTime(leaveBy, tz, clock, lang), leaveDate === depDate ? null : leaveDate, today, lang),
+    }),
   };
 }
 
@@ -222,13 +259,20 @@ export interface ShuttleDirection {
  * Woodstock's "When's the next shuttle?": the direction from the dock the
  * rider is at when known (`at`), else both in the order the app shows them.
  */
-export function shuttleDialog(directions: readonly ShuttleDirection[], at: string | null, demo: boolean): VoiceDialog {
+export function shuttleDialog(
+  directions: readonly ShuttleDirection[],
+  at: string | null,
+  demo: boolean,
+  lang: Lang = "en",
+): VoiceDialog {
   const from = directions.find((d) => d.from.id === at);
   const said = (from ? [from] : directions).map((d) =>
-    answerDialog({ answer: d.answer, from: d.from, to: d.to, demo: false }),
+    answerDialog({ answer: d.answer, from: d.from, to: d.to, demo: false, lang }),
   );
+  const sp = space(lang);
   return withDemo(
-    { full: said.map((d) => d.full).join(" "), supporting: said.map((d) => d.supporting).join(" ") },
+    { full: said.map((d) => d.full).join(sp), supporting: said.map((d) => d.supporting).join(sp) },
     demo,
+    lang,
   );
 }

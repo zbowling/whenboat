@@ -17,6 +17,7 @@ import {
 } from "./answer";
 import { alternativeLabel } from "./labels";
 import { travelFootnote } from "./pace";
+import { type Lang, tr } from "./i18n";
 import { fullTime, localDate, parseInstant } from "./time";
 import { HERE_HORIZON_MINUTES, type Here } from "./travel";
 import type { Clock, DepartureBoard, FootnoteSegment, Plan, Sailing } from "./types";
@@ -45,9 +46,9 @@ interface Minutes {
   marginMinutes: number;
 }
 
-const GONE = "That sailing is no longer in the timetable";
-const ALERT_TITLE = "Time to leave for the ferry";
-const cancelledMessage = (dep: string) => `The ${dep} ferry was cancelled, so its reminder was removed.`;
+const gone = (lang: Lang) => tr(lang, "reminder.gone");
+const alertTitle = (lang: Lang) => tr(lang, "reminder.title");
+const cancelledMessage = (time: string, lang: Lang) => tr(lang, "reminder.cancelled", { time });
 
 /**
  * Up to two catchable sailings departing after the one at `scheduled`
@@ -72,15 +73,23 @@ function alertText(
   plan: Minutes,
   sound: ReminderSound,
   clock: Clock,
+  lang: Lang,
 ) {
   const tz = board.timeZone;
-  const dep = fullTime(scheduled, tz, clock);
-  const fire = fullTime(fireAt, tz, clock);
+  const dep = fullTime(scheduled, tz, clock, lang);
+  const fire = fullTime(fireAt, tz, clock, lang);
+  const route = { from: board.from.shortName, to: board.to.shortName };
   return {
-    title: ALERT_TITLE,
-    body: `Leave now for the ${dep} ferry from ${board.from.shortName} to ${board.to.shortName}.`,
-    confirmation: sound === "horn" ? `Boat horn set for ${fire}` : `Quiet alert set for ${fire}`,
-    summary: `${board.from.shortName} → ${board.to.shortName} · ${dep} ferry · ${plan.accessMinutes} min travel + ${plan.marginMinutes} min margin · alert at ${fire}`,
+    title: alertTitle(lang),
+    body: tr(lang, "reminder.body", { time: dep, ...route }),
+    confirmation: tr(lang, sound === "horn" ? "reminder.hornSet" : "reminder.quietSet", { time: fire }),
+    summary: tr(lang, "reminder.summary", {
+      ...route,
+      time: dep,
+      access: plan.accessMinutes,
+      margin: plan.marginMinutes,
+      alert: fire,
+    }),
   };
 }
 
@@ -91,8 +100,11 @@ export function planReminder(args: {
   plan: Minutes;
   sound: ReminderSound;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): ReminderPlan {
   const { board, sailingId, now, plan, sound, clock } = args;
+  const lang = args.lang ?? "en";
   const tz = board.timeZone;
   const s = board.sailings.find((x) => x.id === sailingId);
   const empty = { title: null, body: null, confirmation: null, summary: null, message: null };
@@ -102,7 +114,7 @@ export function planReminder(args: {
       key: "",
       fireAt: null,
       alternatives: [],
-      text: { ...empty, message: GONE },
+      text: { ...empty, message: gone(lang) },
     };
   const key = reminderKey(board.region, s.serviceDate, s.tripId, board.from.id);
   const e = evaluate(s, now, plan);
@@ -115,7 +127,7 @@ export function planReminder(args: {
       key,
       fireAt: null,
       alternatives,
-      text: { ...empty, message: cancelledMessage(fullTime(e.scheduled, tz, clock)) },
+      text: { ...empty, message: cancelledMessage(fullTime(e.scheduled, tz, clock, lang), lang) },
     };
   }
   if (e.leaveBy <= now) {
@@ -124,7 +136,7 @@ export function planReminder(args: {
       key,
       fireAt: e.leaveBy,
       alternatives,
-      text: { ...empty, message: "Time to leave now" },
+      text: { ...empty, message: tr(lang, "reminder.leaveNow") },
     };
   }
   return {
@@ -132,7 +144,7 @@ export function planReminder(args: {
     key,
     fireAt: e.leaveBy,
     alternatives: [],
-    text: { ...alertText(board, e.scheduled, e.leaveBy, plan, sound, clock), message: null },
+    text: { ...alertText(board, e.scheduled, e.leaveBy, plan, sound, clock, lang), message: null },
   };
 }
 
@@ -261,8 +273,11 @@ export function reconcile(args: {
   board: DepartureBoard | null;
   now: number;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): Reconciled {
   const { reminder: r, board, now, clock } = args;
+  const lang = args.lang ?? "en";
   const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
   const { sailing: s, rekey } = findSailing(r, board);
   const keep: Reconciled = { action: "keep", rekey, fireAt: r.fireAt, alternatives: [], text: NO_TEXT };
@@ -288,14 +303,14 @@ export function reconcile(args: {
       alternatives: alts.map((c) => c.sailing.id),
       text: {
         ...NO_TEXT,
-        message: e ? cancelledMessage(fullTime(scheduled, board.timeZone, clock)) : GONE,
-        alternatives: alts.map((c) => alternativeLabel(c.scheduled, now, board.timeZone, clock)),
+        message: e ? cancelledMessage(fullTime(scheduled, board.timeZone, clock, lang), lang) : gone(lang),
+        alternatives: alts.map((c) => alternativeLabel(c.scheduled, now, board.timeZone, clock, lang)),
       },
     };
   }
 
   // 5. The deadline is already here: sound once, now, if it hasn't yet.
-  const words = alertText(board, e.scheduled, e.leaveBy, plan, r.sound, clock);
+  const words = alertText(board, e.scheduled, e.leaveBy, plan, r.sound, clock, lang);
   if (e.leaveBy <= now) {
     if (r.fireAt <= now) return keep;
     return {
@@ -344,17 +359,21 @@ export function deliver(args: {
   board: DepartureBoard | null;
   now: number;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): Delivered {
   const { reminder: r, board, clock } = args;
+  const lang = args.lang ?? "en";
   const rc = reconcile(args);
   if (rc.action === "departed") return { action: "drop", rekey: rc.rekey, alternatives: [], text: NO_TEXT };
   if (rc.action === "remove")
     return { action: "remove", rekey: rc.rekey, alternatives: rc.alternatives, text: rc.text };
-  if (!board) return { action: "show", rekey: rc.rekey, alternatives: [], text: { ...NO_TEXT, title: ALERT_TITLE } };
+  if (!board)
+    return { action: "show", rekey: rc.rekey, alternatives: [], text: { ...NO_TEXT, title: alertTitle(lang) } };
   const { sailing } = findSailing(r, board);
   const scheduled = sailing ? parseInstant(sailing.scheduledDeparture) : parseInstant(r.scheduledDeparture);
   const plan: Minutes = { accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes };
-  const words = alertText(board, scheduled, rc.fireAt ?? r.fireAt, plan, r.sound, clock);
+  const words = alertText(board, scheduled, rc.fireAt ?? r.fireAt, plan, r.sound, clock, lang);
   return {
     action: "show",
     rekey: rc.rekey,
@@ -391,8 +410,11 @@ export function sheetAccessMinutes(args: {
   armed: { accessMinutes: number } | null;
   now: number;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): SheetDefault {
   const { board, sailing, plan, here, armed, now, clock } = args;
+  const lang = args.lang ?? "en";
   const tz = board.timeZone;
   const hb = hereBasis(board, now, plan, here);
   // A commute plan's usual time takes the line when the rider drives (commute.ts `usualDrives`).
@@ -428,24 +450,34 @@ export function sheetAccessMinutes(args: {
       timeZone: tz,
       clock,
       lineMinutes: floor - c.basisMinutes,
+      lang,
     });
     return {
       minutes: floor,
-      caption: said ? [{ kind: "here", text: said.text, url: null, spoken: said.spoken }, attributionSegment()] : [],
+      caption: said
+        ? [{ kind: "here", text: said.text, url: null, spoken: said.spoken }, attributionSegment(lang)]
+        : [],
     };
   }
   if (B === null || !here || B <= base) return { minutes: base, caption: [] };
   // The commute model names the held estimate as the footnote does: one number, at the rider's pace.
   const paced = plan.commute?.heldFootnote
-    ? travelFootnote({ basis: plan.commute.heldFootnote, bufferMinutes: 0, accessTo: "terminal", timeZone: tz, clock })
+    ? travelFootnote({
+        basis: plan.commute.heldFootnote,
+        bufferMinutes: 0,
+        accessTo: "terminal",
+        timeZone: tz,
+        clock,
+        lang,
+      })
     : null;
-  const label = paced ?? heldLabel(hb, here, tz, clock).label;
+  const label = paced ?? heldLabel(hb, here, tz, clock, lang).label;
   return {
     minutes: B,
     caption: [
       { kind: "here", text: label.text, url: null, spoken: label.spoken },
-      attributionSegment(),
-      ...demoSegments(here, true, true),
+      attributionSegment(lang),
+      ...demoSegments(here, true, true, lang),
     ],
   };
 }
@@ -467,13 +499,23 @@ export function sheetCannotLine(args: {
   here: Here | null;
   now: number;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): string | null {
   const { board, sailingId, plan, here, now, clock } = args;
+  const lang = args.lang ?? "en";
   const s = board.sailings.find((x) => x.id === sailingId);
   if (!here || !s) return null;
   const answer = computeAnswer({ board, now, plan, deviceTimeZone: board.timeZone, clock, here });
   if (answer.rows.find((r) => r.sailingId === sailingId)?.reach !== "cannot") return null;
-  return missedNote(evaluate(s, now, plan), "cannot", here.mode, false, (ms) => fullTime(ms, board.timeZone, clock));
+  return missedNote(
+    evaluate(s, now, plan),
+    "cannot",
+    here.mode,
+    false,
+    (ms) => fullTime(ms, board.timeZone, clock, lang),
+    lang,
+  );
 }
 
 /**

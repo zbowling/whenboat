@@ -6,6 +6,7 @@
 // Pinned by service/fixtures/connections/cases.json. Swift and Kotlin build
 // the same rows and text.
 
+import { type Lang, tr } from "./i18n";
 import { clockTime, fullTime, localDate, parseInstant } from "./time";
 import type { Clock, DepartureBoard, ISODateTime, Sailing } from "./types";
 
@@ -49,6 +50,8 @@ export interface ConnectionRow {
 
 /** Shown once at the top of a timetable list that has any connection. */
 export const CONNECTIONS_NOTE = "WhenBoat's connections, from the timetable. Not guaranteed.";
+/** CONNECTIONS_NOTE in `lang`. */
+export const connectionsNote = (lang: Lang = "en") => tr(lang, "connections.note");
 
 const MINUTE = 60_000;
 
@@ -157,6 +160,7 @@ export function connections(
   ferries: DepartureBoard[],
   rule: ConnectionRule,
   clock: Clock,
+  lang: Lang = "en",
 ): ConnectionRow[] {
   const tz = shown.timeZone;
   const T = rule.transferMinutes * MINUTE;
@@ -196,6 +200,7 @@ export function connections(
       list.map((c) => ({ place: c.place, departure: parseInstant(c.ferry.scheduledDeparture) })),
       tz,
       clock,
+      lang,
     );
     return {
       sailingId: s.id,
@@ -221,19 +226,20 @@ export function connectionText(
   ferries: { place: string; departure: number }[],
   timeZone: string,
   clock: Clock,
+  lang: Lang = "en",
 ): { label: string | null; spoken: string | null } {
   if (ferries.length === 0) return { label: null, spoken: null };
-  const [lead, prep] = kind === "toFerry" ? ["For", "to"] : ["After", "from"];
+  const key = kind === "toFerry" ? "connections.toFerry" : "connections.fromFerry";
   const say = (time: (ms: number) => string) =>
-    ferries
-      .map((f, i) =>
+    ferries.reduce(
+      (list, f, i) =>
         i === 0
-          ? `${lead} the ${time(f.departure)} ferry ${prep} ${f.place}`
-          : ` and the ${time(f.departure)} ${prep} ${f.place}`,
-      )
-      .join("");
+          ? tr(lang, key, { time: time(f.departure), place: f.place })
+          : tr(lang, `${key}More`, { list, time: time(f.departure), place: f.place }),
+      "",
+    );
   return {
     label: say((ms) => clockTime(ms, timeZone, clock)),
-    spoken: say((ms) => fullTime(ms, timeZone, clock)),
+    spoken: say((ms) => fullTime(ms, timeZone, clock, lang)),
   };
 }

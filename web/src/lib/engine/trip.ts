@@ -12,6 +12,7 @@
 // THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `TRIP` (the tuning, and
 // `memoryShape`, owner question 4) and `TRIP_CAPTIONS` (question 8).
 
+import { type Lang, tr } from "./i18n";
 import type { Located } from "./near";
 import { addDays, daysBetween, localDate, localParts, parseInstant, zonedInstant } from "./time";
 import type { TravelMode } from "./travel";
@@ -129,6 +130,8 @@ export interface ChooseTripInput {
   catalog: TripCatalog;
   boards: TripBoard[];
   timeZone: string;
+  /** The language of the captions (docs/localization.md); `en` when absent. */
+  lang?: Lang;
   now: number;
   /** A trip in progress. */
   trip: TripPair | null;
@@ -156,17 +159,26 @@ export interface TripChoice {
 
 // ─── Captions ───
 
-export function tripCaption(args: { source: string; located: Pick<Located, "confirmed" | "demo"> | null }): {
+export function tripCaption(args: {
+  source: string;
+  located: Pick<Located, "confirmed" | "demo"> | null;
+  lang?: Lang;
+}): {
   caption: string | null;
   spokenCaption: string | null;
 } {
   const { source, located } = args;
+  const lang = args.lang ?? "en";
+  const said = (id: keyof typeof TRIP_CAPTIONS) => ({
+    caption: tr(lang, `trip.${id}.caption`),
+    spokenCaption: tr(lang, `trip.${id}.spoken`),
+  });
   if (source === "near") {
     // Invariant 6: a demo location is always labelled, even on a carried terminal.
-    if (located && (located.demo.table || located.demo.location)) return TRIP_CAPTIONS.demo;
-    if (located?.confirmed) return TRIP_CAPTIONS.near;
+    if (located && (located.demo.table || located.demo.location)) return said("demo");
+    if (located?.confirmed) return said("near");
   }
-  if (source === "pick" || source === "trip" || source === "return") return TRIP_CAPTIONS[source];
+  if (source === "pick" || source === "trip" || source === "return") return said(source);
   return { caption: null, spokenCaption: null };
 }
 
@@ -350,7 +362,14 @@ export function chooseTrip(input: ChooseTripInput): TripChoice {
     source: TripSource,
     nextChange: number | null = null,
     guessed = false,
-  ): TripChoice => ({ from: pair.from, to: pair.to, source, guessed, ...tripCaption({ source, located }), nextChange });
+  ): TripChoice => ({
+    from: pair.from,
+    to: pair.to,
+    source,
+    guessed,
+    ...tripCaption({ source, located, lang: input.lang }),
+    nextChange,
+  });
 
   // 1. A trip in progress keeps its terminals until it ends.
   if (input.trip) return result({ from: id(input.trip.from), to: id(input.trip.to) }, "trip");
@@ -617,14 +636,19 @@ export const forgetTrips = (): Entry[] => [];
  * showing … to …, near you.` Null on the first draw and when FROM and TO are
  * unchanged. Spoken only, with no times.
  */
-export function tripAnnouncement(previous: TripChoice | null, next: TripChoice, catalog: TripCatalog): string | null {
+export function tripAnnouncement(
+  previous: TripChoice | null,
+  next: TripChoice,
+  catalog: TripCatalog,
+  lang: Lang = "en",
+): string | null {
   if (!previous) return null;
   if (previous.from === null || previous.to === null) return null;
   if (next.from === null || next.to === null) return null;
   if (previous.from === next.from && previous.to === next.to) return null;
   const name = (id: string) => catalog.terminals.find((t) => t.id === id)?.name ?? id;
-  const near = next.caption === TRIP_CAPTIONS.near.caption ? ", near you" : "";
-  return `Now showing ${name(next.from)} to ${name(next.to)}${near}.`;
+  const near = next.caption === tr(lang, "trip.near.caption");
+  return tr(lang, near ? "trip.nowShowingNear" : "trip.nowShowing", { from: name(next.from), to: name(next.to) });
 }
 
 // ─── Setup ───

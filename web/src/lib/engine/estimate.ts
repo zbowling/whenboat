@@ -1,6 +1,8 @@
 // Optional manual access-time helpers. Never uses coordinates or straight-line
 // distance; pinned by service/fixtures/estimates/cases.json.
 
+import { type Lang, tr } from "./i18n";
+
 export const COMFORTABLE_KMH = 4;
 export const BRISK_KMH = 5;
 const MAX_WALK_METERS = 10_000;
@@ -19,11 +21,13 @@ export function walkEstimate(input: {
   pathMeters: number | null;
   paceKmh: number | null;
   straightLineMeters?: number | null;
+  lang?: Lang;
 }): WalkEstimate {
+  const lang = input.lang ?? "en";
   const meters = input.pathMeters;
   // straightLineMeters is deliberately ignored: across water it means nothing.
   if (meters === null || !(meters > 0) || meters > MAX_WALK_METERS) {
-    return { kind: "askMinutes", minMinutes: null, maxMinutes: null, text: "Enter your usual minutes" };
+    return { kind: "askMinutes", minMinutes: null, maxMinutes: null, text: tr(lang, "estimate.askMinutes") };
   }
   if (input.paceKmh) {
     const m = ceilMinutes(meters, input.paceKmh);
@@ -31,7 +35,7 @@ export function walkEstimate(input: {
       kind: "single",
       minMinutes: m,
       maxMinutes: m,
-      text: `Roughly ${m} min (${km(meters)} km at ${input.paceKmh} km/h) before your boarding margin`,
+      text: tr(lang, "estimate.single", { n: m, km: km(meters), kmh: input.paceKmh }),
     };
   }
   const lo = ceilMinutes(meters, BRISK_KMH);
@@ -40,7 +44,7 @@ export function walkEstimate(input: {
     kind: "range",
     minMinutes: lo,
     maxMinutes: hi,
-    text: `Roughly ${lo}–${hi} min (${km(meters)} km at ${COMFORTABLE_KMH}–${BRISK_KMH} km/h) before your boarding margin`,
+    text: tr(lang, "estimate.range", { lo, hi, km: km(meters), slow: COMFORTABLE_KMH, fast: BRISK_KMH }),
   };
 }
 

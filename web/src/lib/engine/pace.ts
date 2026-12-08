@@ -13,6 +13,7 @@
 // `GETTING_THERE` (question 6) and `PACE` (the tuning). A later pick edits
 // those tables, not the rules.
 
+import { type Lang, tr, vehicle } from "./i18n";
 import { clockTime, fullTime, localDate } from "./time";
 import type { TravelMode } from "./travel";
 import type { Clock } from "./types";
@@ -77,10 +78,8 @@ export const PACE = {
 // ─── Helpers ───
 
 const ceilDiv = (a: number, b: number) => -Math.floor(-a / b);
-const minutesOf = (n: number) => (n === 1 ? "1 minute's" : `${n} minutes'`);
-const plural = (n: number, unit: string) => (n === 1 ? `${n} ${unit}` : `${n} ${unit}s`);
 /** `walk`, `drive`, `bike ride` (travel.ts `modeWord`). */
-const modeWord = (mode: TravelMode) => (mode === "bike" ? "bike ride" : mode);
+const modeWord = (mode: TravelMode, lang: Lang) => tr(lang, `mode.${mode}`);
 
 /** A step id this build doesn't know is 100%. */
 export const pacePercent = (pace: string): number => PACES.find((p) => p.id === pace)?.percent ?? 100;
@@ -155,16 +154,26 @@ export interface Said {
  * pace`: `From here now: 21 min → 17 min.` Null with no band and at 100%.
  * No times, so it is the same in 12 h and 24 h.
  */
-export function paceEffect(band: PaceBandMinutes | null, pace: string): Said | null {
+export function paceEffect(band: PaceBandMinutes | null, pace: string, lang: Lang = "en"): Said | null {
   const percent = pacePercent(pace);
   if (!band || percent === 100) return null;
   const n = scaleMinutes(band, percent);
-  const least = floorWon(band, percent) ? "at least " : "";
-  return {
-    text: `From here now: ${band.hiMinutes} min → ${least}${n} min.`,
-    spoken: `From here now: ${plural(band.hiMinutes, "minute")}, now ${least}${plural(n, "minute")}.`,
-  };
+  const which = floorWon(band, percent) ? "effectAtLeast" : "effect";
+  const params = { hi: band.hiMinutes, n };
+  return { text: tr(lang, `pace.${which}`, params), spoken: tr(lang, `pace.spoken.${which}`, params) };
 }
+
+/** PACES' labels and lines in `lang` (Settings → Your pace). */
+export const paceSteps = (lang: Lang = "en"): PaceStep[] =>
+  PACES.map((p) => ({ ...p, label: tr(lang, `pace.${p.id}.label`), line: tr(lang, `pace.${p.id}.line`) }));
+
+/** GETTING_THERE's labels and lines in `lang` (Settings → Getting there). */
+export const gettingThereChoices = (lang: Lang = "en") =>
+  GETTING_THERE.map((g) => ({
+    ...g,
+    label: tr(lang, `gettingThere.${g.id}.label`),
+    line: g.line === null ? null : tr(lang, `gettingThere.${g.id}.line`),
+  }));
 
 // ─── Getting there ───
 
@@ -535,44 +544,46 @@ export function travelFootnote(args: {
    * answer.ts `lineWords`', as in today's footnote.
    */
   lineMinutes?: number;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): Said | null {
   const { basis, accessTo, timeZone, clock } = args;
+  const lang = args.lang ?? "en";
+  const words = (key: string, params: Record<string, string | number>): Said => ({
+    text: tr(lang, `footnote.${key}`, params),
+    spoken: tr(lang, `footnote.spoken.${key}`, params),
+  });
   let said: Said;
   if (basis.kind === "atTerminal") return null;
   if (basis.kind === "band") {
     const percent = pacePercent(basis.pace);
     const n = scaleMinutes(basis.band, percent);
-    const least = floorWon(basis.band, percent) ? "at least " : "";
-    const paceWords = percent !== 100 && least === "" ? " at your pace" : "";
-    const where = (time: string | null) => (time === null ? `from here${paceWords}` : `from where you were at ${time}`);
-    said = {
-      text: `${least}${n} min ${modeWord(basis.mode)} ${where(basis.from === null ? null : clockTime(basis.from, timeZone, clock))}`,
-      spoken: `${least}${minutesOf(n)} ${modeWord(basis.mode)} ${where(basis.from === null ? null : fullTime(basis.from, timeZone, clock))}`,
-    };
+    const least = floorWon(basis.band, percent);
+    const mode = modeWord(basis.mode, lang);
+    if (basis.from === null) {
+      said = words(least ? "fromHereAtLeast" : percent !== 100 ? "fromHerePace" : "fromHere", { n, mode });
+    } else {
+      const key = least ? "fromWhereAtLeast" : "fromWhere";
+      said = {
+        text: tr(lang, `footnote.${key}`, { n, mode, time: clockTime(basis.from, timeZone, clock) }),
+        spoken: tr(lang, `footnote.spoken.${key}`, { n, mode, time: fullTime(basis.from, timeZone, clock, lang) }),
+      };
+    }
   } else if (basis.kind === "usual" && basis.source === "learned" && basis.pastDate && basis.mode !== null) {
-    said = {
-      text: `Your usual ${basis.minutes} min ${modeWord(basis.mode)}`,
-      spoken: `Your usual ${minutesOf(basis.minutes)} ${modeWord(basis.mode)}`,
-    };
+    said = words("usual", { n: basis.minutes, mode: modeWord(basis.mode, lang) });
   } else {
-    const least = basis.kind === "driveFloor" ? "at least " : "";
-    said = {
-      text: `${least}${basis.minutes} min to the ${accessTo}`,
-      spoken: `${least}${plural(basis.minutes, "minute")} to the ${accessTo}`,
-    };
+    const to = accessTo === "dock" ? "Dock" : "Terminal";
+    said = words(basis.kind === "driveFloor" ? `atLeastTo${to}` : `to${to}`, { n: basis.minutes });
   }
+  const plus = (part: Said): Said => ({
+    text: `${said.text}${tr(lang, "footnote.plus")}${part.text}`,
+    spoken: `${said.spoken}${tr(lang, "footnote.spoken.plus")}${part.spoken}`,
+  });
   const line = Math.max(0, args.lineMinutes ?? 0);
-  if (line > 0)
-    said = {
-      text: `${said.text} + ${line} min line`,
-      spoken: `${said.spoken}, plus ${plural(line, "minute")} for the line`,
-    };
+  if (line > 0) said = plus(words("line", { n: line }));
   const buffer = Math.max(0, args.bufferMinutes ?? 0);
   if (buffer === 0) return said;
-  return {
-    text: `${said.text} + ${buffer} min early`,
-    spoken: `${said.spoken}, plus ${plural(buffer, "minute")} early`,
-  };
+  return plus(words("early", { n: buffer }));
 }
 
 // ─── At the terminal ───
@@ -626,44 +637,57 @@ export function atTerminalText(args: {
   accessTo: "terminal" | "dock";
   timeZone: string;
   clock: Clock;
+  /** The language (docs/localization.md); `en` when absent. */
+  lang?: Lang;
 }): AtTerminalText {
   const { now, departure, ferry, next, accessTo, timeZone, clock } = args;
+  const lang = args.lang ?? "en";
   const seconds = Math.floor((departure - now) / 1000);
   const minutes = Math.floor(seconds / 60);
   let headline: string;
   let heard: string;
   let nextChange: number;
   if (seconds < 60) {
-    headline = heard = "Departing now";
+    headline = heard = tr(lang, "gate.departingNow");
     nextChange = departure;
   } else if (minutes < 180) {
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
-    headline = h === 0 ? `Departs in ${m} min` : m === 0 ? `Departs in ${h} hr` : `Departs in ${h} hr ${m} min`;
-    heard =
-      h === 0
-        ? `Departs in ${plural(m, "minute")}`
-        : m === 0
-          ? `Departs in ${plural(h, "hour")}`
-          : `Departs in ${plural(h, "hour")} ${plural(m, "minute")}`;
+    const key = h === 0 ? "departsInMin" : m === 0 ? "departsInHr" : "departsInHrMin";
+    headline = tr(lang, `gate.${key}`, { n: m, h, m });
+    heard = tr(lang, `gate.spoken.${key}`, { n: m, h, m });
     nextChange = departure - minutes * 60_000 + 1;
   } else {
-    headline = `Departs at ${clockTime(departure, timeZone, clock)}`;
-    heard = `Departs at ${fullTime(departure, timeZone, clock)}`;
+    headline = tr(lang, "gate.departsAt", { time: clockTime(departure, timeZone, clock) });
+    heard = tr(lang, "gate.departsAt", { time: fullTime(departure, timeZone, clock, lang) });
     nextChange = departure - 180 * 60_000 + 1;
   }
-  const detail = `You're at the ${accessTo} · ${clockTime(ferry, timeZone, clock)} ferry`;
-  const heardDetail = `You're at the ${accessTo} for the ${fullTime(ferry, timeZone, clock)} ferry.`;
-  let then = "Last boat of the day";
-  let heardThen = "Last boat of the day.";
+  const at = accessTo === "dock" ? "atDock" : "atTerminal";
+  const detail = tr(lang, `gate.${at}`, { ferry: vehicle(lang, "ferry", "time", clockTime(ferry, timeZone, clock)) });
+  const heardDetail = tr(lang, `gate.spoken.${at}`, {
+    ferry: vehicle(lang, "ferry", "theTime", fullTime(ferry, timeZone, clock, lang)),
+  });
+  let then = tr(lang, "answer.lastBoat");
+  let heardThen = tr(lang, "gate.spoken.lastBoat");
   if (next) {
-    then = `Then ${clockTime(next.ferry, timeZone, clock)} ferry`;
-    heardThen = `Then the ${fullTime(next.ferry, timeZone, clock)} ferry`;
+    const shown = vehicle(lang, "ferry", "time", clockTime(next.ferry, timeZone, clock));
+    const heardFerry = vehicle(lang, "ferry", "theTime", fullTime(next.ferry, timeZone, clock, lang));
     if (next.arrival !== null) {
-      then += ` · arrives ${clockTime(next.arrival, timeZone, clock)}`;
-      heardThen += ` arrives at ${fullTime(next.arrival, timeZone, clock)}`;
+      then = tr(lang, "gate.thenArrives", { ferry: shown, time: clockTime(next.arrival, timeZone, clock) });
+      heardThen = tr(lang, "gate.spoken.thenArrives", {
+        ferry: heardFerry,
+        time: fullTime(next.arrival, timeZone, clock, lang),
+      });
+    } else {
+      then = tr(lang, "gate.then", { ferry: shown });
+      heardThen = tr(lang, "gate.spoken.then", { ferry: heardFerry });
     }
-    heardThen += ".";
   }
-  return { headline, detail, next: then, spoken: `${heard}. ${heardDetail} ${heardThen}`, nextChange };
+  return {
+    headline,
+    detail,
+    next: then,
+    spoken: tr(lang, "gate.spoken", { headline: heard, detail: heardDetail, then: heardThen }),
+    nextChange,
+  };
 }

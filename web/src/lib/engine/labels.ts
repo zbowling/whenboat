@@ -4,7 +4,8 @@
 // (docs/domain/leave-time.md, "Timetable lines and alternatives"). Swift and
 // Kotlin build the same text.
 
-import { absoluteDate, addDays, clockTime, dayLabel, fullTime, localDate, parseInstant } from "./time";
+import { type Lang, listOf, tr } from "./i18n";
+import { absoluteDate, addDays, clockTime, dayKind, dayLabel, fullTime, localDate, parseInstant } from "./time";
 import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator, TerminalRef } from "./types";
 
 /**
@@ -15,11 +16,16 @@ import type { Clock, DateStatus, DepartureBoard, Sailing, ScheduleOperator, Term
  * `Thu`, `Fri Dec 25`) for `notCovered` and `unknown`. `today` is the
  * terminal-local date of now.
  */
-export function dateLine(date: string, status: DateStatus, today: string): string | null {
+export function dateLine(date: string, status: DateStatus, today: string, lang: Lang = "en"): string | null {
   if (status === "service") return null;
-  const day = dayLabel(date, today);
-  if (status === "noService") return day === "today" || day === "tomorrow" ? `No boats ${day}` : `No boats on ${day}`;
-  return `No verified timetable for ${day} yet`;
+  const kind = dayKind(date, today);
+  const which = kind === "today" ? "Today" : kind === "tomorrow" ? "Tomorrow" : "On";
+  const day = dayLabel(date, today, lang);
+  return tr(
+    lang,
+    `dateLine.${status === "noService" ? "noBoats" : "unverified"}${which}`,
+    which === "On" ? { day } : {},
+  );
 }
 
 /**
@@ -27,8 +33,9 @@ export function dateLine(date: string, status: DateStatus, today: string): strin
  * Francisco to Alameda Seaplane` (short names). The Live Activity's route
  * and Siri's (docs/domain/siri.md "The route"); pinned by siri `routes`.
  */
-export function routeLine(from: Pick<TerminalRef, "shortName">, to: Pick<TerminalRef, "shortName">) {
-  return { text: `${from.shortName} → ${to.shortName}`, spoken: `${from.shortName} to ${to.shortName}` };
+export function routeLine(from: Pick<TerminalRef, "shortName">, to: Pick<TerminalRef, "shortName">, lang: Lang = "en") {
+  const names = { from: from.shortName, to: to.shortName };
+  return { text: tr(lang, "route.text", names), spoken: tr(lang, "route.spoken", names) };
 }
 
 /**
@@ -37,10 +44,20 @@ export function routeLine(from: Pick<TerminalRef, "shortName">, to: Pick<Termina
  * The day is the terminal-local date the boat departs (a GTFS 24:30 trip is
  * `tomorrow`), relative to the terminal-local date of `now`.
  */
-export function alternativeLabel(departure: number, now: number, timeZone: string, clock: Clock): string {
-  const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
-  const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
-  return `Use the ${fullTime(departure, timeZone, clock)} ferry${when}`;
+export function alternativeLabel(
+  departure: number,
+  now: number,
+  timeZone: string,
+  clock: Clock,
+  lang: Lang = "en",
+): string {
+  const date = localDate(departure, timeZone);
+  const today = localDate(now, timeZone);
+  const kind = dayKind(date, today);
+  const time = fullTime(departure, timeZone, clock, lang);
+  if (kind === "today") return tr(lang, "alternative.today", { time });
+  if (kind === "tomorrow") return tr(lang, "alternative.tomorrow", { time });
+  return tr(lang, "alternative.on", { time, day: dayLabel(date, today, lang) });
 }
 
 /**
@@ -50,9 +67,10 @@ export function alternativeLabel(departure: number, now: number, timeZone: strin
  * GTFS 24:30 trip seen at 11:50 PM is `tomorrow`, at 12:10 AM today), never
  * its service date. The same in 12 h and 24 h.
  */
-export function rowDay(departure: number, now: number, timeZone: string): string | null {
-  const day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone));
-  return day === "today" ? null : day;
+export function rowDay(departure: number, now: number, timeZone: string, lang: Lang = "en"): string | null {
+  const date = localDate(departure, timeZone);
+  const today = localDate(now, timeZone);
+  return dayKind(date, today) === "today" ? null : dayLabel(date, today, lang);
 }
 
 /** `row`: `arrives 5:45` (a row, the timetable). `line`: `Arrives 5:45` (a line of its own). */
@@ -76,6 +94,7 @@ export function arrivalLabel(
   timeZone: string,
   clock: Clock,
   style: ArrivalStyle = "row",
+  lang: Lang = "en",
 ): { text: string; spoken: string } | null {
   if (sailing.status !== "scheduled" || sailing.boarding === "none" || sailing.alighting === "none") return null;
   if (!sailing.scheduledArrival) return null;
@@ -84,11 +103,12 @@ export function arrivalLabel(
   if (t <= departure) return null;
   const date = localDate(t, timeZone);
   const today = localDate(now, timeZone);
-  const day = date !== localDate(departure, timeZone) && date !== today ? ` ${dayLabel(date, today)}` : "";
-  const word = style === "row" ? "arrives" : "Arrives";
+  const day = date !== localDate(departure, timeZone) && date !== today ? dayLabel(date, today, lang) : null;
+  const key = `${style}${day === null ? "" : "Day"}`;
+  const withDay = day === null ? {} : { day };
   return {
-    text: `${word} ${clockTime(t, timeZone, clock)}${day}`,
-    spoken: `${word} at ${fullTime(t, timeZone, clock)}${day}`,
+    text: tr(lang, `arrival.${key}`, { time: clockTime(t, timeZone, clock), ...withDay }),
+    spoken: tr(lang, `arrival.spoken.${key}`, { time: fullTime(t, timeZone, clock, lang), ...withDay }),
   };
 }
 
@@ -99,13 +119,18 @@ export function arrivalLabel(
  * schedule(s)` for a carried-forward date. Pinned by
  * service/fixtures/operators/cases.json `operatorWords`.
  */
-export function operatorWords(names: readonly string[], synthetic: boolean, carriedForward: boolean): string {
-  if (synthetic) return "Demo timetable";
+export function operatorWords(
+  names: readonly string[],
+  synthetic: boolean,
+  carriedForward: boolean,
+  lang: Lang = "en",
+): string {
+  if (synthetic) return tr(lang, "operator.demo");
   const sorted = [...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const what = carriedForward ? "usual schedule" : "timetable";
-  if (sorted.length === 0) return what.charAt(0).toUpperCase() + what.slice(1);
-  if (sorted.length === 1) return `${sorted[0]} ${what}`;
-  return `${sorted.slice(0, -1).join(", ")} and ${sorted[sorted.length - 1]} ${what}s`;
+  const what = carriedForward ? "operator.usual" : "operator.timetable";
+  if (sorted.length === 0) return tr(lang, what);
+  if (sorted.length === 1) return tr(lang, `${what}One`, { name: sorted[0]! });
+  return tr(lang, `${what}Many`, { names: listOf(lang, sorted) });
 }
 
 /**
@@ -115,13 +140,18 @@ export function operatorWords(names: readonly string[], synthetic: boolean, carr
  * then keeps its single `verified through` line. Pinned by
  * service/fixtures/operators/cases.json `operatorRanges`.
  */
-export function operatorRanges(schedule: {
-  synthetic: boolean;
-  operators?: Pick<ScheduleOperator, "name" | "coverage">[] | null;
-}): string[] {
+export function operatorRanges(
+  schedule: {
+    synthetic: boolean;
+    operators?: Pick<ScheduleOperator, "name" | "coverage">[] | null;
+  },
+  lang: Lang = "en",
+): string[] {
   const listed = schedule.operators ?? [];
   if (schedule.synthetic || listed.length < 2) return [];
-  return listed.map((o) => `${o.name} through ${absoluteDate(addDays(o.coverage.end, -1))}`);
+  return listed.map((o) =>
+    tr(lang, "operator.through", { name: o.name, date: absoluteDate(addDays(o.coverage.end, -1), lang) }),
+  );
 }
 
 /**
@@ -129,8 +159,8 @@ export function operatorRanges(schedule: {
  * source's when it lists none), and `usual schedule` when `date` (the
  * answer's primary sailing's service date, or today) is carried forward.
  */
-export function operatorLine(board: DepartureBoard, date: string): string {
+export function operatorLine(board: DepartureBoard, date: string, lang: Lang = "en"): string {
   const names = board.schedule.operators?.map((o) => o.name) ?? [board.schedule.source.name];
   const carried = board.dates.some((d) => d.date === date && d.carriedForward === true);
-  return operatorWords(names, board.schedule.synthetic, carried);
+  return operatorWords(names, board.schedule.synthetic, carried, lang);
 }
