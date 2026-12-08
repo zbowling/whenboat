@@ -111,6 +111,13 @@ struct WoodstockBody: View {
     static let mastheadToSwitch: CGFloat = 16
     static let switchToRoute: CGFloat = 24
     static let routeToPanel: CGFloat = 24
+    /// The dock route to the mode row: WhenBoat's 16 plus 8. The dots after
+    /// TO hang below the route's frame from TO's dot, which sits `stopLine /
+    /// 2 − 6` above the dock route's bottom where WhenBoat's sits `stopLine /
+    /// 2 + 2` above its 44 pt TO button's: 8 pt lower at every text size. So
+    /// the last dot clears a chosen segment's ring by WhenBoat's 9 pt (at 16
+    /// it was 1), as on Android (WoodstockLocationTests checks it).
+    static let routeToRow: CGFloat = GettingThereRow.routeToRow + 8
     /// A day the pair has no boats: 30 between the panel's words and the
     /// wave (the study's `.quiet .wave { margin-top: 30px }`).
     static let quietWaveGap: CGFloat = 30
@@ -134,12 +141,12 @@ struct WoodstockBody: View {
                 ClockAdvisory(gutter: gutter).padding(.top, 16)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : 16)
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, WB.Metric.routeToPanel)
-                if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
+                if modes { GettingThereRow(state: s).padding(.top, Self.routeToRow) }
             } else {
                 DockRoute(state: s).padding(.horizontal, gutter).padding(.top, Self.switchToRoute)
-                // The dock route to the row is WhenBoat's 16 (one value on every platform; at 12 the dots
-                // after TO touched a chosen Walk's ring), and the row to the panel `routeToPanel`, 24, as WhenBoat's.
-                if modes { GettingThereRow(state: s).padding(.top, GettingThereRow.routeToRow) }
+                // The dock route to the row leaves the dots after TO WhenBoat's clearance (`routeToRow`),
+                // and the row to the panel is `routeToPanel`, 24, as WhenBoat's.
+                if modes { GettingThereRow(state: s).padding(.top, Self.routeToRow) }
                 ClockAdvisory(gutter: gutter).padding(.top, Self.routeToPanel - 8)
                 ClockPanel(state: s, narrow: narrow, waveGap: waveGap).padding(.top, hasBanner ? 12 : Self.routeToPanel)
             }

@@ -39,7 +39,11 @@ final class WoodstockLocationTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"])
         XCTAssertTrue(row.buttons["Walk"].isSelected)
-        XCTAssertGreaterThan(row.frame.minY, expect(app, "to Jack London Square").frame.maxY, "under the dock route")
+        let route = expect(app, "to Jack London Square").frame
+        XCTAssertGreaterThan(row.frame.minY, route.maxY, "under the dock route")
+        // The dots after TO hang 15 pt below the dock route at this size (TO's dot 4.5 pt above its
+        // bottom, then 19.5 pt of dots): the row starts 8 pt or more past the last one, as in WhenBoat.
+        XCTAssertGreaterThanOrEqual(row.frame.minY - route.maxY, 15 + 8, "the dots after TO clear the row")
         XCTAssertLessThan(row.frame.maxY, expect(app, "for the 5:48 PM ferry").frame.minY, "above the answer panel")
         attach(app, "getting-there")
         row.buttons["Drive"].tap()

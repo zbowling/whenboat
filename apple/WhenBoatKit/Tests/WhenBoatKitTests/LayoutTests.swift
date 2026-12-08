@@ -149,3 +149,17 @@ struct JSONMembersTests {
         #expect(some.days.keys.min() == yesterday)
     }
 }
+
+/// The dots after TO and the mode row under the route (docs/design/mode-picker.md):
+/// the dots hang below the route's frame, so the row's 16 pt has to clear them.
+@Suite("Dots after TO")
+struct FadingDotsLayoutTests {
+    @Test func theLastDotClearsTheModeRowByNinePoints() {
+        #expect(FadingDots.reach == 19.5)
+        // WhenBoat: TO's dot sits `stopLine / 2 + 2` (12.5 at the default 21) above the route's bottom.
+        let stopLine: CGFloat = 21
+        #expect(16 - (FadingDots.reach - (stopLine / 2 + 2)) == 9)
+        // Woodstock's dock route: TO's dot `stopLine / 2 - 6` (4.5) up, so its row starts 8 further down (24).
+        #expect(24 - (FadingDots.reach - (stopLine / 2 - 6)) == 9)
+    }
+}

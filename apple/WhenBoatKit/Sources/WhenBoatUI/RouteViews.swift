@@ -199,6 +199,10 @@ public struct FadingDots: View {
     /// From the TO dot's edge to the first dot.
     static let gap: CGFloat = 4.5
     static let opacities: [Double] = [0.45, 0.25, 0.10]
+    /// From the TO dot's bottom edge to the last dot's: 19.5 pt. Drawn outside
+    /// the route's frame, so whatever follows the route leaves room for it
+    /// (the mode row's `routeToRow`, Woodstock's too).
+    static var reach: CGFloat { gap + CGFloat(opacities.count) * size + CGFloat(opacities.count - 1) * (pitch - size) }
 
     public init() {}
 
