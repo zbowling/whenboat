@@ -1735,6 +1735,40 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   only for the off reasons TypeScript's `NO_ESTIMATE_REASONS` and Kotlin's
   `saysNoEstimate` list (never `denied`, `approximate` or `notEstimated`).
 
+### The journey line (built 2026-12-07, UNVERIFIED on a device)
+
+The main screen's route block (iPhone, iPad, the Mac window; Woodstock's
+`DockRoute`) carries the journey line
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
+[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+`You · 0.6 mi away · 15 min walk` above FROM, a dimmed You dot and a dotted
+leg into the FROM dot, and three `blue` dots fading out after TO. Never on
+the menu-bar popover, widgets, the watch, the Live Activity or intents.
+
+- **Strings:** `Journey.youLine` through `ClockState.youLine(from:)`;
+  `YouRow` draws them with `DotSeparatedText` (`You` at weight 500, broken
+  only between parts, no dot at a break). Nothing is added in the view.
+- **Inputs:** `HereController.tripHere` adds, from the same fix as the
+  estimate, `Journey.youLocation` (labels/cases.json `youLocations`: the
+  travel lookup's own gates with the drive's limits for a drive estimate or
+  the drive floor, else the walk's; a 45 m city fix counts, 151 m on foot
+  doesn't) and its `youUntil`, `Journey.crowMm` (near/cases.json `crow`,
+  nil past 60 km on an axis), `atTo` and `ownWay` to `TripHere`.
+  `ClockState.tripLocated` pairs them with the answer's own `travelBasis`
+  and `hereBand` (the same fix gave a band in the chosen mode, so a usual
+  time kept over it keeps the leg), and sets `nextChange` to just after
+  `youUntil` while the line shows, so the line goes with its fix even when
+  no band or gate expires.
+- **Units:** `DistanceUnits.current` (the phone's measurement system).
+- **Accessibility:** the line, its dot and leg and the fading dots are
+  `accessibilityHidden`; the FROM button's label is the engine's
+  `spokenFrom` (Woodstock's route element says it with its dock words).
+- **Privacy:** the distance lives in memory with the answer; nothing new is
+  stored, sent or logged.
+- Tests: `JourneyFixtureTests`, `NearFixtureTests` (`crow`),
+  `JourneyWiringTests`, `LocationTests`/`WoodstockLocationTests`
+  `testJourneyLine…`. Mac screenshots: not taken.
+
 ## Driver defaults (parking and the boarding line)
 
 Built 2026-12-07 on the engine's rule

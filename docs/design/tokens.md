@@ -52,7 +52,7 @@ Helvetica, so bundle **Arimo** (Apache-2.0, Helvetica/Arial metrics) in
 | Remind action | 15 | Semibold, `blue` | 0 | — | Subheadline |
 | Stop name | 17 / 1.25 | Medium | 0 | — | Body; wraps |
 | Route label (`EVENING · FROM`, `TO`) | 11 | Semibold, uppercase, `ink2` | +8 % | — | Caption 2, capped at AX2 |
-| You line (`You · 0.6 mi away · 15 min walk`, an engine string) | 13 / 1.3 | Regular, `ink2` | 0 | tabular | Footnote, capped at AX2 |
+| You line (`You · 0.6 mi away · 15 min walk`, an engine string) | 13 / 1.3 | Regular, `ink2`; `You` Medium (500) | 0 | tabular | Footnote, capped at AX2 |
 | Row time | 17 | Bold | 0 | tabular | Body |
 | Row leave-by | 17 | Regular, `ink2` (selected: Medium, `ink`) | 0 | tabular | Body |
 | Link (`Full timetable`) | 16 | Semibold, `blue` | 0 | — | Body |
