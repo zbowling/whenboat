@@ -127,6 +127,8 @@ class AppViewModel(
             planOf = { from, to -> shownPlan(from, to) },
             trips = { trips.inputs.value },
             chosenOf = { from, to -> shownChosen(from, to) },
+            notificationsAllowed = gate::notificationsAllowed,
+            canAskNotifications = gate::canAsk,
         )
 
     /** The commute model on the main screen: the trip, the ask, the pick, the memory (ui/TripController.kt). */

@@ -57,6 +57,17 @@ fun liveMode(
     st.mode?.takeIf { !s.tripModel }?.let { TravelMode.of(it.wire) }
         ?: liveTripMode(s.gettingThere, s.typedTime(st.fromId)?.ownTime == true, chosen)
 
+/**
+ * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
+ * are allowed, or the ask the tap makes could still allow them (it can be
+ * made, and wasn't answered with Don't allow).
+ */
+internal fun liveCanPost(
+    allowed: Boolean,
+    canAsk: Boolean,
+    askDenied: Boolean,
+): Boolean = allowed || (canAsk && !askDenied)
+
 /** State and actions of the "Remind me to leave" sheet. */
 @Suppress("TooManyFunctions") // The sheet's actions: arm, remove, and the live countdown's three.
 class ReminderSheetController(
@@ -75,6 +86,10 @@ class ReminderSheetController(
     private val trips: () -> TripsInputs = { TripsInputs() },
     /** The commute model: the mode the main screen chose for (from, to) while it shows that pair ([chosenMode]), else null. */
     private val chosenOf: (String, String) -> TravelMode? = { _, _ -> null },
+    /** Notifications are allowed now (`AndroidNotificationGate.notificationsAllowed`). */
+    private val notificationsAllowed: () -> Boolean = { true },
+    /** The system can still ask for notifications: API 33+ and not granted (`AndroidNotificationGate.canAsk`). */
+    private val canAskNotifications: () -> Boolean = { false },
 ) {
     private fun plan(
         s: AppSettings,
@@ -254,6 +269,16 @@ class ReminderSheetController(
     /** The sailing a running trip follows, read with [onLockScreen]: the sheet then offers only `Stop`. */
     val onTrip: StateFlow<String?> = tripFor.asStateFlow()
 
+    private val liveAskDenied = MutableStateFlow(false)
+
+    /** The sheet's notification ask was answered with Don't allow: read with [liveOffer], which then offers neither. */
+    val liveAsk: StateFlow<Boolean> = liveAskDenied.asStateFlow()
+
+    /** The answer to the ask `Show on Lock Screen` or `On my way` made (MainActivity). */
+    fun liveAskAnswered(granted: Boolean) {
+        liveAskDenied.value = !granted
+    }
+
     /** The sailing whose countdown `Show on Lock Screen` (or an alert) put in notifications, read when a sheet opens. */
     val onLockScreen: StateFlow<String?> = lockScreen.asStateFlow()
 
@@ -275,6 +300,10 @@ class ReminderSheetController(
         // Woodstock's countdown (decision 13a) waits for the owner, as on iOS.
         if (Variant.current == Variant.Woodstock && !LiveFeatures.WOODSTOCK_COUNTDOWN) return null
         if (tripFor.value == st.sailingId) return LiveOffer(showing = false, onMyWay = false, onTrip = true)
+        // Notifications not allowed, and the ask can't change that (answered, or below API 33 where there is none):
+        // a countdown or a trip could never be seen, so neither is offered, as iOS offers On my way only with Live
+        // Activities on. Before the ask both stay, so the tap still asks.
+        if (!liveCanPost(notificationsAllowed(), canAskNotifications(), liveAskDenied.value)) return null
         val p = profile.value
         val now = p.now()
         val s = settings.value
