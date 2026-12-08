@@ -484,8 +484,8 @@ What it would *not* cover (for the owner):
 >
 > **Which ferries does it cover?**
 > San Francisco Bay Ferry, every route in its published timetable. That
-> includes San Francisco (the Ferry Building and Pier 41), Alameda (Main
-> Street and Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco,
+> includes the San Francisco Ferry Building, Alameda (Main Street and
+> Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco,
 > Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle.
 > Other ferry operators aren't included.
 >
