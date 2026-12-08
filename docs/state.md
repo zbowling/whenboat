@@ -17,8 +17,8 @@
 |---|---|---|---|
 | **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | TestFlight public beta ([release/testflight.md](release/testflight.md)) | Builds 1 to 3 on `main`; version 1.0.0, build 3 |
 | **Woodstock by WhenBoat** | iPhone, iPad | TestFlight public beta | Same builds as WhenBoat |
-| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Reported as set up with `versionCode` 3; not recorded in the repo (UNVERIFIED): `main` still has `versionCode = 2` |
-| Store releases (App Store, Play) | — | — | Reported as submitted and in progress, to be released manually; not recorded in the repo (UNVERIFIED). `web/src/data/store-links.json` still has no store links |
+| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` (still `versionCode = 2`), so the next Play build needs 4 or higher. Track and review status not recorded in the repo (UNVERIFIED) |
+| Store releases (App Store, Play) | — | — | App Store version 1.0 of all three products has build 3, the listing copy and screenshots (2026-12-07), release type manual; submitting it is the owner's step in App Store Connect, and its status isn't recorded (UNVERIFIED). How: [release/ship-a-build.md](release/ship-a-build.md). `web/src/data/store-links.json` still has no store links |
 | **Departure board** | any browser | <https://whenboat.app> | Live |
 | **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06 |

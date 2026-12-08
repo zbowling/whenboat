@@ -28,6 +28,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
        case for a new travel mode (bike, scooter): the three mode types,
        the hard-coded walk/drive branches and what older builds do with a
        new value.
+   - [How agents work here](guides/agent-workflows.md): one worktree per
+     branch, the build, review, fix and verify stages, running verify,
+     integrating branches, recording owner decisions and the pitfalls.
      - [Integrating several feature branches](guides/integrate-branches.md):
        merging parallel features into one beta: merge order, files never
        hand-merged (pbxproj, fixture JSON, goldens), the cross-branch
@@ -101,7 +104,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Checklist and owner inputs](release/checklist.md): blockers only the
      owner can resolve, for WhenBoat and Woodstock.
    - [TestFlight beta](release/testflight.md): the public sign-up links to
-     share, how the tester groups work and how a build ships.
+     share, how the tester groups work and the build status table.
+   - [Ship a build](release/ship-a-build.md): the end-to-end runbook for
+     TestFlight, the App Store and Google Play, run with the
+     `whenboat-release` skill's scripts.
    - [Private beta sign-up](marketing/beta-signup.md): whenboat.com's
      early-access form, the D1 list, the welcome and update emails
      (Cloudflare Email Service), and the owner's steps.

@@ -30,6 +30,39 @@ most common CI failures (formatters: `make format-apple`,
 `cd web && npm run format`, `cd service && npm run format`,
 `cd android && ./gradlew spotlessApply`).
 
+### Running it as an agent
+
+A full run takes a long time per product. These rules keep it from being
+lost or wrong:
+
+```bash
+CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh fixtures service web
+CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh apple
+CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh android
+```
+
+- **Foreground, one product at a time**, as above. A sub-agent that ends
+  its turn while a background command runs kills that command, and its
+  result is lost.
+- If it has to run in the background, log outside the repo and end the
+  log with the exit code, then wait for that line before reporting:
+  `(CI=1 mise exec -- …/verify.sh all > "$LOG" 2>&1; echo "exit $?" >> "$LOG") &`
+  and `until grep -q '^exit ' "$LOG"; do sleep 30; done`.
+- `CI=1` makes Playwright start its own server rather than reuse one
+  already on the port (it may belong to another worktree) and retry once,
+  as CI does. `mise exec` puts the pinned Node (root `mise.toml`) on the
+  path; `verify.sh` finds the JDK pinned in `android/mise.toml` itself.
+- While iterating, run the targeted tests or `FAST=1`; run the full set
+  once at the end.
+- A timeout under heavy load (several worktrees building at once): rerun
+  that product once before debugging. A second failure is real.
+- Never stage the scheme churn Xcode leaves behind
+  (`git restore apple/WhenBoat.xcodeproj/xcshareddata/xcschemes/`).
+
+The wider process (worktrees, the build, review, fix and verify stages,
+integrating branches) is in
+[docs/guides/agent-workflows.md](../../../docs/guides/agent-workflows.md).
+
 ## 2. Prove user-visible changes on a device surface
 
 Unit tests prove rules; a feature isn't verified until you've looked at it.
@@ -61,4 +94,6 @@ Update `docs/testing.md` when you establish a new verified fact or a new gap.
   web and service acceptance recipes, including the "Catch this boat" reminder
   acceptance test and how to read the OS notification queue.
 - `docs/testing.md` — the current verification matrix and known gaps.
+- [docs/guides/agent-workflows.md](../../../docs/guides/agent-workflows.md) —
+  running verify in sub-agents, integrating many branches, the pitfalls.
 - `.github/workflows/` — what CI runs per product.

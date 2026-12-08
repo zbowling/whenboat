@@ -1,6 +1,6 @@
 # Integrating several feature branches into one beta
 
-How the build 4 integration was done (2026-12-08: nine branches, one at a
+How the build 4 integration was done (2026-12-08: twelve branches, one at a
 time, onto `main`), so the next one costs fewer guesses. Use it when
 features were built in parallel and must ship together. Each feature
 itself follows [add-a-feature.md](add-a-feature.md).
@@ -26,7 +26,9 @@ itself follows [add-a-feature.md](add-a-feature.md).
 | `apple/WhenBoat.xcodeproj/project.pbxproj` | Take either side, run `(cd apple && mise exec -- xcodegen -q)`, stage the result. Run it after a clean merge too: a three-way text merge isn't XcodeGen's output. |
 | `apple/WhenBoat.xcodeproj/xcshareddata/xcschemes/WhenBoatWatch.xcscheme` | Never stage Xcode's local churn: `git restore` it after `xcodegen`. |
 | `service/fixtures/*/cases.json` (generated) | Take either side, resolve the sources (`build.mjs` and its modules) by hand, run `make fixtures`, stage the outputs. |
-| Golden screenshots (`*.png`) | Take one side and list them; re-record all of them once every branch is in (step 10 of the recipe). |
+| `apple/project.yml` | Keep both sides' files, including Woodstock's `sources` list, then run XcodeGen as above. |
+| Golden screenshots (`android/app/src/test*/screenshots`, `docs/screenshots/`) | Take one side and list them; re-record all of them once every branch is in (step 10 of the recipe) and open them. whenboat.com pins some app screenshots by hash (`web/site/e2e/screens.spec.ts`). |
+| [state.md](../state.md), [testing.md](../testing.md), platform docs | Keep both entries; drop a line only if the other branch made it false. |
 
 Prettier-formatted tables (`service/fixtures/README.md`) conflict on every
 row when a column widens: take one side, add the other side's rows, run
@@ -56,6 +58,7 @@ each fixed in an integration commit with fixtures first:
 | A new stored field × other branches' constructors | `TripLeg(pastDate:)` was missing in Siri's `IntentAnswers` and the watch's `WatchTrip` (compiled, but `Your usual` would drop) | Default parameters hide it: grep the constructor after the merge |
 | A new travel mode × a client-side flag the fixtures take as input | The web's `journey()` sent `hereBand: false` for a bike (a ternary ending `: false` meant only `none` before bike), and chose the drive's fix limits for Bike and `Bus or another way`; the engine passed its fixtures because the client chose the inputs. Found by review, not by the checks | Every client function that *derives* a fixture input (`hereBand`, the `youLocation` mode, `beyondWalkDrive`): compare it with the other two platforms line by line, and add a client test per mode |
 | A new on-screen value × the privacy policy | The journey line shows the straight-line distance, while `privacy.md` still said it is "never shown" | Grep `privacy.md` and [../privacy/inventory.md](../privacy/inventory.md) for every value a merged feature puts on screen |
+| A changed default × another branch's tests that assumed the old one | `Arrive early` became 5 (it was 0), and Android's `BikeTripTest`, written beside it on the old default, expected `Leave in 19 min` for a fresh install (now 14). The merge was clean | After a merge that changes a default or a settings schema, run both flavors' full unit tests and `swift test`, not only the tests of the conflicted files |
 | A renamed engine signature × other branches' call sites | `usualTime(…, memory: [])` and `woodstockUiState(…, now)` | The compilers find these; build the tests too (`swift build --build-tests`, `compile…UnitTestKotlin`) |
 
 ## Fast checks after each merge
@@ -108,3 +111,10 @@ pass before anything is pushed.
    reverted hunks, and where branches meet) and once for the integration
    commits alone; the build 4 reviews found the two client-flag bugs and
    the privacy line above after every check had passed.
+5. `verify.sh all`, a hygiene scan of the whole diff
+   (`git diff origin/main...HEAD`: [open-source.md](../release/open-source.md#keep-it-clean)),
+   and a check that no commit message in `origin/main..HEAD` has an
+   attribution line.
+6. With the owner's go-ahead only: `git -C <main checkout> merge --ff-only
+   <integration branch>`, push `main`, and watch CI on that commit until
+   it's green.
