@@ -46,6 +46,24 @@ object TripTuning {
 
     /** Seeded entries go once this many real ones exist. */
     const val SEEDED_GO_AT_REAL_ENTRIES = 5
+
+    /** Rule 5: TO is plainly nearer than FROM by more than max(3 × accuracy, 150 m)... */
+    const val DIRECTION_MARGIN_ACCURACY_TIMES = 3
+    const val DIRECTION_MARGIN_MIN_METERS = 150
+
+    /** ...and TO within 20 km (farther, `nearestTerminal` calls the rider far: at neither end)... */
+    const val DIRECTION_NEAR_WITHIN_METERS = 20_000
+
+    /** ...from a fix at most 15 min old, and not more than 5 s from the future... */
+    const val DIRECTION_FIX_MAX_AGE_MINUTES = 15L
+    const val DIRECTION_FUTURE_TOLERANCE_SECONDS = 5L
+
+    /**
+     * ...on land, at walking pace or slower: 2 m/s (7.2 km/h, a brisk walk).
+     * A bike, a car, a train or a boat under way is faster, and the rider
+     * isn't waiting there.
+     */
+    const val DIRECTION_MOVING_ABOVE_MPS = 2.0
 }
 
 /** The largest estimate used for a trip that day: its mode, upper bound and floor, in minutes. */

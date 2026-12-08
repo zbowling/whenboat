@@ -36,6 +36,18 @@ public enum TripConstants {
     public static let roundToMinutes = 15
     /// Seeded entries go once this many real ones exist.
     public static let seededGoAtRealEntries = 5
+    /// Rule 5: TO is plainly nearer than FROM by more than max(3 × accuracy, 150 m)...
+    public static let directionMarginAccuracyTimes = 3
+    public static let directionMarginMinMeters = 150
+    /// ...and TO within 20 km (farther, `nearestTerminal` calls the rider far: at neither end)...
+    public static let directionNearWithinMeters = 20_000
+    /// ...from a fix at most 15 min old, and not more than 5 s from the future...
+    public static let directionFixMaxAgeMinutes = 15
+    public static let directionFutureToleranceSeconds = 5
+    /// ...on land, at walking pace or slower: 2 m/s (7.2 km/h, a brisk walk).
+    /// A bike, a car, a train or a boat under way is faster, and the rider
+    /// isn't waiting there.
+    public static let directionMovingAboveMps = 2.0
 }
 
 /// The largest estimate used for a trip that day: minutes only.

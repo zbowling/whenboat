@@ -19,7 +19,15 @@
       "withinDates": 14
     },
     "roundToMinutes": 15,
-    "seededGoAtRealEntries": 5
+    "seededGoAtRealEntries": 5,
+    "direction": {
+      "marginAccuracyTimes": 3,
+      "marginMinMeters": 150,
+      "nearWithinMeters": 20000,
+      "fixMaxAgeMinutes": 15,
+      "futureToleranceSeconds": 5,
+      "movingAboveMps": 2
+    }
   },
   "catalogs": {
     "bay": {
@@ -2030,7 +2038,7 @@
     ]
   },
   "chooseTrip": {
-    "description": "chooseTrip({ catalog, boards, timeZone, now, trip, pick, located, memory, seed }) → { from, to, source, guessed, caption, spokenCaption, nextChange }. catalog = { terminals (in catalog order), pairs (with service), replacedBy }. boards = per pair, per service date: { date, status, sailings, lastDeparture } (the status and lastDeparture of `lastDeparture`, and the count `defaultDestination` uses); a pair or date that isn't listed is unknown. pick is the stored pick AFTER settlePick; located is nearHold's { terminal, candidates, confirmed, demo } or null; memory is Entry[] with the most recently recorded last. EVERY stored or located id is followed through catalog.replacedBy before it is compared: trip, pick (from, to and at), located (terminal and candidates), memory (near, from, to) and seed. An entry dated after today's terminal-local date is ignored (a wrong device clock). The first rule that applies wins: (1) trip → source trip. (2) a live pick → pick; live ⇔ now < lastShownAt + 2 h AND (now < setAt + 15 min OR NOT moved), moved ⇔ located has a confirmed terminal that is neither pick.from nor in pick.at. (3) located, source near: return (the most recent entry of today's date whose `to` is the terminal AND whose reverse the catalog has a pair for: show it reversed), then habit (a pair picked near it on 2 or more of the 14 dates ending today, the most recently picked if two qualify; else the pair with the highest score above 0 among entries of the last 56 days with that `near`, weight 3 picked, 0 guessed, 1 otherwise; ties to the pair looked at most recently, then catalog order), then the default destination, which sets guessed true. With no terminal and candidates, `near` means any candidate (habit also takes entries whose `from` is a candidate) and the default is from the first candidate the catalog has a pair from. A located terminal (or candidates) with no return, no habit and no pair from it in the catalog gives nothing here: rule 4 decides. (4) no location: L = today's entry with the latest lastAt (a tie: the later in the list); keepUntil = max(L.lastAt + 2 h, L.boatAt), never past the next terminal-local midnight; recent while now < keepUntil; return (L reversed) when no other entry of today is L reversed AND the way back still applies (lastBack ≠ none AND now < H, both for L reversed); else timeOfDay: first = the highest-scoring pair among entries first looked at before noon (a score of 0, every look a guess, still counts: it is the only trip known), else the reverse of the highest-scoring pair among the rest, else the seed shown as it is; back = first reversed; lastBack = today's lastDeparture for back, and `none` when the catalog has no pair for back (the engine never turns a trip round onto a pair without service); H = the next midnight (unknown), noon (none), or max(at, 20:00); carry = yesterday's lastBack is { at } AND now < at; show back when noon ≤ now < H or carry, else first. With no memory, no seed and nothing else: from and to null, source `none`. guessed is true only for rule 3's default. nextChange: null for trip, near, a seed alone and none; pick → lastShownAt + 2 h; recent → keepUntil; return → H; timeOfDay → the first of carry's `at`, noon, H and tomorrow's noon that is after now. `usual` is in the spec's list of sources but no rule produces it.",
+    "description": "chooseTrip({ catalog, boards, timeZone, now, trip, pick, located, memory, seed }) → { from, to, source, guessed, caption, spokenCaption, nextChange }. catalog = { terminals (in catalog order), pairs (with service), replacedBy }. boards = per pair, per service date: { date, status, sailings, lastDeparture } (the status and lastDeparture of `lastDeparture`, and the count `defaultDestination` uses); a pair or date that isn't listed is unknown. pick is the stored pick AFTER settlePick; located is nearHold's { terminal, candidates, confirmed, demo } or null; memory is Entry[] with the most recently recorded last. EVERY stored or located id is followed through catalog.replacedBy before it is compared: trip, pick (from, to and at), located (terminal and candidates), memory (near, from, to) and seed. An entry dated after today's terminal-local date is ignored (a wrong device clock). The first rule that applies wins: (1) trip → source trip. (2) a live pick → pick; live ⇔ now < lastShownAt + 2 h AND (now < setAt + 15 min OR NOT moved), moved ⇔ located has a confirmed terminal that is neither pick.from nor in pick.at. (3) located, source near: return (the most recent entry of today's date whose `to` is the terminal AND whose reverse the catalog has a pair for: show it reversed), then habit (a pair picked near it on 2 or more of the 14 dates ending today, the most recently picked if two qualify; else the pair with the highest score above 0 among entries of the last 56 days with that `near`, weight 3 picked, 0 guessed, 1 otherwise; ties to the pair looked at most recently, then catalog order), then the default destination, which sets guessed true. With no terminal and candidates, `near` means any candidate (habit also takes entries whose `from` is a candidate) and the default is from the first candidate the catalog has a pair from. A located terminal (or candidates) with no return, no habit and no pair from it in the catalog gives nothing here: rule 4 decides. (4) no location: L = today's entry with the latest lastAt (a tie: the later in the list); keepUntil = max(L.lastAt + 2 h, L.boatAt), never past the next terminal-local midnight; recent while now < keepUntil; return (L reversed) when no other entry of today is L reversed AND the way back still applies (lastBack ≠ none AND now < H, both for L reversed); else timeOfDay: first = the highest-scoring pair among entries first looked at before noon (a score of 0, every look a guess, still counts: it is the only trip known), else the reverse of the highest-scoring pair among the rest, else the seed shown as it is; back = first reversed; lastBack = today's lastDeparture for back, and `none` when the catalog has no pair for back (the engine never turns a trip round onto a pair without service); H = the next midnight (unknown), noon (none), or max(at, 20:00); carry = yesterday's lastBack is { at } AND now < at; show back when noon ≤ now < H or carry, else first. With no memory, no seed and nothing else: from and to null, source `none`. guessed is true only for rule 3's default. nextChange: null for trip, near, a seed alone and none; pick → lastShownAt + 2 h; recent → keepUntil; return → H; timeOfDay → the first of carry's `at`, noon, H and tomorrow's noon that is after now. `usual` is in the spec's list of sources but no rule produces it. (5) Never towards where the rider is: an AUTOMATIC result (source near, recent, return or timeOfDay, the seed alone included; never trip, pick or none) whose TO is plainly nearer the rider than its FROM is turned round. Plainly nearer ⇔ located.terminal is not null and TO = located.terminal; else, with no located terminal, `fix` is usable (accuracyMeters > 0, observedAt ≤ now + 5 s, now ≤ observedAt + 15 min, onLand true, and speedMps null or ≤ 2 m/s: a fix plausibly where the rider is waiting, never one from the boat out on the water or from a bike, a car, a train or a boat under way, faster than a brisk walk) and has both ids in crowMm, crowMm[TO] ≤ 20 km (20000000 mm: past that nearestTerminal calls a rider `far`, and a far-away rider is at neither end), and crowMm[FROM] − crowMm[TO] > margin, margin = max(⌈3000 × accuracyMeters⌉, 150000) mm (3 × the accuracy, at least 150 m: two docks across a narrow channel are only a few hundred metres apart, and the difference of two straight lines is never more than the distance between their ends). A located terminal outranks the straight line: with one, `fix` is never read (across water the straight line can name the wrong side). Turned: the reverse pair when the catalog has it (guessed false); else TO and its default destination (guessed true); else unchanged. A turned result has source near, the caption of near from located (or, with located null, from { confirmed: false, demo: fix.demo }: no caption, or `DEMO LOCATION` for a demo fix), and the nextChange of the rule that produced it. fix = { observedAt, accuracyMeters, speedMps, onLand, crowMm: { id: mm }, demo } is the freshest fix the platform has: its reported speed (null when unknown), near/cases.json `land` for it, and the straight line to each terminal as near.ts `journeyCrowMm` measures it (an id it can't measure is left out), or null; it is in memory only and never decides a terminal, only which end of a trip is FROM.",
     "cases": [
       {
         "id": "first-run-located",
@@ -2241,6 +2249,168 @@
         "expect": {
           "from": "main-street-alameda",
           "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "located-habit-never-heads-here",
+        "note": "At home near S on Monday morning. F → S was picked near S on Dec 3 and Dec 4 (planning the way home before leaving: two dates, a new habit by the count), and S → F looked at near S twice. The habit F → S heads to the terminal the rider is at (rule 5, with no fix: the located terminal is the evidence), so it is turned round: S → F, not a guess.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": "alameda-seaplane",
+            "candidates": [
+              "alameda-seaplane"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": "alameda-seaplane",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "alameda-seaplane",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "alameda-seaplane",
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "ambiguous-habit-to-a-candidate-without-a-fix",
+        "note": "Between S and M with M → F looked at once near M, and F → M picked twice near M, and no usable fix. A candidate is not where the rider plainly is (a rider between two close terminals may well be going from one to the other), so F → M is the new habit and stands (code review 2026-12-08 item 4). With a fix: `turn-ambiguous-habit-to-a-candidate`.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": null,
+            "candidates": [
+              "alameda-seaplane",
+              "main-street-alameda"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": "main-street-alameda",
+              "from": "sf-ferry-building",
+              "to": "main-street-alameda",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "main-street-alameda",
+              "from": "sf-ferry-building",
+              "to": "main-street-alameda",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "main-street-alameda",
+              "from": "main-street-alameda",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "main-street-alameda",
           "source": "near",
           "guessed": false,
           "caption": "NEAR YOU",
@@ -10349,6 +10519,80 @@
         }
       },
       {
+        "id": "woodstock-habit-never-heads-here",
+        "note": "Confirmed at Bohol Circle (in Alameda). The rider tapped `Towards Alameda` there on Dec 3 and Dec 4 (picks of jls → bohol near bohol, 3 each: a new habit by the count), and glanced at the app's own default there on Dec 7 (a guess, 0). The habit heads to the dock the rider is at (rule 5): turned round, bohol → jls, the reverse of a habit and not a guess.",
+        "input": {
+          "catalog": "docks",
+          "boards": "shuttle",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-08T17:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": "alameda-bohol-circle",
+            "candidates": [
+              "alameda-bohol-circle"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": "alameda-bohol-circle",
+              "from": "jack-london-water-shuttle",
+              "to": "alameda-bohol-circle",
+              "firstAt": 1020,
+              "lastAt": 1020,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "alameda-bohol-circle",
+              "from": "jack-london-water-shuttle",
+              "to": "alameda-bohol-circle",
+              "firstAt": 1020,
+              "lastAt": 1020,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": "alameda-bohol-circle",
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": true,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null
+        },
+        "expect": {
+          "from": "alameda-bohol-circle",
+          "to": "jack-london-water-shuttle",
+          "source": "near",
+          "guessed": false,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
+          "nextChange": null
+        }
+      },
+      {
         "id": "woodstock-recent",
         "note": "Came over at 1:00 PM; no location in the store. A millisecond before two hours.",
         "input": {
@@ -10574,6 +10818,2161 @@
           "guessed": false,
           "caption": null,
           "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "turn-seed-towards-here",
+        "note": "WhenBoat, fresh launch indoors in Alameda, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed San Francisco → Alameda Seaplane). Nothing located, nothing remembered, the seed F → S. F is 10.6 km away and S 2.3 km: S is nearer by 8.3 km, over the margin (3 × 65 m = 195 m). Turned: S → F, source near; no caption (nothing is confirmed) and the seed's nextChange (none).",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "turn-time-of-day-towards-here",
+        "note": "WhenBoat at the West End library in Alameda at 5:30 PM with a habit of S → F mornings: the time of day shows the way back F → S from noon. Its TO, S, is plainly nearer than F: turned, S → F (tomorrow morning's trip), with the time of day's own nextChange (8:10 PM).",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-ambiguous-habit",
+        "note": "WhenBoat in Alameda with a precise fix near S, with M also a candidate (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": null,
+            "candidates": [
+              "alameda-seaplane",
+              "main-street-alameda"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": "alameda-seaplane",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "alameda-seaplane",
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T07:29:58-08:00",
+            "accuracyMeters": 12,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 7900000,
+              "alameda-seaplane": 600000,
+              "main-street-alameda": 1400000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "turn-ambiguous-habit-to-a-candidate",
+        "note": "`ambiguous-habit-to-a-candidate-without-a-fix` with the same fix: M is 1.4 km away and F 7.9 km, so F → M is turned: M → F.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T07:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": null,
+            "candidates": [
+              "alameda-seaplane",
+              "main-street-alameda"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": "main-street-alameda",
+              "from": "sf-ferry-building",
+              "to": "main-street-alameda",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "main-street-alameda",
+              "from": "sf-ferry-building",
+              "to": "main-street-alameda",
+              "firstAt": 420,
+              "lastAt": 420,
+              "boatAt": null,
+              "picked": true,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": "main-street-alameda",
+              "from": "main-street-alameda",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T07:29:58-08:00",
+            "accuracyMeters": 12,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 7900000,
+              "alameda-seaplane": 600000,
+              "main-street-alameda": 1400000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "main-street-alameda",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "turn-recent-at-the-other-end",
+        "note": "Looked at S → F at 7:30 (boat 7:45), and at 8:40 the rider is at work in San Francisco with a rough indoor fix (800 m: nearHold takes nothing from it). The trip last looked at heads to F, 600 m away, from S, 11.2 km away: 10.6 km over the margin (3 × 800 m = 2.4 km). Turned: F → S, with the recent rule's nextChange (9:30).",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T08:40:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T08:39:50-08:00",
+            "accuracyMeters": 800,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 600000,
+              "alameda-seaplane": 11200000,
+              "main-street-alameda": 9800000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T09:30:00-08:00"
+        }
+      },
+      {
+        "id": "turn-return-towards-here",
+        "note": "Looked at S → F at 7:30 but stayed in Alameda (at 11:00, indoors at the West End library): the way back F → S would apply. Its TO is the end the rider is at: turned, S → F, with the way back's nextChange (8:10 PM).",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T11:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T10:59:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-demo-fix",
+        "note": "`turn-seed-towards-here` from a demo (injected) fix: the turned trip says `DEMO LOCATION` (invariant 6), even with nothing located.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": true
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": "DEMO LOCATION",
+          "spokenCaption": "Demo location",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "turn-to-the-nearer-ends-default",
+        "note": "In San Francisco with a rough indoor fix (800 m) and the seed M → F, in a catalog with no service from F back to M (a one-way call). F is 600 m away and M 9.8 km: M → F heads to where the rider is, and its reverse has no service. So the nearer end's default destination: from F the most sailings go to V. F → V, a guess.",
+        "input": {
+          "catalog": "bayNoPairBackToMainStreet",
+          "boards": "weekdaysNoPairBackToMainStreet",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "main-street-alameda",
+            "to": "sf-ferry-building"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:29:50-08:00",
+            "accuracyMeters": 800,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 600000,
+              "alameda-seaplane": 11200000,
+              "main-street-alameda": 9800000,
+              "vallejo": 37000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "vallejo",
+          "source": "near",
+          "guessed": true,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "no-turn-equidistant",
+        "note": "Far from both ends: in the Berkeley hills, F is 14.1 km away and S 14.2 km. 100 m is not over the 150 m margin (3 × 20 m is less): no plainly nearer end, so the time of day's way back stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 20,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 14100000,
+              "alameda-seaplane": 14200000,
+              "main-street-alameda": 13000000,
+              "vallejo": 30000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-far-away",
+        "note": "Far away (past 60 km on an axis from every walk point, so journeyCrowMm measures no terminal): nothing to compare, the time of day stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 20,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {},
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-far-but-measured",
+        "note": "In San Jose: the Ferry Building is 67 km away and Seaplane Lagoon 60 km, both measured (under 60 km on each axis). S is 7 km nearer, but 60 km is no end of the trip: past 20 km a rider is far from every terminal, and the time of day stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 67000000,
+              "alameda-seaplane": 60000000,
+              "main-street-alameda": 61000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-nearer-end-at-20-km",
+        "note": "TO exactly 20 km away, FROM 30 km: still near enough to be an end. Turned.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 30000000,
+              "alameda-seaplane": 20000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-nearer-end-past-20-km",
+        "note": "TO a millimetre past 20 km: far, unchanged.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 30000000,
+              "alameda-seaplane": 20000001
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-margin-is-not-enough",
+        "note": "Accuracy 200 m: the margin is 3 × 200 = 600 m, and F is exactly 600 m farther than S. Not over the margin: unchanged.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 200,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 4600000,
+              "alameda-seaplane": 4000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-margin-a-millimetre-over",
+        "note": "`no-turn-margin-is-not-enough` with F a millimetre farther: turned.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 200,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 4600001,
+              "alameda-seaplane": 4000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-fix-fifteen-minutes-old",
+        "note": "The fix was taken exactly 15 min ago: it still counts.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:15:00-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "no-turn-fix-too-old",
+        "note": "A millisecond past 15 min: the fix no longer counts, the seed stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00.001-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:15:00-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "no-turn-fix-from-the-future",
+        "note": "A fix stamped 6 s ahead of now (a wrong clock): not usable.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:30:06-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "no-turn-live-pick",
+        "note": "Picked F → S at 5:25 PM in Alameda (planning the way home is the rider's own choice): the pick is live and wins, wherever the fix says the rider is.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "setAt": "2026-12-07T17:25:00-08:00",
+            "lastShownAt": "2026-12-07T17:25:00-08:00",
+            "at": []
+          },
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "alameda-seaplane",
+            "to": "sf-ferry-building"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "pick",
+          "guessed": false,
+          "caption": "YOUR CHOICE",
+          "spokenCaption": "Your choice",
+          "nextChange": "2026-12-07T19:25:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-trip-in-progress",
+        "note": "On the boat to S and nearly there: a trip in progress keeps its terminals.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 11000000,
+              "alameda-seaplane": 300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "trip",
+          "guessed": false,
+          "caption": "ON YOUR WAY",
+          "spokenCaption": "On your way",
+          "nextChange": null
+        }
+      },
+      {
+        "id": "no-turn-on-the-boat",
+        "note": "Mon 5:30 PM on the 5:20 F → S (the trip last looked at, at 5:15: `on-the-boat-no-fix`), mid-bay with a precise fix and no speed reported: F 7 km behind, S 4 km ahead. Out on the water (onLand false): the fix says nothing about where the rider is waiting, so the trip and its `departed · arrives` row stay.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1035,
+              "lastAt": 1035,
+              "boatAt": 1050,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": false,
+            "crowMm": {
+              "sf-ferry-building": 7000000,
+              "alameda-seaplane": 4000000,
+              "main-street-alameda": 5500000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "recent",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T19:15:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-on-the-boat-by-the-shore",
+        "note": "The same boat slowing into S, 1.3 km out, where the fix's cell has a road in it (onLand true) but the boat makes 6 m/s: moving, so unchanged.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "sf-ferry-building",
+              "to": "alameda-seaplane",
+              "firstAt": 1035,
+              "lastAt": 1035,
+              "boatAt": 1050,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": 6,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 7100000,
+              "alameda-seaplane": 1300000,
+              "main-street-alameda": 3000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "recent",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T19:15:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-driving",
+        "note": "`turn-time-of-day-towards-here`, but driving through Alameda at 13 m/s (about 30 mph): in a car the rider isn't waiting anywhere, so the time of day's way back stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": 13,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-just-over-walking-pace",
+        "note": "At the library, but the fix reports 2.01 m/s: over a brisk walk (2 m/s), so unchanged.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": 2.01,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-at-walking-pace",
+        "note": "Walking to S at exactly 2 m/s: still on foot, so turned.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": 2,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "turn-standing-still",
+        "note": "At the library, the fix reports 0 m/s: turned (as with no speed, `turn-time-of-day-towards-here`).",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-01",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-02",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-seaplane",
+              "to": "sf-ferry-building",
+              "firstAt": 450,
+              "lastAt": 450,
+              "boatAt": 465,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": 0,
+            "onLand": true,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-seaplane",
+          "to": "sf-ferry-building",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-07T20:10:00-08:00"
+        }
+      },
+      {
+        "id": "no-turn-off-land",
+        "note": "`turn-seed-towards-here` from a fix no layer of the table reaches by path or road (onLand false): unchanged, the seed stands.",
+        "input": {
+          "catalog": "bay",
+          "boards": "weekdays",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-07T17:30:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [],
+          "seed": {
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane"
+          },
+          "fix": {
+            "observedAt": "2026-12-07T17:29:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": false,
+            "crowMm": {
+              "sf-ferry-building": 10600000,
+              "alameda-seaplane": 2300000,
+              "main-street-alameda": 2700000,
+              "vallejo": 36300000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "sf-ferry-building",
+          "to": "alameda-seaplane",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": null
+        }
+      },
+      {
+        "id": "woodstock-turn-fresh-launch-afternoon",
+        "note": "Woodstock, fresh launch indoors in Alameda at 5 PM, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed `Towards Alameda`). Mornings bohol → jls on Dec 3, 4 and 7. The docks are close, so the first fix waits for a second precise one and nothing is located; indoors at 65 m it never confirms. The time of day shows the way back jls → bohol; Bohol Circle is 2,151 m away and Jack London 2,380 m (the bundled travel table, 2.2 km south-south-east of the dock; the two docks are 254 m apart): 229 m nearer, over the 195 m margin (3 × 65 m). Turned: bohol → jls (`Towards Oakland`), with the time of day's nextChange (8 PM).",
+        "input": {
+          "catalog": "docks",
+          "boards": "shuttle",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-08T17:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-08T16:59:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "alameda-bohol-circle": 2151000,
+              "jack-london-water-shuttle": 2380000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-bohol-circle",
+          "to": "jack-london-water-shuttle",
+          "source": "near",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-08T20:00:00-08:00"
+        }
+      },
+      {
+        "id": "woodstock-no-turn-on-the-shuttle",
+        "note": "On the 4:45 PM shuttle from Bohol Circle, looked at at 4:45, nearly across at 5 PM: Jack London 40 m ahead, Bohol Circle 230 m behind, a precise fix (190 m over the 150 m margin) whose cell holds the waterfront's roads (onLand true: the estuary is narrower than a drive cell). The shuttle makes 3 m/s: moving, so the trip last looked at stays.",
+        "input": {
+          "catalog": "docks",
+          "boards": "shuttle",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-08T17:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-08",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 1005,
+              "lastAt": 1005,
+              "boatAt": 1005,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-08T16:59:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": 3,
+            "onLand": true,
+            "crowMm": {
+              "alameda-bohol-circle": 230000,
+              "jack-london-water-shuttle": 40000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "alameda-bohol-circle",
+          "to": "jack-london-water-shuttle",
+          "source": "recent",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-08T18:45:00-08:00"
+        }
+      },
+      {
+        "id": "woodstock-no-turn-between-the-docks",
+        "note": "The same afternoon by the estuary, off to one side of both docks: Bohol Circle 700 m, Jack London 850 m. 150 m is not over the 195 m margin (3 × 65 m): the way back stands.",
+        "input": {
+          "catalog": "docks",
+          "boards": "shuttle",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-08T17:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": null,
+          "memory": [
+            {
+              "date": "2026-12-03",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-04",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            },
+            {
+              "date": "2026-12-07",
+              "near": null,
+              "from": "alameda-bohol-circle",
+              "to": "jack-london-water-shuttle",
+              "firstAt": 480,
+              "lastAt": 480,
+              "boatAt": null,
+              "picked": false,
+              "guessed": false,
+              "est": null,
+              "seeded": false
+            }
+          ],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-08T16:59:58-08:00",
+            "accuracyMeters": 65,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "alameda-bohol-circle": 700000,
+              "jack-london-water-shuttle": 850000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "jack-london-water-shuttle",
+          "to": "alameda-bohol-circle",
+          "source": "timeOfDay",
+          "guessed": false,
+          "caption": null,
+          "spokenCaption": null,
+          "nextChange": "2026-12-08T20:00:00-08:00"
+        }
+      },
+      {
+        "id": "woodstock-located-dock-outranks-the-line",
+        "note": "Confirmed at Jack London Square by the walk table, while the straight line across the water says Bohol Circle is nearer (300 m against 1 km). The located dock outranks the line: its default, jls → bohol, stands as a guess.",
+        "input": {
+          "catalog": "docks",
+          "boards": "shuttle",
+          "timeZone": "America/Los_Angeles",
+          "now": "2026-12-08T17:00:00-08:00",
+          "trip": null,
+          "pick": null,
+          "located": {
+            "terminal": "jack-london-water-shuttle",
+            "candidates": [
+              "jack-london-water-shuttle"
+            ],
+            "confirmed": true,
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          },
+          "memory": [],
+          "seed": null,
+          "fix": {
+            "observedAt": "2026-12-08T16:59:58-08:00",
+            "accuracyMeters": 10,
+            "speedMps": null,
+            "onLand": true,
+            "crowMm": {
+              "alameda-bohol-circle": 300000,
+              "jack-london-water-shuttle": 1000000
+            },
+            "demo": {
+              "table": false,
+              "location": false
+            }
+          }
+        },
+        "expect": {
+          "from": "jack-london-water-shuttle",
+          "to": "alameda-bohol-circle",
+          "source": "near",
+          "guessed": true,
+          "caption": "NEAR YOU",
+          "spokenCaption": "Near you",
           "nextChange": null
         }
       }

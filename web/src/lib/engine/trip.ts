@@ -13,7 +13,7 @@
 // `memoryShape`, owner question 4) and `TRIP_CAPTIONS` (question 8).
 
 import { type Lang, tr } from "./i18n";
-import type { Located } from "./near";
+import type { Located, NearDemo } from "./near";
 import { addDays, daysBetween, localDate, localParts, parseInstant, zonedInstant } from "./time";
 import type { TravelMode } from "./travel";
 import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
@@ -40,6 +40,14 @@ export const TRIP: {
   newHabit: { picks: number; withinDates: number };
   roundToMinutes: number;
   seededGoAtRealEntries: number;
+  direction: {
+    marginAccuracyTimes: number;
+    marginMinMeters: number;
+    nearWithinMeters: number;
+    fixMaxAgeMinutes: number;
+    futureToleranceSeconds: number;
+    movingAboveMps: number;
+  };
 } = {
   memoryShape: "nearAndEst",
   keepHours: 2,
@@ -52,6 +60,20 @@ export const TRIP: {
   newHabit: { picks: 2, withinDates: 14 },
   roundToMinutes: 15,
   seededGoAtRealEntries: 5,
+  /**
+   * Rule 5: a trip's TO is plainly nearer than its FROM by more than
+   * max(3 × accuracy, 150 m), from a fix at most 15 min old, on land, and at
+   * walking pace or slower (2 m/s, 7.2 km/h: a brisk walk; a bike, a car, a
+   * train or a boat under way is faster, and the rider isn't waiting there).
+   */
+  direction: {
+    marginAccuracyTimes: 3,
+    marginMinMeters: 150,
+    nearWithinMeters: 20_000,
+    fixMaxAgeMinutes: 15,
+    futureToleranceSeconds: 5,
+    movingAboveMps: 2,
+  },
 };
 
 export type TripSource = "trip" | "pick" | "near" | "return" | "usual" | "recent" | "timeOfDay" | "none";
@@ -126,6 +148,25 @@ export interface TripPick {
   at: string[];
 }
 
+/**
+ * The freshest fix, as chooseTrip reads it (rule 5): its time, its accuracy,
+ * its speed, whether it lies on land (near.ts `onLand`) and the straight line
+ * from it to each terminal near.ts `journeyCrowMm` can measure, in whole mm.
+ * Never coordinates. In memory only, never stored; it never decides a
+ * terminal, only which end of a trip is FROM.
+ */
+export interface TripFix {
+  /** Epoch ms. */
+  observedAt: number;
+  accuracyMeters: number;
+  /** The reported speed, or null when unknown. */
+  speedMps: number | null;
+  /** near.ts `onLand`: false out on the water, or where no path or road reaches. */
+  onLand: boolean;
+  crowMm: Record<string, number>;
+  demo: NearDemo;
+}
+
 export interface ChooseTripInput {
   catalog: TripCatalog;
   boards: TripBoard[];
@@ -143,6 +184,8 @@ export interface ChooseTripInput {
   memory: readonly Entry[];
   /** The fallback's pick or the migrated commute, until memory has entries. */
   seed: TripPair | null;
+  /** The freshest fix (rule 5), or null/absent. */
+  fix?: TripFix | null;
 }
 
 export interface TripChoice {
@@ -354,6 +397,76 @@ const currentLocated = (catalog: TripCatalog, located: Located | null): Located 
  * and the time of day.
  */
 export function chooseTrip(input: ChooseTripInput): TripChoice {
+  const choice = chooseByRules(input);
+  return neverTowardsHere(input, choice);
+}
+
+/**
+ * Whether a fix still counts for rule 5: a real accuracy, not from the
+ * future, at most 15 min old, and plausibly where the rider is waiting: on
+ * land, at walking pace or slower (or no speed reported). A fix from the boat
+ * out on the water, or from a bike, a car or a train, never turns a trip.
+ */
+function usableFix(fix: TripFix | null | undefined, now: number): fix is TripFix {
+  if (!fix || !(fix.accuracyMeters > 0) || !fix.onLand) return false;
+  const d = TRIP.direction;
+  if (fix.speedMps !== null && fix.speedMps > d.movingAboveMps) return false;
+  return fix.observedAt <= now + d.futureToleranceSeconds * 1000 && now <= fix.observedAt + d.fixMaxAgeMinutes * MINUTE;
+}
+
+/**
+ * Rule 5 alone, on a choice already made (the board: whether a new fix turns
+ * the trip on screen round; the same object back when it doesn't).
+ *
+ * Rule 5 (owner reports 2026-12-08): an automatic choice never shows a trip
+ * towards where the rider plainly is. With a located terminal, that is a TO
+ * equal to it; with none, a TO whose straight line from the freshest fix is
+ * shorter than FROM's by more than max(3 × accuracy, 150 m), from a fix on
+ * land at walking pace or slower (`usableFix`). Such a trip is turned round,
+ * or failing a pair back, shows the nearer end's default destination. A trip
+ * in progress and a pick are the rider's own: unchanged.
+ */
+export function neverTowardsHere(input: ChooseTripInput, choice: TripChoice): TripChoice {
+  const { from, to, source } = choice;
+  if (from === null || to === null) return choice;
+  if (source !== "near" && source !== "recent" && source !== "return" && source !== "timeOfDay") return choice;
+  const { catalog } = input;
+  const located = currentLocated(catalog, input.located);
+  let towards: boolean;
+  if (located?.terminal != null) {
+    // A located terminal outranks the straight line (across water the line can name the wrong side).
+    towards = to === located.terminal;
+  } else {
+    const fix = input.fix;
+    if (!usableFix(fix, input.now)) return choice;
+    const crow = new Map(Object.entries(fix.crowMm).map(([id, mm]) => [current(catalog, id), mm]));
+    const f = crow.get(from);
+    const t = crow.get(to);
+    const d = TRIP.direction;
+    const margin = Math.max(Math.ceil(d.marginAccuracyTimes * 1000 * fix.accuracyMeters), d.marginMinMeters * 1000);
+    // Past 20 km the rider is far from every terminal (near.ts `far`): at neither end.
+    towards = f !== undefined && t !== undefined && t <= d.nearWithinMeters * 1000 && f - t > margin;
+  }
+  if (!towards) return choice;
+  const said = tripCaption({
+    source: "near",
+    located: located ?? (input.fix ? { confirmed: false, demo: input.fix.demo } : null),
+    lang: input.lang,
+  });
+  const turned = (pair: TripPair, guessed: boolean): TripChoice => ({
+    ...pair,
+    source: "near",
+    guessed,
+    ...said,
+    nextChange: choice.nextChange,
+  });
+  const back = { from: to, to: from };
+  if (catalog.pairs.some((p) => samePair(p, back))) return turned(back, false);
+  const next = defaultDestination(catalog, input.boards, to, input.now, input.timeZone);
+  return next === null ? choice : turned({ from: to, to: next }, true);
+}
+
+function chooseByRules(input: ChooseTripInput): TripChoice {
   const { catalog, boards, timeZone, now } = input;
   const located = currentLocated(catalog, input.located);
   const id = (x: string) => current(catalog, x);

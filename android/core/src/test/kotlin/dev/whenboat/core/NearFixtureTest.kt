@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.located
 import dev.whenboat.core.engine.nearHold
 import dev.whenboat.core.engine.nearerEnd
 import dev.whenboat.core.engine.nearestTerminal
+import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.model.TravelTable
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -45,7 +46,7 @@ class NearFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1}")
         fun cases(): List<Array<Any>> =
-            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow").flatMap { f ->
+            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow", "land").flatMap { f ->
                 CommuteFixtures.cases(doc, f).map { arrayOf<Any>(f, it["id"].str!!) }
             } + listOf(arrayOf("constants", "tuning"))
     }
@@ -61,6 +62,7 @@ class NearFixtureTest(
             "nearHold" -> hold()
             "located" -> assertEquals(CommuteFixtures.located(c["expect"]), located(CommuteFixtures.nearHold(c["held"])))
             "crow" -> crow()
+            "land" -> assertEquals(c["expect"].flag, onLand(table(c["table"].str), CommuteFixtures.fix(c["fix"]!!.jsonObject)))
             else -> constants()
         }
     }

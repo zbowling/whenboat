@@ -274,6 +274,32 @@ export function journeyCrowMm(table: TravelTable | null, id: string, fix: Fix): 
   return Number.isFinite(crow) ? crow : null;
 }
 
+/**
+ * Whether the fix lies on land as the travel table sees it (near/cases.json
+ * `land`): the fix's own cell has a value (0–253) in some walk or drive layer
+ * of the table, any entry, `slug@source` keys included, so a path or a road
+ * reaches it. A cell that is 254 (no estimate) or 255 (no network) in every
+ * layer that holds it, or a fix no layer holds, is not land: the real table
+ * marks open water 255, or 254 inside an island terminal's grid. False with
+ * no readable table. Only the fix's latitude and longitude are read, with no
+ * gate: trip.ts rule 5 reads it, so a fix taken out on the water never turns
+ * the trip round. In memory only.
+ */
+export function onLand(table: TravelTable | null, fix: Fix): boolean {
+  if (!readable(table)) return false;
+  return [...terminalsOf(table).values()].flat().some((t) =>
+    (["walk", "drive"] as const).some((mode) => {
+      const layer = t[mode];
+      const row = floorDiv(fix.latE6 - layer.originE6[0], layer.stepE6[0]);
+      const col = floorDiv(fix.lonE6 - layer.originE6[1], layer.stepE6[1]);
+      if (row < 0 || col < 0 || row >= layer.rows || col >= layer.cols) return false;
+      const grid = decodeLayer(layer);
+      const i = row * layer.cols + col;
+      return (grid.lo[i] ?? NO_NETWORK) < NO_ESTIMATE && (grid.hi[i] ?? NO_NETWORK) < NO_ESTIMATE;
+    }),
+  );
+}
+
 const viewOf = (id: string, entries: TravelTerminal[], fix: Fix, r: number): View => ({
   id,
   crowMm: crowMm(entries, fix),

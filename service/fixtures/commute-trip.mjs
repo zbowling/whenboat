@@ -83,6 +83,13 @@ const TWENTY = ["2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11
 const NO_DEMO = { table: false, location: false };
 const loc = (terminal, over = {}) => ({ terminal, candidates: terminal === null ? [] : [terminal], confirmed: true, demo: NO_DEMO, ...over });
 const pickOf = (from, to, setAt, atList, lastShownAt = setAt) => ({ from, to, setAt, lastShownAt, at: atList });
+// chooseTrip's `fix`: the freshest fix as straight lines to each terminal it can measure, in mm (never coordinates),
+// with its speed (null: unknown) and whether it lies on land (near.ts `onLand`). On land and speed unknown unless a case says.
+const fixOf = (observedAt, accuracyMeters, crowMm, over = {}) => ({ observedAt, accuracyMeters, speedMps: null, onLand: true, crowMm, demo: NO_DEMO, ...over });
+// Indoors at a public landmark in Alameda, the Alameda Free Library's West End branch (788 Santa Clara Ave,
+// 37.773050, −122.273038), as journeyCrowMm measures it on the shipped table: 2.3 km from S, 2.7 km from M,
+// 10.6 km from F, 36.3 km from V.
+const LIBRARY_FIX = (observedAt) => fixOf(observedAt, 65, { [F]: 10_600_000, [S]: 2_300_000, [M]: 2_700_000, [V]: 36_300_000 });
 
 const CAPTIONS = {
   near: ["NEAR YOU", "Near you"],
@@ -159,6 +166,7 @@ export function tripFixtures(h) {
       newHabit: { picks: 2, withinDates: 14 },
       roundToMinutes: 15,
       seededGoAtRealEntries: 5,
+      direction: { marginAccuracyTimes: 3, marginMinMeters: 150, nearWithinMeters: 20000, fixMaxAgeMinutes: 15, futureToleranceSeconds: 5, movingAboveMps: 2 },
     },
     captions: {
       description:
@@ -183,7 +191,7 @@ export function tripFixtures(h) {
     // -----------------------------------------------------------------------
     chooseTrip: {
       description:
-"chooseTrip({ catalog, boards, timeZone, now, trip, pick, located, memory, seed }) → { from, to, source, guessed, caption, spokenCaption, nextChange }. catalog = { terminals (in catalog order), pairs (with service), replacedBy }. boards = per pair, per service date: { date, status, sailings, lastDeparture } (the status and lastDeparture of `lastDeparture`, and the count `defaultDestination` uses); a pair or date that isn't listed is unknown. pick is the stored pick AFTER settlePick; located is nearHold's { terminal, candidates, confirmed, demo } or null; memory is Entry[] with the most recently recorded last. EVERY stored or located id is followed through catalog.replacedBy before it is compared: trip, pick (from, to and at), located (terminal and candidates), memory (near, from, to) and seed. An entry dated after today's terminal-local date is ignored (a wrong device clock). The first rule that applies wins: (1) trip → source trip. (2) a live pick → pick; live ⇔ now < lastShownAt + 2 h AND (now < setAt + 15 min OR NOT moved), moved ⇔ located has a confirmed terminal that is neither pick.from nor in pick.at. (3) located, source near: return (the most recent entry of today's date whose `to` is the terminal AND whose reverse the catalog has a pair for: show it reversed), then habit (a pair picked near it on 2 or more of the 14 dates ending today, the most recently picked if two qualify; else the pair with the highest score above 0 among entries of the last 56 days with that `near`, weight 3 picked, 0 guessed, 1 otherwise; ties to the pair looked at most recently, then catalog order), then the default destination, which sets guessed true. With no terminal and candidates, `near` means any candidate (habit also takes entries whose `from` is a candidate) and the default is from the first candidate the catalog has a pair from. A located terminal (or candidates) with no return, no habit and no pair from it in the catalog gives nothing here: rule 4 decides. (4) no location: L = today's entry with the latest lastAt (a tie: the later in the list); keepUntil = max(L.lastAt + 2 h, L.boatAt), never past the next terminal-local midnight; recent while now < keepUntil; return (L reversed) when no other entry of today is L reversed AND the way back still applies (lastBack ≠ none AND now < H, both for L reversed); else timeOfDay: first = the highest-scoring pair among entries first looked at before noon (a score of 0, every look a guess, still counts: it is the only trip known), else the reverse of the highest-scoring pair among the rest, else the seed shown as it is; back = first reversed; lastBack = today's lastDeparture for back, and `none` when the catalog has no pair for back (the engine never turns a trip round onto a pair without service); H = the next midnight (unknown), noon (none), or max(at, 20:00); carry = yesterday's lastBack is { at } AND now < at; show back when noon ≤ now < H or carry, else first. With no memory, no seed and nothing else: from and to null, source `none`. guessed is true only for rule 3's default. nextChange: null for trip, near, a seed alone and none; pick → lastShownAt + 2 h; recent → keepUntil; return → H; timeOfDay → the first of carry's `at`, noon, H and tomorrow's noon that is after now. `usual` is in the spec's list of sources but no rule produces it.",
+"chooseTrip({ catalog, boards, timeZone, now, trip, pick, located, memory, seed }) → { from, to, source, guessed, caption, spokenCaption, nextChange }. catalog = { terminals (in catalog order), pairs (with service), replacedBy }. boards = per pair, per service date: { date, status, sailings, lastDeparture } (the status and lastDeparture of `lastDeparture`, and the count `defaultDestination` uses); a pair or date that isn't listed is unknown. pick is the stored pick AFTER settlePick; located is nearHold's { terminal, candidates, confirmed, demo } or null; memory is Entry[] with the most recently recorded last. EVERY stored or located id is followed through catalog.replacedBy before it is compared: trip, pick (from, to and at), located (terminal and candidates), memory (near, from, to) and seed. An entry dated after today's terminal-local date is ignored (a wrong device clock). The first rule that applies wins: (1) trip → source trip. (2) a live pick → pick; live ⇔ now < lastShownAt + 2 h AND (now < setAt + 15 min OR NOT moved), moved ⇔ located has a confirmed terminal that is neither pick.from nor in pick.at. (3) located, source near: return (the most recent entry of today's date whose `to` is the terminal AND whose reverse the catalog has a pair for: show it reversed), then habit (a pair picked near it on 2 or more of the 14 dates ending today, the most recently picked if two qualify; else the pair with the highest score above 0 among entries of the last 56 days with that `near`, weight 3 picked, 0 guessed, 1 otherwise; ties to the pair looked at most recently, then catalog order), then the default destination, which sets guessed true. With no terminal and candidates, `near` means any candidate (habit also takes entries whose `from` is a candidate) and the default is from the first candidate the catalog has a pair from. A located terminal (or candidates) with no return, no habit and no pair from it in the catalog gives nothing here: rule 4 decides. (4) no location: L = today's entry with the latest lastAt (a tie: the later in the list); keepUntil = max(L.lastAt + 2 h, L.boatAt), never past the next terminal-local midnight; recent while now < keepUntil; return (L reversed) when no other entry of today is L reversed AND the way back still applies (lastBack ≠ none AND now < H, both for L reversed); else timeOfDay: first = the highest-scoring pair among entries first looked at before noon (a score of 0, every look a guess, still counts: it is the only trip known), else the reverse of the highest-scoring pair among the rest, else the seed shown as it is; back = first reversed; lastBack = today's lastDeparture for back, and `none` when the catalog has no pair for back (the engine never turns a trip round onto a pair without service); H = the next midnight (unknown), noon (none), or max(at, 20:00); carry = yesterday's lastBack is { at } AND now < at; show back when noon ≤ now < H or carry, else first. With no memory, no seed and nothing else: from and to null, source `none`. guessed is true only for rule 3's default. nextChange: null for trip, near, a seed alone and none; pick → lastShownAt + 2 h; recent → keepUntil; return → H; timeOfDay → the first of carry's `at`, noon, H and tomorrow's noon that is after now. `usual` is in the spec's list of sources but no rule produces it. (5) Never towards where the rider is: an AUTOMATIC result (source near, recent, return or timeOfDay, the seed alone included; never trip, pick or none) whose TO is plainly nearer the rider than its FROM is turned round. Plainly nearer ⇔ located.terminal is not null and TO = located.terminal; else, with no located terminal, `fix` is usable (accuracyMeters > 0, observedAt ≤ now + 5 s, now ≤ observedAt + 15 min, onLand true, and speedMps null or ≤ 2 m/s: a fix plausibly where the rider is waiting, never one from the boat out on the water or from a bike, a car, a train or a boat under way, faster than a brisk walk) and has both ids in crowMm, crowMm[TO] ≤ 20 km (20000000 mm: past that nearestTerminal calls a rider `far`, and a far-away rider is at neither end), and crowMm[FROM] − crowMm[TO] > margin, margin = max(⌈3000 × accuracyMeters⌉, 150000) mm (3 × the accuracy, at least 150 m: two docks across a narrow channel are only a few hundred metres apart, and the difference of two straight lines is never more than the distance between their ends). A located terminal outranks the straight line: with one, `fix` is never read (across water the straight line can name the wrong side). Turned: the reverse pair when the catalog has it (guessed false); else TO and its default destination (guessed true); else unchanged. A turned result has source near, the caption of near from located (or, with located null, from { confirmed: false, demo: fix.demo }: no caption, or `DEMO LOCATION` for a demo fix), and the nextChange of the rule that produced it. fix = { observedAt, accuracyMeters, speedMps, onLand, crowMm: { id: mm }, demo } is the freshest fix the platform has: its reported speed (null when unknown), near/cases.json `land` for it, and the straight line to each terminal as near.ts `journeyCrowMm` measures it (an id it can't measure is left out), or null; it is in memory only and never decides a terminal, only which end of a trip is FROM.",
       cases: [
         // Rule 3: a located terminal.
         ct("first-run-located", "Mon 8:00 at home, nothing remembered: the closest terminal and its only destination. A default is a guess.", at("08:00"), { located: loc(S) }, shows(S, F, "near", "near", null, true)),
@@ -195,6 +203,20 @@ export function tripFixtures(h) {
           at("07:30"),
           { located: loc(S), memory: [entry("2026-12-03", S, S, F, "07:30"), entry("2026-12-04", S, S, F, "07:30"), entry("2026-12-04", S, M, F, "07:45", "07:45", { picked: true })] },
           shows(M, F, "near", "near"),
+        ),
+        ct(
+          "located-habit-never-heads-here",
+          "At home near S on Monday morning. F → S was picked near S on Dec 3 and Dec 4 (planning the way home before leaving: two dates, a new habit by the count), and S → F looked at near S twice. The habit F → S heads to the terminal the rider is at (rule 5, with no fix: the located terminal is the evidence), so it is turned round: S → F, not a guess.",
+          at("07:30"),
+          { located: loc(S), memory: [entry("2026-12-03", S, F, S, "07:00", "07:00", { picked: true }), entry("2026-12-03", S, S, F, "07:30"), entry("2026-12-04", S, F, S, "07:00", "07:00", { picked: true }), entry("2026-12-04", S, S, F, "07:30")] },
+          shows(S, F, "near", "near"),
+        ),
+        ct(
+          "ambiguous-habit-to-a-candidate-without-a-fix",
+          "Between S and M with M → F looked at once near M, and F → M picked twice near M, and no usable fix. A candidate is not where the rider plainly is (a rider between two close terminals may well be going from one to the other), so F → M is the new habit and stands (code review 2026-12-08 item 4). With a fix: `turn-ambiguous-habit-to-a-candidate`.",
+          at("07:30"),
+          { located: loc(null, { candidates: [S, M] }), memory: [entry("2026-12-03", M, F, M, "07:00", "07:00", { picked: true }), entry("2026-12-04", M, F, M, "07:00", "07:00", { picked: true }), entry("2026-12-04", M, M, F, "07:30")] },
+          shows(F, M, "near", "near"),
         ),
         ct("located-habit-tie-most-recent", "F → S and F → M, one look each: the one looked at most recently.", at("17:00"), { located: loc(F), memory: [entry("2026-12-03", F, F, S, "17:00"), entry("2026-12-04", F, F, M, "17:00")] }, shows(F, M, "near", "near")),
         ct("located-habit-tie-same-time-is-list-order", "The same date and quarter hour: the later in the list was recorded last.", at("17:00"), { located: loc(F), memory: [entry("2026-12-04", F, F, M, "17:00"), entry("2026-12-04", F, F, S, "17:00")] }, shows(F, S, "near", "near")),
@@ -521,6 +543,13 @@ export function tripFixtures(h) {
 
         // Woodstock: the same function over two docks (Tue; no Monday service).
         ct("woodstock-located", "Confirmed at Jack London Square, nothing remembered: the other dock.", at("13:00", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS) }, shows(JLS, BOHOL, "near", "near", null, true)),
+        ct(
+          "woodstock-habit-never-heads-here",
+          "Confirmed at Bohol Circle (in Alameda). The rider tapped `Towards Alameda` there on Dec 3 and Dec 4 (picks of jls → bohol near bohol, 3 each: a new habit by the count), and glanced at the app's own default there on Dec 7 (a guess, 0). The habit heads to the dock the rider is at (rule 5): turned round, bohol → jls, the reverse of a habit and not a guess.",
+          at("17:00", TUE),
+          { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), memory: [entry("2026-12-03", BOHOL, JLS, BOHOL, "17:00", "17:00", { picked: true }), entry("2026-12-04", BOHOL, JLS, BOHOL, "17:00", "17:00", { picked: true }), entry(MON, BOHOL, BOHOL, JLS, "08:00", "08:00", { guessed: true })] },
+          shows(BOHOL, JLS, "near", "near"),
+        ),
         ct("woodstock-recent", "Came over at 1:00 PM; no location in the store. A millisecond before two hours.", at("14:59:59.999", TUE), { catalog: DOCKS, boards: SHUTTLE, memory: [entry(TUE, BOHOL, BOHOL, JLS, "13:00", "13:00", { boat: "13:15" })] }, shows(BOHOL, JLS, "recent", "none", at("15:00", TUE))),
         ct("woodstock-return", "At 3:00 PM: the way back, which is what makes the switch right indoors.", at("15:00", TUE), { catalog: DOCKS, boards: SHUTTLE, memory: [entry(TUE, BOHOL, BOHOL, JLS, "13:00", "13:00", { boat: "13:15" })] }, shows(JLS, BOHOL, "return", "back", at("20:00", TUE))),
         ct("woodstock-tap", "A tap on the switch at Jack London Square: bohol → jls stays while the rider is confirmed where they tapped.", at("17:01", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS), pick: pickOf(BOHOL, JLS, at("17:00", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00", TUE))),
@@ -533,6 +562,231 @@ export function tripFixtures(h) {
         ),
         ct("woodstock-tap-then-other-dock", "At 5:30 the rider is confirmed at Bohol Circle, the pick's own FROM: not moved.", at("17:30", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00:08", TUE))),
         ct("woodstock-first-launch", "Nothing but the seed, `Towards Oakland`.", at("09:00", TUE), { catalog: DOCKS, boards: SHUTTLE, seed: pair(BOHOL, JLS) }, shows(BOHOL, JLS, "timeOfDay", "none")),
+
+        // Rule 5: never towards where the rider is (owner reports 2026-12-08).
+        // The fix's straight lines (near.ts journeyCrowMm, in mm) from the
+        // freshest fix, before it confirms any terminal. Indoors at the West End
+        // library in Alameda, 1.4 mi (2.3 km) from Seaplane Lagoon and 6.6 mi
+        // (10.6 km) from the Ferry Building (65 m: a close fix over 30 m that
+        // nearHold counts for nothing, so nothing is located).
+        ct(
+          "turn-seed-towards-here",
+          "WhenBoat, fresh launch indoors in Alameda, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed San Francisco → Alameda Seaplane). Nothing located, nothing remembered, the seed F → S. F is 10.6 km away and S 2.3 km: S is nearer by 8.3 km, over the margin (3 × 65 m = 195 m). Turned: S → F, source near; no caption (nothing is confirmed) and the seed's nextChange (none).",
+          at("17:30"),
+          { seed: pair(F, S), fix: LIBRARY_FIX(at("17:29:58")) },
+          shows(S, F, "near", "none"),
+        ),
+        ct(
+          "turn-time-of-day-towards-here",
+          "WhenBoat at the West End library in Alameda at 5:30 PM with a habit of S → F mornings: the time of day shows the way back F → S from noon. Its TO, S, is plainly nearer than F: turned, S → F (tomorrow morning's trip), with the time of day's own nextChange (8:10 PM).",
+          at("17:30"),
+          { memory: mornings(), fix: LIBRARY_FIX(at("17:29:58")) },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "turn-ambiguous-habit",
+          "WhenBoat in Alameda with a precise fix near S, with M also a candidate (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
+          at("07:30"),
+          { located: loc(null, { candidates: [S, M] }), memory: [entry("2026-12-03", S, F, S, "07:00", "07:00", { picked: true }), entry("2026-12-04", S, F, S, "07:00", "07:00", { picked: true })], fix: fixOf(at("07:29:58"), 12, { [F]: 7_900_000, [S]: 600_000, [M]: 1_400_000 }) },
+          shows(S, F, "near", "near"),
+        ),
+        ct(
+          "turn-ambiguous-habit-to-a-candidate",
+          "`ambiguous-habit-to-a-candidate-without-a-fix` with the same fix: M is 1.4 km away and F 7.9 km, so F → M is turned: M → F.",
+          at("07:30"),
+          { located: loc(null, { candidates: [S, M] }), memory: [entry("2026-12-03", M, F, M, "07:00", "07:00", { picked: true }), entry("2026-12-04", M, F, M, "07:00", "07:00", { picked: true }), entry("2026-12-04", M, M, F, "07:30")], fix: fixOf(at("07:29:58"), 12, { [F]: 7_900_000, [S]: 600_000, [M]: 1_400_000 }) },
+          shows(M, F, "near", "near"),
+        ),
+        ct(
+          "turn-recent-at-the-other-end",
+          "Looked at S → F at 7:30 (boat 7:45), and at 8:40 the rider is at work in San Francisco with a rough indoor fix (800 m: nearHold takes nothing from it). The trip last looked at heads to F, 600 m away, from S, 11.2 km away: 10.6 km over the margin (3 × 800 m = 2.4 km). Turned: F → S, with the recent rule's nextChange (9:30).",
+          at("08:40"),
+          { memory: [TODAY_OUT], fix: fixOf(at("08:39:50"), 800, { [F]: 600_000, [S]: 11_200_000, [M]: 9_800_000 }) },
+          shows(F, S, "near", "none", at("09:30")),
+        ),
+        ct(
+          "turn-return-towards-here",
+          "Looked at S → F at 7:30 but stayed in Alameda (at 11:00, indoors at the West End library): the way back F → S would apply. Its TO is the end the rider is at: turned, S → F, with the way back's nextChange (8:10 PM).",
+          at("11:00"),
+          { memory: [TODAY_OUT], fix: LIBRARY_FIX(at("10:59:58")) },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "turn-demo-fix",
+          "`turn-seed-towards-here` from a demo (injected) fix: the turned trip says `DEMO LOCATION` (invariant 6), even with nothing located.",
+          at("17:30"),
+          { seed: pair(F, S), fix: { ...LIBRARY_FIX(at("17:29:58")), demo: { table: false, location: true } } },
+          shows(S, F, "near", "demo"),
+        ),
+        ct(
+          "turn-to-the-nearer-ends-default",
+          "In San Francisco with a rough indoor fix (800 m) and the seed M → F, in a catalog with no service from F back to M (a one-way call). F is 600 m away and M 9.8 km: M → F heads to where the rider is, and its reverse has no service. So the nearer end's default destination: from F the most sailings go to V. F → V, a guess.",
+          at("17:30"),
+          { catalog: NO_F_TO_M, boards: W0_NO_F_TO_M, seed: pair(M, F), fix: fixOf(at("17:29:50"), 800, { [F]: 600_000, [S]: 11_200_000, [M]: 9_800_000, [V]: 37_000_000 }) },
+          shows(F, V, "near", "none", null, true),
+        ),
+        ct(
+          "no-turn-equidistant",
+          "Far from both ends: in the Berkeley hills, F is 14.1 km away and S 14.2 km. 100 m is not over the 150 m margin (3 × 20 m is less): no plainly nearer end, so the time of day's way back stands.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 20, { [F]: 14_100_000, [S]: 14_200_000, [M]: 13_000_000, [V]: 30_000_000 }) },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-far-away",
+          "Far away (past 60 km on an axis from every walk point, so journeyCrowMm measures no terminal): nothing to compare, the time of day stands.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 20, {}) },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-far-but-measured",
+          "In San Jose: the Ferry Building is 67 km away and Seaplane Lagoon 60 km, both measured (under 60 km on each axis). S is 7 km nearer, but 60 km is no end of the trip: past 20 km a rider is far from every terminal, and the time of day stands.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 10, { [F]: 67_000_000, [S]: 60_000_000, [M]: 61_000_000 }) },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "turn-nearer-end-at-20-km",
+          "TO exactly 20 km away, FROM 30 km: still near enough to be an end. Turned.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 10, { [F]: 30_000_000, [S]: 20_000_000 }) },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-nearer-end-past-20-km",
+          "TO a millimetre past 20 km: far, unchanged.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 10, { [F]: 30_000_000, [S]: 20_000_001 }) },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-margin-is-not-enough",
+          "Accuracy 200 m: the margin is 3 × 200 = 600 m, and F is exactly 600 m farther than S. Not over the margin: unchanged.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 200, { [F]: 4_600_000, [S]: 4_000_000 }) },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "turn-margin-a-millimetre-over",
+          "`no-turn-margin-is-not-enough` with F a millimetre farther: turned.",
+          at("17:30"),
+          { memory: mornings(), fix: fixOf(at("17:29:58"), 200, { [F]: 4_600_001, [S]: 4_000_000 }) },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "turn-fix-fifteen-minutes-old",
+          "The fix was taken exactly 15 min ago: it still counts.",
+          at("17:30"),
+          { seed: pair(F, S), fix: LIBRARY_FIX(at("17:15")) },
+          shows(S, F, "near", "none"),
+        ),
+        ct(
+          "no-turn-fix-too-old",
+          "A millisecond past 15 min: the fix no longer counts, the seed stands.",
+          at("17:30:00.001"),
+          { seed: pair(F, S), fix: LIBRARY_FIX(at("17:15")) },
+          shows(F, S, "timeOfDay", "none"),
+        ),
+        ct(
+          "no-turn-fix-from-the-future",
+          "A fix stamped 6 s ahead of now (a wrong clock): not usable.",
+          at("17:30"),
+          { seed: pair(F, S), fix: LIBRARY_FIX(at("17:30:06")) },
+          shows(F, S, "timeOfDay", "none"),
+        ),
+        ct(
+          "no-turn-live-pick",
+          "Picked F → S at 5:25 PM in Alameda (planning the way home is the rider's own choice): the pick is live and wins, wherever the fix says the rider is.",
+          at("17:30"),
+          { pick: pickOf(F, S, at("17:25"), []), seed: pair(S, F), fix: LIBRARY_FIX(at("17:29:58")) },
+          shows(F, S, "pick", "pick", at("19:25")),
+        ),
+        ct(
+          "no-turn-trip-in-progress",
+          "On the boat to S and nearly there: a trip in progress keeps its terminals.",
+          at("17:30"),
+          { trip: pair(F, S), fix: fixOf(at("17:29:58"), 10, { [F]: 11_000_000, [S]: 300_000 }) },
+          shows(F, S, "trip", "trip"),
+        ),
+        // Only a fix plausibly where the rider is waiting (code review 2026-12-08 item 1): on land, at walking pace or slower.
+        ct(
+          "no-turn-on-the-boat",
+          "Mon 5:30 PM on the 5:20 F → S (the trip last looked at, at 5:15: `on-the-boat-no-fix`), mid-bay with a precise fix and no speed reported: F 7 km behind, S 4 km ahead. Out on the water (onLand false): the fix says nothing about where the rider is waiting, so the trip and its `departed · arrives` row stay.",
+          at("17:30"),
+          { memory: [TODAY_OUT, entry(MON, null, F, S, "17:15", "17:15", { boat: "17:30" })], fix: fixOf(at("17:29:58"), 10, { [F]: 7_000_000, [S]: 4_000_000, [M]: 5_500_000 }, { onLand: false }) },
+          shows(F, S, "recent", "none", at("19:15")),
+        ),
+        ct(
+          "no-turn-on-the-boat-by-the-shore",
+          "The same boat slowing into S, 1.3 km out, where the fix's cell has a road in it (onLand true) but the boat makes 6 m/s: moving, so unchanged.",
+          at("17:30"),
+          { memory: [TODAY_OUT, entry(MON, null, F, S, "17:15", "17:15", { boat: "17:30" })], fix: fixOf(at("17:29:58"), 10, { [F]: 7_100_000, [S]: 1_300_000, [M]: 3_000_000 }, { speedMps: 6 }) },
+          shows(F, S, "recent", "none", at("19:15")),
+        ),
+        ct(
+          "no-turn-driving",
+          "`turn-time-of-day-towards-here`, but driving through Alameda at 13 m/s (about 30 mph): in a car the rider isn't waiting anywhere, so the time of day's way back stands.",
+          at("17:30"),
+          { memory: mornings(), fix: { ...LIBRARY_FIX(at("17:29:58")), speedMps: 13 } },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-just-over-walking-pace",
+          "At the library, but the fix reports 2.01 m/s: over a brisk walk (2 m/s), so unchanged.",
+          at("17:30"),
+          { memory: mornings(), fix: { ...LIBRARY_FIX(at("17:29:58")), speedMps: 2.01 } },
+          shows(F, S, "timeOfDay", "none", at("20:10")),
+        ),
+        ct(
+          "turn-at-walking-pace",
+          "Walking to S at exactly 2 m/s: still on foot, so turned.",
+          at("17:30"),
+          { memory: mornings(), fix: { ...LIBRARY_FIX(at("17:29:58")), speedMps: 2 } },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "turn-standing-still",
+          "At the library, the fix reports 0 m/s: turned (as with no speed, `turn-time-of-day-towards-here`).",
+          at("17:30"),
+          { memory: mornings(), fix: { ...LIBRARY_FIX(at("17:29:58")), speedMps: 0 } },
+          shows(S, F, "near", "none", at("20:10")),
+        ),
+        ct(
+          "no-turn-off-land",
+          "`turn-seed-towards-here` from a fix no layer of the table reaches by path or road (onLand false): unchanged, the seed stands.",
+          at("17:30"),
+          { seed: pair(F, S), fix: { ...LIBRARY_FIX(at("17:29:58")), onLand: false } },
+          shows(F, S, "timeOfDay", "none"),
+        ),
+        ct(
+          "woodstock-turn-fresh-launch-afternoon",
+          "Woodstock, fresh launch indoors in Alameda at 5 PM, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed `Towards Alameda`). Mornings bohol → jls on Dec 3, 4 and 7. The docks are close, so the first fix waits for a second precise one and nothing is located; indoors at 65 m it never confirms. The time of day shows the way back jls → bohol; Bohol Circle is 2,151 m away and Jack London 2,380 m (the bundled travel table, 2.2 km south-south-east of the dock; the two docks are 254 m apart): 229 m nearer, over the 195 m margin (3 × 65 m). Turned: bohol → jls (`Towards Oakland`), with the time of day's nextChange (8 PM).",
+          at("17:00", TUE),
+          { catalog: DOCKS, boards: SHUTTLE, memory: ["2026-12-03", "2026-12-04", MON].map((d) => entry(d, null, BOHOL, JLS, "08:00")), fix: fixOf(at("16:59:58", TUE), 65, { [BOHOL]: 2_151_000, [JLS]: 2_380_000 }) },
+          shows(BOHOL, JLS, "near", "none", at("20:00", TUE)),
+        ),
+        ct(
+          "woodstock-no-turn-on-the-shuttle",
+          "On the 4:45 PM shuttle from Bohol Circle, looked at at 4:45, nearly across at 5 PM: Jack London 40 m ahead, Bohol Circle 230 m behind, a precise fix (190 m over the 150 m margin) whose cell holds the waterfront's roads (onLand true: the estuary is narrower than a drive cell). The shuttle makes 3 m/s: moving, so the trip last looked at stays.",
+          at("17:00", TUE),
+          { catalog: DOCKS, boards: SHUTTLE, memory: [entry(TUE, null, BOHOL, JLS, "16:45", "16:45", { boat: "16:45" })], fix: fixOf(at("16:59:58", TUE), 10, { [BOHOL]: 230_000, [JLS]: 40_000 }, { speedMps: 3 }) },
+          shows(BOHOL, JLS, "recent", "none", at("18:45", TUE)),
+        ),
+        ct(
+          "woodstock-no-turn-between-the-docks",
+          "The same afternoon by the estuary, off to one side of both docks: Bohol Circle 700 m, Jack London 850 m. 150 m is not over the 195 m margin (3 × 65 m): the way back stands.",
+          at("17:00", TUE),
+          { catalog: DOCKS, boards: SHUTTLE, memory: ["2026-12-03", "2026-12-04", MON].map((d) => entry(d, null, BOHOL, JLS, "08:00")), fix: fixOf(at("16:59:58", TUE), 65, { [BOHOL]: 700_000, [JLS]: 850_000 }) },
+          shows(JLS, BOHOL, "timeOfDay", "none", at("20:00", TUE)),
+        ),
+        ct(
+          "woodstock-located-dock-outranks-the-line",
+          "Confirmed at Jack London Square by the walk table, while the straight line across the water says Bohol Circle is nearer (300 m against 1 km). The located dock outranks the line: its default, jls → bohol, stands as a guess.",
+          at("17:00", TUE),
+          { catalog: DOCKS, boards: SHUTTLE, located: loc(JLS), fix: fixOf(at("16:59:58", TUE), 10, { [BOHOL]: 300_000, [JLS]: 1_000_000 }) },
+          shows(JLS, BOHOL, "near", "near", null, true),
+        ),
       ],
     },
 

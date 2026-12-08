@@ -185,6 +185,13 @@ struct NearFixtureTests {
         #expect(got == (c["expect"] as? NSNumber).map { $0.int64Value })
     }
 
+    /// Whether a fix lies on land (`Travel.onLand`): rule 5 of `TripChooser.choose` reads it.
+    @Test(arguments: Fixtures.ids(group("land")))
+    func land(_ id: String) {
+        let c = Fixtures.find(Self.group("land"), id)
+        #expect(Travel.onLand(table: Fixtures.nearTable(c["table"]), fix: Fixtures.fix(c["fix"])) == c["expect"] as! Bool)
+    }
+
     @Test func locationTypesPrintRedacted() {
         let at = Date(timeIntervalSince1970: 1_796_690_400)
         let nearer = NearerEnd(end: "oakland-xq", via: .walk, off: nil, close: true, precise: true, demo: .none)
@@ -193,9 +200,10 @@ struct NearFixtureTests {
             demo: .none)
         let hold = NearHold(terminal: "oakland-xq", candidates: ["oakland-xq"], lastAt: at, confirmed: true, challenger: nil, demo: .none)
         let located = Located(terminal: "oakland-xq", candidates: ["oakland-xq"], confirmed: true, demo: .none)
+        let fix = TripChooser.Fix(observedAt: at, accuracyMeters: 65, crowMm: ["oakland-xq": 1_000_000])
         let values: [(Any, String)] = [
             (nearer, "NearerEnd(redacted)"), (nearest, "Nearest(redacted)"), (hold, "NearHold(redacted)"),
-            (located, "Located(redacted)"),
+            (located, "Located(redacted)"), (fix, "TripChooser.Fix(redacted)"),
         ]
         for (value, word) in values {
             var dumped = ""

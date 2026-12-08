@@ -40,6 +40,7 @@ const inputIn = (i: Json): ChooseTripInput => ({
   boards: boardsIn(i.boards),
   now: parseInstant(i.now),
   pick: pickIn(i.pick),
+  fix: i.fix ? { ...i.fix, observedAt: parseInstant(i.fix.observedAt) } : null,
 });
 const choiceIn = (c: Json): TripChoice | null => (c === null ? null : { ...c, nextChange: inst(c.nextChange) });
 
@@ -131,6 +132,6 @@ describe("trip fixtures: every case ran", () => {
       "tripAnnouncement",
       "setup",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 122, 17, 10, 29, 12, 15, 10, 7]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 156, 17, 10, 29, 12, 15, 10, 7]);
   });
 });

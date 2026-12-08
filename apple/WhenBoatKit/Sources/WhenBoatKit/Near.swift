@@ -421,6 +421,30 @@ extension Travel {
         return NearGeometry(table: table, fix: fix).atTerminal()
     }
 
+    /// `onLand(table, fix)` (near `land`): whether the fix lies on land as the
+    /// travel table sees it. True when its own cell has a value (0–253) in the
+    /// walk or drive layer of any entry of the table, `slug@source` keys
+    /// included, so a path or a road reaches it. A cell that is 254 (no
+    /// estimate) or 255 (no network) in every layer that holds it, or a fix
+    /// no layer holds, is not land: the real table marks open water 255, or
+    /// 254 inside an island terminal's grid. False with no readable table.
+    /// Only the fix's latitude and longitude are read, with no gate:
+    /// `TripChooser.choose`'s rule 5 reads it, so a fix taken out on the water
+    /// never turns the trip round. In memory only.
+    public static func onLand(table: TravelTable?, fix: HereFix) -> Bool {
+        guard let table = readable(table) else { return false }
+        let g = NearGeometry(table: table, fix: fix)
+        for t in g.terminals.flatMap(\.entries) {
+            for layer in [t.walk, t.drive] {
+                guard let i = g.cell(layer) else { continue }
+                if !NearGeometry.special(layer, i, TravelLayer.noNetwork), !NearGeometry.special(layer, i, TravelLayer.noEstimate) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
     /// `nearerEnd(table, a, b, fix, grant, now)`: which of two terminals is
     /// plainly quicker to reach, or why nothing is decided. The walk table
     /// first; the straight line is the last step, floored by walk paths.

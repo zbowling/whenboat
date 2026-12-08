@@ -588,6 +588,29 @@ fun nearerEnd(
 }
 
 /**
+ * Whether [fix] lies on land as the travel table sees it (near/cases.json
+ * `land`): its own cell has a value (0–253) in the walk or drive layer of any
+ * entry of the table, `slug@source` keys included, so a path or a road
+ * reaches it. A cell that is 254 (no estimate) or 255 (no network) in every
+ * layer that holds it, or a fix no layer holds, is not land: the real table
+ * marks open water 255, or 254 inside an island terminal's grid. False with
+ * no readable table. Only the fix's latitude and longitude are read, with no
+ * gate: [chooseTrip]'s rule 5 reads it, so a fix taken out on the water never
+ * turns the trip round. In memory only.
+ */
+fun onLand(
+    table: TravelTable?,
+    fix: Fix,
+): Boolean =
+    NearScene
+        .of(table, fix)
+        ?.sites
+        ?.values
+        .orEmpty()
+        .flatMap { it.walks + it.drives }
+        .any { l -> l.own(fix)?.let(l::kind) == CellKind.Data }
+
+/**
  * The closest terminal across the whole table: [nearerEnd] over every pair.
  * A terminal at whose gate the rider stands wins at once; else the one
  * terminal no other beats, when it beats every other that isn't more than

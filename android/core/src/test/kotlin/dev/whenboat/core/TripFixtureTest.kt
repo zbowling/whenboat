@@ -11,6 +11,7 @@ import dev.whenboat.core.engine.TripBoard
 import dev.whenboat.core.engine.TripBoardDay
 import dev.whenboat.core.engine.TripCatalog
 import dev.whenboat.core.engine.TripChoice
+import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.TripInput
 import dev.whenboat.core.engine.TripKey
 import dev.whenboat.core.engine.TripLook
@@ -31,7 +32,10 @@ import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TerminalRef
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -128,6 +132,17 @@ class TripFixtureTest(
             located = CommuteFixtures.located(o["located"]),
             memory = CommuteFixtures.memory(o["memory"]),
             seed = pair(o["seed"]),
+            fix =
+                o["fix"].obj?.let { f ->
+                    TripFix(
+                        observedAt = f["observedAt"].instant!!,
+                        accuracyMeters = f["accuracyMeters"]!!.jsonPrimitive.double,
+                        crowMm = f["crowMm"]!!.jsonObject.mapValues { it.value.jsonPrimitive.long },
+                        demo = CommuteFixtures.demo(f["demo"]),
+                        speedMps = f["speedMps"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.double,
+                        onLand = f["onLand"]!!.jsonPrimitive.boolean,
+                    )
+                },
         )
 
     private fun source(e: JsonElement?) = TripSource.entries.first { it.wire == e.str }
@@ -234,5 +249,19 @@ class TripFixtureTest(
             listOf(k["keepHours"], k["pickGraceMinutes"], k["scoreDays"], habit["withinDates"]).map { it!!.jsonPrimitive.long },
             listOf(TripTuning.KEEP_HOURS, TripTuning.PICK_GRACE_MINUTES, TripTuning.SCORE_DAYS, TripTuning.NEW_HABIT_WITHIN_DATES),
         )
+        val direction = k["direction"]!!.jsonObject
+        assertEquals(
+            listOf("marginAccuracyTimes", "marginMinMeters", "nearWithinMeters", "fixMaxAgeMinutes", "futureToleranceSeconds").map {
+                direction[it]!!.jsonPrimitive.long
+            },
+            listOf(
+                TripTuning.DIRECTION_MARGIN_ACCURACY_TIMES.toLong(),
+                TripTuning.DIRECTION_MARGIN_MIN_METERS.toLong(),
+                TripTuning.DIRECTION_NEAR_WITHIN_METERS.toLong(),
+                TripTuning.DIRECTION_FIX_MAX_AGE_MINUTES,
+                TripTuning.DIRECTION_FUTURE_TOLERANCE_SECONDS,
+            ),
+        )
+        assertEquals(direction["movingAboveMps"]!!.jsonPrimitive.double, TripTuning.DIRECTION_MOVING_ABOVE_MPS)
     }
 }

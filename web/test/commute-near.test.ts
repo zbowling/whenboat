@@ -12,6 +12,7 @@ import {
   type NearCall,
   nearHold,
   type NearHold,
+  onLand,
 } from "../src/lib/engine/near";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Fix, TravelTable } from "../src/lib/engine/travel";
@@ -104,11 +105,17 @@ describe("near fixtures: crow (the journey line's distance)", () => {
   });
 });
 
+describe("near fixtures: land (rule 5 reads it)", () => {
+  it.each(each("land"))("%s", (_id, c: Json) => {
+    expect(onLand(table(c.table), fixIn(c.fix))).toBe(c.expect);
+  });
+});
+
 describe("near fixtures: every case ran", () => {
   it("has the counts the fixtures were written with", () => {
     const count = (g: string) => doc[g].cases.length;
-    expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow"].map(count)).toEqual([
-      23, 56, 31, 40, 7, 16,
+    expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow", "land"].map(count)).toEqual([
+      23, 56, 31, 40, 7, 16, 10,
     ]);
   });
 });

@@ -16,6 +16,7 @@ import dev.whenboat.core.model.StopAccess
 import dev.whenboat.core.model.TerminalRef
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.ceil
 
 data class TripPair(
     val from: String,
@@ -92,6 +93,24 @@ data class TripChoice(
 )
 
 /**
+ * The freshest fix, as [chooseTrip] reads it (rule 5): its time, its
+ * accuracy, its speed ([speedMps], null when unknown), whether it lies on
+ * land ([onLand], near `land`) and the straight line from it to each terminal
+ * [crowMm] can measure, in whole mm. Never coordinates. In memory only, never
+ * stored; it never decides a terminal, only which end of a trip is FROM.
+ */
+data class TripFix(
+    val observedAt: Instant,
+    val accuracyMeters: Double,
+    val crowMm: Map<String, Long>,
+    val demo: TravelDemo = TravelDemo(),
+    val speedMps: Double? = null,
+    val onLand: Boolean = true,
+) {
+    override fun toString(): String = "TripFix(redacted)"
+}
+
+/**
  * [chooseTrip]'s inputs. [pick] is the stored pick after [settlePick];
  * [located] is [located]'s output; [memory] has the most recently recorded
  * entry last; [seed] is the fallback's pick or the migrated commute, used
@@ -109,6 +128,8 @@ data class TripInput(
     val seed: TripPair? = null,
     /** The language of the captions (docs/localization.md). */
     val lang: String = ENGLISH,
+    /** The freshest fix (rule 5), or null. */
+    val fix: TripFix? = null,
 )
 
 /** The caption above the route and the lead of the spoken route element; both null for none. */
@@ -324,6 +345,82 @@ private class TripScene(
         return TripChoice(pair.from, pair.to, source, guessed, caption.caption, caption.spokenCaption, nextChange)
     }
 
+    /**
+     * Whether the fix still counts for rule 5: a real accuracy, not from the
+     * future, at most 15 min old, and plausibly where the rider is waiting:
+     * on land, at walking pace or slower (or no speed reported). A fix from
+     * the boat out on the water, or from a bike, a car or a train, never
+     * turns a trip.
+     */
+    private fun usable(fix: TripFix?): TripFix? =
+        fix?.takeIf {
+            it.accuracyMeters > 0 &&
+                it.onLand &&
+                (it.speedMps == null || it.speedMps <= TripTuning.DIRECTION_MOVING_ABOVE_MPS) &&
+                it.observedAt <= now.plusSeconds(TripTuning.DIRECTION_FUTURE_TOLERANCE_SECONDS) &&
+                now <= it.observedAt.plus(Duration.ofMinutes(TripTuning.DIRECTION_FIX_MAX_AGE_MINUTES))
+        }
+
+    /**
+     * Rule 5 (owner reports 2026-12-08): an automatic choice never shows a
+     * trip towards where the rider plainly is. With a located terminal, that
+     * is a TO equal to it; with none, a TO whose straight line from the
+     * freshest fix is shorter than FROM's by more than max(3 × accuracy,
+     * 150 m), from a fix on land at walking pace or slower ([usable]). Such a
+     * trip is turned round, or failing a pair back, shows the nearer end's
+     * default destination. A trip in progress and a pick are the rider's own:
+     * unchanged.
+     */
+    fun neverTowardsHere(choice: TripChoice): TripChoice {
+        val automatic = choice.source in setOf(TripSource.Near, TripSource.Recent, TripSource.Return, TripSource.TimeOfDay)
+        val from = choice.from?.takeIf { automatic }
+        val to = choice.to
+        if (from == null || to == null || !towardsHere(from, to)) return choice
+        val caption = tripCaption(TripSource.Near, located ?: input.fix?.let { Located(null, emptyList(), false, it.demo) }, input.lang)
+        // The reverse pair; failing that, the nearer end's default destination, a guess; failing that, unchanged.
+        val back = TripPair(to, from).takeIf(::served)
+        val next = if (back == null) defaultDestination(catalog, input.boards, to, now, input.timeZone) else null
+        val pair = back ?: next?.let { TripPair(to, it) }
+        return pair?.let {
+            TripChoice(it.from, it.to, TripSource.Near, back == null, caption.caption, caption.spokenCaption, choice.nextChange)
+        } ?: choice
+    }
+
+    /** Whether TO is plainly where the rider is: the located terminal, else the fix's straight lines. */
+    private fun towardsHere(
+        from: String,
+        to: String,
+    ): Boolean {
+        val terminal = located?.terminal
+        val fix = usable(input.fix)
+        return when {
+            // A located terminal outranks the straight line (across water the line can name the wrong side).
+            terminal != null -> to == terminal
+
+            fix == null -> false
+
+            else -> plainlyNearer(fix, from, to)
+        }
+    }
+
+    /** TO within 20 km, and nearer than FROM by more than max(3 × accuracy, 150 m), in a straight line. */
+    private fun plainlyNearer(
+        fix: TripFix,
+        from: String,
+        to: String,
+    ): Boolean {
+        val crow = fix.crowMm.mapKeys { (id, _) -> catalog.current(id) }
+        val margin =
+            maxOf(
+                ceil(TripTuning.DIRECTION_MARGIN_ACCURACY_TIMES * MM_PER_METER * fix.accuracyMeters).toLong(),
+                TripTuning.DIRECTION_MARGIN_MIN_METERS * MM_PER_METER.toLong(),
+            )
+        val f = crow[from]
+        val t = crow[to]
+        // Past 20 km the rider is far from every terminal (`nearestTerminal` says far): at neither end.
+        return f != null && t != null && t <= TripTuning.DIRECTION_NEAR_WITHIN_METERS * MM_PER_METER.toLong() && f - t > margin
+    }
+
     /** Rule 1: a trip in progress keeps its terminals; location never changes them. */
     fun inProgress(): TripChoice? = input.trip?.let { choice(catalog.current(it), TripSource.Trip) }
 
@@ -468,6 +565,7 @@ private class TripScene(
 }
 
 private const val HOURS_PER_DAY = 24
+private const val MM_PER_METER = 1000.0
 
 /**
  * The trip on screen. The first rule that applies wins: (1) a trip in
@@ -479,8 +577,15 @@ private const val HOURS_PER_DAY = 24
  */
 fun chooseTrip(input: TripInput): TripChoice {
     val scene = TripScene(input)
-    return scene.inProgress() ?: scene.picked() ?: scene.near() ?: scene.unlocated()
+    val choice = scene.inProgress() ?: scene.picked() ?: scene.near() ?: scene.unlocated()
+    return scene.neverTowardsHere(choice)
 }
+
+/** Rule 5 alone, on a choice already made (the main screen: whether a new fix turns the trip on screen round). */
+fun neverTowardsHere(
+    input: TripInput,
+    choice: TripChoice,
+): TripChoice = TripScene(input).neverTowardsHere(choice)
 
 /**
  * On every show and every fix, before [chooseTrip]; the platform stores what

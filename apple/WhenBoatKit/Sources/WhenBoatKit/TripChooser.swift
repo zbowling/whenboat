@@ -11,8 +11,19 @@ import Foundation
 extension TripChooser {
     /// `chooseTrip(input)`.
     public static func choose(_ input: Input) -> TripChoice {
-        let catalog = input.catalog
         let scene = Scene(input)
+        return scene.neverTowardsHere(byRules(input, scene))
+    }
+
+    /// Rule 5 alone, on a choice already made (`TripVisit`: whether a new
+    /// fix turns the trip on screen round).
+    public static func neverTowardsHere(_ input: Input, _ choice: TripChoice) -> TripChoice {
+        Scene(input).neverTowardsHere(choice)
+    }
+
+    /// Rules 1 to 4.
+    static func byRules(_ input: Input, _ scene: Scene) -> TripChoice {
+        let catalog = input.catalog
         // 1. A trip in progress keeps its terminals until it ends.
         if let trip = input.trip { return scene.result(TripPair(from: catalog.current(trip.from), to: catalog.current(trip.to)), .trip) }
         // 2. A manual pick that is still live.
@@ -201,6 +212,68 @@ extension TripChooser {
                 seen[p.pair] = s
             }
             return Placed.latest(seen.values.filter { $0.dates.count >= TripConstants.newHabitPicks }.map(\.last))?.pair
+        }
+
+        // MARK: 5. Never towards here
+
+        /// Whether the fix still counts: a real accuracy, not from the
+        /// future, at most 15 min old, and plausibly where the rider is
+        /// waiting: on land, at walking pace or slower (or no speed
+        /// reported). A fix from the boat out on the water, or from a bike, a
+        /// car or a train, never turns a trip.
+        func usable(_ fix: Fix?) -> Fix? {
+            guard let fix, fix.accuracyMeters > 0, fix.onLand else { return nil }
+            if let speed = fix.speedMps, speed > TripConstants.directionMovingAboveMps { return nil }
+            let observed = WBTime.millis(fix.observedAt)
+            guard observed <= now + Int64(TripConstants.directionFutureToleranceSeconds) * 1000,
+                now <= observed + Int64(TripConstants.directionFixMaxAgeMinutes) * 60_000
+            else { return nil }
+            return fix
+        }
+
+        /// Rule 5 (owner reports 2026-12-08): an automatic choice never shows
+        /// a trip towards where the rider plainly is. With a located
+        /// terminal, that is a TO equal to it; with none, a TO whose straight
+        /// line from the freshest fix is shorter than FROM's by more than
+        /// max(3 × accuracy, 150 m), from a fix on land at walking pace or
+        /// slower (`usable`). Such a trip is turned round, or failing a pair
+        /// back, shows the nearer end's default destination. A trip in
+        /// progress and a pick are the rider's own: unchanged.
+        func neverTowardsHere(_ choice: TripChoice) -> TripChoice {
+            guard let from = choice.from, let to = choice.to,
+                [.near, .recent, .wayBack, .timeOfDay].contains(choice.source)
+            else { return choice }
+            let catalog = input.catalog
+            let towards: Bool
+            if let terminal = located?.terminal {
+                // A located terminal outranks the straight line (across water the line can name the wrong side).
+                towards = to == terminal
+            } else {
+                guard let fix = usable(input.fix) else { return choice }
+                var crow: [String: Int64] = [:]
+                for (id, mm) in fix.crowMm { crow[catalog.current(id)] = mm }
+                let margin = max(
+                    Int64((Double(TripConstants.directionMarginAccuracyTimes) * 1000 * fix.accuracyMeters).rounded(.up)),
+                    Int64(TripConstants.directionMarginMinMeters) * 1000)
+                guard let f = crow[from], let t = crow[to] else { return choice }
+                // Past 20 km the rider is far from every terminal (`nearestTerminal` says far): at neither end.
+                towards = t <= Int64(TripConstants.directionNearWithinMeters) * 1000 && f - t > margin
+            }
+            guard towards else { return choice }
+            let shownAt = located ?? input.fix.map { Located(terminal: nil, candidates: [], confirmed: false, demo: $0.demo) }
+            let caption = TripChooser.caption(source: .near, located: shownAt, lang: input.lang)
+            func turned(_ pair: TripPair, guessed: Bool) -> TripChoice {
+                TripChoice(
+                    from: pair.from, to: pair.to, source: .near, guessed: guessed, caption: caption.caption,
+                    spokenCaption: caption.spokenCaption, nextChange: choice.nextChange)
+            }
+            let back = TripPair(from: to, to: from)
+            if served(back) { return turned(back, guessed: false) }
+            guard
+                let next = TripChooser.defaultDestination(
+                    catalog: catalog, boards: input.boards, terminal: to, now: input.now, timeZone: input.timeZone)
+            else { return choice }
+            return turned(TripPair(from: to, to: next), guessed: true)
         }
 
         // MARK: 4. No location

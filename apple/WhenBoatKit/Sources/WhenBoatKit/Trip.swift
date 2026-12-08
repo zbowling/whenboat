@@ -133,6 +133,30 @@ public enum LastDeparture: Hashable, Sendable {
 }
 
 public enum TripChooser {
+    /// The freshest fix, as `choose` reads it (rule 5): its time, its
+    /// accuracy, its speed (`speedMps`, nil when unknown), whether it lies on
+    /// land (`onLand`, `Travel.onLand`) and the straight line from it to each
+    /// terminal `Journey.crowMm` can measure, in whole mm. Never coordinates.
+    /// In memory only, never stored; it never decides a terminal, only which
+    /// end of a trip is FROM.
+    public struct Fix: Hashable, Sendable, LocationRedacted {
+        public static let redactedName = "TripChooser.Fix"
+        public var observedAt: Date
+        public var accuracyMeters: Double
+        public var speedMps: Double?
+        public var onLand: Bool
+        public var crowMm: [String: Int64]
+        public var demo: TravelDemo
+
+        public init(
+            observedAt: Date, accuracyMeters: Double, speedMps: Double? = nil, onLand: Bool = true, crowMm: [String: Int64],
+            demo: TravelDemo = .none
+        ) {
+            self.observedAt = observedAt; self.accuracyMeters = accuracyMeters; self.speedMps = speedMps; self.onLand = onLand
+            self.crowMm = crowMm; self.demo = demo
+        }
+    }
+
     public struct Input: Hashable, Sendable {
         public var catalog: TripCatalog
         public var boards: [TripBoard]
@@ -150,13 +174,15 @@ public enum TripChooser {
         public var seed: TripPair?
         /// The language of the captions (docs/localization.md).
         public var lang: String
+        /// The freshest fix (rule 5), or nil.
+        public var fix: Fix?
 
         public init(
             catalog: TripCatalog, boards: [TripBoard], timeZone: String, now: Date, trip: TripPair?, pick: TripPick?,
-            located: Located?, memory: [TripEntry], seed: TripPair?, lang: String = "en"
+            located: Located?, memory: [TripEntry], seed: TripPair?, lang: String = "en", fix: Fix? = nil
         ) {
             self.catalog = catalog; self.boards = boards; self.timeZone = timeZone; self.now = now; self.trip = trip
-            self.pick = pick; self.located = located; self.memory = memory; self.seed = seed; self.lang = lang
+            self.pick = pick; self.located = located; self.memory = memory; self.seed = seed; self.lang = lang; self.fix = fix
         }
     }
 

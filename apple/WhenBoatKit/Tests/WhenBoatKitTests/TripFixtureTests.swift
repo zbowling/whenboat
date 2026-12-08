@@ -42,7 +42,15 @@ extension Fixtures {
         return TripChooser.Input(
             catalog: tripCatalog(i["catalog"]), boards: tripBoards(i["boards"]), timeZone: i["timeZone"] as! String, now: date(i["now"])!,
             trip: pair(i["trip"]), pick: tripPick(i["pick"]), located: located(i["located"]),
-            memory: (i["memory"] as! [Any]).map(tripEntry), seed: pair(i["seed"]))
+            memory: (i["memory"] as! [Any]).map(tripEntry), seed: pair(i["seed"]), fix: tripFix(i["fix"]))
+    }
+
+    static func tripFix(_ any: Any?) -> TripChooser.Fix? {
+        guard let f = any as? [String: Any] else { return nil }
+        return TripChooser.Fix(
+            observedAt: date(f["observedAt"])!, accuracyMeters: (f["accuracyMeters"] as! NSNumber).doubleValue,
+            speedMps: (f["speedMps"] as? NSNumber)?.doubleValue, onLand: f["onLand"] as! Bool,
+            crowMm: (f["crowMm"] as! [String: Any]).mapValues { ($0 as! NSNumber).int64Value }, demo: demo(f["demo"]))
     }
 
     static func tripChoice(_ any: Any?) -> TripChoice? {
@@ -96,6 +104,13 @@ struct TripFixtureTests {
         #expect(TripConstants.newHabitWithinDates == habit["withinDates"])
         #expect(TripConstants.roundToMinutes == c["roundToMinutes"] as! Int)
         #expect(TripConstants.seededGoAtRealEntries == c["seededGoAtRealEntries"] as! Int)
+        let direction = c["direction"] as! [String: NSNumber]
+        #expect(TripConstants.directionMarginAccuracyTimes == direction["marginAccuracyTimes"]?.intValue)
+        #expect(TripConstants.directionMarginMinMeters == direction["marginMinMeters"]?.intValue)
+        #expect(TripConstants.directionNearWithinMeters == direction["nearWithinMeters"]?.intValue)
+        #expect(TripConstants.directionFixMaxAgeMinutes == direction["fixMaxAgeMinutes"]?.intValue)
+        #expect(TripConstants.directionFutureToleranceSeconds == direction["futureToleranceSeconds"]?.intValue)
+        #expect(TripConstants.directionMovingAboveMps == direction["movingAboveMps"]?.doubleValue)
     }
 
     @Test(arguments: Fixtures.ids(group("captions")))

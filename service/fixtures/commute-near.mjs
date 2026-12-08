@@ -775,6 +775,23 @@ export function nearFixtures() {
         { id: "no-table", table: null, terminal: N, fix: fix(...N_GATE), expect: null },
       ],
     },
+    // chooseTrip's rule 5 reads it (trip/cases.json `fix.onLand`): only a fix on land turns a trip round.
+    land: {
+      description:
+        "onLand(table, fix) → boolean: the fix lies on land as the travel table sees it. True when the fix's own cell (row = ⌊(latE6 − originE6[0]) / stepE6[0]⌋, col = ⌊(lonE6 − originE6[1]) / stepE6[1]⌋, inside the grid) has a value, lo and hi both 0–253, in the walk or drive layer of any entry of the table (`slug@source` keys included; never a bike layer): a path or a road reaches it. A cell that is 254 (no estimate) or 255 (no network) in every layer that holds it, or a fix no layer holds, is not land: the real table marks open water 255, and 254 inside an island terminal's drive grid. False with no table or an unknown apiVersion. Only the fix's latitude and longitude are read: no gate, no accuracy, no disc. Computed on the device and never stored or sent.",
+      cases: [
+        { id: "on-a-gate", note: "n-dock's gate: walk cell (4,2) is lo 0 hi 4.", table: "direction", fix: fix(...N_GATE), expect: true },
+        { id: "own-254-and-data", note: "s-dock's gate: its own walk cell (1,3) is 254, but n-dock's (1,3) is lo 62 hi 72.", table: "direction", fix: fix(...S_GATE), expect: true },
+        { id: "walk-water-drive-road", note: "(37785500, −122295000): walk row 2 is 255 in both docks' grids, but drive cell (1,1) is n-dock lo 9 hi 18. A drive cell is coarser than a walk cell (a narrow channel's own cells have roads in them).", table: "direction", fix: fix(37785500, -122295000), expect: true },
+        { id: "open-water", note: "nearerEnd `water-gate`'s fix: drive cell (2,0) is 255 in both docks' grids and in x-far's, and no walk grid holds it.", table: "direction", fix: fix(37788000, -122302000), expect: false },
+        { id: "no-estimate-only", note: "(37850000, −122200000): north-east of the docks' and the ports' grids; only x-far's drive cell (2,1) holds it, and it is 254. No estimate is not land.", table: "direction", fix: fix(37850000, -122200000), expect: false },
+        { id: "outside-every-grid", note: "New York: no layer holds the fix.", table: "direction", fix: fix(40712800, -74006000), expect: false },
+        { id: "rough-fix", note: "Accuracy is never read: the n-dock gate at 2 km.", table: "direction", fix: fix(...N_GATE, 2000), expect: true },
+        { id: "another-entry", note: "tables.offset, OF_INLET: k-dock's own walk cell k3 is 255 and every drive layer is 255 there, but k-dock@other's o2 is lo 2 hi 4.", table: "offset", fix: fix(...OF_INLET), expect: true },
+        { id: "future-format", note: "apiVersion 2: a format this reader doesn't know.", table: "futureFormat", fix: fix(...N_GATE), expect: false },
+        { id: "no-table", table: null, fix: fix(...N_GATE), expect: false },
+      ],
+    },
   };
 }
 
