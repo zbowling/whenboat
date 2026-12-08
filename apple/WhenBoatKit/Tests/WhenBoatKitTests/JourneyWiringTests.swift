@@ -14,15 +14,16 @@ struct JourneyWiringTests {
 
     /// No estimate from here (the typed time), a fresh fix: what `tripHere` gives far away.
     static func found(
-        you: YouLocation = .fresh, crowMm: Int64? = 66_000_000, atFrom: Bool = false, atTo: Bool = false, ownWay: Bool = false
+        you: YouLocation = .fresh, youUntil: Date? = nil, crowMm: Int64? = 66_000_000, atFrom: Bool = false, atTo: Bool = false,
+        ownWay: Bool = false, hereBand: PaceBand? = nil
     ) -> TripHere {
         TripHere(
-            here: nil, mode: nil, held: nil, hereBand: nil, driveFloor: nil, atFrom: atFrom, suppressReach: atFrom, askMode: false,
-            est: nil, you: you, crowMm: crowMm, atTo: atTo, ownWay: ownWay)
+            here: nil, mode: nil, held: nil, hereBand: hereBand, driveFloor: nil, atFrom: atFrom, suppressReach: atFrom, askMode: false,
+            est: nil, you: you, youUntil: youUntil, crowMm: crowMm, atTo: atTo, ownWay: ownWay)
     }
 
-    static func located(_ found: TripHere?, units: DistanceUnits = .mi) throws -> ClockState {
-        try typed().tripLocated(found, now: TripWiring.morning, deviceTimeZone: TripWiring.zone, units: units)
+    static func located(_ found: TripHere?, units: DistanceUnits = .mi, now: Date = TripWiring.morning) throws -> ClockState {
+        try typed().tripLocated(found, now: now, deviceTimeZone: TripWiring.zone, units: units)
     }
 
     /// Far away: the distance and no leg, so nothing ties the rider to the typed time the answer used.
@@ -61,17 +62,27 @@ struct JourneyWiringTests {
         #expect(you.spokenFrom == "From Alameda Landing, Alameda Bohol Circle Dock, 41 miles away in a straight line")
     }
 
-    /// `fresh` only while the travel lookup would still take the fix.
-    @Test func whatIsKnownAboutTheFix() {
-        let now = TripWiring.morning
-        func fix(accuracy: Double = 10, age: TimeInterval = 5) -> HereFix {
-            HereFix(latE6: 0, lonE6: 0, accuracyMeters: accuracy, speedMps: nil, observedAt: now.addingTimeInterval(-age), injected: false)
-        }
-        #expect(HereController.youLocation(fix(), mode: .walk, now: now) == .fresh)
-        #expect(HereController.youLocation(fix(accuracy: 65), mode: .walk, now: now) == .approximate)
-        #expect(HereController.youLocation(fix(age: 121), mode: .walk, now: now) == .old)
-        #expect(HereController.youLocation(fix(age: 100), mode: .drive, now: now) == .old)
-        #expect(HereController.youLocation(fix(age: -30), mode: .walk, now: now) == .old, "from the future")
+    /// The screen is worked out again just after the fix stops counting,
+    /// so the line goes with it even with no band or gate to expire.
+    @Test func theLineGoesWithItsFix() throws {
+        // 20 s into the minute: the countdown's own next change is the next minute.
+        let now = TripWiring.morning.addingTimeInterval(20)
+        let until = now.addingTimeInterval(10)
+        // No line, nothing to wake for: the answer's own next change stands.
+        let base = try Self.located(Self.found(you: .old), now: now).nextChange
+        #expect(base > until.addingTimeInterval(0.001))
+        let s = try Self.located(Self.found(youUntil: until), now: now)
+        #expect(s.youLine().line != nil)
+        #expect(Fixtures.millis(s.nextChange) == Fixtures.millis(until.addingTimeInterval(0.001)))
+    }
+
+    /// The same fix's band keeps the leg on a usual time the answer kept
+    /// (labels/cases.json `typed-usual-with-a-band-from-here`).
+    @Test func aBandFromHereKeepsTheLeg() throws {
+        let band = PaceBand(
+            loMinutes: 8, hiMinutes: 12, reachMinutes: 0, floorMinutes: 8, precise: true, agrees: false, observedAt: TripWiring.morning)
+        let s = try Self.located(Self.found(crowMm: 965_606, hereBand: band))
+        #expect(s.youLine().line?.text == "You · 0.6 mi away · 12 min to the terminal")
     }
 
     /// The phone's measurement system picks the units.

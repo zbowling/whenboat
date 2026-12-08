@@ -165,6 +165,14 @@ struct NearFixtureTests {
     }
 
     /// Location-derived values never print what they hold.
+    /// The journey line's distance (`Journey.crowMm`).
+    @Test(arguments: Fixtures.ids(group("crow")))
+    func crow(_ id: String) {
+        let c = Fixtures.find(Self.group("crow"), id)
+        let got = Journey.crowMm(table: Fixtures.nearTable(c["table"]), terminal: c["terminal"] as! String, fix: Fixtures.fix(c["fix"]))
+        #expect(got == (c["expect"] as? NSNumber).map { $0.int64Value })
+    }
+
     @Test func locationTypesPrintRedacted() {
         let at = Date(timeIntervalSince1970: 1_796_690_400)
         let nearer = NearerEnd(end: "oakland-xq", via: .walk, off: nil, close: true, precise: true, demo: .none)

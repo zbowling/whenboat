@@ -83,9 +83,15 @@ extension ClockState {
         s.nextChange = Engine.nextTextChange(s.answer, now: now)
         // The journey line reads the answer's own basis and `atFrom`, so its minutes are the leave time's.
         if let basis = s.answer.travelBasis {
-            s.journey = YouLineInput(
+            let input = YouLineInput(
                 location: found.you, atFrom: found.atFrom || s.answer.state == .atTerminal, atTo: found.atTo, crowMm: found.crowMm,
-                units: units, basis: basis, ownWay: found.ownWay, accessTo: s.plan.accessTo, from: s.from.name)
+                units: units, basis: basis, ownWay: found.ownWay, hereBand: found.hereBand != nil, accessTo: s.plan.accessTo,
+                from: s.from.name)
+            s.journey = input
+            // Worked out again just after the fix stops counting, so the line goes with it even when nothing else changes.
+            if Journey.youLine(input).line != nil, let until = found.youUntil {
+                s.nextChange = min(s.nextChange, until.addingTimeInterval(0.001))
+            }
         }
         return s
     }

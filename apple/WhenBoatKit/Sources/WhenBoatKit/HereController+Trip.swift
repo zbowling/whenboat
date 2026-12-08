@@ -23,24 +23,28 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
     /// so the answer is worked out again then; nil when no gate says so.
     public var gateUntil: Date?
     /// The journey line's inputs (commute-model.md "The journey line"), all
-    /// from the same fix as the estimate: what is known about that fix, the
-    /// straight line from it to FROM's nearest walk point (millimetres; nil
-    /// with no fix), whether the rider stands at TO, and whether the rider
-    /// gets to FROM their own way (`Bike, bus or another way`, or the
-    /// terminal's own time). In memory only.
+    /// from the same fix as the estimate: what is known about that fix
+    /// (`Journey.youLocation`) and the last instant it counts (`youUntil`:
+    /// the answer is worked out again just after, so the line goes with the
+    /// fix), the straight line from it to FROM's nearest walk point
+    /// (`Journey.crowMm`, millimetres; nil with no fix or past 60 km on an
+    /// axis), whether the rider stands at TO, and whether the rider gets to
+    /// FROM their own way (`Bike, bus or another way`, or the terminal's own
+    /// time). In memory only.
     public var you: YouLocation
+    public var youUntil: Date?
     public var crowMm: Int64?
     public var atTo: Bool
     public var ownWay: Bool
 
     public init(
         here: Here?, mode: TravelMode?, held: PaceHold?, hereBand: PaceBand?, driveFloor: PaceMinutes?, atFrom: Bool,
-        suppressReach: Bool, askMode: Bool, est: TripEstimate?, gateUntil: Date? = nil, you: YouLocation = .old, crowMm: Int64? = nil,
-        atTo: Bool = false, ownWay: Bool = false
+        suppressReach: Bool, askMode: Bool, est: TripEstimate?, gateUntil: Date? = nil, you: YouLocation = .old, youUntil: Date? = nil,
+        crowMm: Int64? = nil, atTo: Bool = false, ownWay: Bool = false
     ) {
         self.here = here; self.mode = mode; self.held = held; self.hereBand = hereBand; self.driveFloor = driveFloor
         self.atFrom = atFrom; self.suppressReach = suppressReach; self.askMode = askMode; self.est = est; self.gateUntil = gateUntil
-        self.you = you; self.crowMm = crowMm; self.atTo = atTo; self.ownWay = ownWay
+        self.you = you; self.youUntil = youUntil; self.crowMm = crowMm; self.atTo = atTo; self.ownWay = ownWay
     }
 }
 
@@ -188,7 +192,6 @@ extension HereController {
             follow(Route(terminal: from, mode: .walk, parking: nil))
             return none(.noFix)
         }
-        let crow = NearGeometry(table: table, fix: fix).crowMm(terminal)
         func find(_ mode: TravelMode) -> (band: TravelBand, pace: PaceBand)? {
             guard setting != GettingThere.other.rawValue,
                 let band = lookup(table, terminal: from, mode: mode, parking: nil, fix: fix, now: now).band,
@@ -229,28 +232,14 @@ extension HereController {
             here = Here(mode: choice.mode ?? .walk, status: .off, offReason: reason ?? .notEstimated, demo: demo)
         }
         if setting == GettingThere.other.rawValue { here.offReason = .notEstimated }
+        // The lookup the answer's number came from: a drive estimate or the drive floor counts the fix by the drive's limits.
+        let you = Journey.youLocation(grant: .precise, fix: fix, mode: choice.mode == .drive || beyond != nil ? .drive : .walk, now: now)
+        let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         return TripHere(
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
             atFrom: at.atFrom, suppressReach: at.suppressReach, askMode: choice.askMode,
             est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil,
-            you: Self.youLocation(fix, mode: choice.mode ?? .walk, now: now), crowMm: crow, atTo: gate == to,
-            ownWay: setting == GettingThere.other.rawValue)
-    }
-
-    /// What the journey line knows about the fix (`YouLocation`): `fresh`
-    /// while the travel lookup still accepts it (precise, not from the
-    /// future, no older than the mode's limit), `approximate` when it is too
-    /// rough, else `old`. Read at `now`, like the gate.
-    nonisolated static func youLocation(_ fix: HereFix, mode: TravelMode, now: Date) -> YouLocation {
-        guard fix.accuracyMeters.isFinite, fix.accuracyMeters > 0, fix.accuracyMeters <= TravelConstants.preciseAccuracyMeters else {
-            return .approximate
-        }
-        let k = TravelConstants.layer(mode)
-        let nowMs = WBTime.millis(now), fixMs = WBTime.millis(fix.observedAt)
-        if fixMs > nowMs + Int64(k.futureToleranceSeconds) * 1000 || nowMs - min(fixMs, nowMs) > Int64(k.maxAgeSeconds) * 1000 {
-            return .old
-        }
-        return .fresh
+            you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue)
     }
 }
 

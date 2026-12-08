@@ -35,9 +35,21 @@ struct JourneyFixtureTests {
     func legLabel(_ id: String) throws {
         let c = Fixtures.find(Self.group("legLabels"), id)
         let got = Journey.legLabel(
-            basis: PaceFixtureTests.footnoteBasis(c["basis"]), ownWay: c["ownWay"] as! Bool,
+            basis: PaceFixtureTests.footnoteBasis(c["basis"]), ownWay: c["ownWay"] as! Bool, hereBand: c["hereBand"] as! Bool,
             accessTo: try #require(AccessTarget(rawValue: c["accessTo"] as! String)))
         #expect(got == Self.said(c["expect"]))
+    }
+
+    @Test(arguments: Fixtures.ids(group("youLocations")))
+    func youLocation(_ id: String) throws {
+        let c = Fixtures.find(Self.group("youLocations"), id)
+        let got = Journey.youLocation(
+            grant: try #require(LocationGrant(rawValue: c["grant"] as! String)),
+            fix: c["fix"] is [String: Any] ? Fixtures.fix(c["fix"]) : nil,
+            mode: try #require(TravelMode(rawValue: c["mode"] as! String)), now: try #require(Fixtures.date(c["now"])))
+        let e = c["expect"] as! [String: Any]
+        #expect(got.location == YouLocation(rawValue: e["location"] as! String))
+        #expect(Fixtures.millis(got.until) == Fixtures.millis(Fixtures.date(e["until"])))
     }
 
     @Test(arguments: Fixtures.ids(group("youLines")))
@@ -49,7 +61,7 @@ struct JourneyFixtureTests {
                 location: try #require(YouLocation(rawValue: i["location"] as! String)), atFrom: i["atFrom"] as! Bool,
                 atTo: i["atTo"] as! Bool, crowMm: Self.mm(i["crowMm"]),
                 units: try #require(DistanceUnits(rawValue: i["units"] as! String)),
-                basis: PaceFixtureTests.footnoteBasis(i["basis"]), ownWay: i["ownWay"] as! Bool,
+                basis: PaceFixtureTests.footnoteBasis(i["basis"]), ownWay: i["ownWay"] as! Bool, hereBand: i["hereBand"] as! Bool,
                 accessTo: try #require(AccessTarget(rawValue: i["accessTo"] as! String)), from: i["from"] as! String))
         let e = c["expect"] as! [String: Any]
         let want = (e["line"] as? [String: Any]).map {
