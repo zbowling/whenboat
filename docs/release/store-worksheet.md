@@ -10,6 +10,11 @@ still a draft: the Android apps aren't in this release. Woodstock by
 WhenBoat, a separate store app, is at the end:
 [Woodstock by WhenBoat](#woodstock-by-whenboat).
 
+If build 4 is submitted instead, this copy needs a pass first: build 4
+estimates a bike ride (`walk or drive` in the description, and "No bike
+estimates" below, stop being true) and adds the journey line
+(`You · 0.6 mi away`) on the main screen ([../state.md](../state.md)).
+
 ## Listing copy
 
 ### Rules this copy follows

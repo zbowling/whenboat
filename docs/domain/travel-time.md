@@ -117,8 +117,11 @@ major point is fixed below. Where a fix was changed or narrowed, a
 - Location **never makes a leave-by later than the typed one**, for any
   sailing, on any surface, including the reminder sheet's default. A
   closer position only ever means "your own minutes still apply".
-- v1 is calm: no map, no distance, no address, no pin, no new panel line.
-  The estimate **replaces** words that are already on screen.
+- v1 is calm: no map, no address, no pin, no new panel line. The estimate
+  **replaces** words that are already on screen. The one distance shown is
+  the journey line's rounded straight line to FROM on the main screen
+  (`You · 0.6 mi away`, owner decision 2026-12-07,
+  [commute-model.md](commute-model.md#the-journey-line-owner-decision-2026-12-07)).
 
 ## What stays on the device
 

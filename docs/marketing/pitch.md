@@ -380,10 +380,11 @@ Unchanged.
 >
 > - **No account.** Nothing to sign up for.
 > - **Location stays on your device.** Location is optional. Turn it on and
->   WhenBoat estimates your trip to the terminal, only while it's open.
->   WhenBoat never sends or saves where you are.
-> - **Your commute stays on your device.** Your terminals, times and alerts
->   are never uploaded.
+>   WhenBoat finds your closest terminal and works out when you need to
+>   leave, while it's open and during a trip you start with On my way. It
+>   keeps no coordinates and sends your location nowhere.
+> - **Your settings stay on your device.** Your terminals, pace, the trips it
+>   remembers and your alerts are never uploaded.
 > - **No ads, no tracking, no third-party analytics.**
 >
 > Nothing is counted, either: WhenBoat sends no usage data, not even an
@@ -454,7 +455,7 @@ Unchanged.
 > ## Open source, so you can check our work.
 >
 > WhenBoat's code is public. Read exactly how it works out your leave time,
-> and see for yourself that your commute never leaves your phone.
+> and see for yourself that your trips never leave your phone.
 >
 > The rules live in one set of hand-written test cases that the iPhone,
 > Android and web versions all pass, so `Leave in 12 min` means the same
@@ -802,7 +803,7 @@ of the direction, not its wording.
 | C2 | index.astro L57–60, hero subhead (after A2) | the A2 text | `WhenBoat is for ferry-first commuters. It tells you when to leave for each of the next San Francisco Bay Ferry boats, and when you'll arrive. Free, private, and it works offline.` |
 | C3 | index.astro, step 2 (after A4, A5, B4) | `2. Say how you get there.` / the A5/B4 text | `2. It works out your trip.` / `From where you are, walking, or driving and parking. Add a minute or take one off to match your pace, or type your own minutes.` |
 | C4 | index.astro, step 3 (after A6) | the A6 text | Add: ` Each boat also shows when it gets in, so you can tell whoever's picking you up.` |
-| C5 | index.astro L350–351, Private by design, third item | `Your commute stays on your device.` / `Your terminals, times and alerts are never uploaded.` | `Your settings stay on your device.` / `Your terminals, pace and alerts are never uploaded.` |
+| C5 | index.astro, Private by design, third item | `Your commute stays on your device.` / `Your terminals, times and alerts are never uploaded.` | **Applied 2026-12-08, not deployed**, with one added phrase: `Your settings stay on your device.` / `Your terminals, pace, the trips it remembers and your alerts are never uploaded.` The open-source section's `your commute never leaves your phone` became `your trips never leave your phone` the same day (also not deployed). |
 | C6 | index.astro L97–98 (sr-only) and L100–114 (the `.sum` picture) | `For example: the 5:20 ferry, minus 15 minutes to the terminal, minus 5 minutes of margin, equals 5:00, when you leave.` | Unchanged if the spec keeps "minutes to the terminal + margin". If pace replaces margin, the picture and its sr-only text change together. |
 | C7 | index.astro, "Coming to the apps" (A7) | the shipped lines | Remove them. |
 | C8 | `web/src/pages/privacy.md` L14 and L23 (`Commutes: your home and work terminals, commute days, morning and evening windows.`) | as quoted | Owned by commute-model.md and the privacy docs. Listed so the policy and the page change together. |

@@ -88,7 +88,11 @@ per person with their own unsubscribe link and `List-Unsubscribe` /
 `List-Unsubscribe-Post` headers. Updates go only to `updates = 1` rows that
 haven't unsubscribed.
 
-The position, its bands and the hold live in memory only. In the apps they
+The position, its bands and the hold live in memory only, and so does the
+straight-line distance from the fix to FROM that the main screen's journey
+line shows (`You · 0.6 mi away`, rounded for display; owner decision
+2026-12-07, [commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)):
+it is shown on that screen and nowhere else. In the apps they
 are never in UserDefaults, DataStore, a file, the App Group, saved or
 restored state, a widget timeline, a notification payload, a log or a
 request, and process death drops them ([travel-time.md, "In memory

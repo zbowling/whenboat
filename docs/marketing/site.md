@@ -540,14 +540,20 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 - **Location copy, awaiting your OK to deploy.** Once the apps ask for
   location, revision 1's `No location.` / `WhenBoat never asks where you
   are. You tell it your minutes.` and the FAQ's `There's no account and no
-  location` stop being true. `index.astro` now says, in "Private by
-  design", `Location stays on your device.` / `Location is optional. Turn
-  it on and WhenBoat estimates your trip to the terminal, only while it's
-  open. WhenBoat never sends or saves where you are.`, and in the FAQ
+  location` stop being true. `index.astro` now says (2026-12-08), in
+  "Private by design", `Location stays on your device.` / `Location is
+  optional. Turn it on and WhenBoat finds your closest terminal and works
+  out when you need to leave, while it's open and during a trip you start
+  with On my way. It keeps no coordinates and sends your location
+  nowhere.`, with the third item `Your settings stay on your device.` /
+  `Your terminals, pace, the trips it remembers and your alerts are never
+  uploaded.` ([pitch.md](pitch.md#c-when-the-commute-model-ships) C5) and
+  the open-source line `your trips never leave your phone`; and in the FAQ
   "What does WhenBoat know about me?", `Almost nothing. There's no
-  account. Location is optional: WhenBoat uses it on your device, only
-  while it's open, and never sends or saves it. Your commute and alerts
-  stay on your device too.` Both follow the Settings footer in
+  account. Location is optional: WhenBoat uses it on your device while
+  it's open and during a trip you start with On my way. Your location
+  stays on your device, and WhenBoat keeps no coordinates. The trips it
+  remembers and your alerts stay on your device too.` Both follow the Settings footer in
   [travel-time.md](../domain/travel-time.md) ([pitch.md](pitch.md#b-when-the-location-estimate-ships)
   B1 and B2). They are not deployed: deploy them in the same deploy as the
   privacy-policy change (B6), and before any store release with location.
@@ -558,7 +564,8 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   apps and the board (whenboat.app), plus matching lines in the short
   version, Backups and "What WhenBoat does not do", following
   [travel-time.md](../domain/travel-time.md#privacy-doc-changes-same-change-as-the-platform-code).
-  Its "Last updated" is December 6, 2026, the day of the change; if it
+  Its "Last updated" is December 8, 2026, the day of its last change (the
+  journey line's distance, shown on screen and never saved or sent); if it
   deploys on a later day, set `lastUpdated` to that day.
 - Deploying both Workers.
 - **The private beta** (built 2026-12-07, not deployed): the hero's
