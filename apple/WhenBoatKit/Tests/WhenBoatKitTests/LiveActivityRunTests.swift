@@ -266,21 +266,6 @@ struct LiveActivityRunTests {
         #expect(!LiveActivityRun.changes(later, from: s))
     }
 
-    /// A drive trip plans with the table's parking, as the main screen does:
-    /// a migrated rider's stored browse-era `Parking and walk to the gate`
-    /// (which the commute model can't set) is never read, so a trip's band is
-    /// never shorter than the main screen's (parity review 2026-12-07).
-    @Test func aDriveTripIgnoresAStoredLegacyParking() throws {
-        var settings = UserSettings()
-        settings.parkAndWalkMinutes = 3
-        #expect(settings.parkAndWalkMinutes == 3, "still decoded from an old build's settings")
-        let controller = try HereSourceChecks.read("WhenBoat/App/LiveTripController.swift")
-        #expect(!controller.contains("parkAndWalkMinutes"), "a trip never reads the rider's stored parking")
-        #expect(!controller.contains("parking:"), "nor passes any parking to its bands")
-        let bands = try HereSourceChecks.read("WhenBoatKit/Sources/WhenBoatKit/LiveTripRun.swift")
-        #expect(bands.contains("parking: nil, previous: last"), "the band lookup takes the table's parking")
-    }
-
     /// A trip's mode is the one chosen at the tap, kept with the activity
     /// while the trip lasts; a relaunch resumes location only with it (never
     /// the settings at relaunch), and a trip from an older build that didn't
@@ -328,21 +313,45 @@ struct LiveActivityRunTests {
         #expect(decoded.tripMode == nil)
     }
 
-    /// After a `cannot` move `lines[1]` already says the arrival (`Next: 6:05
-    /// ferry · arrives 6:30`): the island's corner and the Lock Screen's
-    /// column leave it out, as Android's notification does; otherwise it shows.
+    /// After a `cannot` move the arrival column (the island's trailing corner,
+    /// the Lock Screen's column) switches to the next boat's `Arrives 6:30`
+    /// while `lines[1]` says `Next: 6:05 ferry · arrives 6:30` under the
+    /// claim (docs/domain/live-activity.md "Moving to the next boat"). Only a
+    /// single text line (Android's notification text, the spoken sentence)
+    /// leaves the second mention out (parity review 2026-12-07: the iOS
+    /// column follows the spec, pending the owner).
     @Test(arguments: [ClockStyle.h12, .h24])
-    func theArrivalIsNeverShownTwice(_ style: ClockStyle) throws {
+    func theArrivalColumnFollowsTheMoveToTheNextBoat(_ style: ClockStyle) throws {
         let moved = try #require(Self.result("trip", "trip-cannot-next-boat", style).content?.face)
-        #expect(moved.arrival != nil)
-        #expect(moved.lines[1]?.text.contains("arrives") == true)
-        #expect(moved.arrivalShown == nil)
+        let arrival = try #require(moved.arrival)
+        let next = try #require(moved.lines[1])
+        #expect(next.text.contains(arrival.line.text.lowercased()), "the column names the boat the `Next:` line names")
+        let views = HereSourceChecks.code(try HereSourceChecks.read("Shared/Widgets/CatchLiveActivity.swift"))
+        #expect(views.components(separatedBy: "if let arrival = face.arrival {").count - 1 == 2, "the island corner and the column")
         let plain = try #require(Self.result("trip", "trip-no-location", style).content?.face)
-        #expect(plain.arrival != nil && plain.arrivalShown == plain.arrival)
+        #expect(plain.arrival != nil)
         // A trip on track with no buffer has no `lines[1]` (the Lock Screen still draws the button's row then).
         let bare = try #require(Self.result("trip", "trip-buffer-0-on-track", style).content?.face)
         #expect(bare.lines.count < 2 || bare.lines[1] == nil)
         #expect(!bare.tags.isEmpty, "the button moves below the route row")
+    }
+
+    /// On my way checks the engine's offer with the tapped minutes before it
+    /// touches anything: a refusal never replaces the running countdown (its
+    /// minutes, alert floor and follow stay), and only an offered trip with
+    /// other minutes starts a new activity (parity review 2026-12-07).
+    @Test func onMyWayIsRefusedBeforeACountdownIsReplaced() {
+        // Refused: the running countdown, whatever its minutes, stays as it is.
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: false, sameMinutes: false), offered: false) == .refuse)
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: false, sameMinutes: true), offered: false) == .refuse)
+        #expect(LiveActivityRun.onMyWayStart(running: nil, offered: false) == .refuse)
+        // A trip already runs on that boat: never a second one.
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: true, sameMinutes: true), offered: true) == .refuse)
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: true, sameMinutes: false), offered: true) == .refuse)
+        // Offered: the same minutes go on the running countdown; other minutes, or none running, start one.
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: false, sameMinutes: true), offered: true) == .reuse)
+        #expect(LiveActivityRun.onMyWayStart(running: (onTrip: false, sameMinutes: false), offered: true) == .start)
+        #expect(LiveActivityRun.onMyWayStart(running: nil, offered: true) == .start)
     }
 
     /// Removing a leave alert ends that boat's countdown, whichever started it,

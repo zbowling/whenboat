@@ -27,7 +27,7 @@ struct CatchLiveActivity: Widget {
                     LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 30, height: 18).padding(.leading, 6).padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let arrival = face.arrivalShown {
+                    if let arrival = face.arrival {
                         Text(arrival.line.text)
                             .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                             .foregroundStyle(WB.ink)
@@ -179,7 +179,7 @@ struct LiveBody: View {
                 Spacer(minLength: 6)
                 if island {
                     LiveButton(attributes: attributes, state: state, face: face)
-                } else if let arrival = face.arrivalShown {
+                } else if let arrival = face.arrival {
                     Text(arrival.line.text)
                         .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
                         .foregroundStyle(WB.ink)
@@ -188,20 +188,25 @@ struct LiveBody: View {
                         .accessibilityHidden(true)
                 }
             }
+            // The words are one element on the first line drawn (the engine's sentence, never a duration); the button
+            // beside `lines[1]` stays its own element, so VoiceOver reaches `Stop` and `On my way` there too.
+            let first = face.lines[0]
+            let second = face.lines.count > 1 ? face.lines[1] : nil
+            let drawsSecond = second != nil && showsSecond
             VStack(alignment: .leading, spacing: 2) {
-                if let first = face.lines[0] {
+                if let first {
                     LiveLineText(
-                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: WB.ink)
+                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: WB.ink
+                    ).liveWords(face.spoken, carries: true)
                 }
-                // The button's row is drawn whenever the button moved below (tags on the route row), even with no
-                // `lines[1]` (a trip on track with no buffer): `Stop` never disappears from the Lock Screen.
-                let second = face.lines.count > 1 ? face.lines[1] : nil
-                if (second != nil && showsSecond) || buttonBelow {
+                // The button's row is drawn whenever the button moved below, even with no `lines[1]`: `Stop` never goes.
+                if drawsSecond || buttonBelow {
                     HStack(alignment: .firstTextBaseline) {
-                        if showsSecond, let second {
+                        if drawsSecond, let second {
                             LiveLineText(
                                 state: state, line: second, size: 14, style: .footnote, weight: face.claim == .cannot ? .bold : .regular,
-                                color: face.claim == .cannot ? WB.ink : WB.ink2)
+                                color: face.claim == .cannot ? WB.ink : WB.ink2
+                            ).liveWords(face.spoken, carries: first == nil)
                         }
                         if buttonBelow {
                             Spacer(minLength: 6)
@@ -211,9 +216,7 @@ struct LiveBody: View {
                 }
             }
             .padding(.top, 2)
-            // One element for the words under the big row: the engine's sentence, which never says a duration.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(face.spoken)
+            .accessibilityElement(children: .contain)
             if island, !face.tags.isEmpty {
                 LiveTags(face: face).padding(.top, 2)
             }

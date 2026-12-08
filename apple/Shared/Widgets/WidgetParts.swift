@@ -209,3 +209,18 @@ struct CircularLeave: View {
         .widgetAccentable()
     }
 }
+
+#if os(iOS)
+extension View {
+    /// The words under a Live Activity's big row (`LiveBody`): the line that `carries` them is one
+    /// element saying the engine's sentence `spoken`; any other is hidden.
+    @ViewBuilder
+    func liveWords(_ spoken: String, carries: Bool) -> some View {
+        if carries {
+            self.accessibilityElement(children: .ignore).accessibilityLabel(spoken)
+        } else {
+            self.accessibilityHidden(true)
+        }
+    }
+}
+#endif

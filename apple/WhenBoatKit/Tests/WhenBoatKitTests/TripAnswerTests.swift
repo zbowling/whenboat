@@ -164,6 +164,31 @@ struct TripHereTests {
         #expect(slow <= usual && usual <= quick)
     }
 
+    /// A drive trip's band is the main screen's for the same fix: both plan
+    /// with the table's park-and-walk, and a migrated rider's stored
+    /// browse-era parking is never read (parity review 2026-12-07; Android
+    /// `LiveTripTest.aDriveTripPlansWithTheMainScreensParking`).
+    @Test func aDriveTripPlansWithTheMainScreensParking() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        var s = Self.settings
+        s.gettingThere = GettingThere.drive.rawValue
+        s.gettingThereAsked = true
+        s.parkAndWalkMinutes = 3
+        let r = try await Self.located(screen, s, north: 1600)
+        #expect(r.found?.mode == .drive)
+        let main = try #require(r.found?.hereBand)
+        let table = try #require(DemoTravel.table(.bay))
+        let fix = screen.fix(north: 1600)
+        // The stored value would change the band: the check can't pass by accident.
+        let stored = try #require(
+            Travel.band(table: table, terminal: TripWiring.work, mode: .drive, fix: fix, now: screen.now, parking: 3, previous: nil).band)
+        #expect(stored.hiMinutes != main.hiMinutes)
+        var bands = LiveTripBands(from: TripWiring.work, to: TripWiring.home, mode: .drive)
+        let trip = try #require(bands.here(table: table, fix: fix, now: screen.now).band)
+        #expect(trip.loMinutes == main.loMinutes && trip.hiMinutes == main.hiMinutes)
+        #expect(trip.floorMinutes == main.floorMinutes)
+    }
+
     /// The first long walk offers `Not walking?` once; any answer ends it.
     @Test func aLongWalkOffersNotWalkingUntilAnswered() async throws {
         let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
