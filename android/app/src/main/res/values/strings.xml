@@ -413,6 +413,4 @@
     <string name="stepper_value">%1$s: %2$s</string>
     <!-- A typed number of minutes on screen: `12 min`. -->
     <string name="minutes_short">%1$d min</string>
-    <!-- A remembered trip's day: a java.time DateTimeFormatter pattern (`Monday, December 7`). -->
-    <string name="trip_row_date_pattern">EEEE, MMMM d</string>
 </resources>

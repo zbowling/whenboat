@@ -328,5 +328,4 @@
     <string name="stepper_more">增加：%1$s</string>
     <string name="stepper_value">%1$s：%2$s</string>
     <string name="minutes_short">%1$d 分鐘</string>
-    <string name="trip_row_date_pattern">M月d日 EEEE</string>
 </resources>

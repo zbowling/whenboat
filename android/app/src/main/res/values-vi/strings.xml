@@ -328,5 +328,4 @@
     <string name="stepper_more">Thêm: %1$s</string>
     <string name="stepper_value">%1$s: %2$s</string>
     <string name="minutes_short">%1$d phút</string>
-    <string name="trip_row_date_pattern">EEEE, d \'tháng\' M</string>
 </resources>

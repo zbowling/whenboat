@@ -62,6 +62,7 @@ import dev.whenboat.core.engine.PaceSteps
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.Pick
 import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.absoluteDate
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.modeWord
 import dev.whenboat.core.engine.paceEffect
@@ -130,19 +131,24 @@ private fun TripEntry.whenLooked(
     return res.getString(R.string.trip_row_span, if (period != null) first.removeSuffix(" $period") else first, last)
 }
 
-/** `Today`, `Yesterday`, else `Friday, December 4` (as on Apple and the web). */
+/**
+ * `Today`, `Yesterday`, else `Friday, December 4` (as on Apple and the web).
+ * English, which every unsupported device language falls back to, keeps
+ * US English names; other languages name the day from the engine catalog
+ * (`absoluteDate`), never the platform's locale data, as the web board does.
+ */
 @Suppress("ReturnCount") // Today, yesterday, then the date.
-private fun dayHeading(
+internal fun dayHeading(
     date: String,
     today: LocalDate,
     res: Resources,
+    lang: String = ENGLISH,
 ): String {
     val day = LocalDate.parse(date)
     if (day == today) return res.getString(R.string.trip_row_today)
     if (day == today.minusDays(1)) return res.getString(R.string.trip_row_yesterday)
-    // The app's language: `Monday, December 7`, `lunes, 7 de diciembre`, `12月7日 星期一`.
-    val locale = res.configuration.locales[0] ?: Locale.US
-    return DateTimeFormatter.ofPattern(res.getString(R.string.trip_row_date_pattern), locale).format(day)
+    if (lang != ENGLISH) return absoluteDate(date, lang)
+    return DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.US).format(day)
 }
 
 /**
@@ -189,7 +195,7 @@ fun tripRows(
         TripRowUi(
             title = "${name(e.from)} → ${name(e.to)}",
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),
-            day = dayHeading(e.date, today, res),
+            day = dayHeading(e.date, today, res, lang),
             spoken =
                 (
                     listOf(
