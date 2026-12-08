@@ -168,14 +168,18 @@ struct TrackAmbientTests {
     }
 
     /// The lane is reserved by width and text size alone: one 15 pt line at
-    /// the default size (48 pt), two when the widest label can't fit.
+    /// the default size (48 pt), two when the glyph and the label can't fit.
     @Test func theLabelLaneDependsOnlyOnWidthAndTextSize() {
         let measure = { (size: CGFloat) in { (s: String) in TrackText.width(s, size: size) } }
-        for w in [288.0, 308, 358, 398, 448] { #expect(TrackLane.lines(width: w, labelWidth: measure(12)) == 1, "\(w)") }
+        for w in [288.0, 308, 358, 398, 448] {
+            #expect(TrackLane.lines(width: w, size: 12, labelWidth: measure(12)) == 1, "\(w)")
+        }
         #expect(TrackLane.height(lines: 1, lineHeight: 15) == 48)
-        // Caption 1 at AX2 is about 24 pt: two lines on a 320 pt phone, one on an iPad column.
-        #expect(TrackLane.lines(width: 288, labelWidth: measure(24)) == 2)
-        #expect(TrackLane.lines(width: 448, labelWidth: measure(24)) == 1)
+        // `Likely boarding` has no time since 2026-12-07: one line on a 320 pt phone even at the AX2 cap (22 pt).
+        #expect(TrackLane.lines(width: 288, size: 22, labelWidth: measure(22)) == 1)
+        // Past the cap's width (a larger size, a narrower foot) it takes two lines, never truncates.
+        #expect(TrackLane.lines(width: 288, size: 30, labelWidth: measure(30)) == 2)
+        #expect(TrackLane.lines(width: 448, size: 30, labelWidth: measure(30)) == 1)
     }
 }
 
