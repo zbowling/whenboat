@@ -28,6 +28,24 @@ public struct ClockState: Sendable {
     /// When the trip itself can next change with no new data (the choice's
     /// `nextChange`, or the decision's next leg).
     public var tripNextChange: Date?
+    /// The journey line's input (`Journey.youLine`): set only by the main
+    /// screen's `tripLocated`, from the same fix as the estimate; nil (no
+    /// line) everywhere else. In memory only.
+    var journey: YouLineInput?
+
+    /// The line above FROM (`You · 0.6 mi away · 15 min walk`, nil for
+    /// today's route) and what a screen reader hears on FROM. `from` is the
+    /// FROM wording the screen speaks (Woodstock's names the dock too);
+    /// WhenBoat's is the terminal's name.
+    public func youLine(from name: String? = nil) -> YouLineResult {
+        var input =
+            journey
+            ?? YouLineInput(
+                location: .off, atFrom: false, atTo: false, crowMm: nil, units: .mi, basis: .atTerminal, ownWay: false,
+                accessTo: plan.accessTo, from: from.name)
+        if let name { input.from = name }
+        return Journey.youLine(input)
+    }
 
     /// Upcoming sailings for the rows under the answer (and the timetable):
     /// every sailing still in port (a fresh delay keeps it listed, so the

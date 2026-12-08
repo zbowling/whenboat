@@ -9,6 +9,19 @@ import Foundation
 /// The units the journey line's distance is shown in.
 public enum DistanceUnits: String, Codable, Hashable, Sendable {
     case mi, km
+
+    /// The phone's own units (commute-model.md "The journey line"; no app
+    /// setting yet): miles for the US and UK measurement systems, else
+    /// kilometres. Agrees with `Journey.distanceUnits(region:)` for a
+    /// region's default system, and follows the rider's override of it.
+    public init(locale: Locale) {
+        switch locale.measurementSystem {
+        case .us, .uk: self = .mi
+        default: self = .km
+        }
+    }
+
+    public static var current: Self { Self(locale: .current) }
 }
 
 /// What the app knows about the fix the leave time used.

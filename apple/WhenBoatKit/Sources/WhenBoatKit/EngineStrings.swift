@@ -175,15 +175,18 @@ extension Engine {
         line > 0 ? (" + \(line) min line", ", plus \(Words.minutes(line)) for the line") : ("", "")
     }
 
-    /// The footnote (travel-time.md "The footnote"), and whether the current
-    /// band shows in the text (its expiry then changes the text).
+    /// The footnote (travel-time.md "The footnote"), whether the current
+    /// band shows in the text (its expiry then changes the text), and the
+    /// commute model's travel basis (nil for a plan of the older kind), which
+    /// the journey line's leg reads (`Journey.legLabel`).
     /// `line` is the answer's sailing's line allowance, which the plan segment names.
-    static func footnoteSegments(_ ctx: Context, fromHere: Bool, line: Int = 0) -> ([FootnoteSegment], Bool) {
+    static func footnoteSegments(_ ctx: Context, fromHere: Bool, line: Int = 0) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
         let queue = lineWords(line)
         let tz = ctx.board.timeZone
         let margin = ctx.plan.marginMinutes
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
+        var travelBasis: FootnoteBasis?
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)
@@ -203,6 +206,7 @@ extension Engine {
                 // A learned time came from the travel table's estimates: it keeps the attribution.
                 bandLabel = true
             }
+            travelBasis = about
             if let said = Pace.travelFootnote(
                 basis: about, bufferMinutes: margin, line: line, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style)
             {
@@ -251,6 +255,6 @@ extension Engine {
                 segments.append(FootnoteSegment(kind: .demo, text: "Demo travel times", spoken: "Demo travel times"))
             }
         }
-        return (segments, bandInText)
+        return (segments, bandInText, travelBasis)
     }
 }

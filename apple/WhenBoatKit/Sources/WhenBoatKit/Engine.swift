@@ -137,6 +137,8 @@ public struct Answer: Sendable {
     public var footnote: [FootnoteSegment]
     /// True when the primary's leave-by comes from a from-here basis (`Leave here by`).
     public var fromHere: Bool
+    /// The trip's travel basis, the footnote's one number: the journey line's leg (nil for an older plan).
+    public var travelBasis: FootnoteBasis?
     /// Instants the text changes without new data beyond the countdown and
     /// midnight: each fresh estimate going stale, the band expiring while it
     /// shows, the typed primary coming near, the departed row's timetable
@@ -323,7 +325,7 @@ public enum Engine {
         var spoken = parts.joined(separator: ". ") + "."
         if let atGate { spoken = atGate.spoken + (zoneNote.map { " \($0)." } ?? "") }
 
-        let (footnote, bandInText) = footnoteSegments(ctx, fromHere: fromHere, line: primary?.lineMinutes ?? 0)
+        let (footnote, bandInText, travelBasis) = footnoteSegments(ctx, fromHere: fromHere, line: primary?.lineMinutes ?? 0)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
@@ -347,7 +349,7 @@ public enum Engine {
             state: state, primary: pick(primary), next: pick(second), missed: missed?.sailing,
             estimate: primary?.estimate ?? .none,
             text: AnswerText(headline: shown.headline, detail: shown.detail, next: shown.next, notes: shown.notes, zoneNote: zoneNote),
-            timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere, changes: changes)
+            timeZone: tz, spoken: spoken, footnote: footnote, fromHere: fromHere, travelBasis: travelBasis, changes: changes)
     }
 
     /// Every sailing on the board evaluated as the answer evaluates it: today's
