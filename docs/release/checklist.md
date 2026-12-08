@@ -222,17 +222,23 @@ or production also need the owner's Cloudflare login.
   scheme and no associated domains; its background refresh
   (`com.whenboat.woodstock.refresh`) is an Info.plist entry. Details:
   [../platforms/apple.md](../platforms/apple.md#capabilities-the-owner-must-enable-release-checklist).
-- [ ] **Distribution signing**: an App Store Connect API key (or Xcode
-  Cloud) for upload, and a Developer ID certificate if the Mac app is also
-  distributed outside the store. Kept out of git.
+- [x] **Distribution signing** (2026-12-06): an App Store Connect API key
+  with the Admin role signs and uploads through Xcode's cloud signing
+  ([ship-a-build.md](ship-a-build.md)). Its values live in
+  `.private/release.env`, never in git.
+- [ ] **Developer ID certificate**, only if the Mac app is ever
+  distributed outside the store.
 
 ## Android: signing and Play
 
 - [x] **`applicationId`** is `com.whenboat.app` (`android/gradle.properties`,
   owner decision). Woodstock's flavor is `com.whenboat.woodstock`
   (`woodstock.applicationId` in the same file), label `Woodstock`.
-- [ ] **Upload keystore**, kept outside git (`android/keystore.properties`),
-  and **Play App Signing** enrollment.
+- [x] **Upload keystore** (2026-12-07), kept outside git: the gitignored
+  `android/keystore.properties` names it, and its password is in the
+  owner's Keychain. Bundles: [ship-a-build.md](ship-a-build.md#6-google-play).
+  Play App Signing holds the app signing key (UNVERIFIED in the repo).
+- [ ] **An offline backup of the upload key**, kept by the owner.
 - [ ] **Play declarations:** the exact-alarm use (`SCHEDULE_EXACT_ALARM`,
   rider-requested leave alerts; the app falls back to inexact alarms and
   says so) and `POST_PROMOTED_NOTIFICATIONS` (Android 16 Live Updates, the
@@ -431,8 +437,10 @@ fixtures, timetable snapshot, API and shared code. What ran where:
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
   `MARKETING_VERSION` 1.0.0, build 3 (`apple/project.yml`, TestFlight
   beta 3); Android `versionName` 1.0.0, `versionCode` 2 on `main`
-  (`android/app/build.gradle.kts`; Play closed testing is reported at
-  `versionCode` 3, UNVERIFIED from the repo).
+  (`android/app/build.gradle.kts`), but Play has seen 3, built from a
+  release branch on 2026-12-07, so the next is 4 or higher
+  ([state.md](../state.md#at-a-glance),
+  [ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers)).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same
@@ -542,5 +550,5 @@ Not owner inputs, but they block a release:
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_TOKEN` | Your own shell only, for the beta scripts (`web/site/scripts/beta-*.mjs`): an API token with **Email Sending Write**. Never in git or CI ([../marketing/beta-signup.md](../marketing/beta-signup.md)). The Worker's welcome needs no key (the `send_email` binding). |
-| Apple signing / App Store Connect API key | Xcode Cloud or GitHub secrets at release time |
-| Android upload keystore + passwords | GitHub secrets at release time |
+| App Store Connect API key (key id, issuer id, `.p8`) | The owner's Mac: `.private/release.env` and `~/.appstoreconnect/private_keys/` ([ship-a-build.md](ship-a-build.md)). Not in CI. |
+| Android upload keystore + passwords | The owner's Mac: the gitignored `android/keystore.properties` and the Keychain. Not in CI. |

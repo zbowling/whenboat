@@ -1,0 +1,284 @@
+#!/usr/bin/env node
+// Minimal App Store Connect API client for WhenBoat releases (ES256 JWT, no
+// dependencies). The key, its id and the issuer id come from the environment
+// (see release.env.example); nothing account-specific lives in this file.
+//
+//   node asc.mjs <command> [args]       (run with no args for the list)
+//
+// Settings come from the environment or the release env file (below). Every
+// write prints what it sends. ASC_DRY_RUN=1 prints writes without
+// sending them (reads still go out). Writes are store actions: run them only
+// with the owner's go-ahead (docs/release/ship-a-build.md).
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+// Read the release env file the shell scripts use: RELEASE_ENV, or
+// .private/release.env in the main checkout of the repo or worktree this runs
+// in (worktrees have no .private/). Values already in the environment win.
+// Only plain KEY=value lines; a leading ~/ is expanded.
+function loadReleaseEnv() {
+  let file = process.env.RELEASE_ENV;
+  if (!file) {
+    try {
+      const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      file = path.join(path.dirname(common), '.private', 'release.env');
+    } catch {
+      return;
+    }
+  }
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    let v = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (v.startsWith('~/')) v = path.join(os.homedir(), v.slice(2));
+    process.env[m[1]] = v;
+  }
+}
+loadReleaseEnv();
+
+const API = 'https://api.appstoreconnect.apple.com';
+const DRY = process.env.ASC_DRY_RUN === '1';
+
+function need(name) {
+  const v = process.env[name];
+  if (!v) {
+    console.error(`asc.mjs: ${name} is not set (no .private/release.env in the main checkout and no RELEASE_ENV; see release.env.example)`);
+    process.exit(2);
+  }
+  return v;
+}
+
+function keyPath() {
+  const kid = need('ASC_KEY_ID');
+  const p = process.env.ASC_KEY_PATH || path.join(os.homedir(), '.appstoreconnect', 'private_keys', `AuthKey_${kid}.p8`);
+  return p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p;
+}
+
+function token() {
+  const kid = need('ASC_KEY_ID');
+  const iss = need('ASC_ISSUER_ID');
+  const key = fs.readFileSync(keyPath());
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64({ alg: 'ES256', kid, typ: 'JWT' });
+  const body = b64({ iss, iat: now, exp: now + 1100, aud: 'appstoreconnect-v1' });
+  const sig = crypto.sign('sha256', Buffer.from(`${head}.${body}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return `${head}.${body}.${sig}`;
+}
+
+// One request. Throws on HTTP >= 300 unless raw is set.
+export async function api(method, p, body, { raw = false } = {}) {
+  const write = method !== 'GET';
+  if (write) console.error(`${DRY ? '[dry run] ' : ''}${method} ${p}${body ? ' ' + JSON.stringify(body) : ''}`);
+  if (write && DRY) return { status: 0, json: {} };
+  const r = await fetch(API + p, {
+    method,
+    headers: { Authorization: `Bearer ${token()}`, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const t = await r.text();
+  const json = t ? JSON.parse(t) : {};
+  if (!raw && r.status >= 300) throw new Error(`${method} ${p} -> ${r.status} ${t.slice(0, 600)}`);
+  return { status: r.status, json };
+}
+
+const ref = (type, id) => ({ data: { type, id } });
+
+// The numeric app id, looked up from the public bundle id so no account id
+// has to be written down anywhere.
+async function appId(bundleId) {
+  const { json } = await api('GET', `/v1/apps?filter[bundleId]=${encodeURIComponent(bundleId)}&fields[apps]=bundleId,name`);
+  const a = json.data.find((x) => x.attributes.bundleId === bundleId);
+  if (!a) throw new Error(`no app with bundle id ${bundleId} on this account`);
+  return a.id;
+}
+
+async function builds(bundleId, limit = 10) {
+  const app = await appId(bundleId);
+  const { json } = await api(
+    'GET',
+    `/v1/builds?filter[app]=${app}&sort=-uploadedDate&limit=${limit}&include=preReleaseVersion,buildBetaDetail` +
+      '&fields[builds]=version,processingState,uploadedDate,usesNonExemptEncryption,expired,preReleaseVersion,buildBetaDetail',
+  );
+  const inc = new Map((json.included || []).map((i) => [`${i.type}/${i.id}`, i.attributes]));
+  return json.data.map((b) => {
+    const pv = b.relationships.preReleaseVersion.data;
+    const bd = b.relationships.buildBetaDetail.data;
+    const pva = (pv && inc.get(`${pv.type}/${pv.id}`)) || {};
+    const bda = (bd && inc.get(`${bd.type}/${bd.id}`)) || {};
+    return {
+      id: b.id,
+      build: b.attributes.version,
+      marketing: pva.version,
+      platform: pva.platform,
+      processing: b.attributes.processingState,
+      encryption: b.attributes.usesNonExemptEncryption,
+      expired: b.attributes.expired,
+      internal: bda.internalBuildState,
+      external: bda.externalBuildState,
+      uploaded: b.attributes.uploadedDate,
+    };
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const commands = {
+  // Raw call: asc.mjs GET /v1/apps   |   asc.mjs PATCH /v1/... '{"data":...}'
+  async raw(method, p, body) {
+    const { status, json } = await api(method.toUpperCase(), p, body ? JSON.parse(body) : undefined, { raw: true });
+    console.log(status);
+    console.log(JSON.stringify(json, null, 2));
+  },
+  async app(bundleId) {
+    console.log(await appId(bundleId));
+  },
+  async builds(bundleId, limit) {
+    for (const b of await builds(bundleId, limit || 10)) console.log(Object.values(b).join('\t'));
+  },
+  // Poll until the build with this number on this platform (IOS or MAC_OS)
+  // has finished processing; prints its id. Default wait: 60 min.
+  async 'wait-build'(bundleId, number, platform, minutes = '60') {
+    const until = Date.now() + Number(minutes) * 60_000;
+    for (;;) {
+      const b = (await builds(bundleId, 20)).find((x) => x.build === String(number) && x.platform === platform);
+      if (b && b.processing === 'VALID') return console.log(b.id);
+      if (b && ['FAILED', 'INVALID'].includes(b.processing)) throw new Error(`build ${number} ${platform}: ${b.processing}`);
+      if (Date.now() > until) throw new Error(`build ${number} ${platform} not processed in ${minutes} min (${b ? b.processing : 'not seen yet'})`);
+      console.error(`waiting: build ${number} ${platform} ${b ? b.processing : 'not seen yet'}`);
+      await sleep(30_000);
+    }
+  },
+  async groups(bundleId) {
+    const { json } = await api('GET', `/v1/apps/${await appId(bundleId)}/betaGroups?fields[betaGroups]=name,isInternalGroup,publicLinkEnabled,hasAccessToAllBuilds`);
+    for (const g of json.data) {
+      const a = g.attributes;
+      console.log([g.id, a.name, a.isInternalGroup ? 'internal' : 'external', a.publicLinkEnabled ? 'public link' : '', a.hasAccessToAllBuilds ? 'all builds' : ''].join('\t'));
+    }
+  },
+  // External groups only. Internal groups refuse this call (422 "Cannot add
+  // internal group to a build"); they get builds by themselves.
+  async 'add-to-group'(groupId, buildId) {
+    await api('POST', `/v1/betaGroups/${groupId}/relationships/builds`, { data: [{ type: 'builds', id: buildId }] });
+    console.log('added');
+  },
+  // "What to Test" (en-US). UNVERIFIED: this call has not been run yet.
+  async 'what-to-test'(buildId, text) {
+    const { json } = await api('GET', `/v1/builds/${buildId}/betaBuildLocalizations`);
+    const loc = json.data.find((l) => l.attributes.locale === 'en-US');
+    if (loc) {
+      await api('PATCH', `/v1/betaBuildLocalizations/${loc.id}`, { data: { type: 'betaBuildLocalizations', id: loc.id, attributes: { whatsNew: text } } });
+    } else {
+      await api('POST', '/v1/betaBuildLocalizations', {
+        data: { type: 'betaBuildLocalizations', attributes: { locale: 'en-US', whatsNew: text }, relationships: { build: ref('builds', buildId) } },
+      });
+    }
+    console.log('set');
+  },
+  // UNVERIFIED: the apps answer through ITSAppUsesNonExemptEncryption in
+  // Info.plist, so this has not been needed. Use it only if `builds` shows
+  // the encryption column empty.
+  async 'set-encryption'(buildId) {
+    await api('PATCH', `/v1/builds/${buildId}`, { data: { type: 'builds', id: buildId, attributes: { usesNonExemptEncryption: false } } });
+    console.log('set');
+  },
+  async 'submit-beta'(buildId) {
+    const { json } = await api('POST', '/v1/betaAppReviewSubmissions', {
+      data: { type: 'betaAppReviewSubmissions', relationships: { build: ref('builds', buildId) } },
+    });
+    console.log(json.data ? `${json.data.id}\t${json.data.attributes.betaReviewState}` : 'sent');
+  },
+  async versions(bundleId) {
+    const { json } = await api('GET', `/v1/apps/${await appId(bundleId)}/appStoreVersions?fields[appStoreVersions]=platform,versionString,appStoreState,releaseType`);
+    for (const v of json.data) {
+      const a = v.attributes;
+      console.log([v.id, a.platform, a.versionString, a.appStoreState, a.releaseType].join('\t'));
+    }
+  },
+  async localizations(versionId) {
+    const { json } = await api('GET', `/v1/appStoreVersions/${versionId}/appStoreVersionLocalizations?fields[appStoreVersionLocalizations]=locale`);
+    for (const l of json.data) console.log(`${l.id}\t${l.attributes.locale}`);
+  },
+  // Choose the build an App Store version ships.
+  async 'attach-build'(versionId, buildId) {
+    await api('PATCH', `/v1/appStoreVersions/${versionId}/relationships/build`, ref('builds', buildId));
+    if (DRY) return console.log('[dry run] not attached');
+    const { json } = await api('GET', `/v1/appStoreVersions/${versionId}/build?fields[builds]=version`);
+    console.log(`attached build ${json.data.attributes.version}`);
+  },
+  // Replace one screenshot set with the PNGs in dir, in name order.
+  // Display types used so far: APP_IPHONE_67, APP_IPHONE_61,
+  // APP_IPAD_PRO_3GEN_129, APP_DESKTOP. --dry lists without changing.
+  async screenshots(locId, type, dir, flag) {
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
+    const { json: sets } = await api('GET', `/v1/appStoreVersionLocalizations/${locId}/appScreenshotSets?include=appScreenshots&limit=50`);
+    let set = sets.data.find((s) => s.attributes.screenshotDisplayType === type);
+    console.log(type, 'files', files, 'existing set', set?.id, 'existing shots', set?.relationships.appScreenshots.data.length ?? 0);
+    if (flag === '--dry' || DRY) return;
+    if (!set) {
+      set = (
+        await api('POST', '/v1/appScreenshotSets', {
+          data: { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionLocalization: ref('appStoreVersionLocalizations', locId) } },
+        })
+      ).json.data;
+    }
+    for (const s of set?.relationships?.appScreenshots?.data || []) await api('DELETE', `/v1/appScreenshots/${s.id}`);
+    for (const f of files) {
+      const buf = fs.readFileSync(path.join(dir, f));
+      const cr = (
+        await api('POST', '/v1/appScreenshots', {
+          data: { type: 'appScreenshots', attributes: { fileName: f, fileSize: buf.length }, relationships: { appScreenshotSet: ref('appScreenshotSets', set.id) } },
+        })
+      ).json.data;
+      for (const op of cr.attributes.uploadOperations) {
+        const hdr = {};
+        for (const h of op.requestHeaders || []) if (h && h.name && h.value != null) hdr[h.name] = String(h.value);
+        const off = op.offset ?? 0;
+        const r = await fetch(op.url, { method: op.method, headers: hdr, body: buf.subarray(off, off + (op.length ?? buf.length)) });
+        if (!r.ok) throw new Error(`upload ${f}: ${r.status}`);
+      }
+      await api('PATCH', `/v1/appScreenshots/${cr.id}`, {
+        data: { type: 'appScreenshots', id: cr.id, attributes: { uploaded: true, sourceFileChecksum: crypto.createHash('md5').update(buf).digest('hex') } },
+      });
+      console.log('uploaded', f);
+    }
+  },
+};
+
+const usage = `usage: node asc.mjs <command> [args]
+  GET|POST|PATCH|DELETE <path> [json]       raw call; prints status and body
+  app <bundleId>                            numeric app id
+  builds <bundleId> [limit]                 id, build, version, platform, processing, encryption, expired, internal, external, uploaded
+  wait-build <bundleId> <number> <IOS|MAC_OS> [minutes]
+  groups <bundleId>                         beta groups
+  add-to-group <groupId> <buildId>          external groups only
+  what-to-test <buildId> <text>             (UNVERIFIED)
+  set-encryption <buildId>                  (UNVERIFIED; normally not needed)
+  submit-beta <buildId>                     Beta App Review
+  versions <bundleId>                       App Store versions and states
+  localizations <versionId>
+  attach-build <versionId> <buildId>
+  screenshots <versionLocalizationId> <DISPLAY_TYPE> <dir> [--dry]
+env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional),
+  read from RELEASE_ENV or .private/release.env in the main checkout when not set`;
+
+const [cmd, ...args] = process.argv.slice(2);
+try {
+  if (!cmd) {
+    console.log(usage);
+  } else if (['GET', 'POST', 'PATCH', 'DELETE'].includes(cmd.toUpperCase())) {
+    await commands.raw(cmd, ...args);
+  } else if (commands[cmd]) {
+    await commands[cmd](...args);
+  } else {
+    console.error(usage);
+    process.exit(2);
+  }
+} catch (e) {
+  console.error(`asc.mjs: ${e.message}`);
+  process.exit(1);
+}

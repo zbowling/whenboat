@@ -11,6 +11,9 @@ is the short form of this page. Use it with:
 - [product.md](../product.md): whether the change belongs at all.
 - [travel-mode.md](travel-mode.md): a worked case for a new way of getting
   there (bike, scooter), the easiest change to get wrong.
+- [agent-workflows.md](agent-workflows.md): how the work is split across
+  agents and branches (worktrees, build, review, fix, verify, integrating)
+  and the process pitfalls.
 - [integrate-branches.md](integrate-branches.md): when several features
   built in parallel are merged into one beta.
 
