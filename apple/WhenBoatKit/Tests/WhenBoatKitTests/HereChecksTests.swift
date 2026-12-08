@@ -282,6 +282,21 @@ struct HereSourceChecks {
         }
     }
 
+    /// The Lock Screen's button beside `lines[1]` (tags on the route row) is
+    /// never inside an element VoiceOver ignores: the words are one element
+    /// on the line that carries them, and the button is its own (parity
+    /// review 2026-12-07). Whether VoiceOver reaches it on a device's Lock
+    /// Screen is UNVERIFIED.
+    @Test func theLockScreenButtonIsReachableWithVoiceOver() throws {
+        let views = Self.code(try Self.read("Shared/Widgets/CatchLiveActivity.swift"))
+        let start = try #require(views.range(of: "struct LiveBody: View"))
+        let rest = views[start.upperBound...]
+        let body = rest[..<(rest.range(of: "\nstruct ")?.lowerBound ?? rest.endIndex)]
+        #expect(!body.contains("accessibilityElement(children: .ignore)"), "no ignored group around the button's row")
+        #expect(body.contains(".liveWords(face.spoken, carries: true)"))
+        #expect(body.contains("if buttonBelow {"))
+    }
+
     /// The trip's location state stays in memory: never logged, stored or put in the activity.
     @Test func noPersistenceOrLogsInTheTripCode() throws {
         let files = [

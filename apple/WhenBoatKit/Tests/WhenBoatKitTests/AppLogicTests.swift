@@ -150,19 +150,21 @@ struct AppLogicTests {
 
     /// The panel's `Remind me to leave` on a day with no more boats (parity
     /// review 2026-12-07, as Android's `NoBoatsTodayPanelTest`): WhenBoat
-    /// offers the next boat's on `No more boats today` and `No boats today`;
-    /// Woodstock's quiet day with no trips doesn't; at the gate never.
-    @Test(arguments: ["no-more-boats-today", "holiday-no-service"])
+    /// offers the next boat's on `No more boats today` and `No boats today`,
+    /// and on `Timetable unverified` when the engine names a next boat (as
+    /// Android's `remindable`; docs/domain/commute-model.md); Woodstock's
+    /// quiet day with no trips doesn't; at the gate never.
+    @Test(arguments: ["no-more-boats-today", "holiday-no-service", "unverified-next-boat-known"])
     func theNextDaysBoatCanBeRemindedOf(_ id: String) throws {
         let sc = Fixtures.json("scenarios/\(id).json")
         let a = Engine.answer(
             board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
             plan: Fixtures.decode(Plan.self, sc["plan"]!), here: Fixtures.here(sc["here"]),
             deviceTimeZone: sc["deviceTimeZone"] as! String, style: .h12)
-        #expect(a.state == .noMoreToday || a.state == .noServiceToday)
+        #expect([.noMoreToday, .noServiceToday, .unverified].contains(a.state))
         #expect(a.primary != nil)
         #expect(a.offersReminder(quiet: false), "WhenBoat: the next boat's alert")
-        #expect(a.offersReminder(quiet: true) == (a.state == .noMoreToday), "Woodstock: only its quiet no-service day hides it")
+        #expect(a.offersReminder(quiet: true) == (a.state != .noServiceToday), "Woodstock: only its quiet no-service day hides it")
         var gate = a
         gate.state = .atTerminal
         #expect(!gate.offersReminder(quiet: false))

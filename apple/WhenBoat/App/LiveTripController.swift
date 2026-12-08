@@ -77,13 +77,22 @@ final class LiveTripController {
     /// location when every precondition holds. Only a rider's tap calls this.
     /// Refused (the plain countdown stays) when the engine doesn't offer it.
     /// The trip plans with the minutes the rider tapped with (the sheet's
-    /// stepper, or the alert's own), as on Android: a countdown already
-    /// running for that boat with other minutes is replaced first.
+    /// stepper, or the alert's own): the engine's offer is checked with them
+    /// first, and only then is a countdown already running for that boat with
+    /// other minutes replaced (`LiveActivityRun.onMyWayStart`). A refusal
+    /// leaves the running countdown untouched.
     @discardableResult
     func onMyWay(key: String, board: DepartureBoard, sailingId: String, access: Int, margin: Int) async -> Bool {
-        let running = LiveActivities.activity(key)
-        if let running, running.content.state.follow.trip != nil { return false }
-        if running.map({ !Self.sameMinutes($0.attributes, access: access, margin: margin) }) ?? true {
+        let running = LiveActivities.activity(key).map {
+            (onTrip: $0.content.state.follow.trip != nil, sameMinutes: Self.sameMinutes($0.attributes, access: access, margin: margin))
+        }
+        let offered = canStart(key: key, board: board, sailingId: sailingId, access: access, margin: margin)
+        switch LiveActivityRun.onMyWayStart(running: running, offered: offered) {
+        case .refuse:
+            return false
+        case .reuse:
+            break
+        case .start:
             guard await model.showLiveActivity(key: key, board: board, sailingId: sailingId, access: access, margin: margin) else {
                 return false
             }

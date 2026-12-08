@@ -96,6 +96,28 @@ public enum LiveActivityRun {
         }
     }
 
+    /// What On my way does with the boat's activity. `running` is the
+    /// activity already shown for that boat (whether a trip runs on it, and
+    /// whether it plans with the tapped minutes); `offered` is the engine's
+    /// `offers.onMyWay` with the minutes the trip will plan with (the running
+    /// countdown's own follow when the minutes are the same, else a fresh
+    /// one). A refusal changes nothing: the plain countdown stays, with its
+    /// minutes and its follow. Only then is a countdown with other minutes
+    /// replaced (ActivityKit's attributes can't change; Android's countdown
+    /// takes the sheet's minutes instead).
+    public enum OnMyWayStart: Equatable, Sendable {
+        case refuse
+        /// The running countdown already plans with these minutes: the trip goes on it.
+        case reuse
+        /// A new activity with these minutes (replacing a countdown with other ones), then the trip.
+        case start
+    }
+
+    public static func onMyWayStart(running: (onTrip: Bool, sameMinutes: Bool)?, offered: Bool) -> OnMyWayStart {
+        if running?.onTrip == true || !offered { return .refuse }
+        return running?.sameMinutes == true ? .reuse : .start
+    }
+
     /// The rider removed the leave alert `removedKey` (for `sailingId`):
     /// whether the activity under `key` ends with it. That boat's countdown
     /// goes, whichever started it, and after a next-boat switch "that boat"
@@ -193,19 +215,5 @@ public enum LiveActivityRun {
     /// content's `dismissAt`.
     public static func nextLook(_ states: [LiveActivityState]) -> Date? {
         states.flatMap { s in [s.face.nextChangeAt, s.face.dismissAt ?? s.face.endAt].compactMap { $0 } }.min()
-    }
-}
-
-extension LiveFace {
-    /// The arrival a presentation draws beside the big row (the island's
-    /// trailing corner, the Lock Screen's trailing column): none when
-    /// `lines[1]` already says it (`Next: 6:05 ferry · arrives 6:30` after a
-    /// `cannot` move), so it is never shown twice. The notification table's
-    /// rule (docs/domain/live-activity.md), as Android's `LiveNotification.parts`.
-    public var arrivalShown: LiveArrival? {
-        guard let arrival else { return nil }
-        guard lines.count > 1, let second = lines[1] else { return arrival }
-        let words = (second.timer != nil ? second.plain?.text : nil) ?? second.text
-        return words.contains(arrival.line.text.lowercased()) ? nil : arrival
     }
 }
