@@ -406,7 +406,7 @@ struct TrackLingerDrawingTests {
             let f = s.frame(at: t0 + 1, ambient: AmbientWave(), now: try playInstant(local))
             #expect(f.lingers.count == 1)
             func image() throws -> CGImage {
-                let foot = TrackFootStill(frame: f, label: nil).padding(.top, 26).background(WB.panel).environment(\.colorScheme, scheme)
+                let foot = TrackFootStill(frame: f, boarding: nil).padding(.top, 26).background(WB.panel).environment(\.colorScheme, scheme)
                 let r = ImageRenderer(content: foot)
                 r.scale = 3
                 return try #require(r.cgImage)

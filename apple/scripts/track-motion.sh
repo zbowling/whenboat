@@ -65,11 +65,11 @@ WB=com.whenboat.app
 WS=com.whenboat.woodstock
 for device in phone pad; do
   udid=$([ "$device" = phone ] && echo "$phone" || echo "$pad")
-  # A cold launch at 5:12: the wave draws on, the boats, markers and `5:20 likely boarding` fade in together.
+  # A cold launch at 5:12: the wave draws on, the boats, markers and the warning glyph and `Likely boarding` fade in together.
   record "$udid" "$device-cold-launch" $WB 2026-12-07T17:12:00-08:00 5 1.2 1.4 1.6 1.8 2.2 3
   # 4:59:50 → 5:00:10: `Leave now`, then the switch (the 5:20 turns into an outline, the 6:05 fades in where it is).
   record "$udid" "$device-switch" $WB 2026-12-07T16:59:50-08:00 22 10 11 11.2 11.4 11.6 12 13 20
-  # 5:09:52 → 5:10:08: the outlined 5:20 reaches the pier and `5:20 likely boarding` fades in.
+  # 5:09:52 → 5:10:08: the outlined 5:20 reaches the pier and the warning glyph and `Likely boarding` fade in.
   record "$udid" "$device-boarding" $WB 2026-12-07T17:09:52-08:00 18 8 9 9.2 9.4 9.6 10 12
   # 5:19:52 → 5:20:08: the sail-off (it pulls away and fades before the pier) and the note going.
   record "$udid" "$device-sail-off" $WB 2026-12-07T17:19:52-08:00 18 8 9 9.2 9.4 9.6 9.8 10 12

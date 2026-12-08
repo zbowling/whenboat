@@ -215,10 +215,18 @@ approved.
   at 100 % (WhenBoat's high-contrast tokens now set `waveAlpha = 1`).
 - **The label lane** is always reserved under the wave (`28 + lines × line
   height + 5` dp: 48 at the default size). The label (`trackLabel`, 12/15
-  Medium `ink2`, tabular, capped at 22 dp like the route label) is the
-  engine's `track.boarding.label`, end-aligned to the docked bow; it takes two
-  lines when `00:00 likely boarding` can't fit between the text inset and the
-  bow at that width and size, so the panel never moves when it comes or goes.
+  Medium `ink2`, capped at 22 dp like the route label) is the engine's
+  `track.boarding.label`, `Likely boarding` with no time (owner,
+  2026-12-07), end-aligned to the docked bow, after the engine's
+  `track.boarding.glyph` (`warning`: `WhenBoatIcons.Warning`, the outlined
+  triangle with an exclamation mark, 1.05 em square, a 0.3 em gap before
+  the words, tinted `ink2`, `contentDescription = null`; never a color
+  emoji). It takes two lines when the words (`Likely boarding`, measured)
+  plus 1.35 em for the glyph and its gap can't fit between the text inset
+  and the bow at that width and size, so the panel never moves when it
+  comes or goes; on two lines the glyph stays with `Likely`. Like the rest
+  of the foot it is inside `clearAndSetSemantics`: TalkBack hears the
+  engine's `The 5:20 PM ferry is likely boarding` from the panel.
 - **Motion** (spec §9): `Animatable` per boat, keyed by sailing id. A minute
   step glides 1.2 s (`CubicBezierEasing(.45, 0, .55, 1)`) on the frame the
   number changes, and only when the engine's `minutesToDock` changed by
@@ -414,7 +422,11 @@ approved.
   `woodstock-track-leave-now-dark.png` (**both Woodstock captures predate
   the 2026-12-06 fixes**: they show the old hull-only later mark; the
   Roborazzi goldens `track_past_leave*.png` show the current drawing, the
-  buoy behind the boats). Not looked at on a device: the
+  buoy behind the boats). `track-boarding-dark.png` is no longer the
+  emulator capture, which showed the old `5:20 likely boarding`: since
+  2026-12-07 it is a copy of the Roborazzi golden `track_boarding_dark.png`
+  (the panel only, the warning glyph and `Likely boarding`); the glyph has
+  not been looked at on a device. Not looked at on a device: the
   sail-off's fade as it runs (pinned by the 0.5 s golden only), a 320 dp
   phone, high contrast, RTL.
 
@@ -2444,7 +2456,7 @@ not approved. The AVD was created for this run and deleted after it.
   out before the pier (it never passes behind it); the 6:05 stays.
 - 5:12 PM: `uiautomator dump` shows the panel's content description ending
   `Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is
-  likely boarding.`, no `5:20 likely boarding` text node and no progress
+  likely boarding.`, no `Likely boarding` text node and no progress
   bar. At font scale 2.0 the label and lane fit under the wave.
 - Woodstock at Tue 4:54:01 PM: the 5:04 as an outline just past the buoy,
   one yellow boat (the 5:26), the 5:48 as the later-sailing mark, no label;

@@ -42,6 +42,8 @@ class TrackFixtureTest {
 
     private fun phaseName(e: dev.whenboat.core.engine.BoatPhase?) = e?.name?.replaceFirstChar { it.lowercase() }
 
+    private fun glyphName(e: dev.whenboat.core.engine.TrackBoardingGlyph?) = e?.name?.replaceFirstChar { it.lowercase() }
+
     /** A scenario or a track case: the answer, then its track. */
     private fun run(
         sc: JsonObject,
@@ -95,24 +97,11 @@ class TrackFixtureTest {
         }
         val boarding = e["boarding"] as? JsonObject
         assertEquals(boarding?.get("sailingId").str, t.boarding?.sailingId, "$id boarding")
-        assertEquals(
-            boarding
-                ?.get("label")
-                ?.jsonObject
-                ?.get(key)
-                .str,
-            t.boarding?.label,
-            "$id boarding.label",
-        )
-        assertEquals(
-            boarding
-                ?.get("spoken")
-                ?.jsonObject
-                ?.get(key)
-                .str,
-            t.boarding?.spoken,
-            "$id boarding.spoken",
-        )
+
+        fun clocked(field: String) = (boarding?.get(field) as? JsonObject)?.get(key).str
+        assertEquals(boarding?.get("glyph").str, glyphName(t.boarding?.glyph), "$id boarding.glyph")
+        assertEquals(clocked("label"), t.boarding?.label, "$id boarding.label")
+        assertEquals(clocked("spoken"), t.boarding?.spoken, "$id boarding.spoken")
         val panel = (e["panelSpoken"] as? JsonObject)?.get(key).str ?: spoken
         assertEquals(panel, t.panelSpoken, "$id panelSpoken")
         assertEquals(e["nextChange"].str?.let(::parseInstant), t.nextChange, "$id nextChange")
