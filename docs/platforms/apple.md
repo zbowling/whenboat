@@ -2355,10 +2355,56 @@ Every translation is a machine translation, unreviewed by native speakers.
 - **Risky spots for longer text (Spanish, Tagalog, Vietnamese):** the
   medium widget's fixed leave column (`WidgetColumns.leave`), the circular
   complication's `LEAVE`, the watch corner's `widgetLabel`,
-  `TrackMotion.widestLabel` (`Likely boarding`, used to size the track's
-  label: the engine's translated label may be wider), and the Mac menu.
+  `TrackLane.lines` (sized for `Likely boarding` in the engine's language,
+  `TrackLane.label`), and the Mac menu.
 - **UI tests** match English text: run them with
   `-AppleLanguages (en) -AppleLocale en_US` (or a simulator in English).
+
+### Engine language
+
+Written 2026-12-08 without a Swift toolchain: NOT YET COMPILED OR RUN.
+
+- **The engine** (`WhenBoatKit`): `L10n` (`I18n.swift`) ports i18n.ts
+  (`tr`, `formIndex`, `matchLanguage`, `vehicle`, `said`, `sentences`,
+  `firstSentence`, `listOf`); `WBTime` takes dates, times, weekdays, months,
+  day periods and zone names from the catalog. Every function that words
+  something takes a trailing `lang` (default `en`), and `ClockState`,
+  `LiveSettings`, `TripChooser.Input`, `IntentAnswers.Inputs` and
+  `Advisories.Input` carry one. The engine never reads the device: tests
+  and fixtures stay `en` unless they pass a language.
+- **One place resolves it:** `EngineLanguage.current` = `L10n.matchLanguage`
+  over `Bundle.main.preferredLocalizations.first` (the per-app language),
+  then `Locale.preferredLanguages` (`fil` → `tl`). Each target's bundle
+  must declare the same localizations, or its pick is `en`.
+  - App, Mac window and menu bar, Woodstock: `AppModel.lang` (read once;
+    iOS restarts the app when its language changes) into every
+    `ClockState`, reminder plan, the sheet, the timetable, Settings
+    (`Pace.paceSteps`, `gettingThereChoices`, `paceEffect`,
+    `waveMotionWords`, `operatorRanges`), the notices title and the Live
+    Activity's settings.
+  - Widgets and watch complications: `LeaveTimeline` resolves it when it
+    builds the timeline; watch app: `WatchTrip.state(…, lang:)`.
+  - Siri and Shortcuts: `IntentContext.lang` into `IntentAnswers.Inputs`
+    and `ReminderActions`; `SailingEntity`, Woodstock's direction entity.
+  - Reminders: `ReminderScheduler` reconcile and delivery; the
+    notification text is the plan's, made when it was armed.
+  - Live Activity: `LiveActivities.settings` and `LiveTripController`; its
+    content keeps the language it was posted in until the next update.
+  - WhenBoatUI: the advisory banner's fixed words and the track foot's
+    room for its label.
+- **Chrome no longer reads engine words:** the Live Activity's demo mark
+  is `LiveFace.demo` (the older build's face falls back to its English
+  tags); row speech is the engine's whole `voice.row…` sentence
+  (`SailingRowData.spoken`, `SailingRowModel.spokenRow`) joined with the
+  catalog's `punct.*`; `Demo timetable` markers are `operator.demo`.
+- **Still English, by design for now:** the short forms with no catalog
+  key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
+  fall back to `answer.leaveAt` and the headline in other languages;
+  `HeadlineParts` splits English headlines only, so other languages show
+  a one-line headline), `TripMemoryText` (chrome, like the web's
+  ui-strings), `HeadsUp` (retired) and `CatchGlance` (tests only). The
+  Live Activity view's tag join (`. `) and the reminder sheet's footnote
+  join are still English punctuation.
 
 ## Platform differences
 
