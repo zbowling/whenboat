@@ -1,7 +1,8 @@
-// The precompute (docs/domain/travel-time.md "Precompute pipeline", steps 1–10):
-// inputs and provenance, the snap check, one `/spt` tree per access point and
-// profile, the ferry check, samples, presence, the lattice fill and the cell
-// rules. Talks only to the owner's local GraphHopper (travel-gh.ts).
+// The precompute (docs/domain/travel-time.md "Precompute pipeline", steps 1–10,
+// and "Routing and the precompute (bike)"): inputs and provenance, the snap
+// check, one `/spt` tree per access point and profile, the ferry check,
+// samples, presence, the lattice fill and the walk, drive and bike cell rules.
+// Talks only to the owner's local GraphHopper (travel-gh.ts).
 
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
@@ -10,16 +11,20 @@ import { parse } from "yaml";
 import { sha256Hex } from "../../src/lib/hash.ts";
 import { stableStringify } from "../../src/lib/json.ts";
 import {
+  bikeLayer,
   CellStats,
   BridgeTracer,
   driveLayer,
   layerSummary,
   sampledCells,
   walkLayer,
+  type BikePointStats,
   type LayerBytes,
   type WalkGateStats,
 } from "../../src/lib/travel/aggregate.ts";
 import {
+  BIKE,
+  BIKE_GRID,
   CELL_MARGIN_M,
   DRIVE,
   DRIVE_GRID,
@@ -201,12 +206,16 @@ export async function travelVersion(inputs: Inputs, region: RegionConfig, slugs:
 }
 
 /** Profiles per mode: realistic (upper bound) and lower bound. */
-export const PROFILES = { walk: ["foot", "foot_lo"], drive: ["car", "car_lo"] } as const;
+export const PROFILES = {
+  walk: ["foot", "foot_lo"],
+  drive: ["car", "car_lo"],
+  bike: ["bike", "bike_lo"],
+} as const;
 
 export interface TerminalReport {
   terminal: string;
   checked: string;
-  centerE6: { walk: E6; drive: E6 };
+  centerE6: Record<TravelMode, E6>;
   trees: { point: string; profile: string; rows: number; samples: number; ferryRows: number; bridgeRows: number }[];
   presence: Record<TravelMode, { sampled: number; nearestCalls: number; nearestHits: number; nearestUnusable: number }>;
   fill: Record<TravelMode, FillTotals>;
@@ -229,7 +238,7 @@ const offsetE6 = (p: E6, perKm: E6, northM: number, eastM: number): E6 => [
 const metres = (a: E6, b: E6): number => haversineM(a[0] / 1e6, a[1] / 1e6, b[0] / 1e6, b[1] / 1e6);
 
 const label = (mode: TravelMode, p: AccessPoint, i: number): string =>
-  mode === "drive" ? "drive" : `walk ${p.name ?? `#${i + 1}`}`;
+  mode === "drive" ? "drive" : `${mode} ${p.name ?? `#${i + 1}`}`;
 
 /**
  * Step 3: `/route` from the point to one 30 m away and read where the profile
@@ -287,7 +296,10 @@ async function tree(
   tracer: BridgeTracer | null,
 ): Promise<void> {
   let root: E6 | null = null;
-  const limit = stats.mode === "walk" ? { distanceM: WALK.distanceLimitM } : { timeS: DRIVE.timeLimitS };
+  const limit =
+    stats.mode === "walk"
+      ? { distanceM: WALK.distanceLimitM }
+      : { timeS: stats.mode === "bike" ? BIKE.timeLimitS : DRIVE.timeLimitS };
   await ctx.gh.spt(p.e6, profile, limit, (row) => {
     if (row.prevLat === null) root = [toE6(row.lat), toE6(row.lon)];
     stats.addRow(row, tracer ? tracer.flag(row) : false);
@@ -298,8 +310,14 @@ async function tree(
   if (snap.sptRootM === null || snap.sptRootM > SNAP_MAX_M) snap.ok = false;
 }
 
-/** Every profile, most permissive first: a point some profile can snap to is network. */
+/**
+ * The walk and drive profiles, most permissive first: a point one of them can
+ * snap to is network for the walk and drive layers. The bike profiles are not
+ * asked there, so the walk and drive layers stay what TRAVEL_VERSION 4 built.
+ */
 const ALL_PROFILES = ["foot_lo", "car_lo", "foot", "car"] as const;
+/** For the bike layer, every profile: a way only bikes may use is network too. */
+export const BIKE_PRESENCE_PROFILES = [...ALL_PROFILES, "bike_lo", "bike"] as const;
 
 /**
  * Whether some profile can snap `at` to a point inside cell `i`. `/nearest`
@@ -308,8 +326,14 @@ const ALL_PROFILES = ["foot_lo", "car_lo", "foot", "car"] as const;
  * Only ferries are excluded from the snap here, so bridges and tunnels still
  * count as network, as they do for `/nearest`.
  */
-export async function usableIn(ctx: Pick<BuildContext, "gh">, grid: Grid, i: number, at: E6): Promise<boolean> {
-  for (const profile of ALL_PROFILES) {
+export async function usableIn(
+  ctx: Pick<BuildContext, "gh">,
+  grid: Grid,
+  i: number,
+  at: E6,
+  profiles: readonly string[] = ALL_PROFILES,
+): Promise<boolean> {
+  for (const profile of profiles) {
     const r = await ctx.gh.route(at, at, profile, { snapPrevention: ["ferry"] });
     if (r && cellIndex(grid, r.from[0], r.from[1]) === i) return true;
   }
@@ -326,6 +350,7 @@ async function presence(
   ctx: BuildContext,
   grid: Grid,
   stats: readonly CellStats[],
+  profiles: readonly string[],
 ): Promise<{
   presence: Uint8Array;
   sampled: number;
@@ -344,7 +369,7 @@ async function presence(
   await pool(missing, ctx.concurrency, async (i) => {
     const n = await ctx.gh.nearest(cellCenterE6(grid, i));
     if (!n || cellIndex(grid, n.at[0], n.at[1]) !== i) return;
-    if (await usableIn(ctx, grid, i, n.at)) {
+    if (await usableIn(ctx, grid, i, n.at, profiles)) {
       out[i] = 1;
       hits++;
     } else unusable++;
@@ -450,7 +475,7 @@ const meanE6 = (points: readonly AccessPoint[]): E6 => {
   return [floorDiv(2 * sum[0] + n, 2 * n), floorDiv(2 * sum[1] + n, 2 * n)];
 };
 
-/** About ±22 km of latitude: covers the ±20 km drive layer around either centre. */
+/** About ±22 km of latitude: covers the ±20 km drive layer (and the ±8 km bike layer) around any centre. */
 const SCALE_SPAN_E6 = 200_000;
 
 export interface TerminalBuild {
@@ -520,31 +545,43 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
   const walkCenter = meanE6(access.walk);
   const drivePoint = access.drive;
   const driveCenter = drivePoint ? drivePoint.e6 : walkCenter;
+  // Bike (B1): where bikes board; null or absent is the walk gates. Empty: no
+  // bike is ridden there (the bike layer is 254 in every cell, on the usual
+  // grid around the walk gates, and no bike request is made).
+  const bikePoints = access.bike ?? access.walk;
+  const bikeCenter = bikePoints.length > 0 ? meanE6(bikePoints) : walkCenter;
+  const boardingMinutes = access.bikeBoardingMinutes ?? BIKE.defaultBoardingMinutes;
+  if (!Number.isSafeInteger(boardingMinutes) || boardingMinutes < 0)
+    throw new Error(`${slug}: bikeBoardingMinutes ${boardingMinutes}`);
   const perKm = e6PerKm(
-    Math.min(walkCenter[0], driveCenter[0]) - SCALE_SPAN_E6,
-    Math.max(walkCenter[0], driveCenter[0]) + SCALE_SPAN_E6,
+    Math.min(walkCenter[0], driveCenter[0], bikeCenter[0]) - SCALE_SPAN_E6,
+    Math.max(walkCenter[0], driveCenter[0], bikeCenter[0]) + SCALE_SPAN_E6,
   );
   const grids: Record<TravelMode, Grid> = {
     walk: gridAround(walkCenter, WALK_GRID, perKm),
     drive: gridAround(driveCenter, DRIVE_GRID, perKm),
+    bike: gridAround(bikeCenter, BIKE_GRID, perKm),
   };
   const margin = stepE6For(CELL_MARGIN_M, perKm);
   const report: TerminalReport = {
     terminal: slug,
     checked: access.checked,
-    centerE6: { walk: walkCenter, drive: driveCenter },
+    centerE6: { walk: walkCenter, drive: driveCenter, bike: bikeCenter },
     trees: [],
     presence: {
       walk: { sampled: 0, nearestCalls: 0, nearestHits: 0, nearestUnusable: 0 },
       drive: { sampled: 0, nearestCalls: 0, nearestHits: 0, nearestUnusable: 0 },
+      bike: { sampled: 0, nearestCalls: 0, nearestHits: 0, nearestUnusable: 0 },
     },
     fill: {
       walk: { cells: 0, routes: 0, kept: 0, dropped: 0, unreachable: 0 },
       drive: { cells: 0, routes: 0, kept: 0, dropped: 0, unreachable: 0 },
+      bike: { cells: 0, routes: 0, kept: 0, dropped: 0, unreachable: 0 },
     },
     cells: {
       walk: { data: 0, noEstimate: 0, noNetwork: 0 },
       drive: { data: 0, noEstimate: 0, noNetwork: 0 },
+      bike: { data: 0, noEstimate: 0, noNetwork: 0 },
     },
   };
   const snaps: SnapRecord[] = [];
@@ -553,6 +590,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
   const points: { mode: TravelMode; p: AccessPoint; i: number }[] = [
     ...access.walk.map((p, i) => ({ mode: "walk" as const, p, i })),
     ...(drivePoint ? [{ mode: "drive" as const, p: drivePoint, i: 0 }] : []),
+    ...bikePoints.map((p, i) => ({ mode: "bike" as const, p, i })),
   ];
   const snapByKey = new Map<string, SnapRecord>();
   for (const { mode, p, i } of points)
@@ -617,6 +655,26 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
       bridgeRows: 0,
     });
   }
+  const bikes: BikePointStats[] = [];
+  for (const [i, p] of bikePoints.entries()) {
+    const bike = new CellStats(grids.bike, "bike", margin);
+    const bikeLo = new CellStats(grids.bike, "bike", margin);
+    await tree(ctx, p, "bike", bike, snapOf("bike", i, "bike"), null);
+    await tree(ctx, p, "bike_lo", bikeLo, snapOf("bike", i, "bike_lo"), null);
+    bikes.push({ bike, bikeLo });
+    for (const [profile, s] of [
+      ["bike", bike],
+      ["bike_lo", bikeLo],
+    ] as const)
+      report.trees.push({
+        point: label("bike", p, i),
+        profile,
+        rows: s.rows,
+        samples: s.samples,
+        ferryRows: s.ferryRows,
+        bridgeRows: 0,
+      });
+  }
   const snapsAfterTrees = snaps.filter((s) => !s.ok);
   if (snapsAfterTrees.length > 0)
     throw new Error(
@@ -633,17 +691,23 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
     if (g) g.boardM = w.metres;
   }
   ctx.log(`${slug}: gate walks ${gateWalks.map((w) => `${w.point} ${w.metres} m to ${w.boardRef}`).join(", ")}`);
-  const all = [...gates.flatMap((g) => [g.foot, g.footLo]), car, carLo];
+  const all = [...gates.flatMap((g) => [g.foot, g.footLo]), car, carLo, ...bikes.flatMap((b) => [b.bike, b.bikeLo])];
   const ferry = all.reduce((n, s) => n + s.ferryRows, 0);
   if (ferry > 0) throw new Error(`${slug}: ${ferry} tree rows on a FERRY edge (no_ferry.json not applied?)`);
   ctx.log(`${slug}: trees ${report.trees.map((t) => `${t.point}/${t.profile} ${t.rows}`).join(", ")}`);
 
   // Step 7: presence per mode.
   const masks = {} as Record<TravelMode, Uint8Array>;
-  for (const mode of ["walk", "drive"] as const) {
+  for (const mode of ["walk", "drive", "bike"] as const) {
     if (mode === "drive" && !drivePoint) continue;
-    const stats = mode === "walk" ? gates.flatMap((g) => [g.foot, g.footLo]) : [car, carLo];
-    const p = await presence(ctx, grids[mode], stats);
+    if (mode === "bike" && bikes.length === 0) continue;
+    const stats =
+      mode === "walk"
+        ? gates.flatMap((g) => [g.foot, g.footLo])
+        : mode === "drive"
+          ? [car, carLo]
+          : bikes.flatMap((b) => [b.bike, b.bikeLo]);
+    const p = await presence(ctx, grids[mode], stats, mode === "bike" ? BIKE_PRESENCE_PROFILES : ALL_PROFILES);
     masks[mode] = p.presence;
     report.presence[mode] = {
       sampled: p.sampled,
@@ -663,16 +727,22 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
     await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, car, driveCenter, "car", report.fill.drive);
     await fill(ctx, grids.drive, DRIVE_GRID.cellM, masks.drive, carLo, driveCenter, "car_lo", report.fill.drive);
   }
+  for (const [i, b] of bikes.entries()) {
+    const target = bikePoints[i]?.e6 ?? bikeCenter;
+    await fill(ctx, grids.bike, BIKE_GRID.cellM, masks.bike, b.bike, target, "bike", report.fill.bike);
+    await fill(ctx, grids.bike, BIKE_GRID.cellM, masks.bike, b.bikeLo, target, "bike_lo", report.fill.bike);
+  }
   const fillFerry = all.reduce((n, s) => n + s.ferryRows, 0);
   if (fillFerry > 0) throw new Error(`${slug}: a fill route used a FERRY edge`);
   ctx.log(
-    `${slug}: presence walk ${report.presence.walk.sampled}+${report.presence.walk.nearestHits} (${report.presence.walk.nearestUnusable} unusable), drive ${report.presence.drive.sampled}+${report.presence.drive.nearestHits} (${report.presence.drive.nearestUnusable} unusable); fill walk ${report.fill.walk.kept}/${report.fill.walk.routes} (${report.fill.walk.unreachable} unreachable), drive ${report.fill.drive.kept}/${report.fill.drive.routes} (${report.fill.drive.unreachable} unreachable)`,
+    `${slug}: presence ${(["walk", "drive", "bike"] as const).map((m) => `${m} ${report.presence[m].sampled}+${report.presence[m].nearestHits} (${report.presence[m].nearestUnusable} unusable)`).join(", ")}; fill ${(["walk", "drive", "bike"] as const).map((m) => `${m} ${report.fill[m].kept}/${report.fill[m].routes} (${report.fill[m].unreachable} unreachable)`).join(", ")}`,
   );
 
   // Steps 9–10: the cell rules.
   const walk = walkLayer(masks.walk, gates);
   const drive = drivePoint ? driveLayer(masks.drive, car, carLo) : noEstimateBytes(grids.drive);
-  report.cells = { walk: layerSummary(walk), drive: layerSummary(drive) };
+  const bike = bikes.length > 0 ? bikeLayer(masks.bike, bikes) : noEstimateBytes(grids.bike);
+  report.cells = { walk: layerSummary(walk), drive: layerSummary(drive), bike: layerSummary(bike) };
   const layer = (grid: Grid, pts: E6[], unit: number, bytes: LayerBytes): TravelLayer => ({
     pointsE6: pts,
     originE6: grid.originE6,
@@ -691,6 +761,7 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
       approachDelayMinutes: access.approachDelayMinutes,
       crossingDelayMinutes: access.crossingDelayMinutes,
       ...(access.line && access.line.length > 0 ? { line: access.line } : {}),
+      bikeBoardingMinutes: boardingMinutes,
       walk: layer(
         grids.walk,
         access.walk.map((p) => p.e6),
@@ -699,6 +770,8 @@ export async function buildTerminal(ctx: BuildContext, slug: string, access: Ter
       ),
       // A walk-only terminal's drive layer still names one point (the format's rule): the grid's centre.
       drive: layer(grids.drive, [driveCenter], DRIVE.unitMin, drive),
+      // A terminal no bike reaches still names one bike point (the format's rule): the grid's centre.
+      bike: layer(grids.bike, bikePoints.length > 0 ? bikePoints.map((p) => p.e6) : [bikeCenter], BIKE.unitMin, bike),
     },
     report,
     snaps,
@@ -735,13 +808,12 @@ export function assembleTable(
 /** Toll bridge boxes from the region config. */
 export const bridgeBoxes = (region: RegionConfig): BoxE6[] => (region.bridges ?? []).map((b) => b.box);
 
-/** Every access point of these terminals read from a GTFS feed (gates, drive points and boarding points). */
+/** Every access point of these terminals read from a GTFS feed (gates, drive points, bike points and boarding points). */
 const gtfsPointsOf = (access: readonly TerminalAccess[]): { feed?: string }[] =>
-  access.flatMap((a) =>
-    [...a.walk, ...(a.drive ? [a.drive] : []), ...a.walk.flatMap((g) => (g.board ? [g.board] : []))].filter(
-      (p) => p.source === "gtfs",
-    ),
-  );
+  access.flatMap((a) => {
+    const points = [...a.walk, ...(a.drive ? [a.drive] : []), ...(a.bike ?? [])];
+    return [...points, ...points.flatMap((g) => (g.board ? [g.board] : []))].filter((p) => p.source === "gtfs");
+  });
 
 /** Whether any access point (or boarding point) of these terminals came from the region's first operator's GTFS. */
 export const usesGtfs = (access: readonly TerminalAccess[]): boolean =>

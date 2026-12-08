@@ -50,7 +50,7 @@ afterAll(() => {
 });
 
 const GATE: E6 = [37_794_170, -122_277_730];
-const graphCheck = (mode: "walk" | "drive"): GraphCheck => ({
+const graphCheck = (mode: "walk" | "drive" | "bike"): GraphCheck => ({
   terminal: "jack-london-water-shuttle",
   mode,
   points: 1000,
@@ -71,6 +71,7 @@ const PASSED: ValidationReport = {
   groundTruth: {
     walks: 30,
     drives: 10,
+    rides: 10,
     drivesAtPeak: 5,
     uncoveredTerminals: [],
     complete: true,
@@ -86,6 +87,7 @@ const OWNER_OPEN: ValidationReport = {
   groundTruth: {
     walks: 0,
     drives: 0,
+    rides: 0,
     drivesAtPeak: 0,
     uncoveredTerminals: ["jack-london-water-shuttle"],
     complete: false,
@@ -317,6 +319,56 @@ describe("CI checks on one folder", () => {
     ).toMatch(/a drive graph-consistency check for a walk-only terminal/);
   });
 
+  it("want a bike graph-consistency check wherever the table has a bike layer, and none where it hasn't", () => {
+    const biked = fakeTable({
+      "jack-london-water-shuttle": fakeTerminal(
+        GATE,
+        walkFill,
+        () => [5, 20],
+        [GATE],
+        () => [4, 9],
+      ),
+    });
+    const problems = (dir: string) => checkTravelDir(dir, "sfbay", { plainTable: true }).join("; ");
+    const withBike = (s: TravelSidecar) => s.validation!.graph.push(graphCheck("bike"));
+    expect(problems(fresh(biked, withBike))).toBe("");
+    expect(problems(fresh(biked))).toMatch(/no graph-consistency check for jack-london-water-shuttle bike/);
+    expect(
+      problems(
+        fresh(biked, (s) => {
+          withBike(s);
+          s.validation!.graph[2]!.passed = false;
+        }),
+      ),
+    ).toMatch(/graph consistency failed for jack-london-water-shuttle bike/);
+    // A table built before bike (no layer) needs none, and a bike check there is damage.
+    expect(problems(fresh(table))).toBe("");
+    expect(problems(fresh(table, withBike))).toMatch(/a bike graph-consistency check, but no bike layer/);
+    // A terminal no bike reaches: recorded `bike: []`, its layer 254 everywhere, no comparison.
+    const noBike = fakeTable({
+      "jack-london-water-shuttle": fakeTerminal(
+        GATE,
+        walkFill,
+        () => [5, 20],
+        [GATE],
+        () => [NO_ESTIMATE, NO_ESTIMATE],
+      ),
+    });
+    const recorded = (s: TravelSidecar) =>
+      (s.provenance = { access: { "jack-london-water-shuttle": { walk: [{ source: "osm" }], bike: [] } } });
+    expect(problems(fresh(noBike, recorded))).toBe("");
+    expect(problems(fresh(noBike))).toMatch(/bike layer gives no estimate anywhere, and the build doesn't record it/);
+    expect(problems(fresh(biked, recorded))).toMatch(/recorded with no bike points, but its bike layer has estimates/);
+    expect(
+      problems(
+        fresh(noBike, (s) => {
+          recorded(s);
+          withBike(s);
+        }),
+      ),
+    ).toMatch(/a bike graph-consistency check for a terminal no bike reaches/);
+  });
+
   it("fail a table over the 200 KB budget", () => {
     const terminals: Record<string, ReturnType<typeof fakeTerminal>> = {};
     for (let k = 0; k < 11; k++) {
@@ -348,9 +400,11 @@ describe("owner-pending (beta) builds", () => {
     expect(rec.groundTruth).toEqual({
       walks: 0,
       drives: 0,
+      rides: 0,
       drivesAtPeak: 0,
       needWalks: 30,
       needDrives: 10,
+      needRides: 10,
       uncoveredTerminals: ["jack-london-water-shuttle"],
     });
     expect(rec.landmarks).toEqual({
@@ -439,7 +493,7 @@ describe("owner landmarks and ground truth", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const l of landmarks.landmarks) {
       expect(Object.keys(sfbay.access ?? {}), l.id).toContain(l.terminal);
-      expect(["walk", "drive"], l.id).toContain(l.mode);
+      expect(["walk", "drive", "bike"], l.id).toContain(l.mode);
       expect(["osm", "survey", "gtfs"], l.id).toContain(l.source);
       if (l.point !== null)
         expect(
@@ -458,7 +512,14 @@ describe("owner landmarks and ground truth", () => {
   });
 
   const shore = fakeTable({
-    "jack-london-water-shuttle": fakeTerminal(GATE, walkFill, (r) => (r < 10 ? [NO_ESTIMATE, NO_ESTIMATE] : [5, 12])),
+    "jack-london-water-shuttle": fakeTerminal(
+      GATE,
+      walkFill,
+      (r) => (r < 10 ? [NO_ESTIMATE, NO_ESTIMATE] : [5, 12]),
+      [GATE],
+      // Bike: water south of row 20, rides of 4–9 min elsewhere.
+      (r) => (r < 20 ? [NO_NETWORK, NO_NETWORK] : [4, 9]),
+    ),
   });
   const walk = decodeLayer(shore.terminals["jack-london-water-shuttle"]!.walk);
   const inCell = (row: number, col: number): E6 => [
@@ -520,6 +581,27 @@ describe("owner landmarks and ground truth", () => {
           why: "",
         },
         {
+          // Bike cell (36, 26): reach max(4, floor(1,787 m / 500)) = 4 min, hi 9 min.
+          id: "bike-reach",
+          terminal: "jack-london-water-shuttle",
+          mode: "bike",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { reachMinutesAtLeast: 5 },
+          why: "",
+        },
+        {
+          id: "bike-hi",
+          terminal: "jack-london-water-shuttle",
+          mode: "bike",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { hiMinutesAtMost: 9 },
+          why: "",
+        },
+        {
           id: "pending",
           terminal: "jack-london-water-shuttle",
           mode: "walk",
@@ -542,14 +624,17 @@ describe("owner landmarks and ground truth", () => {
       ],
     };
     const r = checkLandmarks(shore, file);
-    expect(r.checked).toBe(5);
+    expect(r.checked).toBe(7);
     expect(r.pending).toEqual(["pending"]);
     expect(r.skipped).toEqual(["elsewhere"]);
-    expect(r.failures).toEqual([{ id: "too-far", problem: "hi 1500 m > 1000 m" }]);
+    expect(r.failures).toEqual([
+      { id: "too-far", problem: "hi 1500 m > 1000 m" },
+      { id: "bike-reach", problem: "reach 4 min < 5" },
+    ]);
     expect(r.passed).toBe(false);
   });
 
-  it("ground truth needs 30 walks and 10 drives (half at peak) over every terminal, and fails a bound unless excepted", () => {
+  it("ground truth needs 30 walks, 10 drives (half at peak) and 10 rides over every terminal, and fails a bound unless excepted", () => {
     const start = (p: E6): [number, number] => [Number((p[0] / 1e6).toFixed(4)), Number((p[1] / 1e6).toFixed(4))];
     const at = start(inCell(33, 33));
     expect(toE6(at[0])).toBeGreaterThan(0);
@@ -571,19 +656,41 @@ describe("owner landmarks and ground truth", () => {
       date: "2026-12-10",
       peak: i < 5,
     }));
-    const ok = checkGroundTruth(shore, sfbay, { entries: [...walks, ...drives], exceptions: [] });
-    expect(ok).toMatchObject({ walks: 30, drives: 10, drivesAtPeak: 5, complete: true, failures: [], passed: true });
+    const rides = Array.from({ length: 10 }, (_, i) => ({
+      id: `r${i}`,
+      terminal: "jack-london-water-shuttle",
+      mode: "bike" as const,
+      start: at,
+      // Timed to where the bike boards: loC 4 → reach 4, lo 4 + boarding 1 = 5; hiC 9 + boarding 1 + crossing 2 = 12.
+      minutes: 8,
+      date: "2026-12-10",
+    }));
+    const ok = checkGroundTruth(shore, sfbay, { entries: [...walks, ...drives, ...rides], exceptions: [] });
+    expect(ok).toMatchObject({
+      walks: 30,
+      drives: 10,
+      rides: 10,
+      drivesAtPeak: 5,
+      complete: true,
+      failures: [],
+      passed: true,
+    });
     expect(checkGroundTruth(shore, sfbay, { entries: walks, exceptions: [] }).complete).toBe(false);
+    expect(checkGroundTruth(shore, sfbay, { entries: [...walks, ...drives], exceptions: [] }).complete).toBe(false);
     const slow = { ...walks[0]!, id: "slow", minutes: 40 };
     const fast = { ...walks[0]!, id: "fast", minutes: 5 };
+    const uphill = { ...rides[0]!, id: "uphill", minutes: 13 };
+    const quick = { ...rides[0]!, id: "quick", minutes: 4 };
     const r = checkGroundTruth(shore, sfbay, {
-      entries: [...walks, ...drives, slow, fast],
+      entries: [...walks, ...drives, ...rides, slow, fast, uphill, quick],
       exceptions: [{ id: "slow", reason: "carried a bike" }],
     });
     expect(r.failures).toEqual([
       { id: "slow", problem: "hi 25 < 40", excepted: "carried a bike" },
       { id: "fast", problem: "reach 6 > 5", excepted: null },
       { id: "fast", problem: "lo 10 > 5", excepted: null },
+      { id: "uphill", problem: "hi 12 < 13", excepted: null },
+      { id: "quick", problem: "lo 5 > 4", excepted: null },
     ]);
     expect(r.passed).toBe(false);
   });

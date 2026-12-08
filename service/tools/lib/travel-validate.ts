@@ -4,7 +4,7 @@
 // the committed file).
 
 import { readFileSync } from "node:fs";
-import { DRIVE, VALIDATION, WALK, type TravelMode } from "../../src/lib/travel/constants.ts";
+import { GRIDS, VALIDATION, WALK, type TravelMode } from "../../src/lib/travel/constants.ts";
 import { decodeLayer, type DecodedLayer, type TravelTable, type TravelTerminal } from "../../src/lib/travel/format.ts";
 import {
   cellCenterE6,
@@ -28,7 +28,7 @@ export interface PointFailure {
   loC: number;
   hiC: number;
   reach: number;
-  /** Walk: path metres from the snapped point. Drive: free-flow milliseconds. */
+  /** Walk: path metres from the snapped point. Drive and bike: route milliseconds (drive free flow). */
   trueLo: number;
   trueHi: number;
   /** Walk: the snap offset (point to snapped point), metres. */
@@ -64,6 +64,11 @@ export interface GroundTruthEntry {
   mode: TravelMode;
   /** [lat, lon] in degrees, to 4 decimals: a public place the owner chose. */
   start: [number, number];
+  /**
+   * Walks: door to gate. Drives: door to the drive point (curb, before
+   * parking). Rides: door to where the bike boards, the bike wheeled to the
+   * bike line (the boarding minutes) included.
+   */
   minutes: number;
   date: string;
   peak?: boolean;
@@ -80,6 +85,7 @@ export interface GroundTruthFile {
 export interface GroundTruthReport {
   walks: number;
   drives: number;
+  rides: number;
   drivesAtPeak: number;
   uncoveredTerminals: string[];
   complete: boolean;
@@ -92,7 +98,9 @@ export type LandmarkExpect =
   | { band: true }
   | { pathMetres: [number, number] }
   | { hiMetresAtMost: number }
-  | { reachMinutes: [number, number] };
+  | { reachMinutes: [number, number] }
+  | { reachMinutesAtLeast: number }
+  | { hiMinutesAtMost: number };
 
 export interface Landmark {
   id: string;
@@ -148,7 +156,18 @@ export function prng(seed: string): () => number {
   };
 }
 
-export const layerOf = (term: TravelTerminal, mode: TravelMode): DecodedLayer => decodeLayer(term[mode]);
+export function layerOf(term: TravelTerminal, mode: TravelMode): DecodedLayer {
+  const layer = term[mode];
+  if (!layer) throw new Error(`no ${mode} layer`);
+  return decodeLayer(layer);
+}
+
+/** The realistic (hi) and lower-bound (lo, reach) profile per mode. */
+const CHECK_PROFILES: Readonly<Record<TravelMode, { hi: string; lo: string }>> = {
+  walk: { hi: "foot", lo: "foot_lo" },
+  drive: { hi: "car", lo: "car_lo" },
+  bike: { hi: "bike", lo: "bike_lo" },
+};
 
 const gridOf = (l: DecodedLayer): Grid => ({ originE6: l.originE6, stepE6: l.stepE6, rows: l.rows, cols: l.cols });
 
@@ -208,7 +227,8 @@ const unsnapped = (e: string): boolean => /cannot find point/i.test(e);
  * accuracy 0 and compared with `/route` (walk: `foot` for hi, `foot_lo` for lo
  * and reach, in path metres from the snapped point; drive: free-flow `car` for
  * hi, `car_lo` for lo and reach, and no band where the `car` route crosses a
- * toll bridge box). Multi-gate terminals compare hi with the farthest gate and
+ * toll bridge box; bike: `bike` for hi, `bike_lo` for lo and reach, in
+ * milliseconds, to every bike point). Multi-gate terminals compare hi with the farthest gate and
  * lo with the nearest, as the table does. Walk `hi` is checked against the
  * whole walk to the boat: the route to each gate plus `boardM[k]`, the gate's
  * walk past its routed point to where riders board (aligned with the layer's
@@ -226,7 +246,7 @@ export async function graphConsistency(
   const term = table.terminals[slug];
   if (!term) throw new Error(`${slug} is not in the table`);
   const layer = layerOf(term, mode);
-  const cellM = mode === "walk" ? 125 : 500;
+  const cellM = GRIDS[mode].cellM;
   const rand = prng(`${table.version}|${slug}|${mode}`);
   const points = samplePoints(
     layer,
@@ -235,8 +255,7 @@ export async function graphConsistency(
     VALIDATION.nearPoints,
     VALIDATION.farPoints,
   );
-  const hiProfile = mode === "walk" ? "foot" : "car";
-  const loProfile = mode === "walk" ? "foot_lo" : "car_lo";
+  const { hi: hiProfile, lo: loProfile } = CHECK_PROFILES[mode];
   const targets = layer.pointsE6;
   const result: GraphCheck = {
     terminal: slug,
@@ -304,7 +323,8 @@ export async function graphConsistency(
     }
     result.compared++;
     const reach = reachMinutes(mode, band);
-    const unit = mode === "walk" ? WALK.unitM : DRIVE.unitMin * 60_000;
+    // Drive and bike cells are minutes.
+    const unit = mode === "walk" ? WALK.unitM : 60_000;
     const record = (kind: PointFailure["kind"]): PointFailure => ({
       point: p,
       kind,
@@ -322,7 +342,7 @@ export async function graphConsistency(
     else result.hiWithSnapMisses.push(record("hi"));
     if (trueLo >= band.loC * unit) loOk++;
     else fail("lo");
-    // Reach: walk at 10 km/h is metres × 3 / 500 minutes; drive is free-flow minutes.
+    // Reach: walk at 10 km/h is metres × 3 / 500 minutes; drive and bike are route minutes.
     if (mode === "walk" ? trueLo * 3 >= reach * 500 : trueLo >= reach * 60_000) reachOk++;
     else fail("reach");
     if (crosses) fail("bridge");
@@ -346,16 +366,17 @@ export async function graphConsistency(
 /** The band at accuracy 0 and age 0, or why there's none. */
 function bandAt(table: TravelTable, slug: string, mode: TravelMode, p: E6, accuracyM: number): CellsBand | string {
   const term = table.terminals[slug];
-  if (!term) return "noTable";
+  if (!term?.[mode]) return "noTable";
   const band = lookupCells(layerOf(term, mode), mode, term.e6PerKm, p[0], p[1], accuracyM);
   return "off" in band ? band.off : band;
 }
 
 /**
  * Owner ground truth: reach ≤ truth and lo ≤ truth for every entry, and
- * hi ≥ truth for normal-pace walks and drives (hi without the age pad or
- * parking: drives are timed to the drive point). An entry may fail only with
- * an owner-written exception. Incomplete coverage fails too.
+ * hi ≥ truth for normal-pace walks, drives and rides (hi without the age pad
+ * or parking: drives are timed to the drive point; rides to where the bike
+ * boards, so lo and hi both carry the boarding minutes). An entry may fail
+ * only with an owner-written exception. Incomplete coverage fails too.
  */
 export function checkGroundTruth(table: TravelTable, region: RegionConfig, gt: GroundTruthFile): GroundTruthReport {
   const failures: GroundTruthReport["failures"] = [];
@@ -369,28 +390,34 @@ export function checkGroundTruth(table: TravelTable, region: RegionConfig, gt: G
     else {
       const access = region.access?.[e.terminal];
       const reach = reachMinutes(e.mode, band);
-      const lo = loMinutes(e.mode, band, access?.dropOffMinutes ?? 0);
-      const delay = e.mode === "walk" ? (access?.crossingDelayMinutes ?? 0) : (access?.approachDelayMinutes ?? 0);
+      const boarding = table.terminals[e.terminal]?.bikeBoardingMinutes ?? 0;
+      const lo = loMinutes(e.mode, band, e.mode === "bike" ? boarding : (access?.dropOffMinutes ?? 0));
+      const crossing = access?.crossingDelayMinutes ?? 0;
+      const delay =
+        e.mode === "walk" ? crossing : e.mode === "bike" ? boarding + crossing : (access?.approachDelayMinutes ?? 0);
       const hi = travelHiMinutes(e.mode, band, delay);
       if (reach > e.minutes) problems.push(`reach ${reach} > ${e.minutes}`);
       if (lo > e.minutes) problems.push(`lo ${lo} > ${e.minutes}`);
-      if ((e.mode === "drive" || e.pace !== "fast") && hi < e.minutes) problems.push(`hi ${hi} < ${e.minutes}`);
+      if ((e.mode !== "walk" || e.pace !== "fast") && hi < e.minutes) problems.push(`hi ${hi} < ${e.minutes}`);
     }
     for (const problem of problems) failures.push({ id: e.id, problem, excepted: excepted.get(e.id) ?? null });
   }
   const walks = gt.entries.filter((e) => e.mode === "walk").length;
   const drives = gt.entries.filter((e) => e.mode === "drive").length;
+  const rides = gt.entries.filter((e) => e.mode === "bike").length;
   const drivesAtPeak = gt.entries.filter((e) => e.mode === "drive" && e.peak === true).length;
   const covered = new Set(gt.entries.map((e) => e.terminal));
   const uncoveredTerminals = slugs.filter((s) => !covered.has(s));
   const complete =
     walks >= VALIDATION.groundTruthWalks &&
     drives >= VALIDATION.groundTruthDrives &&
+    rides >= VALIDATION.groundTruthRides &&
     drivesAtPeak * 2 >= drives &&
     uncoveredTerminals.length === 0;
   return {
     walks,
     drives,
+    rides,
     drivesAtPeak,
     uncoveredTerminals,
     complete,
@@ -431,7 +458,8 @@ function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null 
     return e.off === "any" || e.off === band ? null : `expected off (${e.off}), got ${band}`;
   }
   if (typeof band === "string") return `expected a band, got off (${band})`;
-  const unit = lm.mode === "walk" ? WALK.unitM : DRIVE.unitMin;
+  // Walk cells are 50 m; drive and bike cells are minutes.
+  const unit = lm.mode === "walk" ? WALK.unitM : 1;
   if ("pathMetres" in e) {
     const [min, max] = e.pathMetres;
     if (lm.mode !== "walk") return "pathMetres needs mode walk";
@@ -442,6 +470,14 @@ function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null 
   if ("hiMetresAtMost" in e) {
     if (lm.mode !== "walk") return "hiMetresAtMost needs mode walk";
     return band.hiC * unit <= e.hiMetresAtMost ? null : `hi ${band.hiC * unit} m > ${e.hiMetresAtMost} m`;
+  }
+  if ("hiMinutesAtMost" in e) {
+    if (lm.mode === "walk") return "hiMinutesAtMost needs mode drive or bike";
+    return band.hiC <= e.hiMinutesAtMost ? null : `hi ${band.hiC} min > ${e.hiMinutesAtMost} min`;
+  }
+  if ("reachMinutesAtLeast" in e) {
+    const reach = reachMinutes(lm.mode, band);
+    return reach >= e.reachMinutesAtLeast ? null : `reach ${reach} min < ${e.reachMinutesAtLeast}`;
   }
   if ("reachMinutes" in e) {
     const reach = reachMinutes(lm.mode, band);

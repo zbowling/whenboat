@@ -1,9 +1,12 @@
 // The travel-time precompute without a router (docs/domain/travel-time.md
-// "Precompute pipeline"): integer helpers, the /spt CSV reader, edge
-// sampling and the walk and drive cell rules on a synthetic tree, the table
-// format, the pipeline's lookup helpers, the version, and sfbay's access points.
+// "Precompute pipeline" and "Bike"): integer helpers, the /spt CSV reader,
+// edge sampling and the walk, drive and bike cell rules on a synthetic tree,
+// the table format, the pipeline's lookup helpers, the version, and sfbay's
+// access points.
 import { describe, expect, it } from "vitest";
 import {
+  bikeLayer,
+  bikePointCell,
   BridgeTracer,
   CellStats,
   driveCell,
@@ -13,6 +16,8 @@ import {
   walkLayer,
 } from "../../src/lib/travel/aggregate.ts";
 import {
+  BIKE,
+  BIKE_GRID,
   DRIVE,
   DRIVE_GRID,
   LOOKUP,
@@ -60,6 +65,7 @@ import { sfbay } from "../../src/regions/sfbay.ts";
 import type { TerminalAccess } from "../../src/regions/types.ts";
 import {
   assembleTable,
+  BIKE_PRESENCE_PROFILES,
   gateWalk,
   gtfsFeeds,
   noEstimateBytes,
@@ -75,6 +81,7 @@ const GATE: E6 = [37_800_000, -122_270_000];
 const PER_KM = e6PerKm(GATE[0] - 200_000, GATE[0] + 200_000);
 const walkGrid = (): Grid => gridAround(GATE, WALK_GRID, PER_KM);
 const driveGrid = (): Grid => gridAround(GATE, DRIVE_GRID, PER_KM);
+const bikeGrid = (): Grid => gridAround(GATE, BIKE_GRID, PER_KM);
 const deg = (e6: number) => e6 / 1e6;
 
 /** One CSV line in SPT_COLUMNS order. */
@@ -489,6 +496,15 @@ describe("presence from /nearest (step 7)", () => {
     expect(seen.every((s) => JSON.stringify(s.opts.snapPrevention) === '["ferry"]')).toBe(true);
   });
 
+  it("asks the bike profiles too only for the bike layer, so a way only bikes may use never changes walk or drive", async () => {
+    const seen: { profile: string; opts: RouteOptions }[] = [];
+    expect(await usableIn(router({ bike: inside }, seen), g, idx(10, 10), inside)).toBe(false);
+    expect(seen.map((s) => s.profile)).toEqual(["foot_lo", "car_lo", "foot", "car"]);
+    seen.length = 0;
+    expect(await usableIn(router({ bike: inside }, seen), g, idx(10, 10), inside, BIKE_PRESENCE_PROFILES)).toBe(true);
+    expect(seen.map((s) => s.profile)).toEqual(["foot_lo", "car_lo", "foot", "car", "bike_lo", "bike"]);
+  });
+
   it("a ferry line in open water (no profile snaps into the cell) is not presence", async () => {
     expect(await usableIn(router({}, []), g, idx(10, 10), inside)).toBe(false);
     expect(await usableIn(router({ foot_lo: outside, car_lo: outside }, []), g, idx(10, 10), inside)).toBe(false);
@@ -705,6 +721,84 @@ describe("drive cell rule (step 10)", () => {
   });
 });
 
+describe("bike cell rule", () => {
+  const g = bikeGrid();
+  /** A point `fr`, `fc` of the way into bike cell (row, col), in degrees. */
+  const inBike = (row: number, col: number, fr: number, fc: number): [number, number] => [
+    deg(g.originE6[0] + Math.floor((row + fr) * g.stepE6[0])),
+    deg(g.originE6[1] + Math.floor((col + fc) * g.stepE6[1])),
+  ];
+  /** One tree from a synthetic /spt CSV: the root at the gate, then one edge inside cell (40, 40). */
+  const tree = (prevT: number, t: number): CellStats => {
+    const stats = new CellStats(g, "bike");
+    const [rLat, rLon] = [deg(GATE[0]), deg(GATE[1])];
+    const [pLat, pLon] = inBike(40, 40, 0.3, 0.5);
+    const [nLat, nLon] = inBike(40, 40, 0.5, 0.5);
+    const rows = parseSptCsv(
+      csv(
+        line({ lat: rLat, lon: rLon }),
+        // A fifth of a 250 m cell (just over 50 m) from P to N: three samples ≤ 25 m apart, ending at N (P has its own row elsewhere).
+        line({
+          lat: nLat,
+          lon: nLon,
+          prevLat: pLat,
+          prevLon: pLon,
+          prevTimeMs: prevT,
+          timeMs: t,
+          prevDistanceM: 1250,
+          distanceM: 1300,
+          node: 2,
+          prevNode: 1,
+        }),
+      ),
+    );
+    for (const r of rows) stats.addRow(r);
+    return stats;
+  };
+
+  it("from a synthetic /spt CSV: lo = max(0, floor(min t / 60 s) − 1) over bike_lo and bike; hi = ceil((1.5 × max t_bike + 150 s) / 60 s)", () => {
+    // bike: 5:00 → 5:12 over the edge (samples 5:04, 5:08, 5:12); bike_lo (25 km/h): 3:00 → 3:07.2 (3:02.4 first).
+    const bike = tree(300_000, 312_000);
+    const bikeLo = tree(180_000, 187_200);
+    expect(bike.count[idx(40, 40)]).toBe(3);
+    // lo = floor(182.4 s / 60) − 1 = 2; hi = ceil((1.5 × 312 s + 150 s) / 60) = ceil(10.3) = 11.
+    expect(bikePointCell(true, { bike, bikeLo }, idx(40, 40))).toEqual([2, 11]);
+    // The root cell (t 0): lo 0, hi = ceil(150 / 60) = 3, the cell pad alone.
+    const root = cellIndex(g, GATE[0], GATE[1]);
+    expect(bikePointCell(true, { bike, bikeLo }, root)).toEqual([0, 3]);
+    expect([BIKE.hillFactorTenths, BIKE.hiPadS, BIKE.timeLimitS, BIKE.unitMin]).toEqual([15, 150, 3_600, 1]);
+  });
+
+  it("255 without presence; 254 with presence but no bike sample, near the hour's limit, or a snap it can't route from", () => {
+    const bike = tree(300_000, 312_000);
+    const bikeLo = tree(180_000, 187_200);
+    const empty = new CellStats(g, "bike");
+    expect(bikePointCell(false, { bike, bikeLo }, idx(40, 40))).toEqual([NO_NETWORK, NO_NETWORK]);
+    // Only bike_lo reached the cell: no realistic ride, no estimate.
+    expect(bikePointCell(true, { bike: empty, bikeLo }, idx(40, 40))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    // A sample within 5 min of the 60 min limit.
+    const far = tree((BIKE.timeLimitS - BIKE.nearLimitS) * 1000 - 12_000, (BIKE.timeLimitS - BIKE.nearLimitS) * 1000);
+    expect(bikePointCell(true, { bike: far, bikeLo }, idx(40, 40))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(bikePointCell(true, { bike, bikeLo: far }, idx(40, 40))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    const cut = tree(300_000, 312_000);
+    cut.markUnreachable(g.originE6[0] + 40 * g.stepE6[0] + 9, g.originE6[1] + 40 * g.stepE6[1] + 9);
+    expect(bikePointCell(true, { bike: cut, bikeLo }, idx(40, 40))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+  });
+
+  it("combines bike points: lo = min, hi = max, and 254 at any point is 254", () => {
+    const near = { bike: tree(300_000, 312_000), bikeLo: tree(180_000, 187_200) };
+    const farther = { bike: tree(600_000, 612_000), bikeLo: tree(360_000, 367_200) };
+    const presence = new Uint8Array(BIKE_GRID.rows * BIKE_GRID.cols).fill(1);
+    const both = bikeLayer(presence, [near, farther]);
+    // lo from the nearer point (2), hi from the farther: ceil((1.5 × 612 + 150) / 60) = ceil(17.8) = 18.
+    expect([both.lo[idx(40, 40)], both.hi[idx(40, 40)]]).toEqual([2, 18]);
+    const blind = { bike: new CellStats(g, "bike"), bikeLo: new CellStats(g, "bike") };
+    const withBlind = bikeLayer(presence, [near, blind]);
+    expect([withBlind.lo[idx(40, 40)], withBlind.hi[idx(40, 40)]]).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(() => bikeLayer(presence, [])).toThrow(/at least one bike point/);
+  });
+});
+
 describe("toll bridge tracing", () => {
   const box: [E6, E6] = [
     [37_810_000, -122_300_000],
@@ -847,6 +941,50 @@ describe("table format", () => {
     expect(checkTable(bad).join("; ")).toMatch(/lined: line\[0\]/);
   });
 
+  it("writes bikeBoardingMinutes after line and the bike layer after drive, only together, and checks them", () => {
+    const window = { minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" };
+    const t = fakeTable({
+      biked: { ...fakeTerminal(GATE, water, water, [GATE], () => [4, 9]), line: [window] },
+      // A table built before bike: no bike layer and no boarding minutes, still sound.
+      older: fakeTerminal(GATE, water, water),
+    });
+    const parsed = JSON.parse(tableJson(t)) as { terminals: Record<string, Record<string, unknown>> };
+    expect(Object.keys(parsed.terminals.biked!)).toEqual([
+      "e6PerKm",
+      "dropOffMinutes",
+      "parkAndWalkMinutes",
+      "approachDelayMinutes",
+      "crossingDelayMinutes",
+      "line",
+      "bikeBoardingMinutes",
+      "walk",
+      "drive",
+      "bike",
+    ]);
+    expect(parsed.terminals.biked!.bikeBoardingMinutes).toBe(1);
+    expect(Object.keys(parsed.terminals.older!)).not.toContain("bike");
+    expect(Object.keys(parsed.terminals.older!)).not.toContain("bikeBoardingMinutes");
+    expect(checkTable(t)).toEqual([]);
+    const bad = (mutate: (x: Record<string, unknown> & { bike?: { unit: number; rows: number } }) => void) => {
+      const c = structuredClone(t);
+      mutate(c.terminals.biked as unknown as Record<string, unknown> & { bike?: { unit: number; rows: number } });
+      return checkTable(c).join("; ");
+    };
+    expect(bad((x) => delete x.bike)).toMatch(/biked: bikeBoardingMinutes without a bike layer/);
+    expect(bad((x) => delete x.bikeBoardingMinutes)).toMatch(/biked: a bike layer without bikeBoardingMinutes/);
+    expect(bad((x) => (x.bikeBoardingMinutes = -1))).toMatch(/bikeBoardingMinutes -1/);
+    expect(bad((x) => (x.bikeBoardingMinutes = 1.5))).toMatch(/bikeBoardingMinutes 1.5/);
+    expect(bad((x) => (x.bike!.unit = 50))).toMatch(/biked.bike: unit 50/);
+    expect(bad((x) => (x.bike!.rows = 80))).toMatch(/biked.bike: 80×64/);
+    // A bike layer on the walk's or drive's grid is not a bike layer.
+    expect(
+      bad(
+        (x) =>
+          (x.bike = { ...fakeTerminal(GATE, water, () => [4, 9]).drive } as unknown as { unit: number; rows: number }),
+      ),
+    ).toMatch(/biked.bike: 80×80/);
+  });
+
   it("checkTable passes a sound table and names each kind of damage", () => {
     const good = fakeTable({
       t: fakeTerminal(
@@ -906,6 +1044,19 @@ describe("pipeline lookup helpers", () => {
     expect(lookupCells(walk, "walk", term.e6PerKm, ...cellAt(20, 0, 0.5, -0.5), 0)).toEqual({ off: "outOfArea" });
   });
 
+  it("bike reads its own radius (600 m) and spread (30 min)", () => {
+    const t = fakeTerminal(GATE, water, water, [GATE], (r, c) => (r === 40 && c === 40 ? [2, 40] : [4, 9]));
+    const bike = decodeLayer(t.bike!);
+    expect(lookupCells(bike, "bike", t.e6PerKm, GATE[0], GATE[1], 300)).toMatchObject({ loC: 4, hiC: 9, r: 600 });
+    expect(lookupCells(bike, "bike", t.e6PerKm, GATE[0], GATE[1], 300.5)).toEqual({ off: "rough" });
+    const odd: [number, number] = [
+      bike.originE6[0] + Math.floor(40.5 * bike.stepE6[0]),
+      bike.originE6[1] + Math.floor(40.5 * bike.stepE6[1]),
+    ];
+    expect(lookupCells(bike, "bike", t.e6PerKm, ...odd, 0)).toEqual({ off: "barrier" });
+    expect(LOOKUP.bike).toEqual({ maxRadiusM: 600, maxSpread: 30, noNetPad: 2 });
+  });
+
   it("a disk reaching water ignores it; a centre in water adds noNetPad to hi", () => {
     // Centre in row 9 (water) right at the shore: the disk reaches row 10's data.
     const [lat, lon] = cellAt(9, 20, 0.97, 0.5);
@@ -920,6 +1071,14 @@ describe("pipeline lookup helpers", () => {
     // The straight-line floor at 10 km/h and 6 km/h.
     const far = { ...b, loC: 0, crowM: 1000 };
     expect([reachMinutes("walk", far), loMinutes("walk", far, 0)]).toEqual([6, 10]);
+    // Bike: reach = max(loC, floorDiv(crowM, 500)) (30 km/h straight line); lo adds the boarding
+    // minutes; hi adds boarding and the crossing delay (the caller sums them).
+    const ride = { loC: 4, hiC: 9, crowM: 0, r: 0, cells: 1 };
+    expect([reachMinutes("bike", ride), loMinutes("bike", ride, 1), travelHiMinutes("bike", ride, 1 + 2)]).toEqual([
+      4, 5, 12,
+    ]);
+    const rideFar = { ...ride, loC: 0, crowM: 2_999 };
+    expect([reachMinutes("bike", rideFar), loMinutes("bike", rideFar, 1)]).toEqual([5, 6]);
     // Drive: reach = loC (100 km/h floor), lo adds the drop-off, hi adds the approach delay.
     const d = lookupCells(drive, "drive", term.e6PerKm, GATE[0] + 1, GATE[1] + 1, 0);
     expect("off" in d).toBe(false);
@@ -974,8 +1133,11 @@ describe("version", () => {
         "TRAVEL_VERSION",
         "WALK_GRID",
         "DRIVE_GRID",
+        "BIKE_GRID",
         "WALK",
         "DRIVE",
+        "BIKE",
+        "BIKE_CROW_M_PER_MIN",
         "SAMPLE_STEP_M",
         "FILL_LATTICE_M",
         "FILL_SNAP_MAX_M",
@@ -1125,6 +1287,16 @@ describe("sfbay access points (region config)", () => {
       // Walk-only: no drive, so no drop-off or parking.
       "angel-island": [0, 0, 0, 0],
     });
+  });
+
+  it("routes bikes to the walk gates (B1's default) with 1 min to wheel the bike aboard everywhere (provisional)", () => {
+    for (const [slug, a] of Object.entries(access)) {
+      // Angel Island: no bike profile snaps anywhere on the island, so no bike points.
+      if (slug === "angel-island") expect(a.bike, slug).toEqual([]);
+      else expect(a.bike ?? null, slug).toBeNull();
+      expect(a.bikeBoardingMinutes, slug).toBe(1);
+    }
+    expect(BIKE.defaultBoardingMinutes).toBe(1);
   });
 
   it("gives only Alameda Seaplane a boarding-line allowance: 8 min on weekday departures from 6:00 to 9:30 (provisional)", () => {
