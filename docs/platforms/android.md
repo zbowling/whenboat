@@ -1327,7 +1327,9 @@ the re-fixes included, two per trigger. While a terminal waits the
 setup screen says `Finding your terminal…` (`noTripSetup`). The list with
 `You're a long way from the ferry` shows only when a fix actually said so
 (`HereState.far`: `far` or `outOfArea`); a fix that settled nothing gives
-`Couldn't find you`. The demo's pinned clock takes no confirming fix. The
+`Couldn't find you`. The confirming fix is always a new reading, taken after
+it was asked for ([the provider](#from-where-you-are-location)), so it is
+at least 20 s after the first. The demo's pinned clock takes no confirming fix. The
 second fix for a precise band and the bound of two are Android's reading of
 the spec, not pinned by a fixture.
 
@@ -1940,14 +1942,50 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   The main screen never nags.
 - **The provider** (`here/LocationSource.kt`), behind `LocationSource` (tests
   and the demo inject their own). Walk takes `fused`, else `gps`, else
-  `network`; drive `fused`, else `network`, else `gps`. API 31+:
-  `LocationManager.getCurrentLocation` with a `LocationRequest` of quality
-  `HIGH_ACCURACY` for a walk and `BALANCED_POWER_ACCURACY` for a drive (on the
+  `network`; drive `fused`, else `network`, else `gps`. One update request
+  (`LocationManagerCompat.requestLocationUpdates`, interval 0, quality
+  `HIGH_ACCURACY` for a walk and `BALANCED_POWER_ACCURACY` for a drive; on the
   emulator a balanced fused request never got the emulator's GPS fix, so the
-  walk asks for high accuracy, as Apple asks for 10 m). API 29–30:
-  `LocationManagerCompat.getCurrentLocation` (the platform call on 30, one
-  update request or a last location under 10 s old on 29). 15 s timeout;
-  cancelling the coroutine cancels the request. The adapter (`fixOf`) turns
+  walk asks for high accuracy, as Apple asks for 10 m). A drive's request is
+  removed by the first reading taken for it. **A walk's request waits for a
+  precise reading** (2026-12-07): it is removed by the first new reading
+  within the engine's `precise` (`PRECISE_METERS`, the smaller of
+  `NearTuning` and `TravelTuning`'s `PRECISE_ACCURACY_METERS`, 30 m); a
+  rougher one is kept if it is the most accurate so far, and at the 15 s
+  timeout that best new reading is the fix (null only if no new reading came).
+  Near close terminals the near hold counts a fix over 30 m for nothing
+  (`close && !precise`), so keeping the first reading, which indoors can be
+  Wi-Fi at 40–70 m before GPS settles, still ended in `Couldn't find you`
+  (review of the versionCode 3 fix). Apple asks 10 m with
+  `requestLocation()` and retries once at best after a `rough` fix (a walk's
+  over 150 m, `⌈2 × accuracy⌉ > 300`) and, finding the terminal, after a fix
+  over 30 m near close terminals (2026-12-07, `wantsPrecise`); far from close
+  terminals its first fix decides, where Android's walk request still waits.
+  Near close terminals, where the retry runs, Apple's ask can take 30 s (two
+  15 s requests) to Android's 15 s, so the two reach the same answer with
+  different waits. A new reading with no accuracy (`noFix`) ends
+  either request, as Apple's, with the most accurate one kept so far or none;
+  the most accurate new reading is kept before a precise one resumes the
+  caller, so one arriving just as the timeout fires still answers. The trade-off: a walk that never gets
+  under 30 m answers at the timeout instead of at once, even far from close
+  terminals where the first reading would have decided; the provider can't
+  know in advance whether precision matters, and the mode is its only hint (a
+  drive asks a balanced quality that is rarely under 30 m, as Apple's drive
+  asks only 100 m). How long a real phone takes to get under 30 m indoors and
+  outdoors is UNVERIFIED. **A fix is a reading taken at or after the ask**
+  (its `elapsedRealtime` on the graph's monotonic clock is not before the
+  ask's), as the web's `maximumAge: 0`: a reading the platform had before it
+  is skipped, never the fix. Until 2026-12-07 this was
+  `LocationManager.getCurrentLocation`, which answers at once with the
+  provider's last location while it is under 30 s old on API 31+ (10 s on
+  29). The confirming fix, asked for 20 s after the first, therefore came back
+  as the first reading itself: `nearHold` refused it (not 20 s apart), both
+  tries were spent, and the first run between close terminals (west Alameda,
+  Jack London Square near the shuttle docks) showed `Finding your terminal…`
+  for about 25 s, then `Couldn't find you just now` (owner report,
+  versionCode 3; reproduced on an API 36 emulator, `FindingTerminalTest`).
+  15 s timeout (also the request's own duration); the timeout and cancelling
+  the coroutine remove the request, and hiding cancels it without a fix. The adapter (`fixOf`) turns
   the reading into the engine's `Fix` where it arrives: `floor(deg × 1e6 +
   0.5)`, `noFix` without a positive accuracy, speed only with `hasSpeed()`,
   and `observedAt = injected now − (elapsedMillis() − elapsedRealtimeMillis)`,
@@ -2523,6 +2561,45 @@ not approved. The AVD was created for this run and deleted after it.
 - Not checked on a device: the 1.2 s minute step and the cold-launch draw-on
   (both are Roborazzi goldens on the test clock), right-to-left, a
   high-refresh display, TalkBack itself (only the accessibility tree).
+
+### Finding your terminal, the confirming fix (2026-12-07, macOS arm64, emulator-5596, own AVD on API 36 Google APIs, deleted after)
+
+- Owner report (Play closed test, versionCode 3): `Use my location` stayed
+  on `Finding your terminal…`, then `Couldn't find you just now`. Cause:
+  `getCurrentLocation` answered the confirming fix with the platform's
+  cached first reading (above, "The provider"). Before the fix, at the
+  acceptance spot (simulated `geo fix` 37.812345, −122.276543): Finding
+  for 24 s, then `Couldn't find you just now`; `dumpsys location` showed
+  the confirming request delivered 1 ms after it registered.
+- After: the same path, a fresh install: the first fused request delivered
+  in 5.0 s, the confirming one 20 s later delivered a new reading after
+  4.1 s, and at about +24 s the main screen showed `Near you · from
+  Oakland Ferry Terminal`. Approximate only: the list with `Your location
+  is set to approximate…` and `Open Settings` at once. Don't allow: the
+  list with no line. Neither shows `Finding…`.
+- `verify.sh android`: all six ok. `verify.sh apple`: all ok (the guard in
+  `CoreLocationProvider`, `HereFix.taken`). New tests:
+  `FindingTerminalTest` (the session's real path through
+  `AndroidLocationSource` over Robolectric's LocationManager; fails on the
+  old provider with `located() is null`), `AndroidLocationSourceTest`
+  `aReadingFromBeforeTheAskIsNeverTheFix` and `onlyOldReadingsGiveNoFix`
+  (both fail on the old provider), `FirstRunLocationTest` (approximate and
+  denied through the app graph: the right reason, no request), and Apple's
+  `aReadingFromBeforeTheAskIsNeverAFix`. Not verified on a real phone, nor
+  whether iOS `requestLocation()` ever returns a cached reading.
+- These runs predate the walk's wait for a precise reading (the same day,
+  "The provider" above). Rerun with it (emulator-5598, own AVD on API 36
+  Google APIs, deleted after): a fresh install of the WhenBoat debug APK,
+  `geo fix` at the same spot, first run → `Use my location` → Precise,
+  `While using the app`. The emulator's fused reading is 5 m, so each walk
+  request ended with its first new reading: three fused `HIGH_ACCURACY`
+  requests 24 s apart, each delivered in about 4 s and removed at once (none
+  ran to its 15 s timeout), and the main screen showed `Near you · from
+  Oakland Ferry Terminal` between +29 s and +33 s (at 11:18 PM, `No more
+  boats today`). Never `Couldn't find you`. The emulator never reports a
+  reading over 30 m, so the wait itself (Wi-Fi first, GPS later) is tested
+  only in Robolectric (`AndroidLocationSourceTest`, `FindingTerminalTest`);
+  real-phone timing UNVERIFIED.
 
 ### From where you are (2026-12-06, macOS arm64, emulators 5562 and 5564, AVDs `whenboat-qa-1` and `whenboat-qa-2`, API 36)
 
