@@ -1104,9 +1104,85 @@ button.adv-header:hover {
     grid-column: 1;
   }
 
+  /* The timetable scrolls in place (tt-scroll.ts): the column is at most
+     the window's height (less the masthead and a margin, so at the top of
+     the page it ends on screen) and stays beside the answer while the page
+     scrolls. Days of rows never make the page longer. */
   .table-col {
     grid-column: 2;
     margin-top: 30px;
+    position: sticky;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 7rem);
+  }
+
+  .tt-frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 12rem;
+    margin-top: 10px;
+  }
+
+  .tt-days {
+    position: relative; /* the days' offsetTop, for the stuck heading */
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding-bottom: 24px;
+  }
+
+  /* The ring sits inside the area, clear of the bottom fade. */
+  .tt-days:focus-visible {
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+
+  /* Each day's heading stays at the top of the area while its rows scroll
+     under it. Above the rows' stretched buttons. */
+  .tt-h {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-top: 6px;
+    background: var(--bg);
+  }
+
+  /* The fades: under the pinned heading once rows are above it, and at the
+     bottom while there is more below. Only the page's own colour. */
+  .tt-h::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 28px;
+    margin-top: 1px; /* under the heading's rule */
+    background: linear-gradient(var(--bg), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tt-frame[data-above] .tt-h[data-stuck]::after {
+    opacity: 1;
+  }
+
+  .tt-frame::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 40px;
+    background: linear-gradient(transparent, var(--bg));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .tt-frame[data-below]::after {
+    opacity: 1;
   }
 
   .more,
@@ -1116,6 +1192,20 @@ button.adv-header:hover {
 
   .foot {
     margin-top: 20px;
+  }
+}
+
+@media (min-width: 45em) and (prefers-reduced-motion: reduce) {
+  .tt-frame::after {
+    transition: none;
+  }
+}
+
+/* Forced colours: no fades (the page's colour is the system's there). */
+@media (min-width: 45em) and (forced-colors: active) {
+  .tt-h::after,
+  .tt-frame::after {
+    display: none;
   }
 }
 

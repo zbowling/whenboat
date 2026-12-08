@@ -316,7 +316,12 @@ const choose = "Choose a terminal";
       <!-- The engine's connections note (docs/domain/connections.md), once,
            before the first day, when a listed day has a connection line. -->
       <p class="tt-conn-note" id="tt-conn-note" hidden></p>
-      <div id="tt-days"></div>
+      <!-- From 720 px the days scroll here, in place, the next boat centred
+           (tt-scroll.ts sets the group, its label and the tab stop there);
+           the frame carries the top and bottom fades. -->
+      <div class="tt-frame" id="tt-frame">
+        <div class="tt-days" id="tt-days"></div>
+      </div>
     </section>
   </div>
 

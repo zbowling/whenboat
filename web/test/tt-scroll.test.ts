@@ -1,0 +1,102 @@
+// The timetable beside the answer (tt-scroll.ts): which row is centred,
+// where that puts the list, and when the list moves by itself. Hand-worked
+// cases from web/AGENTS.md "The timetable beside the answer".
+import { describe, expect, it } from "vitest";
+import { CenterPolicy, centerTarget, centerTop } from "../src/lib/client/tt-scroll";
+
+const row = (sailingId: string, kind = "catchable", isAnswer = false) => ({ sailingId, kind, isAnswer });
+
+describe("centerTarget", () => {
+  it("is the answer's boat", () => {
+    expect(centerTarget([row("a", "departed"), row("b", "missed"), row("c", "catchable", true), row("d")])).toBe("c");
+  });
+
+  it("with no answer row (a leave-now miss, a later day), is the first row that hasn't departed", () => {
+    expect(centerTarget([row("a", "departed"), row("b", "departed"), row("c", "missed"), row("d")])).toBe("c");
+    expect(centerTarget([row("a", "departed"), row("b", "cancelled"), row("c")])).toBe("b");
+  });
+
+  it("is tomorrow's first boat once today's have all sailed", () => {
+    expect(centerTarget([row("mon-1", "departed"), row("mon-2", "departed"), row("tue-1"), row("tue-2")])).toBe(
+      "tue-1",
+    );
+  });
+
+  it("is nothing when nothing is listed or everything has sailed", () => {
+    expect(centerTarget([])).toBeNull();
+    expect(centerTarget([row("a", "departed")])).toBeNull();
+  });
+});
+
+describe("centerTop", () => {
+  const view = { height: 600, scrollHeight: 2400 };
+
+  it("puts the row's middle in the middle of the area", () => {
+    // Row 1000..1048: middle 1024, minus half the area (300).
+    expect(centerTop(view, { top: 1000, height: 48 })).toBe(724);
+  });
+
+  it("can't take the first rows below the top", () => {
+    expect(centerTop(view, { top: 26, height: 48 })).toBe(0);
+  });
+
+  it("can't take the last rows above the bottom", () => {
+    expect(centerTop(view, { top: 2350, height: 48 })).toBe(1800);
+  });
+
+  it("doesn't move a list shorter than its area", () => {
+    expect(centerTop({ height: 600, scrollHeight: 400 }, { top: 300, height: 48 })).toBe(0);
+  });
+});
+
+describe("CenterPolicy", () => {
+  it("centres on open", () => {
+    const p = new CenterPolicy();
+    expect(p.decide("sf|alameda", "A1")).toBe(true);
+  });
+
+  it("untouched, stays on the next boat: a tick finds it there, a sailed boat moves it on", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1");
+    expect(p.decide("sf|alameda", "A1")).toBe(true);
+    expect(p.decide("sf|alameda", "A2")).toBe(true);
+  });
+
+  it("once the rider scrolls, no redraw and no sailed boat moves it", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1");
+    p.touch();
+    expect(p.decide("sf|alameda", "A1")).toBe(false);
+    expect(p.decide("sf|alameda", "A2")).toBe(false);
+  });
+
+  it("a new trip centres again, even after the rider scrolled, and starts untouched", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1");
+    p.touch();
+    expect(p.decide("alameda|sf", "B1")).toBe(true);
+    expect(p.decide("alameda|sf", "B2")).toBe(true);
+  });
+
+  it("re-centres a trip shown again (back to the first after a flip)", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1");
+    p.touch();
+    p.decide("alameda|sf", "B1");
+    expect(p.decide("sf|alameda", "A1")).toBe(true);
+  });
+
+  it("does nothing with no row to centre", () => {
+    const p = new CenterPolicy();
+    expect(p.decide("sf|alameda", null)).toBe(false);
+    expect(p.decide("sf|alameda", "A1")).toBe(true);
+  });
+
+  it("centres again after a reset (the list just became a scroll area)", () => {
+    const p = new CenterPolicy();
+    p.decide("sf|alameda", "A1");
+    p.touch();
+    p.reset();
+    expect(p.decide("sf|alameda", "A1")).toBe(true);
+  });
+});
