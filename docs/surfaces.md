@@ -333,7 +333,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Main screen
 
 - **Shows:** as the iPhone app: caption, the journey line above FROM
-  (`JourneyModel.kt`), answer panel (headline, detail,
+  (`JourneyModel.kt`), the `Getting there` row under the route while
+  location is in use (`TravelModeRow.kt`; docs/design/mode-picker.md),
+  answer panel (headline, detail,
   next, up to 3 notes, zone note; the private `AnswerText` in
   `MainScreen.kt`), track, rows, departed row, footnote, advisory banner.
 - **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
@@ -345,16 +347,18 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `locationApplies`), `Speech.kt`.
 - **Code:** `app/MainActivity.kt`, `app/ui/MainScreen.kt`, `MainModel.kt`,
   `RouteModel.kt`, `RowParts.kt`, `Headlines.kt`, `FootnoteText.kt`,
+  `TravelModeRow.kt`,
   `AppViewModel.kt`, `TripController.kt`, `TripSetup.kt`, `HereController.kt`,
   `HereModel.kt`, `Track*.kt`, `AdvisoryBanner.kt`; `app/trips/`,
   `app/here/` (`LocationSource.kt` is the only file that sees
   `android.location.Location`), `app/data/Advisories.kt`.
 - **Tests:** `appTest/ModelTest.kt`, `AppViewModelTest`, `ScreenshotTest`
-  (`main_*`), `ArrivalsModelTest`, `Trip*Test`, `Here*Test`, `Track*Test`,
+  (`main_*`), `ArrivalsModelTest`, `Trip*Test`, `TravelModeRowTest`, `Here*Test`, `Track*Test`,
   `AdvisoryTest`, `TwoOperator*Test`, `AccessibilityTest`.
 - **WS differs:** `android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt`
   (direction switch, dock labels, `woodstockUiState`; the panel is
-  WhenBoat's `AnswerPanel`), no arrivals, no
+  WhenBoat's `AnswerPanel`; the `Getting there` row under the dock route,
+  its `Time to` titled with the dock label), no arrivals, no
   rows or remind on the Monday no-service day. Tests `wsTest/WoodstockModelTest`,
   `WoodstockScreenshotTest`, `WoodstockHere*Test`, `WoodstockTripTest`.
 
@@ -386,7 +390,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Settings and setup
 
 - **Shows (commute model):** `Your timing` with `Getting there` (walk, walk
-  or drive, drive, bike, bus or another way; `GettingTherePicker.kt`), the
+  or drive, drive, bike, bus or another way; the same choice as the main
+  screen's row, shown under the same rule), the
   pace and Arrive early; the first run's terminals by name; the Leaving
   from picker's `Near you` rows (`TripWorld.nearTerminals`, the located
   terminal or the engine's candidates).

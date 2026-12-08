@@ -66,6 +66,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Arrival times on rows | yes | — | yes | — | yes |
 | Shuttle-to-ferry connections (timetable only) | yes | yes | yes | yes | yes |
 | Advisory banner | yes | yes | yes | yes | yes |
+| `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | spec | spec | yes | yes | spec |
 | Boat progress (the track) and playful touches; `Likely boarding` with the warning glyph | yes | yes | yes | yes | yes |
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |

@@ -1477,10 +1477,47 @@ the bike review the trip path never set it). A table whose bike layer is
 malformed (a bike layer without `bikeBoardingMinutes` or the other way
 round, or not in minutes) is refused whole at load (`decodeTravelTable`),
 as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
-`Not walking?` opens the `Getting there` choices
-(`ui/GettingTherePicker.kt`, a dialog that covers the main screen like the
-route picker), where it used to set Drive at once: the labels alone, as
-Apple's `confirmationDialog`. **Glyphs** (decision 2026-12-07, owner
+**The `Getting there` row** (docs/design/mode-picker.md, built on Android
+2026-12-08) replaced `Not walking?` and its dialog (`GettingTherePicker.kt`,
+deleted with `R.string.trip_not_walking`). `ui/TravelModeRow.kt`:
+`TravelModeRow` draws five equal 48 dp segments across the answer panel's
+width (gutter − 8 dp each side), one per `GettingThere` in the engine's
+order, each Settings' glyph at 22 dp (dp, so the font scale never crowds
+them; 320 dp gives 57 dp segments); the current one sits in a `panel`
+capsule inset 2 dp with a 1.5 dp `blue` ring and a `blue` glyph (Woodstock's
+`blue` role is its ink, so it matches the direction switch), the others
+`ink2`. No labels, no motion. TalkBack: a `selectableGroup` named `Getting
+there` (`R.string.trip_getting_there`), each segment `selectable(role =
+RadioButton)` named with the engine's label (`Walk`, `Bus or another way`).
+`GettingThereRow` adds the rules: the current segment does nothing except
+`Bus or another way`, which opens `TypedTimeDialog` (Settings' `Time to
+{FROM}` list, 5 to 60 min, Cancel) to change the time; choosing Bus when
+FROM has no typed time of its own (`MainUiState.fromMinutes == null`) writes
+the mode and opens the dialog at once (Cancel keeps the default 10).
+`MainUiState.gettingThere` is `route.trip.setting` (so `Bus or another way`
+for an `ownTime` FROM) while `trips.locationOn` (the rider's wish and a
+precise grant, the rule Settings' `TimingSection` uses), else null: no row
+with location off, denied, not asked, approximate, or before a timetable.
+`MainActions.onGettingThere` → `TripController.gettingThere(choice, from)`
+(`AppSettings.choosingGettingThere`: `gettingThere`, `gettingThereAsked`,
+and FROM's `ownTime` cleared for any choice but Bus); `onTypedTime` →
+`TripController.typedMinutes` (`withTypedMinutes`, Settings' `Time to`
+write). Placement: WhenBoat under the route (16 dp), then 24 dp to the panel
+(a banner goes between them with its usual spacing); Woodstock under the
+dock route (12 dp). At accessibility sizes (`answerFirst`) the row follows
+the route below the panel (16 dp). The time dialog's state is the row's own
+(`rememberSaveable`), so unlike the old picker it does not pause the track's
+ambient or hold the trip announcement while open. Tests:
+`TravelModeRowTest` (semantics, 48 dp targets at 393 and 320 dp, tap rules,
+the answer following a tap through the engine, Settings agreeing, Bus and
+`20 min to the terminal`, an own-time FROM cleared by Walk, no row with
+location off), `TripModelTest` (`theRowShowsOnlyWithLocationInUse`,
+`theRowStaysWhenTheModeChangesNothing`, `anOwnTimeFromShowsBus`),
+`BikeTripTest.theRowShowsBike`, `WoodstockTripTest.theRowSitsUnderTheDockRoute`;
+goldens `trip_main_getting_there{,_dark,_font_200,_w320,_bus_time}.png` and
+Woodstock's `trip_getting_there{,_dark}.png`, copied to
+`docs/screenshots/android/getting-there-*.png` and
+`docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs** (decision 2026-12-07, owner
 question B14): Settings' `Getting there` list draws a quiet `ink2` glyph
 beside each choice, as Apple's SF Symbols (`figure.walk`, `bicycle`,
 `arrow.triangle.branch`, `car`, `bus`), in the app's own line-icon set
