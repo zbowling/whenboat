@@ -89,7 +89,10 @@ strict concurrency complete).
   needs (`SharedIntents.swift`: `SwitchDirectionIntent`,
   `RemindMeToLeaveIntent`, `SailingEntity`). `WhenBoat/Intents/` holds the app-only intents,
   entities, snippets and the App Shortcuts provider.
-- `WhenBoatWatch` is a minimal watch app. `WhenBoatWatchWidgets` provides
+- `WhenBoatWatch` is a minimal watch app, with a swap button and a trip
+  picker whose choice stays on the watch
+  ([The watch's own choice](#the-watchs-own-choice-swap-and-trip-picker)).
+  `WhenBoatWatchWidgets` provides
   the complications (rectangular, inline, circular, corner). Its code is
   shared with the phone widgets through `Shared/Widgets/`
   (`LeaveTimeline.swift`: the entry and `LeaveProvider`; `WidgetParts.swift`:
@@ -1135,7 +1138,9 @@ a simulator.
   otherwise the seed, else the default pair (not the spec's `Open WhenBoat`
   empty state: listed in the hand-off). The watch gets the decision with the settings over
   WatchConnectivity (`WatchBridge.push(decision:)`) and keeps it in its
-  own excluded file for the complications. The menu bar shows the app's own
+  own excluded file for the complications; a trip swapped or picked on the
+  watch overrides it there until the phone sends a new trip
+  ([The watch's own choice](#the-watchs-own-choice-swap-and-trip-picker)). The menu bar shows the app's own
   state. The widget's flip and `SwitchDirectionIntent` reverse the leg in
   the decision file at once and leave the pair in `trip-pick.json` beside
   it; the app makes it a real pick when it next runs
@@ -1169,6 +1174,87 @@ a simulator.
 - **Telemetry** (off in v1): if route counts return, a count is of the
   unordered pair with no source, so it never says which way the rider
   went or whether location or a pick chose the trip (`aCountIsOfTheUnorderedPair`).
+
+## The watch's own choice (swap and trip picker)
+
+As built (2026-12-07), WhenBoat only (Woodstock has no watch app). Owner
+approved "add both": a swap button and a trip picker on the watch.
+
+- **Swap.** `FlipButton` (WhenBoatUI, the iPhone's round ↑↓ button: 44 pt,
+  `Switch direction`, hint `Shows … to …`) sits beside the route. It
+  reverses the trip on screen (`WatchTrip.swapped`), with a click haptic.
+  It is off when the way back isn't served.
+- **Picker.** The route is a button (`Choose terminals`, the iPhone's hint)
+  that opens `WatchTripPicker` as a sheet: a `List` the Digital Crown
+  scrolls, 44 pt rows, names only (as the iPhone's picker), a checkmark on
+  the current choice:
+  1. `Use iPhone's trip`: checked while the watch follows the phone; a tap
+     clears the watch's choice.
+  2. `Your trips` (`WatchTrip.usualTrips`): the phone's decision from the
+     leg now onward, then its earlier legs, then the seed, then each of
+     those reversed; only served pairs, each once, at most four. Short
+     names, `San Francisco → Alameda Seaplane`, read `From … to …`. The
+     watch has only the decision and the settings: the trip memory never
+     leaves the phone, and this doesn't change that.
+  3. `Leaving from` (`WatchTrip.origins`): every terminal with a boat, in
+     the catalog's order, from the watch's own timetable. A terminal opens
+     `Going to` (`WatchTrip.destinations`): only the terminals it serves.
+     One tap on a trip or a destination picks and closes.
+- **Where it lives.** `WatchChoice` (from, to, when) in
+  `watch-choice.json` beside the decision in the watch's App Group
+  (`TripFiles.watchChoice`), `isExcludedFromBackup`, printed redacted. It
+  is never sent anywhere: the phone never learns it, and it never becomes a
+  phone pick or a trip-memory entry. Demo mode keeps it in memory only.
+- **What it shows.** `WatchTrip.state`: `TripSurface.state` on a one-leg
+  decision for the choice (`WatchTrip.decision`; the usual time is the
+  phone decision's for that FROM, else typed, and never shorter than the
+  typed time), with the engine's `YOUR CHOICE` caption over the route, as
+  the iPhone shows a pick. It holds: no later leg of the phone's decision
+  takes over. A choice whose pair is no longer served is ignored.
+- **When the phone wins** (`WatchTrip.afterPhone`). The phone re-sends the
+  same decision on activation, with a settings change and in reply to the
+  watch's request: the choice stays. A new decision whose trip now is the
+  one the old decision gave now (the phone decided again on a refresh)
+  leaves it too. A different trip now (a new automatic choice, a pick or a
+  flip on the phone), a first decision, or no decision (`Forget my trips`,
+  a reset) clears it.
+- **Complications** read the same state: on watchOS `LeaveProvider` follows
+  `WatchTrip.decision(phone:choice:…)`, so they show the watch's choice
+  (without the caption, which no accessory family shows). The watch app
+  reloads their timelines after every change of the choice.
+- **Tests.** `WatchTripTests` (WhenBoatKit): the choice applied with its
+  caption and holding past the phone's next leg, its usual time, the swap
+  and no swap on a one-way route, a renamed terminal, kept by a re-sent or
+  re-decided decision, cleared by a new trip, none or a first decision,
+  `Use iPhone's trip` (no choice) giving the phone's state exactly, the
+  picker's lists (only served destinations), `Your trips`, the file beside
+  the decision outside backups, and the complications' state equal to the
+  app's. `WhenBoatWatchUITests` (its own scheme, so the `WhenBoatWatch`
+  scheme is unchanged) swaps, picks Oakland → Main Street Alameda through
+  `Leaving from` and `Going to` (Harbor Bay and the Seaplane Lagoon not
+  offered), and goes back with `Use iPhone's trip`, at the default and the
+  largest accessibility text size; `apple/scripts/watch-picker-screenshots.sh`
+  runs it on new 46 mm and 42 mm simulators and deletes them.
+- **Owner decisions recorded** (approved with "add both"): the choice is
+  local to the watch and never sent; it shows `YOUR CHOICE`; it lasts until
+  the phone sends a new trip, which then wins; `Use iPhone's trip` clears
+  it; complications follow it.
+- **Owner questions (open).**
+  - W1. Should the watch's choice also lapse on its own, like the phone's
+    pick (2 hours after it was last shown, `KEEP_HOURS`)? As built it holds
+    until the phone sends a new trip, so a morning choice can still be on
+    the wrist (and the complications) in the evening if the phone app never
+    runs in between.
+  - W2. A new decision with the same trip now (the phone deciding again on
+    a background refresh, or the rider picking on the phone the trip it
+    already showed) keeps the watch's choice. Should any explicit pick on
+    the phone win, even of the same trip? That would need the phone to send
+    a pick marker with the decision.
+  - W3. `Your trips` lists at most four trips, including reverses. Enough,
+    or the decision's legs only, with the swap for the way back?
+  - W4. `Use iPhone's trip` is new UI copy (owner wording from the
+    request); the iPhone's own picker has `Closest to me` in that place.
+    Keep it?
 
 ## Commute setup (retired)
 
@@ -2021,7 +2107,9 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   (`ActivityAuthorizationInfo().areActivitiesEnabled`); on iPad that is up
   to iPadOS (not verified on the iPad simulator). The large widget is
   iPad and Mac only.
-- **Watch.** No routine heads-ups of its own; phone notifications are
+- **Watch.** A swap button and a trip picker whose choice stays on the watch
+  ([The watch's own choice](#the-watchs-own-choice-swap-and-trip-picker));
+  Android has no watch app. No routine heads-ups of its own; phone notifications are
   forwarded by the system. It fetches the realtime overlay itself while the
   watch app is active (at the manifest's interval, like the phone), not in
   its background refreshes. One trigger per activation (the scene phase,

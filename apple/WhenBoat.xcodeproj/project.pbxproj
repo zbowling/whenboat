@@ -22,6 +22,7 @@
 		12A7A574464C6075C12D3E3F /* TimetableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC033862BD6C60EF662598D /* TimetableView.swift */; };
 		169F7F81C90983FECEE5722B /* MenuBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E3163A702AD54BEAA2213C /* MenuBar.swift */; };
 		16C5072A2AD2BB4283BC1242 /* RoutePickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 929FD423CFF50BCD81CA177E /* RoutePickerTests.swift */; };
+		1CD56582C02839B73F1C7033 /* WatchTripPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8E918D4507AEBB50DD9968B /* WatchTripPicker.swift */; };
 		1DB20FA8C495ACF7CF5BFDEC /* LiveTripIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4677304FE44310C615ABA034 /* LiveTripIntents.swift */; };
 		1EE66065092FE5B90DD08491 /* WhenBoatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */; };
 		20478C243179991D620C501F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 95AD1D3D519E99AA9BC445A8 /* Assets.xcassets */; };
@@ -88,6 +89,7 @@
 		8B1CF6D7763F48AA440BF8DC /* LiveActivityScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2602CED6B52720D31AA0E4 /* LiveActivityScreens.swift */; };
 		8C17FD519F565EE8D3B7CF30 /* TripSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DD291FA69FB27C11834A35E /* TripSetupView.swift */; };
 		8E97545D4D7271692F8623F6 /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
+		8FC038204BAD40428F568EFA /* WatchTripPickerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */; };
 		92988ADA82C834CFDBFD40BA /* HornPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DC85F12DEC2D0123542A2F5 /* HornPreview.swift */; };
 		93AED4F9798DB15A1397AFE4 /* WhenBoat.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9677388E7659F08FD24A96D0 /* WhenBoat.app */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		99C03214E43BF5B98D20CCE2 /* RemindControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E824C1E1F614E2D71FBC6F /* RemindControl.swift */; };
@@ -163,6 +165,13 @@
 			remoteInfo = WhenBoat;
 		};
 		450C8324C7A51B129BE673BC /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5970068B4B4685B49458AA05 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E62EA801FAD6462EB0D37446;
+			remoteInfo = WhenBoatWatch;
+		};
+		806F61182B7C6D51269844C9 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 5970068B4B4685B49458AA05 /* Project object */;
 			proxyType = 1;
@@ -324,8 +333,11 @@
 		B5BEFBEEE4B2194880222A6E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		C0DE18A06B6257FE0CC312DD /* WhenBoatWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WhenBoatWidgets.entitlements; sourceTree = "<group>"; };
 		C2BA185594DCDA7940BEA121 /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTripPickerTests.swift; sourceTree = "<group>"; };
 		C57D542EDED2A14B7B42461A /* Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Diagnostics.swift; sourceTree = "<group>"; };
 		C71A851F3A9C350F0E49A388 /* sfbay-snapshot.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "sfbay-snapshot.json"; sourceTree = "<group>"; };
+		C7374E934EA5C3A99FBFC5A2 /* WhenBoatWatchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WhenBoatWatchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C8E918D4507AEBB50DD9968B /* WatchTripPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTripPicker.swift; sourceTree = "<group>"; };
 		CCB4796F7C8C34E4BC9576B9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D0A07350F88B93E6E97E76C0 /* WhenBoatWidgets-macOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "WhenBoatWidgets-macOS.entitlements"; sourceTree = "<group>"; };
 		D66D5E80A0DDA30905ED8CAD /* sfbay-snapshot.deflate */ = {isa = PBXFileReference; path = "sfbay-snapshot.deflate"; sourceTree = "<group>"; };
@@ -405,6 +417,7 @@
 				3A8DE56180D496178EAF34B0 /* WhenBoat.app */,
 				9677388E7659F08FD24A96D0 /* WhenBoat.app */,
 				787EEC0E0FF813D3A11103A3 /* WhenBoatUITests.xctest */,
+				C7374E934EA5C3A99FBFC5A2 /* WhenBoatWatchUITests.xctest */,
 				07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */,
 				FFE0AB1A238FEFD6B4D335F4 /* WhenBoatWidgets.appex */,
 				7FEC8378FFC7A0046F993705 /* Woodstock.app */,
@@ -529,6 +542,7 @@
 				9F4CA84D722D8B492140E412 /* WhenBoat */,
 				7D771F9E50F0B88ACFD15400 /* WhenBoatUITests */,
 				E4B0678262B6F60B91BCF273 /* WhenBoatWatch */,
+				A978366967D53B7357C2159F /* WhenBoatWatchUITests */,
 				4BFEA9F9D81E82E5EB9150C8 /* WhenBoatWatchWidgets */,
 				B5B90124B2B8C147E7BE6949 /* WhenBoatWidgets */,
 				85090C1874AEDC896D9D2132 /* Woodstock */,
@@ -657,6 +671,14 @@
 			path = Intents;
 			sourceTree = "<group>";
 		};
+		A978366967D53B7357C2159F /* WhenBoatWatchUITests */ = {
+			isa = PBXGroup;
+			children = (
+				C4B331891D16A1F6A002E532 /* WatchTripPickerTests.swift */,
+			);
+			path = WhenBoatWatchUITests;
+			sourceTree = "<group>";
+		};
 		B5B90124B2B8C147E7BE6949 /* WhenBoatWidgets */ = {
 			isa = PBXGroup;
 			children = (
@@ -705,6 +727,7 @@
 				A36E7F6A6C8CBE58C339BE53 /* Info.plist */,
 				B5BEFBEEE4B2194880222A6E /* PrivacyInfo.xcprivacy */,
 				11BA925C35AE463F44A99251 /* WatchApp.swift */,
+				C8E918D4507AEBB50DD9968B /* WatchTripPicker.swift */,
 				18FC7A0614ADFA09A67A990F /* WhenBoatWatch.entitlements */,
 				71EF135FFD2EA685357FE641 /* Timetable */,
 			);
@@ -805,6 +828,24 @@
 			productName = Woodstock;
 			productReference = 7FEC8378FFC7A0046F993705 /* Woodstock.app */;
 			productType = "com.apple.product-type.application";
+		};
+		95671D7DC07667CB979BDC80 /* WhenBoatWatchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8195EFB149E37DFEB2C2F0FC /* Build configuration list for PBXNativeTarget "WhenBoatWatchUITests" */;
+			buildPhases = (
+				BA7EEB6447674FEB5CB72BA5 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B3578A761F24E7AB680A611D /* PBXTargetDependency */,
+			);
+			name = WhenBoatWatchUITests;
+			packageProductDependencies = (
+			);
+			productName = WhenBoatWatchUITests;
+			productReference = C7374E934EA5C3A99FBFC5A2 /* WhenBoatWatchUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		B1FBE8C43AB9590D885210A0 /* WoodstockUITests */ = {
 			isa = PBXNativeTarget;
@@ -919,6 +960,11 @@
 						DevelopmentTeam = "$(WB_TEAM_ID)";
 						ProvisioningStyle = Automatic;
 					};
+					95671D7DC07667CB979BDC80 = {
+						DevelopmentTeam = "$(WB_TEAM_ID)";
+						ProvisioningStyle = Automatic;
+						TestTargetID = E62EA801FAD6462EB0D37446;
+					};
 					B1FBE8C43AB9590D885210A0 = {
 						DevelopmentTeam = "$(WB_TEAM_ID)";
 						ProvisioningStyle = Automatic;
@@ -962,6 +1008,7 @@
 				712F11554E7452A31C314BC4 /* Woodstock */,
 				324EB169172BE68D15E4E902 /* WoodstockWidgets */,
 				345191B93FA71041CAFBBEAF /* WhenBoatUITests */,
+				95671D7DC07667CB979BDC80 /* WhenBoatWatchUITests */,
 				B1FBE8C43AB9590D885210A0 /* WoodstockUITests */,
 			);
 		};
@@ -1102,6 +1149,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				31CE5226A6AAC7E3B5D6F046 /* WatchApp.swift in Sources */,
+				1CD56582C02839B73F1C7033 /* WatchTripPicker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1191,6 +1239,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BA7EEB6447674FEB5CB72BA5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8FC038204BAD40428F568EFA /* WatchTripPickerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -1203,6 +1259,11 @@
 			isa = PBXTargetDependency;
 			target = 6A73B4D7522F140E42537B1F /* WhenBoatWidgets */;
 			targetProxy = FB36368A32BD86A7E95CC219 /* PBXContainerItemProxy */;
+		};
+		B3578A761F24E7AB680A611D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E62EA801FAD6462EB0D37446 /* WhenBoatWatch */;
+			targetProxy = 806F61182B7C6D51269844C9 /* PBXContainerItemProxy */;
 		};
 		BCC04EB6C7CDB1FF471DD64A /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1313,6 +1374,24 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		3BA00FE1435C9E5E4201300A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).app.watchkitapp.uitests";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = WhenBoatWatch;
 			};
 			name = Debug;
 		};
@@ -1542,6 +1621,24 @@
 			};
 			name = Debug;
 		};
+		ABE1D85702902C9A35425424 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(WB_BUNDLE_PREFIX).app.watchkitapp.uitests";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_TARGET_NAME = WhenBoatWatch;
+			};
+			name = Release;
+		};
 		C9AA7519622602A0AB070D3B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1715,6 +1812,15 @@
 			buildConfigurations = (
 				3B8020DC0C950AEB079AA1E6 /* Debug */,
 				FE7407908D42ABFF0D1FC07C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8195EFB149E37DFEB2C2F0FC /* Build configuration list for PBXNativeTarget "WhenBoatWatchUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3BA00FE1435C9E5E4201300A /* Debug */,
+				ABE1D85702902C9A35425424 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

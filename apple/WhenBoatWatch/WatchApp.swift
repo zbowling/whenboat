@@ -7,7 +7,9 @@ import WidgetKit
 
 /// A minimal watch app: the answer for the trip the phone would show, readable
 /// at a glance. Settings and the decision (never the trip memory) arrive from
-/// the phone; the watch downloads its own timetable.
+/// the phone; the watch downloads its own timetable. The rider can swap the
+/// trip or pick another on the wrist: that choice stays on the watch
+/// (`WatchTrip`) until the phone sends a new trip.
 @main
 struct WhenBoatWatchApp: App {
     @State private var model = WatchModel()
@@ -43,6 +45,11 @@ final class WatchModel: NSObject, WCSessionDelegate {
     let settingsStore: SettingsStore
     /// The decision the phone last sent: a file outside backups, which the complications read too.
     let decisionStore: TripFileStore<TripDecision>
+    /// The watch's own choice, beside the decision (the complications read it), never sent anywhere.
+    /// Nil in demo mode, which keeps its choice in memory only.
+    let choiceStore: TripFileStore<WatchChoice>?
+    /// A trip swapped or picked on the watch: it shows `YOUR CHOICE` until the phone sends a new trip.
+    private(set) var choice: WatchChoice?
     /// Nil in demo mode, which never reaches the network.
     let sync: SyncEngine?
     private(set) var state: ClockState?
@@ -65,6 +72,8 @@ final class WatchModel: NSObject, WCSessionDelegate {
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
         decisionStore = TripFiles.decision(appGroup: appGroup, demo: demo)
+        choiceStore = demo ? nil : TripFiles.watchChoice(appGroup: appGroup)
+        choice = choiceStore?.load()
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
         sync = demo ? nil : SyncEngine(config: .init(baseURL: base, windowDays: Self.windowDays), store: store)
         super.init()
@@ -88,10 +97,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
         store.invalidate()
         let now = clock.now()
         let settings = settingsStore.load()
-        state =
-            demo
-            ? TripSurface.demoState(settings: settings, store: store, now: now)
-            : TripSurface.state(settings: settings, store: store, decision: decisionStore.load(), now: now)
+        state = WatchTrip.state(settings: settings, store: store, phone: phoneDecision(settings, now: now), choice: choice, now: now)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
@@ -101,6 +107,42 @@ final class WatchModel: NSObject, WCSessionDelegate {
             guard !Task.isCancelled else { return }
             self?.recompute()
         }
+    }
+
+    /// The trip the phone sent (in demo mode, the one the demo phone would send).
+    private func phoneDecision(_ settings: UserSettings, now: Date) -> TripDecision? {
+        demo ? TripSurface.demoDecision(settings: settings, store: store, now: now) : decisionStore.load()
+    }
+
+    // MARK: The watch's own choice
+
+    /// The trip on screen, reversed (the swap button); nil when the way back isn't served.
+    var swapped: WatchChoice? {
+        state.flatMap { WatchTrip.swapped(TripPair(from: $0.route.from, to: $0.route.to), catalog: store.terminals, now: clock.now()) }
+    }
+
+    func swap() {
+        guard let swapped else { return }
+        setChoice(swapped)
+    }
+
+    func choose(_ pair: TripPair) { setChoice(WatchChoice(from: pair.from, to: pair.to, setAt: clock.now())) }
+
+    /// `Use iPhone's trip`.
+    func usePhoneTrip() { setChoice(nil) }
+
+    /// `Your trips`: the phone's decision and the seed, and their reverses.
+    var usualTrips: [TripPair] {
+        let now = clock.now()
+        let settings = settingsStore.load()
+        return WatchTrip.usualTrips(phone: phoneDecision(settings, now: now), settings: settings, catalog: store.terminals, now: now)
+    }
+
+    private func setChoice(_ new: WatchChoice?) {
+        choice = new
+        if let new { choiceStore?.save(new) } else { choiceStore?.remove() }
+        recompute()
+        if !demo { WidgetCenter.shared.reloadAllTimelines() }
     }
 
     /// Wrist raise, relaunch or first launch: a fresh answer, data when stale,
@@ -166,6 +208,12 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     private func apply(_ data: Data, decision: TripDecision?) {
         settingsStore.save(SettingsCodec.decode(data))
+        // The same decision sent again keeps the watch's choice; a new trip from the phone wins.
+        let kept = WatchTrip.afterPhone(choice, old: decisionStore.load(), new: decision, now: clock.now())
+        if kept != choice {
+            choice = kept
+            choiceStore?.remove()
+        }
         // No decision with the settings means the phone has none (`Forget my trips`, a reset).
         if let decision { decisionStore.save(decision) } else { decisionStore.remove() }
         recompute()
@@ -201,10 +249,12 @@ final class WatchModel: NSObject, WCSessionDelegate {
     }
 }
 
-/// The short route, the answer (44 pt number with its unit), the detail and
-/// the next line, then the wave without the boat. Always the dark tokens.
+/// The short route (a button: the trip picker) with the swap button beside
+/// it, the answer (44 pt number with its unit), the detail and the next line,
+/// then the wave without the boat. Always the dark tokens.
 struct WatchClockView: View {
     @Environment(WatchModel.self) private var model
+    @State private var picking = false
 
     var body: some View {
         ScrollView {
@@ -213,11 +263,15 @@ struct WatchClockView: View {
                     // The text keeps the system's side margins so nothing slides under
                     // the rounded corners; the wave below still runs edge to edge.
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("\(s.from.shortName) → \(s.to.shortName)")
-                            .font(.helvetica(14, .medium, relativeTo: .footnote))
-                            .foregroundStyle(WB.ink2)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .center, spacing: 6) {
+                            route(s)
+                            FlipButton(from: s.from.shortName, to: s.to.shortName) {
+                                WKInterfaceDevice.current().play(.click)
+                                model.swap()
+                            }
+                            .disabled(model.swapped == nil)
+                            .accessibilityIdentifier("watch-swap")
+                        }
                         // Demo data is always marked, on the first screen (not below the scroll).
                         if s.synthetic {
                             Text("Demo timetable").font(.helvetica(12, relativeTo: .caption2)).foregroundStyle(WB.ink2)
@@ -238,5 +292,31 @@ struct WatchClockView: View {
             }
         }
         .background(WB.bg.ignoresSafeArea())
+        .sheet(isPresented: $picking) { WatchTripPicker().environment(model) }
+    }
+
+    /// `YOUR CHOICE` (the engine's caption, only for the watch's own choice)
+    /// over `San Francisco → Alameda Seaplane`; one tap opens the picker.
+    private func route(_ s: ClockState) -> some View {
+        Button {
+            picking = true
+        } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                if let caption = s.caption { Text(caption).wbLabelStyle() }
+                Text("\(s.from.shortName) → \(s.to.shortName)")
+                    .font(.helvetica(14, .medium, relativeTo: .footnote))
+                    .foregroundStyle(WB.ink2)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(s.spokenCaption.map { "\($0). " } ?? "")From \(s.from.shortName) to \(s.to.shortName)")
+        .accessibilityHint("Choose terminals")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("watch-route")
     }
 }

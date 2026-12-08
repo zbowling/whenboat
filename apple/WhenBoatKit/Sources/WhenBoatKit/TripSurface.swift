@@ -180,8 +180,15 @@ public enum TripSurface {
     /// The demo's surface (widget previews, the watch's demo mode): the
     /// decision the app would write from the demo settings' seeded trips.
     public static func demoState(settings: UserSettings, store: SnapshotStore, now: Date, only pair: FixedPair? = nil) -> ClockState? {
-        let decision = seededDecision(settings.pendingTripMigration?.entries ?? [], settings: settings, store: store, now: now, only: pair)
-        return state(settings: settings, store: store, decision: decision, now: now, only: pair)
+        state(
+            settings: settings, store: store, decision: demoDecision(settings: settings, store: store, now: now, only: pair), now: now,
+            only: pair)
+    }
+
+    /// The decision the demo follows: the one the app would write from the
+    /// demo settings' seeded trips (the watch's demo mode lists its trips).
+    public static func demoDecision(settings: UserSettings, store: SnapshotStore, now: Date, only pair: FixedPair? = nil) -> TripDecision? {
+        seededDecision(settings.pendingTripMigration?.entries ?? [], settings: settings, store: store, now: now, only: pair)
     }
 
     private static func seededDecision(

@@ -136,6 +136,7 @@ for product in "$@"; do
         for scheme in WhenBoatUITests WoodstockUITests; do
           step apple "build $scheme" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme $scheme -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing -quiet"
         done
+        step apple "build WhenBoatWatchUITests" bash -c "cd apple && xcodebuild -project WhenBoat.xcodeproj -scheme WhenBoatWatchUITests -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build-for-testing -quiet"
       fi
       ;;
     android)
