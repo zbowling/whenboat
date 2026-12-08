@@ -10,6 +10,7 @@ import dev.whenboat.core.engine.BoatReach
 import dev.whenboat.core.engine.BoatRole
 import dev.whenboat.core.engine.TRACK_DOCK_INSET
 import dev.whenboat.core.engine.Track
+import dev.whenboat.core.engine.TrackBoardingGlyph
 import dev.whenboat.core.engine.TrackMode
 import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.trackLayout
@@ -159,8 +160,10 @@ data class FootTarget(
     val scale: TrackScale,
     val routeKey: String,
     val at: Instant,
-    /** `5:20 likely boarding`, at the berth; null when no boat is likely boarding. */
+    /** `Likely boarding` (no time), at the berth; null when no boat is likely boarding. */
     val label: String?,
+    /** The engine's glyph drawn before [label] (a warning sign); null exactly when [label] is. */
+    val glyph: TrackBoardingGlyph? = null,
     /** The boat that just left, lingering on its way out (spec §17.2); null when none is drawn. */
     val linger: FootLinger? = null,
     /** Every sailing the timetable says has just left (the engine's `track.departing`): none of them sails off. */
@@ -248,6 +251,7 @@ fun footTarget(
         routeKey = ui.routeKey,
         at = ui.at,
         label = t.boarding?.label,
+        glyph = t.boarding?.glyph,
         linger = footLinger(t, boats, buoyX, xDock),
         departing = t.departing.map { it.sailingId }.toSet(),
     )
@@ -258,7 +262,7 @@ fun footTarget(
  * nothing), no pier, no buoy, no label. It is what `rest` draws, and what any
  * track draws once its answer is no longer current ([TrackUi.currentAt] false:
  * the update at validUntil is more than 2 s late), so a stalled timer never
- * leaves a boat at the pier under `likely boarding` beside a stale number
+ * leaves a boat at the pier under `Likely boarding` beside a stale number
  * (spec §7, "Settle and resume").
  */
 fun restTarget(

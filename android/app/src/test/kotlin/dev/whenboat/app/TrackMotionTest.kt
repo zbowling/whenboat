@@ -167,7 +167,7 @@ class TrackMotionTest {
     /**
      * The same stall with a boat likely boarding and Wave motion off (so no
      * ambient frame notices): just after validUntil + 2 s the foot rests. The
-     * outlined 5:20, the pier, the buoy and `5:20 likely boarding` cross-fade
+     * outlined 5:20, the pier, the buoy and `⚠ Likely boarding` cross-fade
      * out and the v3 resting boat stands at the berth; a fresh answer brings
      * the track back. Golden: track_stale_rests.png.
      */
@@ -400,7 +400,7 @@ class TrackMotionTest {
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { MainScreen(s, false, true, MainActions()) } }
         compose.onNodeWithContentDescription(s.panelSpoken).assertExists()
         // TalkBack reads the merged tree, where the foot's label is cleared: the panel says it in words.
-        compose.onAllNodesWithText("5:20 likely boarding").assertCountEquals(0)
+        compose.onAllNodesWithText("Likely boarding").assertCountEquals(0)
         compose
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
             .assertCountEquals(0)

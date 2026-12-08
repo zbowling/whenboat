@@ -49,9 +49,10 @@ final class TrackTests: XCTestCase {
         attach(app, "track-3-switch")
     }
 
-    /// 5:12 PM: the outlined 5:20 waits at the pier with `5:20 likely boarding`
-    /// at the berth; the panel's label adds the engine's sentence after the
-    /// notes. The visible label is part of the hidden track, never its own element.
+    /// 5:12 PM: the outlined 5:20 waits at the pier with the warning glyph and
+    /// `Likely boarding` (no time) at the berth; the panel's label adds the
+    /// engine's sentence, which names the sailing, after the notes. The
+    /// visible label is part of the hidden track, never its own element.
     func testLikelyBoarding() throws {
         let app = launch("17:12:00")
         let panel = answer(app, "Leave in 33 minutes. Leave by 5:45 PM for the 6:05 PM ferry.")
@@ -172,7 +173,7 @@ final class TrackTests: XCTestCase {
     /// No element on the track: no label text, no image, no progress bar.
     private func expectTheTrackIsDecorative(_ app: XCUIApplication) {
         XCTAssertEqual(app.progressIndicators.count, 0, "never a progress bar")
-        XCTAssertFalse(app.staticTexts["5:20 likely boarding"].exists, "the visible label is part of the hidden track")
+        XCTAssertFalse(app.staticTexts["Likely boarding"].exists, "the visible label is part of the hidden track")
         let boarding = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'likely boarding'"))
         XCTAssertLessThanOrEqual(boarding.count, 1, "only the panel says it")
     }

@@ -1402,17 +1402,25 @@ isn't in this build.
   once `validUntil + 2 s` passes on the injected clock with no new answer,
   `TrackScene.apply(stale:)` cross-fades the boats (200 ms) to the resting
   boat and fades out the pier, the buoy and the label, so a stalled timer
-  never leaves a boat at the pier under `likely boarding`; a fresh answer
+  never leaves a boat at the pier under `Likely boarding`; a fresh answer
   brings the track back. Under Increase Contrast the
   wave is drawn at 100 %. `flipsForRightToLeftLayoutDirection` mirrors it.
 - **The label lane** sits under the wave and is always reserved:
   `28 + lines × 15 + 5` pt (48 at the default size; `@ScaledMetric`
-  relative to Caption 1, capped at AX2), two lines when the widest label
-  (`00:00 likely boarding`, measured in Helvetica Neue Medium) can't fit
-  between the 22 pt inset and the bow. The engine's `5:20 likely boarding`
-  is trailing-aligned to the docked boat's bow, 12 pt Medium `ink2` with
-  tabular figures, and wraps rather than truncate. Woodstock never shows
-  one (route 77075 has no boarding phase until the owner answers).
+  relative to Caption 1, capped at AX2), two lines when the glyph and the
+  label (`TrackLane.widestLabel`, `Likely boarding` measured in Helvetica
+  Neue Medium, plus `TrackLane.glyphEms` = 1.6 em for the glyph and its
+  space) can't fit between the 22 pt inset and the bow; with no time in
+  it, that is one line on every panel up to the AX2 cap, the 288 pt one
+  included (`TrackDrawingTests`). The engine's `Likely boarding` is
+  trailing-aligned to the docked boat's bow, 12 pt Medium `ink2`, after
+  the engine's `boarding.glyph` (`warning`: the SF Symbol
+  `exclamationmark.triangle`, interpolated into the same `Text` so it
+  takes the words' font, size, weight and color; owner, 2026-12-07, in
+  place of the time), and wraps rather than truncate. Like the rest of the
+  foot it is hidden from VoiceOver: the panel speaks `The 5:20 PM ferry is
+  likely boarding`. Woodstock never shows one (route 77075 has no boarding
+  phase until the owner answers).
 - **Motion** (`TrackScene.apply`, every position a pure function of the
   frame time): x moves only by a whole-minute step on the headline's grid
   (1.2 s, `cubic-bezier(.45, 0, .55, 1)`) or a sail-off at departure (the

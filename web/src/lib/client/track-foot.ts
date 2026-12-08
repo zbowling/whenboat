@@ -1,18 +1,19 @@
 // The answer panel's foot as a track (DRAFT spec,
 // docs/design/studies/motion/spec-draft.md): the wave, the leave-by buoy, the
 // boats the engine lists, the plank pier to shore drawn over them, and the
-// always-reserved boarding label lane. The same drawing as the apps'
+// always-reserved boarding label lane (the engine's `Likely boarding` after
+// its warning glyph). The same drawing as the apps'
 // (TrackFoot.swift, TrackFoot.kt): one inline SVG whose attributes are set
 // from `TrackScene.frame`, by one requestAnimationFrame loop that runs only
 // while something moves, at most 15 fps for the ambient and every frame
 // while a step, a turn or a fade runs, and a few a second while a departed
 // boat lingers (spec §17.2). The whole foot is decorative
-// (`aria-hidden`): screen readers get the engine's boarding sentence in the
-// notes, and the track never carries progress semantics. No inline styles
+// (`aria-hidden`, the glyph too): screen readers get the engine's boarding
+// sentence (`The 5:20 PM ferry is likely boarding`) in the notes, and the track never carries progress semantics. No inline styles
 // (the CSP is `'self'`): only SVG attributes, classes and data attributes.
 
 import markSvg from "../../../public/mark.svg?raw";
-import { TRACK_DOCK_INSET, type Track } from "../engine/track";
+import { TRACK_DOCK_INSET, type Track, type TrackBoardingGlyph } from "../engine/track";
 import {
   AmbientWave,
   ambientMode,
@@ -56,6 +57,25 @@ const BUOY =
   "M-2.13 -9.2L-1.4 -12H1.4L2.13 -9.2Z" +
   "M-2 -13.8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z";
 const BUOY_TILT = 6;
+/**
+ * The engine's boarding glyph, drawn before the label in its own color and size (`currentColor`,
+ * em-sized in board.css): a rounded triangle with an exclamation mark, the web's counterpart of the
+ * apps' SF Symbol `exclamationmark.triangle` and Material `warning` outline, never a color emoji.
+ */
+const GLYPHS: Record<TrackBoardingGlyph, () => SVGElement[]> = {
+  warning: () => [
+    s("path", { class: "t-glyph-edge", d: "M10 2.6L18.4 17.2H1.6Z" }),
+    s("path", { class: "t-glyph-edge", d: "M10 7.7V11.7" }),
+    s("circle", { cx: 10, cy: 14.4, r: 1.1 }),
+  ],
+};
+const glyphEl = (glyph: TrackBoardingGlyph): SVGSVGElement =>
+  s(
+    "svg",
+    { class: "t-glyph", viewBox: "0 0 20 20", "aria-hidden": "true", focusable: "false", "data-glyph": glyph },
+    ...GLYPHS[glyph](),
+  );
+
 // Dock 1, "plank pier to shore" (owner decision 2026-12-06): x from the docked boat's bow, y in the wave box.
 const DECK_Y = 5;
 const PILINGS = [11, 26, 41];
@@ -170,7 +190,7 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
   label.className = "track-label";
   const measure = document.createElement("span");
   measure.className = "track-measure";
-  measure.textContent = LANE_WIDEST_LABEL;
+  measure.append(glyphEl("warning"), LANE_WIDEST_LABEL);
   sea.replaceChildren(svg, label, measure);
 
   const boatEls = new Map<string, SVGGElement>();
@@ -381,10 +401,13 @@ export function createTrackFoot(sea: HTMLElement, deps: TrackFootDeps): TrackFoo
     // The draw-on is spent by the first track that counts down, never by a foot at rest.
     if (scene.isTrack) launched = true;
     busyEnd = scene.busyUntil(t);
-    // `5:20 likely boarding` at the berth: the engine's label, only while the foot draws its track.
-    const text = scene.isTrack ? (shownInput.track.boarding?.label ?? null) : null;
-    if (text !== null && label.textContent !== text) label.textContent = text;
-    label.classList.toggle("on", text !== null);
+    // The warning glyph and `Likely boarding` at the berth: the engine's, only while the foot draws its track.
+    const boarding = scene.isTrack ? shownInput.track.boarding : null;
+    if (boarding !== null && (label.textContent !== boarding.label || label.dataset.glyph !== boarding.glyph)) {
+      label.replaceChildren(glyphEl(boarding.glyph), boarding.label);
+      label.dataset.glyph = boarding.glyph;
+    }
+    label.classList.toggle("on", boarding !== null);
     sea.dataset.track = scene.isTrack ? "countdown" : "rest";
     sync(t);
     paint(t);

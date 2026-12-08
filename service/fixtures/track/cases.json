@@ -1,5 +1,5 @@
 {
-  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A boarding-line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\") is never part of T or W; it is in each sailing's own leaveBy, so it moves the leave mark earlier by the primary's line minutes (leaveMarkMinutes = basis + line + margin − B) and decides when a boat is pastLeave, and it never moves dockAt, boardingEnd, departsAt, minutesToDock or the boarding label. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; label `{departure, as the notes write it} likely boarding`, spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
+  "description": "Boat progress: the answer panel's track (docs/design/studies/motion/spec-draft.md, revision 2, DRAFT). Each boat is a sailing in the timetable, never a vessel's position. track(answer, board, plan, here, now, clock) → { mode, windowMinutes, leaveMarkMinutes, leaveMark, boats, departing, boarding, panelSpoken, nextChange }. mode is `rest` for expired, unverified, and a leave or leaveNow answer whose board coverage is null; there boats and departing are [], leaveMarkMinutes, leaveMark, boarding and nextChange are null and panelSpoken is the answer's spoken. Otherwise `countdown`. T = plan.accessMinutes + plan.marginMinutes (typed); windowMinutes W = max(60, ceil10(T + 20)). Per sailing (evaluated as the answer evaluates it, location basis included): B = boardingLeadMinutes(routeId); dockAt = effectiveDeparture − (B ?? 0) min; boardingEnd = effectiveDeparture, null when B is null; departsAt = retainUntil. gridNow = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now. minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s))); progress = 1 − minutesToDock / W. boats, in order: `pastLeave`, every usable sailing with leaveBy < now < departsAt in departure order, noted when it is the answer's missed sailing, reach its row's reach class; `primary`, the answer's primary in leave and leaveNow; `next`, the answer's next in leave and leaveNow when it has the primary's service date and its minutesToDock < W. phase: approaching (now < dockAt), boarding (dockAt ≤ now < boardingEnd, B not null, no fresh later estimate), atDock (dockAt ≤ now < departsAt otherwise), departed (now ≥ departsAt; never listed in boats). departing (spec §17.2, the lingering departed boat): every usable sailing with departsAt ≤ now < lingerUntil, in departure order, each { sailingId, departedAt = departsAt, lingerUntil = departsAt + TRACK_LINGER_MINUTES min }; a cancelled or otherwise unusable sailing never lingers. A lingering boat is never one of the boats, never takes the boarding label, is never spoken, and never changes the answer, the primary or any other field: the next boat is the primary from the instant of departure. Where the rows name the boat you're on (`departed`), it is the last of departing while it lingers. leaveMarkMinutes, in leave and leaveNow: max(0, (primary.dockAt − primary.leaveBy) / 60 s), null when it is W or more; leaveMark = 1 − leaveMarkMinutes / W. A boarding-line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\") is never part of T or W; it is in each sailing's own leaveBy, so it moves the leave mark earlier by the primary's line minutes (leaveMarkMinutes = basis + line + margin − B) and decides when a boat is pastLeave, and it never moves dockAt, boardingEnd, departsAt, minutesToDock or the boarding label. boarding: the first boat whose phase is boarding among the primary, the noted boat, the other pastLeave boats (latest departure first) and the next; under No more boats today and No boats today only a boat with a reach class; glyph `warning` (a small warning sign drawn just before the label, in the label's own color and size; decorative, hidden from screen readers), label `Likely boarding` in both clocks (no time: the boat at the pier and the spoken sentence name the sailing), spoken `The {departure with day period} ferry is likely boarding`. panelSpoken is the answer's spoken with the boarding sentence added after the notes and before the zone note (equal to spoken when boarding is null; pinned only where boarding is not null). nextChange: the earliest instant after now among: the next minute step of any listed boat (gridNow + 1 ms while 1 ≤ floor((dockAt − gridNow) / 60 s) ≤ W; with no headline grid, its own minute, dockAt − floor((dockAt − now) / 60 s) × 60 s + 1 ms), the instant a parked boat or the not-yet-listed next enters the window (the last grid instant at or before dockAt − W, plus 1 ms; with no headline grid, dockAt − W + 1 ms), each listed boat's dockAt, boardingEnd and departsAt, and each departing boat's lingerUntil; null when there is none. Fractions are pinned to 4 decimals; compare within 0.00005. Instants compare as instants.",
   "constants": {
     "BOARDING_LEAD_MINUTES": 10,
     "BOARDING_LEAD_MINUTES_BY_ROUTE": {
@@ -1166,9 +1166,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "5:20 likely boarding",
-            "h24": "17:20 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 5:20 PM ferry is likely boarding",
@@ -1218,9 +1219,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "5:20 likely boarding",
-            "h24": "17:20 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 5:20 PM ferry is likely boarding",
@@ -1270,9 +1272,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "5:20 likely boarding",
-            "h24": "17:20 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 5:20 PM ferry is likely boarding",
@@ -1400,9 +1403,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "4:35 likely boarding",
-            "h24": "16:35 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 4:35 PM ferry is likely boarding",
@@ -1452,9 +1456,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1635:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "4:35 likely boarding",
-            "h24": "16:35 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 4:35 PM ferry is likely boarding",
@@ -1556,9 +1561,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "5:20 likely boarding",
-            "h24": "17:20 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 5:20 PM ferry is likely boarding",
@@ -1634,9 +1640,10 @@
         "departing": [],
         "boarding": {
           "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+          "glyph": "warning",
           "label": {
-            "h12": "5:20 likely boarding",
-            "h24": "17:20 likely boarding"
+            "h12": "Likely boarding",
+            "h24": "Likely boarding"
           },
           "spoken": {
             "h12": "The 5:20 PM ferry is likely boarding",
@@ -2844,9 +2851,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -3067,9 +3075,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -3702,9 +3711,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -3925,9 +3935,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -4604,9 +4615,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -4853,9 +4865,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -5102,9 +5115,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -5351,9 +5365,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -6170,9 +6185,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "10:35 likely boarding",
-              "h24": "22:35 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 10:35 PM ferry is likely boarding",
@@ -6762,9 +6778,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",
@@ -7134,9 +7151,10 @@
           "departing": [],
           "boarding": {
             "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "glyph": "warning",
             "label": {
-              "h12": "5:20 likely boarding",
-              "h24": "17:20 likely boarding"
+              "h12": "Likely boarding",
+              "h24": "Likely boarding"
             },
             "spoken": {
               "h12": "The 5:20 PM ferry is likely boarding",

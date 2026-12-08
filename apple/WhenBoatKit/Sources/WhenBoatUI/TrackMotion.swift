@@ -282,14 +282,19 @@ public enum TrackLane {
     public static let bottom = 5.0
     /// The text inset the label never crosses.
     public static let inset = 22.0
-    /// The widest label: tabular figures make every time as wide as this.
-    public static let widestLabel = "00:00 likely boarding"
+    /// The label's words: the engine's `Likely boarding`, the same in both clocks (no time since 2026-12-07).
+    public static let widestLabel = "Likely boarding"
+    /// The warning glyph before the words and the space after it, in ems of
+    /// the label's size, with a little to spare: rendered, they add about
+    /// 1.5 em to the words (a render test pins it).
+    public static let glyphEms = 1.6
 
-    /// 2 when the widest label can't fit between the text inset and the
-    /// berth's bow at this width, else 1. `labelWidth` measures a string.
-    public static func lines(width: Double, labelWidth: (String) -> Double) -> Int {
+    /// 2 when the glyph and the label can't fit between the text inset and
+    /// the berth's bow at this width, else 1. `labelWidth` measures a string
+    /// at `size`, the label's font size.
+    public static func lines(width: Double, size: Double, labelWidth: (String) -> Double) -> Int {
         let room = width - TrackConstants.dockInset + 19 - inset
-        return labelWidth(widestLabel) * 1.03 > room ? 2 : 1
+        return (labelWidth(widestLabel) + glyphEms * size) * 1.03 > room ? 2 : 1
     }
 
     /// The foot's height: `28 + lines × line height + 5` (48 pt at the default size).

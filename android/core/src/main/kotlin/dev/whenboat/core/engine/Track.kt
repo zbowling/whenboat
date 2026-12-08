@@ -81,9 +81,14 @@ data class TrackDeparting(
     val lingerUntil: Instant,
 )
 
+/** The glyph drawn just before the boarding label, in the label's own color and size; decorative, never heard. */
+enum class TrackBoardingGlyph { Warning, }
+
 data class TrackBoarding(
     val sailingId: String,
-    /** `5:20 likely boarding` / `17:20 likely boarding`. */
+    /** A small warning sign before the label (owner, 2026-12-07: no time in the caption). */
+    val glyph: TrackBoardingGlyph,
+    /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
     val label: String,
     /** `The 5:20 PM ferry is likely boarding`. */
     val spoken: String,
@@ -268,7 +273,8 @@ private class TrackBuilder(
         val dep = b?.let { find(it.sailingId) }?.scheduled ?: return null
         return TrackBoarding(
             b.sailingId,
-            "${clockTime(dep, board.timeZone, clock)} likely boarding",
+            TrackBoardingGlyph.Warning,
+            "Likely boarding",
             "The ${fullTime(dep, board.timeZone, clock)} ferry is likely boarding",
         )
     }

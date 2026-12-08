@@ -55,6 +55,7 @@ enum TrackFixture {
         }
         let boarding = e["boarding"] as? [String: Any]
         #expect(t.boarding?.sailingId == boarding?["sailingId"] as? String)
+        #expect(t.boarding?.glyph.rawValue == boarding?["glyph"] as? String)
         #expect(t.boarding?.label == (boarding?["label"] as? [String: String])?[style.rawValue])
         #expect(t.boarding?.spoken == (boarding?["spoken"] as? [String: String])?[style.rawValue])
         #expect(t.panelSpoken == (e["panelSpoken"] as? [String: String])?[style.rawValue] ?? spoken)

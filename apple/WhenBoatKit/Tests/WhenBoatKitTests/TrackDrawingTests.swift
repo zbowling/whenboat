@@ -160,8 +160,9 @@ struct TrackDrawingTests {
     /// 375 pt): a 320 pt phone's 288 pt panel and the Mac popover's 308 pt,
     /// at the default text size and at AX2 (Caption 1 is 22 / 27.5 pt
     /// there, the label's cap). The buoy keeps 34 pt from the docked boat,
-    /// the lane holds two lines when `00:00 likely boarding` can't fit, the
-    /// label ends at the bow and stays inside the text inset.
+    /// the lane holds two lines when the warning glyph and `Likely boarding`
+    /// can't fit (they fit on one at both sizes since the label lost its
+    /// time), the label ends at the bow and stays inside the text inset.
     /// `WB_TRACK_RENDERS=<dir>` writes `track-foot-<width>[-ax2].png`.
     @MainActor
     @Test(arguments: [288.0, 308.0])
@@ -174,16 +175,17 @@ struct TrackDrawingTests {
         let buoy = try #require(f.buoys.first)
         #expect(f.xDock - buoy.x >= 34 - 0.001, "the buoy is clear of the docked boat")
         #expect(f.boats.contains { abs($0.x - f.xDock) < 0.001 && $0.outline == 1 }, "the 5:20 at the berth")
-        let label = try #require(track.boarding?.label)
+        let boarding = try #require(track.boarding)
+        #expect(boarding.label == TrackLane.widestLabel && boarding.glyph == .warning)
         for (size, line, suffix) in [(12.0, 15.0, ""), (22.0, 27.5, "-ax2")] {
-            let foot = TrackFootStill(frame: f, label: label, size: size, line: line)
+            let foot = TrackFootStill(frame: f, boarding: boarding, size: size, line: line)
             let room = panel - TrackConstants.dockInset + 19 - TrackLane.inset
-            let fits = TrackText.width(TrackLane.widestLabel, size: size) * 1.03 <= room
+            let fits = (TrackText.width(TrackLane.widestLabel, size: size) + TrackLane.glyphEms * size) * 1.03 <= room
             #expect(foot.lines == (fits ? 1 : 2))
             #expect(abs(foot.height - (28 + Double(foot.lines) * line + 5)) < 0.001)
             if size == 12 { #expect(foot.lines == 1 && foot.height == 48) }
-            // On the 320 pt phone at AX2 the lane holds two lines.
-            if size == 22, panel == 288 { #expect(foot.lines == 2) }
+            // On the 320 pt phone at AX2 the glyph and the words still fit on one line.
+            if size == 22, panel == 288 { #expect(foot.lines == 1) }
             let r = ImageRenderer(content: foot.padding(.top, 26).background(WB.panel).environment(\.colorScheme, .light))
             r.scale = 3
             let image = try #require(r.cgImage)
@@ -212,6 +214,26 @@ struct TrackDrawingTests {
                     CGImageDestinationFinalize(dest)
                 }
             }
+        }
+    }
+
+    /// The label draws the engine's glyph before its words (owner,
+    /// 2026-12-07): the warning triangle, as wide as about one em, and the
+    /// lane's `glyphEms` allowance covers it and the space after it at the
+    /// default size and at the AX2 cap, so the reserved lane is never short.
+    @MainActor
+    @Test func theLabelDrawsTheWarningGlyphInsideTheLaneAllowance() throws {
+        #expect(TrackBoardingGlyph.warning.symbolName == "exclamationmark.triangle")
+        for size in [12.0, 22.0] {
+            func width(_ text: Text) throws -> Double {
+                let r = ImageRenderer(content: text.font(.helvetica(fixed: size, .medium)).fixedSize())
+                r.scale = 1
+                return Double(try #require(r.cgImage).width)
+            }
+            let words = try width(Text(TrackLane.widestLabel))
+            let label = try width(Text("\(Image(systemName: TrackBoardingGlyph.warning.symbolName)) \(TrackLane.widestLabel)"))
+            #expect(label - words > 0.8 * size, "the glyph is drawn at \(size) pt")
+            #expect(label <= TrackText.width(TrackLane.widestLabel, size: size) + TrackLane.glyphEms * size + 1, "at \(size) pt")
         }
     }
 

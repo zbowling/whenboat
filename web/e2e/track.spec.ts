@@ -1,6 +1,6 @@
 // The answer panel's track (docs/design/studies/motion/spec-draft.md), at the
 // fixed clock: the boat's place in minute steps, the buoy and the pier, the
-// outline past your leave time, `5:20 likely boarding`, the boat that left
+// outline past your leave time, `Likely boarding` after its warning glyph, the boat that left
 // lingering on its way out (§17.2), the
 // ambient's run conditions and the Wave motion switch. Places are asserted
 // under Reduce Motion (phase 0, no bob, nothing in flight); motion with the
@@ -41,6 +41,41 @@ const lane = (page: Page) =>
     };
   });
 /** The lane is as many lines as the widest label needs, and the foot is the wave, that lane and 5 px. */
+/**
+ * The label's warning glyph beside its text: first in the label, aria-hidden, in the label's own
+ * color, 1.1 em, a little gap before the text and centered on its first line.
+ */
+const glyphBeside = (page: Page) =>
+  page
+    .locator("#sea .track-label")
+    .first()
+    .evaluate((el) => {
+      const svg = el.querySelector("svg")!;
+      const g = svg.getBoundingClientRect();
+      const text = document.createRange();
+      text.setStart(el.lastChild!, 0);
+      text.setEnd(el.lastChild!, 1);
+      const first = text.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        first: el.firstChild === svg,
+        glyph: svg.dataset.glyph,
+        hidden: svg.getAttribute("aria-hidden"),
+        sameColor: getComputedStyle(svg).color === style.color,
+        em: g.height / parseFloat(style.fontSize),
+        gap: first.left - g.right,
+        offCenter: Math.abs((g.top + g.bottom) / 2 - (first.top + first.bottom) / 2),
+        lines: Math.round(el.getBoundingClientRect().height / (parseFloat(style.fontSize) * 1.25)),
+      };
+    });
+const expectGlyph = async (page: Page) => {
+  const g = await glyphBeside(page);
+  expect(g).toMatchObject({ first: true, glyph: "warning", hidden: "true", sameColor: true });
+  expect(g.em).toBeCloseTo(1.1, 1);
+  expect(g.gap).toBeGreaterThan(0);
+  expect(g.offCenter).toBeLessThan(3);
+  return g;
+};
 const expectLane = async (page: Page) => {
   await expect(sea(page)).toHaveAttribute("data-lines", /^[12]$/);
   const l = await lane(page);
@@ -115,7 +150,10 @@ test("likely boarding: the label at the berth, the sentence for screen readers, 
   await page.clock.runFor(1000);
   const label = page.locator("#sea .track-label").first();
   await expect(label).toBeVisible();
-  await expect(label).toHaveText("5:20 likely boarding");
+  await expect(label).toHaveText("Likely boarding");
+  // No time in it (owner, 2026-12-07): the engine's warning glyph instead, in the label's own color
+  // and size, hidden from screen readers with the rest of the foot.
+  expect((await expectGlyph(page)).lines).toBe(1);
   // The lane was already there: nothing below moved.
   expect(await answerHeight(page)).toBe(before);
   // It ends at the docked boat's bow (305 of the 358 px panel) and clears the wave (y 28 of the foot).
@@ -421,6 +459,20 @@ test("the foot never shifts the layout: the lane is reserved in every state and 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
+test("large text on a narrow panel: the glyph stays with `Likely`, on one line or two", async ({ page }) => {
+  await still(page);
+  // A 248 px panel, just over the track's narrowest, with 22 px text: the room to the bow is 173 px.
+  await page.setViewportSize({ width: 280, height: 800 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 22 } });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:10:00-08:00" });
+  await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
+  // One line or two is the font's to decide (see `lane`); the label fills exactly the lane, and on
+  // two lines it breaks after `Likely`, never between the glyph and the word.
+  const lines = await expectLane(page);
+  expect((await expectGlyph(page)).lines).toBe(lines);
+});
+
 // A short walk (3 + 2): the 5:20 is still the boat you're catching when it starts boarding, so the
 // answer has no note to see and the hidden boarding sentence is the list's only item
 // (fixtures boarding-short-walk-primary, boarding-leave-equals-boarding-start).
@@ -463,7 +515,8 @@ for (const size of [
     const before = await place();
 
     await page.clock.runFor(1000); // 17:10:00: boarding, and the boat is still yours
-    await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+    await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
+    await expectGlyph(page);
     await expect(page.locator("#notes li")).toHaveText(["The 5:20 PM ferry is likely boarding"]);
     await expect(page.locator("#notes li")).toHaveClass("vh");
     expect(await place()).toEqual(before);
@@ -497,7 +550,7 @@ test("a device in another zone: the notes, then the boarding sentence, then the 
   });
   await openBoard(page, { prefs: COMMUTE_PREFS, at: "2026-12-07T17:10:00-08:00" });
   await expect(headline(page)).toHaveText("Leave in 35 min");
-  await expect(page.locator("#sea .track-label").first()).toHaveText("5:20 likely boarding");
+  await expect(page.locator("#sea .track-label").first()).toHaveText("Likely boarding");
   await expect(page.locator("#notes li")).toHaveText([
     "Past your usual leave time for the 5:20 ferry",
     "The 5:20 PM ferry is likely boarding",
