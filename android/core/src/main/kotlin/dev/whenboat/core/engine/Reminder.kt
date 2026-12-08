@@ -58,6 +58,7 @@ fun planReminder(
     request: ReminderRequest,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): ReminderPlan {
     val tz = board.timeZone
     val s =
@@ -67,7 +68,7 @@ fun planReminder(
                 key = "",
                 fireAt = null,
                 alternatives = emptyList(),
-                text = ReminderText(message = GONE_MESSAGE),
+                text = ReminderText(message = tr(lang, "reminder.gone")),
             )
     val key = reminderKey(board.region, s.serviceDate, s.tripId, board.from.id)
     val e = evaluate(s, now, request.plan)
@@ -76,14 +77,14 @@ fun planReminder(
             .filter { it.sailing.id != s.id && it.scheduled > e.scheduled }
             .take(MAX_ALTERNATIVES)
             .map { it.sailing.id }
-    val dep = fullTime(e.scheduled, tz, clock)
+    val dep = fullTime(e.scheduled, tz, clock, lang)
     return when {
         s.status != SailingStatus.Scheduled -> {
-            ReminderPlan(ReminderResult.Cancelled, key, fireAt = null, alternatives, ReminderText(message = cancelledMessage(dep)))
+            ReminderPlan(ReminderResult.Cancelled, key, fireAt = null, alternatives, ReminderText(message = cancelledMessage(dep, lang)))
         }
 
         e.leaveBy <= now -> {
-            ReminderPlan(ReminderResult.TooLate, key, e.leaveBy, alternatives, ReminderText(message = "Time to leave now"))
+            ReminderPlan(ReminderResult.TooLate, key, e.leaveBy, alternatives, ReminderText(message = tr(lang, "reminder.leaveNow")))
         }
 
         else -> {
@@ -92,45 +93,44 @@ fun planReminder(
                 key = key,
                 fireAt = e.leaveBy,
                 alternatives = emptyList(),
-                text = armedText(board, e, request.plan, request.sound, clock),
+                text = armedText(board, e, request.plan, request.sound, clock, lang),
             )
         }
     }
 }
 
-private fun cancelledMessage(departure: String) = "The $departure ferry was cancelled, so its reminder was removed."
-
-private const val GONE_MESSAGE = "That sailing is no longer in the timetable"
+private fun cancelledMessage(
+    departure: String,
+    lang: String,
+) = tr(lang, "reminder.cancelled", "time" to departure)
 
 /** Title, body, confirmation and summary of an alert for [e] at [fireAt]. */
+@Suppress("LongParameterList") // The alert's sailing, minutes, sound, clock and language.
 private fun armedText(
     board: DepartureBoard,
     e: Evaluated,
     plan: Plan,
     sound: ReminderSound,
     clock: ClockFormat,
+    lang: String,
     fireAt: Instant = e.leaveBy,
 ): ReminderText {
     val tz = board.timeZone
-    val dep = fullTime(e.scheduled, tz, clock)
-    val fire = fullTime(fireAt, tz, clock)
-    val from = board.from.shortName
-    val to = board.to.shortName
+    val dep = fullTime(e.scheduled, tz, clock, lang)
+    val fire = fullTime(fireAt, tz, clock, lang)
+    val route = mapOf("from" to board.from.shortName, "to" to board.to.shortName)
     return ReminderText(
-        title = LEAVE_TITLE,
-        body = leaveBody(dep, from, to),
-        confirmation = if (sound == ReminderSound.Horn) "Boat horn set for $fire" else "Quiet alert set for $fire",
-        summary = "$from → $to · $dep ferry · ${plan.accessMinutes} min travel + ${plan.marginMinutes} min margin · alert at $fire",
+        title = tr(lang, "reminder.title"),
+        body = trMap(lang, "reminder.body", route + ("time" to dep)),
+        confirmation = tr(lang, if (sound == ReminderSound.Horn) "reminder.hornSet" else "reminder.quietSet", "time" to fire),
+        summary =
+            trMap(
+                lang,
+                "reminder.summary",
+                route + mapOf("time" to dep, "access" to plan.accessMinutes, "margin" to plan.marginMinutes, "alert" to fire),
+            ),
     )
 }
-
-private const val LEAVE_TITLE = "Time to leave for the ferry"
-
-private fun leaveBody(
-    departure: String,
-    from: String,
-    to: String,
-) = "Leave now for the $departure ferry from $from to $to."
 
 // ---- Reconcile: new data for an armed reminder --------------------------------
 
@@ -221,6 +221,7 @@ fun reconcile(
     board: DepartureBoard?,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): Reconciled {
     val status = board?.dates?.firstOrNull { it.date == reminder.serviceDate }?.status
     val verified = status == DateStatus.Service || status == DateStatus.NoService
@@ -233,7 +234,7 @@ fun reconcile(
             null
         }
     val subject = rekey?.let { reminder.copy(key = it.key, sailingId = it.sailingId, tripId = it.tripId) } ?: reminder
-    return rules(subject, board, (listed ?: renamed)?.let { evaluate(it, now, reminder.plan) }, now, clock).copy(rekey = rekey)
+    return rules(subject, board, (listed ?: renamed)?.let { evaluate(it, now, reminder.plan) }, now, clock, lang).copy(rekey = rekey)
 }
 
 /** The one sailing on [board] with the reminder's service date and saved scheduled departure; null for none or several. */
@@ -244,12 +245,14 @@ private fun sameSailing(
     .filter { it.serviceDate == reminder.serviceDate && parseInstant(it.scheduledDeparture) == reminder.scheduledDeparture }
     .singleOrNull()
 
+@Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun rules(
     reminder: SavedReminder,
     board: DepartureBoard?,
     e: Evaluated?,
     now: Instant,
     clock: ClockFormat,
+    lang: String,
 ): Reconciled {
     val status = board?.dates?.firstOrNull { it.date == reminder.serviceDate }?.status
     return when {
@@ -265,11 +268,11 @@ private fun rules(
 
         // 3–4. Gone from a timetable that verifies its date, cancelled, or skips the stop.
         e == null || e.sailing.status != SailingStatus.Scheduled -> {
-            removal(reminder, board, e, now, clock)
+            removal(reminder, board, e, now, clock, lang)
         }
 
         else -> {
-            deadline(reminder, board, e, now, clock)
+            deadline(reminder, board, e, now, clock, lang)
         }
     }
 }
@@ -312,8 +315,9 @@ fun deliver(
     board: DepartureBoard?,
     now: Instant,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): Delivery {
-    val r = reconcile(reminder, board, now, clock)
+    val r = reconcile(reminder, board, now, clock, lang)
     return when (r.action) {
         ReconcileKind.Departed -> {
             Delivery(DeliverKind.Drop, emptyList(), ReconcileText(), r.rekey)
@@ -326,8 +330,8 @@ fun deliver(
         else -> {
             val id = r.rekey?.sailingId ?: reminder.sailingId
             val e = board?.sailings?.firstOrNull { it.id == id }?.let { evaluate(it, now, reminder.plan) }
-            val text = e?.let { armedText(board, it, reminder.plan, reminder.sound, clock) }
-            Delivery(DeliverKind.Show, emptyList(), ReconcileText(title = LEAVE_TITLE, body = text?.body), r.rekey)
+            val text = e?.let { armedText(board, it, reminder.plan, reminder.sound, clock, lang) }
+            Delivery(DeliverKind.Show, emptyList(), ReconcileText(title = tr(lang, "reminder.title"), body = text?.body), r.rekey)
         }
     }
 }
@@ -335,14 +339,17 @@ fun deliver(
 private fun keep(reminder: SavedReminder) = Reconciled(ReconcileKind.Keep, reminder.fireAt, emptyList(), ReconcileText())
 
 /** Removed: the reason, and up to two catchable sailings departing after it, named by [alternativeLabel]. */
+@Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun removal(
     reminder: SavedReminder,
     board: DepartureBoard,
     e: Evaluated?,
     now: Instant,
     clock: ClockFormat,
+    lang: String,
 ): Reconciled {
-    val message = if (e == null) GONE_MESSAGE else cancelledMessage(fullTime(e.scheduled, board.timeZone, clock))
+    val message =
+        if (e == null) tr(lang, "reminder.gone") else cancelledMessage(fullTime(e.scheduled, board.timeZone, clock, lang), lang)
     val options =
         catchable(board, now, reminder.plan)
             .filter { it.sailing.id != reminder.sailingId && it.scheduled > reminder.scheduledDeparture }
@@ -351,28 +358,30 @@ private fun removal(
         ReconcileKind.Remove,
         fireAt = null,
         options.map { it.sailing.id },
-        ReconcileText(message = message, alternatives = options.map { alternativeLabel(it.scheduled, now, board.timeZone, clock) }),
+        ReconcileText(message = message, alternatives = options.map { alternativeLabel(it.scheduled, now, board.timeZone, clock, lang) }),
     )
 }
 
 /** 5–6. The new leave-by against the saved alert: fire once now, move earlier, or keep. Never later. */
+@Suppress("LongParameterList") // The reminder, the data, the instant, the clock and the language.
 private fun deadline(
     reminder: SavedReminder,
     board: DepartureBoard,
     e: Evaluated,
     now: Instant,
     clock: ClockFormat,
+    lang: String,
 ): Reconciled =
     when {
         // The new deadline has passed: alert once, now, if the saved alert is still ahead.
         e.leaveBy <= now && reminder.fireAt > now -> {
-            val text = armedText(board, e, reminder.plan, reminder.sound, clock, fireAt = now)
+            val text = armedText(board, e, reminder.plan, reminder.sound, clock, lang, fireAt = now)
             Reconciled(ReconcileKind.FireNow, now, emptyList(), ReconcileText(title = text.title, body = text.body))
         }
 
         // Only a fresh earlier estimate moves the deadline earlier; nothing moves it later.
         e.leaveBy > now && e.leaveBy < reminder.fireAt -> {
-            val text = armedText(board, e, reminder.plan, reminder.sound, clock)
+            val text = armedText(board, e, reminder.plan, reminder.sound, clock, lang)
             Reconciled(
                 ReconcileKind.MoveEarlier,
                 e.leaveBy,

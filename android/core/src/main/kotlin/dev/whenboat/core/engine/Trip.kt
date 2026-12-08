@@ -107,6 +107,8 @@ data class TripInput(
     val located: Located? = null,
     val memory: List<TripEntry> = emptyList(),
     val seed: TripPair? = null,
+    /** The language of the captions (docs/localization.md). */
+    val lang: String = ENGLISH,
 )
 
 /** The caption above the route and the lead of the spoken route element; both null for none. */
@@ -116,11 +118,11 @@ data class TripCaption(
 )
 
 private val NO_CAPTION = TripCaption(null, null)
-private val NEAR_YOU = TripCaption("NEAR YOU", "Near you")
-private val DEMO_LOCATION = TripCaption("DEMO LOCATION", "Demo location")
-private val YOUR_CHOICE = TripCaption("YOUR CHOICE", "Your choice")
-private val ON_YOUR_WAY = TripCaption("ON YOUR WAY", "On your way")
-private val YOUR_WAY_BACK = TripCaption("YOUR WAY BACK", "Your way back")
+
+private fun captionOf(
+    lang: String,
+    id: String,
+) = TripCaption(tr(lang, "trip.$id.caption"), tr(lang, "trip.$id.spoken"))
 
 /**
  * The caption for a trip's source. No times, so the same in 12 h and 24 h.
@@ -130,27 +132,28 @@ private val YOUR_WAY_BACK = TripCaption("YOUR WAY BACK", "Your way back")
 fun tripCaption(
     source: TripSource,
     located: Located?,
+    lang: String = ENGLISH,
 ): TripCaption =
     when (source) {
         TripSource.Near -> {
             when {
                 located == null -> NO_CAPTION
-                located.demo.table || located.demo.location -> DEMO_LOCATION
-                located.confirmed -> NEAR_YOU
+                located.demo.table || located.demo.location -> captionOf(lang, "demo")
+                located.confirmed -> captionOf(lang, "near")
                 else -> NO_CAPTION
             }
         }
 
         TripSource.Pick -> {
-            YOUR_CHOICE
+            captionOf(lang, "pick")
         }
 
         TripSource.Trip -> {
-            ON_YOUR_WAY
+            captionOf(lang, "trip")
         }
 
         TripSource.Return -> {
-            YOUR_WAY_BACK
+            captionOf(lang, "return")
         }
 
         TripSource.Usual, TripSource.Recent, TripSource.TimeOfDay, TripSource.None -> {
@@ -317,7 +320,7 @@ private class TripScene(
         nextChange: Instant? = null,
         guessed: Boolean = false,
     ): TripChoice {
-        val caption = tripCaption(source, located)
+        val caption = tripCaption(source, located, input.lang)
         return TripChoice(pair.from, pair.to, source, guessed, caption.caption, caption.spokenCaption, nextChange)
     }
 
@@ -545,11 +548,13 @@ fun tripAnnouncement(
     previous: TripChoice?,
     next: TripChoice,
     catalog: TripCatalog,
+    lang: String = ENGLISH,
 ): String? {
     fun name(id: String) = catalog.terminals.firstOrNull { it.id == id }?.name ?: id
     val changed = previous?.from != null && previous.to != null && (previous.from != next.from || previous.to != next.to)
-    val nearYou = if (next.caption == NEAR_YOU.caption) ", near you" else ""
-    return if (changed && next.from != null && next.to != null) "Now showing ${name(next.from)} to ${name(next.to)}$nearYou." else null
+    if (!changed || next.from == null || next.to == null) return null
+    val near = next.caption == tr(lang, "trip.near.caption")
+    return tr(lang, if (near) "trip.nowShowingNear" else "trip.nowShowing", "from" to name(next.from), "to" to name(next.to))
 }
 
 /** Whether to show the ask, and whether location is really on. */

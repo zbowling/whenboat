@@ -42,6 +42,16 @@ const val WAVE_MOTION_LABEL = "Wave motion"
 const val WAVE_MOTION_FOOTER =
     "The wave drifts and the boat bobs while the times are current. The boat moves with the timetable. Its place isn't tracked."
 
+/** The Wave motion setting's label and footer in [lang]. */
+data class WaveMotionWords(
+    val label: String,
+    val footer: String,
+)
+
+/** [WAVE_MOTION_LABEL] and [WAVE_MOTION_FOOTER] in [lang]. */
+fun waveMotionWords(lang: String = ENGLISH): WaveMotionWords =
+    WaveMotionWords(tr(lang, "track.waveMotion"), tr(lang, "track.waveMotionFooter"))
+
 enum class TrackMode { Countdown, Rest }
 
 enum class BoatRole { PastLeave, Primary, Next }
@@ -264,7 +274,10 @@ private class TrackBuilder(
         }
 
     /** At most one label: the primary, the noted boat, other pastLeave boats (latest first), the next. */
-    fun boarding(clock: ClockFormat): TrackBoarding? {
+    fun boarding(
+        clock: ClockFormat,
+        lang: String,
+    ): TrackBoarding? {
         val order =
             boats.filter { it.role == BoatRole.Primary } + boats.filter { it.noted } +
                 boats.filter { it.role == BoatRole.PastLeave && !it.noted }.asReversed() + boats.filter { it.role == BoatRole.Next }
@@ -274,8 +287,12 @@ private class TrackBuilder(
         return TrackBoarding(
             b.sailingId,
             TrackBoardingGlyph.Warning,
-            "Likely boarding",
-            "The ${fullTime(dep, board.timeZone, clock)} ferry is likely boarding",
+            tr(lang, "track.likelyBoarding"),
+            tr(
+                lang,
+                "track.spoken.likelyBoarding",
+                "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME_START, fullTime(dep, board.timeZone, clock, lang)),
+            ),
         )
     }
 
@@ -298,10 +315,14 @@ private class TrackBuilder(
 private fun withSentence(
     answer: Answer,
     sentence: String,
+    lang: String,
 ): String {
-    val tail = answer.text.zoneNote?.let { " $it." } ?: ""
-    val head = if (tail.isNotEmpty() && answer.spoken.endsWith(tail)) answer.spoken.dropLast(tail.length) else answer.spoken
-    return "$head $sentence.$tail"
+    val join = tr(lang, "punct.sentenceJoin")
+    val end = tr(lang, "punct.sentenceEnd")
+    val tail = answer.text.zoneNote?.let { "$join$it$end" } ?: ""
+    val body = if (tail.isNotEmpty() && answer.spoken.endsWith(tail)) answer.spoken.dropLast(tail.length) else answer.spoken
+    val head = body.removeSuffix(end)
+    return "$head$join$sentence${tail.ifEmpty { end }}"
 }
 
 /**
@@ -316,6 +337,7 @@ fun track(
     now: Instant,
     clock: ClockFormat,
     here: Here? = null,
+    lang: String = ENGLISH,
 ): Track {
     val window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
@@ -324,7 +346,7 @@ fun track(
         return Track(TrackMode.Rest, window, null, null, emptyList(), null, answer.spoken, null)
     }
     val b = TrackBuilder(answer, board, now, window, HereContext(board, now, plan, here))
-    val boarding = b.boarding(clock)
+    val boarding = b.boarding(clock, lang)
     return Track(
         mode = TrackMode.Countdown,
         windowMinutes = window,
@@ -332,7 +354,7 @@ fun track(
         leaveMark = b.leaveMarkMinutes?.let { 1.0 - it.toDouble() / window },
         boats = b.boats,
         boarding = boarding,
-        panelSpoken = boarding?.let { withSentence(answer, it.spoken) } ?: answer.spoken,
+        panelSpoken = boarding?.let { withSentence(answer, it.spoken, lang) } ?: answer.spoken,
         nextChange = b.nextChange,
         departing = b.departing,
     )

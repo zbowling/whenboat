@@ -144,6 +144,9 @@ val Direction.captionName: String get() = if (this == Direction.Morning) "MORNIN
 /** The caption for a route the rider picked themselves, not a commute's automatic one. */
 const val BROWSING_CAPTION = "BROWSING"
 
+/** [BROWSING_CAPTION] in [lang]. */
+fun browsingCaption(lang: String = ENGLISH): String = tr(lang, "direction.browsing")
+
 /**
  * The caption above the route for a commute: `EVENING · AUTOMATIC` in window,
  * `MORNING · UNTIL 7:30` after a manual flip, `EVENING · OUTSIDE COMMUTE HOURS`
@@ -154,13 +157,14 @@ fun directionCaption(
     choice: DirectionChoice,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String {
-    val name = choice.direction.captionName
+    val d = if (choice.direction == Direction.Morning) "morning" else "evening"
     val until = choice.overrideExpiresAt
     return when {
-        until != null -> "$name · UNTIL ${clockTime(until, timeZone, clock)}"
-        choice.inWindow -> "$name · AUTOMATIC"
-        else -> "$name · OUTSIDE COMMUTE HOURS"
+        until != null -> tr(lang, "direction.$d.until", "time" to clockTime(until, timeZone, clock))
+        choice.inWindow -> tr(lang, "direction.$d.automatic")
+        else -> tr(lang, "direction.$d.outside")
     }
 }
 
@@ -179,17 +183,21 @@ fun validateCommute(
     work: String,
     morning: CommuteWindow,
     evening: CommuteWindow,
+    lang: String = ENGLISH,
 ): List<String> =
     buildList {
-        if (days.isEmpty()) add("Pick at least one day")
-        if (home == work) add("Home and work need different terminals")
+        if (days.isEmpty()) add(tr(lang, "commute.error.noDays"))
+        if (home == work) add(tr(lang, "commute.error.sameTerminal"))
         val morningOk = minutesOf(morning.start) < minutesOf(morning.end)
         val eveningOk = minutesOf(evening.start) < minutesOf(evening.end)
-        if (!morningOk) add("The morning window must end after it starts, on the same day")
-        if (!eveningOk) add("The evening window must end after it starts, on the same day")
+        if (!morningOk) add(tr(lang, "commute.error.morningWindow"))
+        if (!eveningOk) add(tr(lang, "commute.error.eveningWindow"))
         if (morningOk && eveningOk && minutesOf(evening.start) < minutesOf(morning.end)) {
-            add("The evening window must start after the morning window ends")
+            add(tr(lang, "commute.error.order"))
         }
     }
 
-fun validateCommute(c: Commute): List<String> = validateCommute(c.days, c.home, c.work, c.morning, c.evening)
+fun validateCommute(
+    c: Commute,
+    lang: String = ENGLISH,
+): List<String> = validateCommute(c.days, c.home, c.work, c.morning, c.evening, lang)

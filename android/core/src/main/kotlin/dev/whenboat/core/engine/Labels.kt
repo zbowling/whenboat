@@ -24,14 +24,18 @@ fun dateLine(
     date: String,
     status: DateStatus,
     today: String,
+    lang: String = ENGLISH,
 ): String? {
-    val day = dayLabel(date, today)
-    val relative = day == "today" || day == "tomorrow"
-    return when (status) {
-        DateStatus.Service -> null
-        DateStatus.NoService -> if (relative) "No boats $day" else "No boats on $day"
-        DateStatus.NotCovered, DateStatus.Unknown -> "No verified timetable for $day yet"
-    }
+    if (status == DateStatus.Service) return null
+    val which =
+        when (dayKind(date, today)) {
+            DayKind.TODAY -> "Today"
+            DayKind.TOMORROW -> "Tomorrow"
+            else -> "On"
+        }
+    val what = if (status == DateStatus.NoService) "noBoats" else "unverified"
+    val key = "dateLine.$what$which"
+    return if (which == "On") tr(lang, key, "day" to dayLabel(date, today, lang)) else tr(lang, key)
 }
 
 /** A route as shown (`San Francisco → Alameda Seaplane`) and heard (`San Francisco to Alameda Seaplane`). */
@@ -47,7 +51,11 @@ data class RouteLine(
 fun routeLine(
     from: TerminalRef,
     to: TerminalRef,
-): RouteLine = RouteLine("${from.shortName} → ${to.shortName}", "${from.shortName} to ${to.shortName}")
+    lang: String = ENGLISH,
+): RouteLine {
+    val names = mapOf("from" to from.shortName, "to" to to.shortName)
+    return RouteLine(trMap(lang, "route.text", names), trMap(lang, "route.spoken", names))
+}
 
 /**
  * `Use the 6:05 PM ferry`, `Use the 7:10 AM ferry tomorrow`, `… on Mon`,
@@ -60,15 +68,16 @@ fun alternativeLabel(
     now: Instant,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String {
-    val day = dayLabel(localDate(departure, timeZone), localDate(now, timeZone))
-    val suffix =
-        when (day) {
-            "today" -> ""
-            "tomorrow" -> " tomorrow"
-            else -> " on $day"
-        }
-    return "Use the ${fullTime(departure, timeZone, clock)} ferry$suffix"
+    val date = localDate(departure, timeZone)
+    val today = localDate(now, timeZone)
+    val time = fullTime(departure, timeZone, clock, lang)
+    return when (dayKind(date, today)) {
+        DayKind.TODAY -> tr(lang, "alternative.today", "time" to time)
+        DayKind.TOMORROW -> tr(lang, "alternative.tomorrow", "time" to time)
+        else -> tr(lang, "alternative.on", "time" to time, "day" to dayLabel(date, today, lang))
+    }
 }
 
 /**
@@ -82,10 +91,11 @@ fun rowDay(
     departure: Instant,
     now: Instant,
     timeZone: String,
+    lang: String = ENGLISH,
 ): String? {
     val today = localDate(now, timeZone)
     val departs = localDate(departure, timeZone)
-    return if (departs == today) null else dayLabel(departs, today)
+    return if (departs == today) null else dayLabel(departs, today, lang)
 }
 
 /** [Row]: `arrives 5:45` (a row, the timetable). [Line]: `Arrives 5:45` (a line of its own). */
@@ -115,6 +125,7 @@ fun arrivalLabel(
     timeZone: String,
     clock: ClockFormat,
     style: ArrivalStyle = ArrivalStyle.Row,
+    lang: String = ENGLISH,
 ): ArrivalLabel? {
     val rideable = sailing.status == SailingStatus.Scheduled && sailing.boarding != StopAccess.None && sailing.alighting != StopAccess.None
     val t = sailing.scheduledArrival?.let(::parseInstant)
@@ -122,9 +133,13 @@ fun arrivalLabel(
     if (!rideable || t == null || t <= departure) return null
     val date = localDate(t, timeZone)
     val today = localDate(now, timeZone)
-    val day = if (date != localDate(departure, timeZone) && date != today) " ${dayLabel(date, today)}" else ""
-    val word = if (style == ArrivalStyle.Row) "arrives" else "Arrives"
-    return ArrivalLabel("$word ${clockTime(t, timeZone, clock)}$day", "$word at ${fullTime(t, timeZone, clock)}$day")
+    val day = if (date != localDate(departure, timeZone) && date != today) dayLabel(date, today, lang) else null
+    val key = (if (style == ArrivalStyle.Row) "row" else "line") + (if (day == null) "" else "Day")
+    val withDay = if (day == null) emptyMap() else mapOf("day" to day)
+    return ArrivalLabel(
+        trMap(lang, "arrival.$key", withDay + ("time" to clockTime(t, timeZone, clock))),
+        trMap(lang, "arrival.spoken.$key", withDay + ("time" to fullTime(t, timeZone, clock, lang))),
+    )
 }
 
 /**
@@ -138,14 +153,15 @@ fun operatorWords(
     names: List<String>,
     synthetic: Boolean,
     carriedForward: Boolean,
+    lang: String = ENGLISH,
 ): String {
-    if (synthetic) return "Demo timetable"
+    if (synthetic) return tr(lang, "operator.demo")
     val sorted = names.sorted()
-    val what = if (carriedForward) "usual schedule" else "timetable"
+    val what = if (carriedForward) "operator.usual" else "operator.timetable"
     return when (sorted.size) {
-        0 -> what.replaceFirstChar { it.uppercase() }
-        1 -> "${sorted[0]} $what"
-        else -> "${sorted.dropLast(1).joinToString(", ")} and ${sorted.last()} ${what}s"
+        0 -> tr(lang, what)
+        1 -> tr(lang, "${what}One", "name" to sorted[0])
+        else -> tr(lang, "${what}Many", "names" to listOfWords(lang, sorted))
     }
 }
 
@@ -159,11 +175,14 @@ fun operatorWords(
 fun operatorRanges(
     operators: List<ScheduleOperator>?,
     synthetic: Boolean,
+    lang: String = ENGLISH,
 ): List<String> =
     if (synthetic || operators == null || operators.size < 2) {
         emptyList()
     } else {
-        operators.map { "${it.name} through ${absoluteDate(addDays(it.coverage.end, -1))}" }
+        operators.map {
+            tr(lang, "operator.through", "name" to it.name, "date" to absoluteDate(addDays(it.coverage.end, -1), lang))
+        }
     }
 
 /**
@@ -174,9 +193,11 @@ fun operatorRanges(
 fun operatorLine(
     board: DepartureBoard,
     date: String,
+    lang: String = ENGLISH,
 ): String =
     operatorWords(
         names = board.schedule.operators?.map { it.name } ?: listOf(board.schedule.source.name),
         synthetic = board.schedule.synthetic,
         carriedForward = board.dates.any { it.date == date && it.carriedForward == true },
+        lang = lang,
     )

@@ -559,8 +559,11 @@ data class Spoken(
     val spoken: String,
 )
 
-/** `5 minutes'` / `1 minute's`: the possessive the spoken labels use. */
-internal fun minutesPossessive(n: Int): String = if (n == 1) "$n minute's" else "$n minutes'"
+/** The noun after the minutes in [lang]: `walk`, `drive`, `bike ride` (TypeScript's `modeWord`). */
+fun modeWord(
+    mode: TravelMode,
+    lang: String = ENGLISH,
+): String = tr(lang, "mode.${mode.wire}")
 
 /**
  * A band's label: `11–21 min walk from here`, `14 min walk from here` (equal
@@ -576,13 +579,27 @@ fun bandLabel(
     from: Instant?,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): Spoken {
-    val how = mode.word
-    val where = from?.let { "from where you were at ${clockTime(it, timeZone, clock)}" } ?: "from here"
-    val heardWhere = from?.let { "from where you were at ${fullTime(it, timeZone, clock)}" } ?: "from here"
-    return when {
-        loMinutes == hiMinutes -> Spoken("$hiMinutes min $how $where", "${minutesPossessive(hiMinutes)} $how $heardWhere")
-        loMinutes == 0 -> Spoken("up to $hiMinutes min $how $where", "up to ${minutesPossessive(hiMinutes)} $how $heardWhere")
-        else -> Spoken("$loMinutes–$hiMinutes min $how $where", "$loMinutes to ${minutesPossessive(hiMinutes)} $how $heardWhere")
+    val kind =
+        when {
+            loMinutes == hiMinutes -> "exact"
+            loMinutes == 0 -> "upTo"
+            else -> "range"
+        }
+    val how = modeWord(mode, lang)
+
+    fun label(
+        minutes: String,
+        time: String?,
+    ) = if (time == null) {
+        tr(lang, "band.fromHere", "minutes" to minutes, "mode" to how)
+    } else {
+        tr(lang, "band.fromWhere", "minutes" to minutes, "mode" to how, "time" to time)
     }
+    val bounds = mapOf("lo" to loMinutes, "hi" to hiMinutes)
+    return Spoken(
+        label(trMap(lang, "band.$kind", bounds), from?.let { clockTime(it, timeZone, clock) }),
+        label(trMap(lang, "band.spoken.$kind", bounds), from?.let { fullTime(it, timeZone, clock, lang) }),
+    )
 }

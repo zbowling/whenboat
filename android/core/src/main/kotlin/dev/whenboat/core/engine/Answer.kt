@@ -1,6 +1,8 @@
 // The leave-time engine. Pure: (board, now, plan) → Answer. No I/O, no clock.
 // Rules: docs/domain/leave-time.md. Pinned by service/fixtures/scenarios.
 // TypeScript (web/src/lib/engine) and Swift implement the same rules.
+@file:Suppress("TooManyFunctions")
+
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
@@ -257,16 +259,34 @@ fun headlineFor(
     leaveBy: Instant,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
+): String = headlineWords(seconds, leaveBy, timeZone, clock, lang, spoken = false)
+
+/**
+ * The headline (`Leave in 12 min`, `Leave in 1 hr 15 min`, `Leave now`,
+ * `Leave at 6:50`) or, [spoken], in words (`Leave in 12 minutes`, `Leave at
+ * 6:50 AM`).
+ */
+@Suppress("LongParameterList") // headlineFor's inputs, and whether it is heard.
+internal fun headlineWords(
+    seconds: Long,
+    leaveBy: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String,
+    spoken: Boolean,
 ): String {
+    if (seconds < LEAVE_NOW_SECONDS) return tr(lang, "answer.leaveNow")
+    val k = if (spoken) "answer.spoken." else "answer."
     val minutes = seconds / SECONDS_PER_MINUTE
     val h = minutes / MINUTES_PER_HOUR
     val m = minutes % MINUTES_PER_HOUR
     return when {
-        seconds < LEAVE_NOW_SECONDS -> "Leave now"
-        minutes < MINUTES_PER_HOUR -> "Leave in $minutes min"
-        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> "Leave in $h hr"
-        minutes < COUNTDOWN_LIMIT_MINUTES -> "Leave in $h hr $m min"
-        else -> "Leave at ${clockTime(leaveBy, timeZone, clock)}"
+        minutes < MINUTES_PER_HOUR -> tr(lang, "${k}leaveInMin", "n" to minutes)
+        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> tr(lang, "${k}leaveInHr", "h" to h)
+        minutes < COUNTDOWN_LIMIT_MINUTES -> tr(lang, "${k}leaveInHrMin", "h" to h, "m" to m)
+        spoken -> tr(lang, "answer.leaveAt", "time" to fullTime(leaveBy, timeZone, clock, lang))
+        else -> tr(lang, "answer.leaveAt", "time" to clockTime(leaveBy, timeZone, clock))
     }
 }
 
@@ -377,9 +397,10 @@ internal class HereContext(
     fun heldLabel(
         h: Held,
         clock: ClockFormat,
+        lang: String = ENGLISH,
     ): Spoken {
         val from = if (band != null && h.band == band) null else h.band.observedAt
-        return bandLabel(h.band.loMinutes, h.band.hiMinutes, h.key.mode, from, tz, clock)
+        return bandLabel(h.band.loMinutes, h.band.hiMinutes, h.key.mode, from, tz, clock, lang)
     }
 
     /**
@@ -410,13 +431,16 @@ internal class HereContext(
  * [time] renders a wall-clock time: the compact `5:20` on screen, or with its
  * day period (`5:20 PM`) for speech, where `10:35` alone is ambiguous.
  */
+@Suppress("TooManyFunctions") // One function per answer state and per line.
 internal class AnswerContext(
     val board: DepartureBoard,
     val now: Instant,
     val plan: Plan,
     val clock: ClockFormat,
     here: Here? = null,
-    val time: (Instant, String, ClockFormat) -> String = ::clockTime,
+    /** Renders times as heard ([fullTime] with its day period) instead of shown ([clockTime]). */
+    val heard: Boolean = false,
+    val lang: String = ENGLISH,
 ) {
     val loc = HereContext(board, now, plan, here)
     val tz = board.timeZone
@@ -427,7 +451,7 @@ internal class AnswerContext(
     val second = options.getOrNull(1)
     val coverage = board.schedule.coverage
 
-    fun t(at: Instant) = time(at, tz, clock)
+    fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
 
     fun state(): AnswerState {
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
@@ -443,26 +467,53 @@ internal class AnswerContext(
         }
     }
 
-    /** `Leave here by` from a location basis, `Leave work by`, or `Leave by` while browsing. */
-    fun who(p: Evaluated) = if (loc.usesHere(p)) "Leave here by" else plan.placeLabel?.let { "Leave $it by" } ?: "Leave by"
+    /** Which `Leave … by` the answer says: `Leave here by` from a location basis, `Leave work by`, or `Leave by` while browsing. */
+    private fun who(p: Evaluated) =
+        when {
+            loc.usesHere(p) -> "leaveHereBy"
+            plan.placeLabel != null -> "leavePlaceBy"
+            else -> "leaveBy"
+        }
 
-    /** `Next option: leave 5:45` when the next boat has the same service date, else `Last boat of the day`. */
+    /**
+     * `Leave work by 5:00 · 5:20 ferry` (the detail), or [spoken] the sentence
+     * `Leave work by 5:00 PM for the 5:20 PM ferry`.
+     */
+    fun leaveLine(
+        p: Evaluated,
+        spoken: Boolean = false,
+    ): String {
+        val form = if (spoken) VehicleForm.THE_TIME else VehicleForm.TIME
+        val params =
+            listOfNotNull(
+                "leave" to t(p.leaveBy),
+                "ferry" to vehicle(lang, Noun.FERRY, form, t(p.scheduled)),
+                plan.placeLabel?.let { "place" to it },
+            ).toMap()
+        return trMap(lang, "answer.${if (spoken) "spoken." else "detail."}${who(p)}", params)
+    }
+
+    /**
+     * `Next option: leave 5:45` when the next boat has the same service date,
+     * else `Last boat of the day`; [spoken] `Next option: leave at 5:45 PM`.
+     */
     fun nextLine(
         p: Evaluated,
-        at: String = "",
+        spoken: Boolean = false,
     ): String {
         val s = second?.takeIf { it.sailing.serviceDate == p.sailing.serviceDate }
-        return s?.let { "Next option: leave $at${t(it.leaveBy)}" } ?: "Last boat of the day"
+        val key = if (spoken) "answer.spoken.nextOption" else "answer.nextOption"
+        return s?.let { tr(lang, key, "time" to t(it.leaveBy)) } ?: tr(lang, "answer.lastBoat")
     }
 
     fun leave(p: Evaluated): Lines {
         val missed = missed()
         val notes =
             cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, estimateNote(p)) +
-                listOfNotNull("Timetable coverage unknown".takeIf { coverage == null })
+                listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
         return Lines(
-            headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock),
-            "${who(p)} ${t(p.leaveBy)} · ${t(p.scheduled)} ferry",
+            headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang),
+            leaveLine(p),
             nextLine(p),
             notes,
             missed,
@@ -470,16 +521,14 @@ internal class AnswerContext(
     }
 
     /** 1. Cancellations and skipped stops between now and the answer. */
-    private fun cancellationNotes(p: Evaluated): List<String> =
+    fun cancellationNotes(p: Evaluated): List<String> =
         all
             .filter { it.sailing.status != SailingStatus.Scheduled && it.scheduled > now && it.scheduled < p.scheduled }
             .map {
-                if (it.sailing.status ==
-                    SailingStatus.Cancelled
-                ) {
-                    "${t(it.scheduled)} ferry cancelled"
+                if (it.sailing.status == SailingStatus.Cancelled) {
+                    tr(lang, "ferry.cancelled", "time" to t(it.scheduled))
                 } else {
-                    "${t(it.scheduled)} ferry skips this stop"
+                    tr(lang, "note.skips", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.TIME, t(it.scheduled)))
                 }
             }
 
@@ -491,17 +540,17 @@ internal class AnswerContext(
         val predicted = p.predicted ?: return null
         return when {
             p.estimate == EstimateKind.Fresh && predicted > p.scheduled -> {
-                "Estimated ${t(predicted)} departure · still leave by ${t(p.leaveBy)}"
+                tr(lang, "note.estimateLater", "estimate" to t(predicted), "leave" to t(p.leaveBy))
             }
 
             p.estimate == EstimateKind.Fresh && predicted < p.scheduled -> {
-                "Estimated ${t(predicted)} departure · leave by ${t(p.leaveBy)}"
+                tr(lang, "note.estimateEarlier", "estimate" to t(predicted), "leave" to t(p.leaveBy))
             }
 
             p.estimate == EstimateKind.Stale -> {
                 p.sailing.predictionObservedAt?.let { observed ->
                     val minutesOld = Duration.between(parseInstant(observed), now).toMinutes()
-                    "Estimate of ${t(predicted)} is $minutesOld min old · using timetable"
+                    tr(lang, "note.estimateStale", "estimate" to t(predicted), "n" to minutesOld)
                 }
             }
 
@@ -511,16 +560,16 @@ internal class AnswerContext(
         }
     }
 
-    private fun nextDetail(p: Evaluated) = nextDetail(p, today, tz, clock)
+    private fun nextDetail(p: Evaluated) = nextDetail(p, today, tz, clock, lang)
 
     fun noBoats(state: AnswerState): Lines {
-        val headline = if (state == AnswerState.NoMoreToday) "No more boats today" else "No boats today"
-        val detail = primary?.let(::nextDetail) ?: noBoatsAhead(board, today)
+        val headline = tr(lang, if (state == AnswerState.NoMoreToday) "answer.noMoreToday" else "answer.noServiceToday")
+        val detail = primary?.let(::nextDetail) ?: noBoatsAhead(board, today, lang)
         val last =
             all
                 .filter { it.sailing.serviceDate == today && it.sailing.status == SailingStatus.Scheduled }
                 .maxByOrNull { it.scheduled }
-        val next = if (state == AnswerState.NoMoreToday) last?.let { "Last boat today was ${t(it.scheduled)}" } else null
+        val next = if (state == AnswerState.NoMoreToday) last?.let { tr(lang, "answer.lastBoatWas", "time" to t(it.scheduled)) } else null
         // Rule 2 shows here only with a reach class (`Can't walk to the 10:35 ferry in time`).
         val missed = missed()?.takeIf { state == AnswerState.NoMoreToday && loc.reach(it) != null }
         return Lines(headline, detail, next, listOfNotNull(missed?.let { missedNote(it) }), missed)
@@ -537,13 +586,13 @@ internal class AnswerContext(
                 .orEmpty()
                 .any { o -> o.carriedForwardFrom?.let { it <= last } ?: false }
         return Lines(
-            "Timetable expired",
-            "${if (carried) "Timetable" else "Verified timetable"} ended ${absoluteDate(last)}",
-            "Check the operator for current times",
+            tr(lang, "answer.expired"),
+            tr(lang, if (carried) "answer.timetableEnded" else "answer.verifiedEnded", "date" to absoluteDate(last, lang)),
+            tr(lang, "answer.checkOperator"),
         )
     }
 
-    fun unverified() = Lines("Timetable unverified", primary?.let(::nextDetail) ?: "Coverage unknown · check the operator", null)
+    fun unverified() = Lines(tr(lang, "answer.unverified"), primary?.let(::nextDetail) ?: tr(lang, "answer.coverageUnknown"), null)
 
     fun lines(state: AnswerState): Lines =
         when (state) {
@@ -567,16 +616,17 @@ fun computeAnswer(
     clock: ClockFormat,
     zoneNamer: ZoneNamer = DefaultZoneNamer,
     here: Here? = null,
+    lang: String = ENGLISH,
 ): Answer {
-    if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here)?.let { return it }
-    val ctx = AnswerContext(board, now, plan, clock, here)
+    if (plan.paced?.atFrom == true) gateAnswer(board, now, plan, deviceTimeZone, clock, zoneNamer, here, lang)?.let { return it }
+    val ctx = AnswerContext(board, now, plan, clock, here, lang = lang)
     val state = ctx.state()
     val lines = ctx.lines(state)
-    val zoneNote = if (deviceTimeZone != board.timeZone) "Times in ${zoneNamer.name(board.timeZone, now)}" else null
+    val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
     val primary = ctx.primary
     val second = ctx.second
     val footnote = ctx.footnote()
-    val departed = departedRow(board, now, clock)
+    val departed = departedRow(board, now, clock, lang)
     val answer =
         Answer(
             timeZone = board.timeZone,
@@ -600,8 +650,17 @@ fun computeAnswer(
             footnote = footnote.segments,
             travel = footnote.basis,
         )
-    return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here))
+    return answer.copy(spoken = spokenAnswer(answer, board, plan, clock, now, here, lang))
 }
+
+/** `Times in Pacific Time` when the device is in another zone than the terminal, else null. */
+internal fun zoneNote(
+    deviceTimeZone: String,
+    timeZone: String,
+    now: Instant,
+    lang: String,
+    zoneNamer: ZoneNamer,
+): String? = if (deviceTimeZone != timeZone) tr(lang, "answer.zoneNote", "zone" to zoneName(timeZone, now, lang, zoneNamer)) else null
 
 /**
  * `Next: Mon 7:00 AM ferry · leave by 6:40 AM`: a sailing on another day.
@@ -613,12 +672,16 @@ internal fun nextDetail(
     today: String,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): String {
     val depDay = localDate(p.scheduled, timeZone)
     val leaveDay = localDate(p.leaveBy, timeZone)
-    val leavePrefix = if (leaveDay == depDay) "" else "${dayLabel(leaveDay, today)} "
-    return "Next: ${dayLabel(depDay, today)} ${fullTime(p.scheduled, timeZone, clock)} ferry · " +
-        "leave by $leavePrefix${fullTime(p.leaveBy, timeZone, clock)}"
+    return tr(
+        lang,
+        "answer.nextDetail",
+        "ferry" to dayVehicle(Noun.FERRY, fullTime(p.scheduled, timeZone, clock, lang), depDay, today, lang),
+        "leave" to dayTime(fullTime(p.leaveBy, timeZone, clock, lang), leaveDay.takeIf { it != depDay }, today, lang),
+    )
 }
 
 /**
@@ -629,14 +692,15 @@ internal fun nextDetail(
 fun noBoatsAhead(
     board: DepartureBoard,
     today: String,
+    lang: String = ENGLISH,
 ): String {
     val after = board.dates.filter { it.date > today }.sortedBy { it.date }
     val verified = after.takeWhile { it.status == DateStatus.Service || it.status == DateStatus.NoService }
     return when {
-        verified.isEmpty() -> "No verified timetable for tomorrow yet"
-        verified.size < after.size -> "No verified timetable after ${absoluteDate(verified.last().date)}"
-        verified.size == 1 -> "No boats tomorrow"
-        else -> "No boats in the next ${verified.size} days"
+        verified.isEmpty() -> tr(lang, "dateLine.unverifiedTomorrow")
+        verified.size < after.size -> tr(lang, "answer.noVerifiedAfter", "date" to absoluteDate(verified.last().date, lang))
+        verified.size == 1 -> tr(lang, "dateLine.noBoatsTomorrow")
+        else -> tr(lang, "answer.noBoatsNextDays", "n" to verified.size)
     }
 }
 

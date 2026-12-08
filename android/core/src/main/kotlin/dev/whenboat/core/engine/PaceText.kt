@@ -33,37 +33,60 @@ sealed interface TravelBasis {
     data object AtTerminal : TravelBasis
 }
 
-private fun how(mode: TravelMode) = if (mode == TravelMode.Drive || mode == TravelMode.Bike) mode.word else "walk"
+/** The mode word a travel phrase names: a drive or bike ride, else a walk. */
+private fun how(
+    mode: TravelMode,
+    lang: String,
+) = modeWord(if (mode == TravelMode.Drive || mode == TravelMode.Bike) mode else TravelMode.Walk, lang)
+
+private fun footWords(
+    lang: String,
+    key: String,
+    vararg params: Pair<String, Any>,
+) = Spoken(tr(lang, "footnote.$key", *params), tr(lang, "footnote.spoken.$key", *params))
 
 private fun estimateWords(
     basis: TravelBasis.Estimate,
     timeZone: String,
     clock: ClockFormat,
+    lang: String,
 ): Spoken {
     val percent = PaceSteps.percent(basis.pace)
     val n = scaleMinutes(basis.band, percent)
     val floorWon = floorWon(basis.band, percent)
-    val atLeast = if (floorWon) "at least " else ""
+    val mode = how(basis.mode, lang)
     // The held form never adds the pace words: `at 4:40 at your pace` reads as one phrase.
-    val paced = if (basis.from == null && !floorWon && percent != PaceTuning.FULL_PERCENT) " at your pace" else ""
-    val where = basis.from?.let { "from where you were at ${clockTime(it, timeZone, clock)}" } ?: "from here"
-    val heardWhere = basis.from?.let { "from where you were at ${fullTime(it, timeZone, clock)}" } ?: "from here"
+    val from =
+        basis.from ?: return footWords(
+            lang,
+            when {
+                floorWon -> "fromHereAtLeast"
+                percent != PaceTuning.FULL_PERCENT -> "fromHerePace"
+                else -> "fromHere"
+            },
+            "n" to n,
+            "mode" to mode,
+        )
+    val key = if (floorWon) "fromWhereAtLeast" else "fromWhere"
     return Spoken(
-        "$atLeast$n min ${how(basis.mode)} $where$paced",
-        "$atLeast${minutesPossessive(n)} ${how(basis.mode)} $heardWhere$paced",
+        tr(lang, "footnote.$key", "n" to n, "mode" to mode, "time" to clockTime(from, timeZone, clock)),
+        tr(lang, "footnote.spoken.$key", "n" to n, "mode" to mode, "time" to fullTime(from, timeZone, clock, lang)),
     )
 }
+
+private fun toKey(accessTo: AccessTo) = if (accessTo == AccessTo.Dock) "Dock" else "Terminal"
 
 private fun usualWords(
     time: UsualTime,
     accessTo: AccessTo,
+    lang: String,
 ): Spoken {
     // `Your usual` only once a date before today gives the number: a first run's look isn't a habit yet.
     val mode = time.mode.takeIf { time.source == UsualSource.Learned && time.pastDate }
     return if (mode != null) {
-        Spoken("Your usual ${time.minutes} min ${how(mode)}", "Your usual ${minutesPossessive(time.minutes)} ${how(mode)}")
+        footWords(lang, "usual", "n" to time.minutes, "mode" to how(mode, lang))
     } else {
-        Spoken("${time.minutes} min to the ${accessTo.wire}", "${minutesHeard(time.minutes)} to the ${accessTo.wire}")
+        footWords(lang, "to${toKey(accessTo)}", "n" to time.minutes)
     }
 }
 
@@ -75,15 +98,17 @@ private fun usualWords(
  * with a buffer above 0. Null at the terminal. Attribution, operator and demo
  * segments are as travel-time.md and not part of this string.
  */
+@Suppress("LongParameterList") // The pinned inputs, and the language.
 fun travelFootnote(
     basis: TravelBasis,
     bufferMinutes: Int?,
     accessTo: AccessTo,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): Spoken? {
-    val words = travelWords(basis, accessTo, timeZone, clock)
-    val early = earlyWords(bufferMinutes)
+    val words = travelWords(basis, accessTo, timeZone, clock, lang)
+    val early = earlyWords(bufferMinutes, lang)
     return words?.let { if (early != null) Spoken(it.text + early.text, it.spoken + early.spoken) else it }
 }
 
@@ -93,32 +118,22 @@ internal fun travelWords(
     accessTo: AccessTo,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): Spoken? =
     when (basis) {
-        is TravelBasis.Estimate -> {
-            estimateWords(basis, timeZone, clock)
-        }
-
-        is TravelBasis.Usual -> {
-            usualWords(basis.time, accessTo)
-        }
-
-        is TravelBasis.DriveFloor -> {
-            Spoken(
-                "at least ${basis.minutes} min to the ${accessTo.wire}",
-                "at least ${minutesHeard(basis.minutes)} to the ${accessTo.wire}",
-            )
-        }
-
-        TravelBasis.AtTerminal -> {
-            null
-        }
+        is TravelBasis.Estimate -> estimateWords(basis, timeZone, clock, lang)
+        is TravelBasis.Usual -> usualWords(basis.time, accessTo, lang)
+        is TravelBasis.DriveFloor -> footWords(lang, "atLeastTo${toKey(accessTo)}", "n" to basis.minutes)
+        TravelBasis.AtTerminal -> null
     }
 
 /** ` + 5 min early`, heard `, plus 5 minutes early`. None, or below zero, is no buffer; above 30 passes through, as in leaveBy. */
-internal fun earlyWords(bufferMinutes: Int?): Spoken? {
+internal fun earlyWords(
+    bufferMinutes: Int?,
+    lang: String = ENGLISH,
+): Spoken? {
     val buffer = maxOf(0, bufferMinutes ?: 0)
-    return Spoken(" + $buffer min early", ", plus ${minutesHeard(buffer)} early").takeIf { buffer > 0 }
+    return if (buffer > 0) plusWords(lang, segmentWords(lang, "early", buffer)) else null
 }
 
 /** Whether the rider is at FROM's gate, and whether reach classes are suppressed (standing at another terminal). */
@@ -187,27 +202,35 @@ data class GateText(
     val nextChange: Instant,
 )
 
-private fun hoursHeard(n: Long) = if (n == 1L) "$n hour" else "$n hours"
-
 private const val MILLIS_PER_SECOND = 1000L
 
 /** `Departs in 8 min` / `Departs in 1 hr 5 min` / `Departs at 9:10` / `Departing now`, and how it is heard. */
+@Suppress("ReturnCount") // Departing now, the clock time, else the countdown.
 private fun gateHeadline(
     seconds: Long,
     departure: Instant,
     timeZone: String,
     clock: ClockFormat,
+    lang: String,
 ): Spoken {
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
     val h = minutes / MINUTES_PER_HOUR
     val m = minutes % MINUTES_PER_HOUR
-    return when {
-        seconds < SECONDS_PER_MINUTE -> Spoken("Departing now", "Departing now")
-        minutes < MINUTES_PER_HOUR -> Spoken("Departs in $minutes min", "Departs in ${minutesHeard(minutes.toInt())}")
-        minutes < COUNTDOWN_LIMIT_MINUTES && m == 0L -> Spoken("Departs in $h hr", "Departs in ${hoursHeard(h)}")
-        minutes < COUNTDOWN_LIMIT_MINUTES -> Spoken("Departs in $h hr $m min", "Departs in ${hoursHeard(h)} ${minutesHeard(m.toInt())}")
-        else -> Spoken("Departs at ${clockTime(departure, timeZone, clock)}", "Departs at ${fullTime(departure, timeZone, clock)}")
+    if (seconds < SECONDS_PER_MINUTE) return tr(lang, "gate.departingNow").let { Spoken(it, it) }
+    if (minutes >= COUNTDOWN_LIMIT_MINUTES) {
+        return Spoken(
+            tr(lang, "gate.departsAt", "time" to clockTime(departure, timeZone, clock)),
+            tr(lang, "gate.departsAt", "time" to fullTime(departure, timeZone, clock, lang)),
+        )
     }
+    val key =
+        when {
+            h == 0L -> "departsInMin"
+            m == 0L -> "departsInHr"
+            else -> "departsInHrMin"
+        }
+    val params = mapOf("n" to m, "h" to h, "m" to m)
+    return Spoken(trMap(lang, "gate.$key", params), trMap(lang, "gate.spoken.$key", params))
 }
 
 /**
@@ -218,7 +241,7 @@ private fun gateHeadline(
  * headline's next boundary; the caller adds the band's expiry when the gate
  * came from a band. Pinned by pace `atTerminalText`.
  */
-@Suppress("LongParameterList") // The pinned inputs (pace `atTerminalText`), and how to render a time.
+@Suppress("LongParameterList", "LongMethod") // The pinned inputs (pace `atTerminalText`), how to render a time, and the language.
 fun atTerminalText(
     now: Instant,
     departure: Instant,
@@ -227,25 +250,34 @@ fun atTerminalText(
     accessTo: AccessTo,
     timeZone: String,
     clock: ClockFormat,
+    lang: String = ENGLISH,
 ): GateText {
     val seconds = Math.floorDiv(Duration.between(now, departure).toMillis(), MILLIS_PER_SECOND)
     val minutes = Math.floorDiv(seconds, SECONDS_PER_MINUTE)
-    val headline = gateHeadline(seconds, departure, timeZone, clock)
-    val place = accessTo.wire
+    val headline = gateHeadline(seconds, departure, timeZone, clock, lang)
+
+    fun shown(at: Instant) = vehicle(lang, Noun.FERRY, VehicleForm.TIME, clockTime(at, timeZone, clock))
+
+    fun heard(at: Instant) = vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, fullTime(at, timeZone, clock, lang))
     val then =
         when {
             next == null -> {
-                Spoken("Last boat of the day", "Last boat of the day")
+                Spoken(tr(lang, "answer.lastBoat"), tr(lang, "gate.spoken.lastBoat"))
             }
 
             next.arrival == null -> {
-                Spoken("Then ${clockTime(next.ferry, timeZone, clock)} ferry", "Then the ${fullTime(next.ferry, timeZone, clock)} ferry")
+                Spoken(tr(lang, "gate.then", "ferry" to shown(next.ferry)), tr(lang, "gate.spoken.then", "ferry" to heard(next.ferry)))
             }
 
             else -> {
                 Spoken(
-                    "Then ${clockTime(next.ferry, timeZone, clock)} ferry · arrives ${clockTime(next.arrival, timeZone, clock)}",
-                    "Then the ${fullTime(next.ferry, timeZone, clock)} ferry arrives at ${fullTime(next.arrival, timeZone, clock)}",
+                    tr(lang, "gate.thenArrives", "ferry" to shown(next.ferry), "time" to clockTime(next.arrival, timeZone, clock)),
+                    tr(
+                        lang,
+                        "gate.spoken.thenArrives",
+                        "ferry" to heard(next.ferry),
+                        "time" to fullTime(next.arrival, timeZone, clock, lang),
+                    ),
                 )
             }
         }
@@ -255,11 +287,19 @@ fun atTerminalText(
             minutes < COUNTDOWN_LIMIT_MINUTES -> departure.minusSeconds(minutes * SECONDS_PER_MINUTE).plusMillis(1)
             else -> departure.minus(Duration.ofMinutes(COUNTDOWN_LIMIT_MINUTES)).plusMillis(1)
         }
+    val at = if (accessTo == AccessTo.Dock) "atDock" else "atTerminal"
     return GateText(
         headline = headline.text,
-        detail = "You're at the $place · ${clockTime(ferry, timeZone, clock)} ferry",
+        detail = tr(lang, "gate.$at", "ferry" to shown(ferry)),
         next = then.text,
-        spoken = "${headline.spoken}. You're at the $place for the ${fullTime(ferry, timeZone, clock)} ferry. ${then.spoken}.",
+        spoken =
+            tr(
+                lang,
+                "gate.spoken",
+                "headline" to headline.spoken,
+                "detail" to tr(lang, "gate.spoken.$at", "ferry" to heard(ferry)),
+                "then" to then.spoken,
+            ),
         nextChange = nextChange,
     )
 }

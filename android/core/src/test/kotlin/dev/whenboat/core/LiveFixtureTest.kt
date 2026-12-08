@@ -3,6 +3,7 @@ package dev.whenboat.core
 import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES
 import dev.whenboat.core.engine.BOARDING_LEAD_MINUTES_BY_ROUTE
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.FRESH_ESTIMATE_SECONDS
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.LiveAlert
@@ -15,6 +16,7 @@ import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.LiveHere
 import dev.whenboat.core.engine.LiveLine
 import dev.whenboat.core.engine.LiveMemory
+import dev.whenboat.core.engine.LiveResult
 import dev.whenboat.core.engine.LiveRoll
 import dev.whenboat.core.engine.LiveSettings
 import dev.whenboat.core.engine.LiveTrip
@@ -76,7 +78,7 @@ class LiveFixtureTest {
 
     private fun s(v: String?): JsonElement = JsonPrimitive(v)
 
-    private fun line(l: LiveLine?): JsonElement {
+    internal fun line(l: LiveLine?): JsonElement {
         if (l == null) return JsonNull
         val m = linkedMapOf<String, JsonElement>("text" to s(l.text), "spoken" to s(l.spoken))
         l.timer?.let { m["timer"] = JsonObject(mapOf("target" to ms(it))) }
@@ -245,11 +247,27 @@ class LiveFixtureTest {
         )
     }
 
-    private fun run(
+    /** The case [group]/[id] of live/cases.json, in [clock] and [lang]. */
+    internal fun liveOut(
+        group: String,
+        id: String,
+        clock: ClockFormat,
+        lang: String,
+    ): LiveResult {
+        val c =
+            doc[group]!!
+                .jsonObject["cases"]!!
+                .jsonArray
+                .map { it.jsonObject }
+                .first { it["id"].str == id }
+        return liveOut(c, clock, lang)
+    }
+
+    private fun liveOut(
         c: JsonObject,
         clock: ClockFormat,
-    ) {
-        val id = c["id"].str!!
+        lang: String = ENGLISH,
+    ): LiveResult {
         val i = c["input"]!!.jsonObject
         val board =
             i["board"].str?.let { Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), doc["boards"]!!.jsonObject[it]!!) }
@@ -265,6 +283,7 @@ class LiveFixtureTest {
                 noun = st["noun"].str!!,
                 deviceZone = st["deviceZone"].str!!,
                 clock = clock,
+                lang = lang,
             )
         val alert =
             (i["alert"] as? JsonObject)?.let {
@@ -282,16 +301,23 @@ class LiveFixtureTest {
                     inst(it["observedAt"])!!,
                 )
             }
-        val out =
-            liveContent(
-                board,
-                followIn(i["follow"]!!.jsonObject),
-                inst(i["now"])!!,
-                settings,
-                alert,
-                hereIn(i["here"]),
-                LiveMemory(seen),
-            )
+        return liveContent(
+            board,
+            followIn(i["follow"]!!.jsonObject),
+            inst(i["now"])!!,
+            settings,
+            alert,
+            hereIn(i["here"]),
+            LiveMemory(seen),
+        )
+    }
+
+    private fun run(
+        c: JsonObject,
+        clock: ClockFormat,
+    ) {
+        val id = c["id"].str!!
+        val out = liveOut(c, clock)
         val key = Fixtures.clockKey(clock)
         val e = project(c["expect"]!!, key).jsonObject
         assertEquals(e["status"].str, out.status.wire, "$id ($key) status")
