@@ -8,6 +8,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.BrowseRoute
+import dev.whenboat.app.ui.TerminalChoice
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Located
 import dev.whenboat.core.engine.Pick
@@ -21,6 +22,8 @@ import dev.whenboat.core.engine.TripInput
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.lastDeparture
 import dev.whenboat.core.model.StopAccess
+import dev.whenboat.core.model.Terminal
+import dev.whenboat.core.model.TerminalRef
 import java.time.Instant
 
 /** The pairs with service that this product shows, in the catalog's order. */
@@ -30,6 +33,24 @@ fun TimetableSnapshot.tripPairs(): List<TripPair> =
             .filter { terminal(it) != null && BrowseRoute(t.id, it).inProduct() }
             .map { TripPair(t.id, it) }
     }
+
+/**
+ * The first run's terminal list (commute-model.md "The fallback"): every
+ * terminal with service in this product, by the name it shows ([label]), in
+ * code-unit order as every picker lists them (never the catalog's id order).
+ */
+fun TimetableSnapshot.setupTerminals(label: (TerminalRef) -> String = { it.name }): List<TerminalChoice> {
+    val shown = tripPairs().map { it.from }.toSet()
+    return terminals.filter { it.id in shown }.map { TerminalChoice(it.id, label(it.ref())) }.sortedBy { it.name }
+}
+
+/**
+ * The picker's `Near you` rows (commute-model.md "The one-tap override"):
+ * [near]'s terminals (the located one, else the candidates), in its order,
+ * that a boat leaves from.
+ */
+fun TimetableSnapshot.nearTerminals(near: List<String>): List<Terminal> =
+    near.distinct().mapNotNull { id -> boardingTerminals.firstOrNull { it.id == id } }
 
 fun TimetableSnapshot.tripCatalog(): TripCatalog {
     val pairs = tripPairs()

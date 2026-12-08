@@ -1258,7 +1258,7 @@ the same, so a new option reaches it through `TimingSection`.
 |---|---|
 | Which trip shows (`chooseTrip`, `settlePick`, `pickTrip`, `tripAnnouncement`), the ask, the look after 10 s | `ui/TripController.kt` |
 | The route and plan for a surface (the engine's trip on the main screen, the decision's leg on a widget) | `ui/TripsInputs.kt` (`tripRoute`, `tripPlan`, `tripSide`) |
-| The timetable as `chooseTrip` reads it (catalog, boards, last departures) | `trips/TripWorld.kt` |
+| The timetable as `chooseTrip` reads it (catalog, boards, last departures); the first run's list (`setupTerminals`) and the picker's `Near you` rows (`nearTerminals`) | `trips/TripWorld.kt` |
 | Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |
 | One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
 | The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
@@ -1279,15 +1279,21 @@ at once and holds back its caption until the first fix or 1 s
 link and a tapped alert (`openSailing`) are all picks (`pickTrip`); a pick
 replaces this visit's automatic look. `Closest to me` in the picker clears
 one; its value is the located terminal's name, `Not found yet` or `Location
-is off`. With location off choosing it turns the switch on, which asks;
-after a refusal Android won't ask again (no rationale) so it opens the
-app's settings page; with location on it takes a fix. A widget's own tap is
-not a pick: its link carries `auto=1` (`DeepLink.boardLink(auto = true)`),
-and the app then shows its own choice. The tile and `Remind me` read the
-decision unless the main screen is on screen. Only the located terminal
-alone turning the trip within a visit is announced, once
-(`View.announceForAccessibility`), after any sheet, picker, dialog or other
-screen over the main screen closes, and only if that trip is still shown.
+is off`. With location off, choosing `Closest to me` turns the switch on,
+which asks; after a refusal Android won't ask again (no rationale) so it
+opens the app's settings page; with location on it takes a fix. Below it,
+while location is on and holds a terminal or candidates, the FROM step has
+`Near you` (`TripController.near`: the located terminal, else the
+candidates in `nearestTerminal`'s order). `All terminals` always follows,
+on FROM (every boarding terminal by name, the near ones included) and on TO
+(the destinations by name), as on Apple. Rows are names only. A widget's
+own tap is not a pick: its link carries `auto=1`
+(`DeepLink.boardLink(auto = true)`), and the app then shows its own choice.
+The tile and `Remind me` read the decision unless the main screen is on
+screen. Only the located terminal alone turning the trip within a visit is
+announced, once (`View.announceForAccessibility`), after any sheet, picker,
+dialog or other screen over the main screen closes, and only if that trip
+is still shown.
 Opening the full timetable records the look at once; setting an alert
 records a picked look (memory only). `Remind me to leave` never shows at
 the gate (`answer.atTerminal`). Automatic looks are never `picked`;
@@ -1386,7 +1392,9 @@ sees the ask once. A rider who had the heads-up on, or more than one
 commute, gets one note. Not done: the `heads_up` notification channel is not
 deleted.
 
-**The terminal list** (`Where do you catch the boat?`) writes the seed (no
+**The terminal list** (`Where do you catch the boat?`) is every terminal with
+service in the product, by the name it shows (`setupTerminals`, code-unit
+order as every picker; never the catalog's id order). It writes the seed (no
 caption, no lapse), not a pick, so it never comes back; the ask, `Finding…`
 and the list stand in only on the first run (`TripController.firstRun`).
 After it, a visit with no trip shows the default pair.
@@ -1417,15 +1425,19 @@ copy to confirm).
 **Tests.** `TripModelTest` (the trip and travel per situation),
 `TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
 `TripAppTest` (the real graph: ask, pick, forget, a migrated rider, a
-restored backup, the sheet's default, a widget tap), `TripReviewTest` (the
-review's regressions: the stale gate, the confirming fix, migration never
-later, the widget's link and minutes, the hint), `TripScreenshotTest`
-(`app/src/test/screenshots/trip_*.png`, with 200% text at 320 dp) and
+restored backup, the sheet's default, a widget tap, `Near you` emptied by
+the gate with a fix still held, and the candidates between terminals),
+`TerminalOrderTest` (the first run's list by name, `Near you` in the
+engine's order), `TripReviewTest` (the review's regressions: the stale
+gate, the confirming fix, migration never later, the widget's link and
+minutes, the hint), `TripScreenshotTest`
+(`app/src/test/screenshots/trip_*.png`, with 200% text at 320 dp, and the
+FROM picker located at the Ferry Building, `trip_picker_near_you`) and
 Woodstock's `WoodstockTripTest`
 (`app/src/testWoodstock/screenshots/trip_*.png`).
 
-**Not built** (owner decisions or follow-ups): the per-stop picker with
-`Near you` / `All terminals` groups and stop hints; launcher shortcuts
+**Not built** (owner decisions or follow-ups): a per-stop picker (Android
+keeps its one FROM-then-TO dialog) and stop hints; launcher shortcuts
 repointed as picks; the widget's empty-state copy; the wording of
 `Remind me to leave` while standing at the terminal; deleting the
 `heads_up` channel; removing the commute-era path.

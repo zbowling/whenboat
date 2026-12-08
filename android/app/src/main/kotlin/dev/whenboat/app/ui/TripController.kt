@@ -232,6 +232,20 @@ class TripController(
             TripsInputs(snapshot.value.currentTrips(d.memory), decision, on(s, access), shown, hint = tripHint(c, d, counted))
         }.stateIn(scope, SharingStarted.Eagerly, TripsInputs())
 
+    /**
+     * The picker's `Near you` (commute-model.md "The one-tap override"): the
+     * terminal location holds, else the candidates in `nearestTerminal`'s
+     * order; empty with location off or nothing held.
+     */
+    val near: StateFlow<List<String>> =
+        combine(g.here.state, g.here.access, settings) { here, access, s ->
+            here
+                .located()
+                ?.takeIf { on(s, access) }
+                ?.let { it.terminal?.let(::listOf) ?: it.candidates }
+                .orEmpty()
+        }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, emptyList())
+
     val setup: StateFlow<SetupUi> =
         combine(
             combine(profile, settings, device) { p, s, d -> Triple(p, s, d) },

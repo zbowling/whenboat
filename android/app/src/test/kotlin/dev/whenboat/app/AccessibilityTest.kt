@@ -309,6 +309,8 @@ class AccessibilityTest {
         // Keeping the current terminal moves on to "Going to", where the current destination is marked the same way.
         compose.onNodeWithText("San Francisco Ferry Building").performClick()
         compose.onNodeWithText("Going to").fetchSemanticsNode()
+        // `All terminals` heads the TO list too, as on Apple, so heading navigation lands on it.
+        assertTrue(SemanticsProperties.Heading in compose.onNodeWithText("ALL TERMINALS").fetchSemanticsNode().config)
         val to = compose.onNodeWithText("Alameda Seaplane Lagoon Ferry Terminal").fetchSemanticsNode().config
         assertEquals("Selected", to.getOrNull(SemanticsProperties.StateDescription))
         assertTrue(SemanticsActions.OnClick in to)

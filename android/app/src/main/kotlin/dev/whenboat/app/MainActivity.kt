@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -59,13 +60,15 @@ import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderReceiver
 import dev.whenboat.app.shortcuts.Shortcuts
-import dev.whenboat.app.trips.tripPairs
+import dev.whenboat.app.trips.nearTerminals
+import dev.whenboat.app.trips.setupTerminals
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryListSheet
 import dev.whenboat.app.ui.AdvisoryUi
 import dev.whenboat.app.ui.AppViewModel
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
+import dev.whenboat.app.ui.Label
 import dev.whenboat.app.ui.LiveSheetActions
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.ReminderDelivery
@@ -267,6 +270,7 @@ private fun Root(vm: AppViewModel) {
     val tripsInputs by vm.trips.inputs.collectAsStateWithLifecycle()
     val tripMemory by vm.trips.memory.collectAsStateWithLifecycle()
     val announcement by vm.trips.announcement.collectAsStateWithLifecycle()
+    val nearIds by vm.trips.near.collectAsStateWithLifecycle()
     val rootView = androidx.compose.ui.platform.LocalView.current
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
@@ -329,10 +333,7 @@ private fun Root(vm: AppViewModel) {
             if (tripSetup != null) {
                 TripSetupScreen(
                     tripSetup,
-                    remember(snapshot) {
-                        val shown = snapshot.tripPairs().map { it.from }.toSet()
-                        snapshot.terminals.filter { it.id in shown }.map { TerminalChoice(it.id, variantStopLabel(it.ref())) }
-                    },
+                    remember(snapshot) { snapshot.setupTerminals(::variantStopLabel) },
                     setupActions,
                 )
             } else {
@@ -573,6 +574,8 @@ private fun Root(vm: AppViewModel) {
                 routePicker = false
             },
             onDismiss = { routePicker = false },
+            // `Near you`: the located terminal, else the candidates, in the engine's order.
+            near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
             // The commute model: `Closest to me` is always the way back to automatic. It clears a pick, and with
             // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
             onClosest =
@@ -689,7 +692,11 @@ internal fun carriedOverItems(
         }
     }
 
-/** Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled. */
+/**
+ * Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled.
+ * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has candidates `Near you`
+ * ([near], in the engine's order), then `All terminals` (every one, by name) on both steps. Rows are names only.
+ */
 @Composable
 internal fun RoutePicker(
     snapshot: dev.whenboat.app.data.TimetableSnapshot,
@@ -699,6 +706,7 @@ internal fun RoutePicker(
     onClosest: (() -> Unit)? = null,
     /** Under `Closest to me`: `Location is off` when it is. */
     closestValue: String? = null,
+    near: List<dev.whenboat.core.model.Terminal> = emptyList(),
 ) {
     var from by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -726,10 +734,10 @@ internal fun RoutePicker(
                         closestValue?.let { Text(it, style = WB.type.zoneNote, color = WB.colors.ink2) }
                     }
                 }
-                options.forEach { t ->
+                // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose
+                // drops the click action from a node marked `selected`, so the state is said in words instead.
+                val row: @Composable (dev.whenboat.core.model.Terminal) -> Unit = { t ->
                     val selected = if (from == null) t.id == current?.from else t.id == current?.to
-                    // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose
-                    // drops the click action from a node marked `selected`, so the state is said in words instead.
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -753,6 +761,17 @@ internal fun RoutePicker(
                         )
                     }
                 }
+                // `Near you` only on FROM while location has candidates; `All terminals` always, on both steps (as on Apple).
+                val nearShown = from == null && near.isNotEmpty()
+                if (nearShown) {
+                    Label(stringResource(R.string.trip_near_you), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() })
+                    near.forEach { row(it) }
+                }
+                Label(
+                    stringResource(R.string.trip_all_terminals),
+                    Modifier.padding(top = if (nearShown) 16.dp else 12.dp, bottom = 4.dp).semantics { heading() },
+                )
+                options.forEach { row(it) }
             }
         },
         confirmButton = {},
