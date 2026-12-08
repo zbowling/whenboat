@@ -18,6 +18,7 @@ import Site from "../layouts/Site.astro";
 import { BOARD_URL } from "../lib/clock";
 import { SHOW_OSS, SOURCE_URL } from "../lib/flags";
 import Chevron from "../components/Chevron.astro";
+import BetaLinks from "../components/BetaLinks.astro";
 import widgetLight from "../../../docs/screenshots/ios/widget-small-render.png";
 import widgetDark from "../../../docs/screenshots/ios/widget-small-dark-render.png";
 import android from "../../../docs/screenshots/android/main-dark.png";
@@ -62,7 +63,12 @@ const SIZES = {
           <a href={BOARD_URL} class={buttonVariants({ size: "lg" })}>
             Open the web board
           </a>
-          <p class="text-[16px] text-ink2">iPhone and Android: coming soon</p>
+          <p class="text-[16px] text-ink2">
+            iPhone, iPad and Mac: private beta.{" "}
+            <a class="link" href="#beta">
+              Get early access
+            </a>
+          </p>
         </div>
       </div>
 
@@ -392,7 +398,7 @@ const SIZES = {
       </h2>
       <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">
         The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow
-        app. One tap for your direction, one answer for when to leave. Coming soon.
+        app. One tap for your direction, one answer for when to leave. In private beta on iPhone and iPad.
       </p>
     </div>
     <figure class="shot-fig lg:col-span-5 lg:col-start-8 lg:justify-self-end">
@@ -432,6 +438,87 @@ const SIZES = {
       </div>
     </section>
   )}
+
+  <!-- ───────── Private beta ───────── -->
+  <!-- A plain form that works without JavaScript (POST /api/beta, the site's
+       Worker; docs/marketing/beta-signup.md). site/lib/beta-form.ts sends the
+       same fields with fetch and shows the thanks in place. -->
+  <section
+    id="beta"
+    class="mx-auto grid max-w-[1200px] scroll-mt-6 gap-x-8 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-12 lg:py-24"
+    aria-labelledby="beta-h"
+  >
+    <div class="lg:col-span-5">
+      <h2 id="beta-h" class="section-h">
+        Get early access.
+      </h2>
+      <p class="mt-5 max-w-[30rem] text-[17px] leading-[1.55] text-ink2">
+        WhenBoat is in a private beta on iPhone, iPad and Mac, through Apple's TestFlight. Leave your email and we'll
+        send you the links. Android is next.
+      </p>
+    </div>
+    <div class="lg:col-span-6 lg:col-start-7">
+      <form id="beta-form" class="beta-form max-w-[34rem]" method="post" action="/api/beta">
+        <label for="beta-email" class="block text-[17px] font-bold">
+          Email
+        </label>
+        <input
+          id="beta-email"
+          name="email"
+          type="email"
+          required
+          maxlength="254"
+          autocomplete="email"
+          inputmode="email"
+          spellcheck="false"
+          class="field mt-2"
+        />
+        <fieldset class="mt-6">
+          <legend class="text-[17px] font-bold">I'd use it on</legend>
+          <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1">
+            <label class="check">
+              <input type="checkbox" name="platform" value="iphone" /> iPhone &amp; iPad
+            </label>
+            <label class="check">
+              <input type="checkbox" name="platform" value="mac" /> Mac
+            </label>
+            <label class="check">
+              <input type="checkbox" name="platform" value="android" /> Android
+            </label>
+          </div>
+        </fieldset>
+        <label class="check mt-4">
+          <input type="checkbox" name="updates" value="1" /> Email me occasional updates
+        </label>
+        <!-- A field people never see or reach; bots fill it in. -->
+        <div class="hp" aria-hidden="true">
+          <label>
+            Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" />
+          </label>
+        </div>
+        <button type="submit" class:list={[buttonVariants({ size: "lg" }), "mt-6"]}>
+          Send me the beta links
+        </button>
+        <p class="mt-4 text-[15px] leading-[1.5] text-ink2">
+          Your email is used only for the beta, and every email has an unsubscribe link.{" "}
+          <a href="/privacy#beta-sign-up-whenboatcom" class="link">
+            Privacy
+          </a>
+        </p>
+      </form>
+      <div id="beta-status" class="max-w-[34rem] text-[17px] leading-[1.55] text-ink2" role="status"></div>
+      <template id="beta-thanks">
+        <p class="font-bold text-ink">Thanks. You're on the list.</p>
+        <p class="mt-2">
+          We're emailing you the TestFlight links. Here they are now, too. Open one on your iPhone, iPad or Mac; you'll
+          need Apple's free TestFlight app.
+        </p>
+        <div class="mt-6">
+          <BetaLinks />
+        </div>
+      </template>
+    </div>
+  </section>
 
   <!-- ───────── FAQ ───────── -->
   <section
@@ -533,9 +620,13 @@ const SIZES = {
         </summary>
         <div class="a">
           <p>
-            Both. The apps for iPhone, iPad, Mac, Apple Watch and Android are coming soon to the App Store and Google
-            Play. They need iOS 18, macOS 15, watchOS 11 or Android 10, or later. The web board works today in any
-            current browser at{" "}
+            Both. The apps for iPhone, iPad, Mac and Apple Watch are in a private beta through Apple's TestFlight, and
+            Android is next.{" "}
+            <a href="#beta" class="link">
+              Get early access
+            </a>
+            . They're coming to the App Store and Google Play, and need iOS 18, macOS 15, watchOS 11 or Android 10, or
+            later. The web board works today in any current browser at{" "}
             <a href={BOARD_URL} class="link">
               whenboat.app
             </a>
@@ -560,6 +651,11 @@ const SIZES = {
     </div>
   </section>
 </Site>
+
+<script>
+  // The beta form: submit with fetch and thank in place (works without it too).
+  import "../lib/beta-form";
+</script>
 
 <script>
   // The horn: a real recording, played only when asked. The button appears

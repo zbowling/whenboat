@@ -5,7 +5,9 @@ import { fileURLToPath } from "node:url";
 // pinned to the design's fixed instant (Mon 2026-12-07 16:48 PT), so the
 // hero's "Show a weekday" instant is derived from the same day every run, and
 // served by `wrangler dev -c wrangler.site.jsonc`, so tests see the real
-// _headers (CSP), _redirects and 404 handling. Run from web/:
+// _headers (CSP), _redirects and 404 handling, and the beta Worker (/api/*)
+// runs on a local D1 with the migrations applied and a simulated email
+// binding that sends nothing. Run from web/:
 //   npm run test:site                 (e2e: island, CSP, pages, a11y)
 //   npm run screenshots:site          (docs/screenshots/site/*.png)
 //   SITE_PORT=8892 npm run test:site  (another port, e.g. beside a running one)
@@ -42,7 +44,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build:site && npx wrangler dev -c wrangler.site.jsonc --port ${PORT} --ip 127.0.0.1 --log-level warn`,
+    command: `npm run build:site && npx wrangler d1 migrations apply whenboat-beta-local --local -c wrangler.site.jsonc && npx wrangler dev -c wrangler.site.jsonc --port ${PORT} --ip 127.0.0.1 --log-level warn`,
     cwd: fileURLToPath(new URL("..", import.meta.url)),
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: !process.env.CI,

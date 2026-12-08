@@ -1,24 +1,58 @@
 // whenboat.com: the marketing page and its legal/support pages, a second
-// Cloudflare Workers Static Assets project next to the board (wrangler.jsonc,
-// whenboat.app). It serves the built site in ./dist-site with no Worker
-// script; security headers and the CSP come from site/public/_headers
+// Cloudflare Workers project next to the board (wrangler.jsonc,
+// whenboat.app). Every page is served straight from Static Assets in
+// ./dist-site; security headers and the CSP come from site/public/_headers
 // (copied to dist-site/), /apps redirects to the board via _redirects.
 //
+// The one Worker script (site/worker/index.ts) runs only for /api/*
+// (run_worker_first): the private-beta sign-up and its unsubscribe link,
+// stored in D1 (whenboat-beta) and welcomed through Cloudflare Email Service
+// (the send_email binding). Runbook: ../docs/marketing/beta-signup.md.
+//
 // Config only. Deploying is an owner step (docs/release/checklist.md):
+//   npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production
 //   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
+// After changing a binding, run `npm run types:site` (wrangler types) and
+// commit site/worker/worker-configuration.d.ts.
 // The board is the other Worker (wrangler.jsonc, whenboat.app); its legal and
 // support links point here. Docs: ../docs/marketing/site.md.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // Worker name for local dev / the default environment (npm run preview:site).
+  // Worker name for local dev / the default environment (npm run preview:site,
+  // the Playwright tests). Its bindings are local only: a local D1 file, a
+  // simulated email binding that sends nothing, a local rate limiter.
   "name": "whenboat-site-dev",
+  "main": "./site/worker/index.ts",
   "compatibility_date": "2026-11-30",
   "assets": {
     "directory": "./dist-site",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash",
+    // Only the API reaches the Worker; every page is served from assets.
+    "run_worker_first": ["/api/*"],
   },
+  // Off: no request logs, so no addresses in logs either.
   "observability": { "enabled": false },
+  "vars": {
+    "SITE_URL": "https://whenboat.com",
+    "BETA_FROM": "beta@whenboat.com",
+    "BETA_REPLY_TO": "hello@whenboat.com",
+  },
+  "d1_databases": [
+    {
+      "binding": "BETA_DB",
+      // Local only (wrangler dev, the tests): never created remotely.
+      "database_name": "whenboat-beta-local",
+      "database_id": "00000000-0000-4000-8000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Per visitor IP, used only as the limiter's key (never stored or logged).
+  // Loose locally, so parallel tests from one address aren't limited.
+  "ratelimits": [{ "name": "BETA_LIMIT", "namespace_id": "1101", "simple": { "limit": 100, "period": 60 } }],
+  // Simulated by wrangler dev: nothing is sent (never set "remote": true here).
+  "send_email": [{ "name": "EMAIL" }],
   "env": {
     "production": {
       "name": "whenboat-site",
@@ -30,6 +64,25 @@
         { "pattern": "whenboat.com", "custom_domain": true },
         { "pattern": "www.whenboat.com", "custom_domain": true },
       ],
+      // Bindings and vars aren't inherited from the top level: each is
+      // repeated here on purpose.
+      "vars": {
+        "SITE_URL": "https://whenboat.com",
+        "BETA_FROM": "beta@whenboat.com",
+        "BETA_REPLY_TO": "hello@whenboat.com",
+      },
+      "d1_databases": [
+        {
+          "binding": "BETA_DB",
+          "database_name": "whenboat-beta",
+          "database_id": "b2e603b5-3a87-4572-b57c-f23c0c5e1052",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "ratelimits": [{ "name": "BETA_LIMIT", "namespace_id": "1102", "simple": { "limit": 5, "period": 60 } }],
+      // Cloudflare Email Service (Email Sending, open beta). Sending must be
+      // enabled for whenboat.com first (docs/marketing/beta-signup.md).
+      "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["beta@whenboat.com"] }],
     },
   },
 }

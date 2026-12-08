@@ -1,6 +1,9 @@
 // whenboat.com (astro.site.config.mjs): the board's settings plus React JSX.
 // Covers site/ and the board code it imports (src/lib); `npm run check:site`
-// type-checks it, and ESLint's project service uses it for site/ files.
+// type-checks it, and ESLint's project service uses it for site/ files. The
+// Worker's entry and its generated runtime types are checked against the
+// Workers runtime instead (site/worker/tsconfig.json); its other modules are
+// plain enough to check here too, where the tests import them.
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
@@ -8,5 +11,12 @@
     "jsxImportSource": "react"
   },
   "include": ["../.astro/types.d.ts", "./**/*", "../src/**/*"],
-  "exclude": ["../dist", "../dist-site", "../node_modules", "../brand"]
+  "exclude": [
+    "../dist",
+    "../dist-site",
+    "../node_modules",
+    "../brand",
+    "./worker/index.ts",
+    "./worker/worker-configuration.d.ts"
+  ]
 }

@@ -1,0 +1,22 @@
+---
+// Where the beta form lands without JavaScript when the sign-up didn't go
+// through (an address that doesn't look right, too many tries, or the list
+// being unavailable). It never says whether an address is already listed.
+import Site from "../../layouts/Site.astro";
+---
+
+<Site title="Try again · WhenBoat" description="The WhenBoat beta sign-up didn't go through." noindex>
+  <section class="mx-auto max-w-[1200px] px-4 pt-16 pb-24 sm:px-8" aria-labelledby="beta-h">
+    <h1 id="beta-h" class="section-h">
+      That didn't go through.
+    </h1>
+    <p class="mt-5 max-w-[34rem] text-[17px] leading-[1.55] text-ink2">
+      Check your email address and try again in a minute.
+    </p>
+    <p class="mt-8 text-[17px]">
+      <a class="link" href="/#beta">
+        Back to the sign-up
+      </a>
+    </p>
+  </section>
+</Site>

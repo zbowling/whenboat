@@ -97,7 +97,8 @@ test("the marketing page: one h1, no store badges, the web board link, no open-s
   await openSite(page);
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page.locator("h1")).toHaveText("Not when the boat leaves.When you do.");
-  await expect(page.getByText("iPhone and Android: coming soon")).toBeVisible();
+  await expect(page.locator("#hero")).toContainText("iPhone, iPad and Mac: private beta. Get early access");
+  await expect(page.locator("#hero").getByRole("link", { name: "Get early access" })).toHaveAttribute("href", "#beta");
   await expect(page.locator("img[alt*='App Store' i], img[alt*='Google Play' i]")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Open the web board" }).first()).toHaveAttribute(
     "href",

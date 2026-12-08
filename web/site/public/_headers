@@ -1,12 +1,14 @@
 # Security headers for whenboat.com (Workers Static Assets, wrangler.site.jsonc).
 # The same headers as the board (public/_headers), with the site's own CSP:
 # everything is first-party, and the only fetch is the bundled timetable from
-# this origin, so connect-src is 'self' alone. No inline scripts or styles:
+# this origin, so connect-src is 'self' alone. The private-beta form posts to
+# this origin's /api/beta (and the unsubscribe page to /api/beta/unsubscribe),
+# so form-action is 'self' alone. No inline scripts or styles:
 # the hero clock is hydrated from a bundled script, never a client:* island,
 # and astro.site.config.mjs fails the build if any page has inline code.
 
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(), usb=(), bluetooth=(), serial=(), hid=()
   X-Content-Type-Options: nosniff
@@ -19,6 +21,11 @@
 
 /sounds/*
   Cache-Control: public, max-age=86400
+
+# The beta pages are only reached from the form or an email.
+/beta/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
 
 # The bundled timetable the hero clock reads. Rebuilt weekly under the same
 # name, so it is cached for a day rather than forever.
