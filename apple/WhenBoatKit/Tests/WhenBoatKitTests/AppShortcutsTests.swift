@@ -58,11 +58,18 @@ struct AppShortcutsTests {
         // Woodstock's phrases say shuttle; its answers keep the engine's `ferry` (woodstock.md, pending).
         #expect(woodstock.phrases.contains(#"When's the next shuttle in \(.applicationName)?"#))
         #expect(woodstock.phrases.contains(#"Remind me for the next shuttle in \(.applicationName)"#))
+        // The remind phrase has no direction: the intent asks which way (never the way last shown).
+        let remind = Source.code(try Source.read(woodstock.file))
+        #expect(remind.contains("$direction.requestDisambiguation(among: ways, dialog: IntentDialog(VoiceDialog.said(Voice.whichWay)))"))
+        // Cancel asks before it removes anything (Apple: confirm destructive actions).
+        let cancel = Source.code(try Source.read("WhenBoat/Intents/WhenToLeaveIntent.swift"))
+        #expect(cancel.contains("requestConfirmation(actionName: .turnOff, dialog: IntentDialog(VoiceDialog.said(ask)))"))
         for phrase in woodstock.phrases { #expect(phrase.contains("shuttle") && !phrase.contains("ferry"), "\(phrase)") }
     }
 
     /// Woodstock gets its two intents and nothing else of WhenBoat's: no
-    /// controls, entities, Spotlight or WhenBoat intents.
+    /// controls, Spotlight or WhenBoat intents, and one entity of its own (the
+    /// remind intent's two ways), never indexed.
     @Test func woodstockCompilesOnlyItsOwnIntents() throws {
         let project = try Source.read("project.yml")
         let woodstock = try #require(project.range(of: "\n  Woodstock:\n"))
@@ -72,12 +79,16 @@ struct AppShortcutsTests {
         for file in ["SharedIntents.swift", "WhenBoat/Intents", "LiveTripIntents.swift", "RemindControl.swift"] {
             #expect(!sources.contains(file), "\(file)")
         }
+        var entities: [String] = []
         for f in Source.swiftFiles(under: "Woodstock") + ["Shared/App/IntentSupport.swift"] {
             let text = Source.code(try Source.read(f))
-            for word in ["ControlWidget", "IndexedEntity", "CSSearchableIndex", "AppEntity", "WhenToLeaveIntent", "NextFerriesIntent"] {
+            for word in ["ControlWidget", "IndexedEntity", "CSSearchableIndex", "WhenToLeaveIntent", "NextFerriesIntent", "TerminalEntity"]
+            {
                 #expect(!text.contains(word), "\(f): \(word)")
             }
+            for line in text.split(separator: "\n") where line.contains(": AppEntity") { entities.append(String(line)) }
         }
+        #expect(entities == ["struct ShuttleDirectionEntity: AppEntity {"])
         // Its intents never read the trip memory either (`TripFileTests` covers WhenBoat's).
         for f in Source.swiftFiles(under: "Woodstock/Intents") + ["Shared/App/IntentSupport.swift"] {
             let text = Source.code(try Source.read(f))

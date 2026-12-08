@@ -582,7 +582,9 @@ with Woodstock's own `AppShortcutsProvider`. Their words are the engine's
 the data's short names and the noun `ferry`, as every engine string here.
 No controls. Built (`Woodstock/Intents`): spoken only, no snippet (no new
 layouts), a `SiriTipView` in Settings above Display, no app-name synonym
-yet (owner question in siri.md).
+yet (owner question in siri.md). The remind shortcut asks `Which way are
+you going?` between the two ways (Siri's own chooser, no new layout),
+since the way the app shows is only where the rider went last.
 
 The next shuttle's Live Activity and Android live update (live-activity.md
 decision 13a, "Woodstock: the next shuttle") are built in the shared code

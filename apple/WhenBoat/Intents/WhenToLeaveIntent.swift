@@ -55,9 +55,10 @@ struct NextFerriesIntent: AppIntent {
     }
 }
 
-/// "Cancel my boat alert": the next leave alert still ahead, removed the way
-/// the sheet's `Remove reminder` removes it (its countdown ends too). Only
-/// that one (docs/domain/siri.md owner question 3).
+/// "Cancel my boat alert": the next leave alert still ahead, named and
+/// confirmed first, then removed the way the sheet's `Remove reminder`
+/// removes it (its countdown ends too). Only that one (docs/domain/siri.md
+/// owner question 3).
 struct CancelReminderIntent: AppIntent {
     static let title: LocalizedStringResource = "Cancel my boat alert"
     static let description = IntentDescription("Removes your next leave alert. Any later ones stay set.")
@@ -65,7 +66,9 @@ struct CancelReminderIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = await ReminderActions.cancelNext()
+        let text = try await ReminderActions.cancelNext { ask in
+            try await requestConfirmation(actionName: .turnOff, dialog: IntentDialog(VoiceDialog.said(ask)))
+        }
         return .result(dialog: IntentDialog(VoiceDialog.said(text)))
     }
 }
@@ -75,10 +78,11 @@ struct CancelReminderIntent: AppIntent {
 extension CancelReminderIntent: LiveActivityIntent {}
 #endif
 
-/// Siri phrases (iPhone and iPad; "App Shortcuts aren't supported in macOS",
-/// where the intents run from Shortcuts and Spotlight). Apple allows ten App
-/// Shortcuts and one optional parameter per phrase; every phrase names the
-/// app (`AppShortcutsTests`).
+/// Siri phrases, and the app's shortcuts in Spotlight and the Shortcuts app,
+/// on iPhone, iPad and the Mac (the provider is compiled into both; the Siri
+/// tip and the Shortcuts link in Settings are iOS-only API). Apple allows ten
+/// App Shortcuts and one optional parameter per phrase; every phrase names
+/// the app (`AppShortcutsTests`).
 struct WhenBoatShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

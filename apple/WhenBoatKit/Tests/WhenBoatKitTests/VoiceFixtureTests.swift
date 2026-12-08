@@ -91,6 +91,7 @@ struct VoiceFixtureTests {
         let r = Voice.cancelChoice(alerts, now: try #require(Fixtures.date(c["now"])), style: sc.style)
         let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
         #expect(r.key == e["key"] as? String)
+        #expect(r.ask == e["ask"] as? String)
         #expect(r.text == e["text"] as! String)
     }
 
@@ -119,6 +120,8 @@ struct VoiceFixtureTests {
             #expect(Voice.noRoute(from: Self.terminal(c["from"]), to: Self.terminal(c["to"])) == c["expect"] as! String)
         }
         #expect(Voice.sailingGone == m["sailingGone"] as! String)
+        #expect(Voice.terminalGone == m["terminalGone"] as! String)
+        #expect(Voice.whichWay == m["whichWay"] as! String)
         #expect(Voice.noAlert == m["noAlert"] as! String)
         #expect(Voice.demo == m["demo"] as! String)
     }

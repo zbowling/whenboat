@@ -17,7 +17,9 @@ import {
   sailingEntity,
   sameTerminal,
   shuttleDialog,
+  TERMINAL_GONE,
   terminalChoice,
+  WHICH_WAY,
 } from "../src/lib/engine/voice";
 import { loadJSON } from "./fixtures";
 
@@ -119,6 +121,8 @@ describe("siri messages", () => {
     for (const c of m.sameTerminal) expect(sameTerminal(c.terminal)).toBe(c.expect);
     for (const c of m.noRoute) expect(noRoute(c.from, c.to)).toBe(c.expect);
     expect(SAILING_GONE).toBe(m.sailingGone);
+    expect(TERMINAL_GONE).toBe(m.terminalGone);
+    expect(WHICH_WAY).toBe(m.whichWay);
     expect(NO_ALERT).toBe(m.noAlert);
     expect(DEMO_SENTENCE).toBe(m.demo);
   });

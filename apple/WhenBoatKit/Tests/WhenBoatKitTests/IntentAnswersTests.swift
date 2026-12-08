@@ -89,6 +89,20 @@ struct IntentAnswersTests {
         #expect(r.dialog.full.hasPrefix("Oakland to San Francisco. "))
     }
 
+    /// A terminal the timetable no longer lists (a Shortcut made before a
+    /// rename, a stale Spotlight result) is said so, never "Open WhenBoat once".
+    @Test func aTerminalTheTimetableNoLongerListsIsSaid() {
+        let i = Self.inputs()
+        for r in [
+            IntentAnswers.nextFerries(i, from: "gone-terminal", to: nil), IntentAnswers.nextFerries(i, from: nil, to: "gone-terminal"),
+            IntentAnswers.nextFerries(i, from: Self.sf, to: "gone-terminal"),
+            IntentAnswers.nextFerries(i, from: "gone-terminal", to: Self.sf),
+        ] {
+            #expect(Self.message(r) == "That terminal is no longer in the timetable.")
+        }
+        #expect(IntentAnswers.openPair("gone-terminal", i) == nil)
+    }
+
     // MARK: One terminal named
 
     /// Mon Dec 7 to Sun Dec 13: weekdays 5 × the weekday times, the weekend 2 × the weekend times.
@@ -106,7 +120,9 @@ struct IntentAnswersTests {
         #expect(s.from.id == Self.sf && s.to.id == "alameda-seaplane")
         let also = "Boats from San Francisco also go to Main Street Alameda, Oakland and 1 more."
         #expect(r.dialog.full == "San Francisco to Alameda Seaplane. \(s.answer.spoken) \(also) Demo timetable.")
-        #expect(!r.dialog.supporting.contains(also), "the snippet's line never carries the others")
+        #expect(
+            r.dialog.supporting == "San Francisco to Alameda Seaplane. \(Voice.firstSentence(s.answer.spoken)). \(also) Demo timetable.",
+            "beside the snippet the rider still hears the others")
     }
 
     @Test func theRidersUsualOtherEndWins() throws {
@@ -176,5 +192,25 @@ struct IntentAnswersTests {
         // With the side known (not from Siri today: intents read no location), only the way from it.
         let at = IntentAnswers.shuttle(i, at: FixedPair.waterShuttle.b)
         #expect(at.dialog.full.hasPrefix(back) && !at.dialog.full.contains(out))
+    }
+
+    /// "Remind me for the next shuttle": the way from the dock the rider is at
+    /// when known, else nil (the intent asks between both); never the way shown.
+    @Test func remindingTheShuttleAsksWhichWayUnlessTheSideIsKnown() throws {
+        let now = DemoData.waterShuttleInstant
+        let store = Self.store(.waterShuttle, at: now)
+        let i = IntentAnswers.Inputs(
+            settings: DemoData.waterShuttleSettings(UserSettings()), store: store, decision: nil, now: now, appName: "Woodstock",
+            only: .waterShuttle, deviceTimeZone: DemoData.zone)
+        let (a, b) = (FixedPair.waterShuttle.a, FixedPair.waterShuttle.b)
+        #expect(
+            IntentAnswers.shuttleWays(i).map { TripPair(from: $0.from.id, to: $0.to.id) } == [
+                TripPair(from: a, to: b), TripPair(from: b, to: a),
+            ])
+        #expect(IntentAnswers.shuttleWay(i, at: nil) == nil, "unknown side: ask")
+        #expect(IntentAnswers.shuttleWay(i, at: b) == TripPair(from: b, to: a), "towards the side the rider isn't on")
+        #expect(IntentAnswers.shuttleWay(i, at: Self.sf) == nil, "neither dock is unknown")
+        let empty = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ia-\(UUID().uuidString)"))
+        #expect(IntentAnswers.shuttleWays(Self.inputs(store: empty)).isEmpty)
     }
 }

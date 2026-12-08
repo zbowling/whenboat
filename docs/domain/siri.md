@@ -21,13 +21,18 @@ timetable on the device, with no network and no location.
 | "Next ferries in WhenBoat" | `NextFerriesIntent` | [next-ferries dialog](#the-next-ferries-dialog) |
 | "Next ferry from ‹terminal› in WhenBoat" | `NextFerriesIntent` with only From (a `TerminalEntity` phrase parameter) | [one terminal named](#one-terminal-named): the answer dialog for the chosen pair, plus the `also` sentence |
 | "Remind me for the next boat in WhenBoat" | `RemindMeToLeaveIntent` | the planner's confirmation, [with the route](#reminders) |
-| "Cancel my boat alert in WhenBoat" | `CancelReminderIntent` | [cancel confirmation](#cancelling-an-alert) |
+| "Cancel my boat alert in WhenBoat" | `CancelReminderIntent` | [asks, then confirms](#cancelling-an-alert) |
 | "Switch direction in WhenBoat" | `SwitchDirectionIntent` | the answer dialog for the flipped trip |
 
 | Phrase (Woodstock) | Intent | Answer |
 |---|---|---|
 | "When's the next shuttle in Woodstock?" | Woodstock's own when-to-leave intent | [the shuttle dialog](#woodstock-the-next-shuttle) |
-| "Remind me for the next shuttle in Woodstock" | Woodstock's remind intent | the planner's confirmation, [with the route](#reminders) |
+| "Remind me for the next shuttle in Woodstock" | Woodstock's remind intent | asks [which way](#woodstock-which-way-to-remind), then the planner's confirmation, [with the route](#reminders) |
+
+The phrases work on iPhone and iPad, and the same App Shortcuts are
+compiled into the Mac app (Spotlight, the Shortcuts app and Siri on macOS;
+not yet tried by voice on a Mac). The Siri tip and the Shortcuts link in
+Settings are iOS-only SwiftUI views, so the Mac's Settings has neither.
 
 Apple allows ten App Shortcuts per app and **one optional parameter per
 phrase** (HIG, App Shortcuts). WhenBoat uses five (the one-terminal phrases
@@ -74,7 +79,9 @@ Shuttle`); dock labels are never engine strings.
 - `full` (heard when there's no screen): `{route heard}. {answer.spoken}`,
   then ` {also}` when given, then ` Demo timetable.` when `demo`.
 - `supporting` (with the snippet on screen): `{route heard}. {the spoken
-  answer's first sentence}.`, then ` Demo timetable.` when `demo`. The first
+  answer's first sentence}.`, then ` {also}` when given (the snippet shows
+  only the pair, so the other destinations are heard and read here), then
+  ` Demo timetable.` when `demo`. The first
   sentence is the headline in words: `Leave in 12 minutes`, `Leave now`,
   `Leave at 6:50 AM`, `No more boats today`, `Timetable expired`.
 - `demo` is the board's `schedule.synthetic` (invariant 6: the snippet shows
@@ -82,7 +89,9 @@ Shuttle`); dock labels are never engine strings.
 
 Example (h12): full `San Francisco to Alameda Seaplane. Leave in 12 minutes.
 Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.`;
-supporting `San Francisco to Alameda Seaplane. Leave in 12 minutes.`
+supporting `San Francisco to Alameda Seaplane. Leave in 12 minutes.` With
+`also` ("Next ferry from San Francisco"), both end with `Boats from San
+Francisco also go to Oakland and Vallejo.`
 
 Intents never pass location (`here` is nil), so an answer is always the
 typed answer the widgets show.
@@ -147,6 +156,10 @@ when only one end is set or both ends are the same. Now:
   Choose two different terminals.`
 - both set but the catalog doesn't pair them: `noRoute(from, to)`: `The
   timetable on this device has no boats from Larkspur to Vallejo.`
+- a terminal the timetable no longer lists (a Shortcut made before a
+  rename, a stale Spotlight result): `terminalGone`, `That terminal is no
+  longer in the timetable.`, never `Open WhenBoat once…` when a timetable
+  is there;
 - neither: the rider's trip, as before.
 
 ### Reminders
@@ -160,21 +173,24 @@ remind for, the intent says the answer dialog instead (the engine's spoken
 
 ### Cancelling an alert
 
-`cancelChoice(alerts, now)` → `{ key, text }`. `alerts` are the armed
+`cancelChoice(alerts, now)` → `{ key, ask, text }`. `alerts` are the armed
 reminders (`key`, `scheduledDeparture`, `timeZone`, `from`, `to`).
 
 - Eligible: alerts whose saved departure is after `now` (a departed one is
   about to be ended by reconcile and isn't "your boat alert").
 - Removed: the eligible alert with the earliest departure, ties by key in
-  code-unit order. The intent removes it through the scheduler's existing
-  remove path (the same as the sheet's `Remove reminder`, which also ends
-  its countdown) and only then says `text`.
+  code-unit order. Siri first asks `ask` (`Remove the leave alert for the
+  5:20 PM ferry from San Francisco to Alameda Seaplane?`, the same day
+  words, never the count of others; `requestConfirmation`, so a misheard
+  request never drops an alert). Only after a yes does the intent remove it
+  through the scheduler's existing remove path (the same as the sheet's
+  `Remove reminder`, which also ends its countdown) and say `text`.
 - `text`: `Leave alert removed for the 5:20 PM ferry from San Francisco to
   Alameda Seaplane.`, with the day as alternatives have it (` tomorrow`,
   ` on Mon`, ` on Mon Dec 14`, by the departure's terminal-local date)
   after `ferry`. Then, when others remain eligible, ` 1 more leave alert is
   still set.` or ` 2 more leave alerts are still set.`
-- None eligible: key null, `No leave alert is set.`
+- None eligible: key null, ask null, `No leave alert is set.` (nothing is asked).
 
 ### The sailing entity
 
@@ -196,6 +212,8 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | `notificationsOff(appName)` | `Notifications are off for WhenBoat, so no alert was set.` |
 | `SAILING_GONE` | `That sailing is no longer in the timetable.` |
 | `NO_ALERT` | `No leave alert is set.` |
+| `TERMINAL_GONE` | `That terminal is no longer in the timetable.` |
+| `WHICH_WAY` | `Which way are you going?` (Woodstock's remind intent) |
 | `sameTerminal`, `noRoute`, `noTimetable` | above |
 
 Android's reminder sheet says `… so no reminder was set.` (its own string
@@ -222,6 +240,21 @@ Today `at` is always null from Siri: intents read no location
 last, not where they are. The rule is ready for a known side without a
 privacy change (for example a later "…to Oakland" phrase).
 
+With no screen Siri reads `full`: both directions in full, about 40 words
+(owner question 7).
+
+### Woodstock: which way to remind
+
+"Remind me for the next shuttle" arms one boat, so it needs one way. The
+way the app shows is where the rider went last, not where they are, so it
+is never assumed: `IntentAnswers.shuttleWay(at:)` gives the way **from** the
+dock the rider is `at` when known (towards the side they're not on), and
+otherwise Siri asks `WHICH_WAY` (`Which way are you going?`) between the
+two ways (`requestDisambiguation`), each titled with its heard route line
+(`Alameda Bohol Circle to Jack London Water Shuttle`), the shown one first.
+A Shortcut can set the way (`Direction`) and skips the question. Intents
+pass `at` = null today, so Siri always asks.
+
 ## Spotlight
 
 Terminals are indexed (`IndexedEntity`) and open the app on that terminal
@@ -237,8 +270,9 @@ device.
 
 Nothing new leaves the device. Siri, Spotlight and Shortcuts requests are
 handled by Apple under Apple's policy ([../privacy/inventory.md](../privacy/inventory.md)).
-No intent reads location; `terminalChoice`'s `remembered` is the trip
-memory already on the device; nothing is counted or logged.
+No intent reads location or the trip memory: `terminalChoice`'s
+`remembered` comes from the trip decision and the setup's pair already on
+the device (as the widgets read them); nothing is counted or logged.
 
 ## Owner questions
 
@@ -260,6 +294,16 @@ memory already on the device; nothing is counted or logged.
 6. **The Mac control opens the app** (a menu-bar app) to arm the alert, so
    permission, the horn sound and reconcile are the app's; running it in the
    widget extension was not verified and is avoided.
+7. **Woodstock's spoken answer is long**: with no screen, both directions
+   in full (about 40 words, each with its `Next option`). Hear it by voice;
+   the alternative is each direction's headline only.
+8. **Cancel asks first** (`Remove the leave alert for …?`). Built because
+   Apple's guidance is to confirm a destructive action and a misheard
+   request would otherwise drop an alert silently; dropping the question
+   makes cancel one step.
+9. **Woodstock's remind always asks which way** (no location in intents).
+   The alternative is assuming the way the app shows, which is where the
+   rider went last and can arm the wrong boat.
 
 ## Next steps (not phase 1)
 

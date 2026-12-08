@@ -18,6 +18,10 @@ export interface VoiceDialog {
 export const DEMO_SENTENCE = "Demo timetable.";
 export const SAILING_GONE = "That sailing is no longer in the timetable.";
 export const NO_ALERT = "No leave alert is set.";
+/** A terminal a phrase, Shortcut or Spotlight result names that the timetable no longer lists. */
+export const TERMINAL_GONE = "That terminal is no longer in the timetable.";
+/** Woodstock's remind intent, when the side the rider is on is unknown. */
+export const WHICH_WAY = "Which way are you going?";
 
 export const needsTimetable = (appName: string) => `Open ${appName} once to download the timetable.`;
 export const notificationsOff = (appName: string) => `Notifications are off for ${appName}, so no alert was set.`;
@@ -38,7 +42,7 @@ const withDemo = (d: VoiceDialog, demo: boolean): VoiceDialog =>
 
 /**
  * The answer as Siri says it: full `{route}. {answer.spoken}[ {also}][ Demo
- * timetable.]`, supporting `{route}. {headline in words}.[ Demo timetable.]`.
+ * timetable.]`, supporting `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
  */
 export function answerDialog(args: {
   answer: Pick<Answer, "spoken">;
@@ -48,8 +52,14 @@ export function answerDialog(args: {
   also?: string | null;
 }): VoiceDialog {
   const route = routeLine(args.from, args.to).spoken;
-  const full = `${route}. ${args.answer.spoken}${args.also ? ` ${args.also}` : ""}`;
-  return withDemo({ full, supporting: `${route}. ${firstSentence(args.answer.spoken)}.` }, args.demo);
+  const also = args.also ? ` ${args.also}` : "";
+  return withDemo(
+    {
+      full: `${route}. ${args.answer.spoken}${also}`,
+      supporting: `${route}. ${firstSentence(args.answer.spoken)}.${also}`,
+    },
+    args.demo,
+  );
 }
 
 /** One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry tomorrow, …`, `7:00 AM ferry on Mon, …`. */
@@ -153,26 +163,30 @@ export interface VoiceAlert {
   to: Named;
 }
 
-/** Which armed alert "Cancel my boat alert" removes, and what Siri says once it is removed. */
+/**
+ * Which armed alert "Cancel my boat alert" removes, what Siri asks first
+ * (`ask`), and what it says once it is removed (`text`).
+ */
 export function cancelChoice(
   alerts: readonly VoiceAlert[],
   now: number,
   clock: Clock,
-): { key: string | null; text: string } {
+): { key: string | null; ask: string | null; text: string } {
   const eligible = alerts
     .filter((a) => a.scheduledDeparture > now)
     .sort((a, b) => a.scheduledDeparture - b.scheduledDeparture || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   const a = eligible[0];
-  if (!a) return { key: null, text: NO_ALERT };
+  if (!a) return { key: null, ask: null, text: NO_ALERT };
   const day = dayLabel(localDate(a.scheduledDeparture, a.timeZone), localDate(now, a.timeZone));
   const when = day === "today" ? "" : day === "tomorrow" ? " tomorrow" : ` on ${day}`;
   const rest = eligible.length - 1;
   const more =
     rest === 0 ? "" : rest === 1 ? " 1 more leave alert is still set." : ` ${rest} more leave alerts are still set.`;
-  const ferry = `${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry${when}`;
+  const alert = `${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry${when} from ${a.from.shortName} to ${a.to.shortName}`;
   return {
     key: a.key,
-    text: `Leave alert removed for the ${ferry} from ${a.from.shortName} to ${a.to.shortName}.${more}`,
+    ask: `Remove the leave alert for the ${alert}?`,
+    text: `Leave alert removed for the ${alert}.${more}`,
   };
 }
 

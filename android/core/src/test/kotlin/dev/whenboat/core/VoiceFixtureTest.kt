@@ -143,6 +143,7 @@ class VoiceFixtureTest(
         val r = Voice.cancelChoice(alerts, parseInstant(case["now"].str!!), clock)
         val e = expected()
         assertEquals(e["key"].str, r.key, "key")
+        assertEquals(e["ask"].str, r.ask, "ask")
         assertEquals(e["text"].str, r.text, "text")
     }
 
@@ -190,6 +191,8 @@ class VoiceFixtureTest(
             assertEquals(c["expect"].str, Voice.noRoute(terminal(c["from"]), terminal(c["to"])))
         }
         assertEquals(m["sailingGone"].str, Voice.SAILING_GONE)
+        assertEquals(m["terminalGone"].str, Voice.TERMINAL_GONE)
+        assertEquals(m["whichWay"].str, Voice.WHICH_WAY)
         assertEquals(m["noAlert"].str, Voice.NO_ALERT)
         assertEquals(m["demo"].str, Voice.DEMO)
     }

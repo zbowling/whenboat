@@ -45,9 +45,13 @@ data class VoiceAlert(
     val to: TerminalRef,
 )
 
-/** [Voice.cancelChoice]'s answer: the alert to remove (null: none) and what to say once it is removed. */
+/**
+ * [Voice.cancelChoice]'s answer: the alert to remove (null: none), what to
+ * ask before removing it (null: none), and what to say once it is removed.
+ */
 data class CancelChoice(
     val key: String?,
+    val ask: String?,
     val text: String,
 )
 
@@ -69,6 +73,12 @@ object Voice {
     const val DEMO = "Demo timetable."
     const val SAILING_GONE = "That sailing is no longer in the timetable."
     const val NO_ALERT = "No leave alert is set."
+
+    /** A terminal a phrase, Shortcut or Spotlight result names that the timetable no longer lists. */
+    const val TERMINAL_GONE = "That terminal is no longer in the timetable."
+
+    /** Woodstock's remind intent, when the side the rider is on is unknown. */
+    const val WHICH_WAY = "Which way are you going?"
 
     /** Rows read aloud: the main screen's first three. */
     const val SPOKEN_ROWS = 3
@@ -97,7 +107,10 @@ object Voice {
 
     private fun VoiceDialog.withDemo(demo: Boolean) = if (demo) VoiceDialog("$full $DEMO", "$supporting $DEMO") else this
 
-    /** full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting `{route}. {headline in words}.[ Demo timetable.]`. */
+    /**
+     * full `{route}. {answer.spoken}[ {also}][ Demo timetable.]`; supporting
+     * `{route}. {headline in words}.[ {also}][ Demo timetable.]`.
+     */
     fun answerDialog(
         answer: Answer,
         from: TerminalRef,
@@ -106,8 +119,8 @@ object Voice {
         also: String? = null,
     ): VoiceDialog {
         val route = routeLine(from, to).spoken
-        val full = "$route. ${answer.spoken}" + (also?.let { " $it" } ?: "")
-        return VoiceDialog(full, "$route. ${firstSentence(answer.spoken)}.").withDemo(demo)
+        val tail = also?.let { " $it" } ?: ""
+        return VoiceDialog("$route. ${answer.spoken}$tail", "$route. ${firstSentence(answer.spoken)}.$tail").withDemo(demo)
     }
 
     /** One row heard: `5:20 PM ferry, leave by 5:00 PM`, `7:10 AM ferry tomorrow, …`, `7:00 AM ferry on Mon, …`. */
@@ -193,7 +206,7 @@ object Voice {
         text: String,
     ): String = "${routeLine(from, to).spoken}. $text" + if (text.endsWith(".")) "" else "."
 
-    /** Which armed alert "Cancel my boat alert" removes, and what to say once it is removed. */
+    /** Which armed alert "Cancel my boat alert" removes, what to ask first, and what to say once it is removed. */
     fun cancelChoice(
         alerts: List<VoiceAlert>,
         now: Instant,
@@ -203,7 +216,7 @@ object Voice {
             alerts
                 .filter { it.scheduledDeparture.isAfter(now) }
                 .sortedWith(compareBy<VoiceAlert> { it.scheduledDeparture }.thenBy { it.key })
-        val a = eligible.firstOrNull() ?: return CancelChoice(null, NO_ALERT)
+        val a = eligible.firstOrNull() ?: return CancelChoice(null, null, NO_ALERT)
         val dayWords =
             when (val day = dayLabel(localDate(a.scheduledDeparture, a.timeZone), localDate(now, a.timeZone))) {
                 "today" -> ""
@@ -216,8 +229,8 @@ object Voice {
                 1 -> " 1 more leave alert is still set."
                 else -> " $rest more leave alerts are still set."
             }
-        val ferry = "${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry$dayWords"
-        return CancelChoice(a.key, "Leave alert removed for the $ferry from ${a.from.shortName} to ${a.to.shortName}.$more")
+        val alert = "${fullTime(a.scheduledDeparture, a.timeZone, clock)} ferry$dayWords from ${a.from.shortName} to ${a.to.shortName}"
+        return CancelChoice(a.key, "Remove the leave alert for the $alert?", "Leave alert removed for the $alert.$more")
     }
 
     /** `5:20 PM ferry` over `today · San Francisco → Alameda Seaplane · leave by 5:00 PM`. */

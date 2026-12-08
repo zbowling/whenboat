@@ -7,8 +7,8 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var confirmReset = false
-    /// The Siri tip until the rider closes it (it comes back with the sheet).
-    @State private var siriTip = true
+    /// The Siri tip until the rider closes it, then never again (this device only).
+    @AppStorage("siriTipShown") private var siriTip = true
 
     var body: some View {
         @Bindable var model = model
@@ -38,7 +38,8 @@ struct SettingsView: View {
                     Text("Leave alerts")
                 }
                 #if os(iOS)
-                // How riders find the phrases (HIG, App Shortcuts: tips). Phrases are iPhone and iPad only.
+                // How riders find the phrases (HIG, App Shortcuts: tips). The Mac has the
+                // shortcuts too (Spotlight, Shortcuts, Siri), but these two views are iOS-only API.
                 Section {
                     if siriTip { SiriTipView(intent: WhenToLeaveIntent(), isVisible: $siriTip) }
                     ShortcutsLink()

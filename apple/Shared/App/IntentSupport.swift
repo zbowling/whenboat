@@ -100,11 +100,13 @@ enum IntentOpen {
 enum ReminderActions {
     /// Arms the leave alert and returns what to say: the planner's
     /// confirmation with the route (`San Francisco to Alameda Seaplane. Boat
-    /// horn set for 5:00 PM.`) only after the OS accepted it.
-    static func remind(sailingId: String?) async -> VoiceDialog {
+    /// horn set for 5:00 PM.`) only after the OS accepted it. `pair` is the
+    /// way the rider chose (Woodstock's remind intent); nil is the trip shown.
+    static func remind(sailingId: String?, pair: TripPair? = nil) async -> VoiceDialog {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
-        guard let current = ctx.state(settings: settings) else { return .said(ctx.needsTimetable) }
+        let chosen = pair.flatMap { ctx.inputs(settings: settings).state(from: $0.from, to: $0.to) }
+        guard let current = chosen ?? ctx.state(settings: settings) else { return .said(ctx.needsTimetable) }
         var board = current.board
         var plan = current.plan
         var target = current.answer.primary?.sailing.id
@@ -155,16 +157,19 @@ enum ReminderActions {
         }
     }
 
-    /// "Cancel my boat alert": removes the next armed alert still ahead
-    /// (`Voice.cancelChoice`) through the scheduler's remove path, as the
-    /// sheet's `Remove reminder` does (its countdown ends with it), then says so.
-    static func cancelNext() async -> String {
+    /// "Cancel my boat alert": names the next armed alert still ahead
+    /// (`Voice.cancelChoice`) and asks first (`confirm` with the engine's
+    /// question; a misheard request never drops an alert), then removes it
+    /// through the scheduler's remove path, as the sheet's `Remove reminder`
+    /// does (its countdown ends with it), and says so.
+    static func cancelNext(confirm: (String) async throws -> Void) async throws -> String {
         let ctx = IntentContext.load()
         let settings = ctx.settingsStore.load()
         let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: ctx.config.remindersLockFile)
         let armed = scheduler.armed
         let choice = Voice.cancelChoice(armed.map(Voice.ArmedAlert.init), now: ctx.now, style: settings.clockStyle)
         guard let key = choice.key else { return choice.text }
+        if let ask = choice.ask { try await confirm(ask) }
         let sailingId = armed.first { $0.key == key }?.sailingId
         scheduler.remove(key: key)
         await scheduler.rescheduleHeadsUps(settings: settings, store: ctx.store, now: ctx.now)

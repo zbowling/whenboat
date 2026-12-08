@@ -64,6 +64,7 @@ the switch off).
 | Route-count de-dupe ("sent today for pair X"). **Not written in v1**; one an earlier build left is removed (web on load, Apple at launch, Android at start) | App Group UserDefaults (`whenboat.telemetry.sent.*`) | DataStore `datastore/telemetry.json` | localStorage `wb:telemetry` | Apple: in device backups with the settings (UserDefaults can't be excluded key by key). Android: excluded. Web: no. |
 | Advisory list cache (the region's `/alerts` body, ETag, when last confirmed) | App Group container, `WhenBoat/advisories/<region>.json` beside the timetable cache | DataStore file `datastore/advisories.json` in the app files dir | localStorage | Excluded like the timetable cache: it's re-downloadable (Apple: inside the timetable cache's folder, which is marked excluded from backup; Android: not in the backup and device-transfer include lists). Web: browser storage, not backed up by WhenBoat. |
 | Dismissed advisories (public advisory ids plus a content hash, at most 50) | App Group UserDefaults, key `whenboat.advisories.dismissed` (oldest dropped past 50; pruned to the current list after a new one arrives) | DataStore, the same `datastore/advisories.json` (oldest dropped past 50; pruned to the current list after a new one arrives) | localStorage `wb:advisories:dismissed` | Web: browser storage, not backed up by WhenBoat. Android: excluded from backup and device transfer (they belong to this device). Apple: in the device's own backups (iCloud, a computer, Time Machine) with the settings, because UserDefaults can't be excluded key by key. Never sent anywhere by WhenBoat. |
+| Whether the rider closed the Siri tip in Settings (one true/false, so the tip stays closed) | the app's own UserDefaults, key `siriTipShown` (WhenBoat and Woodstock on iPhone and iPad; not the App Group) | — | — | Apple: in device backups with the app's data. Never sent anywhere by WhenBoat. |
 
 whenboat.com stores nothing in the browser.
 
@@ -169,12 +170,16 @@ background only during that trip (owner decision 2026-12-06); never on iPad,
 the web or in Woodstock.
 
 Siri, Shortcuts and Spotlight ([siri.md](../domain/siri.md)): the App Intents answer
-from the timetable and the trip memory already on the device, with no
-network call and no location, and nothing is counted or logged. Spotlight
+from the timetable, the settings and the trip decision (the trip the app last
+chose, as the widgets read it) already on the device; never the trip memory,
+with no network call and no location, and nothing is counted or logged. Spotlight
 indexes terminals only (public catalog data), on the device; never sailings,
 times, trips, reminders or history. What a rider says to Siri, and what
 Spotlight and Shortcuts show, is handled by Apple under Apple's own policy;
-iOS 27.2's Excluded Apps setting lets a rider keep Siri away from WhenBoat.
+iOS 27.2's Excluded Apps setting lets a rider choose which apps Siri, Search
+and suggestions can access (Apple lists it among the Siri features of iPhone
+15 Pro and later: support.apple.com/en-us/149076, checked 2026-12-07; not
+tried on a device).
 
 ## Third-party SDKs and services
 
