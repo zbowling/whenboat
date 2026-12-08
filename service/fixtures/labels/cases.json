@@ -5057,7 +5057,7 @@
     ]
   },
   "legLabels": {
-    "description": "legLabel(basis, ownWay, hereBand, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). hereBand: the fix the leave time used gave a band to FROM in the answer's mode (the travel lookup accepted it and the table estimates FROM from it), whether or not the answer used that band; false with no fix, a fix the lookup turned away, the rider's own way (no lookup) or beyond the walk table. basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive}`, n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → when ownWay (the rider's own way there: `Bike, bus or another way`, or the terminal's own typed time) `{n} min to the {terminal|dock}`; else, only when hereBand, the footnote's own words without `Your usual`: learned (mode set) `{n} min {walk|drive}`, typed or default `{n} min to the {terminal|dock}` (the answer kept the usual time over a band from here that isn't firm, or the boat isn't near yet: the leg keeps its place, so it never drops a few seconds after a first look is learned); without hereBand null (a usual or learned time with no estimate from here, far away: nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
+    "description": "legLabel(basis, ownWay, hereBand, accessTo) → { text, spoken } | null: the journey line's minutes, the same one number the leave time used (pace/cases.json `footnote` basis), without `from here` and without `at your pace` (the footnote keeps both). hereBand: the fix the leave time used gave a band to FROM in the answer's mode (the travel lookup accepted it and the table estimates FROM from it), whether or not the answer used that band; false with no fix, a fix the lookup turned away, the rider's own way (no lookup) or beyond the walk table. basis.kind: `band` with from null (an estimate from here) → `{n} min {walk|drive|bike ride}` (travel.ts `modeWord`, as the footnote), n = pacedMinutes, `at least ` first when the floor won; `band` with from set (a held estimate from an earlier fix) → null; `driveFloor` (beyond the walk table) → `at least {n} min to the {terminal|dock}`; `usual` → when ownWay (the rider's own way there: `Bus or another way`, or the terminal's own typed time) `{n} min to the {terminal|dock}`; else, only when hereBand, the footnote's own words without `Your usual`: learned (mode set) `{n} min {walk|drive|bike ride}`, typed or default `{n} min to the {terminal|dock}` (the answer kept the usual time over a band from here that isn't firm, or the boat isn't near yet: the leg keeps its place, so it never drops a few seconds after a first look is learned); without hereBand null (a usual or learned time with no estimate from here, far away: nothing ties the rider to it); `atTerminal` → null. Heard: `{n} minutes' walk` (`1 minute's walk`, `{n} minutes' bike ride`), `{n} minutes to the terminal` (`1 minute`). One number, never `about`. The same in 12 h and 24 h.",
     "cases": [
       {
         "id": "walk",
@@ -5098,6 +5098,48 @@
         "expect": {
           "text": "14 min drive",
           "spoken": "14 minutes' drive"
+        }
+      },
+      {
+        "id": "bike",
+        "note": "Bike is estimated from here (travel-time.md \"Bike\"): the footnote's own noun, `bike ride`, never `walk`.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 13,
+            "floorMinutes": 9
+          },
+          "pace": "usual",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "13 min bike ride",
+          "spoken": "13 minutes' bike ride"
+        }
+      },
+      {
+        "id": "bike-floor-won-woodstock",
+        "note": "⌈15 × 80 / 100⌉ = 12 is under the floor 14; Woodstock's shuttle carries bikes (B5), and a band names its mode, never the dock.",
+        "basis": {
+          "kind": "band",
+          "mode": "bike",
+          "band": {
+            "hiMinutes": 15,
+            "floorMinutes": 14
+          },
+          "pace": "quick",
+          "from": null
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "dock",
+        "expect": {
+          "text": "at least 14 min bike ride",
+          "spoken": "at least 14 minutes' bike ride"
         }
       },
       {
@@ -5196,7 +5238,7 @@
       },
       {
         "id": "own-way-typed",
-        "note": "`Bike, bus or another way`: the rider's own minutes.",
+        "note": "`Bus or another way`: the rider's own minutes.",
         "basis": {
           "kind": "usual",
           "minutes": 15,
@@ -5306,6 +5348,22 @@
         }
       },
       {
+        "id": "usual-learned-bike-with-a-band-from-here",
+        "basis": {
+          "kind": "usual",
+          "minutes": 16,
+          "source": "learned",
+          "mode": "bike"
+        },
+        "ownWay": false,
+        "hereBand": true,
+        "accessTo": "terminal",
+        "expect": {
+          "text": "16 min bike ride",
+          "spoken": "16 minutes' bike ride"
+        }
+      },
+      {
         "id": "usual-typed-with-a-band-from-here",
         "note": "The typed time names no way of getting there, so the leg doesn't either.",
         "basis": {
@@ -5367,7 +5425,7 @@
     ]
   },
   "youLocations": {
-    "description": "youLocation({ grant, fix, mode, now }) → { location, until }: whether the fix the leave time used still counts for the journey line, by the travel lookup's own gates in the same order (travel/cases.json `constants`; travel-time.md \"Lookup: fix → band\"), so the line shows exactly while the lookup would still take the fix. grant is the platform's: `denied` (location switched off for WhenBoat or the device, denied, or never asked) → `off`; `approximate` (a reduced-accuracy grant) → `approximate`; `precise` → the fix's gates. No fix → `old`. accuracyMeters missing or ≤ 0 → `old` (noFix); observedAt > now + futureToleranceSeconds (5) → `old`; now − min(observedAt, now) > maxAgeSeconds (walk 120, drive 90) → `old`; mode walk and speedMps > movingAboveMps (3.0; drive has none) → `old` (a walk estimate from a vehicle means nothing); ⌈2 × accuracyMeters⌉ > maxRadiusMeters (walk 300, drive 1500) → `approximate`; else `fresh`. mode is the lookup the answer's number came from: `drive` when the answer's chosen mode is drive (a drive estimate, or a usual time kept over a drive band) or it uses the drive floor (beyond the walk table, which includes a walk lookup that turned the fix away while the drive lookup took it), else `walk` (a walk estimate, the rider's own way, far away: the stricter limits). So a walker moving faster than 3 m/s keeps the line only while the drive floor from that fix sets the leave time, and loses it with the leave time's estimate otherwise. until is null unless `fresh`; then observedAt + maxAgeSeconds, the last instant the fix counts: a screen redraws just after it, so the line goes when the fix stops counting even with no other change (never a countdown in between). Instants are compared as instants.",
+    "description": "youLocation({ grant, fix, mode, now }) → { location, until }: whether the fix the leave time used still counts for the journey line, by the travel lookup's own gates in the same order (travel/cases.json `constants`; travel-time.md \"Lookup: fix → band\"), so the line shows exactly while the lookup would still take the fix. grant is the platform's: `denied` (location switched off for WhenBoat or the device, denied, or never asked) → `off`; `approximate` (a reduced-accuracy grant) → `approximate`; `precise` → the fix's gates. No fix → `old`. accuracyMeters missing or ≤ 0 → `old` (noFix); observedAt > now + futureToleranceSeconds (5) → `old`; now − min(observedAt, now) > maxAgeSeconds (walk 120, drive 90, bike 90) → `old`; speedMps > movingAboveMps (walk 3.0, bike 12.0; drive has none) → `old` (a walk estimate from a vehicle means nothing); ⌈2 × accuracyMeters⌉ > maxRadiusMeters (walk 300, drive 1500, bike 600) → `approximate`; else `fresh`. mode is the lookup the answer's number came from: `drive` when the answer's chosen mode is drive (a drive estimate, or a usual time kept over a drive band) or it uses the drive floor (beyond the walk table, which includes a walk lookup that turned the fix away while the drive lookup took it), `bike` when the answer's chosen mode is bike (a bike estimate, or a usual time kept over a bike band), else `walk` (a walk estimate, the rider's own way, far away: the stricter limits). So a walker moving faster than 3 m/s keeps the line only while the drive floor from that fix sets the leave time, and loses it with the leave time's estimate otherwise. until is null unless `fresh`; then observedAt + maxAgeSeconds, the last instant the fix counts: a screen redraws just after it, so the line goes when the fix stops counting even with no other change (never a countdown in between). Instants are compared as instants.",
     "cases": [
       {
         "id": "fresh-walk",
@@ -5671,6 +5729,101 @@
         "expect": {
           "location": "fresh",
           "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "roughest-bike-that-counts",
+        "note": "300 m: r = 600, the bike limit (travel-time.md \"Bike\").",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 300,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "bike",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "too-rough-bike",
+        "note": "300.5 m: r = 601.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 300.5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "bike",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "approximate",
+          "until": null
+        }
+      },
+      {
+        "id": "bike-past-max-age",
+        "note": "A bike's fix counts for 90 s, as a drive's.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:38:29-08:00",
+          "injected": false
+        },
+        "mode": "bike",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
+        }
+      },
+      {
+        "id": "riding-at-the-bike-limit",
+        "note": "12.0 m/s is not above the bike's 12.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 12,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "bike",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "fresh",
+          "until": "2026-12-07T16:41:30-08:00"
+        }
+      },
+      {
+        "id": "riding-too-fast",
+        "note": "12.1 m/s: the bike lookup turns it away.",
+        "grant": "precise",
+        "fix": {
+          "latE6": 37795500,
+          "lonE6": -122393500,
+          "accuracyMeters": 15,
+          "speedMps": 12.1,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "mode": "bike",
+        "now": "2026-12-07T16:40:00-08:00",
+        "expect": {
+          "location": "old",
+          "until": null
         }
       },
       {

@@ -7,7 +7,7 @@
 
 import type { Grant } from "./near";
 import { type FootnoteBasis, floorWon, pacePercent, type Said, scaleMinutes } from "./pace";
-import { type Fix, TRAVEL_LIMITS, type TravelMode } from "./travel";
+import { type Fix, modeWord, TRAVEL_LIMITS, type TravelMode } from "./travel";
 
 export type DistanceUnits = "mi" | "km";
 
@@ -56,7 +56,7 @@ const minutes = (n: number) => (n === 1 ? "1 minute" : `${n} minutes`);
 /**
  * The journey line's minutes: the one number the leave time used, without
  * `from here` or `at your pace`. `15 min walk`, `at least 14 min walk`, `14
- * min drive`, `15 min to the terminal`, `at least 18 min to the terminal`.
+ * min drive`, `13 min bike ride`, `15 min to the terminal`, `at least 18 min to the terminal`.
  * A usual time shows only for the rider's own way or when the same fix gave
  * a band to FROM (`hereBand`), so a learned look never drops the leg. Null
  * for a held estimate, a usual time with no estimate from here, and at the
@@ -74,7 +74,7 @@ export function legLabel(
       const percent = pacePercent(basis.pace);
       const n = scaleMinutes(basis.band, percent);
       const least = floorWon(basis.band, percent) ? "at least " : "";
-      return { text: `${least}${n} min ${basis.mode}`, spoken: `${least}${possessive(n)} ${basis.mode}` };
+      return { text: `${least}${n} min ${modeWord(basis.mode)}`, spoken: `${least}${possessive(n)} ${modeWord(basis.mode)}` };
     }
     case "driveFloor":
       return {
@@ -86,7 +86,7 @@ export function legLabel(
       const n = basis.minutes;
       // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
       if (!ownWay && basis.source === "learned" && basis.mode !== null)
-        return { text: `${n} min ${basis.mode}`, spoken: `${possessive(n)} ${basis.mode}` };
+        return { text: `${n} min ${modeWord(basis.mode)}`, spoken: `${possessive(n)} ${modeWord(basis.mode)}` };
       return { text: `${n} min to the ${accessTo}`, spoken: `${minutes(n)} to the ${accessTo}` };
     }
     case "atTerminal":

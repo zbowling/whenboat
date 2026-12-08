@@ -151,7 +151,7 @@ public enum Journey {
             let percent = Pace.percent(pace)
             let n = Pace.scaleMinutes(band, percent: percent)
             let least = Pace.floorWon(band, percent: percent) ? "at least " : ""
-            return Said(text: "\(least)\(n) min \(mode.rawValue)", spoken: "\(least)\(Words.possessive(n)) \(mode.rawValue)")
+            return Said(text: "\(least)\(n) min \(mode.word)", spoken: "\(least)\(Words.possessive(n)) \(mode.word)")
         case .driveFloor(let minutes):
             return Said(
                 text: "at least \(minutes) min to the \(accessTo.rawValue)",
@@ -161,7 +161,7 @@ public enum Journey {
             let n = usual.minutes
             // The footnote's own words without `Your usual`: a learned time names its way there, a typed one doesn't.
             if !ownWay, usual.source == .learned, let mode = usual.mode {
-                return Said(text: "\(n) min \(mode.rawValue)", spoken: "\(Words.possessive(n)) \(mode.rawValue)")
+                return Said(text: "\(n) min \(mode.word)", spoken: "\(Words.possessive(n)) \(mode.word)")
             }
             return Said(text: "\(n) min to the \(accessTo.rawValue)", spoken: "\(Words.minutes(n)) to the \(accessTo.rawValue)")
         case .atTerminal:
