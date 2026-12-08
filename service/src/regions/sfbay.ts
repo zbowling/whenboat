@@ -354,8 +354,9 @@ export const sfbay: RegionConfig = {
     // own gates and neither band is widened by the other's. The feed has no
     // entrance nodes, so the walk routes to the platform stops themselves and
     // the precompute adds what `foot` can't walk (Gate C's snap is 17 m off,
-    // 110 m by the private gangway) to `hi`. No reader looks this key up yet:
-    // docs/domain/leave-time.md "Several operators", rule 9.
+    // 110 m by the private gangway) to `hi`. No estimate reads this key yet
+    // (docs/domain/leave-time.md "Several operators", rule 9); where-you-are
+    // folds it into the slug's gates (docs/domain/commute-model.md).
     "sf-ferry-building@goldengateferry": {
       walk: [
         {
