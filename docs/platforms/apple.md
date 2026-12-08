@@ -1284,10 +1284,12 @@ approved "add both": a swap button and a trip picker on the watch.
   - W6. The sheet's first header is `Choose terminals` (the iPhone's route
     hint, reused) so the sheet has a name; there is no iPhone string for
     the whole picker. Keep it, use another word (`Trips`), or none?
-  - W7. Should the choice also end when the phone's own trip comes round
-    to it (a morning swap to the way home, then the phone's evening leg
-    is that trip)? As built it still holds, with `YOUR CHOICE`, into the
-    next morning unless the phone sends a new trip (see W1).
+  - W7. **Decided (owner, 2026-12-07): yes.** The choice ends when the
+    phone's own timeline comes round to it (a morning swap to the way home
+    ends at the phone's evening leg, which is that trip): `YOUR CHOICE`
+    goes, the app clears the stored choice (`WatchTrip.ended`), and the
+    complications' later entries follow the phone's legs from that leg on
+    (`WatchTrip.caughtUp`). Test: `theChoiceEndsWhenThePhonesOwnTripComesRoundToIt`.
 
 ## Commute setup (retired)
 

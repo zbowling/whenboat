@@ -97,7 +97,14 @@ final class WatchModel: NSObject, WCSessionDelegate {
         store.invalidate()
         let now = clock.now()
         let settings = settingsStore.load()
-        state = WatchTrip.state(settings: settings, store: store, phone: phoneDecision(settings, now: now), choice: choice, now: now)
+        let phone = phoneDecision(settings, now: now)
+        // The phone's own trip reached the watch's choice: follow the phone again.
+        if WatchTrip.ended(choice, phone: phone, now: now) {
+            choice = nil
+            choiceStore?.remove()
+            if !demo { WidgetCenter.shared.reloadAllTimelines() }
+        }
+        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
