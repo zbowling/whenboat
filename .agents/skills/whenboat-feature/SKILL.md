@@ -20,7 +20,9 @@ Before you start, read the three maps:
   and the track may and may not appear).
 - [docs/guides/add-a-feature.md](../../../docs/guides/add-a-feature.md): the
   full recipe, the copyable **parity checklist** and the pitfalls. This
-  skill is its short form.
+  skill is its short form. A new way of getting there (bike, scooter) has
+  its own worked case:
+  [docs/guides/travel-mode.md](../../../docs/guides/travel-mode.md).
 
 ## 1. Classify the change
 
@@ -73,7 +75,11 @@ Woodstock (`apple/Woodstock*`, plus its `sources` list in
 `apple/project.yml`). On Android: `android/app/src/main`, the flavor
 folders `src/whenboat` and `src/woodstock` (`variant/VariantUi.kt`). On the
 web: the board (`web/src`) and, if the answer's words change, whenboat.com's
-hero clock (`web/site`). Keep views dumb: they render `ClockState`/`Answer`
+hero clock (`web/site`). The answer panel is one shared view per
+platform (`AnswerText` in `WhenBoatUI/Components.swift`, the private
+`AnswerText` in Android's `ui/MainScreen.kt`, `drawAnswer` on the web);
+change it there, not surface by surface. A new answer field also needs
+each scenario runner updated (they compare `text` field by field). Keep views dumb: they render `ClockState`/`Answer`
 and call the engine; they don't compute rules.
 
 Decide Woodstock explicitly (same, gated, or not at all) and write the

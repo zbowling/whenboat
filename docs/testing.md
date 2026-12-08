@@ -25,11 +25,17 @@ possibly timing-flaky (UNVERIFIED). Current state of the apps:
 
 ## Shared spec (golden fixtures)
 
-`service/fixtures/` holds the hand-written cases:
+`service/fixtures/` holds the hand-written cases. The counts below are
+from when each family was first written up and several have grown since;
+for today's count read the family's JSON (for scenarios,
+`service/fixtures/scenarios/index.json`). Families not listed here
+(`trip/`, `migration/`, `near/`, `pace/`, `travel/`, `live/`,
+`connections/`, `operators/`, `realtime/`) are described in
+[service/fixtures/README.md](../service/fixtures/README.md).
 
 | Family | Cases | Read by |
 |---|---|---|
-| `scenarios/` leave-time scenarios | 32, each in 12 h and 24 h (64 checks) | web, Apple, Android |
+| `scenarios/` leave-time scenarios | 89 on 2026-12-07 (32 when first written), each in 12 h and 24 h | web, Apple, Android |
 | `direction/` | 11 direction cases (with captions) and 5 commute validations | web, Apple, Android |
 | `reminders/` plans | 7, each in 12 h and 24 h | web, Apple, Android |
 | `reminders/` `reconcile` (an armed reminder meets new data, including a renamed trip's `rekey`) | 35, each in 12 h and 24 h | web, Apple, Android |

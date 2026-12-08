@@ -24,6 +24,10 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
    - [Adding a feature on every surface](guides/add-a-feature.md): the
      recipe (spec → fixtures → three engines → surfaces → privacy →
      stores → verify), the parity checklist and the pitfalls.
+     - [Adding a way of getting there](guides/travel-mode.md): a worked
+       case for a new travel mode (bike, scooter): the three mode types,
+       the hard-coded walk/drive branches and what older builds do with a
+       new value.
 3. **Domain**
    - [Leave-time rules](domain/leave-time.md): states, exact strings,
      direction, reminders, estimates, offline boards.

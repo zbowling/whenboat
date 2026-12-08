@@ -453,6 +453,23 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 No Commutes, Display or Mac sections. The 24-hour clock follows the
 system.
 
+**As built (checked 2026-12-07).** Both apps' timing section is now
+WhenBoat's trip-model one, in Woodstock's words, so `Getting there` offers
+the same options as WhenBoat:
+
+- **Apple:** `apple/Woodstock/Views/WoodstockSettingsView.swift` shows
+  WhenBoat's `TimingSettingsSection(companion: true)` (listed in
+  Woodstock's `sources` in `apple/project.yml`). A new `Getting there`
+  option reaches Woodstock automatically.
+- **Android:** `WoodstockSettingsScreen.kt` shows `TimingSection` when
+  `tripModel` is on, which every stored settings file is
+  (`AppSettings.fresh()` and the migration set it). The `else` branch, the
+  per-dock steppers and the legacy `LocationSection` with only Walk and
+  Drive (`browse.mode`), is reached only by code-built `AppSettings()` in
+  tests. A new option reaches Woodstock through `TimingSection` too.
+
+Adding a mode: [guides/travel-mode.md](../guides/travel-mode.md).
+
 ### iPad
 
 The same as WhenBoat on iPad. In regular width, the left column (max 480)

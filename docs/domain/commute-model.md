@@ -2090,6 +2090,17 @@ override)` and `directionCaption`, and the heads-up planners.
 
 ### Fixtures (`service/fixtures/build.mjs` first, by hand)
 
+> **This is the plan; the built ids differ (checked 2026-12-07).** Several
+> ids below were never created under these names, for example
+> `here-pace-quick`, `here-drive-auto`,
+> `here-long-walk-never-assumes-a-car`, `here-long-walk-answered-drive` and
+> `here-at-other-terminal-no-cannot`. The built cases are in
+> `service/fixtures/commute-pace.mjs` (`mode`, `usual`, `footnote`; for
+> example `mode-other`, `usual-mode-other`), `commute-near.mjs`,
+> `commute-trip.mjs`, and the `here-*` files in
+> `service/fixtures/scenarios/`. Search there by rule, not by the ids on
+> this page.
+
 Expectations are written from the rules above, never from an engine or the
 research scripts. TypeScript, Swift and Kotlin pass every file. PT
 throughout; `MON` = 2026-12-07. **Additive:** new keys and files sit beside

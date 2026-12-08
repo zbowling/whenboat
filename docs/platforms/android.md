@@ -1247,7 +1247,12 @@ file is the commute model (schema v7; a new install is
 code is still the commute-era shape: the commute editor, `chooseDirection`,
 the heads-up planner and their tests remain until the cleanup step the spec
 plans. Tests that exercise that path through the app set `tripModel = false`
-and say so.
+and say so. Settings follow the same switch, in both flavors: with
+`tripModel` on, `Getting there` is `TimingSection` (`ui/TripSettings.kt`)
+with the engine's full option list; the legacy `LocationSection`
+(`ui/LocationSettings.kt`, Walk or Drive only, `browse.mode`) shows only for
+a code-built `AppSettings()`. Woodstock's `WoodstockSettingsScreen.kt` does
+the same, so a new option reaches it through `TimingSection`.
 
 | Piece | Where |
 |---|---|

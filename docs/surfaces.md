@@ -39,8 +39,26 @@ surface breaks it. If you add a surface, put it in every row.
 | **Arrivals** (`arrives 5:45`) | WhenBoat's main rows and full timetable (Apple, Android, web), and the departed row (`departed · arrives 5:00`). | WS, widgets, the watch, the Live Activity, intents, notifications, the menu-bar title. | `ArrivalRowTests`, Android `ArrivalsModelTest` |
 | **Shuttle-to-ferry connections** | The full timetable only, both products. | Everywhere else, including the answer and the main rows. | `TimetableConnectionTests.onlyTheTimetableShowsConnections`, `ConnectionsTest`, `web/test/timetable-connections.test.ts` |
 | **Demo marker** | Every surface that can show synthetic data: `Demo timetable` (app, watch, widget third line), `· Demo` (inline), `DEMO` (circular), `Demo · Leave by` (watch corner), `Demo` before the tile subtitle. | Production never serves synthetic data. | `ReminderAcceptanceTests` (demo marker), Android `ScreenshotTest` goldens |
-| **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. | — | scenario fixtures (`spoken`), `fx/glance/` |
+| **Answer lines under the headline** (`text.notes`, `text.zoneNote`) | Panel surfaces show up to 3 notes then the zone note: iPhone, iPad, the Mac window and popover, WS iOS, the watch app and the Siri snippet (all through `AnswerText`), Android and WS Android (`AnswerText`, `MAX_NOTES = 3`). The web board shows every note (no cap), plus its own notices, then the zone note (`drawAnswer`). whenboat.com shows notes and zone note (`clockView`). Widgets and complications show the zone note **in place of** the next line (`zoneNote ?? next`). The reminder sheet shows the zone note only (Apple `ReminderSheet.swift`, Android `sheetZoneNote`). The Mac menu-bar label has it as a tooltip only. | The Live Activity and On my way, the Android countdown and tile, notifications. | Scenario runners `web/test/engine.test.ts`, `KitTests/FixtureTests.swift`, `android/core/src/test/kotlin/dev/whenboat/core/ScenarioFixtureTest.kt`; `web/site/test/clock.test.ts`, `web/site/e2e/support.ts`. The widget precedence is **not** pinned by a fixture (see the recipe's pitfalls). |
+| **Spoken text** | Every surface speaks the engine's `spoken` sentence (`Answer.spoken`, `spokenAnswer`, `spokenGlance`), never a re-read of the visible text. A panel that draws the track speaks `track.panelSpoken` instead: `Answer.spoken` with the boarding sentence inserted after the notes and before the zone note (`withSentence` in `engine/track.ts`, `Kit/Track.swift`, `core/Track.kt`). The web board puts the same sentence in a visually hidden note. | — | scenario fixtures (`spoken`), `fx/track/` (`panelSpoken`), `fx/glance/` |
 | **Refresh** | Every surface wakes at the engine's next text change (`nextTextChange`, `glanceNextChange`, `ClockState.nextRefresh`), which includes terminal-local midnight. | Nothing ticks every second. Countdowns outside the app are system timers. | `RefreshTests`, `fx/scenarios` `nextChange` |
+
+## One place to change the answer's look on each platform
+
+Most panel surfaces share one view, so change it there, not surface by
+surface:
+
+| Platform | Shared answer view | Used by |
+|---|---|---|
+| Apple | `AnswerText` in `UI/Components.swift` (headline, detail, next, `notes.prefix(3)`, zone note; its accessibility label is `spoken`). `ClockPanel` in `apple/WhenBoat/Views/ClockScreen.swift` wraps it with the track and the remind button. | iPhone and iPad (`ClockScreen`, `WideClockScreen`, both in `ClockScreen.swift`), the Mac window and popover, WS iOS (`WoodstockScreen` reuses `ClockPanel`), the watch app (`compact: true`, `WatchApp.swift`), the Siri `AnswerSnippet` (`compact: true`, `Intents/Snippets.swift`) |
+| Apple (motion) | `AnswerShape` and `easesPanel` in `apple/WhenBoat/App/AppModel+Support.swift` list the lines the panel holds | a new line must be added there too, or the panel jumps instead of easing |
+| Android | private `AnswerText` in `app/ui/MainScreen.kt` (`MAX_NOTES = 3`), inside `AnswerPanel` | WhenBoat main screen and WS (`WoodstockMainScreen.kt` calls `AnswerPanel`) |
+| Web board | `drawAnswer` in `client/main.ts` | whenboat.app only |
+| whenboat.com | `clockView` in `web/site/lib/clock.ts` copies each field by name | the hero clock |
+
+Widgets, complications, the tile, the Live Activity, notifications and the
+reminder sheet each pick fields themselves; see the "Answer lines" rule
+above.
 
 ## Apple (iPhone, iPad, Mac, Watch)
 
@@ -53,7 +71,7 @@ Views render `ClockState` and `Answer`; they never compute.
 ### iPhone app (WhenBoat and WS)
 
 - **Shows:** the route and trip caption, the answer panel (headline,
-  detail, next line, zone note), the track, the next rows, the departed
+  detail, next line, up to 3 notes, zone note), the track, the next rows, the departed
   row, the footnote, the advisory banner. Sheets: full timetable, reminder
   sheet, notices, settings, first-run setup and the trip picker.
 - **Engine:** `ClockState.make` / `ClockState.tripLocated` (`Kit/ClockState.swift`,
@@ -64,11 +82,12 @@ Views render `ClockState` and `Answer`; they never compute.
   `ReminderPlanner.plan`, `sheetAccessMinutes`, `Labels.alternative`,
   `TripMemoryText`, `Pace` labels.
 - **Code:** `apple/WhenBoat/App/WhenBoatApp.swift` (`RootView` picks
-  `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`,
-  `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
+  `ClockScreen` on compact width), `apple/WhenBoat/Views/ClockScreen.swift`
+  (`ClockScreen`, `WideClockScreen`, `ClockPanel`), `TimetableView.swift`, `ReminderSheet.swift`, `SettingsView.swift`,
   `TimingSettingsSection.swift`, `TripSetupView.swift`, `NoticesView.swift`;
   `AppModel+Trip.swift`, `+Location`, `+Notices`, `+Live`, `+Background`,
-  `+Support`; `UI/Components.swift` (`AnswerPanel`), `UI/Track*.swift`,
+  `+Support` (`AnswerShape` / `easesPanel`); `UI/Components.swift`
+  (`AnswerText`), `UI/Track*.swift`,
   `UI/Rows.swift`. Location: `apple/WhenBoat/Services/CoreLocationProvider.swift`
   (the only CoreLocation import) behind `Kit/HereController*.swift`.
 - **Tests:** `KitTests/FixtureTests.swift` (scenarios), `TripAnswerTests`,
@@ -79,7 +98,8 @@ Views render `ClockState` and `Answer`; they never compute.
   Documentary screenshots: `docs/screenshots/ios/`, `docs/screenshots/woodstock/ios/`
   (Apple has no pixel goldens).
 - **WS differs:** `apple/Woodstock/Views/WoodstockScreen.swift` (two halves
-  `Towards Oakland` / `Towards Alameda`, `FixedPair.Way`), Harbor-night
+  `Towards Oakland` / `Towards Alameda`, `FixedPair.Way`; the panel is
+  WhenBoat's `ClockPanel`), Harbor-night
   palette, dock labels from `apple/Woodstock/Shared/Woodstock.swift`, no
   arrivals (`SailingRowData.showsArrivals`), no On my way, no URL scheme,
   no intents, no watch. The engine runs through `TripScene.make(…, only:)`
@@ -88,8 +108,8 @@ Views render `ClockState` and `Answer`; they never compute.
 
 ### iPad app
 
-Same target and model. `RootView` uses `WideClockScreen` (two columns) on
-regular width; keyboard commands `WhenBoatCommands` (⌘R refresh, ⌘D switch
+Same target and model. `RootView` uses `WideClockScreen` (two columns, in
+`apple/WhenBoat/Views/ClockScreen.swift`) on regular width; keyboard commands `WhenBoatCommands` (⌘R refresh, ⌘D switch
 direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
 `docs/screenshots/ipad/`. WS on iPad: same as its iPhone app.
 
@@ -113,7 +133,8 @@ direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
 ### Apple Watch app
 
 - **Shows:** the short route, the answer (44 pt number with its unit), the
-  detail and next line, a `WaveFoot` without the boat, `Demo timetable`.
+  detail, next line, up to 3 notes and the zone note (the shared
+  `AnswerText`), a `WaveFoot` without the boat, `Demo timetable`.
 - **Engine:** `TripSurface.state` (or `demoState`), `UI` `AnswerText(compact)`.
 - **Code:** `apple/WhenBoatWatch/WatchApp.swift` (`WatchModel`,
   `WatchClockView`); its own `SyncEngine`, realtime and
@@ -142,8 +163,9 @@ direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
 
 ### iOS and macOS widgets (Home Screen, Lock Screen, desktop, Notification Center)
 
-- **Shows:** the absolute leave-by time, the ferry, the destination and the
-  next option; the large size adds four rows with `Labels.rowDay`. See
+- **Shows:** the absolute leave-by time, the ferry, the destination and,
+  as the third line, the zone note or else the next option
+  (`zoneNote ?? next`); the large size adds four rows with `Labels.rowDay`. See
   [design/surfaces.md](design/surfaces.md#widgets-iphone-ipad-mac-widgetkit-and-android-remoteviews)
   for each size.
 - **Families:** iOS `systemSmall`, `systemMedium`, `systemLarge` (iPad
@@ -217,7 +239,8 @@ direction, ⌘T full timetable). Location works as on iPhone. Screenshots:
 ### Siri, App Shortcuts, App Intents, Spotlight
 
 - **Shows / speaks:** `When to leave` (dialog `answer.spoken`, snippet
-  `AnswerSnippet`), `Next ferries` (up to 3 rows' `.spoken`, snippet
+  `AnswerSnippet`: the shared `AnswerText` in compact form, so the detail,
+  next line, up to 3 notes and the zone note), `Next ferries` (up to 3 rows' `.spoken`, snippet
   `FerriesSnippet`), `Remind me to leave`, `Switch direction`;
   `NeedsTimetableSnippet` when there is nothing to answer from.
 - **Engine:** `TripSurface.state`, offline, no location.
@@ -270,8 +293,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 ### Main screen
 
-- **Shows:** as the iPhone app: caption, answer panel, track, rows,
-  departed row, footnote, advisory banner.
+- **Shows:** as the iPhone app: caption, answer panel (headline, detail,
+  next, up to 3 notes, zone note; the private `AnswerText` in
+  `MainScreen.kt`), track, rows, departed row, footnote, advisory banner.
 - **Engine:** `core/Answer.kt` (`computeAnswer`, `evaluate`,
   `nextTextChange`), `AnswerParts.kt` (`Answer.rows`, `footnote`,
   `departedRow`), `Footnote.kt`, `Labels.kt`, `Trip.kt` / `TripDecision.kt` /
@@ -289,7 +313,8 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   (`main_*`), `ArrivalsModelTest`, `Trip*Test`, `Here*Test`, `Track*Test`,
   `AdvisoryTest`, `TwoOperator*Test`, `AccessibilityTest`.
 - **WS differs:** `android/app/src/woodstock/kotlin/dev/whenboat/app/woodstock/WoodstockMainScreen.kt`
-  (direction switch, dock labels, `woodstockUiState`), no arrivals, no
+  (direction switch, dock labels, `woodstockUiState`; the panel is
+  WhenBoat's `AnswerPanel`), no arrivals, no
   rows or remind on the Monday no-service day. Tests `wsTest/WoodstockModelTest`,
   `WoodstockScreenshotTest`, `WoodstockHere*Test`, `WoodstockTripTest`.
 
@@ -309,6 +334,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   cannot line, `Show on Lock Screen`, `On my way` (WhenBoat only).
 - **Engine:** `planReminder`, `sheetAccessMinutes`, `sheetCannotLine`,
   `alternativeLabel`, `liveContent`.
+- **Zone note:** the sheet shows the answer's zone note only, through
+  `sheetZoneNote` (`app/ui/ScreenActions.kt`, called from
+  `app/MainActivity.kt`); Apple's sheet does the same in `ReminderSheet.swift`.
 - **Code:** `app/ui/ReminderSheet.kt`, `ReminderSheetController.kt` (WS
   countdown gated by `LiveFeatures.WOODSTOCK_COUNTDOWN` in
   `app/live/LiveTripMode.kt`).
@@ -436,6 +464,10 @@ merged manifest.
   track (`#sea`), rows with arrivals (`#rows`), the footnote (`#foot`,
   spoken `#foot-heard`), the full timetable (`#timetable`, with its own
   advisory and connections note), share, settings, notices.
+- **Notes:** `#notes` is composed by `drawAnswer` (`client/main.ts`):
+  every engine note (no cap of 3, unlike the apps), then the board's own
+  notices (`extraNotes`), then the track's boarding sentence as a visually
+  hidden line, then the zone note.
 - **Engine:** every module in `engine/`: `answer.ts` (`computeAnswer`,
   `nextTextChange`, `departedRow`, `footnotePlan`), `board.ts`, `trip.ts`,
   `commute.ts`, `near.ts`, `pace.ts`, `travel.ts`, `track.ts`, `labels.ts`,
@@ -476,6 +508,9 @@ merged manifest.
   engine's `computeAnswer` and `operatorLine` on the bundled snapshot.
   Server-rendered at a pinned weekday labelled `Example: …`, then switched
   to the real clock (`web/site/lib/clock-provider.ts`). No track yet.
+  `clockView` copies the answer's fields one by one (headline, detail,
+  next, notes, zone note), so a new answer field has to be carried through
+  `clockView`, `web/site/test/clock.test.ts` and `web/site/e2e/support.ts`.
   Tests `web/site/test/clock.test.ts`, `web/site/e2e/clock.spec.ts`.
 - **Screenshots of the apps:** `web/site/components/{Device,Shot}.astro`
   import from `docs/screenshots/`; `web/site/e2e/screens.spec.ts` pins ten
@@ -507,7 +542,7 @@ The API and ingest publish data; they never compute a rider's answer.
 
 | Engine output | Swift | Kotlin | TypeScript | Fixture | Surfaces |
 |---|---|---|---|---|---|
-| Answer (headline, detail, next, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app, watch, menu bar, Siri, board, whenboat.com |
+| Answer (headline, detail, next, notes, zone note, spoken) | `Engine.answer` | `computeAnswer` | `computeAnswer` | `scenarios/` | app panels (iPhone, iPad, Mac window and popover, Android, both WS apps), watch app, Siri snippet, menu-bar label (title; zone note as tooltip), board, whenboat.com; widgets and complications (zone note or next line); reminder sheet (zone note) |
 | Row words, departed row, footnote | `Engine.rows`, `departedRow`, footnote | `Answer.rows`, `departedRow`, `footnoteLine` | `rowStatus`, `departedRow`, `footnotePlan` | `scenarios/` | app, timetable, board |
 | Glance title and ferry | `absoluteTitle`, `ferry` (`Glance.swift`) | `glanceText` | — | `glance/` | widgets, complications, tile, Android countdown |
 | Live content | `LiveContent.make` | `liveContent` | `liveContent` | `live/` | Live Activity, Android countdown, On my way |

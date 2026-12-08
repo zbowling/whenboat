@@ -1,0 +1,134 @@
+# Adding a way of getting there (a travel mode)
+
+> **As of `main` on 2026-12-07.** A worked case of
+> [add-a-feature.md](add-a-feature.md) for one kind of change that is
+> easy to get wrong: a new mode such as bike or scooter. Nothing here is
+> built. The owner decides first: [product.md](../product.md) says
+> WhenBoat doesn't compare modes, and
+> [travel-time.md](../domain/travel-time.md#open-owner-decisions) lists
+> bike estimates under later features.
+
+## Pick the scope first
+
+| Scope | What riders get | What it needs |
+|---|---|---|
+| **A. Typed minutes only** | A new `Getting there` choice (or the mode folded into `Bike, bus or another way`). The rider's typed or learned minutes; no estimate from location. | Spec, fixtures, the three engines' `GettingThere`, the footnote word, settings. No table change. |
+| **B. Estimated** | An estimate from where you are, like walk and drive today. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, a license review and a table-size check. All UNVERIFIED and for the owner. |
+
+## Three different "mode" types
+
+Nothing else in the docs says this, and it's the main trap.
+
+| Type | Meaning | TypeScript | Swift | Kotlin |
+|---|---|---|---|---|
+| `GettingThere` (setting) | walk, auto, drive, other | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
+| `TravelMode` (estimate) | walk, drive | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
+| `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
+
+Unknown `gettingThere` values fall back to walk in all three engines
+(`service/fixtures/pace/cases.json`). Every settings UI renders the
+engine's option list (`GETTING_THERE` in `service/fixtures/commute-pace.mjs`
+pins it), so a new option appears in Settings with no UI string work.
+
+## Hard-coded walk/drive branches
+
+A grep finds over a hundred places that assume walk and drive are the
+only estimated modes.
+Kotlin's `when` blocks are exhaustive, so the compiler finds those (`Pace.kt`
+`gives`, `app/live/LiveTripMode.kt`). **Swift ternaries and TypeScript
+comparisons are not**; search for `== .walk ?`, `== .drive ?`,
+`=== "drive"` and `mode == .drive`. Known sites that would quietly send a
+new mode down the walk or drive path:
+
+- `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift`: `layer(_:)` (twice)
+  and the footnote word
+- `apple/WhenBoatKit/Sources/WhenBoatKit/HereLocation.swift`: accuracy per
+  mode
+- `apple/WhenBoatKit/Sources/WhenBoatKit/Near.swift`: `noNetPad`
+- `apple/WhenBoatKit/Sources/WhenBoatKit/HereController+Trip.swift`:
+  `accessMode`
+- `apple/WhenBoat/App/AppModel+Live.swift` (`liveMode`) and
+  `apple/Shared/App/SharedIntents.swift`: the On my way and Live Activity
+  mode
+- `apple/WhenBoat/Services/CoreLocationProvider.swift`:
+  `.automotiveNavigation` vs `.fitness`
+- `web/src/lib/client/prefs.ts`: the browse mode
+- `service/src/lib/travel/format.ts` (fixed `walk` and `drive` layers,
+  `checkTable`) and `service/tools/lib/travel-build.ts` (`PROFILES`)
+
+## A new enum value is a shape change for older readers
+
+- Swift `TripEstimate.mode` (`TripMemory.swift`) sits inside the trip list,
+  which `TripDevice.swift` decodes with `try?` as a whole. An older build
+  that meets an unknown mode drops **all** trip memory.
+- `TripLeg.mode` travels in the trip decision to the watch, which decodes
+  the whole decision with `try?` (`apple/WhenBoatWatch/WatchApp.swift`). An
+  older watch would drop the decision.
+- The travel table carries `apiVersion` (`TRAVEL_API_VERSION` in
+  `service/src/lib/travel/constants.ts` and `web/src/lib/engine/travel.ts`).
+  A new layer that older apps can't read needs a version bump, and older
+  apps then treat the whole table as missing (`noTable`, so typed minutes
+  only; `travel/cases.json` pins `apiVersion` 2 → `noTable`). Bumping it
+  turns off walk and drive estimates in every older build too.
+
+Do one of: decode unknown values tolerantly (with a fixture that proves
+it), or store the new value under a new key. Settings schemas: Swift 3
+(`Settings.swift`), Kotlin 7 (`AppSettings.kt`), web prefs 6 (`prefs.ts`).
+
+## Steps
+
+1. **Spec.**
+   - [commute-model.md](../domain/commute-model.md): "Getting there"
+     (`mode()`, the labels table, `askMode`), "Settings", "Stored shape",
+     the usual time, `atFrom`.
+   - B only: [travel-time.md](../domain/travel-time.md): the lookup
+     constants (`maxAge`, `maxRadius`, `maxSpread`, `noNetPad`, the
+     `moving` cutoff, today walk-only above 3 m/s, which a scooter
+     exceeds), the format, precompute, the footnote and reach strings
+     (`Can't walk to …` has no other-mode form yet), and the accuracy table
+     under "Opt-in and permissions".
+   - [live-activity.md](../domain/live-activity.md) for On my way's words.
+   - Decide whether the boarding-line allowance applies (`usualTakesLine`
+     in `pace.ts` covers drive and auto only).
+2. **Fixtures.**
+   - `service/fixtures/commute-pace.mjs`: `GETTING_THERE`, the `mode-*`,
+     `usual-*`, footnote (`foot(…)`), `atFrom` and refresh cases.
+   - `service/fixtures/build.mjs` itself, not a module: the `travel/`
+     constants per mode and lookups (search `maxAgeSeconds`), the reach
+     strings (`CANT`, `CANNOT_WALK_ROW`), the `here-*` scenarios, the
+     reminders and `labels.footnotePlans`.
+   - `live-content.mjs`, `commute-migration.mjs`.
+   - Then `make fixtures` and `node service/fixtures/build.mjs --check`.
+3. **Engines:** the three types above, then `travel.ts` / `near.ts` /
+   `pace.ts`, `Travel*.swift` / `Near*.swift` / `Pace*.swift`, `Travel.kt`
+   / `Near*.kt` / `Pace*.kt` / `Here.kt`, and every hard-coded branch.
+4. **B only, the table:** routing config in `service/travel/`
+   (`graphhopper.yml`, `*_lo.json`, `no_*.json`), `PROFILES` in
+   `service/tools/lib/travel-build.ts`, `service/src/lib/travel/format.ts`,
+   then `npm run travel -- build` on the owner's machine and `ship` to the three
+   copies (`apple/WhenBoat/Resources/Travel/`,
+   `android/app/src/main/assets/travel/`, `web/public/data/`). See
+   [service/AGENTS.md](../../service/AGENTS.md).
+5. **B only, location per mode:** `HereLocation.swift`,
+   `CoreLocationProvider.swift` (`CLLocationUpdate` configuration),
+   `android/app/src/main/kotlin/dev/whenboat/app/here/LocationSource.kt`
+   (priority and quality), `web/src/lib/client/location.ts`.
+6. **Surfaces.**
+   - Settings: `apple/WhenBoat/Views/TimingSettingsSection.swift`,
+     `android/app/src/main/kotlin/dev/whenboat/app/ui/TripSettings.kt`,
+     `web/src/components/SettingsDialog.astro` and
+     `web/src/lib/client/settings-ui.ts`.
+   - The main screen footnote, the reminder sheet, On my way
+     (`AppModel+Live.swift`, `app/live/LiveTripMode.kt`).
+   - Woodstock: Apple reuses `TimingSettingsSection(companion: true)` (it
+     is in Woodstock's `sources` in `apple/project.yml`), so a new option
+     reaches WS automatically. Android WS shows `TimingSection` when
+     `tripModel` is on, which every stored settings file is; the legacy
+     `LocationSection` with only Walk/Drive (`browse.mode`) is reached only
+     by code-built `AppSettings()` in tests.
+7. **Copy that lists the modes in words:** `web/src/pages/privacy.md`
+   ("walk, walk or drive, drive, or another way", "whether it was a walk or
+   a drive"), `web/src/pages/licenses.md` (B: the routing profile),
+   [release/store-worksheet.md](../release/store-worksheet.md),
+   [privacy/inventory.md](../privacy/inventory.md).
+8. **Verify** with the recipe's steps 9 to 12 and its parity checklist.
