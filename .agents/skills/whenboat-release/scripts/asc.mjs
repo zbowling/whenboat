@@ -5,13 +5,40 @@
 //
 //   node asc.mjs <command> [args]       (run with no args for the list)
 //
-// Every write prints what it sends. ASC_DRY_RUN=1 prints writes without
+// Settings come from the environment or the release env file (below). Every
+// write prints what it sends. ASC_DRY_RUN=1 prints writes without
 // sending them (reads still go out). Writes are store actions: run them only
 // with the owner's go-ahead (docs/release/ship-a-build.md).
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
+// Read the release env file the shell scripts use: RELEASE_ENV, or
+// .private/release.env in the main checkout of the repo or worktree this runs
+// in (worktrees have no .private/). Values already in the environment win.
+// Only plain KEY=value lines; a leading ~/ is expanded.
+function loadReleaseEnv() {
+  let file = process.env.RELEASE_ENV;
+  if (!file) {
+    try {
+      const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+      file = path.join(path.dirname(common), '.private', 'release.env');
+    } catch {
+      return;
+    }
+  }
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const m = line.match(/^\s*(?:export\s+)?([A-Z_][A-Z0-9_]*)=(.*)$/);
+    if (!m || process.env[m[1]] !== undefined) continue;
+    let v = m[2].trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (v.startsWith('~/')) v = path.join(os.homedir(), v.slice(2));
+    process.env[m[1]] = v;
+  }
+}
+loadReleaseEnv();
 
 const API = 'https://api.appstoreconnect.apple.com';
 const DRY = process.env.ASC_DRY_RUN === '1';
@@ -19,7 +46,7 @@ const DRY = process.env.ASC_DRY_RUN === '1';
 function need(name) {
   const v = process.env[name];
   if (!v) {
-    console.error(`asc.mjs: ${name} is not set (source your release env file; see release.env.example)`);
+    console.error(`asc.mjs: ${name} is not set (no .private/release.env in the main checkout and no RELEASE_ENV; see release.env.example)`);
     process.exit(2);
   }
   return v;
@@ -179,6 +206,7 @@ const commands = {
   // Choose the build an App Store version ships.
   async 'attach-build'(versionId, buildId) {
     await api('PATCH', `/v1/appStoreVersions/${versionId}/relationships/build`, ref('builds', buildId));
+    if (DRY) return console.log('[dry run] not attached');
     const { json } = await api('GET', `/v1/appStoreVersions/${versionId}/build?fields[builds]=version`);
     console.log(`attached build ${json.data.attributes.version}`);
   },
@@ -235,7 +263,8 @@ const usage = `usage: node asc.mjs <command> [args]
   localizations <versionId>
   attach-build <versionId> <buildId>
   screenshots <versionLocalizationId> <DISPLAY_TYPE> <dir> [--dry]
-env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional)`;
+env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (optional), ASC_DRY_RUN=1 (optional),
+  read from RELEASE_ENV or .private/release.env in the main checkout when not set`;
 
 const [cmd, ...args] = process.argv.slice(2);
 try {

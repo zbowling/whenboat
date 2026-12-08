@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 # Build the signed release bundles (AAB) for both Android flavors, WhenBoat
 # and Woodstock, from a clean worktree at a pushed, CI-green commit, and
-# check the versionCode and the signature. Uploading stays in the Play
-# Console. Runbook: docs/release/ship-a-build.md.
+# check the versionCode and the signature. Uploading is done in the Play
+# Console, only after the owner's yes. Runbook: docs/release/ship-a-build.md.
 #
 #   android-bundles.sh <worktree> <versionCode> [out-dir]
 #
 # Signing reads the gitignored android/keystore.properties. If the worktree
 # has none, the file at WB_KEYSTORE_PROPERTIES (from .private/release.env)
 # is copied in for the build and deleted afterwards. Its storeFile must be
-# an absolute path. CI_IGNORE and CI_WAIT_MIN tune the CI wait (lib.sh).
+# an absolute path. CI_IGNORE, CI_WAIT_MIN and CI_MISSING_MIN tune the CI
+# wait (lib.sh). out-dir must be outside the repo.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 
-[ $# -ge 2 ] || { sed -n '2,12p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,13p' "$0"; exit 2; }
 WT=$(cd "$1" && pwd); VC=$2
-OUT=${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-android-XXXXXX")}
-mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
+OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-android-XXXXXX")}")
 [[ $VC =~ ^[0-9]+$ ]] || die "versionCode must be a whole number"
 
 load_release_env "$WT"
@@ -68,4 +68,4 @@ for flavor in whenboat woodstock; do
   fp=$(cd "$WT/android" && ${RUN[@]+"${RUN[@]}"} keytool -printcert -jarfile "$dst" 2>/dev/null | sed -n 's/^[[:space:]]*SHA256: //p' | head -1)
   echo "$flavor: $dst ($(wc -c < "$dst" | tr -d ' ') bytes), upload cert SHA-256 $fp"
 done
-say "bundles ready. Upload them in the Play Console only with the owner's OK (ship-a-build.md, Google Play)"
+say "bundles ready. Uploading them in the Play Console and Send for review each need the owner's yes (ship-a-build.md section 6)"

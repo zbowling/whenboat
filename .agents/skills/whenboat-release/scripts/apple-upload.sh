@@ -9,18 +9,18 @@
 # only with the owner's OK. SKIP_ARCHIVE=1 uploads archives already in
 # out-dir (their build number is checked again).
 # Env (from .private/release.env, see release.env.example): ASC_KEY_ID,
-# ASC_ISSUER_ID, optional ASC_KEY_PATH and DEVELOPER_DIR; CI_IGNORE and
-# CI_WAIT_MIN tune the CI wait (lib.sh).
+# ASC_ISSUER_ID, optional ASC_KEY_PATH and DEVELOPER_DIR; CI_IGNORE,
+# CI_WAIT_MIN and CI_MISSING_MIN tune the CI wait (lib.sh). out-dir must be
+# outside the repo: its logs hold the key id and issuer id.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/lib.sh"
 
 UPLOAD=0
 if [ "${1:-}" = --upload ]; then UPLOAD=1; shift; fi
-[ $# -ge 2 ] || { sed -n '2,13p' "$0"; exit 2; }
+[ $# -ge 2 ] || { sed -n '2,14p' "$0"; exit 2; }
 WT=$(cd "$1" && pwd); BUILD=$2
-OUT=${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-apple-XXXXXX")}
-mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
+OUT=$(out_dir "${3:-$(mktemp -d "${TMPDIR:-/tmp}/whenboat-apple-XXXXXX")}")
 [[ $BUILD =~ ^[0-9]+$ ]] || die "build number must be a whole number"
 
 load_release_env "$WT"
@@ -39,7 +39,7 @@ say "commit $SHA, build $BUILD, output $OUT"
 grep -Eq "^[[:space:]]+CURRENT_PROJECT_VERSION: \"?$BUILD\"?[[:space:]]*$" "$WT/apple/project.yml" \
   || die "apple/project.yml CURRENT_PROJECT_VERSION is not $BUILD"
 PBX="$WT/apple/WhenBoat.xcodeproj/project.pbxproj"
-if ! grep -q "CURRENT_PROJECT_VERSION = $BUILD;" "$PBX" || grep -E 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | grep -vq "= $BUILD;"; then
+if [ "$(grep -Eo 'CURRENT_PROJECT_VERSION = [0-9]+;' "$PBX" | sort -u)" != "CURRENT_PROJECT_VERSION = $BUILD;" ]; then
   die "WhenBoat.xcodeproj is out of date: run (cd apple && mise exec -- xcodegen -q) and commit the project"
 fi
 

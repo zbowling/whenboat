@@ -16,19 +16,26 @@ skill. Related pages, not repeated here:
 
 ## Ground rules
 
-- **The owner approves every outward step**: each upload, each review
-  submission, Play's "Send for review", any public deploy and any message.
-  Ask in chat, naming the build and the products, and wait for a yes.
+- **The owner approves every outward step**: pushing `main`, each upload,
+  each review submission, Play's "Send for review", any public deploy and
+  any message. Ask in chat, naming the build and the products, and wait
+  for a yes.
 - **Account values stay private.** The App Store Connect key id, issuer id
   and key file, the numeric app ids, the Play track details, tester
   addresses and the upload key's password never go in git, docs, commit
-  messages or chat. The scripts read the API key settings from
+  messages, PR text or reports. `asc.mjs` prints build, group and version
+  ids because the next command needs them; use them in the session and
+  don't copy them anywhere. The scripts read the API key settings from
   `.private/release.env` (gitignored) in the main checkout, whose template
   is
   [`release.env.example`](../../.agents/skills/whenboat-release/scripts/release.env.example),
   and the upload key from the gitignored `android/keystore.properties`.
   The scripts look apps up by their public bundle ids, so no app id has to
   be written down.
+- **Output folders stay outside the repo.** xcodebuild writes the key id
+  and issuer id into its logs, and the export names the team and the
+  certificate. The scripts refuse a folder inside a checkout and make it
+  private; don't quote those logs.
 - **Agents never sign in.** Passwords, two-factor codes and the consoles'
   sign-in belong to the owner. Some console buttons (App Privacy
   "Publish", for one) refused an agent's click and were left to the owner.
@@ -40,7 +47,12 @@ skill. Related pages, not repeated here:
    pushed.
 2. GitHub Actions is green on that exact commit: every workflow that ran,
    `apple` for an Apple build and `Android` for a Play build. The scripts
-   check this and refuse to upload otherwise.
+   check this and refuse to upload otherwise. Both workflows are
+   path-filtered and run on the head commit of a push only, so release
+   from the bump commit, pushed as the last commit of its push
+   (section 2). The scheduled
+   workflows (`ingest`, `feed-smoke`, `bundle-timetable`) test the feeds,
+   not the commit, and are left out (`CI_IGNORE`).
 3. The owner has said to ship, and has approved the tester notes ("What to
    Test", Play release notes), drafted from [../state.md](../state.md).
 
@@ -52,21 +64,26 @@ skill. Related pages, not repeated here:
 | Google Play | `versionCode` in `android/app/build.gradle.kts` | Higher than any `versionCode` Play has seen, ever. `versionName` follows `MARKETING_VERSION`. |
 
 Keep the two numbers the same where you can (build 3 was 3 on both).
+Before picking them, read the Android row of
+[../state.md](../state.md#at-a-glance): it records the highest
+`versionCode` Play has seen when `main` is behind it.
 Commit `apple/project.yml`, `apple/WhenBoat.xcodeproj/project.pbxproj` and
 `android/app/build.gradle.kts` together, never the
-`WhenBoatWatch.xcscheme` churn. Push `main` and wait for CI.
-
-**Stale as of 2026-12-08:** Play's `versionCode` 3 was built from a local
-release branch whose bump never reached `main`, which still reads
-`versionCode = 2`. The next Play build must be 4 or higher.
+`WhenBoatWatch.xcscheme` churn. With the owner's go-ahead, push `main` with
+the bump as the last commit of the push, so `apple` and `Android` run on
+exactly that commit, and wait for CI. A run cancelled by a newer push
+needs `gh run rerun <id>` (`apple` can also be started with
+`gh workflow run apple.yml`; `Android` has no manual trigger).
 
 ## 3. Apple: archive and upload
 
-Work in a fresh worktree at the pushed commit, outside the repo, so local
-edits can't leak into a build:
+Work in a fresh worktree at the pushed bump commit (not whatever
+`origin/main` has moved to since), outside the repo, so local edits can't
+leak into a build. The scripts refuse a tree with changes or untracked
+files.
 
 ```bash
-git fetch origin && git worktree add --detach <scratch>/release-N origin/main
+git fetch origin && git worktree add --detach <scratch>/release-N <bump-sha>
 S=.agents/skills/whenboat-release/scripts
 $S/apple-upload.sh <scratch>/release-N N <scratch>/apple-N            # archive + checks
 SKIP_ARCHIVE=1 $S/apple-upload.sh --upload <scratch>/release-N N <scratch>/apple-N   # owner OK first
@@ -90,24 +107,26 @@ and [`ExportOptions.plist`](../../.agents/skills/whenboat-release/scripts/Export
 
 ## 4. App Store Connect: TestFlight
 
-With [`asc.mjs`](../../.agents/skills/whenboat-release/scripts/asc.mjs)
-(`node asc.mjs` lists its commands; `ASC_DRY_RUN=1` prints writes without
-sending them). Bundle ids: `com.whenboat.app` (iOS and macOS) and
+With [`asc.mjs`](../../.agents/skills/whenboat-release/scripts/asc.mjs),
+from the repo root with `S=.agents/skills/whenboat-release/scripts` as in
+section 3 (`node $S/asc.mjs` lists its commands; `ASC_DRY_RUN=1` prints
+writes without sending them). It reads `.private/release.env` from the
+main checkout itself. Bundle ids: `com.whenboat.app` (iOS and macOS) and
 `com.whenboat.woodstock` (iOS).
 
 1. **Wait for processing**:
-   `node asc.mjs wait-build com.whenboat.app N IOS` (and `MAC_OS`, and
+   `node $S/asc.mjs wait-build com.whenboat.app N IOS` (and `MAC_OS`, and
    `com.whenboat.woodstock N IOS`). It prints the build's id.
 2. **Team** (internal) gets each build by itself. Adding a build to an
    internal group through the API fails with 422 "Cannot add internal
    group to a build".
-3. **Public beta** (external): `node asc.mjs groups <bundleId>`, then
-   `node asc.mjs add-to-group <groupId> <buildId>`.
+3. **Public beta** (external): `node $S/asc.mjs groups <bundleId>`, then
+   `node $S/asc.mjs add-to-group <groupId> <buildId>`.
 4. **What to Test**: builds 1 and 2 had it typed on the build's page in
    App Store Connect (Test Details). `asc.mjs what-to-test` does the same
    through the API but hasn't been run (UNVERIFIED). Whether build 3 got a
    note isn't recorded (UNVERIFIED).
-5. **Beta App Review** (owner OK): `node asc.mjs submit-beta <buildId>`.
+5. **Beta App Review** (owner OK): `node $S/asc.mjs submit-beta <buildId>`.
    The answer is `WAITING_FOR_REVIEW`. Done this way for all three
    products of build 3 on 2026-12-07.
 
@@ -121,24 +140,24 @@ and Woodstock iOS, each with build 3 attached and release type `MANUAL`.
 Woodstock's empty macOS version was deleted, because Woodstock has no Mac
 app.
 
-1. **Find the ids**: `node asc.mjs versions <bundleId>`, then
-   `node asc.mjs localizations <versionId>` for the en-US localization.
+1. **Find the ids**: `node $S/asc.mjs versions <bundleId>`, then
+   `node $S/asc.mjs localizations <versionId>` for the en-US localization.
 2. **Listing copy** from [store-worksheet.md](store-worksheet.md), sent
    with raw calls. These ran on 2026-12-07:
 
    ```bash
-   node asc.mjs PATCH /v1/appStoreVersionLocalizations/<locId> \
+   node $S/asc.mjs PATCH /v1/appStoreVersionLocalizations/<locId> \
      '{"data":{"type":"appStoreVersionLocalizations","id":"<locId>","attributes":{"description":"…","keywords":"…","promotionalText":"…"}}}'
-   node asc.mjs GET /v1/appStoreVersions/<versionId>/appStoreReviewDetail   # its id
-   node asc.mjs PATCH /v1/appStoreReviewDetails/<id> \
+   node $S/asc.mjs GET /v1/appStoreVersions/<versionId>/appStoreReviewDetail   # its id
+   node $S/asc.mjs PATCH /v1/appStoreReviewDetails/<id> \
      '{"data":{"type":"appStoreReviewDetails","id":"<id>","attributes":{"notes":"…"}}}'
-   node asc.mjs PATCH /v1/appStoreVersions/<versionId> \
+   node $S/asc.mjs PATCH /v1/appStoreVersions/<versionId> \
      '{"data":{"type":"appStoreVersions","id":"<versionId>","attributes":{"releaseType":"MANUAL"}}}'
    ```
 
-3. **Attach the build**: `node asc.mjs attach-build <versionId> <buildId>`.
+3. **Attach the build**: `node $S/asc.mjs attach-build <versionId> <buildId>`.
 4. **Screenshots** (section 7):
-   `node asc.mjs screenshots <locId> <DISPLAY_TYPE> <dir> --dry`, then
+   `node $S/asc.mjs screenshots <locId> <DISPLAY_TYPE> <dir> --dry`, then
    again without `--dry`. It replaces the whole set with the folder's PNGs
    in name order. Sets uploaded so far: `APP_IPHONE_67`, `APP_IPHONE_61`,
    `APP_IPAD_PRO_3GEN_129` and, for the Mac, `APP_DESKTOP`.
@@ -154,7 +173,7 @@ app.
 ## 6. Google Play
 
 1. **Bundles**:
-   `.agents/skills/whenboat-release/scripts/android-bundles.sh <scratch>/release-N N <scratch>/android-N`.
+   `$S/android-bundles.sh <scratch>/release-N N <scratch>/android-N`.
    It checks the `versionCode` and CI, builds `bundleWhenboatRelease` and
    `bundleWoodstockRelease`, and checks that each AAB is signed, printing
    the upload certificate's SHA-256 to compare with Play Console → App
@@ -166,8 +185,10 @@ app.
    Keep an offline backup of the upload key; that is the owner's job.
 3. **Play Console** (owner signed in), for each app: Testing → Closed
    testing → the **Alpha** track → Create new release → upload the AAB →
-   release notes → save, then Publishing overview → **Send for review**
-   (owner OK).
+   release notes → save, then Publishing overview → **Send for review**.
+   The owner does it, or an agent drives the Console in the owner's
+   signed-in browser. Either way the upload and Send for review each need
+   the owner's yes for that `versionCode`.
 4. **Managed publishing** can't be turned on before an app's first
    publish. The plan is review on closed testing first, then promote to
    production.
@@ -196,6 +217,10 @@ The recipe is [store-worksheet.md](store-worksheet.md#screenshot-recipe)
 - Update [../state.md](../state.md): the "At a glance" table and the
   [build and beta history](../state.md#build-and-beta-history).
 - Tick what's done in [checklist.md](checklist.md).
+- When a store version is released, add its link to
+  `web/src/data/store-links.json` (public content: the owner's OK first).
+- **Parity pass**, after each Apple beta:
+  [agent-workflows.md](../guides/agent-workflows.md#parity-passes).
 - Keep account details and review correspondence in `.private/` only.
 
 ## Rollback and replacing a build

@@ -437,8 +437,10 @@ fixtures, timetable snapshot, API and shared code. What ran where:
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
   `MARKETING_VERSION` 1.0.0, build 3 (`apple/project.yml`, TestFlight
   beta 3); Android `versionName` 1.0.0, `versionCode` 2 on `main`
-  (`android/app/build.gradle.kts`; Play closed testing is reported at
-  `versionCode` 3, UNVERIFIED from the repo).
+  (`android/app/build.gradle.kts`), but Play has seen 3, built from a
+  release branch on 2026-12-07, so the next is 4 or higher
+  ([state.md](../state.md#at-a-glance),
+  [ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers)).
   Decide whether it keeps them or gets its own.
 - [ ] **Android signing.** Both flavors read the same
   `android/keystore.properties`. Decide whether Woodstock uses the same
