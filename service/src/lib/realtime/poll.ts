@@ -483,7 +483,14 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
     ));
 
   const notes = new Set<string>();
+  /** Join counts of this poll's new trip updates, summed over the sources that sent any. */
   let stats: NormalizeStats | undefined;
+  const addStats = (a: NormalizeStats | undefined, b: NormalizeStats): NormalizeStats => ({
+    trips: (a?.trips ?? 0) + b.trips,
+    unknown: (a?.unknown ?? 0) + b.unknown,
+    ambiguous: (a?.ambiguous ?? 0) + b.ambiguous,
+    unsupported: (a?.unsupported ?? 0) + b.unsupported,
+  });
   /** 511 route id → published routeId for one operator. */
   const routesOf = (op: string) =>
     new Map(
@@ -581,7 +588,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
         const tu = effective.get(tuKey);
         if (tu?.kind === "ok") {
           const r = normalizeTripUpdates(tu.feed, ctx);
-          stats = r.stats;
+          stats = addStats(stats, r.stats);
           // Through trips are derived from their parts' final entries, after late updates merge.
           trips.push(...withThroughTrips(mergeTrips((prev?.trips ?? []).filter(mine), r.trips, clock), days));
           observed = Math.min(observed ?? Infinity, (tu.feed.timestamp ?? 0) * 1000);

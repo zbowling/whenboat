@@ -811,7 +811,9 @@ describe("overlapping polls", () => {
       });
     const sbCancelled = (d: RealtimeDoc | null) => cancelled(d).sort();
 
-    await both(t("16:53:30"), "cancellation");
+    const first = await both(t("16:53:30"), "cancellation");
+    // The join counts cover both operators' feeds, not only the last one read (GG's is empty).
+    expect(first.stats!.trips).toBeGreaterThan(0);
     const published = await doc(store);
     expect(published!.observedAt).toBe("2026-12-07T16:45:00-08:00"); // GG's, the older one
     expect(sbCancelled(published)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
