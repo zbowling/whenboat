@@ -855,14 +855,9 @@ the root `AGENTS.md`.
      `privacy.md`), which only the owner changes.
    - **Goes elsewhere:** anything else about terms, rights or risk goes in
      `.private/` (gitignored) or to the owner directly.
-8. **Code says what it does, not who decided it.** No code, config,
-   fixture, data file or design study names the project's owner or AI
-   agents ("owner decision", "owner question", "until the owner decides",
-   "owner to time", "agent-recorded"), and no config tracks who signed off
-   on what. Write the fact instead ("decision 2026-12-06", "open question
-   6", "UNVERIFIED: to be timed"); who decides and what is open go in
-   `docs/`. `.github/scripts/plain-words.sh` checks it in CI (`hygiene`)
-   and in `verify.sh`.
+8. **Code says what it does, not who decided it.** Comments, config and
+   fixtures never mention the owner, agents, sign-offs or who still has to
+   act. Decisions and open questions go in `docs/`.
 9. **Binaries earn their place.** Downscale screenshots; don't commit
    renders a script can regenerate; explain any new file over 1 MB in the
    commit message.
@@ -886,8 +881,6 @@ the root `AGENTS.md`.
     git diff --cached --name-only --diff-filter=A -z | xargs -0 -I{} sh -c '[ $(wc -c < "{}") -gt 1000000 ] && echo "large: {}"'
     # The identity this commit will carry
     git config user.email
-    # Owner or agent wording outside the docs (rule 8)
-    .github/scripts/plain-words.sh
     ```
 
     The scan is a net, not a proof: it matches this page's own patterns, and

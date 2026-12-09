@@ -82,18 +82,9 @@ terms and privacy pages are the owner's: only the owner changes them.
 Anything else about terms, rights or risk goes in `.private/` or to the
 owner directly.
 
-**Code says what it does, not who decided it.** No code, config, fixture,
-data file or design study names the project's owner or AI agents: no
-"owner decision", "owner question", "until the owner decides", "owner to
-time", "agent-recorded", and no config fields or records that track who
-signed off on what (an `enabledSignOff` was removed for this on
-2026-12-08). Write what the code does and the plain fact behind it
-("decision 2026-12-06", "open question 6", "UNVERIFIED: to be timed").
-Who decides, what is still open and why live in `docs/` (`docs/product.md`
-for the owner's direction) and in conversation. CI enforces it:
-`.github/scripts/plain-words.sh` (the `hygiene` workflow and `verify.sh`)
-fails on any such word outside `docs/`, `*.md`, `.agents/` and license
-texts.
+**Code says what it does, not who decided it.** Comments, config and
+fixtures never mention the owner, agents, sign-offs or who still has to act.
+Decisions and open questions go in `docs/`.
 
 **History.** The repository is public, and `main` is linear: no merge
 commits (GitHub refuses them; pull requests merge by rebase only, and

@@ -17,11 +17,6 @@ Actions runs these same checks; running them locally first keeps `main` green.
 FAST=1 .agents/skills/whenboat-verify/scripts/verify.sh   # skip builds/e2e while iterating
 ```
 
-Every run first checks plain words (`.github/scripts/plain-words.sh`, also
-the `hygiene` workflow): no code, config, fixture, data file or study may
-name the project's owner or AI agents. Say what the code does; decisions
-and open questions go in `docs/`.
-
 The script maps paths to products the way CI's path filters do (a change
 under `service/fixtures/` or `service/contracts/` verifies **every** client;
 `docs/privacy/inventory.md` verifies web, whose privacy e2e reads it), runs
