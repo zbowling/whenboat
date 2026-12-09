@@ -609,15 +609,17 @@ final class StoreScreenshots: XCTestCase {
         _ frames: [CGRect], top: CGFloat, bottom: CGFloat, minShift: CGFloat, mayHideUnderTop: Bool, required: (CGRect, CGFloat)?,
         fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = []
     ) -> CGFloat? {
-        // Each frame forbids an open interval of shifts.
-        var forbidden: [(CGFloat, CGFloat)] = []
+        // Each frame forbids an open interval of shifts, and how much of the frame's bottom
+        // may pass the edge with nothing showing (a line's leading, `inkless`; under a list's
+        // top edge, a pinned header, only `inklessBelow`: a descender sits there).
+        var forbidden: [(CGFloat, CGFloat, CGFloat)] = []
         for f in frames {
-            forbidden.append((f.minY - bottom, f.maxY - bottom + bottomMargin))
-            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
-            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound)) }
+            forbidden.append((f.minY - bottom, f.maxY - bottom + bottomMargin, inkless))
+            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top, inklessBelow) : (f.minY - top, f.maxY, inkless))
+            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound, inkless)) }
         }
         for f in cards {
-            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
+            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top, inkless) : (f.minY - top, f.maxY, inkless))
         }
         // Never past what this snapshot shows: moved down, content above it (seen at no
         // other position: a list only reports the cells on screen) would come in under the
@@ -634,17 +636,22 @@ final class StoreScreenshots: XCTestCase {
         }
         guard lo <= hi else { return nil }
         // A text's frame takes in its line's leading: 3 pt of it past an edge shows no ink.
-        let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.0 + inkless && t < $0.1 - inkless } }
+        let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.0 + inkless && t < $0.1 - $0.2 } }
         var candidates: [CGFloat] = [0, lo]
         // Each interval's ends, and its ends inside the leading allowance: a gap narrower
         // than a point between two intervals (Woodstock's Spanish sheet: its footnote whole
         // and its first card whole only at 37 to 38 pt) is found too.
-        for (a, b) in forbidden { candidates += [a, b, a - 1, b + 1, a + inkless, b - inkless] }
+        for (a, b, below) in forbidden { candidates += [a, b, a - 1, b + 1, a + inkless, b - below] }
         return candidates.filter(ok).min { abs($0 - minShift) < abs($1 - minShift) }
     }
 
     /// How far (pt) a frame may cross an edge with nothing showing: a line's leading.
     static let inkless: CGFloat = 3
+
+    /// How far a text's bottom may hang below a pinned header with nothing showing: a
+    /// descender sits in its frame's bottom (Woodstock's Spanish timetable, 2026-12-09: the
+    /// `p` of `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed).
+    static let inklessBelow: CGFloat = 1
 
     /// The first piece cut at an edge now, or nil: one that straddles the
     /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
@@ -665,7 +672,8 @@ final class StoreScreenshots: XCTestCase {
                 continue
             }
             let atBottom = f.minY < bottom - inkless && f.maxY > bottom - bottomMargin + inkless
-            let atTop = mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
+            let atTop =
+                mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inklessBelow) : (f.minY < top - inkless && f.maxY > inkless)
             let faded = fade.map { f.minY < $0.upperBound - inkless && f.maxY > $0.upperBound + inkless } ?? false
             if atBottom || atTop || faded { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
         }
@@ -1058,6 +1066,11 @@ final class StoreEdgeChecks: XCTestCase {
         // A row mostly under the header, hanging above the list's top: the header is still the one pinned.
         if StoreScreenshots.pinnedTop(timetable(rowShift: 20), top: listTop).pinned != ["48|TODAY · TUE DEC 8"] {
             return "a row hanging above the list's top counts as the header"
+        }
+        // A row's text 2 pt below the pinned header, the rest under it: its descenders show (cut).
+        let hanging = timetable(rowShift: 150 + 18 + 22 - (listTop + 30) - 2)
+        guard StoreScreenshots.cutPiece(hanging, top: listTop, bottom: bottom, mayHideUnderTop: true) != nil else {
+            return "a row's text hanging 2 pt below the pinned header isn't cut"
         }
         // Rows clear of the header (none under it): nothing pinned, nothing cut.
         let clear = timetable(rowShift: -27)

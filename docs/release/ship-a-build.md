@@ -302,7 +302,10 @@ their own frame at the top: a card whose rounded top is under the sheet's
 bar is cut even with its text whole below it (Woodstock's Spanish
 reminder, 2026-12-09, passed on its text), and no timetable row's text
 may end within 12 pt of the screen's bottom (`10:26 leave 9:53`, whole,
-sat 4 pt from it and read as running off the screen). A scene with no
+sat 4 pt from it and read as running off the screen). A text's frame may
+pass an edge by its leading (3 pt) with nothing showing, but under a
+pinned header only by 1 pt: a descender sits in a frame's bottom (the `p`
+of `podrías` peeked out under `HOY · MAR 8 DIC`). A scene with no
 clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed
