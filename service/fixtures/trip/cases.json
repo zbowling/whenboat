@@ -10959,7 +10959,7 @@
       },
       {
         "id": "turn-ambiguous-habit",
-        "note": "WhenBoat in Alameda with a precise fix between S and M (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
+        "note": "WhenBoat in Alameda with a precise fix near S, with M also a candidate (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
         "input": {
           "catalog": "bay",
           "boards": "weekdays",

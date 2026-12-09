@@ -11,7 +11,10 @@ license, NOTICE and TRADEMARKS.md went in the same day.
 What publishing as is left open (each is the owner's call):
 
 - D1 is moot unless the owner later moves to a fresh public repo; the
-  history items that D1 would have dropped (M1, L1, M14) are public.
+  history items that D1 would have dropped (M1, L1, M14) are public, and
+  so are the old wording of L2 and the test values L5 replaced. Keeping
+  them, or rewriting the history (`git filter-repo` and a force push), is
+  the owner's call.
 - D10 (L5, the test and demo coordinates, still to check on a map) was
   listed as blocking a public push.
 - GitHub-side settings, turned on 2026-12-08 with the owner's OK: secret
@@ -397,8 +400,11 @@ band says nothing") and `web/brand/studies/` (`words/index.html`,
 `live-activity/trip.html`) paraphrase the pickup moment without the family
 member ("someone picking them up", "call ahead"); the full transcript is
 in `.private/` (M4). The Golden Gate draft stays out of git (L14). Scope:
-the old wording is in history (private repo) from the 2026-12-06 commit;
-the fresh-history publish drops it.
+HIST. The old wording is still in the public history (the repo went
+public with its full history on 2026-12-08, D1), from the 2026-12-06
+commit to the paraphrase. Only rewriting the history (`git filter-repo`
+and a force push, which `main`'s protection now blocks) or a fresh public
+repo would drop it: the owner's call.
 
 **L3. Private chat messages quoted verbatim.** "The owner, verbatim: …"
 quotes with informal phrasing in `docs/design/woodstock.md:62`,
@@ -437,12 +443,16 @@ They were deliberately not reverse-geocoded, because that would send them
 to a third party (**UNVERIFIED**). Scope: WT, IDX, HIST. Fix (D10): look
 at them on a map; move any that is a home, an office or a neighbour's
 house to a public corner or park at a similar distance, and update the
-expected strings in the tests. Done for the fixtures, unit tests and docs:
-a fix that isn't a terminal, a gate or a synthetic grid point is measured
-from a public landmark (Alameda City Hall, the Alameda Free Library's West
-End branch, Alameda Point Waterfront Park, Encinal High School), including
-the straight-line distances of `trip/cases.json`'s rule 5 cases and the
-Woodstock indoor-fix test; the files above outside those are left.
+expected strings in the tests. Status, 2026-12-08: the rule 5 cases of
+`trip/cases.json` (their straight-line distances), the Woodstock
+indoor-fix unit test and the docs that mirror them now measure from
+public landmarks (Alameda City Hall, the Alameda Free Library's West End
+branch, Alameda Point Waterfront Park, Encinal High School). The other
+unit-test and demo points (the files above, the Woodstock tests'
+`aWalkAway` and `inland`, the trip and here demo spots) are agent-chosen
+offsets, still to be checked by eye. The values those fixtures and tests
+used before are still in the public history (D1); only rewriting the
+history or a fresh public repo would drop them: the owner's call.
 
 **L6. Future survey points.** The checklist asks for 30 walks and 10
 drives recorded "door to gate" for `service/travel/ground-truth.json`
