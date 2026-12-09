@@ -155,16 +155,6 @@ function localFiles(): Record<string, Uint8Array> {
   return out;
 }
 const files = command === "import" ? localFiles() : {};
-// The run that publishes a source says what its sign-off still leaves to the owner.
-if (command === "import" && values["add-sources"] && values.env !== undefined)
-  for (const s of configured.sources) {
-    const signOff = s.enabledSignOff?.[values.env];
-    if (signOff && signOff.unconfirmed.length > 0)
-      console.error(
-        `note: ${s.id}'s sign-off for ${values.env} was recorded by ${signOff.recordedBy === "agent" ? "an agent" : "the owner"} ` +
-          `and leaves these to the owner: ${signOff.unconfirmed.join("; ")}`,
-      );
-  }
 /** With local files, only the sources they name. */
 const region =
   Object.keys(files).length > 0

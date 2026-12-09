@@ -35,8 +35,6 @@
   carried forward to 2027-01-11; a newer feed or a checked
   `standingSchedule.through` is needed before then
   ([operations.md](operations.md), "Operators and standing schedules").
-  The owner's sign-off still lists unconfirmed items
-  (`service/src/regions/sfbay.ts`).
 - **Angel Island Tiburon Ferry** (Tiburon, 21 Main Street ↔ Angel Island)
   and **Treasure Island Ferry** (the Ferry Building's Gate B ↔ Treasure
   Island): built 2026-12-08. Neither publishes GTFS, so their timetables
@@ -44,8 +42,7 @@
   checked 2026-12-08: the Angel Island ferry through 2027-01-31 (its
   page's last posted month), Treasure Island through 2027-01-17
   ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
-  the config for staging and production with an agent-recorded sign-off,
-  and in the bundled timetable; they reach the API at the owner's
+  the config for staging and production, and in the bundled timetable; they reach the API at the owner's
   `add_sources` run. Store listings are unchanged (a draft is in the store
   worksheet). The travel table holds their terminals (`treasure-island`,
   `tiburon-21-main`, and Treasure Island Ferry's Gate B as

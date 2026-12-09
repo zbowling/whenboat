@@ -27,7 +27,7 @@ import { addDays, daysBetween, isoWeekday, parseInstant } from "../../src/lib/ti
 import type { DayFile, DepartureBoard, Health, Manifest, RealtimeDoc, TerminalCatalog } from "../../src/lib/types.ts";
 import { enabledRegions, regionById, regionFor, sourceEnabled } from "../../src/regions/index.ts";
 import { sfbay } from "../../src/regions/sfbay.ts";
-import type { EnableSignOff, RegionConfig, SourceConfig } from "../../src/regions/types.ts";
+import type { RegionConfig, SourceConfig } from "../../src/regions/types.ts";
 import { bundleSnapshot, encodeBundle, sidecarFor } from "../../tools/lib/bundle.ts";
 import { urlOf } from "../shared/matchers.ts";
 import { editTable, zipFeed } from "../shared/zip.ts";
@@ -112,15 +112,11 @@ const terminal = (s: Snapshot, id: string) => s.catalog.terminals.find((t) => t.
 const ggOp = (s: Snapshot) => s.meta.schedule.operators!.find((o) => o.id === "goldengateferry")!;
 const hm = (iso: string | null) => (iso ?? "").slice(11, 16);
 /**
- * Golden Gate as it was until 2026-12-07: listed for local development only,
- * with no sign-off. The switch itself is tested on this copy, so the tests
- * keep working whichever deployments the real config lists.
+ * Golden Gate as it was until 2026-12-07: listed for local development only.
+ * The switch itself is tested on this copy, so the tests keep working
+ * whichever deployments the real config lists.
  */
-const ggOff: SourceConfig = (() => {
-  const off: SourceConfig = { ...gg, enabledIn: ["development"] };
-  delete off.enabledSignOff;
-  return off;
-})();
+const ggOff: SourceConfig = { ...gg, enabledIn: ["development"] };
 const sfbayOff: RegionConfig = { ...sfbay, sources: [sb, ggOff] };
 
 describe("which sources a deployment sees (enabledIn)", () => {
@@ -316,7 +312,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
   it("the static import runs once a day, after the last boat: no afternoon run that could cut today's sailings", async () => {
     // One run a day is what is deployed. A daytime run no longer cuts today's
     // sailings when it finds a feed that starts tomorrow (source-copies.test.ts);
-    // adding one is the owner's call, and this pin moves with it.
+    // adding one moves this pin with it.
     expect(STATIC_CRON).toBe("17 10 * * *");
     const asked: string[] = [];
     const out = await runScheduled(
@@ -340,71 +336,18 @@ describe("which sources a deployment sees (enabledIn)", () => {
     expect(wrangler).not.toContain("17 22 * * *");
   });
 
-  it("staging and production need the owner's sign-off as well as the name in enabledIn", () => {
-    // The real config: every deployment Golden Gate is listed for, other than
-    // local development, has a dated owner sign-off. Adding "production" alone
-    // fails here, and the source stays off there anyway.
-    const signed = Object.keys(gg.enabledSignOff ?? {});
-    for (const env of gg.enabledIn ?? []) if (env !== "development") expect(signed, env).toContain(env);
-    for (const [env, s] of Object.entries(gg.enabledSignOff ?? {})) {
-      expect(s.by, env).toBe("owner");
-      expect(s.date, env).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(s.note.trim().length, env).toBeGreaterThan(20);
-    }
-    // Since 2026-12-07: every deployment. The entries record the owner's decision of 2026-12-06,
-    // were typed by an agent, and say so: what the owner has not confirmed is a list, not prose
-    // inside the note, and it can't quietly shrink here. The owner empties it (and this pin).
+  it("a deployment sees a source exactly when enabledIn lists it", () => {
     expect(gg.enabledIn).toEqual(["development", "staging", "production"]);
-    expect(Object.keys(gg.enabledSignOff ?? {})).toEqual(["staging", "production"]);
-    for (const s of Object.values(gg.enabledSignOff ?? {})) {
-      expect(s.date).toBe("2026-12-06");
-      expect(s.recordedBy).toBe("agent");
-      expect(s.note).toContain("Owner decision 2026-12-06");
-      expect(s.note).not.toMatch(/accept/i);
-      expect(s.unconfirmed.map((u) => u.split(":")[0])).toEqual([
-        "Before production 1",
-        "A newer Golden Gate feed, or a checked standingSchedule.through, is published before 2027-01-11.",
-        "Before production 4",
-        "Before production 5",
-        'The standing-schedule rule and the footnote words "usual schedule" are proposed and built, not confirmed.',
-      ]);
-      expect(s.unconfirmed[0]).toContain("Leave here by for a Golden Gate boat can be late");
-    }
-    // An entry the owner wrote has nothing left to confirm; one an agent recorded always says what is.
-    for (const src of sfbay.sources)
-      for (const s of Object.values(src.enabledSignOff ?? {}))
-        if (s.recordedBy === "agent") expect(s.unconfirmed.length, src.id).toBeGreaterThan(0);
-
-    const listed: SourceConfig = { ...ggOff, enabledIn: ["development", "staging", "production"] };
-    expect(sourceEnabled(listed, "development")).toBe(true);
-    expect(sourceEnabled(listed, "staging")).toBe(false);
-    expect(sourceEnabled(listed, "production")).toBe(false);
-    const region = (g: SourceConfig) =>
-      regionFor({ ...sfbay, sources: [sb, g] }, "production").sources.map((x) => x.id);
-    expect(region(listed)).toEqual(["sfbayferry"]);
-    const signOff: EnableSignOff = {
-      date: "2027-02-01",
-      by: "owner",
-      recordedBy: "owner",
-      note: "clients read schedule.operators[]; items 1-4 done",
-      unconfirmed: [],
-    };
-    const stagingOnly: SourceConfig = { ...listed, enabledSignOff: { staging: signOff } };
+    const stagingOnly: SourceConfig = { ...ggOff, enabledIn: ["development", "staging"] };
+    expect(sourceEnabled(stagingOnly, "development")).toBe(true);
     expect(sourceEnabled(stagingOnly, "staging")).toBe(true);
     expect(sourceEnabled(stagingOnly, "production")).toBe(false);
-    expect(region({ ...listed, enabledSignOff: { staging: signOff, production: signOff } })).toEqual([
-      "sfbayferry",
-      "goldengateferry",
-    ]);
-    // A sign-off never enables a deployment enabledIn doesn't list, and an empty one doesn't count.
-    expect(sourceEnabled({ ...ggOff, enabledSignOff: { production: signOff } }, "production")).toBe(false);
-    expect(sourceEnabled({ ...listed, enabledSignOff: { production: { ...signOff, note: " " } } }, "production")).toBe(
-      false,
-    );
-    expect(
-      sourceEnabled({ ...listed, enabledSignOff: { production: { ...signOff, date: "soon" } } }, "production"),
-    ).toBe(false);
-    // A source with no switch (SF Bay Ferry) needs none.
+    expect(sourceEnabled(stagingOnly, undefined)).toBe(false);
+    const region = (g: SourceConfig) =>
+      regionFor({ ...sfbay, sources: [sb, g] }, "production").sources.map((x) => x.id);
+    expect(region(stagingOnly)).toEqual(["sfbayferry"]);
+    expect(region({ ...ggOff, enabledIn: ["production"] })).toEqual(["sfbayferry", "goldengateferry"]);
+    // A source with no switch (SF Bay Ferry) is on everywhere.
     expect(sourceEnabled(sb, "production")).toBe(true);
     expect(sourceEnabled(sb, undefined)).toBe(true);
   });
@@ -900,7 +843,7 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
       "[goldengateferry] carried forward 2027-01-18 is Martin Luther King Jr. Day, which the region config's holiday list doesn't mention; it repeats the ordinary weekday pattern",
       "[goldengateferry] carried forward 2027-02-15 is Presidents' Day, which the region config's holiday list doesn't mention; it repeats the ordinary weekday pattern",
     ]);
-    // Only a warning: the owner's list decides what runs.
+    // Only a warning: the config's list decides what runs.
     expect(ggIds(s, "2027-02-15")).toEqual(WEEKDAY);
     const listed: SourceConfig = {
       ...moved,

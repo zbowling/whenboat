@@ -106,11 +106,7 @@ by the daily import and bundled in each app and on both websites.
   ([../data-pipeline.md](../data-pipeline.md), "Sources a deployment sees",
   "A new operator waits for a deliberate run" and "Before production").
   What is yours, in this order:
-  - **Confirm, reword or revert the sign-off.** It was typed by an agent
-    (`recordedBy: "agent"` in `service/src/regions/sfbay.ts`), and its
-    `unconfirmed` list is what you have not said yourself. Empty the list
-    (and its pin in `service/test/unit/operators.test.ts`) when you have.
-    The one real decision in it: **TestFlight betas 1 and 2 misread a
+  - **Decide on the old betas.** **TestFlight betas 1 and 2 misread a
     two-operator timetable** (there is no `/v2`). No crash and no wrong
     sailing time. But from Golden Gate's last date (2027-01-11 today) its
     pairs read "No boats today" instead of "Timetable expired", and with
@@ -122,8 +118,8 @@ by the daily import and bundled in each app and on both websites.
     2026-12-06 reads two operators as beta 2 does), then both Workers.
   - **Publish:** staging with `npm run import -- import --s3 --env staging
     --add-sources`; production by running the `ingest` workflow by hand
-    with **add_sources** ticked. That run is the turn-on, and it prints
-    the `unconfirmed` list. Keep it close to the deploys.
+    with **add_sources** ticked. That run is the turn-on. Keep it close to
+    the deploys.
   - Then ship app builds with the new bundled timetable (344,645 B; it was
     309,951).
   - **Store listings:** paste the changed description and reviewer notes

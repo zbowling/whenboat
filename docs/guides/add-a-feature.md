@@ -228,8 +228,8 @@ Which surfaces show which lines today is the "Answer lines" rule in
 - Never touch the owner's running emulator (`emulator-5560`).
 - Agents can't capture the Mac screen, can't use physical devices, and
   never deploy, edit the stores, post advisories to staging or production,
-  turn on 511 realtime, or write an operator's `enabledSignOff` without the
-  owner. See [release/checklist.md](../release/checklist.md).
+  turn on 511 realtime, or turn an operator on for staging or production
+  (`enabledIn`) without the owner. See [release/checklist.md](../release/checklist.md).
 
 **Docs and commits**
 

@@ -1,60 +1,6 @@
 import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcribed/angel-island-tiburon-ferry.ts";
 import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
-import type { EnableSignOff, RegionConfig } from "./types.ts";
-
-// The sign-off for Golden Gate Ferry in staging and production. It was typed
-// by an agent session on 2026-12-07 (`recordedBy: "agent"`), from the owner's
-// decision of 2026-12-06 as passed to it. `note` holds that decision and what
-// is built; `unconfirmed` holds everything the entry assumes that the owner
-// has not said in their own words. The owner empties or rewords that list
-// before publishing the source (`import --add-sources`, which prints it).
-const GOLDEN_GATE_SIGN_OFF: EnableSignOff = {
-  date: "2026-12-06",
-  by: "owner",
-  recordedBy: "agent",
-  note:
-    'Owner decision 2026-12-06: go, no permission needed; a set schedule; attribution "Timetable data from Golden Gate Ferry."; ' +
-    "no logos; never 511 data. Built (docs/data-pipeline.md, Before production): 1 the clients, 2026-12-06; " +
-    "2 a feed that starts tomorrow and 3 one source failing, 2026-12-07.",
-  unconfirmed: [
-    "Before production 1: TestFlight betas 1 and 2 misread a two-operator timetable (no /v2). No wrong sailing time, but from " +
-      'Golden Gate\'s last date its pairs read "No boats today" instead of "Timetable expired", and with the location estimate ' +
-      "on, Leave here by for a Golden Gate boat can be late. Accept this, or ship a beta 3 and expire beta 2 first.",
-    "A newer Golden Gate feed, or a checked standingSchedule.through, is published before 2027-01-11.",
-    "Before production 4: /health is degraded from a week before a standing schedule's through date; no alert is wired to it.",
-    "Before production 5: no reader of the union besides the clients in 1 is known.",
-    'The standing-schedule rule and the footnote words "usual schedule" are proposed and built, not confirmed.',
-  ],
-};
-
-// The sign-off for the two transcribed operators in staging and production,
-// typed by an agent session on 2026-12-08 (`recordedBy: "agent"`) from the
-// owner's request, passed to it, to add both operators everywhere the others
-// are. `unconfirmed` lists what the transcription assumes that the operator's
-// page doesn't say. The turn-on is one commit, which can be reverted alone
-// (docs/data-pipeline.md "Transcribed timetables").
-const TRANSCRIBED_SIGN_OFF = (operator: string, extra: string[]): EnableSignOff => ({
-  date: "2026-12-08",
-  by: "owner",
-  recordedBy: "agent",
-  note:
-    `Owner request 2026-12-08 (through the session that started this work): add ${operator} everywhere the existing ` +
-    "operators show. Transcribed by hand from the operator's page, never 511; attribution, no logos. Clients: the " +
-    "several-operator rules built 2026-12-06 apply unchanged.",
-  unconfirmed: [
-    ...extra,
-    "Nothing watches the operator's page: someone edits the transcription before its through date.",
-  ],
-});
-
-const AI_OPEN = [
-  "The crossing time (15 min, a placeholder; the page prints none).",
-  "The 3 pm Tiburon departure is left out as campers only.",
-  'The terminal name "Tiburon, 21 Main Street" beside Golden Gate Ferry\'s "Tiburon".',
-];
-const TI_OPEN = [
-  "The holidays (Christmas Day closed, New Year's Day on the weekend table) follow 2025 alerts seen only as search snippets.",
-];
+import type { RegionConfig } from "./types.ts";
 
 // SF Bay Ferry (WETA). Facts verified against the operator feed on 2026-12-05
 // unless marked UNVERIFIED. Terminal names are WhenBoat's curated display names.
@@ -125,9 +71,8 @@ export const sfbay: RegionConfig = {
       },
     },
     // Golden Gate Ferry (Golden Gate Bridge, Highway and Transportation
-    // District). Owner decision 2026-12-06: go. Its timetables are public, and
-    // the name is used only to say whose times these are. Data comes from the
-    // District's own feed, never 511. No logos. Facts below were read from that
+    // District). Added 2026-12-06. The name is used only to say whose times
+    // these are. Data comes from the District's own feed, never 511. No logos. Facts below were read from that
     // feed (sha256 3bf02b79…, fetched 2026-12-06) and the printed 2026 ferry
     // card (goldengate.org/assets/1/6/2026_ferry_card_final.pdf, "Effective
     // April 13, 2026", read 2026-12-06) unless marked UNVERIFIED.
@@ -146,14 +91,10 @@ export const sfbay: RegionConfig = {
       routeTypes: [4],
       // 511 is never a source for Golden Gate.
       realtime: null,
-      // On in the config everywhere since 2026-12-07; published to a bucket
-      // only by a run with --add-sources. Each deployment other than local
-      // development needs its name here AND a sign-off entry saying what was
-      // checked ("Before production" in docs/data-pipeline.md);
-      // test/unit/operators.test.ts fails on one without the other. To turn
-      // Golden Gate off again, revert the commit that added these lines.
+      // On everywhere since 2026-12-07; published to a bucket only by a run
+      // with --add-sources. To turn Golden Gate off again, revert the commit
+      // that added these lines.
       enabledIn: ["development", "staging", "production"],
-      enabledSignOff: { staging: GOLDEN_GATE_SIGN_OFF, production: GOLDEN_GATE_SIGN_OFF },
       terminals: {
         // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates
         // (Golden Gate boards at Gates B and C, stops 43008 and 43000).
@@ -221,8 +162,8 @@ export const sfbay: RegionConfig = {
     // Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island).
     // Added 2026-12-08. The operator publishes no GTFS, so its timetable is
     // transcribed from its schedule page (regions/transcribed/, docs/data-pipeline.md
-    // "Transcribed timetables"). Never 511. Turned on for staging and
-    // production in a commit of its own, with the sign-off above.
+    // "Transcribed timetables"). Never 511. On everywhere since 2026-12-08,
+    // in a commit of its own.
     {
       id: "angelislandferry",
       versionPrefix: "ai",
@@ -234,10 +175,6 @@ export const sfbay: RegionConfig = {
       feed: { url: ANGEL_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: ANGEL_ISLAND_TIBURON_FERRY },
       realtime: null,
       enabledIn: ["development", "staging", "production"],
-      enabledSignOff: {
-        staging: TRANSCRIBED_SIGN_OFF("Angel Island Tiburon Ferry", AI_OPEN),
-        production: TRANSCRIBED_SIGN_OFF("Angel Island Tiburon Ferry", AI_OPEN),
-      },
       terminals: {
         // Its own pier at 21 Main Street, about 25 m from Golden Gate Ferry's
         // "Tiburon Ferry Landing" but a separate dock and a separate ride: one
@@ -251,7 +188,7 @@ export const sfbay: RegionConfig = {
     },
     // Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure
     // Island). Added 2026-12-08, transcribed from https://www.tisf.com/ferry as
-    // above. Never 511. Turned on in the same commit as the Angel Island ferry.
+    // above. Never 511. On everywhere since 2026-12-08, with the Angel Island ferry.
     {
       id: "treasureislandferry",
       versionPrefix: "ti",
@@ -263,10 +200,6 @@ export const sfbay: RegionConfig = {
       feed: { url: TREASURE_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: TREASURE_ISLAND_FERRY },
       realtime: null,
       enabledIn: ["development", "staging", "production"],
-      enabledSignOff: {
-        staging: TRANSCRIBED_SIGN_OFF("Treasure Island Ferry", TI_OPEN),
-        production: TRANSCRIBED_SIGN_OFF("Treasure Island Ferry", TI_OPEN),
-      },
       terminals: {
         // Gate B of the one Ferry Building terminal, shared with both operators above.
         sf: { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },

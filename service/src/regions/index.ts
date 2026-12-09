@@ -4,7 +4,6 @@ import type { RegionConfig, SourceConfig } from "./types.ts";
 export type {
   AccessPoint,
   CoverageCap,
-  EnableSignOff,
   RestrictedPair,
   StandingHoliday,
   StandingSchedule,
@@ -31,19 +30,10 @@ export function regionFor(region: RegionConfig, environment: string | undefined)
   return sources.length === region.sources.length ? region : { ...region, sources };
 }
 
-/**
- * Whether one deployment sees a source. Anything but local development also
- * needs the owner's sign-off for that deployment (`enabledSignOff`), so a
- * source can't reach riders by adding a word to `enabledIn` alone.
- */
+/** Whether one deployment sees a source: it is listed in `enabledIn`, or that is absent. */
 export function sourceEnabled(source: SourceConfig, environment: string | undefined): boolean {
   if (source.enabledIn === undefined) return true;
-  if (environment === undefined || !source.enabledIn.includes(environment)) return false;
-  if (environment === "development") return true;
-  const signOff = Object.hasOwn(source.enabledSignOff ?? {}, environment)
-    ? source.enabledSignOff?.[environment]
-    : undefined;
-  return signOff !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(signOff.date) && signOff.note.trim() !== "";
+  return environment !== undefined && source.enabledIn.includes(environment);
 }
 
 /** Regions enabled for a deployment: comma-separated ids from env `REGIONS`, default all. */

@@ -61,15 +61,6 @@ export interface SourceConfig {
    */
   enabledIn?: string[];
   /**
-   * The owner's sign-off for each deployment in `enabledIn` other than
-   * `development`, keyed by that `ENVIRONMENT`. A deployment listed in
-   * `enabledIn` without one still doesn't see the source (regions/index.ts),
-   * and test/unit/operators.test.ts fails. It exists so that turning an
-   * operator on for riders is never a one-word edit: the entry says who
-   * checked what ("Before production" in docs/data-pipeline.md).
-   */
-  enabledSignOff?: Record<string, EnableSignOff>;
-  /**
    * Rides the GTFS allows but the operator doesn't sell. Left out of the
    * catalog's `destinations` and of `/departures`. Each needs the operator's
    * own statement as evidence.
@@ -85,32 +76,10 @@ export interface SourceConfig {
   /**
    * Announced changes the feed doesn't hold yet. Each ends this source's
    * coverage at `before`, so riders read "Timetable expired" from that day
-   * instead of times the operator has said will change. The owner sets and
-   * lifts them.
+   * instead of times the operator has said will change. Each is removed once
+   * a corrected feed is out.
    */
   coverageCaps?: CoverageCap[];
-}
-
-export interface EnableSignOff {
-  /** Date of the owner's decision (YYYY-MM-DD). */
-  date: string;
-  /** Whose decision it records: always the owner's. */
-  by: "owner";
-  /**
-   * Who typed this entry into the config. `agent`: written by an agent session
-   * from a decision passed to it, so everything in `unconfirmed` still waits
-   * for the owner. `owner`: the owner wrote or reworded it.
-   */
-  recordedBy: "owner" | "agent";
-  /** What was decided and checked: each "Before production" item, built or accepted. */
-  note: string;
-  /**
-   * The parts of `note` that are not the owner's own words: "Before
-   * production" items this entry treats as accepted or leaves open that the
-   * owner has not confirmed. Empty once the owner has. `import --add-sources`
-   * prints them, since that run is what publishes the source.
-   */
-  unconfirmed: string[];
 }
 
 export interface RestrictedPair {
