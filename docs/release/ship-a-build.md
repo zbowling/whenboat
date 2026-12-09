@@ -403,13 +403,18 @@ Known limits (2026-12-08):
   (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
   clears the launcher, so the dock is empty; the launcher's search bar
   stays. The emulator is thrown away afterwards.
-- iPad, Woodstock and the Mac are written but haven't been run with this
-  story yet (Woodstock's checks and edges included; the Mac records its
-  three shots in the manifest at 9:28, the menu bar's clock in each
-  language's own format, but checks no words or edges); WhenBoat on iPhone
-  and the Android phone were proven in en, es and zh-Hant (2026-12-09,
-  every scene passing its words and edges, the sets assembled from the
-  manifest), the iPhone Lock Screen excepted (the manual step above).
+- iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
+  in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
+  five (2026-12-09, every scene passing its words and edges, the sets
+  assembled from the manifest), the iPhone Lock Screen excepted (the
+  manual step above); the Android phone in en, es and zh-Hant. The Mac
+  builds with no App Group (unsigned, it may not write the group's
+  container: the bundled timetable didn't install and the window read
+  `Couldn't download the timetable`) and names each look to the app; its
+  two window shots work, but **the menu-bar shot doesn't**: the label's
+  click opens no menu-bar window in the headless launch, so `01-menu-bar`
+  is recorded as a failure and that shot is still made by hand. The Mac
+  checks no words or edges.
 - Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
   output folder live outside the repo. Commit only downscaled ones under
   `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),

@@ -20,6 +20,13 @@ enum StoreShot {
         guard let folder, !started else { return }
         started = true
         let delay = Double(UserDefaults.standard.string(forKey: "WBStoreShotDelay") ?? "") ?? 6
+        // `-WBStoreShotLook light|dark`: the app's look, whatever the Mac's (a Mac in dark
+        // mode drew the light shots dark, 2026-12-09).
+        switch UserDefaults.standard.string(forKey: "WBStoreShotLook") {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
         Task { @MainActor in
             MenuBarPopover.showMainWindow(openWindow)
             try? await Task.sleep(for: .seconds(delay))
@@ -35,6 +42,11 @@ enum StoreShot {
                 try? await Task.sleep(for: .seconds(3))
                 if let pop = popoverWindow() {
                     write(pop.contentView?.superview ?? pop.contentView, to: folder.appendingPathComponent("popover.png"))
+                } else {
+                    // UNVERIFIED how to open it here: on 2026-12-09 (macOS 27) the click opened no window,
+                    // also with the app activated first. The list says what there was.
+                    let seen = NSApp.windows.map { "\(type(of: $0)) \($0.identifier?.rawValue ?? "-") visible=\($0.isVisible) \($0.frame)" }
+                    print("StoreShot: no menu-bar window among \(seen)")
                 }
             }
             FileManager.default.createFile(atPath: folder.appendingPathComponent("done").path, contents: Data())

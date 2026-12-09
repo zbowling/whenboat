@@ -24,8 +24,15 @@
 # `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`). Environment: STORE_NOW
 # (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
 # and Android's), APPLE_LOCK (as the iOS script), STORE_ALLOW_MIXED.
-# UNVERIFIED: the Mac's shots don't check their words or edges yet, and this
-# version (on the manifest, the clock per language) hasn't run a whole set.
+# The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
+# the group's container (the bundled timetable failed to install and every
+# window read "Couldn't download the timetable", 2026-12-09), so its files go
+# to the scratch home's Application Support. Each look is named to the app
+# (-WBStoreShotLook), so a Mac in dark mode doesn't draw the light shots dark.
+# UNVERIFIED: the Mac's shots don't check their words or edges yet, and the
+# menu-bar shot fails: the label's click opens no menu-bar window in the
+# headless launch (2026-12-09), so 01-menu-bar is recorded as a failure
+# (no-menu-bar-window) and the set has the two window shots only.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -71,7 +78,7 @@ if [ $BUILD = 1 ]; then
   say "build WhenBoat (macOS, Debug, dev.storeshots.app)"
   with_lock xcodebuild build -project "$REPO/apple/WhenBoat.xcodeproj" -scheme WhenBoat -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$DERIVED" -quiet \
-    CODE_SIGNING_ALLOWED=NO WB_BUNDLE_PREFIX=dev.storeshots >"$OUT/logs/build-mac.log" 2>&1 \
+    CODE_SIGNING_ALLOWED=NO WB_BUNDLE_PREFIX=dev.storeshots WB_APP_GROUP= >"$OUT/logs/build-mac.log" 2>&1 \
     || die "build failed: logs/build-mac.log"
 fi
 BIN="$DERIVED/Build/Products/Debug/WhenBoat.app/Contents/MacOS/WhenBoat"
@@ -104,8 +111,8 @@ for lang in "${langs[@]}"; do
     rm -rf "$shots"
     mkdir -p "$shots" "$home"
     say "mac $lang $look"
-    appearance=()
-    [ $look = dark ] && appearance=(-AppleInterfaceStyle Dark)
+    # Both looks named (StoreShot sets the app's appearance): the light one must not follow a Mac in dark mode.
+    appearance=(-WBStoreShotLook "$look")
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
     # (The light run's empty array expands to nothing: bash 3.2 under set -u needs the + form.)
     CFFIXED_USER_HOME="$home" "$BIN" -AppleLanguages "($lang)" -AppleLocale "$locale" ${appearance[@]+"${appearance[@]}"} \
