@@ -135,7 +135,8 @@ enum ReminderActions {
         // "Driver defaults"), so the alert sounds at the main screen's leave-by.
         let access = ReminderPlanner.typedAccessMinutes(board: board, sailingId: target, plan: plan, now: ctx.now)
         let reminder = ReminderPlanner.plan(
-            board: board, sailingId: target, now: ctx.now, accessMinutes: access, marginMinutes: plan.marginMinutes,
+            board: board.named(ctx.config.terminalLabels), sailingId: target, now: ctx.now, accessMinutes: access,
+            marginMinutes: plan.marginMinutes,
             sound: settings.reminderSound, style: settings.clockStyle, lang: ctx.lang)
         let scheduler = ReminderScheduler(defaults: ctx.defaults, lockFile: ctx.config.remindersLockFile)
         let outcome = await scheduler.arm(

@@ -31,8 +31,9 @@ object Docks {
 
     /**
      * What riders, the operator's own shuttle timetable and the approved design
-     * call the docks. Woodstock configuration, keyed by terminal id. Never in
-     * engine strings: notification bodies keep the data's own names.
+     * call the docks. Woodstock configuration, keyed by terminal id. The
+     * reminder's words take them too (`variantNamedBoard`): the alert card and
+     * the notification name the docks as the sheet's rows do.
      */
     private val labels = mapOf(ALAMEDA to "Alameda Landing", JACK_LONDON to "Jack London Square")
 

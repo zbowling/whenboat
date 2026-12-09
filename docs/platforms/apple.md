@@ -2944,7 +2944,8 @@ AX2, the answer next, the route below the panel), `increased-contrast-light`
 and `-dark` (Increase Contrast on: the dark set's black page, `#FFD34F`
 number), `timetable` (subtitle `Alameda Landing → Jack London Square`),
 `reminder-sheet` (From and To in dock labels, `Time to Alameda Landing: 8
-min`; the planner's summary keeps the data's names, as engine strings do),
+min`; the planner's summary then kept the data's names; since 2026-12-09 it
+says `Alameda Landing → Jack London Square`, `WoodstockFlowTests` checks it),
 `reminder-sheet-armed` and `reminder-armed` (from `WoodstockFlowTests`:
 `Boat horn set for 5:16 PM`, the panel's `Reminder set · 5:16 PM` with a
 filled bell as soon as the sheet closes, the filled `ink` bell on the 5:26

@@ -492,10 +492,9 @@ the builds keep the engine's wording and the shared behaviour):
 - [ ] Attribution in About only (`Timetable data from San Francisco Bay
   Ferry.` next to `Not affiliated with San Francisco Bay Ferry.`): the
   approved footer drops WhenBoat's operator segment.
-- [ ] Dock labels in notification bodies. Engine strings keep the data's
-  short names (`from Alameda Bohol Circle to Jack London Water Shuttle`);
-  using `Alameda Landing` / `Jack London Square` there would be an engine
-  change.
+- [x] Dock labels in notification bodies: done 2026-12-09. The alert card
+  and the leave alert say `Alameda Landing` / `Jack London Square` on both
+  platforms (design/woodstock.md, "Dock labels").
 - [ ] Apple, from AX1 text sizes up: where the direction switch's halves
   stack, VoiceOver gets a tab row of the two halves instead of the
   segmented control (the spec allows either).

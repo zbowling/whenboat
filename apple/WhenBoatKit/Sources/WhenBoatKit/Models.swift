@@ -15,6 +15,18 @@ public struct TerminalRef: Codable, Hashable, Sendable {
     }
 }
 
+extension TerminalRef {
+    /// This terminal as an app names it on screen (Woodstock's dock labels,
+    /// keyed by id): the label becomes the short name the engine's reminder
+    /// words use; the id and the official `name` stay the data's.
+    public func named(_ labels: [String: String]) -> TerminalRef {
+        guard let label = labels[id] else { return self }
+        var t = self
+        t.shortName = label
+        return t
+    }
+}
+
 public enum SailingStatus: String, Codable, Sendable { case scheduled, cancelled, skipped }
 public enum StopAccess: String, Codable, Sendable { case normal, phone, coordinate, none }
 public enum DateStatus: String, Codable, Sendable { case service, noService, notCovered, unknown }
@@ -111,6 +123,20 @@ public struct DepartureBoard: Codable, Hashable, Sendable {
     public var dates: [DatedStatus]
     public var sailings: [Sailing]
     public var alerts: [Alert]
+}
+
+extension DepartureBoard {
+    /// The board the reminder's words are planned on: its two terminals
+    /// `named` as the app shows them (Woodstock's dock labels), so the alert
+    /// card and the notification say what the sheet's From and To rows say.
+    /// Unchanged without labels (WhenBoat).
+    public func named(_ labels: [String: String]) -> DepartureBoard {
+        guard !labels.isEmpty else { return self }
+        var b = self
+        b.from = from.named(labels)
+        b.to = to.named(labels)
+        return b
+    }
 }
 
 // MARK: Offline data files

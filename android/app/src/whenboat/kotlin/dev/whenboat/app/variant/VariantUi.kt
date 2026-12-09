@@ -22,6 +22,7 @@ import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TerminalRef
 import java.time.Instant
 
@@ -89,6 +90,13 @@ fun variantTimetable(
 
 /** A terminal's name on the reminder sheet's From and To rows. */
 fun variantStopLabel(t: TerminalRef): String = t.name
+
+/**
+ * The board the reminder's words are planned on (the sheet's alert card,
+ * the notification, a moved alert's notice): WhenBoat names terminals as the
+ * data does, so it is the board as built.
+ */
+fun variantNamedBoard(board: DepartureBoard): DepartureBoard = board
 
 /** The home-screen widget's text: the default commute's leave-by time. */
 fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = widgetUiState(inputs)

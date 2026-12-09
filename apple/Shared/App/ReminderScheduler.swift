@@ -232,6 +232,7 @@ final class ReminderScheduler {
         var pass = Pass(start: start)
         let pending = Set(await center.pendingNotificationRequests().map(\.identifier))
         let allowed = Self.allows(await authorizationStatus())
+        let labels = AppConfig.current.terminalLabels
         for saved in snapshot {
             // Changed by the rider while this awaited the OS: theirs stands.
             guard !reminders.changed(since: start).contains(saved.key) else { continue }
@@ -240,7 +241,8 @@ final class ReminderScheduler {
             let out = ReminderPlanner.reconcile(
                 saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
             ) {
-                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+                // Named as the app shows them (Woodstock's dock labels), as when it was armed.
+                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)?.named(labels)
             }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
@@ -404,10 +406,12 @@ final class ReminderScheduler {
     func deliver(key: String, carried: ArmedReminder?, store: SnapshotStore, now: Date, style: ClockStyle) -> Delivery {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
+        let labels = AppConfig.current.terminalLabels
         let out = ReminderPlanner.deliver(
             saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
         ) {
-            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
+            // Named as the app shows them (Woodstock's dock labels), as when it was armed.
+            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)?.named(labels)
         }
         let r = out.rekey.map(saved.rekeyed) ?? saved
         switch out.action {

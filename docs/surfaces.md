@@ -325,7 +325,16 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   `ReminderConfirmationTests`, `RenamedTripTests`, `SavedRemindersTests`,
   `ReminderQueueTests`; UI `ReminderAcceptanceTests` and
   `apple/scripts/reminder-acceptance.sh`.
-- **WS:** the same reminders and horn; no On my way action.
+- **WS:** the same reminders and horn; no On my way action. The
+  reminder's words (the sheet's alert card, the notification body, a moved
+  alert's notice) name the docks as the sheet's From and To rows do
+  (`Alameda Landing → Jack London Square`): every `ReminderPlanner.plan`,
+  `.reconcile` and `.deliver` call plans on `board.named(…)` with
+  `AppConfig.terminalLabels` (Woodstock's dock labels, empty in WhenBoat).
+  Guarded by `WoodstockTests.theReminderWordsNameTheDocks`,
+  `WoodstockTests.everyReminderIsPlannedOnTheNamedBoard` and
+  `WoodstockFlowTests.testLeaveAlertWithTheHorn`. The Live Activity is off
+  in WS (`LiveFeatures.woodstockCountdown = false`), so it shows no names.
 
 ### Links
 
@@ -409,8 +418,15 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Code:** `app/ui/ReminderSheet.kt`, `ReminderSheetController.kt` (WS
   countdown gated by `LiveFeatures.WOODSTOCK_COUNTDOWN` in
   `app/live/LiveTripMode.kt`).
+- **WS names:** the alert card and the notification it arms name the docks
+  as the From and To rows do (`Alameda Landing → Jack London Square`):
+  `ReminderSheet.kt` and `ReminderManager` (arm, reconcile, delivery) plan
+  on `variantNamedBoard(board)`, the board with the dock labels as its
+  terminals' short names (identity in WhenBoat). The countdown is off in WS,
+  so the live update shows no names.
 - **Tests:** `HereReminderTest`, `LiveOfferNotificationsTest`; goldens
-  `reminder_sheet*`.
+  `reminder_sheet*`; WS `WoodstockReminderNamesTest`,
+  `WoodstockModelTest.theReminderWordsNameTheDocks`.
 
 ### Settings and setup
 

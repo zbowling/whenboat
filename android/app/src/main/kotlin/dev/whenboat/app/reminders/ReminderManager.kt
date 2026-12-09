@@ -16,6 +16,7 @@ package dev.whenboat.app.reminders
 
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.variant.variantNamedBoard
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DateWindow
 import dev.whenboat.core.engine.DeliverKind
@@ -159,7 +160,8 @@ class ReminderManager(
         clockFormat: ClockFormat,
     ): ArmOutcome =
         lock.withLock {
-            val plan = planReminder(board, request, clock.instant(), clockFormat, lang())
+            // Its words name the terminals as the app does (Woodstock's dock labels); the board as built is what is kept.
+            val plan = planReminder(variantNamedBoard(board), request, clock.instant(), clockFormat, lang())
             when (plan.result) {
                 ReminderResult.UnknownSailing -> {
                     ArmOutcome.Unknown(plan.text.message.orEmpty())
@@ -316,7 +318,7 @@ class ReminderManager(
         now: Instant,
         clockFormat: ClockFormat,
     ): ReconcileAction {
-        val out = reconcileReminder(stored.saved, board, now, clockFormat, lang())
+        val out = reconcileReminder(stored.saved, board?.let(::variantNamedBoard), now, clockFormat, lang())
         // The same sailing under a new trip id: carry on under the new key, then apply the rules.
         // Only a reminder still waiting (kept, or moved earlier) needs its alarm under the new key.
         val waits = out.action == ReconcileKind.Keep || out.action == ReconcileKind.MoveEarlier
@@ -515,7 +517,7 @@ class ReminderManager(
         now: Instant,
         clockFormat: ClockFormat,
     ) {
-        val out = deliver(stored.saved, board, now, clockFormat, lang())
+        val out = deliver(stored.saved, board?.let(::variantNamedBoard), now, clockFormat, lang())
         // Delivery always ends the wait (shown, dropped or removed): no alarm under the new key.
         val r = out.rekey?.let { rekey(stored, it, board, alarm = false) } ?: stored
         when (out.action) {

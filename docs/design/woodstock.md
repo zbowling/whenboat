@@ -361,11 +361,17 @@ the docks by their places, so the visible labels are:
 - **Use the dock labels in:** the route block, the timetable subtitle
   (`Alameda Landing → Jack London Square`), the reminder sheet's From and
   To rows, the settings labels and the widgets' destination.
-- **Never in engine strings.** Notification bodies and other engine text
-  keep the data's short names verbatim, for example `Leave now for the 5:26
-  PM ferry from Alameda Bohol Circle to Jack London Water Shuttle.` Using
-  dock labels there would need an engine change, which is an owner
-  decision. Advisory text stays the owner's words, verbatim.
+- **And in the reminder's words** (since 2026-12-09, store review): the
+  sheet's alert card (`Alameda Landing → Jack London Square · 5:26 PM ferry
+  · …`), the leave alert's body (`Leave now for the 5:26 PM ferry from
+  Alameda Landing to Jack London Square.`) and a moved alert's notice. The
+  engine still fills its own templates; the app plans the reminder on the
+  board with the dock labels as the terminals' short names (Apple
+  `DepartureBoard.named(AppConfig.terminalLabels)`, Android
+  `variantNamedBoard`), so the card never contradicts the rows above it.
+  Ids and the official names stay the data's. Other engine text (Siri's
+  route line, docs/domain/siri.md) keeps the data's short names. Advisory
+  text stays the owner's words, verbatim.
 
 #### Ride line
 
@@ -667,8 +673,9 @@ These are noted here and not decided:
   operator endorsement** (the About line covers the app side).
 - **Attribution placement.** WhenBoat's footnote names the operator; the
   approved Woodstock footer doesn't, and the attribution sits in About.
-- **Dock labels in engine strings** (notification bodies) would need an
-  engine change; today they keep the data's short names.
+- **Dock labels in Siri's words** (`When's the next shuttle`): they keep the
+  data's short names. The reminder's words use the dock labels since
+  2026-12-09.
 - **The next shuttle on the Lock Screen** (live-activity.md decision 13a,
   recommended "once WhenBoat's is proven on a device"): built, off. If
   approved: flip both `LiveFeatures` switches, add `NSSupportsLiveActivities`

@@ -291,7 +291,7 @@ public extension EnvironmentValues {
     /// Visible labels that stand in for terminal names, keyed by terminal id:
     /// Woodstock's dock labels (`Alameda Landing`, `Jack London Square`,
     /// docs/design/woodstock.md). Empty in WhenBoat, which shows the data's names.
-    /// Never used in engine strings, which keep the data's names verbatim.
+    /// The reminder's words take them too, through `DepartureBoard.named`.
     @Entry var terminalLabels: [String: String] = [:]
 }
 

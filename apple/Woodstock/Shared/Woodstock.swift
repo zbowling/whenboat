@@ -14,8 +14,9 @@ enum Woodstock {
 
     /// The visible dock labels, keyed by terminal id: what riders, the
     /// operator's shuttle timetable and the approved design call the docks.
-    /// The data's official names are spoken after them, and engine strings
-    /// (notification bodies) keep the data's names.
+    /// The data's official names are spoken after them. The reminder's words
+    /// (the sheet's alert card, the notification) are planned on a board
+    /// `named` with them (`AppConfig.terminalLabels`), so they match the rows.
     static let dockLabels: [String: String] = [
         pair.a: "Alameda Landing",
         pair.b: "Jack London Square",

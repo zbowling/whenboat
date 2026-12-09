@@ -20,8 +20,9 @@ struct ReminderSheet: View {
         NavigationStack {
             Form {
                 if let s = model.state, let sailing = s.board.sailings.first(where: { $0.id == sailingId }) {
+                    // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
                     let plan = ReminderPlanner.plan(
-                        board: s.board, sailingId: sailingId, now: model.now, accessMinutes: access,
+                        board: s.board.named(labels), sailingId: sailingId, now: model.now, accessMinutes: access,
                         marginMinutes: margin, sound: sound, style: s.style, lang: s.lang)
                     let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {

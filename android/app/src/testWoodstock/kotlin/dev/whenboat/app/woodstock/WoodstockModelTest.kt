@@ -21,6 +21,7 @@ import dev.whenboat.app.ui.theme.WoodstockLightHighContrastTokens
 import dev.whenboat.app.ui.theme.WoodstockLightTokens
 import dev.whenboat.app.ui.theme.tokens
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.variant.variantNamedBoard
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.app.variant.variantTimetable
 import dev.whenboat.core.engine.AccessTo
@@ -239,15 +240,29 @@ class WoodstockModelTest {
         assertEquals(plain.main?.rows, withAdvisory.main?.rows)
     }
 
+    /**
+     * The reminder's words name the docks as the sheet's rows do (store review
+     * 2026-12-09; it used to keep the data's `Alameda Bohol Circle` and `Jack
+     * London Water Shuttle`). Only the short names change: ids and the
+     * official names stay the data's. WoodstockReminderNamesTest checks the
+     * sheet and the notification end to end.
+     */
     @Test
-    fun notificationTextKeepsTheDatasNamesNotTheDockLabels() {
+    fun theReminderWordsNameTheDocks() {
         val snap = ShuttleFixture.snapshot()
         val board = snap.dayBoard(Docks.ALAMEDA, Docks.JACK_LONDON, "2026-12-08", ShuttleFixture.TUE)!!
+        val named = variantNamedBoard(board)
+        assertEquals(board.from.id to board.to.id, named.from.id to named.to.id)
+        assertEquals(board.from.name to board.to.name, named.from.name to named.to.name)
         val sailing = board.sailings.first { it.scheduledDeparture == "2026-12-08T17:26:00-08:00" }
-        val plan = planReminder(board, ReminderRequest(sailing.id, Plan(8, 2), ReminderSound.Horn), ShuttleFixture.TUE, ClockFormat.H12)
+        val plan = planReminder(named, ReminderRequest(sailing.id, Plan(8, 2), ReminderSound.Horn), ShuttleFixture.TUE, ClockFormat.H12)
         assertEquals(parseInstant("2026-12-08T17:16:00-08:00"), plan.fireAt)
         assertEquals("Time to leave for the ferry", plan.text.title)
-        assertEquals("Leave now for the 5:26 PM ferry from Alameda Bohol Circle to Jack London Water Shuttle.", plan.text.body)
+        assertEquals("Leave now for the 5:26 PM ferry from Alameda Landing to Jack London Square.", plan.text.body)
+        assertEquals(
+            "Alameda Landing → Jack London Square · 5:26 PM ferry · 8 min travel + 2 min margin · alert at 5:16 PM",
+            plan.text.summary,
+        )
     }
 
     // ---- Only the shuttle, whatever a link, a stored setting or the data says -----

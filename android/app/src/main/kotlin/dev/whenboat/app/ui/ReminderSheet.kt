@@ -47,6 +47,7 @@ import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
+import dev.whenboat.app.variant.variantNamedBoard
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
@@ -111,8 +112,15 @@ fun ReminderSheetContent(
     val tz = board.timeZone
     val sailing = board.sailings.firstOrNull { it.id == st.sailingId }
     val lang = view.lang
+    // The alert card names the terminals as the From and To rows do (Woodstock's dock labels).
     val plan =
-        planReminder(board, ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound), view.now, view.clock, lang)
+        planReminder(
+            variantNamedBoard(board),
+            ReminderRequest(st.sailingId, Plan(st.accessMinutes, st.marginMinutes), st.sound),
+            view.now,
+            view.clock,
+            lang,
+        )
     val armed = plan.result == ReminderResult.Armed
     // "Boat horn set for …" describes an alarm that still exists: once it has fired, or the
     // sailing is cancelled or past its leave time, the sheet says that instead.

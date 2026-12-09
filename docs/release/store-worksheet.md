@@ -326,6 +326,14 @@ alert's text has the same names. Fix it from the spec: a fixture case for
 Woodstock's reminder words in `service/fixtures/build.mjs`, then Swift,
 Kotlin and TypeScript. Not fixed in build 3.
 
+**Fixed 2026-12-09 (branch `store-app-fixes`):** both apps plan the
+reminder on the board named as the screen names it (Woodstock's dock
+labels as the terminals' short names), so the summary and the notification
+read `Alameda Landing → Jack London Square` in every language. The engine's
+templates and fixtures are unchanged: they fill `{from}` and `{to}` with
+the board's short names, which is now the board the app shows. Reshoot
+Woodstock's `03-reminder` on both platforms.
+
 ## Apple: App Privacy ("nutrition label")
 
 v1 sends no route counts (owner decision 2026-12-06: "No telemetry in v1;

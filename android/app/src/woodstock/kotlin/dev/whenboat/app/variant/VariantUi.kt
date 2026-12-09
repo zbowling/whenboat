@@ -26,6 +26,7 @@ import dev.whenboat.app.woodstock.WoodstockSettingsScreen
 import dev.whenboat.app.woodstock.woodstockUiState
 import dev.whenboat.app.woodstock.woodstockWidgetUiState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.TerminalRef
 import java.time.Instant
 
@@ -85,6 +86,20 @@ fun variantTimetable(
 
 /** The reminder sheet's From and To: the dock labels. */
 fun variantStopLabel(t: TerminalRef): String = Docks.label(t.id, t.name)
+
+/**
+ * The board the reminder's words are planned on (the sheet's alert card,
+ * the notification, a moved alert's notice), with the dock labels as its
+ * terminals' short names, so they name the docks as the sheet's From and To
+ * rows do (`Alameda Landing → Jack London Square`), never the data's
+ * `Alameda Bohol Circle → Jack London Water Shuttle` beneath them (store
+ * review 2026-12-09). Ids and the official names stay the data's.
+ */
+fun variantNamedBoard(board: DepartureBoard): DepartureBoard =
+    board.copy(
+        from = board.from.copy(shortName = Docks.label(board.from.id, board.from.shortName)),
+        to = board.to.copy(shortName = Docks.label(board.to.id, board.to.shortName)),
+    )
 
 /** The widget follows the direction remembered in the app. */
 fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = woodstockWidgetUiState(inputs)

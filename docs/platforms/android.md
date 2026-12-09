@@ -2843,8 +2843,9 @@ not approved. The AVD was created for this run and deleted after it.
 - Woodstock JVM tests (`src/testWoodstock`, 46): WoodstockModelTest (15: the
   study's Tuesday verbatim from the engine, Monday per-pair `No boats today`,
   dock minutes follow FROM, footer, dock labels and fallback, timetable
-  subtitle, the advisory on route 77075 is a banner only, notification text
-  keeps the data's names, About's attribution, the widget follows the
+  subtitle, the advisory on route 77075 is a banner only, the reminder's
+  words name the docks (since 2026-12-09; it kept the data's names before),
+  About's attribution, the widget follows the
   remembered direction, palette), WoodstockSurfacesTest (5, Robolectric on the woodstock manifest:
   app id and name, no `whenboat://`, https or `woodstock://` link opens it,
   launcher only, no shortcuts, tile or Live Update permission, only the two

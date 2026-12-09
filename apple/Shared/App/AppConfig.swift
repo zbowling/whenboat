@@ -30,6 +30,18 @@ struct AppConfig: Sendable {
     /// shuttle); nil in WhenBoat. Settings are kept on it (`FixedPair.shape`).
     let fixedPair: FixedPair?
 
+    /// The names this app gives terminals on screen, keyed by id: Woodstock's
+    /// dock labels (`Alameda Landing`, `Jack London Square`); empty in
+    /// WhenBoat, which shows the data's names. The reminder's words are
+    /// planned on a board `named` with them, so they match the rows.
+    var terminalLabels: [String: String] {
+        #if WOODSTOCK
+        Woodstock.dockLabels
+        #else
+        [:]
+        #endif
+    }
+
     @MainActor static let current: AppConfig = {
         let info = Bundle.main.infoDictionary ?? [:]
         let args = UserDefaults.standard

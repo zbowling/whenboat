@@ -71,6 +71,58 @@ struct WoodstockTests {
         #expect(q.leaveBy == q.departure.addingTimeInterval(-10 * 60))
     }
 
+    /// The reminder's words name the docks as the sheet's From and To rows do
+    /// (store review 2026-12-09: the alert card read `Alameda Bohol Circle →
+    /// Jack London Water Shuttle` under `Alameda Landing` and `Jack London
+    /// Square`). Planned on the board `named` with the dock labels, the card
+    /// and the notification say the labels; ids and official names stay the
+    /// data's, and no labels (WhenBoat) leave the board as built.
+    @Test func theReminderWordsNameTheDocks() throws {
+        let store = SnapshotStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wb-ws-\(UUID().uuidString)"))
+        let now = DemoData.waterShuttleInstant
+        DemoData.install(into: store, now: now, network: .waterShuttle)
+        let today = WBTime.localDate(now, DemoData.zone)
+        let board = try #require(store.board(from: pair.a, to: pair.b, windowStart: today, days: 1, now: now))
+        let labels = [pair.a: "Alameda Landing", pair.b: "Jack London Square"]
+        let named = board.named(labels)
+        #expect(named.from.id == board.from.id && named.to.id == board.to.id)
+        #expect(named.from.name == board.from.name && named.to.name == board.to.name, "the official names stay")
+        #expect(board.named([:]) == board)
+        let sailing = try #require(board.sailings.first { WBTime.parse($0.scheduledDeparture)! > now.addingTimeInterval(15 * 60) })
+        let plan = ReminderPlanner.plan(
+            board: named, sailingId: sailing.id, now: now, accessMinutes: 8, marginMinutes: 2, sound: .horn, style: .h12)
+        #expect(plan.text.summary?.hasPrefix("Alameda Landing → Jack London Square · ") == true, "\(plan.text.summary ?? "")")
+        #expect(plan.text.body?.hasSuffix(" from Alameda Landing to Jack London Square.") == true, "\(plan.text.body ?? "")")
+        #expect(
+            plan.key
+                == ReminderPlanner.plan(
+                    board: board, sailingId: sailing.id, now: now, accessMinutes: 8, marginMinutes: 2, sound: .horn, style: .h12
+                ).key)
+    }
+
+    /// Every place the apps plan, reconcile or deliver a reminder plans its
+    /// words on the board `named` as the app shows it, and Woodstock's names
+    /// are its dock labels (`AppConfig.terminalLabels`).
+    @Test func everyReminderIsPlannedOnTheNamedBoard() throws {
+        let files = ["Shared", "WhenBoat", "Woodstock"].flatMap { HereSourceChecks.swiftFiles(under: $0) }
+        var calls = 0
+        for rel in files {
+            let text = HereSourceChecks.code(try HereSourceChecks.read(rel))
+            for call in ["ReminderPlanner.plan(", "ReminderPlanner.reconcile(", "ReminderPlanner.deliver("] {
+                var rest = text[...]
+                while let r = rest.range(of: call) {
+                    let window = rest[r.lowerBound...].prefix(420)
+                    #expect(window.contains(".named("), "\(rel): \(call) plans on the board as named on screen")
+                    calls += 1
+                    rest = rest[r.upperBound...]
+                }
+            }
+        }
+        #expect(calls >= 5, "the sheet, arming, the intent, reconcile and delivery")
+        let config = try HereSourceChecks.read("Shared/App/AppConfig.swift")
+        #expect(config.contains("#if WOODSTOCK\n        Woodstock.dockLabels\n        #else\n        [:]"))
+    }
+
     @Test func keepsAnyOtherRouteOnThePair() {
         var s = UserSettings()
         s.browseRoute = .init(from: "sf-ferry-building", to: "oakland")

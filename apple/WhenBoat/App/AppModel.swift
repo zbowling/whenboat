@@ -490,8 +490,10 @@ final class AppModel {
             return .failed(Voice.sentences(lang).sailingGone)
         }
         let now = config.clock.now()
+        // Its words name the terminals as the sheet's rows do (Woodstock's dock labels); the board as built is what is kept.
         let plan = ReminderPlanner.plan(
-            board: s.board, sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin, sound: sound,
+            board: s.board.named(config.terminalLabels), sailingId: sailingId, now: now, accessMinutes: access, marginMinutes: margin,
+            sound: sound,
             style: settings.clockStyle, lang: s.lang)
         let outcome = await scheduler.arm(
             plan: plan, board: s.board, sailing: sailing, access: access, margin: margin, sound: sound, now: now)
