@@ -84,9 +84,14 @@ def find(ui, wanted, where="any", box=False):
     return None
 
 
+def spaced(s):
+    """No-break and narrow no-break spaces (Android keeps `10:10 AM` on one line) as plain spaces."""
+    return (s or "").replace("\u00a0", " ").replace("\u202f", " ")
+
+
 def contains(ui, wanted):
-    wanted = wanted.strip()
-    return any(wanted in (n.get("text") or "") or wanted in (n.get("content-desc") or "") for n, _ in nodes(ui))
+    wanted = spaced(wanted).strip()
+    return any(wanted in spaced(n.get("text")) or wanted in spaced(n.get("content-desc")) for n, _ in nodes(ui))
 
 
 def engine(repo, lang, key):

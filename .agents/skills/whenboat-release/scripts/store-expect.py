@@ -18,7 +18,8 @@ of some element's accessibility label (Apple) or text or content
 description (Android's UI dump): the spoken form where the element speaks
 its own words (the panel, FROM, the footnote), the visible one where it
 shows them (the sheet's summary, the Lock Screen, the shade, a widget,
-whose description says `Leave at 9:35 AM. 10:10 AM ferry`).
+whose description says `Leave 9:35 AM. 10:10 AM ferry`). Android binds a
+time to its period with a no-break space; the check reads it as a space.
 
 The figures are the store instant's (docs/release/ship-a-build.md section
 7), worked out with the engine on the bundled timetable and travel table
@@ -113,8 +114,10 @@ def headline(cat, way):
     return [fill(cat, "answer.leaveInMin", n=way["leave"]), fill(cat, "answer.spoken.leaveInMin", n=way["leave"])]
 
 
-def leave_at(cat, hm):
-    return [fill(cat, "answer.leaveAt", time=full_time(cat, hm)), fill(cat, "answer.leaveAt", time=hm)]
+def glance_leave(cat, hm):
+    """The widget's leave line: the row's words, capitalised (`Leave 9:35 AM`, `Sal a las 9:35`)."""
+    cap = lambda t: t[:1].upper() + t[1:]
+    return [cap(fill(cat, "row.leave", time=full_time(cat, hm))), cap(fill(cat, "row.leave", time=hm))]
 
 
 def whenboat(cat, platform):
@@ -134,8 +137,8 @@ def whenboat(cat, platform):
         "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, walk)]]},
         "lock-screen": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
         "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
-        # The widget says the leave time itself: `Leave at 9:35 AM`, then the ferry.
-        "widget": {"place": place, "shot": [leave_at(cat, walk), ferry(cat, FERRY)]},
+        # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
+        "widget": {"place": place, "shot": [glance_leave(cat, walk), ferry(cat, FERRY)]},
         # Apple: Golden Gate Ferry's Larkspur, the same figures as Seaplane's; Android: Seaplane's own.
         "timetable": {"place": place, "shot": [leave_row]},
         "dark": {"place": place, "shot": []},
@@ -155,7 +158,7 @@ def woodstock(cat):
         "reminder": {"place": walk, "shot": [ferry_word]},
         "timetable": {"place": walk, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
         "dark": {"place": walk, "shot": []},
-        "widget": {"place": walk, "shot": [[literal(cat, "answer.leaveAt"), literal(cat, "answer.leaveInMin")], ferry_word]},
+        "widget": {"place": walk, "shot": [[literal(cat, "row.leave").capitalize(), literal(cat, "row.leave")], ferry_word]},
     }
 
 
