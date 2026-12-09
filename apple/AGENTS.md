@@ -103,7 +103,7 @@ its flows).
   order with names only: never minutes, a distance or a way of getting
   there. Its `Near you` group is the engine's rows
   (`HereController.nearYou(listed:)` → `Travel.nearYou`, at most 4,
-  quickest first; pinned by `near/cases.json` `nearYou`), never a list
+  quickest way there first; pinned by `near/cases.json` `nearYou`), never a list
   the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
   used by a screen.
 - `WBClock` is injected everywhere (app, watch, widget provider, App

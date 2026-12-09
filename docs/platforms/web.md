@@ -704,9 +704,9 @@ the site it asks nothing, leaves the switch as it was, and says `Location is
 off for WhenBoat` under the route. Under it, while location has placed the
 rider, the `Near you` group lists the engine's `nearYou` rows (2026-12-08;
 [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
-the located terminal or candidates, then the terminals in reach of the fix
-`nearHold` last acted on, the quickest first, at most 4, and no group when
-that is every terminal listed. `HereState` keeps that fix and the instant it
+the located terminal or candidates, then the terminals within 30 minutes
+of the fix `nearHold` last acted on, the quickest way there first, at most
+4, and no group when that is one terminal or every terminal listed. `HereState` keeps that fix and the instant it
 was read in memory beside the hold (`nearFix`), never stored, and drops
 nothing else; `HereSession.nearYou(listed)` is empty with the switch off or
 without the grant. `All terminals` then lists every terminal by name, the

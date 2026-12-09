@@ -1302,15 +1302,19 @@ while location is on and holds a terminal or candidates, the FROM step has
 `Near you` (`TripController.near`, `HereState.nearYou`, :core `nearYou`,
 2026-12-08,
 [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
-the located terminal or candidates, then the terminals in reach of the fix
-`nearHold` last acted on (within 20 km and given a walk or drive value),
-the quickest first, at most 4, among the terminals the picker lists, and no
-group when that is every one of them. `HereState` keeps that fix and the
+the located terminal or candidates, then the terminals within 30 minutes
+of the fix `nearHold` last acted on (within 20 km, by the quicker of its
+walk and drive values), the quickest way there first, at most 4, among the
+terminals the picker lists, and no group when that is one terminal or every
+one of them. TalkBack hears "Selected" once: on `Closest to me` while no
+pick is live, else on the FROM under `Near you` when it is there, else
+under `All terminals` (`AccessibilityTest.theRoutePickerSaysSelectedOnce`);
+the radios stay filled on every row of the current terminal. `HereState` keeps that fix and the
 instant it was read beside the hold (`nearFix`, `nearNow`), in memory only;
 a moving, imprecise or stale fix later changes nothing. It changes no trip
-or answer. The demo's four terminals are all in reach from most demo spots
-(its synthetic drive grids cover ±20 km), so the demo usually shows no
-`Near you`; Woodstock has no FROM picker. `All terminals` always follows,
+or answer. On the demo table about 7 km south of the Ferry Building the
+rows are its three candidates (`TripAppTest`); Woodstock has no FROM
+picker. `All terminals` always follows,
 on FROM (every boarding terminal by name, the near ones included) and on TO
 (the destinations by name), as on Apple. Rows are names only. A widget's
 own tap is not a pick: its link carries `auto=1`

@@ -1130,9 +1130,13 @@ a simulator.
   `Near you` (2026-12-08;
   [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08))
   lists `HereController.nearYou(listed:)`, the engine's `Travel.nearYou`:
-  the located terminal or candidates, then the terminals in reach of the
-  fix `nearHold` last acted on, the quickest first, at most 4, and no group
-  when that is every terminal `All terminals` lists. The controller keeps
+  the located terminal or candidates, then the terminals within 30 minutes
+  of the fix `nearHold` last acted on, the quickest way there first, at
+  most 4, and no group when that is one terminal or every terminal `All
+  terminals` lists. VoiceOver hears "selected" once: `Closest to me` while
+  automatic, else the FROM under `Near you` (`near-pick-<id>`) when it is
+  there, else under `All terminals` (`pick-<id>`); the checkmarks stay on
+  every row of the current terminal. The controller keeps
   that fix and the instant it was read in memory beside the hold
   (`nearFix`): dropped with the switch, a grant that is no longer precise,
   and Reset, never stored. Empty on the Mac (no location). `All terminals`

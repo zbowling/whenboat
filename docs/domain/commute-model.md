@@ -226,7 +226,7 @@ One list, in the app's design:
   |---|---|
   | Title | `Leaving from` on FROM, `Going to` on TO |
   | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
-  | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the closest first ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)) |
+  | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the quickest way there first, none when that is one terminal ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)) |
   | The rest | `All terminals`: every terminal, by name in the catalog's order, the ones under `Near you` included; on TO, only terminals with service from FROM |
 
   **Rows are names only.** The picker never shows minutes, a distance or a
@@ -251,7 +251,7 @@ WhenBoatKit's `Near.swift`, `nearYou` in `android/core` `Near.kt`) and
 pinned by `near/cases.json` `nearYou`. Until then every platform listed
 `nearestTerminal`'s terminal or candidates, so once one terminal was
 decisive the group was one name, the same one `Closest to me` already
-shows.
+shows. The rows are ordered by the time to get there.
 
 `nearYou(table, fix, grant, now, held, listed) → terminal ids`:
 
@@ -264,25 +264,40 @@ shows.
   the hold and don't lapse with the fix's age. Kept in memory beside the
   hold, never stored. With no such fix, or one `nearestTerminal` places
   nowhere, there is no reach. Otherwise: `nearestTerminal`'s terminal (or
-  its candidates), then every other terminal of the travel table that is
-  not more than 20 km away (`far`) and that the fix gives a walk or a drive
-  value for (`nearerEnd`'s disc: a 254 cell, a terminal reached only across
-  a listed bridge, gives none), the quickest to reach first: the smaller
-  walk `hiMax`, then the smaller drive `hiMax`, then id, a terminal with no
-  value sorting after every one with one (the candidates' order).
+  its candidates, in its order), then every other terminal of the travel
+  table that is not more than 20 km away (`far`) and whose **way there is
+  at most 30 minutes** (`nearYouReachMinutes`), the quickest first.
+- **The way there**, in minutes, from the cells alone:
+  `q = min(⌈walk hiMax × 3 / 4⌉, drive hiMax)` over the modes the fix gives
+  a value for (`nearerEnd`'s disc: a 254 cell, a terminal reached only
+  across a listed bridge, gives none). Walk cells are 50 m, so
+  `⌈× 3 / 4⌉` is `travelBand`'s walk minutes before its pads (age, crossing
+  delay); drive cells are minutes, before parking. A terminal with no value
+  in either mode has no `q` and is never in reach. Ties: the smaller walk
+  `hiMax` (a terminal with a walk value before one without), then id.
 - **The rows**: held, then reach, each terminal once, only terminals the
-  picker lists, **at most 4**. When that is every terminal the picker
-  lists, no group (it would repeat `All terminals`; Woodstock's two docks).
+  picker lists, **at most 4**. No group when that is **one terminal** (the
+  one `Closest to me` already names) or every terminal the picker lists
+  (it would repeat `All terminals`; Woodstock's two docks).
 - Names only, as every row of the picker. It changes no trip, hold,
   answer, leave time or string: `chooseTrip`, `nearHold` and the candidates
   are as they were.
+- **Said once.** On Apple and Android, assistive tech hears "selected" on
+  one row of `Leaving from`: `Closest to me` while automatic (no pick is
+  live), else the FROM under `Near you` when it is listed there, else under
+  `All terminals`. The checkmarks (Apple) and radios (Android) still show
+  on every row of the current terminal. Apple's rows have their own
+  identifiers (`near-pick-<id>` under `Near you`, `pick-<id>` under `All
+  terminals`). The web board's `<select>` has one selection.
 
-On the shipped table (fixture `alameda-city-hall`), Alameda City Hall
-lists Bohol Circle, Seaplane Lagoon and Main Street (the candidates) then
-Harbor Bay (walk `hiMax` 120 against Jack London's 134 and Oakland's 138);
-on the Bohol Circle gate (`bohol-circle-gate`), Bohol Circle (its own walk
-cell is 254, so it has no walk value: it leads as `nearestTerminal`'s
-terminal), Main Street, Seaplane Lagoon and Jack London.
+On the shipped table (fixtures `alameda-city-hall`, `bohol-circle-gate`,
+`ferry-building`, every `q` a drive there): Alameda City Hall lists Bohol
+Circle, Seaplane Lagoon and Main Street (the candidates), then Harbor Bay
+(15 min, before Oakland's 16 and Jack London's 17); the Bohol Circle gate
+lists Bohol Circle (`nearestTerminal`'s terminal), Oakland (11), Main
+Street and Seaplane Lagoon (14 each, Main Street's walk the shorter); the
+Ferry Building's gate has no group: South San Francisco's 35-minute drive
+is over 30, so the rows would be the Ferry Building alone.
 
 ### Settings
 
@@ -1044,7 +1059,7 @@ that is null.
 | Situation | What `nearestTerminal` says | What the screen shows |
 |---|---|---|
 | Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. A habit whose TO the fix's straight lines say is plainly nearer than its FROM is turned round (rule 5). |
-| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the candidates first under `Near you`, then other terminals in reach, up to 4 ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)). |
+| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the candidates first under `Near you`, then other terminals within 30 minutes, up to 4 ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)). |
 | At a gate | a terminal, via `at` | That terminal, and the answer is [at the terminal](#at-the-terminal). |
 | On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. Rule 5 never reads a fix over 2 m/s. |
 | On the boat, speed unknown | `onWater` | The same: rule 5 never reads a fix off land. |
