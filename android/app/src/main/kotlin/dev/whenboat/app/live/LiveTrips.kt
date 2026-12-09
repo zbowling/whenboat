@@ -44,6 +44,7 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.currentPair
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.locationSwitchOn
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Band
@@ -172,7 +173,7 @@ class LiveTrips(
         // One rule for every entry point, as on iOS: the settings at the tap (a legacy commute window keeps its own mode).
         val mode =
             start?.mode?.takeIf { !s.tripModel }
-                ?: liveTripMode(s.gettingThere, s.typedTime(session.fromId)?.ownTime == true)
+                ?: liveTripMode(s.gettingThereFrom(session.fromId).wire, s.typedTime(session.fromId)?.ownTime == true)
         // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
         if (!offersOnMyWay(p, session, mode, now)) return false
         val locate = canLocate(p, s, mode)

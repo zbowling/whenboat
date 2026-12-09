@@ -8,7 +8,10 @@ import dev.whenboat.app.settings.SettingsSerializer
 import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.tripFromCommutes
+import dev.whenboat.app.settings.typedTime
+import dev.whenboat.app.ui.choosingGettingThere
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
 import kotlinx.coroutines.test.runTest
@@ -93,42 +96,85 @@ class TripMigrationTest {
         }
 
     /**
-     * v9 (owner decision 2026-12-08, 1.1): `Walk or drive` is gone. A stored
-     * `auto` (v7 or v8) becomes the walk once, the rider stays `asked`, and
-     * every other choice is kept; an `auto` in a newer file (a downgrade) is
-     * read as the walk by the engine, never a crash.
+     * v10 (owner decisions 2026-12-08, 1.1): `Walk or drive` is gone and the
+     * way of getting there is remembered per terminal. A stored `auto` (v7, v8
+     * or the unreleased v9) becomes the default walk, a `drove` terminal gets
+     * its own Drive, the memory's part is left pending for the app, the rider
+     * stays `asked`, and every other choice is the default as it was; an
+     * `auto` in a newer file (a downgrade), app-wide or a terminal's own, is
+     * read as the walk, never a crash.
      */
     @Test
-    fun aStoredWalkOrDriveBecomesWalkOnce() =
+    fun aStoredWalkOrDriveBecomesPerTerminalChoices() =
         runTest {
-            assertEquals(9, SETTINGS_SCHEMA_VERSION)
-            for (version in listOf(7, 8)) {
+            assertEquals(10, SETTINGS_SCHEMA_VERSION)
+            val terminals =
+                """"terminals":{"alameda-seaplane":{"typedMinutes":25,"drove":true},"sf-ferry-building":{"typedMinutes":18}}"""
+            for (version in listOf(7, 8, 9)) {
                 val s =
                     read(
                         """{"schemaVersion":$version,"tripModel":true,"gettingThere":"auto","gettingThereAsked":true,""" +
-                            """"pace":"quick"}""",
+                            """"pace":"quick",$terminals}""",
                     )
                 assertEquals("walk", s.gettingThere, "v$version")
                 assertTrue(s.gettingThereAsked)
+                assertTrue(s.pendingGettingThereMigration)
                 assertEquals("quick", s.pace)
                 assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+                assertEquals(TerminalTime(25, drove = true, gettingThere = "drive"), s.terminals["alameda-seaplane"])
+                assertEquals(TerminalTime(18), s.terminals["sf-ferry-building"])
+                assertEquals(GettingThere.Drive, s.gettingThereFrom("alameda-seaplane"))
+                assertEquals(GettingThere.Walk, s.gettingThereFrom("sf-ferry-building"))
             }
             for (way in listOf("walk", "bike", "drive", "other")) {
-                assertEquals(way, read("""{"schemaVersion":8,"tripModel":true,"gettingThere":"$way"}""").gettingThere)
+                val s = read("""{"schemaVersion":8,"tripModel":true,"gettingThere":"$way",$terminals}""")
+                assertEquals(way, s.gettingThere)
+                assertEquals(null, s.terminals["alameda-seaplane"]?.gettingThere)
+                assertTrue(!s.pendingGettingThereMigration)
             }
-            val v8 = StoreJson.parseToJsonElement("""{"schemaVersion":8,"gettingThere":"auto"}""").jsonObject
-            assertEquals("\"walk\"", SettingsMigrations.v8ToV9(v8)["gettingThere"].toString())
-            assertEquals("9", SettingsMigrations.v8ToV9(v8)["schemaVersion"].toString())
             assertEquals(listOf("walk", "bike", "drive", "other"), GettingThere.entries.map { it.wire })
             assertEquals(GettingThere.Walk, GettingThere.of("auto"))
-            // Written once with v9, the walk stays.
-            val file = tmp.newFile("auto.json").apply { writeText("""{"schemaVersion":8,"tripModel":true,"gettingThere":"auto"}""") }
+            val newer =
+                read("""{"schemaVersion":11,"tripModel":true,"gettingThere":"drive","terminals":{"vallejo":{"gettingThere":"auto"}}}""")
+            assertEquals(GettingThere.Walk, newer.gettingThereFrom("vallejo"))
+            // Written once with v10, the choices stay.
+            val file =
+                tmp
+                    .newFile(
+                        "auto.json",
+                    ).apply { writeText("""{"schemaVersion":8,"tripModel":true,"gettingThere":"auto",$terminals}""") }
             val store = SettingsStore.create(file, backgroundScope)
             store.update { it.copy(pace = "unhurried") }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
             assertEquals("\"walk\"", onDisk["gettingThere"].toString())
-            assertEquals("9", onDisk["schemaVersion"].toString())
+            assertEquals("10", onDisk["schemaVersion"].toString())
+            assertEquals(GettingThere.Drive, store.current().gettingThereFrom("alameda-seaplane"))
         }
+
+    /** A choice in the row or Settings is the trip's FROM's own: the default and every other terminal stay. */
+    @Test
+    fun aChoiceIsForOneTerminal() {
+        val s =
+            AppSettings(tripModel = true, terminals = mapOf("alameda-seaplane" to TerminalTime(12, ownTime = true)))
+                .choosingGettingThere(GettingThere.Drive, "sf-ferry-building")
+        assertEquals("walk", s.gettingThere)
+        assertTrue(s.gettingThereAsked)
+        assertEquals(GettingThere.Drive, s.gettingThereFrom("sf-ferry-building"))
+        assertEquals(GettingThere.Walk, s.gettingThereFrom("alameda-seaplane"))
+        val own = s.choosingGettingThere(GettingThere.Other, "alameda-seaplane")
+        assertEquals(TerminalTime(12, ownTime = true, gettingThere = "other"), own.terminals["alameda-seaplane"])
+        assertEquals(
+            TerminalTime(12, gettingThere = "walk"),
+            own.choosingGettingThere(GettingThere.Walk, "alameda-seaplane").terminals["alameda-seaplane"],
+        )
+        // Settings keeps "my own way" for `Use WhenBoat's estimate`.
+        assertEquals(
+            TerminalTime(12, ownTime = true, gettingThere = "bike"),
+            s.choosingGettingThere(GettingThere.Bike, "alameda-seaplane", clearOwnTime = false).terminals["alameda-seaplane"],
+        )
+        // A carried time still reads at a terminal with only a way of its own.
+        assertEquals(20, s.copy(carriedMinutes = 20).typedTime("sf-ferry-building")?.typedMinutes)
+    }
 
     @Test
     fun theResetRunsOnceSoAZeroChosenAfterItIsKept() =
@@ -245,8 +291,8 @@ class TripMigrationTest {
             val s = read(v6(""""commutes":[$commute,$second],"defaultCommuteId":"c1","headsUp":true"""))
             // Two legs leave from San Francisco: the longer time stays, so neither commute's leave-by moves later.
             assertEquals(TerminalTime(25), s.terminals["sf-ferry-building"])
-            // A drive's minutes with its parking, and it keeps the boarding line.
-            assertEquals(TerminalTime(20, drove = true), s.terminals["oakland"])
+            // A drive's minutes with its parking, and it keeps the boarding line; driven every time, it gets its own Drive.
+            assertEquals(TerminalTime(20, drove = true, gettingThere = "drive"), s.terminals["oakland"])
             // The largest margin of any leg.
             assertEquals(7, s.bufferMinutes)
             val carry = s.carryOver!!

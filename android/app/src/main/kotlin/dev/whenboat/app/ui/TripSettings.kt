@@ -52,6 +52,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.core.engine.ClockFormat
@@ -419,7 +420,9 @@ internal fun TimingSection(
     val trips = location.trips ?: TripSettingsUi()
     var confirmForget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(resumed) { onRefresh() }
-    val getting = GettingThere.of(settings.gettingThere)
+    // `Getting there` is the trip's FROM's (per terminal since 2026-12-08): its own choice, else the default.
+    val from = trips.terminals.firstOrNull()
+    val getting = from?.let { settings.gettingThereFrom(it.id) } ?: GettingThere.of(settings.gettingThere)
     val located = settings.useLocation && location.access == LocationAccess.Precise
     val lang = rememberEngineLanguage()
 
@@ -461,10 +464,13 @@ internal fun TimingSection(
         Column(Modifier.selectableGroup()) {
             GettingThere.entries.forEach { g ->
                 ChoiceWithLine(g.label(lang), g.line(lang), getting == g, gettingThereGlyph(g)) {
-                    update { it.copy(gettingThere = g.wire, gettingThereAsked = true) }
+                    // Settings leaves "my own way" to `Use WhenBoat's estimate`, as before the choice was per terminal.
+                    update { it.choosingGettingThere(g, from?.id, clearOwnTime = false) }
                 }
             }
         }
+        // Remembered per terminal: which terminal the choice is for.
+        from?.let { Footer(GettingThere.fromLabel(it.name, lang)) }
     }
 
     // The switch shows what's true: on only with the rider's wish AND the grant. A tap on it asks again.

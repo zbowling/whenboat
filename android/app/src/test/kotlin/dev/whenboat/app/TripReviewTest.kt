@@ -243,9 +243,10 @@ class TripReviewTest {
     @Test
     fun aDriveLegBesideAWalkLegKeepsItsBoardingLine() {
         val migrated = migrate(mixed)
-        // The walk since 1.1 (no `Walk or drive`); the drive leg's terminal keeps the line (`drove`).
+        // The walk by default since 1.1 (no `Walk or drive`); Seaplane, driven every time, gets its own Drive (per
+        // terminal since 2026-12-08) and keeps the line (`drove`).
         assertEquals("walk", migrated.gettingThere)
-        assertEquals(TerminalTime(16, drove = true), migrated.terminals[TripDemo.SEAPLANE])
+        assertEquals(TerminalTime(16, drove = true, gettingThere = "drive"), migrated.terminals[TripDemo.SEAPLANE])
         assertEquals(TerminalTime(15), migrated.terminals[TripDemo.SF])
 
         val old = assertNotNull(before(legacy(mixed), at0625).answer?.primary)

@@ -144,6 +144,6 @@ fun AppSettings.timing(
         gettingThere = GettingThere.of(gettingThere),
         terminals =
             (terminals.keys + ids.filter { carriedMinutes != null })
-                .mapNotNull { id -> typedTime(id)?.let { id to TerminalTiming(it.typedMinutes, it.ownTime) } }
+                .mapNotNull { id -> typedTime(id)?.let { id to TerminalTiming(it.typedMinutes, it.ownTime, it.gettingThere) } }
                 .toMap(),
     )

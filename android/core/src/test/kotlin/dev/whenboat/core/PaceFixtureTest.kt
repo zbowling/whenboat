@@ -79,6 +79,8 @@ class PaceFixtureTest(
                 "mode",
                 "beyondWalk",
                 "usual",
+                "gettingThereFor",
+                "gettingThereFrom",
                 "lookEstimate",
                 "candidate",
                 "hold",
@@ -116,6 +118,17 @@ class PaceFixtureTest(
             "mode" to ::mode,
             "beyondWalk" to ::beyondWalk,
             "usual" to ::usual,
+            "gettingThereFor" to {
+                val s = c["settings"]!!.jsonObject
+                val own =
+                    s["terminals"]!!
+                        .jsonObject[c["terminal"].str]
+                        ?.jsonObject
+                        ?.get("gettingThere")
+                        .str
+                assertEquals(c["expect"].str, GettingThere.forTerminal(own, GettingThere.of(s["gettingThere"].str)).wire)
+            },
+            "gettingThereFrom" to { assertEquals(c["expect"].str, GettingThere.fromLabel(c["name"].str!!, c["lang"].str!!)) },
             "lookEstimate" to ::look,
             "candidate" to ::candidate,
             "hold" to ::hold,
@@ -146,6 +159,7 @@ class PaceFixtureTest(
                 GettingThere.of(c["gettingThere"].str),
                 ownTime = t?.get("ownTime")?.flag ?: false,
                 drove = t?.get("drove")?.flag ?: false,
+                terminalGettingThere = t?.get("gettingThere").str,
             )
         assertEquals(c["expect"].flag, got)
     }
@@ -242,7 +256,11 @@ class PaceFixtureTest(
         val s = c["settings"]!!.jsonObject
         val terminals =
             s["terminals"]!!.jsonObject.mapValues { (_, t) ->
-                TerminalTiming(t.jsonObject["typedMinutes"].numberOrNull, t.jsonObject["ownTime"].flag)
+                TerminalTiming(
+                    t.jsonObject["typedMinutes"].numberOrNull,
+                    t.jsonObject["ownTime"]?.flag ?: false,
+                    t.jsonObject["gettingThere"].str,
+                )
             }
         val settings = TimingSettings(s["locationOn"].flag, GettingThere.of(s["gettingThere"].str), terminals)
         val got =

@@ -66,7 +66,8 @@ fun tripFromCommutes(legacy: AppSettings): AppSettings {
         bufferMinutes = m.bufferMinutes,
         gettingThere = m.gettingThere.wire,
         gettingThereAsked = m.gettingThereAsked,
-        terminals = m.terminals.mapValuesTo(LinkedHashMap()) { (_, t) -> TerminalTime(t.typedMinutes, t.ownTime, t.drove) },
+        terminals =
+            m.terminals.mapValuesTo(LinkedHashMap()) { (_, t) -> TerminalTime(t.typedMinutes, t.ownTime, t.drove, t.gettingThere?.wire) },
         carriedMinutes = m.carriedMinutes,
         seed = m.seed?.let { TripSeed(it.from, it.to) },
         carryOver =

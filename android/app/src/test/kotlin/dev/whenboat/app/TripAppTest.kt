@@ -328,7 +328,9 @@ class TripAppTest {
 
         vm.chooseGettingThere(GettingThere.Drive)
         runMainUntil { vm.main.value?.gettingThere == GettingThere.Drive }
-        assertEquals(GettingThere.Drive.wire, storedSettings().gettingThere)
+        // For this FROM only (per terminal since 2026-12-08): the default stays Walk.
+        assertEquals(GettingThere.Walk.wire, storedSettings().gettingThere)
+        assertEquals(GettingThere.Drive.wire, storedSettings().terminals.getValue(from).gettingThere)
         assertTrue(storedSettings().gettingThereAsked)
 
         // A FROM reached the rider's own way shows Bus; Walk writes the mode and brings the estimate back.
@@ -340,7 +342,7 @@ class TripAppTest {
         vm.chooseGettingThere(GettingThere.Walk)
         runMainUntil { vm.main.value?.gettingThere == GettingThere.Walk }
         assertFalse(storedSettings().terminals.getValue(from).ownTime)
-        assertEquals(GettingThere.Walk.wire, storedSettings().gettingThere)
+        assertEquals(GettingThere.Walk.wire, storedSettings().terminals.getValue(from).gettingThere)
 
         // Bus, then its `Time to {FROM}`: FROM's typed minutes, which the answer uses.
         vm.chooseGettingThere(GettingThere.Other)

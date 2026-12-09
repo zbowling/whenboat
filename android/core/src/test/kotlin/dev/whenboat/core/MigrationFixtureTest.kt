@@ -3,6 +3,7 @@ package dev.whenboat.core
 import dev.whenboat.core.CommuteFixtures.flag
 import dev.whenboat.core.CommuteFixtures.number
 import dev.whenboat.core.CommuteFixtures.obj
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.LegacyBrowse
 import dev.whenboat.core.engine.LegacyCommute
 import dev.whenboat.core.engine.LegacyCommuteSettings
@@ -79,7 +80,7 @@ class MigrationFixtureTest(
         val terminals =
             s["terminals"]!!.jsonObject.mapValues { (_, t) ->
                 val o = t.jsonObject
-                MigratedTime(o["typedMinutes"].number, o["ownTime"].flag, o["drove"].flag)
+                MigratedTime(o["typedMinutes"].number, o["ownTime"].flag, o["drove"].flag, o["gettingThere"]?.text()?.let(GettingThere::of))
             }
         assertEquals(terminals, got.terminals, "terminals")
         assertEquals(s["carriedMinutes"]?.jsonPrimitive?.content?.toIntOrNull(), got.carriedMinutes, "carriedMinutes")

@@ -58,6 +58,7 @@ import dev.whenboat.app.reminders.boardFor
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.ClockPreference
 import dev.whenboat.app.settings.SettingsStore
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
 import dev.whenboat.app.settings.tripFromCommutes
@@ -70,8 +71,10 @@ import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
+import dev.whenboat.core.engine.gettingThereMigration
 import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.tripDecision
 import dev.whenboat.core.model.TelemetrySource
@@ -329,6 +332,20 @@ class AppGraph(
                 )
             }
             p.settings.update { it.copy(carryOver = it.carryOver?.copy(pending = false)) }
+        }
+        if (s.pendingGettingThereMigration) {
+            // A stored `Walk or drive` (settings v10): Drive at each terminal the memory shows the rider drove to, once;
+            // a terminal with a way of its own (the `drove` ones the migration set) keeps it.
+            val memory = p.trips.load().memory
+            p.settings.update { cur ->
+                val ways = cur.terminals.mapValues { (_, t) -> TerminalWay(t.drove, t.gettingThere) }
+                val choices = gettingThereMigration("auto", ways, memory).choices
+                cur.copy(
+                    terminals =
+                        cur.terminals + choices.mapValues { (id, way) -> (cur.terminals[id] ?: TerminalTime()).copy(gettingThere = way) },
+                    pendingGettingThereMigration = false,
+                )
+            }
         }
         if (p.kind == ProfileKind.Demo) p.trips.update { d -> if (d.askedAt == null) d.copy(askedAt = now) else d }
         decideTrips(p)

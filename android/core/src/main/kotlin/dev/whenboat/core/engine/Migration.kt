@@ -49,11 +49,17 @@ data class LegacyCommuteSettings(
     val useLocation: Boolean,
 )
 
-/** A terminal's migrated time; [drove]: a drive leg left from it, so it keeps the boarding line. */
+/**
+ * A terminal's migrated time; [drove]: a drive leg left from it, so it keeps
+ * the boarding line; [gettingThere]: its own Drive, when the legs mix walking
+ * and driving and every walk or drive leg from it drove (per terminal since
+ * 2026-12-08), else null.
+ */
 data class MigratedTime(
     val typedMinutes: Int,
     val ownTime: Boolean,
     val drove: Boolean,
+    val gettingThere: GettingThere? = null,
 )
 
 /** One seeded memory entry, dated the day before the migration by the caller. */
@@ -162,6 +168,17 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
 
             else -> GettingThere.Walk
         }
+    // A mix: a terminal whose walk and drive legs all drove gets its own Drive (the owner drives to Seaplane and walks
+    // from the Ferry Building); one walked to as well stays on the default walk, with the line from `drove`.
+    if (gettingThere == GettingThere.Walk && "drive" in legs) {
+        val drives = LinkedHashMap<String, Boolean>()
+        legacy.commutes.forEach { c ->
+            listOf(c.home to c.morning, c.work to c.evening)
+                .filter { (_, leg) -> leg.estimated }
+                .forEach { (from, leg) -> drives[from] = (drives[from] ?: true) && leg.mode == "drive" }
+        }
+        drives.filterValues { it }.keys.forEach { id -> terminals[id]?.let { terminals[id] = it.copy(gettingThere = GettingThere.Drive) } }
+    }
 
     val margins =
         legacy.commutes.flatMap { listOf(it.morning.marginMinutes, it.evening.marginMinutes) } + listOfNotNull(browse?.marginMinutes)
@@ -187,4 +204,36 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
         setupShown = legacy.useLocation,
         headsUpNote = legacy.headsUp,
     )
+}
+
+/** What [gettingThereMigration] reads of one terminal: whether a migrated drive leg left from it, and its own way. */
+data class TerminalWay(
+    val drove: Boolean = false,
+    val gettingThere: String? = null,
+)
+
+/** A stored app-wide `Getting there` in the per-terminal model: the default, and every terminal's own way. */
+data class GettingThereMigrated(
+    val gettingThere: String,
+    val choices: Map<String, String>,
+)
+
+/**
+ * A stored app-wide `Getting there` in the per-terminal model (migration
+ * `gettingThere`; owner decision 2026-12-08, "Yes, per terminal"). A stored
+ * `auto` (`Walk or drive`, removed in 1.1): the default becomes walk, and
+ * every terminal the rider has driven to ([TerminalWay.drove], or a look in
+ * [memory] that used the drive estimate) with no way of its own gets Drive.
+ * Any other value is the default as it is. [GettingThereMigrated.choices]
+ * holds every terminal's own way afterwards. Pure; a second run changes nothing.
+ */
+fun gettingThereMigration(
+    gettingThere: String,
+    terminals: Map<String, TerminalWay>,
+    memory: List<TripEntry>,
+): GettingThereMigrated {
+    val own = terminals.mapNotNull { (id, t) -> t.gettingThere?.let { id to it } }.toMap()
+    if (gettingThere != "auto") return GettingThereMigrated(gettingThere, own)
+    val driven = terminals.filterValues { it.drove }.keys + memory.filter { it.est?.mode == TravelMode.Drive }.map { it.from }
+    return GettingThereMigrated(GettingThere.Walk.wire, driven.associateWith { GettingThere.Drive.wire } + own)
 }

@@ -23,7 +23,11 @@
 // follows today's rule, where a 0 is a margin the rider chose. v9 (owner
 // decision 2026-12-08, 1.1): `Walk or drive` is gone, so a stored
 // `gettingThere` of `auto` becomes `walk` once; every other value is kept,
-// and the engine reads any value it doesn't know as walk.
+// and the engine reads any value it doesn't know as walk. v10 (owner decision
+// 2026-12-08, "Yes, per terminal"): that step is replaced before release (v9
+// was never shipped): a stored `auto` becomes per-terminal choices once, the
+// default walk and Drive at every `drove` terminal, and the trip memory's
+// drives are applied by the app (`pendingGettingThereMigration`).
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -56,7 +60,8 @@ object SettingsMigrations {
             V5 to ::v5ToV6,
             V6 to ::v6ToV7,
             V7 to { v7ToV8(it) },
-            V8 to ::v8ToV9,
+            V8 to ::toV10,
+            V9 to ::toV10,
         )
 
     fun migrate(raw: JsonObject): JsonObject {
@@ -147,13 +152,32 @@ object SettingsMigrations {
     }
 
     /**
-     * v9: `Walk or drive` (`auto`) was removed in 1.1, so a stored `auto`
-     * becomes `walk` once. `gettingThereAsked` stays: the rider has chosen.
+     * v10 (1.1: `Walk or drive` is gone, and the way of getting there is
+     * remembered per terminal): a stored `auto` becomes the default walk,
+     * with Drive at every terminal a migrated drive leg left from (`drove`);
+     * the trip memory's drives are the app's to add once
+     * (`pendingGettingThereMigration`). Every other value is the default as it
+     * was, and `gettingThereAsked` stays. v8 and v9 both run it: v9 (the
+     * walk-only step) was never released, and a file of it holds no `auto`.
      */
-    internal fun v8ToV9(v8: JsonObject): JsonObject {
-        val auto = (v8["gettingThere"] as? JsonPrimitive)?.takeIf { it.isString }?.content == "auto"
-        val way = if (auto) mapOf("gettingThere" to JsonPrimitive("walk")) else emptyMap()
-        return JsonObject(v8 + way + mapOf("schemaVersion" to JsonPrimitive(V9)))
+    internal fun toV10(old: JsonObject): JsonObject {
+        val version = mapOf("schemaVersion" to JsonPrimitive(V10))
+        val auto = (old["gettingThere"] as? JsonPrimitive)?.takeIf { it.isString }?.content == "auto"
+        if (!auto) return JsonObject(old + version)
+        val terminals =
+            (old["terminals"] as? JsonObject).orEmpty().mapValues { (_, t) ->
+                val o = t as? JsonObject ?: return@mapValues t
+                val drove = (o["drove"] as? JsonPrimitive)?.booleanOrNull == true
+                if (drove && o["gettingThere"] == null) JsonObject(o + mapOf("gettingThere" to JsonPrimitive("drive"))) else o
+            }
+        return JsonObject(
+            old + version +
+                mapOf(
+                    "gettingThere" to JsonPrimitive("walk"),
+                    "terminals" to JsonObject(terminals),
+                    "pendingGettingThereMigration" to JsonPrimitive(true),
+                ),
+        )
     }
 
     private val TRIP_KEYS =
@@ -177,6 +201,7 @@ object SettingsMigrations {
     private const val V7 = 7
     private const val V8 = 8
     private const val V9 = 9
+    private const val V10 = 10
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

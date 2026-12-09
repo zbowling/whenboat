@@ -614,25 +614,23 @@ class TripController(
 }
 
 /**
- * The write Settings' `Getting there` makes (`gettingThere`,
- * `gettingThereAsked`). Any choice but `Bus or another way` also clears
- * [from]'s `ownTime`, Settings' `Use WhenBoat's estimate`: a rider who picks a
- * way there at a terminal they reach their own way asked for an estimate
- * (docs/design/mode-picker.md, "What a tap does").
+ * The write the main screen's row makes: [from]'s own way of getting there
+ * (per terminal since 2026-12-08; the default and every other terminal stay as
+ * they were) and `gettingThereAsked`. Any choice but `Bus or another way` also
+ * clears [from]'s `ownTime`, Settings' `Use WhenBoat's estimate`: a rider who
+ * picks a way there at a terminal they reach their own way asked for an
+ * estimate (docs/design/mode-picker.md, "What a tap does"). With no FROM, the
+ * default.
  */
 internal fun AppSettings.choosingGettingThere(
     choice: GettingThere,
     from: String?,
+    clearOwnTime: Boolean = true,
 ): AppSettings {
-    val estimate =
-        from?.let { f ->
-            terminals[f]?.takeIf { it.ownTime && choice != GettingThere.Other }?.let { f to it.copy(ownTime = false) }
-        }
-    return copy(
-        gettingThere = choice.wire,
-        gettingThereAsked = true,
-        terminals = if (estimate != null) terminals + estimate else terminals,
-    )
+    if (from == null) return copy(gettingThere = choice.wire, gettingThereAsked = true)
+    val had = terminals[from] ?: TerminalTime()
+    val own = had.ownTime && !(clearOwnTime && choice != GettingThere.Other)
+    return copy(gettingThereAsked = true, terminals = terminals + (from to had.copy(ownTime = own, gettingThere = choice.wire)))
 }
 
 /** [terminal]'s typed minutes, as Settings' `Time to` row writes them (a carried-over time becomes the terminal's own). */

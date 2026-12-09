@@ -117,6 +117,23 @@ enum class GettingThere(
         val DEFAULT = Walk
 
         fun of(wire: String?): GettingThere = entries.firstOrNull { it.wire == wire } ?: DEFAULT
+
+        /**
+         * The way of getting to one terminal (pace `gettingThereFor`; owner
+         * decision 2026-12-08, "Yes, per terminal"): the terminal's own choice
+         * ([own]), else the app-wide setting, the default. A terminal's own value
+         * this build doesn't know (`auto` included) is the walk, never the default.
+         */
+        fun forTerminal(
+            own: String?,
+            default: GettingThere,
+        ): GettingThere = if (own == null) default else of(own)
+
+        /** `From {terminal}`: which terminal Settings' `Getting there` applies to (pace `gettingThereFrom`). */
+        fun fromLabel(
+            terminalName: String,
+            lang: String = ENGLISH,
+        ): String = tr(lang, "gettingThere.from", "terminal" to terminalName)
     }
 }
 
@@ -289,11 +306,14 @@ fun beyondWalkBasis(
 data class TerminalTiming(
     val typedMinutes: Int? = null,
     val ownTime: Boolean = false,
+    /** The terminal's own way of getting there (per terminal since 2026-12-08); null reads the default. */
+    val gettingThere: String? = null,
 )
 
 /** What [usualMinutes] reads of the settings. [locationOn] is the rider's wish AND the OS grant ([setupState]). */
 data class TimingSettings(
     val locationOn: Boolean,
+    /** The default way of getting there, for a terminal with no choice of its own. */
     val gettingThere: GettingThere = GettingThere.DEFAULT,
     val terminals: Map<String, TerminalTiming> = emptyMap(),
 )
@@ -361,10 +381,12 @@ fun usualMinutes(
     val timing = settings.terminals[terminal]
     val typed = timing?.typedMinutes
     val base = UsualTime(typed ?: PaceTuning.DEFAULT_MINUTES, if (typed != null) UsualSource.Typed else UsualSource.Default, null)
-    val ownWay = timing?.ownTime == true || settings.gettingThere == GettingThere.Other
+    // The way of getting to THIS terminal: its own choice, else the default.
+    val setting = GettingThere.forTerminal(timing?.gettingThere, settings.gettingThere)
+    val ownWay = timing?.ownTime == true || setting == GettingThere.Other
     val chosen = !settings.locationOn && typed != null
     // The rider's own number (their own way there, or a typed time with location off): no date counts.
-    val (dates, entries) = if (ownWay || chosen) Pair(emptyList(), emptyList()) else learnedDates(terminal, settings.gettingThere, memory)
+    val (dates, entries) = if (ownWay || chosen) Pair(emptyList(), emptyList()) else learnedDates(terminal, setting, memory)
     val est = longestOf(entries) ?: return base
     val minutes = pacedMinutes(PaceEstimate(est.hi, est.floor), pace)
     // Today's looks count toward the number; `Your usual` needs the dates before today to give it too, in the same mode.

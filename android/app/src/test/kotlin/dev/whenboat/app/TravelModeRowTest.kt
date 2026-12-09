@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.here.LocationAccess
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.ui.GettingThereRow
 import dev.whenboat.app.ui.LocationUi
 import dev.whenboat.app.ui.MainActions
@@ -265,7 +266,9 @@ class TravelModeRowTest {
         compose.onNodeWithContentDescription("Drive").assertIsSelected()
         compose.onNodeWithContentDescription("Walk").assertIsNotSelected()
         assertTrue("drive from here" in state().footnote, state().footnote)
-        assertEquals(GettingThere.Drive.wire, settings.gettingThere)
+        // For this trip's FROM only (per terminal since 2026-12-08): the default stays Walk.
+        assertEquals(GettingThere.Walk.wire, settings.gettingThere)
+        assertEquals(GettingThere.Drive, settings.gettingThereFrom(state().route!!.from.id))
         assertTrue(settings.gettingThereAsked)
         // Settings shows the same choice next time it opens.
         inSettings = true

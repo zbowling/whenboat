@@ -9,6 +9,7 @@ import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.TripSide
 import dev.whenboat.app.here.usualPlan
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.app.trips.timing
 import dev.whenboat.app.variant.variantRoutes
@@ -74,7 +75,8 @@ fun tripSide(
         // A terminal the rider reaches their own way (a migrated bike or bus leg) never uses an estimate until they
         // tap `Use WhenBoat's estimate` (commute-model.md section 3; travel-time.md "Bike" B4): to the location side it
         // is `Bus or another way`, as on Apple and the web board. The settings keep the rider's own choice.
-        setting = if (own) GettingThere.Other else GettingThere.of(settings.gettingThere),
+        // The way of getting to this FROM: its own choice, else the default (per terminal since 2026-12-08).
+        setting = if (own) GettingThere.Other else settings.gettingThereFrom(fromId),
         // A decision leg's minutes are the usual time as the app last worked it out. It is only as fresh as the
         // last decision, so it may add time and never remove any: the longer of it and the usual time now. A
         // leg's longer number isn't one the dates before today give now (a pace changed since, say), so it

@@ -7,6 +7,7 @@ import dev.whenboat.core.engine.Commute
 import dev.whenboat.core.engine.CommuteWindow
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Override
 import dev.whenboat.core.engine.PaceTuning
 import dev.whenboat.core.engine.ReminderSound
@@ -17,7 +18,7 @@ import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 
-const val SETTINGS_SCHEMA_VERSION = 9
+const val SETTINGS_SCHEMA_VERSION = 10
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -216,8 +217,10 @@ data class AppSettings(
      */
     val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
     /**
-     * `Getting there`: `walk`, `bike`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. A
-     * stored `auto` (`Walk or drive`, removed in 1.1) became `walk` in v9; any value `:core` doesn't know reads as walk.
+     * `Getting there`: `walk`, `bike`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. The
+     * DEFAULT for a terminal with no way of its own ([TerminalTime.gettingThere]; per terminal since 2026-12-08, read
+     * through [gettingThereFrom]). A stored `auto` (`Walk or drive`, removed in 1.1) becomes per-terminal choices in
+     * v10 ([pendingGettingThereMigration]); any value `:core` doesn't know reads as walk.
      */
     val gettingThere: String = "walk",
     /**
@@ -239,6 +242,12 @@ data class AppSettings(
     val seed: TripSeed? = null,
     /** What the v7 migration still owes the device file (seeded entries, setup shown), and what it dropped. */
     val carryOver: CarryOver? = null,
+    /**
+     * What the v10 step still owes: a stored `auto` became walk, with Drive at every `drove` terminal; Drive at each
+     * terminal the trip memory (the device file, which the settings migration can't read) shows the rider drove to
+     * is applied once by the app (`AppGraph.settleTrips`). Until then those terminals read the walk.
+     */
+    val pendingGettingThereMigration: Boolean = false,
 ) {
     val defaultCommute: CommuteSettings?
         get() = commutes.firstOrNull { it.id == defaultCommuteId } ?: commutes.firstOrNull()
@@ -260,6 +269,12 @@ data class TerminalTime(
      * whatever `Getting there` says, as it did for that leg.
      */
     val drove: Boolean = false,
+    /**
+     * The rider's way of getting to this terminal (per terminal since 2026-12-08): the main screen's row and
+     * Settings write it for the trip's FROM. Null: [AppSettings.gettingThere], the default. A value this build
+     * doesn't know is kept as stored and read as walk.
+     */
+    val gettingThere: String? = null,
 )
 
 /**
@@ -271,8 +286,23 @@ data class TerminalTime(
  */
 fun AppSettings.locationSwitchOn(askedAt: Instant?): Boolean = if (tripModel) useLocation && askedAt != null else estimateFromLocation
 
-/** The typed time to [id]: the terminal's own, else the one carried for every other terminal; null with neither. */
-fun AppSettings.typedTime(id: String): TerminalTime? = terminals[id] ?: carriedMinutes?.let { TerminalTime(typedMinutes = it) }
+/**
+ * The typed time to [id]: the terminal's own, else the one carried for every other terminal; null with neither. A
+ * terminal with only a way of getting there of its own still reads the carried time.
+ */
+fun AppSettings.typedTime(id: String): TerminalTime? {
+    val own = terminals[id]
+    val carried = carriedMinutes ?: return own
+    return when {
+        own == null -> TerminalTime(typedMinutes = carried)
+        own.typedMinutes == null && !own.ownTime -> own.copy(typedMinutes = carried)
+        else -> own
+    }
+}
+
+/** The way of getting to [id]: its own choice, else the default (pace `gettingThereFor`). Every reader goes through this. */
+fun AppSettings.gettingThereFrom(id: String): GettingThere =
+    GettingThere.forTerminal(terminals[id]?.gettingThere, GettingThere.of(gettingThere))
 
 @Serializable
 data class TripSeed(

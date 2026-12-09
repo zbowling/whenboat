@@ -10,19 +10,22 @@ import java.time.Instant
  * Whether the usual time takes the from-terminal's boarding-line allowance:
  * a learned time when it was a drive's; a typed or default time when a drive
  * leg was migrated to it ([drove]), or when the rider has said they drive
- * (`Drive`) and doesn't reach that terminal their own way.
+ * there (`Drive`: [terminalGettingThere], the terminal's own choice, else the
+ * default [gettingThere]) and doesn't reach that terminal their own way.
  */
+@Suppress("LongParameterList") // The fixture's inputs.
 fun usualTakesLine(
     source: UsualSource,
     mode: TravelMode?,
     gettingThere: GettingThere,
     ownTime: Boolean,
     drove: Boolean,
+    terminalGettingThere: String? = null,
 ): Boolean =
     when {
         source == UsualSource.Learned -> mode == TravelMode.Drive
         drove -> true
-        else -> !ownTime && gettingThere == GettingThere.Drive
+        else -> !ownTime && GettingThere.forTerminal(terminalGettingThere, gettingThere) == GettingThere.Drive
     }
 
 /** What set a plan's basis. */

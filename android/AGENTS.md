@@ -381,7 +381,12 @@ advisory banner").
   FROM) and asks `Time to {FROM}` for `Bus or another way` without a typed
   time. It replaced `Not walking?` and `GettingTherePicker`. Four choices
   since 1.1: `Walk or drive` (`auto`) was removed (owner decision
-  2026-12-08) and settings v9 turns a stored `auto` into `walk` once.
+  2026-12-08). The way of getting there is remembered per terminal
+  (`TerminalTime.gettingThere`; read it only through
+  `AppSettings.gettingThereFrom(id)`): the row and Settings write the
+  trip's FROM's, and settings v10 turns a stored `auto` into Drive at each
+  driven terminal and the default walk (the memory's half in
+  `AppGraph.settleTrips`).
 - No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means

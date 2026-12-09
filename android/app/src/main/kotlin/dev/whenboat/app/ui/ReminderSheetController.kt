@@ -11,6 +11,7 @@ import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.LiveFollow
@@ -54,7 +55,7 @@ fun liveMode(
     s: AppSettings,
 ): TravelMode =
     st.mode?.takeIf { !s.tripModel }?.let { TravelMode.of(it.wire) }
-        ?: liveTripMode(s.gettingThere, s.typedTime(st.fromId)?.ownTime == true)
+        ?: liveTripMode(s.gettingThereFrom(st.fromId).wire, s.typedTime(st.fromId)?.ownTime == true)
 
 /**
  * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
