@@ -2,8 +2,8 @@
 # App Store screenshots for WhenBoat and Woodstock, per language, on the real
 # bundled timetable at a pinned instant (docs/release/ship-a-build.md
 # section 7). For each app, device and language it makes a new simulator,
-# sets the device language, pins the status bar (9:41-style time, full
-# battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
+# sets the device language, pins the status bar (the store instant's time,
+# 9:28, in the language's own clock; full battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
 # (it launches the app with -AppleLanguages "(xx)", a clock that runs from
 # -WBStartNow and stops at -WBStopAt (the store instant), and a simulated
 # location, scene by scene, checking each scene's words from the engine
@@ -227,7 +227,7 @@ run_ios() { # <app> <device>
   scenes=$(scenes_for "$app" "$device")
   IFS=, read -ra list <<<"$scenes"
   IFS=, read -ra langs <<<"$LANGUAGES"
-  # The status bar's time: the pinned instant's wall clock (9:41).
+  # The status bar's time: the pinned instant's wall clock (9:28, or 09:28 on a 24-hour clock).
   local clock=${now:11:5}
   for lang in "${langs[@]}"; do
     local locale; locale=$(apple_locale "$lang")

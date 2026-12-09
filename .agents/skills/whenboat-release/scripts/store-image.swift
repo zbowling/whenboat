@@ -15,8 +15,8 @@
 //   store-image wallpaper <out.png> <w> <h>
 //       a calm night-sky gradient (the Mac's dark backdrop), Android's home screen behind the widget
 //   store-image mac-clock <ISO instant> <locale> <time zone>
-//       the menu bar's clock text for the instant in that language (`Tue Dec 8  9:41 AM`,
-//       `mar 8 dic  9:41 a. m.`, `12月8日 週二  上午9:41`): the weekday, month and day and the
+//       the menu bar's clock text for the instant in that language (`Tue Dec 8  9:28 AM`,
+//       `mar 8 dic  9:28 a. m.`, `12月8日 週二  上午9:28`): the weekday, month and day and the
 //       time from the locale's own patterns, without commas, as the Mac's menu bar draws them
 import AppKit
 import CoreGraphics

@@ -3,7 +3,7 @@
 # the real bundled timetable (docs/release/ship-a-build.md section 7). It
 # makes its own emulator (1080x2160, the size Play took for build 4) on a
 # free port, pins the emulator's clock and time zone to the store instant,
-# puts the status bar in demo mode (9:41, full battery), sets each app's
+# puts the status bar in demo mode (the store minute, 9:28; full battery), sets each app's
 # language with the per-app locale (`cmd locale set-app-locales`), places the
 # rider with `emu geo fix`, and drives the debug build through uiautomator.
 # Every tap names a string resource, read from the app's own strings.xml for
@@ -227,7 +227,7 @@ shift_instant() {
 }
 # set_clock <ISO instant>: the emulator's wall clock (Pacific) and the status bar's.
 set_clock() {
-  local t=$1 # 2026-12-08T09:41:00-08:00
+  local t=$1 # 2026-12-08T09:28:00-08:00
   A shell date "${t:5:2}${t:8:2}${t:11:2}${t:14:2}${t:0:4}.${t:17:2}" >/dev/null
   status_demo
 }

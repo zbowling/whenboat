@@ -146,12 +146,13 @@ WhenBoat copy named Pier 41 until 2026-12-09; every listing now names the
 Apple copy's terminals (the San Francisco Ferry Building, Main Street and
 Seaplane Lagoon in Alameda, …). Run it after every edit. All files passed
 on 2026-12-09; the tightest are the Spanish iOS descriptions (3999 and
-3996/4000), the Filipino Play description (3998/4000) and the English iOS
+3996/4000), the Filipino Play description (3993/4000) and the English iOS
 one (3986/4000), so a reviewer who lengthens one has to cut elsewhere.
 (Making room cut a few clauses from those files only: who picks you up,
 the alarm, bad weather, the pace choices spelled out, the estimate's list
-of ways; in Filipino also `sa phone mo` after the trips, which the privacy
-section says, and in Vietnamese Play the alarm again.)
+of ways; in Filipino the Quick Settings tile's `isang swipe lang`, so the
+trips keep `sa phone mo`, the on-device qualifier, and in Vietnamese Play
+the alarm again.)
 
 ## Rules the copy follows
 
