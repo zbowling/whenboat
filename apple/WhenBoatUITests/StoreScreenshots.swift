@@ -255,39 +255,50 @@ final class StoreScreenshots: XCTestCase {
         if let rejection {
             attach("rejected-\(scene.rawValue) \(Self.fileSafe(rejection))")
         } else {
-            waitForNoLocationArrow()
-            attach(scene.rawValue)
+            attachWithoutLocationArrow(scene.rawValue)
         }
     }
 
     /// iOS draws a location arrow beside the status bar's clock while a
-    /// `requestLocation()` is open and for a few seconds after, so some shots
-    /// of a set had it and some didn't (2026-12-09). A request stays open while
-    /// the simulator's location stands still: Core Location answers from its
-    /// cache, older than the ask, and the app asks again each second until its
-    /// timeout. So, until the arrow is gone (read from the screen's pixels; the
-    /// status bar's override can't hide it), the place is nudged by a metre,
-    /// as `hold` does, for a fresh reading that closes the request; up to 40 s.
-    /// On iPhone only (the iPad's date sits where the arrow would be); a set
-    /// where it never goes still shoots, with a note in the log.
-    private func waitForNoLocationArrow() {
-        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+    /// `requestLocation()` is open and fades it out after, and keeps the
+    /// clock moved left for it a while longer, so some shots of a set had the
+    /// arrow, a ghost of it, or the clock off its place, and some didn't
+    /// (2026-12-09). A request stays open while the simulator's location
+    /// stands still (Core Location answers from its cache, older than the
+    /// ask, and the app asks again each second until its timeout). So the
+    /// shot is the first screenshot with no arrow (`locationArrowShows`, read
+    /// from its pixels: the status bar's override can't hide it); until then
+    /// the place is nudged by a metre, as `hold` does, for a fresh reading
+    /// that closes the request; up to 40 s, and then the last screenshot with a
+    /// note in the log. On iPhone only (the iPad's date sits beside its clock).
+    private func attachWithoutLocationArrow(_ name: String) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return attach(name) }
+        var shot = XCUIScreen.main.screenshot()
         for i in 0..<20 {
-            guard Self.locationArrowShows(XCUIScreen.main.screenshot().image) else { return }
+            if !Self.locationArrowShows(shot.image) { break }
+            if i == 19 { print("store: the location arrow stayed in the status bar"); break }
             if let place = lastLocation {
                 let nudge = i % 2 == 0 ? 0.00001 : -0.00001
                 XCUIDevice.shared.location = XCUILocation(
                     location: CLLocation(latitude: place.coordinate.latitude + nudge, longitude: place.coordinate.longitude))
             }
             sleep(2)
+            shot = XCUIScreen.main.screenshot()
         }
-        print("store: the location arrow stayed in the status bar")
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
-    /// Whether the status bar shows ink right of the clock, where only the
-    /// location arrow goes: pixels (3x) 300–340 across, 60–115 down, against
-    /// the status bar's own background between the clock and the Dynamic
-    /// Island. Without the arrow the clock (`9:28`) ends left of 300.
+    /// Whether the status bar shows the location arrow, or its fading ghost,
+    /// or keeps its place: read in the left ear's pixels (3x, rows 50–125)
+    /// against the status bar's own background between the clock and the
+    /// Dynamic Island. The clock is the first run of solid ink from the left
+    /// (its glyphs' gaps are under 12 px; `9:28` or `09:28`); the arrow is
+    /// any ink, however faint, in the 72 px after it, and while iOS keeps the
+    /// arrow's place the clock stands left of its own (its middle left of 17.8%
+    /// of the width; 239 to 242 px without, 209 to 219 with, on 1290 px).
     static func locationArrowShows(_ image: UIImage) -> Bool {
         guard let cg = image.cgImage, cg.width >= 1000, cg.height >= 200 else { return false }
         let width = cg.width, height = 200
@@ -302,19 +313,27 @@ final class StoreScreenshots: XCTestCase {
             return true
         }
         guard drawn else { return false }
-        func rgb(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+        let bgAt = (85 * width + width * 420 / 1290) * 4
+        let bg = (Int(px[bgAt]), Int(px[bgAt + 1]), Int(px[bgAt + 2]))
+        func ink(_ x: Int, _ y: Int) -> Int {
             let i = (y * width + x) * 4
-            return (Int(px[i]), Int(px[i + 1]), Int(px[i + 2]))
+            return abs(Int(px[i]) - bg.0) + abs(Int(px[i + 1]) - bg.1) + abs(Int(px[i + 2]) - bg.2)
         }
-        let bg = rgb(420, 85)
-        var ink = 0
-        for y in 60..<115 {
-            for x in 300..<340 {
-                let p = rgb(x, y)
-                if abs(p.0 - bg.0) + abs(p.1 - bg.1) + abs(p.2 - bg.2) > 120 { ink += 1 }
-            }
+        let earEnd = width * 500 / 1290
+        var first: Int?
+        var last: Int?
+        for x in 60..<earEnd where (55..<120).contains(where: { ink(x, $0) > 120 }) {
+            if let l = last, x - l >= 12 { break }
+            if first == nil { first = x }
+            last = x
         }
-        return ink > 40
+        guard let left = first, let right = last else { return false }
+        if Double(left + right) / 2 < Double(width) * 0.178 { return true }
+        var faint = 0
+        for y in 50..<125 {
+            for x in (right + 8)..<min(right + 80, earEnd) where ink(x, y) > 24 { faint += 1 }
+        }
+        return faint > 10
     }
 
     /// A reason as part of a file name: no slashes, colons or runs of spaces.

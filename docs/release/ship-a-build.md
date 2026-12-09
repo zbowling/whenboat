@@ -277,11 +277,12 @@ keeps its number (NN is its place in the default story; a scene outside
 the story numbers after it, by its place in the script's list of every
 scene, so it never takes a story scene's number). The status bar's demo mode
 (Android: the store minute, full battery, no notification icons) is set
-again just before every shot. On iPhone the shot waits for iOS's location
-arrow beside the clock to go (it shows while the app's location request is
-open, which a standing simulated location keeps open: the test nudges the
-place by a metre until it's gone; the override can't hide it) and for a
-scroll's indicator to fade. Taps go by
+again just before every shot. On iPhone the shot is the first screenshot
+with no location arrow beside the clock, no fading ghost of it and the clock
+in its own place (read from the pixels; the override can't hide the arrow,
+which shows while the app's location request is open, and a standing
+simulated location keeps it open: the test nudges the place by a metre
+meanwhile), and is taken after a scroll's indicator has faded. Taps go by
 accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
 own strings for that language (Android, `store-android-ui.py`; the mode
 row's segments by the engine's labels), so every language runs the same
