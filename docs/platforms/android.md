@@ -193,7 +193,9 @@ the motion spec built them.
     the answer is computed again for each of its modes on the same pair
     (`offered`: `choosingGettingThere` on a copy of the settings) and the
     largest `T_eff` (the boat's leave-by to its effective departure, the
-    line included; with no boat the plan's own) is the W rule's `T_slow`,
+    line included; with no boat the plan's own; the drive's without its
+    boat's line plus the terminal's largest, as on Apple, so a line window
+    never changes W during the day) is the W rule's `T_slow`,
     so no mode switch rescales the rail. **A mode not yet estimated from
     here counts with its usual time** (the in-memory state looks up only the
     shown mode's layer), so if a switch's new estimate changes W, the rail
@@ -203,9 +205,11 @@ the motion spec built them.
   - **Rail key** (`railKey`): the pair, W, the margin and FROM's typed time.
     A change is a plan change (a margin or bus-time edit, another pair) and
     cross-fades the whole rail (200 ms); a mode switch never changes it.
-  - **Lane captions**: the engine's `captionWidest` plus the buoy's caption
-    (`Leave by 12:58 · <plan>`) in every offered mode, measured at the
-    current width, text size and language.
+  - **Lane captions**: the engine's `captionWidest`, its
+    `buoyCaptionWidest(plan, lang)` (every buoy the plan can show, so a line
+    window or a two-digit estimate never grows the lane on a minute step),
+    plus the buoy's caption (`Leave by 12:58 · <plan>`) in every offered
+    mode, measured at the current width, text size and language.
   - `footTarget(ui, width, woodstock)` is `:core continuumLayout` (time only:
     every drawn glyph's bow and center, the beads, rings and the parked bead,
     the buoy at `T_eff − B`, the departed boat at `xBerth + 42`) mapped to

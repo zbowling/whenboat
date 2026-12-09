@@ -1783,7 +1783,9 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
   dismissed, for screenshots.
 - **The lane** is reserved at the widest caption the plan can show
   (`TrackFootInput.laneCaptions`: the engine's `captionWidest`, the buoy in
-  every way of getting there, this rail's own marks) at this width, text
+  every way of getting there (`Engine.buoyCaptionWidest`, the set Android
+  and the web measure too, pinned by `continuum.json`), this rail's own
+  marks) at this width, text
   size (13 / 17 pt relative to Footnote, capped at AX2) and language, and
   at `Likely boarding`'s own rule: `28 + lines × 17 + 5` pt (50 at the
   default size, one line on a phone in English, two at 288 pt where the bus

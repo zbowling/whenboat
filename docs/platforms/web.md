@@ -511,9 +511,10 @@ and the lane under the wave for captions and the boarding label.
   per route and plan: with the mode row shown (`otherWays` in `main.ts`),
   the board works out, for every way the row offers, the plan a tap on it
   would set (chooseMode's writes, never saved; `HereSession.wouldBe`, which
-  keeps nothing) and passes the slowest T_eff as `slowestMinutes`, so no
-  mode switch rescales the rail. Without the row (location off) it is the
-  plan's own.
+  keeps nothing) and passes the slowest T_eff as `slowestMinutes` (a
+  drive's without its boat's line plus the terminal's largest, as on Apple,
+  so a line window never changes W during the day), so no mode switch
+  rescales the rail. Without the row (location off) it is the plan's own.
 - **Motion** (spec §4). A minute step glides every boat one minute (1.2 s);
   the buoy stays. **A mode switch moves only the buoy**: a 600 ms sine
   ease-in-out slide; each boat it crosses changes its look over 250 ms from
@@ -549,8 +550,10 @@ and the lane under the wave for captions and the boarding label.
 - **The lane never moves anything.** `.sea` is `28px + lines × line
   height + 5px` in every state. `lines` (1 to 6) is the most any caption
   this plan can show needs at this width, text size and language: the
-  engine's `captionWidest` (every boat caption at the widest time) and the
-  buoy's caption in every offered way, wrapped by `wrapCaption` and
+  engine's `captionWidest` (every boat caption at the widest time), its
+  `buoyCaptionWidest` (every buoy the plan can show, whatever the way or
+  the time) and the buoy's caption in every offered way, wrapped by
+  `wrapCaption` and
   measured on a canvas in the lane's own font with 3 % to spare, and the
   boarding label's two lines when it can't fit before the berth. A tap, a
   mode switch or a minute step never changes it (`e2e/track.spec.ts`).

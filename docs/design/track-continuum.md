@@ -57,10 +57,12 @@ usable sailing within the window W sits where its timetable puts it: its
 bow is at "minutes until it reaches the pier" on a fixed linear scale, and
 it steps one minute toward the pier each minute. The **buoy is your
 cut-off** for the way you're getting there: `T_eff − B` minutes before the
-pier, which depends on the mode and not on the clock. Switching modes moves
+pier, which depends on the mode and not on the clock (with one exception:
+a boarding line, §3.3). Switching modes moves
 **only the buoy** (a 600 ms slide). As the buoy crosses a boat, that boat
 changes its look, and the light hops to the first boat still behind the
-buoy. **No boat appears, vanishes or moves because of a mode switch, at any
+buoy (on a drive with a boarding line, the first one whose leave-by hasn't
+passed: §3.3). **No boat appears, vanishes or moves because of a mode switch, at any
 instant** (§3.5 says exactly how, and names the one case where your own boat
 is drawn differently). The gap
 between the lit boat's bow and the buoy **is** the countdown: at `Leave in
@@ -165,6 +167,26 @@ is listed.
 (`T_eff ≤ B`: with a primary whose own boarding has begun, its caption
 carries the leave-by) or `M ≥ W`.
 
+**Known limit (H): the boarding line.** A line belongs to each sailing (its
+scheduled departure is in a line window or not), so on a drive with a line
+`M` is the lit boat's own and changes when the light moves to a boat with a
+different line. When a missed boat took a longer line than the lit boat,
+it sits **behind** the buoy, on the side where boats are still catchable,
+by up to the difference, for as many minutes. The drive of
+`line-past-0452` (16 + 8 line + 5) leaves by 4:51 for the 5:20 (M 19);
+from 4:51 the 6:05, with no line, is lit (M 11), and the missed 5:20, 18
+then 17 then 16 … minutes out, stays behind the buoy until it closes to 11
+at 4:59. The light is on the 6:05 all the while, so the first boat behind
+the buoy isn't the lit one then. The other way round can't happen: a
+missed boat with a shorter line is already past its own, smaller M, and a
+catchable boat is never past the buoy. Its look (dashed) and its caption
+are always right; only its place relative to the buoy isn't, because
+places are time only (A) and the buoy is the lit boat's leave-by. It
+happens to drivers with their parking kept apart or a drive estimate from
+here, at terminals with line windows, for a few minutes after the last boat
+in a window is missed. It never comes from a mode switch
+(`invariance.sweeps` `line` pins that). Open as owner question H.
+
 ### 3.4 Captions and spoken sentences (`marks`)
 
 `marks[]`, in accessibility order: every listed boat in departure order,
@@ -240,9 +262,9 @@ the edge, 100 minutes or more at Alameda). Nothing else changes. Below
 
 `continuum.json` `invariance.sweeps` pins this at every instant across the
 day (37 s steps, so every second of the minute comes up), for every pair of
-plans, on the Alameda timetable, a fresh estimate off the minute, a
-15-minute route, two routes 8 minutes apart, a 105-minute trip and
-Woodstock's shuttle. All three engines and the Apple, Android and web
+plans, on the Alameda timetable (with and without a drive's boarding line),
+a fresh estimate off the minute, a 15-minute route, two routes 8 minutes
+apart, a 105-minute trip and Woodstock's shuttle. All three engines and the Apple, Android and web
 panels run it with zero tolerance.
 
 **Known limit (F).** A boat holds the berth for B = 10 minutes, so on a
@@ -305,10 +327,16 @@ midpoint is 0.175 s. The engines carry this as `continuumLookDelay` and
   mode switch it re-words and restarts its 4 s. Its row gets an 8 % `blue`
   wash. Pointer hover (Mac, web): 300 ms shows it, leaving hides it, a click
   pins it. No scrub in v1.
-- **Lane height** is reserved at the widest of `captionWidest` and this
-  plan's buoy captions in every offered mode (a drive's with its boarding
-  line), at the current width, text size and language, so a tap, a mode
-  switch or a minute step never moves the rows. While a caption shows, the
+- **Lane height** is reserved at the widest of `captionWidest`,
+  `buoyCaptionWidest(plan, lang)` (every buoy the plan can show, whatever
+  the way, the time or the boat: walk, bike, drive with the plan's parking
+  and, when the plan has line windows, its line, and `to the terminal` or
+  `to the dock`, each with two-digit minutes; pinned in `continuum.json`)
+  and the buoy captions in every offered mode, at the current width, text
+  size and language, so a tap, a mode switch or a minute step never moves
+  the rows. All three platforms measure the same set (2026-12-09: Android
+  and the web used to measure only this instant's buoys, so a line window
+  opening could grow the lane on a minute step). While a caption shows, the
   resting `⚠ Likely boarding` label hides.
 - **Line breaks** fall only at a dot, which is then not drawn (`5:20 ferry
   · your boat` over `leave by 5:01`); only a part wider than the lane wraps
@@ -347,9 +375,14 @@ Each is open, and built with the default named here.
   minutes it closes on the boarding boat. Default: accepted (the row stays).
 - **G. The departed boat under the pier.** Default: 55 % then 32 %, 2
   minutes. Does it read as "it left"?
-- **H. The line allowance.** A later boat without a line can sit on the
-  wrong side of the buoy by up to the line's minutes. Default: its look and
-  caption are right; its place is time only.
+- **H. The line allowance** (§3.3). On a drive with a boarding line, a
+  missed boat that took a longer line than the lit boat sits behind the
+  buoy (on the catchable side) by up to the difference, for as many
+  minutes, after the last boat in a window is missed (the review of
+  2026-12-09 found it in every sweep board at 4:51 to 4:59). Default: its
+  look and caption are right; its place is time only. Alternative: hold
+  the buoy at the larger M until the missed boat has passed it (the buoy
+  would then be no one boat's leave-by for those minutes).
 - **I. Implied tracking.** Default mitigations: the group label, no boat
   faster than the clock, a parked boat as a queue, no word for approaching
   or arriving. Worth a look on a device.
@@ -362,12 +395,19 @@ Each is open, and built with the default named here.
   fix in memory at the rider's pace (the drive plus the terminal's largest
   boarding line), and the rider's own time, plus the margin
   (`HereController.slowestAccessMinutes`). Android and the web take each
-  offered way's own answer instead; both cover every way, so no switch
-  rescales the rail. Nil without the mode row (browsing, the Mac,
-  Woodstock).
+  offered way's own answer instead, with the drive's `T_eff` counted
+  without its boat's line plus the terminal's largest line, as on Apple
+  (2026-12-09: they used the lit boat's line, so a window opening or
+  closing could change W during the day). Every platform covers every way,
+  so no switch rescales the rail; a new location fix still can, as a plan
+  change. Nil without the mode row (browsing, the Mac, Woodstock).
 - The lane also measures this plan's buoy in every way of getting there
-  (`Engine.buoyCaptionWidest`, two-digit minutes, the plan's parking and,
-  when the terminal has one, its boarding line on the drive). A caption
+  (`Engine.buoyCaptionWidest`, now in all three engines and pinned by
+  `continuum.json`), on the Mac too, where there is no mode row: a few
+  points of lane that may stay empty, kept so the set is the same
+  everywhere. The drive's parking words come only from the plan's
+  `parkingMinutes` (a commute window's, kept apart), which no mode switch
+  changes, so the set covers every buoy Apple draws. A caption
   breaks only at a dot (`DotSeparatedText`), so the lane counts lines the
   same way.
 - The Mac's Return or Space with no caption showing shows your boat's (the
