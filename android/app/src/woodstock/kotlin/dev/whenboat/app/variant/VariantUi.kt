@@ -92,8 +92,8 @@ fun variantStopLabel(t: TerminalRef): String = Docks.label(t.id, t.name)
  * the notification, a moved alert's notice), with the dock labels as its
  * terminals' short names, so they name the docks as the sheet's From and To
  * rows do (`Alameda Landing → Jack London Square`), never the data's
- * `Alameda Bohol Circle → Jack London Water Shuttle` beneath them (store
- * review 2026-12-09). Ids and the official names stay the data's.
+ * `Alameda Bohol Circle → Jack London Water Shuttle` beneath them.
+ * Ids and the official names stay the data's.
  */
 fun variantNamedBoard(board: DepartureBoard): DepartureBoard =
     board.copy(

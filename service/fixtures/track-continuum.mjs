@@ -1,5 +1,5 @@
 // track/continuum.json: the track continuum, the stable rail
-// (docs/design/track-continuum.md, approved 2026-12-08).
+// (docs/design/track-continuum.md).
 //
 // Hand-written, like everything build.mjs emits. Every expectation below was
 // worked out from the rules in the spec, with the arithmetic in the notes:

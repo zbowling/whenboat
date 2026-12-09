@@ -64,7 +64,7 @@ final class WoodstockDirectionsTests: XCTestCase {
         XCTAssertTrue(other.waitForExistence(timeout: 5))
     }
 
-    /// Screenshots for the design review (apple/scripts/directions-acceptance.sh
+    /// Screenshots of directions (apple/scripts/directions-acceptance.sh
     /// sets the appearance and text size on the simulator): in the language
     /// `TEST_RUNNER_WB_SHOT_LANG` names, the button after FROM, the sheet, on
     /// the You line, and the Settings row. Skipped without it.

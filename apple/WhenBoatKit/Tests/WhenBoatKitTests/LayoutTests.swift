@@ -35,8 +35,8 @@ struct DotSeparatedLayoutTests {
         #expect(DotSeparatedText.keepingTogether("3 minutes, 2 PMs") == "3 minutes, 2 PMs")
     }
 
-    /// A number keeps its unit in every language the apps speak (store review
-    /// 2026-12-09: the zh-Hant reminder sheet broke `31` / `分鐘` across lines).
+    /// A number keeps its unit in every language the apps speak, never `31` /
+    /// `分鐘` across lines.
     /// Chinese units also hold together inside (a word joiner), since a line
     /// may break between any two ideographs.
     @Test func keepsANumberWithItsUnitInEveryLanguage() {

@@ -224,9 +224,9 @@ class HereModelTest {
 
     /**
      * The full timetable on the main screen's pair reads each boat as the main
-     * screen does (store review 2026-12-09: the main screen said `leave now ·
-     * might make it`, the timetable `past leave time`; Apple's timetable lists
-     * the main screen's own state). Another pair is typed.
+     * screen does: never `past leave time` beside the main screen's `leave now
+     * · might make it`, as Apple's timetable lists the main screen's own
+     * state. Another pair is typed.
      */
     @Test
     fun theTimetableReadsTheMainScreensRowsWithItsLocation() {

@@ -52,8 +52,8 @@ public struct DotSeparatedText: View {
     /// apps speak (`15 min`, `1 h`, `15 phút`, `1 giờ`, `5 minuto`, `1 oras`,
     /// `0.6 mi`, `3 km`), and a time its period (`5:00 p. m.`, `5:00 CH`).
     /// Chinese `31 分鐘` and `1 小時` also get a word joiner inside the unit,
-    /// since a line may break between any two ideographs (store review
-    /// 2026-12-09: `31` / `分鐘` across lines). Android's `TextLayout.kt` does the same.
+    /// since a line may break between any two ideographs (never `31` / `分鐘`
+    /// across lines). Android's `TextLayout.kt` does the same.
     nonisolated public static func keepingTogether(_ text: String) -> String {
         text.replacingOccurrences(of: #"(\d) (AM|PM|SA|CH)(?!\p{L})"#, with: "$1\u{00A0}$2", options: .regularExpression)
             .replacingOccurrences(of: #"(\d) ([ap])\. m\."#, with: "$1\u{00A0}$2.\u{00A0}m.", options: .regularExpression)

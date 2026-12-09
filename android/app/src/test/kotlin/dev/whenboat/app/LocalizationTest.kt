@@ -90,8 +90,7 @@ class LocalizationTest {
 
     /**
      * The product name is never translated (root AGENTS.md: exactly
-     * `WhenBoat` and `Woodstock by WhenBoat` in every language). The store
-     * review of 2026-12-09 found Spanish Woodstock's masthead reading
+     * `WhenBoat` and `Woodstock by WhenBoat` in every language), never
      * `Woodstock por WhenBoat`. The strings that are the name are
      * untranslatable, so no language has its own copy of them, and no
      * translation names the product any other way.

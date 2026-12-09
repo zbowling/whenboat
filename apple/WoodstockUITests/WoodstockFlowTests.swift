@@ -454,7 +454,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(answer(app, containing: "Alameda Landing").waitForExistence(timeout: 5), "From uses the dock label")
         XCTAssertTrue(answer(app, containing: "Time to Alameda Landing: 8 min").exists)
         XCTAssertTrue(answer(app, containing: "alert at 5:16 PM").exists, "the planner's summary")
-        // The card names the docks as the From and To rows do (store review 2026-12-09), never the data's names.
+        // The card names the docks as the From and To rows do, never the data's names.
         XCTAssertTrue(answer(app, containing: "Alameda Landing → Jack London Square").exists, "the summary uses the dock labels")
         XCTAssertFalse(answer(app, containing: "Bohol Circle →").exists, "not the data's names")
         attach("alert-0-sheet")

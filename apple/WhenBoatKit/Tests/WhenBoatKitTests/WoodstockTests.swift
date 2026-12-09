@@ -72,9 +72,8 @@ struct WoodstockTests {
     }
 
     /// The reminder's words name the docks as the sheet's From and To rows do
-    /// (store review 2026-12-09: the alert card read `Alameda Bohol Circle →
-    /// Jack London Water Shuttle` under `Alameda Landing` and `Jack London
-    /// Square`). Planned on the board `named` with the dock labels, the card
+    /// (`Alameda Landing → Jack London Square`, never `Alameda Bohol Circle →
+    /// Jack London Water Shuttle`). Planned on the board `named` with the dock labels, the card
     /// and the notification say the labels; ids and official names stay the
     /// data's, and no labels (WhenBoat) leave the board as built.
     @Test func theReminderWordsNameTheDocks() throws {
@@ -103,8 +102,7 @@ struct WoodstockTests {
     /// An alert the OS hands to the app is judged with the dock labels
     /// (`ReminderPlanner.deliver(_:following:named:…)`), as the app's
     /// `ReminderScheduler.deliver` calls it: the body names the docks as the
-    /// armed alert did, with the pair's board and without one (review of
-    /// store-app-fixes, 2026-12-09: with no board it fell back to the saved
+    /// armed alert did, with the pair's board and without one (never the saved
     /// reminder's data names). The saved reminder keeps the data's names, a
     /// rekey never carries a label, and no labels (WhenBoat) give the data's
     /// names as before.

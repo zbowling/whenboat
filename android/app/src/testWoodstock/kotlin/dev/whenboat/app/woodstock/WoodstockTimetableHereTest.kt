@@ -7,11 +7,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The full timetable reads each boat as the main screen does (store review
- * 2026-12-09): with location in use the main screen said `5:26  leave now ·
- * might make it` while the timetable, worked out without location, said
- * `5:26  past leave time`. iPhone's timetable lists the main screen's own
- * state, so it agreed with the main screen. Over a run of minutes around the
+ * The full timetable reads each boat as the main screen does: with location
+ * in use, a main screen saying `5:26  leave now · might make it` is never a
+ * timetable saying `5:26  past leave time` (worked out without location).
+ * iPhone's timetable lists the main screen's own state. Over a run of minutes around the
  * 5:04 and 5:26 shuttles, every row the main screen shows has the same words
  * in the timetable, and a row location calls `might make it` still opens the
  * reminder sheet there too.

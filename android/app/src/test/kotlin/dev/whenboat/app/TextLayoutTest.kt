@@ -11,10 +11,9 @@ import kotlin.test.assertEquals
 /** How the footnotes and the panel's detail are laid out: the engine's words, with only spaces made no-break. */
 class TextLayoutTest {
     /**
-     * The footnotes and the panel's detail keep a number with its unit too
-     * (review of store-app-fixes, 2026-12-09: only `forWrapping` did, so
-     * WhenBoat's footnote, Woodstock's footer and the detail line could still
-     * break `8` / `分鐘`). The zh footnote's own segments, as the engine
+     * The footnotes and the panel's detail keep a number with its unit too,
+     * as `forWrapping` does: WhenBoat's footnote, Woodstock's footer and the
+     * detail line never break `8` / `分鐘`. The zh footnote's own segments, as the engine
      * gives them; the words are unchanged.
      */
     @Test

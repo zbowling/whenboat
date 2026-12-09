@@ -241,9 +241,8 @@ class WoodstockModelTest {
     }
 
     /**
-     * The reminder's words name the docks as the sheet's rows do (store review
-     * 2026-12-09; it used to keep the data's `Alameda Bohol Circle` and `Jack
-     * London Water Shuttle`). Only the short names change: ids and the
+     * The reminder's words name the docks as the sheet's rows do, never the
+     * data's `Alameda Bohol Circle` and `Jack London Water Shuttle`. Only the short names change: ids and the
      * official names stay the data's. WoodstockReminderNamesTest checks the
      * sheet and the notification end to end.
      */

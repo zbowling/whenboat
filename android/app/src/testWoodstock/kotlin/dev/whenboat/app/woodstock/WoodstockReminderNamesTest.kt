@@ -30,9 +30,8 @@ import kotlin.test.assertEquals
 
 /**
  * The reminder's words name the docks as the sheet's From and To rows do
- * (store review 2026-12-09: the alert card read `Alameda Bohol Circle → Jack
- * London Water Shuttle` under rows saying `Alameda Landing` and `Jack London
- * Square`, in every language). The sheet, the notification it arms and the
+ * (`Alameda Landing` and `Jack London Square`, never `Alameda Bohol Circle →
+ * Jack London Water Shuttle`), in every language. The sheet, the notification it arms and the
  * alert it posts all take Woodstock's dock labels; the saved reminder keeps
  * the data's ids.
  */

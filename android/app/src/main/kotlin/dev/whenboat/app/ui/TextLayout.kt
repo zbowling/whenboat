@@ -20,8 +20,8 @@ private val NUMBER_AND_HAN_UNIT = Regex("""(\d) ([分小])([鐘钟時时])""")
 private const val WJ = "\u2060"
 
 /**
- * A number never splits from its unit when a line wraps (`31` / `分鐘`, store
- * review 2026-12-09), as Apple's `DotSeparatedText.keepingTogether` does.
+ * A number never splits from its unit when a line wraps (`31` / `分鐘`), as
+ * Apple's `DotSeparatedText.keepingTogether` does.
  */
 fun String.keepUnitsTogether(): String =
     replace(NUMBER_AND_UNIT) { m -> m.destructured.let { (n, unit) -> "$n$NBSP$unit" } }

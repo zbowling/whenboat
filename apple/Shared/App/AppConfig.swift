@@ -86,8 +86,8 @@ struct AppConfig: Sendable {
     /// the app's clock is pinned (`-WBFixedNow`) to a day already past: whole
     /// days, so the alert keeps its time of day and the OS keeps the request
     /// (it drops a calendar trigger in the past, and the app then says `The
-    /// system didn't keep the alert`; review of store-app-fixes, 2026-12-09:
-    /// every UI test pinned to Dec 7 or 8 failed so from Dec 9). Only the
+    /// system didn't keep the alert`, which fails every UI test pinned to a
+    /// past day). Only the
     /// request moves: the reminder, its words and the screen keep the app's
     /// instant. 0 on the real clock and for a pinned instant still ahead.
     var alertShift: TimeInterval {

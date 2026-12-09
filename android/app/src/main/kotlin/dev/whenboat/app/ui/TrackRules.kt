@@ -31,7 +31,7 @@ enum class TrackLayer(
     /** The boat that left, under the pier. */
     Departed("departed"),
 
-    /** In front of missed and departed boats, on its `panel` halo (decision A, 2026-12-08). */
+    /** In front of missed and departed boats, on its `panel` halo. */
     Buoy("buoy"),
 
     /** Later options, the parked boat and beads (Woodstock's later-sailing mark). */

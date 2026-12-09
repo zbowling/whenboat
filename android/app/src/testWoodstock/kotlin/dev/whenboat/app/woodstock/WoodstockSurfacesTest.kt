@@ -59,8 +59,8 @@ class WoodstockSurfacesTest {
     }
 
     /**
-     * The product name is the same in every language the app speaks (store
-     * review 2026-12-09: the Spanish masthead read `Woodstock por WhenBoat`).
+     * The product name is the same in every language the app speaks, never
+     * `Woodstock por WhenBoat`.
      * LocalizationTest checks the resource files; this is what Android
      * resolves for each.
      */

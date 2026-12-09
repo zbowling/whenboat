@@ -633,9 +633,8 @@ class ModelTest {
     }
 
     /**
-     * A number keeps its unit in every language the app speaks (store review
-     * 2026-12-09: the zh-Hant reminder sheet on iPhone broke `31` / `分鐘`
-     * across lines; the summary here is laid out the same way). Chinese units
+     * A number keeps its unit in every language the app speaks, never
+     * `31` / `分鐘` across lines. Chinese units
      * hold together inside too (a word joiner), and the text read back is the
      * engine's. The same cases as Apple's `keepsANumberWithItsUnitInEveryLanguage`.
      */
