@@ -21,6 +21,8 @@ import { migrationFixtures } from "./commute-migration.mjs";
 import { liveFixtures } from "./live-content.mjs";
 // Siri, Shortcuts and Spotlight (docs/domain/siri.md).
 import { siriFixtures } from "./siri.mjs";
+// Directions to the terminal (docs/design/directions.md).
+import { directionsFixtures } from "./directions.mjs";
 // The engine's string catalog (docs/localization.md) and its three generated copies.
 import { buildStrings } from "./strings.mjs";
 import { l10nFixtures } from "./l10n.mjs";
@@ -9252,9 +9254,10 @@ const siri = siriFixtures({ board, sailing });
 for (const g of [...siri.answers.cases, ...siri.nextFerries.cases]) if (!scenarios.some((s) => s.id === g.scenario)) throw new Error(`siri names unknown scenario ${g.scenario}`);
 emit("siri/cases.json", siri);
 emit("l10n/cases.json", l10nFixtures());
+emit("directions/cases.json", directionsFixtures());
 
 const strings = buildStrings({ root: join(here, "..", ".."), check: CHECK });
 drift += strings.stale;
 
 if (CHECK && drift) { console.error(`${drift} fixture file(s) differ from build.mjs. Run: node service/fixtures/build.mjs`); process.exit(1); }
-console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri`);
+console.log(CHECK ? "fixtures up to date" : `wrote ${scenarios.length} scenarios + direction/reminders/estimates/boards/advisories/labels/glance/stay-aboard/travel/connections/track/operators/near/pace/trip/migration/live/siri/directions`);

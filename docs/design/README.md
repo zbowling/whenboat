@@ -67,6 +67,7 @@ From top to bottom:
 | [motion-accessibility.md](motion-accessibility.md) | The one transition, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
 | [history.md](history.md) | How we got here: v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
 | [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons under the route, the same setting as Settings (design spec, 2026-12-08; built on Apple, Android and the web board) |
+| [directions.md](directions.md) | Directions to the terminal: a quiet glyph after the journey line or the FROM name that opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web's link), the per-app links and modes, the iPhone sheet and Settings row (design spec, 2026-12-08, owner-approved; engine and fixtures built, screens not yet) |
 | [woodstock.md](woodstock.md) | Woodstock by WhenBoat, the water-shuttle variant (study D "Harbor night"): its tokens, masthead, direction switch, dock labels, footer, widgets and icon, and what differs from WhenBoat |
 
 Implementing on a platform? Use the `whenboat-design` skill

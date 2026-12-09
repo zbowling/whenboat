@@ -79,7 +79,7 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
 
 ### Catalog format
 
-`service/fixtures/strings/<id>.json` (built 2026-12-08; 355 keys):
+`service/fixtures/strings/<id>.json` (built 2026-12-08; 367 keys):
 
 ```json
 {
@@ -300,7 +300,7 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| Engine catalog (`service/fixtures/strings/`, 355 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed, except Spanish's three reviewed terms (top of page). Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
+| Engine catalog (`service/fixtures/strings/`, 367 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed, except Spanish's three reviewed terms (top of page). Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08. CI (`apple` build-and-test, PR #5) built it and passed every English fixture and `L10nFixtureTests` (`l10n/cases.json`). No device run in another language yet (UNVERIFIED) |
 | Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
