@@ -6,7 +6,8 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
 
 1. **[What WhenBoat is for](product.md)**: the why behind every spec.
    Ferry-first commuters, the moments the apps serve, principles, open
-   decisions, coverage (SF Bay Ferry and Golden Gate Ferry) and
+   decisions, coverage (SF Bay Ferry, Golden Gate Ferry, and the
+   transcribed Angel Island Tiburon and Treasure Island ferries) and
    what's deliberately not built, with the owner's own words. Read it
    before any user-visible change.
    - [Current state](state.md): what's built per platform, what's shipped
@@ -57,17 +58,20 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      rule and catalog field, the design study and the glyph (Q15) are
      not): highlighting water-shuttle trips that connect with the Oakland
      ferry.
-   - [Siri, Shortcuts and Spotlight](domain/siri.md) (phase 1: engine and
-     fixtures built): every spoken answer from the engine, the one-terminal
+   - [Siri, Shortcuts and Spotlight](domain/siri.md) (phase 1 built: engine,
+     fixtures and the Apple intents): every spoken answer from the engine, the one-terminal
      phrase, cancelling an alert by voice, terminals in Spotlight, Woodstock's
      next shuttle.
    - [Share links and the App Clip](domain/share-links.md) (App Clip deferred; **draft
      spec**): sharing a route or a sailing, the iOS App Clip, the web
      fallback.
+   - [Localization](localization.md): the six languages (machine
+     translated; Spanish has had a first native review), the engine
+     catalog, each platform's chrome and the glossary.
    - [Golden fixtures](../service/fixtures/README.md): the executable spec.
 4. **Design**
-   - [Design system](design/README.md): Study A, tokens, type, the owner's
-     mark, motion.
+   - [Design system](design/README.md): calm v3 "Sky panel": the screen,
+     tokens, type, the owner's mark, motion and the design history.
    - [Woodstock by WhenBoat](design/woodstock.md): the water-shuttle
      variant's spec (study D "Harbor night"): what differs from WhenBoat,
      its tokens, the direction switch, dock labels, widgets and icon.
@@ -124,9 +128,9 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      at the end).
    - [Testing and verification matrix](testing.md): what ran where, and what
      still needs a device.
-   - [Open-source readiness](release/open-source.md) (**draft**): what a
-     public repo would expose, the owner's decisions, and the rules for
-     keeping the repo clean.
+   - [Open-source readiness](release/open-source.md) (public since
+     2026-12-08): what the public repo exposes, the owner's decisions, and
+     the rules for keeping the repo clean.
 9. **Marketing**
    - [Pitch](marketing/pitch.md): claims, each with its source, and copy
      drafts for the site.

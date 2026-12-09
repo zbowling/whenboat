@@ -3,8 +3,8 @@
 How the work is organized when one or many agents change this repo: where
 to work, the build, review, fix and verify shape that has worked, how
 branches come together into one push to `main`, and the pitfalls that cost
-the most time. Written 2026-12-08 from the sessions that built the commute
-model, the track, Golden Gate Ferry and the parity passes.
+the most time. It is drawn from building the commute model, the track,
+Golden Gate Ferry and the parity passes (2026-12-08).
 
 This page is about *process*. What to change for a feature is in
 [add-a-feature.md](add-a-feature.md); how to check it is the
@@ -90,7 +90,7 @@ results, anything not verified.
 
 **Review.** Each reviewer gets one lens, because a reviewer told to look
 at everything finds the same easy things as the others. The lenses that
-have paid off, and what each one caught here:
+have paid off, and what each one has caught:
 
 - *Correctness:* races, timeouts, once-only semantics, merge rules,
   untested branches. Caught a timeout racing a precise reading, a merge rule

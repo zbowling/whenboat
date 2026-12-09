@@ -46,7 +46,7 @@ it.
 | **UI / design** | layout, component, motif, color, animation | `docs/design/` (use the `whenboat-design` skill) |
 | **Platform integration** | widget, notification channel, menu bar, App Intent, tile, Live Activity, deep link | `docs/surfaces.md` + the platform guide in `docs/platforms/` |
 
-Most features are several kinds at once — do them in this order.
+Most features are several kinds at once: do them in this order.
 
 ## 2. Spec first
 
@@ -58,7 +58,10 @@ Most features are several kinds at once — do them in this order.
   Regenerate with `make fixtures`; `node service/fixtures/build.mjs --check`
   must pass.
 - **Strings:** user-facing text produced by the engine lives in the fixtures
-  (`text.h12` / `text.h24`). UI code renders it verbatim and never rephrases.
+  (`text.h12` / `text.h24`), and every engine string is a template in each
+  of the six catalogs in `service/fixtures/strings/`
+  ([docs/localization.md](../../../docs/localization.md)). UI code renders
+  it verbatim and never rephrases.
 - **Contract:** edit `openapi.yaml`; keep `apiVersion` compatible (additive
   fields only) unless you are deliberately versioning.
 
@@ -90,7 +93,7 @@ each scenario runner updated (they compare `text` field by field). Keep views du
 and call the engine; they don't compute rules.
 
 Decide Woodstock explicitly (same, gated, or not at all) and write the
-difference down. If a platform genuinely can't match (an OS limitation),
+difference down. If a platform can't match (an OS limitation),
 implement the closest honest behavior and record the difference in
 `docs/surfaces.md` and that platform's `docs/platforms/*.md`.
 

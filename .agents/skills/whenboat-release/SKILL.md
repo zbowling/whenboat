@@ -35,7 +35,7 @@ SKIP_ARCHIVE=1 $S/apple-upload.sh --upload <scratch>/release-N N <scratch>/apple
 node $S/asc.mjs wait-build com.whenboat.app N IOS              # also MAC_OS; com.whenboat.woodstock N IOS
 node $S/asc.mjs groups com.whenboat.app
 node $S/asc.mjs add-to-group <publicBetaGroupId> <buildId>
-node $S/asc.mjs what-to-test <buildId> "<owner-approved note>" # UNVERIFIED; or type it in Test Details
+node $S/asc.mjs what-to-test <buildId> "<owner-approved note>" # used for build 4; or type it in Test Details
 node $S/asc.mjs submit-beta <buildId>
 # 4. App Store version: attach the build, screenshots (owner submits in App Store Connect)
 node $S/asc.mjs versions com.whenboat.app
@@ -53,15 +53,17 @@ issuer id, and the scripts refuse a folder inside a checkout.
 
 **CI gate.** The `apple` and `Android` workflows are path-filtered and run
 on the head commit of a push only. Push the bump as the last commit of its
-push and cut the release worktree at it, or the scripts stop with "no run of apple". A run
-cancelled by a newer push needs `gh run rerun <id>`.
+push and cut the release worktree at it, or the scripts stop with "no run
+of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-The scratch versions of these scripts shipped builds 1 to 3. The
-generalized versions here have only been syntax-checked and run offline
-(usage, missing env, dry-run writes, the CI check against a real commit).
-Treat their first real run as UNVERIFIED and watch it.
+The scratch versions of these scripts shipped builds 1 to 3. Build 4's
+What to Test note went in with `asc.mjs what-to-test` (2026-12-08,
+runbook step 4). Otherwise the generalized versions here are recorded as
+syntax-checked and run offline only (usage, missing env, dry-run writes,
+the CI check against a real commit). Treat their first real run as
+UNVERIFIED and watch it.
 [references/asc-api.md](references/asc-api.md) lists each App Store
 Connect call and whether it has really been made.
 
@@ -74,8 +76,8 @@ Connect call and whether it has really been made.
 - Don't reuse a build number or `versionCode`. Don't let Xcode change the
   build number (`manageAppVersionAndBuildNumber` is false).
 - Don't paste key ids, issuer ids, app ids, group ids or tester addresses
-  into docs, commits or reports, and don't quote the output folders' logs. Run the
-  [hygiene scan](../../../docs/release/open-source.md#keep-it-clean)
+  into docs, commits or reports, and don't quote the output folders' logs.
+  Run the [hygiene scan](../../../docs/release/open-source.md#keep-it-clean)
   before committing release notes. Release notes, store copy and reviewer
   notes state facts about data sources and never legal analysis (root
   `AGENTS.md`).

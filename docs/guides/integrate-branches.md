@@ -32,7 +32,7 @@ itself follows [add-a-feature.md](add-a-feature.md).
 | `apple/WhenBoat.xcodeproj/xcshareddata/xcschemes/WhenBoatWatch.xcscheme` | Never stage Xcode's local churn: `git restore` it after `xcodegen`. |
 | `service/fixtures/*/cases.json` (generated) | Take either side, resolve the sources (`build.mjs` and its modules) by hand, run `make fixtures`, stage the outputs. |
 | `apple/project.yml` | Keep both sides' files, including Woodstock's `sources` list, then run XcodeGen as above. |
-| Golden screenshots (`android/app/src/test*/screenshots`, `docs/screenshots/`) | Take one side and list them; re-record all of them once every branch is in (step 10 of the recipe) and open them. whenboat.com pins some app screenshots by hash (`web/site/e2e/screens.spec.ts`). |
+| Golden screenshots (`android/app/src/test*/screenshots`, `docs/screenshots/`) | Take one side and list them; re-record all of them once every branch is in (step 10 of [the recipe](add-a-feature.md#the-recipe)) and open them. whenboat.com pins some app screenshots by hash (`web/site/e2e/screens.spec.ts`). |
 | [state.md](../state.md), [testing.md](../testing.md), platform docs | Keep both entries; drop a line only if the other branch made it false. |
 
 Prettier-formatted tables (`service/fixtures/README.md`) conflict on every

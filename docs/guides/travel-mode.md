@@ -13,9 +13,11 @@
 > automatic `Walk or drive` (`auto`) was removed, so a new mode is a fifth
 > plain choice, never a rule that picks between modes for the rider. Taking
 > a mode *out* is the same list in reverse; `Walk or drive`'s removal is the
-> worked case (the `remove-walk-or-drive` commits: fixtures and strings
-> first, a once-only settings migration of the stored value to `walk` on
-> each platform, the glyph, the row's tests and screenshots).
+> worked case (fixtures and strings first, a once-only settings migration
+> of the stored value on each platform, the glyph, the row's tests and
+> screenshots). The way of getting there is remembered per terminal, so a
+> stored `auto` became walk, with Drive at each terminal the rider drove to
+> (`migration/cases.json` `gettingThere`).
 
 ## Pick the scope first
 
@@ -26,11 +28,11 @@
 
 ## Three different "mode" types
 
-Nothing else in the docs says this, and it's the main trap.
+This is the main trap: three types share the word "mode".
 
 | Type | Meaning | TypeScript | Swift | Kotlin |
 |---|---|---|---|---|
-| `GettingThere` (setting) | walk, bike (since build 4), drive, other (`auto` until 1.1: a stored one migrates to walk) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
+| `GettingThere` (setting) | walk, bike (since build 4), drive, other (`auto` until 1.1: a stored one becomes walk, with Drive at each terminal the rider drove to) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
 | `TravelMode` (estimate) | walk, drive, bike (since build 4) | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
 | `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
@@ -73,7 +75,7 @@ new mode down the walk or drive path:
 - `web/src/lib/client/prefs.ts`: the browse mode
 - `service/src/lib/travel/format.ts` (fixed `walk` and `drive` layers,
   `checkTable`) and `service/tools/lib/travel-build.ts` (`PROFILES`)
-- Found when bike met the journey line (build 4 integration): its leg
+- Two that bike's journey line hit (build 4): its leg
   word (`if Drive "drive" else "walk"` in Kotlin's `Journey.kt`, the raw
   mode name in Swift and TypeScript, where the footnote says `bike ride`)
   and the fix's limits (`youLocation` held a cyclist to the walk's 300 m
@@ -98,9 +100,10 @@ new mode down the walk or drive path:
   turns off walk and drive estimates in every older build too.
 
 Do one of: decode unknown values tolerantly (with a fixture that proves
-it), or store the new value under a new key. Settings schemas: Swift 5
-(`Settings.swift`), Kotlin 9 (`AppSettings.kt`), web prefs 8 (`prefs.ts`);
-removing a value needs a step that rewrites it (as `auto` → `walk`).
+it), or store the new value under a new key. Settings schemas: Swift 6
+(`Settings.swift`), Kotlin 10 (`AppSettings.kt`), web prefs 9 (`prefs.ts`);
+removing a value needs a step that rewrites it (as `auto` → per-terminal
+choices).
 
 ## Steps
 

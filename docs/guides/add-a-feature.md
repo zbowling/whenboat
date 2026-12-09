@@ -44,6 +44,8 @@ is the short form of this page. Use it with:
 | From where you are: travel table, near, pace, hold | [domain/travel-time.md](../domain/travel-time.md), [domain/commute-model.md](../domain/commute-model.md) | `travel/` (in `build.mjs` itself, with its per-mode constants and the reach strings), `near/` (`commute-near.mjs`), `pace/` (`commute-pace.mjs`) | `travel.ts` / `near.ts` / `pace.ts`, `Travel*.swift` / `Near*.swift` / `Pace*.swift`, `Travel.kt` / `Near*.kt` / `Pace*.kt` / `Here.kt` |
 | A new way of getting there (bike, scooter) | [guides/travel-mode.md](travel-mode.md) first: three mode types, hard-coded walk/drive branches | as above | as above |
 | Live Activity, Android countdown, On my way | [domain/live-activity.md](../domain/live-activity.md) | `live/` (`live-content.mjs`) | `live.ts`, `Live*.swift`, `Live.kt` |
+| Siri, Shortcuts, Spotlight words | [domain/siri.md](../domain/siri.md) | `siri/` (`siri.mjs`) | `voice.ts`, `Voice.swift` / `IntentAnswers.swift`, `Voice.kt` |
+| Engine words in every language | [localization.md](../localization.md) | `strings/` (`strings.mjs`), `l10n/` (`l10n.mjs`) | `catalog.ts` / `i18n.ts`, `EngineCatalog.swift` / `EngineLanguage.swift` / `EngineStrings.swift`, `EngineCatalog.kt` |
 | Boat progress (the track) | [design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md) | `track/` (`build.mjs`) | `track.ts`, `Track.swift`, `Track.kt` |
 | Reminders: plan, reconcile, deliver | [domain/leave-time.md](../domain/leave-time.md) | `reminders/` | `reminder.ts`, `Reminders.swift`, `Reminder.kt` |
 | Labels, several operators | [domain/leave-time.md](../domain/leave-time.md#several-operators) | `labels/`, `operators/` | `labels.ts` / `board.ts`, `Labels.swift` / `BoardBuilder.swift`, `Labels.kt` / `Board.kt` |
@@ -172,8 +174,8 @@ Which surfaces show which lines today is the "Answer lines" rule in
   `TrackSourceChecks`, `ArrivalRowTests`, `TimetableConnectionTests`) fail
   if a surface reaches for location, trip memory, the track, arrivals or
   connections.
-- Settings are schema 4 (`Settings.swift`); add a `SettingsCodec.steps`
-  entry for a new schema.
+- Settings are schema 6 (`UserSettings.currentSchema` in `Settings.swift`);
+  add a `SettingsCodec.steps` entry for a new schema.
 
 **Android**
 
@@ -188,8 +190,8 @@ Which surfaces show which lines today is the "Answer lines" rule in
 - Roborazzi goldens: after a visual change run
   `./gradlew :app:recordRoborazziWhenboatDebug` and `…WoodstockDebug`,
   then **open the changed PNGs** before committing. CI runs `verifyRoborazzi*`.
-- Settings are schema 8 (`AppSettings.kt`): bump the version, add a
-  migration step and a `SettingsMigrationTest` case.
+- Settings are schema 10 (`SETTINGS_SCHEMA_VERSION` in `AppSettings.kt`):
+  bump the version, add a migration step and a `SettingsMigrationTest` case.
 - `shortcuts.xml` hard-codes the package; `versionName` must equal Apple's
   `MARKETING_VERSION` (`LicensesTest`).
 - Notification channels are created once and never deleted or renamed.
@@ -216,9 +218,14 @@ Which surfaces show which lines today is the "Answer lines" rule in
   otherwise: `LiveFeatures.woodstockCountdown` (Swift) and
   `LiveFeatures.WOODSTOCK_COUNTDOWN` (Kotlin), and the three telemetry
   flags.
-- Units and locale: the apps are English only. Times come in 12 h and 24 h
-  (`text.h12` / `text.h24`); no doc defines distance units yet. A feature
-  that shows a distance needs that decided in its domain spec first.
+- Units and locale: engine words come in six languages (`lang`; a new
+  string goes into every catalog in `service/fixtures/strings/`, and new
+  chrome into every platform's strings:
+  [localization.md](../localization.md)). Times come in 12 h and 24 h
+  (`text.h12` / `text.h24`). Distances follow the phone's region
+  (`distanceUnits`,
+  [commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07));
+  a feature that shows a distance uses them.
 
 **Devices and environment**
 
