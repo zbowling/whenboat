@@ -18,7 +18,9 @@ import SwiftUI
 /// `stand-in`). `-WBStoreShotTravel <minutes>`: the rider's own minutes to
 /// the trip's FROM, set before the shots, so the Mac (which has no location)
 /// shows the story's answer (`Leave in 7 min` at 9:28 with 30, as the iPhone
-/// and Android walk it), not the default 10 minutes' `Leave in 27 min`.
+/// and Android walk it), not the default 10 minutes' `Leave in 27 min`; when
+/// there's no trip to set them on, it says so in `travel-not-applied` and the
+/// script fails the shots.
 @MainActor
 enum StoreShot {
     static var folder: URL? {
@@ -46,7 +48,9 @@ enum StoreShot {
                 if let from = model.state?.from.id {
                     model.setTypedMinutes(travel, terminal: from)
                 } else {
+                    // The script fails the shots on it: the answer wouldn't be the story's.
                     print("StoreShot: no trip yet: -WBStoreShotTravel not applied")
+                    note("not applied", to: folder, as: "travel-not-applied")
                 }
             }
             MenuBarPopover.showMainWindow(openWindow)
@@ -63,7 +67,7 @@ enum StoreShot {
                 try? await Task.sleep(for: .seconds(3))
                 if let pop = popoverWindow() {
                     write(pop.contentView?.superview ?? pop.contentView, to: folder.appendingPathComponent("popover.png"))
-                    note("menu-bar-window", to: folder)
+                    note("menu-bar-window", to: folder, as: "popover-source.txt")
                 } else {
                     // On 2026-12-09 (macOS 27, headless) the click opened no window, also with
                     // the app activated first. The list says what there was; the stand-in follows.
@@ -71,7 +75,7 @@ enum StoreShot {
                     print("StoreShot: no menu-bar window among \(seen): drawing the stand-in")
                     let standIn = await standInPopover(model)
                     write(standIn.contentView, to: folder.appendingPathComponent("popover.png"))
-                    note("stand-in", to: folder)
+                    note("stand-in", to: folder, as: "popover-source.txt")
                     standIn.close()
                 }
             }
@@ -95,8 +99,8 @@ enum StoreShot {
         return window
     }
 
-    private static func note(_ source: String, to folder: URL) {
-        try? Data((source + "\n").utf8).write(to: folder.appendingPathComponent("popover-source.txt"))
+    private static func note(_ text: String, to folder: URL, as name: String) {
+        try? Data((text + "\n").utf8).write(to: folder.appendingPathComponent(name))
     }
 
     private static func mainWindow() -> NSWindow? {

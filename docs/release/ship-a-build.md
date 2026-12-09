@@ -510,10 +510,20 @@ Known limits (2026-12-08):
   the app activated first or not (2026-12-09), so `StoreShot` draws the
   very view `MenuBarExtra` shows (`MenuBarPopover` on the same model, 340
   pt wide) in a borderless window of its own, and the run's log says
-  which it drew (`popover: stand-in` or `menu-bar-window`); the label,
+  which it drew (`popover: stand-in` or `menu-bar-window`), and so do the
+  manifest and `set.tsv` (`source` `stand-in`); the label,
   drawn white for the menu bar's vibrancy, is inked as a light menu bar
-  draws it. Run in en and zh-Hans on 2026-12-09, all three shots in each.
-  The Mac checks no words or edges.
+  draws it. The popover's screen is a 640 pt scroller, so its last row
+  shows where the scroller ends, as a rider sees it on opening. The
+  scratch home (`CFFIXED_USER_HOME`) doesn't move the app's settings:
+  `UserDefaults` stay in the Mac's own `~/Library/Preferences` under the
+  store build's bundle id, so the script deletes those domains
+  (`dev.storeshots.app`, `group.dev.storeshots.shared`; never the
+  installed WhenBoat's) before every launch and at the end, and a launch
+  whose `-WBStoreShotTravel` found no trip to set fails its shots
+  (`travel-not-applied`) instead of showing another answer. Run in en and
+  zh-Hans on 2026-12-09, all three shots in each. The Mac checks no words
+  or edges.
 - Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
   output folder live outside the repo. Commit only downscaled ones under
   `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),

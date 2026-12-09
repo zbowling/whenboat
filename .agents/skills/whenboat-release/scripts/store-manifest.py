@@ -6,7 +6,9 @@ was shot at (read at its shot, not once at the run's start), the app, the
 display, the language, the set's story (its scenes, in order), the scene's
 number in the story, the scene, the result of its checks in that same run
 (`pass`, `fail` with the reason, or `gap`: a documented manual step, the
-iPhone Lock Screen's) and, for a pass, the shot under <out>/runs/<run id>/.
+iPhone Lock Screen's) and, for a pass, the shot under <out>/runs/<run id>/
+and, when it wasn't drawn the usual way, how (`source`: the Mac's menu-bar
+window drawn by its `stand-in`), kept in set.tsv and printed at assemble.
 The set (<out>/<app>/<display>/<language>/NN-<scene>.png) is then rebuilt
 from the manifest alone: for each scene the latest entry decides, and only
 a `pass` puts a picture in the set, so every picture in it passed its
@@ -33,10 +35,10 @@ NOT-FOR-UPLOAD.txt is written all the same, and a clean assemble removes it.
 Runs share <out> (the Lock Screen's live runs start together), so `record`
 and `assemble` each hold <out>/.manifest.lock (flock) while they work.
 
-  store-manifest.py record <out> run=… commit=… app=… display=… lang=… story=a,b,… nn=… scene=… result=pass|fail|gap [reason=…] [file=runs/…]
+  store-manifest.py record <out> run=… commit=… app=… display=… lang=… story=a,b,… nn=… scene=… result=pass|fail|gap [reason=…] [file=runs/…] [source=…]
   store-manifest.py assemble [--allow-mixed] <out>
                                        rebuild every set the manifest names; prints what's in each, and
-                                       writes <out>/set.tsv (file, run, commit) for the record
+                                       writes <out>/set.tsv (file, run, commit, source) for the record
   store-manifest.py selftest           the rules above on made-up manifests (exit 1 if one fails)
 """
 
@@ -157,17 +159,19 @@ def assemble_locked(out, allow_mixed):
             base = f"{int(e['nn']):02d}-{e['scene']}"
             if e["result"] == "pass":
                 shutil.copyfile(os.path.join(out, e["file"]), os.path.join(dest, base + ".png"))
-                rows.append((f"{app}/{display}/{lang}/{base}.png", e["run"], e.get("commit", "")))
+                rows.append((f"{app}/{display}/{lang}/{base}.png", e["run"], e.get("commit", ""), e.get("source", "")))
+                if e.get("source"):
+                    print(f"   {app}/{display}/{lang}: {base} drawn by its {e['source']}")
             elif e["result"] == "gap":
                 with open(os.path.join(dest, base + ".GAP.txt"), "w", encoding="utf-8") as f:
                     f.write(GAPS[e["scene"]])
-                rows.append((f"{app}/{display}/{lang}/{base}.GAP.txt", e["run"], e.get("commit", "")))
+                rows.append((f"{app}/{display}/{lang}/{base}.GAP.txt", e["run"], e.get("commit", ""), ""))
             else:
                 print(f"   {app}/{display}/{lang}: {base} not in the set ({e.get('reason', 'failed')}, run {e['run']})")
         shots = sum(1 for e in entries if e["result"] == "pass")
         print(f"   {app}/{display}/{lang}: {shots} of {len(entries)} scenes in the set")
     with open(os.path.join(out, "set.tsv"), "w", encoding="utf-8") as f:
-        f.write("file\trun\tcommit\n")
+        f.write("file\trun\tcommit\tsource\n")
         for r in rows:
             f.write("\t".join(r) + "\n")
     marker = os.path.join(out, NOT_FOR_UPLOAD)
@@ -215,6 +219,8 @@ def selftest():
         with _c.redirect_stdout(io.StringIO()), _c.redirect_stderr(io.StringIO()):
             rc = assemble(out, allow_mixed)
         marked = os.path.exists(os.path.join(out, NOT_FOR_UPLOAD))
+        with open(os.path.join(out, "set.tsv"), encoding="utf-8") as f:
+            case.tsv = f.read()
         shutil.rmtree(out)
         return rc, marked
 
@@ -235,6 +241,10 @@ def selftest():
         return "a set with a shot from a dirty tree is for upload"
     if case(whole + [dict(scene="bike", nn="04", result="fail", reason="cut")]) != (0, False):
         return "a failed scene outside the story makes its set not for upload"
+    if case(whole[:1] + [dict(scene="reminder", result="pass", source="stand-in")] + whole[2:]) != (0, False) or (
+        "01-reminder.png\tr1\tabc\tstand-in" not in case.tsv
+    ):
+        return "a shot drawn by a stand-in isn't said so in set.tsv"
     if case(whole[:2], allow_mixed=True) != (0, True):
         return "--allow-mixed doesn't make an incomplete set a note (exit 0, marker written)"
     try:

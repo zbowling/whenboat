@@ -31,13 +31,23 @@
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
 # the group's container (the bundled timetable failed to install and every
 # window read "Couldn't download the timetable", 2026-12-09), so its files go
-# to the scratch home's Application Support. Each look is named to the app
+# to the scratch home's Application Support. Its settings don't: the scratch
+# home (CFFIXED_USER_HOME) doesn't move UserDefaults, which cfprefsd keeps in
+# the Mac's own ~/Library/Preferences under the build's bundle id
+# (dev.storeshots.app, and group.dev.storeshots.shared from a build with the
+# group). So both domains are deleted before every launch and at the end:
+# each language starts from no settings, and a run whose -WBStoreShotTravel
+# isn't applied can't show an earlier run's minutes (they're the store
+# build's own domains, never the installed WhenBoat's). Each look is named to the app
 # (-WBStoreShotLook), so a Mac in dark mode doesn't draw the light shots dark.
 # The menu-bar window: the label's click opens no window in the headless
 # launch on macOS 27 (2026-12-09), so StoreShot draws the same view
 # (MenuBarPopover, on the same model) in a window of its own; the run's log
-# says which (popover: menu-bar-window or stand-in). 01-menu-bar is a failure
-# (no-menu-bar-window) only when neither drew. UNVERIFIED: the Mac's shots
+# says which (popover: menu-bar-window or stand-in), and so do the manifest
+# and set.tsv (source=stand-in on the shot's entry). 01-menu-bar is a failure
+# (no-menu-bar-window) only when neither drew. The popover's screen is a
+# 640 pt scroller (MenuBarPopover), so its last row shows where the
+# scroller ends, as a rider sees it on opening. UNVERIFIED: the Mac's shots
 # don't check their words or edges yet.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -66,6 +76,14 @@ RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
 store_require_clean "$REPO" "$COMMIT"
 MANIFEST="python3 -I $HERE/store-manifest.py"
+# The store build's settings domains (see above): deleted before every launch and at exit.
+DOMAINS=(dev.storeshots.app group.dev.storeshots.shared)
+forget_settings() {
+  local d
+  for d in "${DOMAINS[@]}"; do defaults delete "$d" >/dev/null 2>&1 || true; done
+  return 0
+}
+trap forget_settings EXIT
 
 with_lock() {
   if [ -z "${APPLE_LOCK:-}" ]; then "$@"; return; fi
@@ -97,14 +115,22 @@ apple_locale() {
 
 FAILED=()
 STORY=menu-bar,window,window-dark
-# record <lang> <nn> <scene> <shot or ""> [reason]: the scene's result in the
-# manifest, at the commit read now (PRE: the commit before the launch that drew it).
+# record <lang> <nn> <scene> <shot or ""> [reason] [source]: the scene's result in
+# the manifest, at the commit read now (PRE: the commit before the launch that
+# drew it; MARK: a marker made then, for files written since). <source>: how the
+# shot was drawn when it isn't the app's own window (stand-in), kept in the
+# entry and set.tsv.
 record() {
-  shot_commit "$REPO" "$COMMIT" "$PRE"
+  shot_commit "$REPO" "$COMMIT" "$PRE" "$MARK"
   local rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app=whenboat display=APP_DESKTOP lang="$1" story="$STORY" nn="$2" scene="$3")
+  [ -z "${6:-}" ] || rec+=(source="$6")
   if [ -n "$SHOT_REFUSED" ] && [ -n "$4" ] && [ -f "$OUT/$4" ]; then
     $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="$SHOT_REFUSED"
     FAILED+=("mac $1: $3 refused: $SHOT_REFUSED ($SHOT_COMMIT; the run started at $COMMIT)")
+  elif [ -n "$4" ] && [ -f "$OUT/$4" ] && [ -n "$TRAVEL_MISSING" ]; then
+    # The rider's minutes weren't set (no trip yet): the answer isn't the story's.
+    $MANIFEST record "$OUT" "${rec[@]}" result=fail reason=travel-not-applied
+    FAILED+=("mac $1: $3 travel-not-applied (logs/mac-$1-*.log)")
   elif [ -n "$4" ] && [ -f "$OUT/$4" ]; then
     $MANIFEST record "$OUT" "${rec[@]}" result=pass file="$4"
   else
@@ -125,6 +151,9 @@ for lang in "${langs[@]}"; do
     mkdir -p "$shots" "$home"
     say "mac $lang $look"
     PRE=$(store_commit "$REPO")
+    MARK="$OUT/raw/mac/.mark"
+    store_mark "$MARK"
+    forget_settings
     # Both looks named (StoreShot sets the app's appearance): the light one must not follow a Mac in dark mode.
     appearance=(-WBStoreShotLook "$look")
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
@@ -136,11 +165,14 @@ for lang in "${langs[@]}"; do
     pid=$!
     for _ in $(seq 1 60); do [ -f "$shots/done" ] && break; sleep 2; done
     kill "$pid" 2>/dev/null || true
+    TRAVEL_MISSING=""
+    [ ! -f "$shots/travel-not-applied" ] || TRAVEL_MISSING=1
     if [ $look = light ]; then
       if [ -f "$shots/window.png" ] && [ -f "$shots/popover.png" ] && [ -f "$shots/label.png" ]; then
-        echo "   popover: $(cat "$shots/popover-source.txt" 2>/dev/null || echo unknown)"
+        drawn=$(cat "$shots/popover-source.txt" 2>/dev/null || echo unknown)
+        echo "   popover: $drawn"
         "$IMG" mac-menubar "$shots" "$OUT/$runs/01-menu-bar.png" "$clock" || true
-        record "$lang" 01 menu-bar "$runs/01-menu-bar.png"
+        record "$lang" 01 menu-bar "$runs/01-menu-bar.png" "" "$([ "$drawn" = menu-bar-window ] || echo "$drawn")"
       else
         record "$lang" 01 menu-bar "" no-menu-bar-window
       fi
