@@ -8,7 +8,7 @@
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
-> **Deployed 2026-12-08** from `main` at `4b4f9ad`: whenboat.com (`whenboat-site`, version `876c0013`: App Store links, Google Play off, every language) and whenboat.app (`whenboat-web`, version `f35799e7`: the board with build 4's features and every language).
+> **Deployed 2026-12-08** from `main` at `4b4f9ad`: whenboat.com (`whenboat-site`, version `876c0013`: App Store links, Google Play off, every language) and whenboat.app (`whenboat-web`, version `f35799e7`: the board with build 4's features and every language). whenboat.app redeployed the same day from `ed1d3d5` (version `a5d1de0f`): the Getting there row and rule 5.
 > Where each surface lives: [surfaces.md](surfaces.md). How to change
 > one: [guides/add-a-feature.md](guides/add-a-feature.md).
 
