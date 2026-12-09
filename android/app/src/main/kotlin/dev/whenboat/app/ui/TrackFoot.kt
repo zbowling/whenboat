@@ -1,14 +1,14 @@
 // The answer panel's foot: the stable rail (docs/design/track-continuum.md,
-// approved by the owner 2026-12-08). The wave is a ruler of time that never
+// approved 2026-12-08). The wave is a ruler of time that never
 // depends on the mode: every sailing in the window sits where its timetable
 // puts it and steps one minute toward the pier each minute; the lamp buoy is
 // your cut-off for the way you're getting there. A mode switch moves only the
 // buoy (a 600 ms slide): each boat it crosses changes its look as it passes,
 // and the light hops to your boat in one beat. No boat appears, vanishes or
 // moves because of a mode switch. A missed boat keeps its own time, under the
-// buoy drawn in front on its halo (owner decision A); a boat that left sails
+// buoy drawn in front on its halo (decision A); a boat that left sails
 // on past the berth, under the pier, and fades. The pier and buoy are the
-// owner's picks of 2026-12-06 (Dock 1 "Plank pier to shore", Buoy 1 "Lamp
+// picks of 2026-12-06 (Dock 1 "Plank pier to shore", Buoy 1 "Lamp
 // buoy").
 // A tap on any glyph (or a TalkBack activation) shows the engine's caption in
 // the reserved lane under the wave, tied to the glyph by a hairline and a dot,
@@ -220,7 +220,7 @@ private const val MARK_EDGE = 2.4f
 private const val DASH_ON = 2.5f
 private const val DASH_OFF = 2f
 
-// The pier and the buoy (owner decision 2026-12-06). The path data is the glyph board's; units are dp.
+// The pier and the buoy (decision 2026-12-06). The path data is the glyph board's; units are dp.
 
 /** The pier, x from the berth (the docked boat's bow) and y in the wave's box. Round caps and joins. */
 private const val DOCK_DECK = "M3 5H62"

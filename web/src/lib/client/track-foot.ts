@@ -1,5 +1,5 @@
 // The answer panel's foot as the stable rail (docs/design/track-continuum.md,
-// owner-approved 2026-12-08): the wave, every boat on the timetable within
+// approved 2026-12-08): the wave, every boat on the timetable within
 // the window at its own time, the lamp buoy (your cut-off), the plank pier,
 // the caption lane under the wave, and the always-reserved `Likely boarding`
 // label. The same drawing as the apps': one inline SVG whose attributes are

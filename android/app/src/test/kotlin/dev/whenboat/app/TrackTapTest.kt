@@ -315,7 +315,7 @@ class TrackTapTest {
     }
 
     /**
-     * The owner's request, on screen: switching Drive to Walk slides only the
+     * The rule, on screen: switching Drive to Walk slides only the
      * buoy. Every boat's element stays where it was through the whole slide;
      * the buoy's moves. A caption that shows follows its sailing, re-worded,
      * and starts its 4 s again.

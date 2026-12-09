@@ -1,5 +1,5 @@
 // track/continuum.json: the track continuum, the stable rail
-// (docs/design/track-continuum.md, owner-approved 2026-12-08).
+// (docs/design/track-continuum.md, approved 2026-12-08).
 //
 // Hand-written, like everything build.mjs emits. Every expectation below was
 // worked out from the rules in the spec, with the arithmetic in the notes:
@@ -8,9 +8,9 @@
 // implementation.
 //
 // Imported by build.mjs, which passes the shared board and sailing builders.
-// It supersedes, once the panels switch to it, track/cases.json's `windows`,
-// `layout`, `motion.playful.lingerPoses` and the per-scenario track
-// expectations; those stay while today's panels draw from `track()`.
+// It supersedes track/cases.json's `windows`, `layout`,
+// `motion.playful.lingerPoses` and the per-scenario boat positions: every panel
+// draws the rail, and takes only `boarding` and `panelSpoken` from `track()`.
 
 const PT = "America/Los_Angeles";
 const MON = "2026-12-07";
@@ -1566,7 +1566,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
 
   return {
     description:
-      "The track continuum, the stable rail (docs/design/track-continuum.md, owner-approved 2026-12-08). continuum(answer, board, plan, here, now, clock, lang, noun, slowestMinutes) → { mode, windowMinutes, typicalHeadwayMinutes, buoyMinutes, boats, marks, groupLabel, captionWidest, nextChange }, and continuumLayout(rail, width) → { still, xBerth, xStartBow, buoyX, glyphs }. Each case gives the inputs (now, deviceTimeZone, plan, here, board, slowestMinutes, noun); run computeAnswer, then continuum, in both clocks, in English unless `languages` says otherwise. Compare: answer.state and answer.text.headline; every rail field exactly (instants as instants; marks per clock, each { id, title, status, spoken }); groupLabel against `groupLabels[lang]` and captionWidest against `captionWidest` for (lang, noun). Layout is computed on the h12 rail: buoyX, and per glyph (in the rail's boat order) sailingId, look, drawn and opacity exactly, bow and x within 0.005. Spec §3.1 (W), §3.2 (roles), §3.3 (buoy), §3.4 (marks), §3.5 (positions and crowding), §3.6 (nextChange).",
+      "The track continuum, the stable rail (docs/design/track-continuum.md, approved 2026-12-08). continuum(answer, board, plan, here, now, clock, lang, noun, slowestMinutes) → { mode, windowMinutes, typicalHeadwayMinutes, buoyMinutes, boats, marks, groupLabel, captionWidest, nextChange }, and continuumLayout(rail, width) → { still, xBerth, xStartBow, buoyX, glyphs }. Each case gives the inputs (now, deviceTimeZone, plan, here, board, slowestMinutes, noun); run computeAnswer, then continuum, in both clocks, in English unless `languages` says otherwise. Compare: answer.state and answer.text.headline; every rail field exactly (instants as instants; marks per clock, each { id, title, status, spoken }); groupLabel against `groupLabels[lang]` and captionWidest against `captionWidest` for (lang, noun). Layout is computed on the h12 rail: buoyX, and per glyph (in the rail's boat order) sailingId, look, drawn and opacity exactly, bow and x within 0.005. Spec §3.1 (W), §3.2 (roles), §3.3 (buoy), §3.4 (marks), §3.5 (positions and crowding), §3.6 (nextChange).",
     constants: {
       TRACK_LINGER_MINUTES: 2,
       TRACK_WINDOW_MIN_MINUTES: 60,
