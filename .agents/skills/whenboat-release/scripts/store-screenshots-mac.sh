@@ -27,7 +27,7 @@
 # language's own too, set explicitly (-WBClock from store-expect.py's clock:
 # 24-hour in zh-Hans and vi), so the Mac's own 12/24-hour setting doesn't leak in. Environment: STORE_NOW
 # (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
-# and Android's), APPLE_LOCK (as the iOS script), STORE_ALLOW_MIXED.
+# and Android's), STORE_ALLOW_MIXED.
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
 # the group's container (the bundled timetable failed to install and every
 # window read "Couldn't download the timetable"), so its files go
@@ -85,14 +85,6 @@ forget_settings() {
 }
 trap forget_settings EXIT
 
-with_lock() {
-  if [ -z "${APPLE_LOCK:-}" ]; then "$@"; return; fi
-  until mkdir "$APPLE_LOCK" 2>/dev/null; do sleep 20; done
-  local rc=0
-  "$@" || rc=$?
-  rmdir "$APPLE_LOCK"
-  return $rc
-}
 
 IMG="$OUT/store-image"
 if [ ! -x "$IMG" ] || [ "$HERE/store-image.swift" -nt "$IMG" ]; then
@@ -101,7 +93,7 @@ fi
 
 if [ $BUILD = 1 ]; then
   say "build WhenBoat (macOS, Debug, dev.storeshots.app)"
-  with_lock xcodebuild build -project "$REPO/apple/WhenBoat.xcodeproj" -scheme WhenBoat -configuration Debug \
+  xcodebuild build -project "$REPO/apple/WhenBoat.xcodeproj" -scheme WhenBoat -configuration Debug \
     -destination 'platform=macOS' -derivedDataPath "$DERIVED" -quiet \
     CODE_SIGNING_ALLOWED=NO WB_BUNDLE_PREFIX=dev.storeshots WB_APP_GROUP= >"$OUT/logs/build-mac.log" 2>&1 \
     || die "build failed: logs/build-mac.log"

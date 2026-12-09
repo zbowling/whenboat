@@ -50,8 +50,6 @@
 #                        the real time. live: the scene on the real clock and status bar, on
 #                        the morning of STORE_NOW (the manual step, docs/release/ship-a-build.md
 #                        section 7): the test waits for the Lock Screen to read the minute.
-#   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
-#                        that runs one Apple build or test at a time
 #   STORE_ALLOW_MIXED=1  a test run: starts from a tree with local changes, and a set that
 #                        isn't whole, one run and one clean commit is a note (NOT-FOR-UPLOAD.txt)
 #   STORE_SIM_PREFIX     the simulators' name prefix (default wb-store)
@@ -142,14 +140,6 @@ apple_locale() {
   esac
 }
 
-with_lock() { # runs "$@" holding $APPLE_LOCK when set
-  if [ -z "${APPLE_LOCK:-}" ]; then "$@"; return; fi
-  until mkdir "$APPLE_LOCK" 2>/dev/null; do sleep 20; done
-  local rc=0
-  "$@" || rc=$?
-  rmdir "$APPLE_LOCK"
-  return $rc
-}
 
 # The image helper.
 IMG="$OUT/store-image"
@@ -165,7 +155,7 @@ if [ $BUILD = 1 ]; then
     wants "$APPS" "$app" || continue
     if wants "$DEVICES" iphone || wants "$DEVICES" ipad; then
       say "build $scheme"
-      with_lock xcodebuild build-for-testing -project "$REPO/apple/WhenBoat.xcodeproj" -scheme "$scheme" \
+      xcodebuild build-for-testing -project "$REPO/apple/WhenBoat.xcodeproj" -scheme "$scheme" \
         -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" -quiet \
         >"$OUT/logs/build-$scheme.log" 2>&1 || die "build failed: logs/build-$scheme.log"
     fi
@@ -285,7 +275,7 @@ run_ios() { # <app> <device>
       mark="$OUT/raw/$tag.$pass.mark"
       store_mark "$mark"
       pre=$(store_commit "$REPO")
-      with_lock env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
+      env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
         TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
         TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-gap}" \
         TEST_RUNNER_WB_STORE_LEAD="${STORE_LEAD:-60}" TEST_RUNNER_WB_STORE_EXPECT="$expect" \

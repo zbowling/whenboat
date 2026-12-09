@@ -56,7 +56,7 @@ S=.agents/skills/whenboat-release/scripts
 OUT=<scratch>/shots-1.1
 # iPhone 6.9" (APP_IPHONE_67, shot on an iPhone 17 Pro Max) and iPad 12.9" (APP_IPAD_PRO_3GEN_129), both apps;
 # a new simulator per app, device and language, deleted afterwards
-APPLE_LOCK=<scratch>/apple-verify.lock $S/store-screenshots-apple.sh --languages en,es $OUT
+$S/store-screenshots-apple.sh --languages en,es $OUT
 $S/store-screenshots-apple.sh --apps whenboat --devices iphone --languages es --skip-build $OUT
 # Mac (APP_DESKTOP, 2880x1800), WhenBoat only (also run by the line above unless --devices leaves out mac)
 $S/store-screenshots-mac.sh --languages en,es $OUT

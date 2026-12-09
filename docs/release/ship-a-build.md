@@ -419,7 +419,7 @@ in [store-listing/](store-listing/README.md).
   isn't a holiday and shoot the whole set with
   `STORE_NOW=<that date>T09:28:00-08:00`. Then, a few minutes before 9:28,
   start one Lock Screen run per language together, into the same output
-  folder, without `APPLE_LOCK` (which would queue them past the minute):
+  folder:
 
   ```bash
   for l in en es zh-Hant zh-Hans vi tl; do
