@@ -2,7 +2,7 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-A small, beautiful ferry clock. One answer: **how much longer can I stay
+A small ferry clock. One answer: **how much longer can I stay
 here and still catch my usual boat?**
 
 > Leave in 12 min
@@ -62,14 +62,13 @@ which machine, simulator or device, and what still needs a runner or a
 human. Owner-only release inputs are in
 [docs/release/checklist.md](docs/release/checklist.md).
 
-Deployed (2026-12-06, on the owner's go-ahead): the marketing site at
+Deployed (first on 2026-12-06): the marketing site at
 [whenboat.com](https://whenboat.com) (and www) and the web departure board at
-[whenboat.app](https://whenboat.app). Both run from the bundled timetable.
-The API (`api.whenboat.com`) and the timetable
-ingest have been live since 2026-12-06. Version 1.0.0 (build 4) is in
-TestFlight and Google Play closed testing, and in App Store review and Play
-closed-testing review; it isn't released in the stores yet. What's shipped
-where: [docs/state.md](docs/state.md).
+[whenboat.app](https://whenboat.app). The API (`api.whenboat.com`) and the
+timetable ingest have been live since 2026-12-06. WhenBoat and Woodstock by
+WhenBoat have been on the App Store since 2026-12-08. Build 4 (version
+1.0.0) is in TestFlight and Google Play closed testing, and in Play
+production review. What's shipped where: [docs/state.md](docs/state.md).
 
 ## License
 

@@ -26,13 +26,13 @@ In this release, WhenBoat shows **timetable times only**, and the footnote under
 
 ## Service alerts
 
-For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) or, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/), for Tiburon (21 Main Street) to Angel Island, [Angel Island Tiburon Ferry](https://angelislandferry.com/schedule), and for Treasure Island, [Treasure Island Ferry](https://www.tisf.com/ferry) directly. Operator notices always override WhenBoat.
+For cancellations, weather and holiday changes, check the operator directly: [San Francisco Bay Ferry](https://sanfranciscobayferry.com/); for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/); for Tiburon (21 Main Street) to Angel Island, [Angel Island Tiburon Ferry](https://angelislandferry.com/schedule); and for Treasure Island, [Treasure Island Ferry](https://www.tisf.com/ferry). Operator notices always override WhenBoat.
 
 ## Common questions
 
 **The board says "Timetable expired".** Your device has no verified timetable for today. Connect to the internet and reopen the page. If it persists, the operator's published timetable may have ended; check the operator.
 
-**The board works offline?** Yes, once it has loaded. It keeps up to a week of timetables in your browser and builds the board locally.
+**Does the board work offline?** Yes, once it has loaded. It keeps up to a week of timetables in your browser and builds the board locally.
 
 **My reminder didn't sound.** Website reminders work only while the page is open, and browsers may block sound. The page always shows a visual alert. For reminders when the page is closed, use the [WhenBoat app](/apps).
 

@@ -63,7 +63,7 @@ themselves: Settings → Open-source licenses reads the Apache License 2.0
 (`assets/licenses/apache-2.0.txt`) and Arimo's OFL
 (`assets/licenses/arimo-OFL.txt`) from the APK, offline, and links to the
 page for everything else (`android/.../ui/LicenseEntry.kt`, `LicensesTest`).
-**Open before release:** whether the Apple apps, which contain no
-third-party code, need more than the link. Also,
-`/licenses` doesn't name Woodstock yet. Both are listed in
+**Open:** whether the Apple apps, which contain no third-party code, need
+more than the link, and `/licenses` still says Android's row links to the
+page (it now opens the texts first). Both are listed in
 [docs/release/checklist.md](docs/release/checklist.md).

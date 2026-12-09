@@ -10,9 +10,12 @@ shipped with.
 
 ## [Unreleased]
 
-Version 1.0.0 (build 4) is in TestFlight and Google Play closed testing,
-and in App Store review and Play closed-testing review. It isn't released
-in the stores yet, so everything so far is unreleased.
+WhenBoat and Woodstock went live on the App Store on 2026-12-08 (which
+build each listing carries isn't recorded in
+[docs/state.md](docs/state.md)); version 1.0.0 (build 4) is in TestFlight,
+App Store review, Google Play closed testing and Play production review,
+and `main` is 1.1.0 (build 5, not shipped). No release section has been
+cut yet, so everything so far is listed here.
 
 ### Added
 
@@ -31,7 +34,7 @@ in the stores yet, so everything so far is unreleased.
   OpenStreetMap-derived table.
 - WhenBoat advisories: owner-written banners that never change an answer.
 - Web departure board at whenboat.app and the marketing site at
-  whenboat.com with a private-beta sign-up (deployed 2026-12-06).
+  whenboat.com with a private-beta sign-up (deployed 2026-12-07).
 - Cloudflare Workers API and timetable ingest, with an OpenAPI contract
   and golden fixtures shared by the Swift, Kotlin and TypeScript engines
   (deployed at api.whenboat.com 2026-12-06).
