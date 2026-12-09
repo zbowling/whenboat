@@ -15,7 +15,9 @@
 # are rebuilt from it (store-manifest.py): only a scene that passed its
 # checks in the run that shot it is in a set, and a set is for upload only
 # when it is whole (every story scene passed, or is a documented gap), from
-# one run and one clean commit, read at each shot. Simulators are named
+# one run and one clean commit, read before and right after the test pass
+# that shot each scene, with no file in the checkout written during it
+# (light, dark and Lock Screen are three passes). Simulators are named
 # <STORE_SIM_PREFIX>-<app>-<device>-<language>-<pid> (default wb-store).
 #
 #   store-screenshots-apple.sh [options] <out-dir>
@@ -259,9 +261,11 @@ run_ios() { # <app> <device>
     # too: the default wallpaper's calm, dark variant), all at the store
     # instant. The Lock Screen goes last: a dark run after it once came up on
     # the real clock.
-    local pass names expect pre
-    # The commit before the shots; each scene's is read again when it's recorded (shot_commit).
-    pre=$(store_commit "$REPO")
+    local pass names expect pre mark
+    # Each pass's commit, read before it and right after it (shot_commit), with a
+    # marker for any file written during it: a scene's shot is in its pass, so
+    # it's recorded with its own pass's reading, not the last pass's.
+    local commit_light="" commit_dark="" commit_lock="" refused_light="" refused_dark="" refused_lock=""
     expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" apple) || die "store-expect.py failed"
     for pass in light dark lock; do
       case $pass in
@@ -275,6 +279,9 @@ run_ios() { # <app> <device>
       status_bar "$udid" "$([ $pass = lock ] && echo real || echo "$now")"
       xcrun simctl ui "$udid" appearance "$([ $pass = light ] && echo light || echo dark)"
       local rc=0
+      mark="$OUT/raw/$tag.$pass.mark"
+      store_mark "$mark"
+      pre=$(store_commit "$REPO")
       with_lock env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
         TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
         TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-gap}" \
@@ -283,6 +290,10 @@ run_ios() { # <app> <device>
         xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
         -resultBundlePath "$res.$pass.xcresult" -only-testing:"$scheme/StoreScreenshots/testStoreScenes" \
         >"$OUT/logs/$tag-$pass.log" 2>&1 || rc=$?
+      shot_commit "$REPO" "$COMMIT" "$pre" "$mark"
+      printf -v "commit_$pass" %s "$SHOT_COMMIT"
+      printf -v "refused_$pass" %s "$SHOT_REFUSED"
+      rm -f "$mark"
       [ $rc = 0 ] || FAILED+=("$tag $pass (logs/$tag-$pass.log; raw/$tag/$pass/debug-*)")
       export_shots "$res.$pass.xcresult" "$res/$pass"
       find "$res/$pass" -maxdepth 1 -name '*.png' -exec cp {} "$res/" \;
@@ -293,7 +304,10 @@ run_ios() { # <app> <device>
     for scene in "${list[@]}"; do
       nn=$(story_nn "$scene" "$story" "$ALL_SCENES")
       rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
-      shot_commit "$REPO" "$COMMIT" "$pre"
+      # The reading of the pass that shot it; a scene no pass ran (the Lock Screen's gap) reads now.
+      case $scene in dark) pass=dark ;; lock-screen) pass=lock ;; *) pass=light ;; esac
+      eval "SHOT_COMMIT=\$commit_$pass SHOT_REFUSED=\$refused_$pass"
+      [ -n "$SHOT_COMMIT" ] || shot_commit "$REPO" "$COMMIT"
       local rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app="$app" display="$display" lang="$lang" story="$story" nn="$nn" scene="$scene")
       if [ -n "$SHOT_REFUSED" ] && [ -z "$rejected" ] && [ -f "$res/$scene.png" ]; then
         # Shot from a tree with local changes, or after HEAD moved: never in a set.

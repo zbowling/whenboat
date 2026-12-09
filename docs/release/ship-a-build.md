@@ -342,12 +342,17 @@ shot, or its latest result a failure; a documented gap, the iPhone Lock
 Screen's manual step, is the only stand-in, and a gap for any other scene
 is refused), when its shots come from more than one run (the Lock Screen's
 live run alone may be its own run, of the same commit), or from more than
-one commit or a tree with local changes (`-dirty`). Each scene's commit is
-read at its shot, not once at the run's start (bash reads a running
-script as it goes: an edit partway through a run changes what the rest of
-it does), and a shot from a tree with local changes, or after HEAD moved
-during the run, is refused (`dirty-tree`, `commit-changed`); a run doesn't
-start from a dirty tree at all. `STORE_ALLOW_MIXED=1` makes all of that a
+one commit or a tree with local changes (`-dirty`, untracked files
+included; ignored build output isn't). Each scene's commit is read before
+and right after its shot, not once at the run's start (bash reads a
+running script as it goes: an edit partway through a run changes what the
+rest of it does); on the iPhone that's the test pass that shot it (light,
+dark, Lock Screen: three passes, each scene recorded with its own pass's
+reading), on Android and the Mac the scene itself. A shot from a tree with
+local changes, after HEAD moved during the run, or with any file in the
+checkout written while it was shot (an edit made and undone) is refused
+(`dirty-tree`, `commit-changed`, `tree-touched`); a run doesn't start from
+a dirty tree at all. `STORE_ALLOW_MIXED=1` makes all of that a
 note for a test run, and the marker stays until a clean assemble
 (`store-manifest.py selftest` checks these rules). Runs that share
 `<out>` (the Lock Screen's six) take turns on `<out>/.manifest.lock`.

@@ -86,7 +86,9 @@ set (`set.tsv` lists each file's run and commit). A set missing a story
 scene (a failure; only a documented gap stands in), from more than one run
 (the Lock Screen's live run excepted) or commit, or from a dirty tree makes
 `assemble` exit 1 and leaves `<out>/NOT-FOR-UPLOAD.txt`; each scene's
-commit is read at its shot, and a dirty tree is refused there
+commit is read before and right after its shot (on the iPhone, its test
+pass), and a dirty tree, a moved HEAD or a file written meanwhile is
+refused there
 (`STORE_ALLOW_MIXED=1` for a test run). The iPhone Lock Screen
 can't be pinned: the automatic run records a gap (`04-lock-screen.GAP.txt`)
 and the shot is a manual step on the store morning (runbook section 7),

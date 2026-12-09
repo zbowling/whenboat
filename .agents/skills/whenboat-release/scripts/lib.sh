@@ -92,13 +92,25 @@ wait_ci_green() {
 }
 
 # The store screenshots' manifest (store-manifest.py): store_run_id names a
-# run; store_commit the build it shot (`-dirty` with local changes).
+# run; store_commit the build it shot (`-dirty` with local changes, untracked
+# files included: an untracked file the build picks up, a new Swift file, is
+# a change; ignored ones, build output, aren't).
 store_run_id() { echo "$(date +%Y%m%dT%H%M%S)-$$"; }
 store_commit() {
   local c
   c=$(git -C "$1" rev-parse --short HEAD 2>/dev/null) || { echo unknown; return; }
-  [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ] || c="$c-dirty"
+  [ -z "$(git -C "$1" status --porcelain 2>/dev/null)" ] || c="$c-dirty"
   echo "$c"
+}
+# store_mark <file>: a marker stamped now (outside the checkout), for store_touched.
+store_mark() { rm -f "$1"; : >"$1"; }
+# store_touched <repo> <marker>: the first file in the checkout (tracked, or
+# untracked and not ignored) written since the marker, or nothing. An edit
+# made and undone while a scene was shot leaves the tree clean and HEAD put,
+# but not its file's time.
+store_touched() {
+  (cd "$1" && find . -path ./.git -prune -o -type f -newer "$2" -print 2>/dev/null | sed 's|^\./||' \
+    | git check-ignore --stdin --non-matching --verbose 2>/dev/null | awk -F'\t' '$1 == "::" { print $2; exit }') || true
 }
 # store_require_clean <repo> <commit>: a run starts only from a committed,
 # clean tree (STORE_ALLOW_MIXED=1, a test run, starts anyway: its sets are
@@ -110,20 +122,30 @@ store_require_clean() {
       die "the tree has local changes ($2): commit them first (STORE_ALLOW_MIXED=1 for a test run)" ;;
   esac
 }
-# shot_commit <repo> <run's commit> [commit just before the shot]: the commit a
-# scene is shot at, read at its shot, not once at the run's start (bash reads
-# a running script as it goes, so an edit or a commit partway through a run
-# changes what the rest of it does). Sets SHOT_COMMIT, and SHOT_REFUSED to why
-# the shot can't go in a set (`dirty-tree`: local changes; `commit-changed`:
-# HEAD moved since the run started, or during the shot), else empty. With
-# STORE_ALLOW_MIXED=1 nothing is refused; the shot is recorded at its real
-# commit and `assemble` marks its set NOT-FOR-UPLOAD.
+# shot_commit <repo> <run's commit> [commit just before the shot] [marker made
+# just before it]: the commit a scene is shot at, read right after its shot,
+# not once at the run's start (bash reads a running script as it goes, so an
+# edit or a commit partway through a run changes what the rest of it does).
+# Sets SHOT_COMMIT, and SHOT_REFUSED to why the shot can't go in a set
+# (`dirty-tree`: local changes; `commit-changed`: HEAD moved since the run
+# started, or during the shot; `tree-touched`: a file in the checkout was
+# written since the marker, an edit made and undone during the shot), else
+# empty. With STORE_ALLOW_MIXED=1 nothing is refused; the shot is recorded
+# at its real commit and `assemble` marks its set NOT-FOR-UPLOAD.
 shot_commit() {
   SHOT_COMMIT=$(store_commit "$1")
   SHOT_REFUSED=""
   case $SHOT_COMMIT in *-dirty | unknown) SHOT_REFUSED=dirty-tree ;; esac
   if [ -z "$SHOT_REFUSED" ] && { [ "$SHOT_COMMIT" != "$2" ] || [ "${3:-$2}" != "$2" ]; }; then
     SHOT_REFUSED=commit-changed
+  fi
+  if [ -z "$SHOT_REFUSED" ] && [ -n "${4:-}" ] && [ -f "$4" ]; then
+    local touched
+    touched=$(store_touched "$1" "$4")
+    if [ -n "$touched" ]; then
+      echo "   $touched was written during the shot" >&2
+      SHOT_REFUSED=tree-touched
+    fi
   fi
   if [ -n "$SHOT_REFUSED" ] && [ "${STORE_ALLOW_MIXED:-0}" = 1 ]; then SHOT_REFUSED=""; fi
   return 0

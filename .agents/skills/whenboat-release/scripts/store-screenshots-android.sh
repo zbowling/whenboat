@@ -19,7 +19,8 @@
 # and the sets are rebuilt from it (store-manifest.py): only a scene that
 # passed in the run that shot it is in a set, and a set is for upload only
 # when it is whole (every story scene passed), from one run and one clean
-# commit, read at each shot. The status bar is in demo mode
+# commit, read before and right after each scene's shot, with no file in the
+# checkout written in between. The status bar is in demo mode
 # (the store minute, full battery, no notification icons), set again just
 # before every shot. The home screen gets a calm wallpaper and no other
 # apps' icons. The emulator and its AVD are deleted at the end.
@@ -900,10 +901,12 @@ for app in ${APPS//,/ }; do
       nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"
       rm -f "$file"
-      # The commit before the scene and again at its record, right after its shot (shot_commit).
+      # The commit before the scene and again at its record, right after its shot,
+      # and no file in the checkout written in between (shot_commit).
       pre=$(store_commit "$REPO")
+      store_mark "$OUT/raw/.mark"
       (scene "$s" "$file") >>"$OUT/logs/$TAG.log" 2>&1 || fail "step-failed"
-      shot_commit "$REPO" "$COMMIT" "$pre"
+      shot_commit "$REPO" "$COMMIT" "$pre" "$OUT/raw/.mark"
       [ -z "$SHOT_REFUSED" ] || fail "$SHOT_REFUSED"
       rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app="$app" display=phone lang="$LANG_ID" story="$story" nn="$nn" scene="$s")
       if [ -f "$OUT/raw/.failed" ] || [ ! -f "$file" ]; then
