@@ -168,7 +168,8 @@ def woodstock(cat, platform):
         at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]]
     else:
         at_dock = [[literal(cat, "gate.spoken.atDock"), literal(cat, "gate.atDock")]]
-    ferry_word = [literal(cat, "ferry.time")]
+    # Mid-line or starting a line (the widget's: Spanish `Inicio de viaje a las 5:48`).
+    ferry_word = list(dict.fromkeys(literal(cat, key) for key in ("ferry.time", "ferry.timeStart")))
     return {
         "towards-oakland": {"place": walk, "shot": []},
         "towards-alameda": {"place": at_dock, "shot": []},
