@@ -76,7 +76,7 @@ const en = {
       widgetLight: "Small widget, light: Leave 5:00, 5:20 ferry to Alameda Seaplane. Demo timetable.",
       widgetDark: "Small widget, dark: Leave 5:00, 5:20 ferry to Alameda Seaplane. Demo timetable.",
       liveActivity:
-        "Live Activity: San Francisco to Alameda Seaplane. Leave in 11:46. Leave by 5:00 · 5:20 ferry. Demo timetable.",
+        "Live Activity: San Francisco to Alameda Seaplane. Leave in 11:39. Leave by 5:00 · 5:20 ferry. Demo timetable.",
       android:
         "WhenBoat on Android, in dark mode. Evening, from San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal. Leave in 12 min. Leave work by 5:00 · 5:20 ferry. Next option: leave 5:45. Reminder set · 5:00 PM. Walk 15 min + 5 min margin · Demo timetable.",
       ipad: "WhenBoat on iPad: the clock, Leave in 12 min, Leave work by 5:00 · 5:20 ferry, next to the full timetable from San Francisco to Alameda Seaplane, each boat with its arrival. Demo timetable.",

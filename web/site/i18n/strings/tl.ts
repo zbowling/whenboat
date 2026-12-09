@@ -67,7 +67,7 @@ const tl: Strings = {
       widgetLight: "Maliit na widget, light: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
       widgetDark: "Maliit na widget, dark: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
       liveActivity:
-        "Live Activity: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 11:46. Umalis bago mag-5:00 · 5:20 na ferry. Demo na iskedyul.",
+        "Live Activity: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 11:39. Umalis bago mag-5:00 · 5:20 na ferry. Demo na iskedyul.",
       android:
         "WhenBoat sa Android, naka-dark mode. Gabi, mula San Francisco Ferry Building papuntang Alameda Seaplane Lagoon Ferry Terminal. Umalis sa loob ng 12 min. Umalis sa trabaho bago mag-5:00 · 5:20 na ferry. Susunod na opsyon: umalis bago mag-5:45. May paalala · 5:00 PM. Lakad 15 min + 5 min na palugit · Demo na iskedyul.",
       ipad: "WhenBoat sa iPad: ang orasan, umalis sa loob ng 12 min, umalis sa trabaho bago mag-5:00 · 5:20 na ferry, katabi ang buong iskedyul mula San Francisco papuntang Alameda Seaplane, bawat barko may oras ng pagdating. Demo na iskedyul.",

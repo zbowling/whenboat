@@ -25,7 +25,7 @@ const SHOTS = new URL("../../../docs/screenshots/", import.meta.url);
 const SOURCES: Record<string, string> = {
   "ios/widget-small-render.png": "f203c5d4a2d434b98d2514a8998511b74a9abdb28cda80a334386798aa0b77ca",
   "ios/widget-small-dark-render.png": "67e38a0ba9bd3df6751d222d9da9fc5d8108fa63af9089e6402062b36b3ce652",
-  "ios/live-activity-lock-screen.png": "0075ec58b8b2e8322dc04e82fdeaa4f7e43f5d5a424604b974a644c0f09ab5c6",
+  "ios/live-activity-lock-screen.png": "3595cb4743f668bf923bcdd9c1169e86fac9f93d220fdf7e9aee2e3b72dbcf1f",
   "android/main-dark.png": "bafc12d54d975cdb43ec4de7ac9fcae285a82b26ffd5ad1252d30df7766a0615",
   "ipad/main-light.png": "7d21331bbc237a83bd14822f3dea553eb39f9c39594f1df2603061dc78f77f9d",
   "ipad/main-dark.png": "847ba59707a116ecc4cfec9a9d75f46040fc80c5f026d267b825f4e3f152a803",

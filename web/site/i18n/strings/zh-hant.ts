@@ -63,7 +63,7 @@ const zhHant: Strings = {
       widgetLight: "小型小工具，淺色：出發 5:00，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
       widgetDark: "小型小工具，深色：出發 5:00，5:20 開往 Alameda Seaplane 的渡輪。示範時刻表。",
       liveActivity:
-        "即時動態：San Francisco 到 Alameda Seaplane。11:46 後出發。5:00 前出發 · 5:20 的渡輪。示範時刻表。",
+        "即時動態：San Francisco 到 Alameda Seaplane。11:39 後出發。5:00 前出發 · 5:20 的渡輪。示範時刻表。",
       android:
         "Android 上的 WhenBoat，深色模式。傍晚，從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal。12 分鐘後出發。5:00 前從公司出發 · 5:20 的渡輪。下一個選擇：5:45 前出發。已設定提醒 · 下午5:00。步行 15 分鐘 + 5 分鐘緩衝 · 示範時刻表。",
       ipad: "iPad 上的 WhenBoat：時鐘顯示 12 分鐘後出發、5:00 前從公司出發 · 5:20 的渡輪，旁邊是 San Francisco 到 Alameda Seaplane 的完整時刻表，每班船都附抵達時間。示範時刻表。",

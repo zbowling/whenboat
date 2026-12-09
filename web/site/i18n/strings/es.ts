@@ -69,7 +69,7 @@ const es: Strings = {
       widgetDark:
         "Widget pequeño, modo oscuro: Sal 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
       liveActivity:
-        "Actividad en vivo: de San Francisco a Alameda Seaplane. Sal en 11:46. Sal a más tardar a las 5:00 · ferry de las 5:20. Horario de demostración.",
+        "Actividad en vivo: de San Francisco a Alameda Seaplane. Sal en 11:39. Sal a más tardar a las 5:00 · ferry de las 5:20. Horario de demostración.",
       android:
         "WhenBoat en Android, en modo oscuro. Por la tarde, de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal. Sal en 12 min. Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20. Otra opción: sal a las 5:45. Recordatorio a las 5:00 p. m. A pie 15 min + 5 min de margen · Horario de demostración.",
       ipad: "WhenBoat en iPad: el reloj, Sal en 12 min, Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20, junto al horario completo de San Francisco a Alameda Seaplane, cada barco con su llegada. Horario de demostración.",

@@ -278,7 +278,7 @@ this origin (`img-src 'self'`).
 
 **Changing a picture.** The ten source files are pinned by SHA-256 in
 `web/site/e2e/screens.spec.ts`, because the alt text and captions state
-exact values (`Leave in 11:46`, `Boat horn set for 5:00 PM`, `Leave by
+exact values (`Leave in 11:39`, `Boat horn set for 5:00 PM`, `Leave by
 5:16 · 5:26 ferry`, the Mac's `No more boats today` and its rows) and
 the crops are fixed rectangles. A recapture makes
 that test fail until someone has looked at the new picture, re-checked

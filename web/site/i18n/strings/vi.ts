@@ -66,7 +66,7 @@ const vi: Strings = {
       widgetLight: "Tiện ích nhỏ, nền sáng: Đi 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà demo.",
       widgetDark: "Tiện ích nhỏ, nền tối: Đi 5:00, chuyến phà 5:20 đến Alameda Seaplane. Lịch phà demo.",
       liveActivity:
-        "Hoạt động trực tiếp: San Francisco đến Alameda Seaplane. Đi sau 11:46. Đi trước 5:00 · chuyến phà 5:20. Lịch phà demo.",
+        "Hoạt động trực tiếp: San Francisco đến Alameda Seaplane. Đi sau 11:39. Đi trước 5:00 · chuyến phà 5:20. Lịch phà demo.",
       android:
         "WhenBoat trên Android, chế độ tối. Buổi tối, từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal. Đi sau 12 phút. Rời chỗ làm trước 5:00 · chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Đã đặt lời nhắc · 5:00 CH. Đi bộ 15 phút + 5 phút dự phòng · Lịch phà demo.",
       ipad: "WhenBoat trên iPad: đồng hồ, đi sau 12 phút, rời chỗ làm trước 5:00 · chuyến phà 5:20, bên cạnh lịch phà đầy đủ từ San Francisco đến Alameda Seaplane, mỗi chuyến kèm giờ đến. Lịch phà demo.",
