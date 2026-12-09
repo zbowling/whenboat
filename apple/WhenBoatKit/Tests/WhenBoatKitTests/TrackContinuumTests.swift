@@ -285,6 +285,18 @@ struct TrackContinuumTests {
         #expect(Engine.buoyCaptionWidest(plan: walking) == Engine.buoyCaptionWidest(plan: plan), "the same lane in every way")
     }
 
+    /// `buoyCaptionWidest` (continuum.json): every buoy a plan can show, the
+    /// same set on Apple, Android and the web.
+    @Test func buoyCaptionWidest() {
+        let cases = (ContinuumFixture.doc["buoyCaptionWidest"] as! [String: Any])["cases"] as! [[String: Any]]
+        #expect(!cases.isEmpty)
+        for c in cases {
+            let plan = Fixtures.decode(Plan.self, c["plan"]!)
+            let want = (c["expect"] as! [[String: String]]).map { RailCaption(title: $0["title"]!, status: $0["status"]!) }
+            #expect(Engine.buoyCaptionWidest(plan: plan, lang: c["lang"] as! String) == want, "\(c["id"]!)")
+        }
+    }
+
     @Test func captionWidest() {
         for w in ContinuumFixture.list("captionWidest") {
             let lang = w["lang"] as! String

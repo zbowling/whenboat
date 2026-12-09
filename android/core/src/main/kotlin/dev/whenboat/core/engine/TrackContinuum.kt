@@ -247,6 +247,35 @@ fun captionWidest(
     ).map { RailCaption(title, it) }
 }
 
+/** Two-digit minutes: the widest a buoy caption's parts are measured at. */
+private const val BUOY_WIDEST_MINUTES = 88
+
+/**
+ * The buoy captions [plan] can show in each way of getting there, for a view
+ * to reserve the caption lane before any mode switch or minute step (spec §5,
+ * pinned by `buoyCaptionWidest`): `Leave by 12:58` over walk, bike, drive
+ * (with the plan's parking kept apart, and its boarding line when the plan
+ * has line windows) and the bus or another way's `to the terminal` (`to the
+ * dock` on Woodstock), each with two-digit minutes and the plan's margin. The
+ * rail's own buoy caption is measured beside them.
+ */
+fun buoyCaptionWidest(
+    plan: Plan,
+    lang: String = ENGLISH,
+): List<RailCaption> {
+    val n = BUOY_WIDEST_MINUTES
+    val title = tr(lang, "track.buoy.title", "time" to CAPTION_WIDEST_TIME)
+    val margin = marginWords(plan.marginMinutes, lang).text
+    val parking = if ((plan.parkingMinutes ?: 0) > 0) plusWords(lang, segmentWords(lang, "parking", n)).text else ""
+    val line = if (plan.line?.windows?.isNotEmpty() == true) lineWords(n, lang).text else ""
+    return listOf(
+        segmentWords(lang, "mode.walk", n).text,
+        segmentWords(lang, "mode.bike", n).text,
+        segmentWords(lang, "mode.drive", n).text + parking + line,
+        segmentWords(lang, if (plan.accessTo == AccessTo.Dock) "toDock" else "toTerminal", n).text,
+    ).map { RailCaption(title, it + margin) }
+}
+
 /** The buoy's plan words: the commute-window footnote form with the primary's own minutes. */
 private fun buoyPlan(
     plan: Plan,

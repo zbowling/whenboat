@@ -190,7 +190,8 @@ extension Engine {
     }
 
     /// The buoy captions this plan can show in each way of getting there, for
-    /// a view to reserve the caption lane before any mode switch (spec §5):
+    /// a view to reserve the caption lane before any mode switch or minute
+    /// step (spec §5, pinned by continuum.json `buoyCaptionWidest`):
     /// `Leave by 12:58` over `Walk`, `Bike`, `Drive` (with the plan's
     /// parking, and its boarding line when the terminal has one, as a drive's
     /// buoy says it) and the bus or another way's `to the terminal` (`to the

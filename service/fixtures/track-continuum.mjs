@@ -1080,6 +1080,63 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         }),
       },
     ),
+    caseOf(
+      "line-past-0452",
+      "Known limit H (spec §3.3): the same drive at 4:52, a minute after the 5:20's leave-by (4:51). The 6:05 has no line, so it lights with M = 21 − 10 = 11 and Leave in 52 min. The 5:20 is dashed at its own time, 18 minutes out: behind the buoy (lin(18) = 208.9 against the float's lin(11) = 219.05 at 288), on the side where boats are still catchable, until it closes to 11 at 4:59. Its look and words say it is missed; its place is time only. The 7:00 (118) is the next option and the 7:45, parked, waits as the bead at the start",
+      at(MON, "16:52"),
+      railBoard(),
+      DRIVE_LINE,
+      {
+        answer: ans("leave", "Leave in 52 min"),
+        rail: rail({
+          buoy: 11,
+          boats: [
+            boat(C("C1720"), "pastLeave", 18, ferry("17:20")),
+            boat(C("C1805"), "primary", 63, ferry("18:05")),
+            boat(C("C1900"), "later", 118, ferry("19:00"), { next: true }),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.past("17:20")),
+            mark(C("C1805"), en.primary("18:05", "17:44")),
+            mark(
+              "buoy",
+              en.buoy(
+                "17:44",
+                "18:05",
+                "Drive 4 min + 12 min parking + 5 min margin",
+                "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+              ),
+            ),
+            mark(C("C1900"), en.next("19:00", "18:39")),
+            mark(C("C1945"), en.later("19:45", "19:24")),
+          ],
+          nextChange: at(MON, "16:52:00.001"),
+        }),
+        layout: [
+          {
+            width: 288,
+            buoyX: 225.05,
+            glyphs: [
+              glyph([C("C1720"), "dashed", 208.9, 189.9]),
+              glyph([C("C1805"), "solid", 143.65, 124.65]),
+              glyph([C("C1900"), "outline", 63.9, 44.9]),
+              glyph([C("C1945"), "bead", 19, 16]),
+            ],
+          },
+          {
+            width: 358,
+            buoyX: 288.6333,
+            glyphs: [
+              glyph([C("C1720"), "dashed", 268.4, 249.4]),
+              glyph([C("C1805"), "solid", 176.9, 157.9]),
+              glyph([C("C1900"), "outline", 65.0667, 46.0667]),
+              glyph([C("C1945"), "bead", 19, 16]),
+            ],
+          },
+        ],
+      },
+    ),
     // ── 8. Crowding on a 15-minute route (W = 50) ──
     caseOf(
       "dense-walk-0448",
@@ -1984,6 +2041,72 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     },
   ];
 
+  // The buoy captions a plan can show in each way of getting there, for the lane (spec §5): two-digit minutes (88),
+  // the plan's margin, and on the drive its parking kept apart and, when the plan has line windows, the line.
+  const buoyWays = (title, ways) => ways.map((status) => ({ title, status }));
+  const DRIVE_LINE_WALKING = { ...DRIVE_LINE, mode: "walk" };
+  const buoyCaptionWidest = {
+    description:
+      "buoyCaptionWidest(plan, lang) → [{ title, status }]: the buoy captions the lane is reserved for before any mode switch or minute step (spec §5), whatever the way, the time or the boat: `track.buoy.title` at 12:58 over, in order, walk, bike, drive and the bus or another way (`toTerminal`, `toDock` when plan.accessTo is dock), each with 88 minutes and the plan's margin. The drive adds the plan's parking (when parkingMinutes > 0, whatever plan.mode is) and, when plan.line has a window, the line, both at 88. A view measures them beside captionWidest and the rail's own buoy. Compare exactly.",
+    cases: [
+      {
+        id: "drive-line",
+        plan: DRIVE_LINE,
+        lang: "en",
+        expect: buoyWays("Leave by 12:58", [
+          "Walk 88 min + 5 min margin",
+          "Bike 88 min + 5 min margin",
+          "Drive 88 min + 88 min parking + 88 min line + 5 min margin",
+          "88 min to the terminal + 5 min margin",
+        ]),
+      },
+      {
+        id: "drive-line-walking",
+        plan: DRIVE_LINE_WALKING,
+        lang: "en",
+        expect: buoyWays("Leave by 12:58", [
+          "Walk 88 min + 5 min margin",
+          "Bike 88 min + 5 min margin",
+          "Drive 88 min + 88 min parking + 88 min line + 5 min margin",
+          "88 min to the terminal + 5 min margin",
+        ]),
+      },
+      {
+        id: "walk",
+        plan: WALK,
+        lang: "en",
+        expect: buoyWays("Leave by 12:58", [
+          "Walk 88 min + 5 min margin",
+          "Bike 88 min + 5 min margin",
+          "Drive 88 min + 5 min margin",
+          "88 min to the terminal + 5 min margin",
+        ]),
+      },
+      {
+        id: "dock",
+        plan: DOCK,
+        lang: "en",
+        expect: buoyWays("Leave by 12:58", [
+          "Walk 88 min + 2 min margin",
+          "Bike 88 min + 2 min margin",
+          "Drive 88 min + 2 min margin",
+          "88 min to the dock + 2 min margin",
+        ]),
+      },
+      {
+        id: "drive-line-es",
+        plan: DRIVE_LINE,
+        lang: "es",
+        expect: buoyWays("Sal a más tardar a las 12:58", [
+          "A pie 88 min + 5 min de margen",
+          "En bici 88 min + 5 min de margen",
+          "En auto 88 min + 88 min para estacionar + 88 min de fila + 5 min de margen",
+          "88 min a la terminal + 5 min de margen",
+        ]),
+      },
+    ],
+  };
+
   return {
     description:
       "The track continuum, the stable rail (docs/design/track-continuum.md, approved 2026-12-08). continuum(answer, board, plan, here, now, clock, lang, noun, slowestMinutes) → { mode, windowMinutes, typicalHeadwayMinutes, buoyMinutes, boats, marks, groupLabel, captionWidest, nextChange }, and continuumLayout(rail, width) → { still, xBerth, xStartBow, buoyX, glyphs }. Each case gives the inputs (now, deviceTimeZone, plan, here, board, slowestMinutes, noun); run computeAnswer, then continuum, in both clocks, in English unless `languages` says otherwise. Compare: answer.state and answer.text.headline; every rail field exactly (instants as instants; marks per clock, each { id, title, status, spoken }); groupLabel against `groupLabels[lang]` and captionWidest against `captionWidest` for (lang, noun). Layout is computed on the h12 rail: buoyX, and per glyph (in the rail's boat order) sailingId, look, drawn and opacity exactly, bow and x within 0.005. Spec §3.1 (W), §3.2 (roles), §3.3 (buoy), §3.4 (marks), §3.5 (positions and crowding), §3.6 (nextChange).",
@@ -2135,6 +2258,20 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
           startBeadSwaps: false,
         },
         {
+          id: "line",
+          note: "A drive with its parking kept apart and an 8-minute line on boats leaving 5:00 to 5:30 (DRIVE_LINE) beside walk, bike and bus. Only the 5:20 takes the line, so the drive's buoy is 19 for it and 11 for the 6:05: from 4:51 to 4:59 the missed 5:20 sits behind the 6:05's buoy (known limit H). No boat moves on a mode switch then either.",
+          board: railBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: SLOWEST,
+          plans: [WALK, BIKE, DRIVE_LINE, BUS],
+          from: at(MON, "14:00"),
+          to: at(MON, "19:00"),
+          stepSeconds: 37,
+          widths: [288, 358, 448],
+          startBeadSwaps: false,
+        },
+        {
           id: "long-trip",
           note: "A 105 + 5 trip beside the usual three (slowest 110, so W 130: 174 / 130 pt a minute at 288). The bus's buoy is at 100, 30 minutes (40.15 pt at 288) from the window's edge. For 2 minutes after each of the bus's leave-bys, the boat just missed is 99 or 98 minutes out, under 44 pt (32.87 minutes at 288) from the edge, and the lit boat is parked behind it: crowding makes the parked boat the bead at the rail's start, and as your boat it is a hull at the edge instead. It is the one place a mode switch changes a glyph's bow, and only the lit boat's.",
           board: railBoard(),
@@ -2214,6 +2351,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     languages,
     groupLabels: GROUP,
     captionWidest,
+    buoyCaptionWidest,
     motion: {
       description:
         "View rules the three panels share (spec §4), with two pure helpers the engines carry. continuumLookDelay(fromX, toX, bow): the buoy slides from fromX to toX over BUOY_SLIDE_SECONDS with a sine ease-in-out; a glyph it crosses (y = (bow − fromX) / (toX − fromX), 0 < y < 1) starts its look change max(0, BUOY_SLIDE_SECONDS × acos(1 − 2y) / π − LOOK_LEAD_SECONDS) seconds in; null when it isn't crossed, or when |toX − fromX| ≤ SLIDE_MIN_POINTS (no slide). continuumLightHop(fromX, toX, oldBow, newBow): the old and new lit boats change together, at the look delay of whichever of them the buoy crosses (the old one first), else at the midpoint BUOY_SLIDE_SECONDS / 2 − LOOK_LEAD_SECONDS; 0 with no slide. Seconds to 4 decimals; compare within 0.00005.",

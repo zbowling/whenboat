@@ -170,7 +170,7 @@ function headlineWords(seconds: number, leaveBy: number, tz: string, clock: Cloc
 }
 
 /** A footnote segment, shown and heard: `{n} min margin`, `{n} minutes' margin`. */
-const segmentWords = (lang: Lang, key: string, n: number) => ({
+export const segmentWords = (lang: Lang, key: string, n: number) => ({
   text: tr(lang, `footnote.${key}`, { n }),
   spoken: tr(lang, `footnote.spoken.${key}`, { n }),
 });

@@ -34,6 +34,7 @@ import dev.whenboat.core.engine.TRACK_WINDOW_HEADWAYS
 import dev.whenboat.core.engine.TRACK_WINDOW_LEAD_ROOM_MINUTES
 import dev.whenboat.core.engine.TRACK_WINDOW_MAX_MINUTES
 import dev.whenboat.core.engine.TRACK_WINDOW_MIN_MINUTES
+import dev.whenboat.core.engine.buoyCaptionWidest
 import dev.whenboat.core.engine.captionWidest
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.continuum
@@ -399,6 +400,10 @@ class TrackContinuumFixtureTest {
                 captionWidest(w["lang"].str!!, noun),
                 "${w["lang"].str} ${w["noun"].str}",
             )
+        }
+        for (b in doc["buoyCaptionWidest"]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }) {
+            val want = b["expect"]!!.jsonArray.map { RailCaption(it.jsonObject["title"].str!!, it.jsonObject["status"].str!!) }
+            assertEquals(want, buoyCaptionWidest(Fixtures.plan(b["plan"]!!.jsonObject), b["lang"].str!!), "buoy widest ${b["id"].str}")
         }
     }
 

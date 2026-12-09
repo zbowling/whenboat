@@ -5,7 +5,7 @@
 // `continuumLayout` below (track/continuum.json, docs/design/track-continuum.md)
 // are what every panel draws. Swift and Kotlin implement the same rules.
 
-import { type Evaluated, evaluate, evaluateBoard, lineWords, marginWords } from "./answer";
+import { type Evaluated, evaluate, evaluateBoard, lineWords, marginWords, plusWords, segmentWords } from "./answer";
 import { type Lang, type Noun, sentences, tr, vehicle } from "./i18n";
 import { clockTime, fullTime, localDate } from "./time";
 import type { Here } from "./travel";
@@ -465,6 +465,32 @@ export function captionWidest(lang: Lang = "en", noun: Noun = "ferry"): { title:
     tr(lang, "track.status.boardingCannot.drive"),
     tr(lang, "row.departed"),
   ].map((status) => ({ title, status }));
+}
+
+/** Two-digit minutes: the widest a buoy caption's parts are measured at. */
+const BUOY_WIDEST_MINUTES = 88;
+
+/**
+ * The buoy captions `plan` can show in each way of getting there, for a view
+ * to reserve the caption lane before any mode switch or minute step (spec §5,
+ * pinned by `buoyCaptionWidest`): `Leave by 12:58` over walk, bike, drive
+ * (with the plan's parking kept apart, and its boarding line when the plan
+ * has line windows) and the bus or another way's `to the terminal` (`to the
+ * dock` on Woodstock), each with two-digit minutes and the plan's margin. The
+ * rail's own buoy caption is measured beside them.
+ */
+export function buoyCaptionWidest(plan: Plan, lang: Lang = "en"): { title: string; status: string }[] {
+  const n = BUOY_WIDEST_MINUTES;
+  const title = tr(lang, "track.buoy.title", { time: CAPTION_WIDEST_TIME });
+  const margin = marginWords(plan.marginMinutes, lang).text;
+  const parking = (plan.parkingMinutes ?? 0) > 0 ? plusWords(lang, segmentWords(lang, "parking", n)).text : "";
+  const line = (plan.line?.windows.length ?? 0) > 0 ? lineWords(n, lang).text : "";
+  return [
+    segmentWords(lang, "mode.walk", n).text,
+    segmentWords(lang, "mode.bike", n).text,
+    segmentWords(lang, "mode.drive", n).text + parking + line,
+    segmentWords(lang, plan.accessTo === "dock" ? "toDock" : "toTerminal", n).text,
+  ].map((way) => ({ title, status: way + margin }));
 }
 
 /** The buoy's plan words: the commute-window footnote form with the primary's own minutes (spec §3.4). */

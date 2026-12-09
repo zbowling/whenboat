@@ -3,6 +3,7 @@ import { computeAnswer } from "../src/lib/engine/answer";
 import type { Lang, Noun } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import {
+  buoyCaptionWidest,
   captionWidest,
   continuum,
   continuumLayout,
@@ -284,6 +285,8 @@ describe("captions in every language", () => {
   }
   for (const w of doc.captionWidest)
     it(`caption widest ${w.lang} ${w.noun}`, () => expect(captionWidest(w.lang, w.noun)).toEqual(w.expect));
+  for (const b of doc.buoyCaptionWidest.cases)
+    it(`buoy caption widest ${b.id}`, () => expect(buoyCaptionWidest(b.plan, b.lang)).toEqual(b.expect));
 });
 
 describe("continuum motion", () => {
