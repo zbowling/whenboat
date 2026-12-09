@@ -285,7 +285,7 @@ private fun BellLine(text: String) {
     val size = maxOf(18.dp, with(LocalDensity.current) { style.fontSize.toDp() } * 1.15f)
     Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(WhenBoatIcons.BellFilled, contentDescription = null, tint = WB.colors.blue, modifier = Modifier.size(size))
-        Text(text.keepTimesTogether(), Modifier.padding(start = 10.dp), style = style, color = WB.colors.ink)
+        Text(text.keepNumbersWhole(), Modifier.padding(start = 10.dp), style = style, color = WB.colors.ink)
     }
 }
 
@@ -307,7 +307,7 @@ private fun ExistingReminder(
 
         ReminderDelivery.About -> {
             Text(
-                timedString(R.string.armed_inexact, at).keepTimesTogether(),
+                timedString(R.string.armed_inexact, at).keepNumbersWhole(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -317,7 +317,7 @@ private fun ExistingReminder(
 
         ReminderDelivery.Restricted -> {
             Text(
-                timedString(R.string.armed_restricted, at).keepTimesTogether(),
+                timedString(R.string.armed_restricted, at).keepNumbersWhole(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -327,7 +327,7 @@ private fun ExistingReminder(
 
         ReminderDelivery.NotificationsOff -> {
             Text(
-                timedString(R.string.set_but_silenced, at).keepTimesTogether(),
+                timedString(R.string.set_but_silenced, at).keepNumbersWhole(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -377,7 +377,7 @@ private fun OutcomeBlock(
             if (outcome.confirmed) {
                 BellLine(text)
             } else {
-                Text(text.keepTimesTogether(), Modifier.padding(top = 14.dp), style = WB.type.note, color = WB.colors.ink)
+                Text(text.keepNumbersWhole(), Modifier.padding(top = 14.dp), style = WB.type.note, color = WB.colors.ink)
             }
             if (outcome.channel == ChannelState.Silent) {
                 TextLink(stringResource(R.string.open_channel_settings), {
@@ -408,7 +408,7 @@ private fun OutcomeBlock(
         }
 
         is ArmOutcome.Cancelled -> {
-            Text(outcome.message.keepTimesTogether(), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
+            Text(outcome.message.keepNumbersWhole(), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink)
         }
 
         is ArmOutcome.Unknown -> {

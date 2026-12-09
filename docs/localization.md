@@ -263,13 +263,19 @@ inside (a word joiner, U+2060, since a line may break between any two
 ideographs). The words stay the engine's or the catalog's: the layout only
 swaps the space for a no-break space (Apple `DotSeparatedText.keepingTogether`,
 used by the dot-separated lines, the reminder sheet's steppers and summary,
-and Settings' Arrive early; Android `TextLayout.kt` `keepUnitsTogether`
-inside `forWrapping`, whose stepper value is one line already). What VoiceOver
-and TalkBack read is unchanged. Found in the 1.1 store review (2026-12-09):
-the zh-Hant and zh-Hans Woodstock reminder sheet on iPhone broke `31` /
-`分鐘`. Tests: Apple `keepsANumberWithItsUnitInEveryLanguage` and
+and Settings' Arrive early; Android `TextLayout.kt` `keepNumbersWhole`, used
+by `forWrapping`, both footnotes (`FootnoteText`, Woodstock's
+`DotSeparatedText` footer), the panel's detail (`detailWithDot`), the rows
+and every line that kept only times together before; the stepper value is
+one line already). What VoiceOver and TalkBack read is unchanged. Found in
+the 1.1 store review (2026-12-09): the zh-Hant and zh-Hans Woodstock
+reminder sheet on iPhone broke `31` / `分鐘`. Tests: Apple
+`keepsANumberWithItsUnitInEveryLanguage` and
 `everyStepperKeepsItsNumberWithItsUnit`, Android
-`ModelTest.aNumberNeverSplitsFromItsUnitInAnyLanguage`.
+`ModelTest.aNumberNeverSplitsFromItsUnitInAnyLanguage` and
+`TextLayoutTest.theFootnotesAndTheDetailKeepANumberWithItsUnit`. Checked
+as strings only: no zh-Hant or zh-Hans screenshot of the fixed sheet or
+footer yet on either platform.
 
 ## Glossary (use these words on every surface)
 

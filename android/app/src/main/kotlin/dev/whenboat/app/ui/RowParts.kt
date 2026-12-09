@@ -87,8 +87,8 @@ fun RowWords(
     val parts =
         remember(status, arrival) {
             // A status may be empty (a row with nothing but its arrival): the arrival then stands alone, with no dot.
-            status.split(ROW_DOT).filter { it.isNotEmpty() }.map { it.keepTimesTogether() } +
-                arrival.keepTimesTogether().replaceFirst(ARRIVES, ARRIVES_GLUED)
+            status.split(ROW_DOT).filter { it.isNotEmpty() }.map { it.keepNumbersWhole() } +
+                arrival.keepNumbersWhole().replaceFirst(ARRIVES, ARRIVES_GLUED)
         }
     BoxWithConstraints(modifier) {
         val lines =

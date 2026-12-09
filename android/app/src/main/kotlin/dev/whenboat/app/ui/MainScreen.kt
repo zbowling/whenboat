@@ -256,9 +256,9 @@ fun detailWithDot(
 ) = buildAnnotatedString {
     val parts = detail.split(" · ")
     parts.forEachIndexed { i, p ->
-        // A no-break space keeps the dot with the part before it when the line wraps, and `6:55 AM` stays whole.
+        // A no-break space keeps the dot with the part before it when the line wraps, and `6:55 AM` and `20 min` stay whole.
         if (i > 0) withStyle(SpanStyle(color = accent)) { append("\u00A0· ") }
-        append(p.keepTimesTogether())
+        append(p.keepNumbersWhole())
     }
 }
 
@@ -581,7 +581,7 @@ private fun RemindAction(
             delivery == ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
             delivery == ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
-        }.keepTimesTogether()
+        }.keepNumbersWhole()
     TextLink(
         text,
         onClick,
@@ -721,7 +721,7 @@ internal fun Notice(
             }
             n.alternatives.forEach { (id, label) ->
                 TextLink(
-                    label.keepTimesTogether(),
+                    label.keepNumbersWhole(),
                     { actions.onNoticeAlternative(id) },
                     Modifier.padding(start = 24.dp),
                     style = WB.type.remind,
@@ -753,7 +753,7 @@ private fun MovedLine(n: NoticeUi) {
             ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, at)
             ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
             ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
-        }.keepTimesTogether()
+        }.keepNumbersWhole()
     val style = WB.type.note
     val density = LocalDensity.current
     val size = maxOf(16.dp, with(density) { style.fontSize.toDp() } * 1.05f)

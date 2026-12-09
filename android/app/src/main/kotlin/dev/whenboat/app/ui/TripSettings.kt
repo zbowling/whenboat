@@ -523,7 +523,7 @@ internal fun TimingSection(
             },
         ) {
             Text(row.title, style = WB.type.body, color = WB.colors.ink)
-            Text(row.detail.keepTimesTogether(), style = WB.type.zoneNote, color = WB.colors.ink2)
+            Text(row.detail.keepNumbersWhole(), style = WB.type.zoneNote, color = WB.colors.ink2)
         }
     }
     Footer(stringResource(R.string.trip_memory_footer))

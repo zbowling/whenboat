@@ -1,8 +1,8 @@
 // Text whose parts are joined by ` · ` (Apple's WhenBoatUI DotSeparatedText;
 // docs/design/woodstock.md, "Footer"): on one line when it fits, otherwise
 // broken only at a dot, which is then not drawn, with as much on each line as
-// fits. Only a part wider than the line wraps inside it. `5:00 PM` and
-// `8 min` never split. TalkBack reads one string however the lines fall:
+// fits. Only a part wider than the line wraps inside it. `5:00 PM`, `8 min`
+// and `8 分鐘` never split. TalkBack reads one string however the lines fall:
 // `spoken` (the engine's spoken footnote), else the text exactly. A part in
 // `links` (the OpenStreetMap attribution) is a link, and TalkBack offers it
 // by its spoken words.
@@ -21,10 +21,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 
 internal const val DOT_SEPARATOR = " · "
 private const val DOT = DOT_SEPARATOR
-private const val NBSP = " "
-
-/** A number and its unit or period, in the engine's languages (`5:00 PM`, `12 min`, `2 giờ`, `5:00 p. m.`). */
-private val NUMBER_AND_UNIT = Regex("""(\d) (AM|PM|SA|CH|[ap]\. m\.|min|hr|h|oras|phút|giờ)(?!\w)""")
 
 @Composable
 fun DotSeparatedText(
@@ -57,8 +53,11 @@ fun DotSeparatedText(
     }
 }
 
-/** `8 min` and `5:00 PM` with a no-break space, so they never split. */
-internal fun glued(part: String) = part.replace(NUMBER_AND_UNIT) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
+/**
+ * `8 min`, `5:00 PM` and `8 分鐘` held together (`keepNumbersWhole`), so
+ * they never split: the footer's `到碼頭 8 分鐘` as much as `8 min to the dock`.
+ */
+internal fun glued(part: String) = part.keepNumbersWhole()
 
 /**
  * [parts] on lines in order: each line takes the next part, with its dot,

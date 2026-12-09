@@ -27,8 +27,15 @@ fun String.keepUnitsTogether(): String =
     replace(NUMBER_AND_UNIT) { m -> m.destructured.let { (n, unit) -> "$n$NBSP$unit" } }
         .replace(NUMBER_AND_HAN_UNIT) { m -> m.destructured.let { (n, first, second) -> "$n$NBSP$first$WJ$second" } }
 
+/**
+ * Times and durations kept whole (`5:00 PM`, `8 min`, `31 分鐘`): every
+ * line the app lays out goes through this or [forWrapping], so a number
+ * never splits from its unit or period anywhere, in any language.
+ */
+fun String.keepNumbersWhole(): String = keepTimesTogether().keepUnitsTogether()
+
 /** Times and durations kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
-fun String.forWrapping(): String = keepTimesTogether().keepUnitsTogether().replace(" · ", "$NBSP· ")
+fun String.forWrapping(): String = keepNumbersWhole().replace(" · ", "$NBSP· ")
 
 /**
  * Each of [phrases] (place names) kept on one line: `South San Francisco`

@@ -311,7 +311,7 @@ private fun syncStatus(
         last != null -> {
             val date = localDate(last, s.timeZone)
             val day = if (date == s.today(now)) stringResource(R.string.today) else absoluteDate(date, lang)
-            stringResource(R.string.sync_updated, "$day, ${fullTime(last, s.timeZone, clock, lang)}").keepTimesTogether()
+            stringResource(R.string.sync_updated, "$day, ${fullTime(last, s.timeZone, clock, lang)}").keepNumbersWhole()
         }
 
         else -> {

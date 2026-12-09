@@ -540,7 +540,7 @@ private fun TimeButton(
     var open by rememberSaveable { mutableStateOf(false) }
     val time = windowTime(value, clock, rememberEngineLanguage())
     TextLink(
-        time.keepTimesTogether(),
+        time.keepNumbersWhole(),
         { open = true },
         Modifier.clearAndSetSemantics {
             contentDescription = "${spoken(what)}, $time"

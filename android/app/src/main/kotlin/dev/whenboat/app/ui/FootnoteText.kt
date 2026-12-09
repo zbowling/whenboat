@@ -59,8 +59,9 @@ fun footnoteSpoken(
 
 /**
  * [text] (`a · b · c`) with [links] as links, the dots glued to the part
- * before them. With no links it is exactly the text the footnote always
- * showed.
+ * before them, and each number kept with its unit (`keepNumbersWhole`). With
+ * no links its words are exactly the footnote's; only spaces become
+ * no-break ones.
  */
 fun footnoteText(
     text: String,
@@ -72,7 +73,8 @@ fun footnoteText(
             if (i > 0) append(separator)
             val url = links.firstOrNull { it.text == part }?.url
             if (url == null) {
-                append(part)
+                // `15 min`, `5:00 PM` and `15 分鐘` never split when the line wraps.
+                append(part.keepNumbersWhole())
             } else {
                 // `©` stays with the name when the line wraps.
                 withLink(LinkAnnotation.Url(url, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline)))) {
