@@ -26,7 +26,7 @@ import {
   selectAdvisories,
 } from "../engine/advisory";
 import { computeAnswer, evaluateBoard, nextTextChange } from "../engine/answer";
-import { continuum, track } from "../engine/track";
+import { buoyCaptionWidest, continuum, track } from "../engine/track";
 import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
@@ -1791,7 +1791,13 @@ export function boot() {
         now,
         routeKey: `${route.from}|${route.to}`,
         boarding: progress.boarding,
-        buoyCaptions: [...ways.buoys, ...rail.marks.filter((m) => m.id === "buoy")],
+        // Every buoy this plan can show (so a line window or a two-digit estimate never grows the lane on a
+        // minute step), the other ways' as a tap would set them, and this one's (spec §5).
+        buoyCaptions: [
+          ...buoyCaptionWidest(pc.plan, uiLang()),
+          ...ways.buoys,
+          ...rail.marks.filter((m) => m.id === "buoy"),
+        ],
       },
       Math.min(nextTextChange(answer, now), progress.nextChange ?? Infinity, rail.nextChange ?? Infinity),
     );
@@ -1912,9 +1918,10 @@ export function boot() {
   /**
    * The track's window and lane across the mode row (docs/design/track-continuum.md §3.1, §5):
    * for every way the row offers, as a tap on it would set it (chooseMode's writes, never saved),
-   * the plan's T_eff and the buoy's caption. The slowest T_eff keeps the rail's window W the same
-   * in every mode, so a mode switch never rescales it; the captions size the lane, so it never
-   * changes height. Nothing when the row isn't shown.
+   * the plan's T_eff (a drive's with the terminal's largest line) and the buoy's caption. The
+   * slowest T_eff keeps the rail's window W the same in every mode, so a mode switch never
+   * rescales it; the captions size the lane, so it never changes height. Nothing when the row
+   * isn't shown.
    */
   function otherWays(route: Route, board: DepartureBoard, now: number, from: TerminalRef, to: TerminalRef) {
     const buoys: { title: string; status: string }[] = [];
@@ -1939,8 +1946,13 @@ export function boot() {
       const e = answer.primary
         ? evaluateBoard(board, now, plan, h).find((x) => x.sailing.id === answer.primary?.sailingId)
         : undefined;
-      const teff = e ? Math.round((e.effectiveDeparture - e.leaveBy) / 60_000) : 0;
-      slowest = Math.max(slowest, teff, plan.accessMinutes + plan.marginMinutes);
+      const plain = plan.accessMinutes + plan.marginMinutes;
+      const teff = e ? Math.round((e.effectiveDeparture - e.leaveBy) / 60_000) : plain;
+      // A drive counts the terminal's largest line whichever boat it lights, as Apple's slowestForRail does,
+      // so a line window opening or closing never changes W during the day.
+      const line =
+        way === "drive" ? Math.max(0, ...(plan.line?.windows ?? []).map((w) => w.minutes)) - (e?.lineMinutes ?? 0) : 0;
+      slowest = Math.max(slowest, teff + line, plain);
     }
     return { slowest: slowest || null, buoys };
   }

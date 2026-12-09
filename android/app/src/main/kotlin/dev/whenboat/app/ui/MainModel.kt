@@ -29,6 +29,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.VehicleForm
 import dev.whenboat.core.engine.alternativeLabel
+import dev.whenboat.core.engine.buoyCaptionWidest
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.continuum
@@ -529,6 +530,8 @@ private class Offered(
     val answer: Answer,
     val routed: Routed,
     val here: Here?,
+    /** This way's `T_eff` for the window ([effectiveMinutes]). */
+    val minutes: Int,
 )
 
 private fun offered(
@@ -542,8 +545,24 @@ private fun offered(
         val r = routed(alt, browse)?.takeIf { it.route.from.id == shown.from.id && it.route.to.id == shown.to.id }
         r?.let {
             val here = it.travel?.second?.here
-            val a = computeAnswer(it.board, inputs.now, it.route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
-            Offered(a, it, here)
+            val plan = it.route.plan
+            val a = computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+            // A drive counts the terminal's largest line whichever boat it lights, as Apple's slowestForRail does,
+            // so a line window opening or closing never changes W during the day: its T_eff without the line, plus that.
+            val line =
+                plan.line
+                    ?.windows
+                    ?.maxOfOrNull { w -> w.minutes }
+                    ?.takeIf { g == GettingThere.Drive }
+            val minutes =
+                if (line == null) {
+                    effectiveMinutes(a, plan, inputs.now)
+                } else {
+                    val free = plan.copy(line = null)
+                    val bare = computeAnswer(it.board, inputs.now, free, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+                    effectiveMinutes(bare, free, inputs.now) + line
+                }
+            Offered(a, it, here, minutes)
         }
     }
 }
@@ -580,9 +599,10 @@ private fun trackUi(
     val now = inputs.now
     val boats = track(answer, board, route.plan, now, inputs.clock, here, inputs.lang)
     val noun = railNoun()
-    val slowest = modes.maxOfOrNull { effectiveMinutes(it.answer, it.routed.route.plan, now) }
+    val slowest = modes.maxOfOrNull { it.minutes }
     val rail = continuum(answer, board, route.plan, now, inputs.clock, here, inputs.lang, noun, slowest)
-    // The buoy's caption in every offered mode (the shown one's with no row), with the widest time.
+    // Every buoy caption this plan can show (so a line window or a two-digit estimate never grows the lane on a
+    // minute step), and the buoy's caption in every offered mode (the shown one's with no row), with the widest time.
     val buoyTitle = tr(inputs.lang, "track.buoy.title", "time" to WIDEST_TIME)
     val buoys =
         if (modes.isEmpty()) {
@@ -600,7 +620,7 @@ private fun trackUi(
             railKey = "${route.from.id}|${route.to.id}|${rail.windowMinutes}|${route.plan.marginMinutes}|$typed",
             at = now,
             validUntil = listOfNotNull(nextTextChange(answer, now), boats.nextChange, rail.nextChange).filter { it > now }.minOrNull(),
-            laneCaptions = rail.captionWidest + buoys,
+            laneCaptions = rail.captionWidest + buoyCaptionWidest(route.plan, inputs.lang) + buoys,
         )
     return ui to boats
 }

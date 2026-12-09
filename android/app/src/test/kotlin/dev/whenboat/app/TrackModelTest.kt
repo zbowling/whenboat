@@ -362,8 +362,9 @@ class TrackModelTest {
      * looks, your boat and the captions differ, and the rail's key (a plan
      * change) doesn't. The lit boat alone may change size on its own bow (a
      * bead in its own place becoming your boat's hull). Checked at the demo
-     * instant and across the day (every 13 min 37 s, so every second of the
+     * instant and across the day (every 2 min 17 s, so every second of the
      * minute comes up), at four widths, every ordered pair: zero movement.
+     * A track in one mode and none in another is a boat appearing: it fails.
      */
     @Test
     fun noBoatMovesOnAModeSwitch() {
@@ -375,18 +376,22 @@ class TrackModelTest {
         val start = Instant.parse("2026-12-07T13:00:00Z")
         var at = start
         var n = 0
+        var checked = 0
         while (at < start.plus(Duration.ofHours(17))) {
-            assertNoBoatMovesOnAModeSwitch(at)
-            at = at.plus(Duration.ofSeconds(13 * 60 + 37))
+            if (assertNoBoatMovesOnAModeSwitch(at)) checked++
+            at = at.plus(Duration.ofSeconds(2 * 60 + 17))
             n++
         }
-        assertTrue(n > 70, "$n instants")
+        assertTrue(n > 400, "$n instants")
+        assertTrue(checked > n / 2, "$checked of $n instants have a track")
     }
 
-    private fun assertNoBoatMovesOnAModeSwitch(at: Instant) {
+    /** False when no mode has a track at [at] (nothing to compare). */
+    private fun assertNoBoatMovesOnAModeSwitch(at: Instant): Boolean {
         val modes = listOf(GettingThere.Walk, GettingThere.Bike, GettingThere.Drive, GettingThere.Other)
         val states = modes.associateWith { located(it, at) }
-        if (states.values.any { it.track == null }) return
+        if (states.values.all { it.track == null }) return false
+        states.forEach { (m, s) -> assertNotNull(s.track, "$at: a track in some modes but not by $m") }
         val keys = states.values.map { assertNotNull(it.track).railKey }.toSet()
         assertEquals(1, keys.size, "one rail in every mode: $keys")
         assertEquals(
@@ -403,6 +408,7 @@ class TrackModelTest {
                 feet.filterKeys { it != a }.forEach { (b, to) -> assertOnlyTheBuoyMoves("$at $a → $b at $width", from, to) }
             }
         }
+        return true
     }
 
     private fun assertOnlyTheBuoyMoves(
@@ -475,8 +481,10 @@ class TrackModelTest {
 
     /**
      * The lane is sized for every caption this plan can show: the boat
-     * captions, and the buoy's in every offered mode (a mode not estimated
-     * from here yet with its usual time).
+     * captions, every buoy the plan can show (the engine's
+     * buoyCaptionWidest, so a line window or a two-digit estimate never grows
+     * the lane on a minute step), and the buoy's in every offered mode (a
+     * mode not estimated from here yet with its usual time).
      */
     @Test
     fun theLaneHoldsTheBuoyCaptionOfEveryOfferedMode() {
@@ -486,9 +494,12 @@ class TrackModelTest {
         assertTrue(buoys.any { it.contains("to the terminal") }, "$buoys")
         assertTrue(buoys.size >= 4, "one for each offered mode with a buoy: $buoys")
         assertTrue(walk.laneCaptions.containsAll(walk.rail.captionWidest))
-        // Browsing (no picker): the engine's boat captions and this plan's buoy.
+        for (way in listOf("Walk 88 min", "Bike 88 min", "Drive 88 min", "88 min to the terminal")) {
+            assertTrue(buoys.any { it.startsWith(way) }, "$way: $buoys")
+        }
+        // Browsing (no picker): the engine's boat captions, every buoy the plan can show and this plan's buoy.
         val browsing = main("2026-12-07T16:48:00-08:00").track!!
-        assertEquals(browsing.rail.captionWidest.size + 1, browsing.laneCaptions.size)
+        assertEquals(browsing.rail.captionWidest.size + 4 + 1, browsing.laneCaptions.size)
     }
 
     /** A new width is a relayout; another pair or a plan change cross-fades the whole rail; a minute is the clock. */
