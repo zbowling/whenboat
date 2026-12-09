@@ -1,9 +1,9 @@
 # Operating the WhenBoat service
 
 Everything an operator does, on one page. Background: [data-pipeline.md](data-pipeline.md), [api.md](api.md).
-All commands run from `service/`. Names marked **TODO** in `wrangler.*.jsonc` (worker and bucket names) must be set before the first deploy. The production API host is `api.whenboat.com` (site `whenboat.com`).
+All commands run from `service/`. Names marked **TODO** in `wrangler.*.jsonc` (worker and bucket names) are still open (Release blockers, item 3); the first production deploy went out with the current names. The production API host is `api.whenboat.com` (site `whenboat.com`).
 
-**Status (2026-12-06):** production is deployed. The API Worker on `api.whenboat.com`, the ingest Worker and the production R2 bucket went out that day and the bucket was seeded with the real feed; the daily import's GitHub secrets are set and a run succeeded. `whenboat.com` and `whenboat.app` were redeployed the same day with the final legal pages. The legal pages' Woodstock and ZIP additions merged after that still need a redeploy of both sites.
+**Status (2026-12-06):** production is deployed. The API Worker on `api.whenboat.com`, the ingest Worker and the production R2 bucket went out that day and the bucket was seeded with the real feed; the daily import's GitHub secrets are set and a run succeeded. `whenboat.com` and `whenboat.app` were redeployed the same day with the final legal pages. The legal pages' Woodstock and ZIP additions merged after that went out with both sites' 2026-12-08 deploy (from `4b4f9ad`, [state.md](state.md)).
 
 ## Local preview
 
@@ -164,7 +164,7 @@ Without stored logs:
 4. `npm run test:feed` locally: is the **operator's** feed itself ending soon (`feed.feedEnd` in `.data/feed-smoke/provenance.json`)? If so, nothing to fix here; contact the operator.
 5. `skipped (older)` in the log means upstream published an older `feed_version` than current; verify, then `import --force`.
    `is being deleted by a cleanup run … retry once that has finished` means another publish's cleanup was deleting this very version (two runs overlapped). Nothing was changed. Re-run the import, or let the next scheduled run retry. A claim left by a run that died lapses after an hour; `npm run import -- status --s3` shows it under `pointer.retiring` (`since` is the wall-clock time of the claim, even for a run with `--now`).
-6. GitHub disables scheduled workflows in public repositories after 60 days without activity — re-enable in the Actions tab.
+6. GitHub disables scheduled workflows in public repositories after 60 days without activity. Re-enable them in the Actions tab.
 
 ## One operator's feed is failing
 
@@ -187,9 +187,9 @@ The copies are `regions/<region>/sources/<source id>/<sha256>.zip` in the data b
 
 ## Operators and standing schedules
 
-Golden Gate Ferry is the second source in `sfbay`, on in the config for staging and production since 2026-12-07 (`enabledIn` in `service/src/regions/sfbay.ts`). **It reaches riders at your import run with `add_sources`, not at the merge and not at a deploy** ([data-pipeline.md](data-pipeline.md) "Sources a deployment sees" has the order and the rules; "Before production" there says where each item stands).
+Golden Gate Ferry is the second source in `sfbay`, on in the config for staging and production since 2026-12-07 (`enabledIn` in `service/src/regions/sfbay.ts`) and live on the production API since that day ([state.md](state.md) "Coverage"). **A source reaches riders at your import run with `add_sources`, not at the merge and not at a deploy** ([data-pipeline.md](data-pipeline.md) "Sources a deployment sees" has the order and the rules; "Before production" there says where each item stands).
 
-- **Turning it on is one run, yours.** Production's import is the GitHub Actions job on `main`, not a Worker, and a scheduled run never adds an operator: with the turn-on commit on `main`, the nightly run still publishes SF Bay Ferry alone and warns that `goldengateferry` is held. Deploy the board, whenboat.com and both Workers first. Then staging: `npm run import -- import --s3 --env staging --add-sources`. Then production: run the `ingest` workflow by hand with **add_sources** ticked. It publishes both operators without `--force`, and needs both feeds reachable (Golden Gate has no last good copy yet, so if its feed fails the whole run fails and the SF Bay Ferry version stays as it is). From then on the version id is `sfbay-<sha8>`, `/health` lists both operators, and scheduled runs keep both.
+- **Turning it on is one run, yours** (done for Golden Gate on 2026-12-07; turning a source on again after a revert takes the same run). Production's import is the GitHub Actions job on `main`, not a Worker, and a scheduled run never adds an operator: with the turn-on commit on `main`, the nightly run still publishes SF Bay Ferry alone and warns that `goldengateferry` is held. Deploy the board, whenboat.com and both Workers first. Then staging: `npm run import -- import --s3 --env staging --add-sources`. Then production: run the `ingest` workflow by hand with **add_sources** ticked. It publishes both operators without `--force`, and needs both feeds reachable (Golden Gate has no last good copy yet, so if its feed fails the whole run fails and the SF Bay Ferry version stays as it is). From then on the version id is `sfbay-<sha8>`, `/health` lists both operators, and scheduled runs keep both.
 - **Turn it off:** revert the turn-on commit on `main`. The next scheduled run (or a dispatch, no flag needed) publishes SF Bay Ferry alone again; no Worker deploy gates that. Riders' saved Golden Gate routes are cleared by that version's `retired` list and don't come back ([data-pipeline.md](data-pipeline.md) "To turn it off again"). Deploy the Workers, the board and the site afterwards so they match. An operator is on in a deployment when `enabledIn` lists it.
 - **A deployment with one source republishes nothing.** SF Bay Ferry alone is still importer 3 and keeps its version id (`sb-…`). If a single-source run reports `published` with a new `sb-…` id for an unchanged feed, stop and look: the version hash changed, which it must not.
 - **Old and new code on one bucket** (a Worker rollback, or a Worker import beside the Actions job): the older importer writes `state/static-fetch.json` without the fingerprint, so each switch back to the newer code fetches and imports once more. With the version id stable that is one state write and no snapshot writes; it is noise, not a republish.
@@ -237,7 +237,7 @@ Assumptions: each rider's app fetches the manifest ~4×/day with `If-None-Match`
 
 Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invocation; R2 10 GB-month, 1M Class A, 10M Class B per month, free egress, deletes free; Analytics Engine 100k data points/day. The requests, storage and data points above fit the Free plan. The realtime poll's CPU does not: on staging (2026-12-08) `wrangler tail` reported 16–30 ms CPU per poll, above Free's 10 ms per invocation ([data-pipeline.md](data-pipeline.md#where-the-static-import-runs--measured-then-decided)). Watch-outs:
 
-- At 10,000 riders, if apps also poll `/realtime` (e.g. 10×/day each) requests reach ~170k/day — over the Free limit. Move to Workers Paid before enabling realtime at that scale.
+- At 10,000 riders, if apps also poll `/realtime` (e.g. 10×/day each) requests reach ~170k/day, over the Free limit. Move to Workers Paid before enabling realtime at that scale.
 - `/alerts` (advisories): apps fetch it when a route view opens (at most once a minute) and every 5 minutes while one stays open. That's roughly 1–3 extra Worker requests per rider per day, plus 2 R2 reads (`realtime.json`, `advisories.json`) per cache miss, with at most one miss per data center every 30 s. This is an estimate, not a measurement.
 - API cache-miss CPU measured at ≤ 1.6 ms (`/departures?days=8`), within 10 ms; the static import (20–90 ms CPU, ~125 R2 calls) is not, which is why it runs in GitHub Actions on Free. The realtime poll, measured on staging at 16–30 ms CPU per poll, is not either, and it runs in the ingest Worker on either plan.
 

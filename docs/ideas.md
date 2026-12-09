@@ -382,15 +382,17 @@ and how the splash sounds (it must not ship unheard).
 ## Languages
 
 Built 2026-12-08: Spanish, Chinese (Traditional and Simplified), Tagalog and
-Vietnamese on every surface ([localization.md](localization.md)). Still open:
-a native-speaker review of each language, and more languages if riders ask.
+Vietnamese on every surface ([localization.md](localization.md)). Spanish
+has had a first native speaker's review (2026-12-08); the rest of Spanish and
+every other language are still machine-translated. Still open: a
+native-speaker review of each language, and more languages if riders ask.
 
 ## Smart getting there (removed in 1.1; to come back smarter)
 
 `Walk or drive` (`auto`) was the one `Getting there` choice that decided for
 the rider: it walked while the walk estimate was at most 25 minutes and
-drove beyond that. It was removed from every platform for 1.1 (the
-`remove-walk-or-drive` branch; [commute-model.md "Getting
+drove beyond that. It was removed from every platform for 1.1
+([commute-model.md "Getting
 there"](domain/commute-model.md#getting-there),
 [design/mode-picker.md](design/mode-picker.md#four-segments-why-walk-or-drive-went)).
 The owner, 2026-12-08:
@@ -445,6 +447,9 @@ A full accessibility pass of both apps (WhenBoat and Woodstock) on both
 platforms (iOS and Android): VoiceOver and TalkBack on real devices, Dynamic
 Type and font scale at the largest sizes, contrast, Reduce Motion, Switch
 Control and keyboard access, and the new motion track. Added 2026-12-06.
+Build 4 ran automated audits of every screen (XCUITest on Apple, ATF on
+Android, light and dark, default and largest text) and an axe pass on the
+web board; the pass by a person on real devices is still the idea.
 
 ## Already specified, not built
 

@@ -349,7 +349,7 @@ The API serves each advisory as an `Alert`, with `source: "whenboat"`,
 `updatedAt`, `routes` and `terminals`, and instants re-rendered in the
 region's offset (a stored `…Z` instant is served as `…-08:00`). `createdAt`
 isn't served. On read, the API checks shapes and the patterns above, but not
-whether routes or terminals still exist: an unknown route id simply matches
+whether routes or terminals still exist: an unknown route id matches
 nothing.
 
 ### CLI
@@ -384,10 +384,13 @@ common: --env local|staging|production (default local), --yes (required for prod
 - One new region-level request (`GET /v1/regions/{r}/alerts`). It carries no
   route, terminal, commute or identifier.
 - Two new device stores: the cached list (re-downloadable, excluded from
-  backups) and the dismissal keys (public advisory ids plus a hash). Neither
-  ever leaves the device.
-- Update [privacy/inventory.md](../privacy/inventory.md) in the same change
-  as the client code.
+  backups) and the dismissal keys (public advisory ids plus a hash).
+  WhenBoat never sends either anywhere; on Apple the dismissal keys are in
+  the device's own backups with the settings (UserDefaults can't be
+  excluded key by key).
+- The request and both stores are listed in
+  [privacy/inventory.md](../privacy/inventory.md); keep it in step with the
+  client code.
 
 ## Pinned by fixtures
 

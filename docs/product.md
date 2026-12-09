@@ -3,8 +3,8 @@
 > **Guidance, not a spec.** Why WhenBoat exists and what it's trying to get
 > right, in the owner's own words where possible: short quotes from their
 > voice message of 2026-12-06 and earlier direction
-> ([Appendix](#appendix-sources)). *Our reading* marks the agents'
-> inferences.
+> ([Appendix](#appendix-sources)). *Our reading* marks inferences that
+> aren't the owner's words.
 >
 > Rules and strings live in [domain/](domain/leave-time.md) and the
 > [golden fixtures](../service/fixtures/README.md), and they decide what the
@@ -24,8 +24,9 @@ answers the questions a rider asks around it: *how much longer can I stay?
 When do I leave? When will I get there? Am I still going to make it?* It
 answers at a glance and honestly, on the rider's own device, with no
 account and no signal needed, and it should feel **fun and animated, but
-calm**. It covers San Francisco Bay Ferry today, and Golden Gate Ferry
-next. **Woodstock by WhenBoat** uses the same engine for a different
+calm**. It covers San Francisco Bay Ferry and Golden Gate Ferry, plus
+Angel Island Tiburon Ferry and Treasure Island Ferry
+([§7](#7-coverage)). **Woodstock by WhenBoat** uses the same engine for a different
 rhythm: a frequent little shuttle where you catch whichever boat comes
 next.
 
@@ -65,8 +66,8 @@ frequently enough." WhenBoat lives in that gap.
 
 *Our reading:* WhenBoat assumes you're taking the boat; it doesn't compare
 modes or plan door to door. Driving and parking are first-class: the
-from-here estimate covers walking and driving, with drop-off and the park-and-walk to
-the gate (bike and other ways aren't estimated;
+from-here estimate covers walking, biking and driving, with drop-off and
+the park-and-walk to the gate (bus and other ways aren't estimated;
 [travel-time.md](domain/travel-time.md)). The value is in the time *around*
 the sailing: before you leave, on the way, and the evening before.
 
@@ -118,8 +119,9 @@ the Lock Screen or the Dynamic Island.
 
 The [live-activity draft](domain/live-activity.md) proposes three
 meanings, *on track*, *might make it* and *can't make it*; the words come
-from the engine and fixtures, not from this list. The wording, and whether
-to detect progress at all, are open ([§5](#5-decisions-still-open)).
+from the engine and fixtures, not from this list. The lead was settled on
+2026-12-06 (`You have 14 min`, [§4](#4-principles)); whether to detect
+progress at all is open ([§5](#5-decisions-still-open)).
 
 ### In the evening: planning tomorrow
 
@@ -173,8 +175,8 @@ your typical pace." Plus for the office elevator and security; minus for
 and estimated 15."
 
 **Owner decisions, later on 2026-12-06** (draft spec
-[commute-model.md](domain/commute-model.md), revision 3; not yet approved
-or built):
+[commute-model.md](domain/commute-model.md), revision 3; not yet approved,
+built on its recommended options since build 3):
 
 - The setting is a friendly **pace** choice, a percentage on the time
   WhenBoat works out ("I usually need a few more minutes", "I'm fast", "or
@@ -202,17 +204,21 @@ or built):
   destination terminal we can have a dots fade out after to imply it's not
   the end of your journey". One quiet line above FROM, `You · 0.6 mi away ·
   15 min walk`, and fading dots after TO; no column headers on the rows.
-  Engine strings built; the screens follow
+  Built in the engines and on the screens (build 4)
   ([commute-model.md](domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)).
 
 - **Location is still the rider's choice**, and every moment in §3 must
-  work with it off, denied or approximate. What's built today is off by
-  default, with no prompt at launch
-  ([travel-time.md](domain/travel-time.md#opt-in-and-permissions)). The
-  owner has since decided to ask once in setup (above); until that spec is
-  approved and built, don't add a prompt.
-- **Owner decisions (2026-12-06) not yet in an approved spec.** Don't build
-  on the old rule; behavior changes when the new spec and fixtures land.
+  work with it off, denied or approximate. It is off by default. Since
+  build 3 the first run asks once (`Use my location` or `Pick a terminal
+  myself`, the only control that raises the OS prompt), and nothing else
+  prompts at launch
+  ([commute-model.md](domain/commute-model.md#the-first-run),
+  [travel-time.md](domain/travel-time.md#opt-in-and-permissions)).
+- **Owner decisions (2026-12-06), built on the drafts' recommended
+  options.** The owner hasn't approved those pages yet
+  ([commute-model.md](domain/commute-model.md),
+  [live-activity.md](domain/live-activity.md)); the share link is not
+  built.
   - Pick the direction from location: "at work I see the work terminal, at
     home my local terminal". Reverses travel-time.md's "Location still
     never picks the direction" (draft spec
@@ -232,10 +238,10 @@ or built):
   travel-time.md's platform table says yes for the web board
   (whenboat.app), and it's built; whenboat.com stays location-free.
 - As of 2026-12-06, the opt-in location estimate (`Estimate from my
-  location`) is built in the apps on iPhone, iPad and Android phones and on
-  the web board; with it off, they use the rider's typed minutes. Commute
-  windows (morning to work, evening home) remain until the commute model
-  replaces them.
+  location`, `Use my location` since the commute model) is built in the apps on iPhone, iPad and Android phones and on
+  the web board; with it off, they use the rider's typed minutes. The
+  commute model replaced the commute windows (morning to work, evening
+  home) in build 3, with a one-time migration of saved commutes.
 
 **Honest and conservative.** When unsure, tell the rider to leave earlier;
 a late boat never buys time (invariant 4). A rider's own minus is the one
@@ -272,7 +278,9 @@ decide.** The owner wants to pick ("I'm debating").
    boat's track): "that's why I like that buoy metaphor that you came up
    with almost, but we just need to be clear." Don't change today's leave
    wording on your own; bring studies with options, and strings go through
-   the fixtures once chosen.
+   the fixtures once chosen. (The on-the-way lead was settled later that
+   day: option A, `You have 14 min`,
+   [live-activity.md](domain/live-activity.md).)
 2. **Whether, and how, to detect progress.** "Should we detect you're
    progressing or not?" The owner listed motion or health sensors, GPS, or
    neither ("just go with simpler terminology"), and doubted the whole idea

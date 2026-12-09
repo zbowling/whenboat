@@ -19,7 +19,7 @@
 > among them; 110 in all), which the three engines pass.
 >
 > **Fixtures exist (2026-12-07):** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
-> 104 hand-written cases from `service/fixtures/live-content.mjs`, built on
+> 104 hand-written cases (110 with the bike cases above) from `service/fixtures/live-content.mjs`, built on
 > every **(recommended)** option below and the settled wording. Where this
 > page contradicted itself or the built commute model, the fixtures take the
 > conservative reading, listed under
@@ -121,7 +121,8 @@ around the next shuttle and the one after.
 
 ## What's built today
 
-As of 2026-12-06 (code read for this page; details in
+As of 2026-12-06, before `liveContent` was built (code read for this
+page; details in
 [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios),
 [platforms/android.md](../platforms/android.md#live-countdown-live-update)
 and [design/surfaces.md](../design/surfaces.md)):
@@ -174,7 +175,7 @@ text into one pinned engine function, and adds the rest.
 - **Travel minutes (`T`) for layer 1.** The countdown plans with the
   activity's own typed minutes, as today: the armed alert's saved minutes,
   or the reminder sheet's stepper for Show on Lock Screen.
-  [commute-model.md](commute-model.md) (a parallel draft) calls this the
+  [commute-model.md](commute-model.md) calls this the
   "usual time". This page doesn't depend on commute windows, captions,
   `inWindow` or the direction rule.
 - **The adjustment (`A`).** commute-model.md proposes one signed
@@ -228,8 +229,8 @@ An **active trip** is:
   never starts one ([Starting a trip](#starting-a-trip));
 - for one dated sailing from one terminal, departing today within the
   90-minute `hereHorizon`;
-- reading location only with `Estimate from my location` on, a precise
-  grant, a `walk` or `drive` mode and, on Android, exact alarms allowed
+- reading location only with `Use my location` on, a precise grant, a
+  `walk`, `bike` or `drive` mode and, on Android, exact alarms allowed
   (otherwise it's a trip without location; see
   [Layer 1](#layer-1-the-countdown-no-location));
 - shown the whole time by the Live Activity or the Android notification,
@@ -490,7 +491,7 @@ only if all hold:
   `areNotificationsEnabled()`);
 - `trip.located` and no `trip.stopped`;
 - `now < P` of the followed boat and `now < trip.startedAt + 90 min`;
-- `Estimate from my location` is on, the grant is When In Use (iOS) or
+- `Use my location` is on, the grant is When In Use (iOS) or
   fine (Android) and precise, and Live Activities are enabled (iOS);
 - Android: `canScheduleExactAlarms()`.
 
@@ -529,8 +530,8 @@ maxAge(mode)`, status `band`, not the other end):
 ```
 hiA        = max(band.lo + agePad(mode), band.hi + A)     the adjustment moves the travel part only
 cannotRaw  = band.observedAt + band.reach > R + slack     the approved test, unchanged, strict
-arrived    = band.precise AND band.agrees AND (mode = walk AND band.lo = 0 OR mode = bike AND band.reach = 0)
-                                                          (bike: specced 2026-12-07; its lo holds the minute to wheel it aboard; never drive)
+arrived    = band.precise AND band.agrees AND mode = walk AND band.lo = 0
+                                                          (never drive or bike: see "Arrival at the terminal" and the bike note at the top)
 cannot     = band.precise AND band.agrees AND cannotRaw
              AND memory.cannotSeen = { s, at } with at ≤ band.observedAt − 20 s     two precise fixes
 onTrack    = band.confident AND band.observedAt + hiA ≤ G
@@ -615,7 +616,8 @@ doesn't meet it clears it.
 - **Drive never latches `arrived`.** At the drop-off point (`reach = 0`)
   parking and the walk are still ahead. Location and claims keep running
   until departure; `reach = 0` can't make `cannot` true, so the drive
-  claims there are `onTrack` or `close`.
+  claims there are `onTrack` or `close`. Bike never latches it either: a
+  bike's reach 0 can cover both shores (the bike note at the top).
 - **What changes:** location stops (`trip.stopped = arrived`, a value,
   never a place or a time), no further claims or moves are made, and the
   activity shows the claim line `You're at the terminal` over `If you miss
@@ -1443,7 +1445,7 @@ the terminal before that boat left), `trip.stopped = lastBoat`, and
 
 **Exposure.** The claim (`Can't walk to the 5:20 ferry in time`) is
 visible on a locked phone and on the mirrors above. It reveals no
-position, only that the rider is walking or driving to that boat and how
+position, only that the rider is walking, biking or driving to that boat and how
 it's going. Android: the trip notification is `VISIBILITY_PRIVATE`, so a
 Lock Screen set to hide sensitive content shows only the fallback.
 Notification history records the non-silent `cannot` post's title and text
@@ -2356,8 +2358,8 @@ blocker and major item is fixed; most minor ones too. In order:
    moved with Woodstock trips to decision 13b, which the review itself
    recommended deferring; the case returns with that work.
 
-Cross-spec items for [commute-model.md](commute-model.md), which is being
-written in parallel and isn't edited here: its basis floors the adjustment
+Cross-spec items for [commute-model.md](commute-model.md) as they stood
+when this page's revision 4 was written (that page wasn't edited from here): its basis floors the adjustment
 at `band.lo` (this page: `lo + agePad` for the trip claim); its `tight`
 covers any usable band (this page: unconfident bands say nothing); its
 fixture file is `trip/cases.json` (this page: `live/cases.json`); and its

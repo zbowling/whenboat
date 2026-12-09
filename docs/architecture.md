@@ -18,11 +18,13 @@
                      every answer locally with its own engine, pinned by service/fixtures ──┘
 ```
 
-Not drawn above: the second operator's feed (Golden Gate Ferry, from the
-District's own GTFS, beside sfbayferry.com's); the timetable snapshot and
-travel-time table bundled in every app and in `web/public/data/`, so a
-fresh install answers offline; the Woodstock builds (same engine, same
-data); whenboat.com (`web/site`), whose only server code is the beta
+Not drawn above: the other operators' timetables (Golden Gate Ferry, from
+the District's own GTFS beside sfbayferry.com's; the Angel Island Tiburon
+Ferry and the Treasure Island Ferry, transcribed by hand from the
+schedules on their pages into `service/src/regions/transcribed/`); the
+timetable snapshot and travel-time table bundled in every app and in
+`web/public/data/`, so a fresh install answers offline; the Woodstock
+builds (same engine, same data); whenboat.com (`web/site`), whose only server code is the beta
 sign-up Worker (D1 and Cloudflare Email Service, never joined with app
 data). Every surface the clients draw, from widgets to the Live Activity,
 is in [surfaces.md](surfaces.md).
@@ -51,8 +53,9 @@ is in [surfaces.md](surfaces.md).
   `service/fixtures/` keep them identical. This is deliberate: there's no
   shared runtime library and no fifth "common" product.
 - **No rider state on servers.** Trip memory, the trip decision, access
-  times, pace and reminders stay on the device (location only in memory), and v1 sends nothing about the rider:
-  no route counts (each platform's build flag is off). A later version may
+  times, pace and reminders stay on the device (location only in memory),
+  and v1 sends nothing about the rider: no route counts (each platform's
+  build flag is off). A later version may
   add an anonymous per-route daily count, opt-in only; see
   [privacy/telemetry.md](privacy/telemetry.md).
 

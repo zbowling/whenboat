@@ -5,9 +5,9 @@ Swift, Kotlin and TypeScript engines pass them), and the Apple intents use
 them (phase 1 of the owner-approved Siri work for build 4):
 [../platforms/apple.md](../platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls).
 Verified in `swift test` and on an iPhone 17 simulator (iOS 27.2) through
-Apple's AppIntentsTesting; nothing yet on a device or by voice. Android and the web use none of these strings yet,
-but their engines pass the same fixtures, so a later assistant surface
-starts from the same words.
+Apple's AppIntentsTesting; nothing yet on a device or by voice. Android
+and the web use none of these strings yet, but their engines pass the same
+fixtures, so a later assistant surface starts from the same words.
 
 Siri is another way to ask the [core question](../product.md): "when do I
 leave?" Every word Siri says comes from the engine (invariant 2), from the
@@ -148,8 +148,9 @@ the same way first (from `fixed` for `from`), then the way back: from work,
 the usual other end is home. Not fixture-pinned (no other engine has the
 decision file); `IntentAnswersTests` pins it, with the `sailings` count.
 
-**NextFerriesIntent fix.** Today it falls back to the rider's own trip
-when only one end is set or both ends are the same. Now:
+**NextFerriesIntent with one end, the same end twice, or a gone
+terminal.** Before phase 1 it fell back to the rider's own trip when only
+one end was set or both ends were the same. Now:
 
 - only From, or only To: `terminalChoice`, then the answer dialog;
 - From equals To: `sameTerminal(t)`: `From and To are both San Francisco.
@@ -217,8 +218,7 @@ subtitle }` for `SailingEntity`'s display (Shortcuts' ferry picker):
 | `sameTerminal`, `noRoute`, `noTimetable` | above |
 
 Android's reminder sheet says `… so no reminder was set.` (its own string
-resource, not an engine string); aligning it is left to the Android parity
-pass.
+resource, not an engine string); aligning it is open.
 
 ### Woodstock: the next shuttle
 

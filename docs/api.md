@@ -6,12 +6,12 @@ rider's answer and never fetches upstream data while serving a request.
 
 - Contract (source of truth): [`service/contracts/openapi.yaml`](../service/contracts/openapi.yaml)
 - Implementation: [`service/src/api/`](../service/src/api/) — `app.ts` routes, `telemetry.ts`
-- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production, owner decision; not deployed yet). Staging runs on its workers.dev URL until the owner picks a host. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
+- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production, live since 2026-12-06). Staging runs on its workers.dev URL until the owner picks a host. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
 
 ## Quick tour
 
 ```sh
-API=http://localhost:8787        # or https://api.whenboat.com once deployed
+API=http://localhost:8787        # or https://api.whenboat.com
 curl -s $API/health
 curl -s $API/v1/regions
 curl -s $API/v1/regions/sfbay/manifest

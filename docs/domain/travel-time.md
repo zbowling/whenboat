@@ -28,7 +28,7 @@
 > same way: version `tt-261205-2e3f0133`, 16 entries, 123,444 B deflated.
 > It adds Larkspur, Sausalito, Tiburon, Angel Island (walk-only) and
 > Golden Gate Ferry's Gates B and C at the Ferry Building (a second entry
-> that no reader uses yet); the 11 earlier terminals are byte-identical.
+> that no estimate reads yet); the 11 earlier terminals are byte-identical.
 > See [Golden Gate Ferry's terminals](#golden-gate-ferrys-terminals).
 >
 > **2026-12-07, provisional:** the driver defaults were raised (Alameda
@@ -232,8 +232,8 @@ nothing here was re-run for this revision):
   - sets `routing.snap_preventions_default: tunnel, bridge, ferry`.
 
   This spec moves both into committed files under `service/travel/`.
-- A server on `localhost:8989`, whose pid file says 74787. It was not
-  probed for this spec, and no routing API was called.
+- A server on `localhost:8989`. It was not probed for this spec, and no
+  routing API was called.
 - `/spt` disables CH and LM (SPTResource, per the accuracy review), so CH
   only speeds up `/route` and the validation.
 
@@ -433,7 +433,7 @@ Ferry Building. All of it is UNVERIFIED and field-checks-open like the rest.
 - **`sf-ferry-building@treasureislandferry`**: Gate B, the same point as
   Golden Gate Ferry's (its stop 43008), because the operator says "San
   Francisco Ferry Building at Gate B". It's a third entry for the shared
-  terminal. No engine reads `slug@source` keys yet (rule 9), so San
+  terminal. No estimate reads `slug@source` keys yet (rule 9), so San
   Francisco → Treasure Island reads `no estimate from here`.
 - **Angel Island** needs no new entry: the Angel Island ferry lands at the
   same Ayala Cove landing as Golden Gate Ferry. But the plain entry is the
@@ -596,7 +596,7 @@ meaning, so the first draft's ignore rule still holds for water.
 |---|---|
 | `apple/WhenBoat/Resources/Travel/` (`.deflate` + `.json`) | WhenBoat on iPhone and iPad. The WhenBoat target builds for iOS **and macOS** (`apple/project.yml`), so the **Mac app carries the file too**. It never reads it, and the notices and inventory say so. Excluding it from the macOS slice is optional later (UNVERIFIED that XcodeGen can filter resources by destination). The Woodstock target (iOS only) bundles the same folder, as it does `Timetable/`. Never the watch or the widget extensions. |
 | `android/app/src/main/assets/travel/` | Both flavors (WhenBoat and Woodstock) |
-| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies (ODbL §4.6, §4.7b). **Owner decision 2026-12-06:** the board reads its own `/data/sfbay-travel.deflate` (same origin, the same bytes for everyone), and only while `Estimate from my location` is on; the home page never does. |
+| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies. **Owner decision 2026-12-06:** the board reads its own `/data/sfbay-travel.deflate` (same origin, the same bytes for everyone), and only while `Estimate from my location` is on; the home page never does. |
 
 Every `.deflate` copy is byte-identical, and `sfbay-travel-table.json`
 equals its inflated content. Apps load the table lazily, only when the
@@ -607,11 +607,10 @@ switch is on, and keep it in memory.
 - **The table is published under ODbL 1.0**, as data derived from
   OpenStreetMap (owner decision 2026-12-06).
   - License the file under ODbL 1.0, with the license, attribution and
-    notice inside it and in the sidecar (§4.2, §4.4a).
+    notice inside it and in the sidecar.
   - Keep it a **separate file**, never merged into `sfbay-snapshot`.
-  - **Offer it to the people who see the estimates** (§4.6). The Produced
-    Work is the estimate on screen, so the offer has to reach riders, not
-    only sit at a URL:
+  - **Offer it to the people who see the estimates**, where they see
+    them, not only at a URL:
     - `/licenses#travel` (`web/src/pages/licenses.md`) gets an
       "OpenStreetMap travel-time table" paragraph. It names ODbL 1.0 and
       `© OpenStreetMap contributors`, and states the offer with the three
@@ -624,8 +623,8 @@ switch is on, and keep it in memory.
       contains the paragraph.
     - `THIRD_PARTY_NOTICES.md` gets the same paragraph.
   - Publish the method: the script, GraphHopper config, custom models and
-    provenance (§4.6).
-  - An unrestricted copy is served alongside the app-store builds (§4.7b).
+    provenance.
+  - An unrestricted copy is served alongside the app-store builds.
 - **Attribution text:** `© OpenStreetMap contributors`, linked to
   `https://www.openstreetmap.org/copyright` (the URL is pinned in
   fixtures). It is shown:
@@ -1739,7 +1738,7 @@ answer's boat only.
   should the engine mark the rows whose leave-by includes the line (new
   engine strings and fixtures)?
 - **D10. The track when the buoy steps back** (review 2026-12-07; built
-  as the builder's reading). When the answer moves from a boat with the
+  on one reading, pending the owner). When the answer moves from a boat with the
   line to one without, the buoy steps toward the pier and the boat just
   missed is still more steps out than it. It is now drawn just past the
   buoy until its steps catch up, never before it. The options are in the
@@ -1798,7 +1797,8 @@ answer's boat only.
   needs a download (SRTM or CGIAR tiles) and is question B2b.
 - **B3. The table: an optional bike layer, `apiVersion` stays 1.** See
   [Format (bike)](#format-bike). Old app builds (beta 2 and 3) and every
-  older reader keep working; `TRAVEL_VERSION` goes to 5; the graph is built
+  older reader keep working; `TRAVEL_VERSION` goes to 5 (6 since the
+  [review](#review-2026-12-07-the-first-bike-table)); the graph is built
   in a **fresh folder**, `graph-travel-v5` (the existing `graph-travel` is
   never deleted). Attribution is unchanged: `© OpenStreetMap contributors`.
 - **B4. Bike is a choice wherever the rider says how they get there.**
@@ -1898,7 +1898,7 @@ Additive inside `apiVersion` 1, like `line`:
 - **Size:** bike adds 16 × 4,096 × 2 bytes before base64. Scaled from the
   built table (123,511 B deflated for 16 entries), about 165–190 KB in all,
   under the 200 KB budget (UNVERIFIED until the build; question B10).
-- **Version:** `TRAVEL_VERSION` 5. The hash already covers every config and
+- **Version:** `TRAVEL_VERSION` 5 (6 since the review's straddle rule). The hash already covers every config and
   custom-model file and every constant, so `no_private_bike.json`,
   `bike_lo.json`, the bike constants and the bike access points all move the
   version; the built-in `bike.json` is pinned by the jar's sha1.
@@ -2164,7 +2164,7 @@ Hand-written, additive (no walk or drive expectation changed):
   bike profile snaps on the island (`prepare.min_network_size`, OSM tags)
   and add it, or leave it?
 - **B14.** Glyphs in `Getting there` (built: a quiet glyph beside each of
-  the five choices in both apps' Settings, SF Symbols on Apple and the
+  the four choices in both apps' Settings, SF Symbols on Apple and the
   app's own line icons on Android; the web board's Settings shows the
   labels alone). The main screen's `Getting there` row is those glyphs
   alone, on all three platforms ([mode-picker.md](../design/mode-picker.md)).
@@ -2332,7 +2332,9 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     typed minutes.
 - **Browsing.**
   - Uses the new `Getting there when browsing` mode (Walk or Drive). There
-    is no browsing mode today, only `browseAccessMinutes`.
+    is no browsing mode today, only `browseAccessMinutes`. (As built since
+    1.1: `Getting there` is Walk, Bike, Drive or `Bus or another way`,
+    remembered per departure terminal; commute-model.md "Getting there".)
   - `ownMinutes` is false, so a usable band sets the basis to
     `max(T, band.hi)`.
 - **Reminders.**
@@ -2432,7 +2434,9 @@ before Leave alerts (Woodstock: after "Your timing"):
 - Toggle `Estimate from my location`. It's the **only** thing that can
   raise an OS prompt.
 - `Getting there when browsing`: Walk / Drive (WhenBoat). In Woodstock it's
-  `Getting there`.
+  `Getting there`. (As built since 1.1: Walk, Bike, Drive or `Bus or
+  another way`, remembered per departure terminal; commute-model.md
+  "Getting there".)
 - With Drive: `Parking and walk to the gate`, a stepper that defaults to
   the terminal's usual value. Stored as null until the rider sets it.
 - Status rows: `Location is off for WhenBoat` and `Precise Location is
@@ -2906,7 +2910,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
      including the inflated JSON.
    - State the offer on `/licenses#travel` and link it from Settings.
    - Publish the method (script, config, provenance).
-   - Serve the unrestricted parallel copy (§4.7b).
+   - Serve the unrestricted parallel copy.
    - Accept that the Mac app carries the file unread (recommended), or ask
      for exclusion from the macOS slice.
 4. **Commit derived data.** Extend the bundled-snapshot exception to
@@ -3035,8 +3039,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
   - `DefaultSnapFilter`.
 - Terms and licenses:
   - cloud.google.com/maps-platform/terms and …/maps-service-terms;
-  - opendatacommons.org/licenses/odbl/1-0/ (§4.2, §4.4a, §4.5a, §4.6,
-    §4.7b);
+  - opendatacommons.org/licenses/odbl/1-0/;
   - osmfoundation.org Attribution Guideline and the Produced Work,
     Geocoding, and Substantial and Trivial Transformations (proposal)
     guidelines;

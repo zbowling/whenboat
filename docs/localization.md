@@ -52,8 +52,8 @@ the `Hans` script (`zh-Hans-HK` → `zh-Hans`, as Android's resources pick); any
 ## Engine strings: one catalog, three engines
 
 Invariant 2 still holds: the engine produces every rider-facing answer
-string and UI code renders it verbatim. The engine's English templates
-move into one catalog per language, `service/fixtures/strings/<id>.json`
+string and UI code renders it verbatim. The engine's templates live in
+one catalog per language, `service/fixtures/strings/<id>.json`
 (English is the spec; the others must have exactly the same keys and
 placeholders). `make fixtures` generates each engine's copy (TypeScript,
 Swift, Kotlin), checked in, and `--check` fails if any is out of date.
@@ -300,7 +300,7 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| Engine catalog (`service/fixtures/strings/`, 355 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
+| Engine catalog (`service/fixtures/strings/`, 355 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed, except Spanish's three reviewed terms (top of page). Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08. CI (`apple` build-and-test, PR #5) built it and passed every English fixture and `L10nFixtureTests` (`l10n/cases.json`). No device run in another language yet (UNVERIFIED) |
 | Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
@@ -309,4 +309,3 @@ natural; Vietnamese without pronouns where possible).
 | Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed. CI built and tested it (PR #5); the remembered-trips list was localized 2026-12-08 (`TripMemoryWords`). Not run on a device in another language (UNVERIFIED) |
 | Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
 | Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | Wired 2026-12-08. CI (`android` build, PR #5) compiled it and ran the Robolectric suites, the re-recorded screenshot goldens and the a11y baseline. No device run in another language yet (UNVERIFIED) |
-| (others filled in as each lands) | | |

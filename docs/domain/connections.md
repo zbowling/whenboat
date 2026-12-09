@@ -416,8 +416,8 @@ fromFerry (F feeds S):
   in WhenBoat and in Woodstock alike. Woodstock shows no arrivals, so its
   row reads `departed` and then the line (heard: `6:10 PM ferry, departed.
   For the 6:30 PM ferry to San Francisco`); its main screen still has no
-  such row. Before the third review (2026-12-06) Woodstock's timetable had
-  no departed row, so a rider who had just boarded lost the boat's line the
+  such row. Before 2026-12-06 Woodstock's timetable had no departed row,
+  so a rider who had just boarded lost the boat's line the
   moment it left.
 
 ## Against the operator's marks
@@ -890,8 +890,8 @@ It all works offline, and nothing about the rider leaves the device.
   swipes. (Today's row speech is `5:20 PM ferry, leave by 5:00 PM, reminder
   set for 5:00 PM`, [motion-accessibility.md](../design/motion-accessibility.md).)
 - **Web.** The row button's `aria-label` (`rowEl` in
-  `web/src/lib/client/main.ts`, which today builds it from `r.dep` and
-  `r.label` only) gets the heard string in that position. In a row with no
+  `web/src/lib/client/main.ts`) carries the heard string in that position.
+  In a row with no
   button, the visible line is `aria-hidden`, and a visually hidden span
   carries the heard string, so `AM` and `PM` are read. The visible order in
   the row is estimate, then connection. (The same button label doesn't

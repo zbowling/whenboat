@@ -1,6 +1,6 @@
 # The commute model: where you are, where you're going and your time to the terminal
 
-> **Built on its recommended options (2026-12-07, update to this banner):**
+> **Built on its recommended options (2026-12-07):**
 > the apps (Apple and Android, WhenBoat and Woodstock) and the web board
 > run the commute model: the trip picked for you, trip memory and the
 > migration from saved commutes shipped in TestFlight build 3. The owner
@@ -8,7 +8,7 @@
 > options, so it stays a draft; [Cross-platform parity](#cross-platform-parity-2026-12-07)
 > lists how the three builds were made the same, and
 > [state.md](../state.md) what is built where. Statements below that
-> nothing is built are from before that.
+> something isn't built predate that.
 >
 > **DRAFT, revision 3, 2026-12-06. Nothing on this page is approved to
 > build**, except the parts of [section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)
@@ -28,12 +28,10 @@
 > there (`paces`, `gettingThere`, `constants`), so a different pick is a
 > small change. Where this page was ambiguous or disagreed with itself, the
 > fixtures pin the conservative reading and say so in each group's
-> description; the fixtures win. The readings pinned in the review of
-> 2026-12-07 are written into the sections below and marked **Pinned**; two
-> of them are new owner questions (18 and 19). The engines (TypeScript,
-> Swift and Kotlin) pass every case. (When this was written no app or UI
-> code was built from this page; it has been since, as the first banner
-> says.)
+> description; the fixtures win. Those readings (pinned 2026-12-07) are
+> written into the sections below and marked **Pinned**; two of them are
+> owner questions 18 and 19. The engines (TypeScript, Swift and Kotlin)
+> pass every case.
 >
 > **2026-12-07, spec, fixtures and engines: bike.** `Getting there` gains
 > `Bike`, estimated from the travel table's bike layer like walk and drive,
@@ -477,8 +475,7 @@ turned      = the reverse pair, when the catalog has it                         
   recorded. A turned answer has source `near`, the caption of `near` from
   `located` (with nothing located: none, or `DEMO LOCATION` for a demo fix,
   invariant 6), and the `nextChange` of the rule that produced it.
-- **Only a fix taken where the rider could be waiting** (code review
-  2026-12-08 item 1). A fix from the boat mid-crossing, or from a car or a
+- **Only a fix taken where the rider could be waiting.** A fix from the boat mid-crossing, or from a car or a
   train, says nothing about which end the rider is at, and turning the trip
   then would take away the `departed · arrives` row of the boat they are
   on. So the fix must be **on land**: near/cases.json `land`, the fix's own
@@ -509,8 +506,8 @@ turned      = the reverse pair, when the catalog has it                         
   the fix is not read: across water the straight line can name the wrong
   side (a rider on the Oakland bank is crow-near Bohol Circle and a long
   walk from it). Candidates are not where the rider plainly is (a rider
-  between two close terminals may be going from one to the other, code
-  review 2026-12-08 item 4): between candidates the straight line decides.
+  between two close terminals may be going from one to the other):
+  between candidates the straight line decides.
 - **The margin.** The fix's accuracy moves each straight line by up to its
   radius, so their difference by up to twice it; 3 × is beyond that. The
   floor is 150 m, not more, because the difference of two straight lines
@@ -524,8 +521,7 @@ turned      = the reverse pair, when the catalog has it                         
   with the two docks (south and south-west of Bohol Circle), a precise one
   (margin 150 m) in most of it, and one over about 84 m never. Until the
   two precise fixes confirm a dock, elsewhere in Alameda the time of day
-  still decides: **unverified in the field; see owner
-  question 22**. Between WhenBoat's terminals the differences are
+  still decides: **unverified in the field; see owner question 22**. Between WhenBoat's terminals the differences are
   kilometres (from most of Alameda, several between Seaplane Lagoon and
   the Ferry Building).
 - **Far away, or nowhere plainly nearer, nothing changes**: a rider
@@ -631,8 +627,9 @@ close   = the fix is inside the walk grids of two or more candidates
   "closest". The fixtures pin the conservative reading: beyond 20,000 m the
   app says nothing about where you are. Whether a rider with a long drive
   should get their terminal from location is owner question 19.
-- 55 pair comparisons per fix on 11 terminals; all integer arithmetic over
-  the table already in memory. UNVERIFIED on the slowest supported phone.
+- 55 pair comparisons per fix on the beta table's 11 terminals (136 on the
+  17 terminals of `main`'s table); all integer arithmetic over the table already in
+  memory. UNVERIFIED on the slowest supported phone.
 - The research measured `nearerEnd` on the 12 pairs with service. Running
   it over all 55 pairs, and how often a rider at home or at work gets one
   terminal rather than `ambiguous`, is UNVERIFIED: **re-run the research
@@ -1380,7 +1377,8 @@ since the mode row) and the 25-minute line. `gettingThereAsked` is still
 written by a tap or Settings, and read by nothing.
 
 **Remembered per terminal (owner decision 2026-12-08, "Yes, per
-terminal").** The owner's habit: "drive to ferry on my side and then walk on the SF side". With one app-wide choice and no
+terminal").** The owner's habit: "drive to ferry on my side and
+then walk on the SF side". With one app-wide choice and no
 `Walk or drive`, that rider would retap the mode every leg. So the way of
 getting there is stored per terminal, `terminals[id].gettingThere`, and the
 app-wide `gettingThere` is the **default** for a terminal with no choice of
@@ -1421,7 +1419,7 @@ or a terminal's own, so nothing crashes and nothing assumes a car.
 `Walk or drive` gave** (migration/cases.json `notLater`, run by all three
 engines): the time used with no estimate from here (typed, learned or the
 default) and whether the line applies don't change, so neither makes a
-leave-by later. The owner's case: five drives to Seaplane and three walks
+leave-by later. For example, five drives to Seaplane and three walks
 from the Ferry Building become Drive at Seaplane (15 min, a drive's, with
 the line) and Walk at the Ferry Building (13 min, no line), exactly what
 1.0 gave. Three consequences the owner should know: a terminal never
@@ -1710,9 +1708,9 @@ This page keeps every rounding rule and adds these bounds:
    at the gate, and the screen says so in words.
 7. The reminder sheet never defaults below `T`; `reconcile` never moves an
    armed alert later; delays never add time; other days use `T`.
-8. **A drive estimate needs the rider's word.** Until they've chosen `Walk
-   or drive` or `Drive`, the estimate is the walk, or the usual time with
-   the drive figure only as a floor under it.
+8. **A drive estimate needs the rider's word.** Until they've chosen
+   `Drive` (or, before 1.1, `Walk or drive`), the estimate is the walk, or
+   the usual time with the drive figure only as a floor under it.
 9. **A buffer of 0 is the rider's choice** (the default is 5 since
    2026-12-07; it was the owner's 0 before), and it's safe only because
    everything above it is padded: the upper bound is rounded up and padded
@@ -1757,8 +1755,8 @@ long we think it takes to travel to that terminal somewhere subtle … don't
 clutter the UI too much", then, choosing the design review's **A6
 compact**: "yeah lets try the journey line thing. then after the
 destination terminal we can have a dots fade out after to imply it's not
-the end of your journey". The review (three-person panel, two rounds) is
-summarised here; its renders stay with the owner.
+the end of your journey". The design review is summarised here; its
+renders stay with the owner.
 
 **What it is.** The route grows into a journey: one quiet `ink2` line
 **above** FROM, `You · 0.6 mi away · 15 min walk`, with a dimmed You dot
@@ -1811,12 +1809,12 @@ Bike: the bike estimate gives the leg (`13 min bike ride`, row above;
 [travel-time.md, "Bike"](travel-time.md#bike)). With Bike chosen and no bike band
 from the fix (outside the bike layer, or a table built before bike), the
 answer keeps the usual time, never a drive figure, so the fix counts by the
-walk's limits, as for `Bus or another way`. A worked case (owner report
-2026-12-08): a rider on a bike at the West End library in Alameda, 10.6 km from the
-Ferry Building, reads `You · 6.6 mi away`, with no minutes and so no leg.
-The bike layer is a square of ±8 km round each terminal (travel-time.md
-"Coverage and size"), and the library is 10.4 km east of the Ferry
-Building, outside it. As built.
+walk's limits, as for `Bus or another way`. A worked case (2026-12-08): a
+rider on a bike at the West End library in Alameda, 10.6 km from the
+Ferry Building, reads the distance alone (`You · 6.6 mi away`), with no
+minutes and so no leg. The bike layer is a square of ±8 km round each
+terminal (travel-time.md "Coverage and size"), and the library is 10.4 km
+east of the Ferry Building, outside it. As built.
 
 **Engine strings** (pinned in `labels/cases.json`; the same in 12 h and
 24 h; UI code adds nothing, `You` included):
@@ -1873,8 +1871,9 @@ are decided):
 
 - J1. A6 compact, A6 minimal or A1? **Decided: A6 compact**, plus the
   fading dots after TO.
-- J2. Keep `EVENING · AUTOMATIC · FROM` on the station (recommended,
-  built), or lift it above the You line (+16 pt)?
+- J2. Keep the route caption (`NEAR YOU · FROM`; the review drew
+  `EVENING · AUTOMATIC · FROM`, which the commute model removed) on the
+  station (recommended, built), or lift it above the You line (+16 pt)?
 - J3. `away` on screen and "in a straight line" heard (recommended,
   built), or "as the crow flies" somewhere, such as the Getting there
   sheet?
@@ -1935,7 +1934,7 @@ arrivalLabel(sailing, now, timeZone, clock, style) → { text, spoken } | null  
   (SF → Main Street Alameda → Oakland) arrives when it reaches `to`. A
   stay-aboard through trip arrives at its joined `to` stop (Saturday SF 9:20
   → Oakland 9:55).
-- **Timetable only.** v1 has no realtime (no 511 key yet), and the realtime
+- **Timetable only.** v1 has no realtime (no production 511 key yet), and the realtime
   document carries departure predictions only. A fresh later estimate
   doesn't move the arrival. For a pickup, the earlier time is the safe one
   to pass on. An estimated arrival is [deferred](#deferred).
@@ -2346,9 +2345,11 @@ for location permissions and do the same things"**.
 - **Connections** ([connections.md](connections.md)). Display only and
   unchanged.
 - **Advisories.** Banners only, unchanged; location never changes them.
-- **Golden Gate Ferry** (a separate spec). Until the travel table has its
-  terminals, `nearestTerminal` can't return them, and those riders get
-  rule 4 and typed times.
+- **Golden Gate Ferry** (a separate spec). The travel table has held its
+  terminals since 2026-12-07 (Larkspur, Sausalito, Tiburon, Angel Island,
+  and its Ferry Building gates as `sf-ferry-building@goldengateferry`), so
+  `nearestTerminal` can return them; before that those riders got rule 4
+  and typed times.
 - **Demo.** Demo mode never calls an OS location API and skips the ask. A
   debug-only injected fix labels the caption `DEMO LOCATION` (invariant 6).
 
@@ -2413,6 +2414,13 @@ the platform code.
 | Android Play "precise location" declaration | to estimate the time to the terminal | adds: to find the closest terminal |
 | the web board's Settings line | as the apps | as the apps, with "this browser" for "this phone" |
 
+As built (checked 2026-12-08): both iOS strings in `apple/project.yml` are
+the drafts (WhenBoat's adds `after you tap On my way, whether you'll make
+your boat`). Android's commute-model Settings use their own strings
+(`trip_ask_use`, `trip_privacy_footer`); the older `here_toggle` and
+`here_footer` still hold the "Today" words for the pre-commute-model
+screen.
+
 ### Accessibility
 
 Every new surface, for VoiceOver, TalkBack and a web screen reader alike.
@@ -2432,7 +2440,7 @@ Settings at the largest text size (frames 4a and 4b).
   Android), including the quiet text buttons, which look small: `Pick a
   terminal myself`, `I'll pick`, `Not now`, `Open
   Settings`, `Forget my trips`, `Done`, and the web board's `Use my
-  location` action, and each of the mode row's five segments (44 pt, 48
+  location` action, and each of the mode row's four segments (44 pt, 48
   dp, 44 px). Two targets are never closer than 8 pt.
 - **Names match the words.** A control's accessible name starts with its
   visible label, so Voice Control and Voice Access work by saying what's
@@ -2481,7 +2489,7 @@ Settings at the largest text size (frames 4a and 4b).
 | | each terminal | button, its name; `1 of 9` position from the platform's list semantics | One activation picks it and opens the main screen. |
 | | the footer line | static text | |
 | **The route** | FROM and TO stops | button; name `From Alameda Seaplane Lagoon Ferry Terminal`, led by the caption's spoken form (`Near you.`); hint `Changes where you're leaving from.` (TO: `Changes where you're going.`) | The caption is part of the stop, never a separate focus stop. |
-| | the flip button | button, `Swap direction` | |
+| | the flip button | button, `Switch direction` | |
 | | the hint `Not your trip? Tap to change.` | hidden: the stops' hints already say it | Never a focus stop. |
 | | the mode row | one group named `Getting there`: Apple a segmented picker, Android a selectable group of radio buttons, the web a toolbar of pressed buttons; each segment named with the engine's label (`Walk`, `Bike`, `Drive`, `Bus or another way`), the current one selected; glyphs hidden | After the route (FROM, TO, swap), before the advisory and the panel; at accessibility sizes it follows the route below the panel. No announcement after a tap. |
 | **The picker sheet** | title | `Leaving from` or `Going to`, a heading; focus starts on the selected row | The sheet traps focus. Escape, the back gesture or `Done` closes it without a pick; focus returns to the stop that opened it. |
@@ -2610,11 +2618,15 @@ existing fixture keeps passing while platforms move one at a time.
 
 **Built as pure functions (2026-12-07)**, in `near.ts`, `pace.ts` and
 `trip.ts` and their Swift and Kotlin twins: every row above from "at a
-terminal" to "last departure", except the band-floor row. **Not built
-yet:** `travelBand`'s `floorMinutes`, `precise` and `agrees` as outputs
-(the pace functions take them as inputs), `tripDecision`,
-`tripFromCommutes`, `breakAfter`, the answer's `atTerminal` state and
-`onMyWayTarget`, and the `You have` forms.
+terminal" to "last departure", except the band-floor row. **Built since
+(checked 2026-12-08):** the band's `floorMinutes`, `precise` and `agrees`
+(`travelBand` in `travel.ts` and `Travel.kt`; Swift's `Pace.bandFloor`
+beside the band), `tripFromCommutes` (`commute.ts`), the answer at
+the gate (`atTerminal` on the answer, not a separate state), the `You
+have` forms (`liveContent`), and the decision on Apple and Android
+(`TripDecision`; the web board writes none, so there is no TypeScript
+`tripDecision`). **Not built:** `breakAfter` (the break line) and
+`onMyWayTarget`.
 
 Removed **at the cleanup step only**: `autoDirection`, `nextAutoChange`,
 `inWindow`, `validateCommute`, the old `chooseDirection(commute, now,
@@ -3149,7 +3161,7 @@ after each step.
    - settings keys, the migration, dual write, the device file and the
      decision file outside backups;
    - the ask screen and the fallback picker; the picker sheet and `Closest
-     to me`; `Not walking?`;
+     to me`; `Not walking?` (replaced by the mode row on 2026-12-08);
    - the main screen: `nearestTerminal` and `nearHold` in the location
      controller, `chooseTrip` before board resolution, captions, the pick,
      at the terminal, the break line, the 10-second look;
@@ -3203,8 +3215,6 @@ after each step.
     - a TestFlight downgrade and re-upgrade.
 
 ## Docs to amend at build time
-
-Each with the label "owner decision 2026-12-06".
 
 ### Approved rules this page reverses
 
@@ -3533,7 +3543,7 @@ both platforms"):
   next day's boat (`No more boats today`, `No boats today`, or an
   unverified timetable's `Next: …`) can't be reminded of there.
 
-**Owner questions from this pass** (the built reading first):
+**Owner questions from the parity review** (the built reading first):
 
 - A. The line on a typed or default time under `Walk or drive`: built yes
   (conservative). The two apps had it only under `Drive`. Moot since 1.1:
@@ -3767,8 +3777,8 @@ and 16.
     stored anywhere) is engine-level and variant-blind, so it reads
     WhenBoat's 5 in Woodstock too; every platform passes a browse margin,
     so no rider gets it.
-22. **Woodstock in Alameda, away from the line of the docks** (rule 5, owner
-    report 2026-12-08). The straight-line rule turns `Towards Alameda`
+22. **Woodstock in Alameda, away from the line of the docks** (rule 5,
+    owner report 2026-12-08). The straight-line rule turns `Towards Alameda`
     round at once only where the difference to the two docks, at most
     their 254 m, beats 3 × the fix's accuracy: south and south-west of
     Bohol Circle for an indoor 65 m fix, not east of it. Elsewhere the time
@@ -3852,8 +3862,9 @@ the research grid (all UNVERIFIED):
   frames the setup study reuses).
 - Worked numbers on this page (the pace tables, the examples in sections 3,
   5 and 6, the fixture expectations) were derived by hand from the rules
-  here. No engine implements them yet, and `build.mjs` expectations are
-  still to be written by hand.
+  here, before any engine implemented them. The fixtures built from them
+  are in `service/fixtures/commute-*.mjs` (see the note under
+  [Fixtures](#fixtures-servicefixturesbuildmjs-first-by-hand)).
 - Platform permission behaviour (what iOS reports after Allow Once, Android
   "Only this time", Safari's `prompt`) is as travel-time.md records it,
   UNVERIFIED for iOS 27 and Android 36 specifics.

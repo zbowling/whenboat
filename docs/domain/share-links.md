@@ -42,7 +42,7 @@ device.
 
 ## Walkthroughs
 
-What the person who receives a link actually does. The tap counts come from
+What the person who receives a link does. The tap counts come from
 Apple's documents and are **UNVERIFIED** until someone records them on a
 device after the release with the clip. Record the real counts here.
 
@@ -119,9 +119,10 @@ boats in that direction, whichever comes.
   Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. No
   `/.well-known/apple-app-site-association` and no
   `/.well-known/assetlinks.json` (both 404). Apple's CDN has no entry for
-  whenboat.app or whenboat.com. `/apps` says each store is "not yet
+  whenboat.app or whenboat.com. `/apps` said each store was "not yet
   available" (its visible `[OWNER: …]` placeholders were removed on
-  2026-12-06). The staging board is served on workers.dev
+  2026-12-06); since 2026-12-08 it links the App Store, and Google Play
+  is still "not yet available". The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
 - **Apple.** WhenBoat has `.onOpenURL { model.open($0) }`
   (`apple/WhenBoat/App/WhenBoatApp.swift`), and `AppModel.open` starts
@@ -134,9 +135,9 @@ boats in that direction, whichever comes.
 - **Android.** Until 2026-12-06 the manifest claimed
   `https://${webHost}/board` and `/sailing/` with `autoVerify` (`webHost =
   whenboat.com`). Those paths don't exist on whenboat.com, and on the
-  emulator `pm get-app-links` reported verification failed (`1024`). The
-  second pre-ship review removed the claim and the https branch of
-  `DeepLink.parse` (`ui/Navigation.kt`): the app now claims and reads no
+  emulator `pm get-app-links` reported verification failed (`1024`). On
+  2026-12-06 the claim and the https branch of `DeepLink.parse`
+  (`ui/Navigation.kt`) were removed: the app now claims and reads no
   https link until this page's [App Links](#app-links-recommended) are
   built, with `assetlinks.json` published first. Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
@@ -145,8 +146,8 @@ boats in that direction, whichever comes.
   links carry only `from` and `to`. [platforms/web.md](../platforms/web.md)
   says share links are exactly `/?from&to`, and that no app claims
   whenboat.app. The privacy policy's scope lists "iPhone, iPad, Mac, Apple
-  Watch and Android", with no App Clips or Woodstock, and says share links
-  carry only `/?from=…&to=…`.
+  Watch and Android" and (since 2026-12-06) Woodstock by WhenBoat, with no
+  App Clips, and says share links carry only `/?from=…&to=…`.
 
 Only the TypeScript board parses share links. No fixture pins the format, so
 Swift and Kotlin have nothing to match. That's the first thing to fix
@@ -961,7 +962,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
   the `Woodstock` target already does. **Don't** use `- path: WhenBoat`:
   with XcodeGen 2.49.0 that puts the parent's `WhenBoat/Resources/Info.plist`,
   both `PrivacyInfo.xcprivacy` files and `sfbay-travel.*` into the clip's
-  Copy Bundle Resources (reproduced in scratch). The review's build with
+  Copy Bundle Resources (reproduced in scratch). A build with
   Xcode 27.2 then fails with `Multiple commands produce
   '…/WhenBoatClip.app/Info.plist'` and `…/PrivacyInfo.xcprivacy`. The
   WhenBoat scheme builds the embedded clip as a dependency, so that would
@@ -976,7 +977,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
 - **Embedding.** Each parent embeds its clip with `- target: WhenBoatClip`
   and `destinationFilters: [iOS]`, as it does the watch app. XcodeGen writes
   an "Embed App Clips" phase with `platformFilters = (ios)`, and the macOS
-  build is unaffected (checked by the review).
+  build is unaffected (checked in a scratch build).
 - **What the scratch builds proved.** The scratch `WhenBoatClip` was a
   one-file stub (`WhenBoatClipApp.swift` linking only WhenBoatKit): it
   proved embedding, not the clip. `WoodstockClip` compiled Woodstock's
@@ -1162,7 +1163,7 @@ of [owner decision 5](#owner-decisions).
 | Google | Its verifier fetches `assetlinks.json` (not per rider) | No |
 | WhenBoat (the share action) | Nothing. The OS share sheet hands the text to the app the rider picks, and no result callback is registered. | No |
 
-**Rule:** never add per-route advanced App Clip experiences in order to
+**Rule:** never add per-route advanced App Clip experiences to
 measure routes. That would turn Apple's aggregate report into a route
 count, which is telemetry by another door (invariant 5).
 
@@ -1304,8 +1305,7 @@ signing** SHA-256.
   Play app exists yet.
 - Never publish placeholders or the debug fingerprint.
 
-`_headers` additions (checked with `wrangler dev` 4.171.0, re-run by the
-review: the AASA returns 200 with `application/json`, `assetlinks.json` is
+`_headers` additions (checked with `wrangler dev` 4.171.0: the AASA returns 200 with `application/json`, `assetlinks.json` is
 JSON automatically, the `/og/*` override works, `/from/x/to/y/` gets a 307 to
 the no-slash form; production is UNVERIFIED):
 

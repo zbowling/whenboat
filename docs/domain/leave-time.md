@@ -155,8 +155,8 @@ board zone.
 
 ### Spoken answer, footnote and rows (engine strings)
 
-These were composed per platform. They now come from the engine, unchanged,
-with Kotlin's wording as the reference, and every scenario pins them
+These come from the engine, with Kotlin's wording as the reference (they
+were once composed per platform), and every scenario pins them
 (`expect.spoken`, `footnoteSegments`, `footnoteSpoken`, and `rows` where
 listed).
 
@@ -522,7 +522,8 @@ Built in all three engines and the service's `/departures`; pinned by
    own gates at the Ferry Building, as a second entry keyed
    `sf-ferry-building@goldengateferry`
    ([travel-time.md](travel-time.md#golden-gate-ferrys-terminals)). No
-   engine reads that entry yet, so San Francisco → Larkspur still reads
+   estimate reads that entry yet (the where-you-are rules read it only as
+   more gates of the Ferry Building), so San Francisco → Larkspur still reads
    `no estimate from here`, and the two directions of that commute differ
    until it does. Lifting it is an engine change, fixtures first: choose the
    table entry by the pair's operator (the plain slug for the terminal's
@@ -586,10 +587,10 @@ The name says whose times these are and nothing else: no logo, no "official".
 3. A pair two operators run, when one has lapsed: `notCovered` for the
    whole pair (built), or the other operator's boats alone?
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
-   location estimate until the travel table holds Gates B and C, and
-   neither does the way back until those terminals have a table. Both
-   say `no estimate from here` near departure. Ship that way, or hold
-   those pairs until the table is built?
+   location estimate until an engine reads Golden Gate Ferry's own entry
+   (rule 9: the table has held Gates B and C since 2026-12-07, and the way
+   back is estimated). Near departure they say `no estimate from here`.
+   Ship that way, or hold those pairs until the engines read the entry?
 5. Settings → About shows each operator's last date, the engine's
    `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
    every platform and only with more than one operator. Is "through" the
