@@ -155,9 +155,7 @@
     <string name="no_add_minutes">No, agregar minutos para eso</string>
     <string name="parking_minutes">Estacionarte y caminar a la entrada</string>
     <string name="total_before_departure">Saldrás %1$d min antes de la salida.</string>
-    <string name="total_before_departure_busy">Saldrás %1$d min antes de la salida, o %2$d min antes para un barco concurrido.</string>
     <string name="usual_parking_help">El tiempo habitual de WhenBoat para %1$s es de %2$d min.</string>
-    <string name="line_help">Los barcos concurridos desde %1$s suman %2$d min más para la fila para abordar.</string>
     <string name="estimate_walk">Calcular por la distancia a pie</string>
     <string name="path_distance">Camino a pie (metros)</string>
     <string name="path_distance_help">La ruta que de verdad caminas, no en línea recta.</string>

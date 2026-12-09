@@ -87,13 +87,13 @@ class HereScreenshotTest {
 
     @Test fun settingsOff() = section("here_settings_off", Demo.settings, LocationUi())
 
-    /** On, precise location granted, browsing by car: the parking stepper starts at the terminal's usual minutes. */
+    /** On, precise location granted, browsing by car: no parking stepper (the table's usual minutes apply). */
     @Test
     fun settingsOnDrive() =
         section(
             "here_settings_on_drive",
             on.copy(browse = on.browse.copy(mode = AccessMode.Drive)),
-            LocationUi(LocationAccess.Precise, usualParking = 15),
+            LocationUi(LocationAccess.Precise),
         )
 
     @Test

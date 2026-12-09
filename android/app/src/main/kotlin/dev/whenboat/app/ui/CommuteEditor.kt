@@ -104,8 +104,8 @@ fun CommuteEditor(
     elapsedMillis: () -> Long = { 0L },
     /**
      * Each terminal's driver defaults (travel-time.md, "Driver defaults"): where a
-     * drive's `Parking and walk to the gate` starts, and whether its busy boats
-     * take a boarding-line allowance. Empty without a table: the editor's own 5.
+     * drive's `Parking and walk to the gate` starts. Empty without a table: the
+     * editor's own 5.
      */
     driver: DriverDefaults = DriverDefaults.None,
 ) {
@@ -383,13 +383,12 @@ private fun Radio(
 
 /**
  * What a window's from-terminal gives a driver, where its driver defaults are
- * approved (all null elsewhere): where the parking stepper starts, the usual
- * parking the help line names, and its line allowance.
+ * approved (all null elsewhere): where the parking stepper starts, and the
+ * usual parking the help line names.
  */
 internal data class DrivingDefaults(
     val startParking: Int? = null,
     val usualParking: Int? = null,
-    val lineMinutes: Int? = null,
 ) {
     companion object {
         fun of(
@@ -398,7 +397,6 @@ internal data class DrivingDefaults(
         ) = DrivingDefaults(
             driver.startParking(terminal, DEFAULT_PARKING_AND_WALK_MINUTES),
             driver.commuteUsual(terminal),
-            driver.lineMinutes(terminal),
         )
     }
 }
@@ -410,14 +408,6 @@ internal data class DrivingDefaults(
  */
 internal fun WindowSettings.usualAbove(driving: DrivingDefaults): Int? =
     driving.usualParking?.takeIf { usual -> parkingMinutes?.let { it < usual } == true }
-
-/**
- * The line allowance the engine adds to [w]'s busy boats, for the editor's
- * total and help line: only a drive with its parking apart (more than 0),
- * from a terminal with an allowance.
- */
-internal fun WindowSettings.lineAdded(driving: DrivingDefaults): Int? =
-    driving.lineMinutes?.takeIf { parkingMinutes?.let { p -> p > 0 } == true }
 
 /**
  * [w] after the rider answered "No, add minutes for it". A window that
@@ -505,18 +495,7 @@ private fun WindowEditor(
     val margin = stringResource(R.string.boarding_margin)
     Stepper(margin, w.marginMinutes, { onChange(w.copy(marginMinutes = it)) }, spokenLabel = spoken(margin))
     val total = w.totalAccessMinutes + w.marginMinutes
-    // Only where the engine adds it. The total then names both plans, so it agrees with the main screen.
-    val line = w.lineAdded(driving)
-    Text(
-        if (line == null) {
-            stringResource(R.string.total_before_departure, total)
-        } else {
-            stringResource(R.string.total_before_departure_busy, total, total + line)
-        },
-        style = WB.type.footnote,
-        color = WB.colors.ink2,
-    )
-    line?.let { DriverHelp(stringResource(R.string.line_help, from, it)) }
+    Text(stringResource(R.string.total_before_departure, total), style = WB.type.footnote, color = WB.colors.ink2)
 }
 
 /** One calm help line about a terminal's driver defaults (the same words on every platform). */

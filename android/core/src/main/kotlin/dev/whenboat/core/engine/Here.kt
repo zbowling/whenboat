@@ -147,8 +147,8 @@ fun sheetAccessMinutes(
     val location = HereContext(board, now, plan, here)
     plan.paced?.let { return pacedSheetAccess(location, sailing, it, armedMinutes, clock, lang) }
     val e = evaluate(sailing, now, plan)
-    // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
-    val base = armedMinutes ?: (plan.accessMinutes + e.lineMinutes)
+    // Armed minutes are whatever the rider kept.
+    val base = armedMinutes ?: plan.accessMinutes
     val held = location.held
     val b =
         held
@@ -158,7 +158,7 @@ fun sheetAccessMinutes(
                     it > plan.accessMinutes &&
                     location.departsToday(e) &&
                     e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
-            }?.let { it + lineMinutes(plan, e.scheduled, location.fromDriveBand) }
+            }
     if (held == null || b == null || b <= base) return SheetAccess(base, emptyList())
     val label = location.heldLabel(held, clock, lang)
     val caption =
@@ -173,8 +173,8 @@ fun sheetAccessMinutes(
 
 /**
  * The sheet's default with the commute model (commute-model.md "The reminder
- * sheet": travel-time.md's rule kept exactly): the armed minutes, else `T`
- * with the usual time's own line, raised to a band-based basis above `T` for
+ * sheet": travel-time.md's rule kept exactly): the armed minutes, else `T`,
+ * raised to a band-based basis above `T` for
  * a sailing today within the horizon while near, and beyond the walk table to
  * the drive floor for every one of today's sailings, as the rows use it
  * (pace/cases.json `rowTravel`), so an alert set here fires at the row's
@@ -192,12 +192,12 @@ private fun pacedSheetAccess(
     val plan = location.plan
     val now = location.now
     val e = evaluate(sailing, now, plan)
-    val base = armedMinutes ?: (plan.accessMinutes + lineMinutes(plan, e.scheduled, paced.usualDrive))
+    val base = armedMinutes ?: plan.accessMinutes
     val fromBand =
         location.near && paced.fromBand && paced.basis > plan.accessMinutes && location.departsToday(e) &&
             e.effectiveDeparture <= now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
     val floor = paced.travel is TravelBasis.DriveFloor && !paced.atFrom && location.departsToday(e)
-    val b = (paced.basis + lineMinutes(plan, e.scheduled, paced.drive)).takeIf { fromBand || floor }
+    val b = paced.basis.takeIf { fromBand || floor }
     val label = travelWords(paced.travel, plan.accessTo, location.tz, clock, lang)
     if (b == null || b <= base || label == null) return SheetAccess(base, emptyList())
     val demo = location.here?.demo

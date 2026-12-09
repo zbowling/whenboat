@@ -60,23 +60,15 @@ class HereController(
     private val g: AppGraph,
     private val profile: StateFlow<Profile>,
     private val settings: StateFlow<AppSettings>,
-    private val snapshot: StateFlow<dev.whenboat.app.data.TimetableSnapshot>,
     private val main: StateFlow<MainUiState?>,
     private val editor: SettingsEditor,
     private val scope: CoroutineScope,
 ) {
-    /** `From where you are` in Settings: the grant, and the usual parking for the terminal the rider browses from. */
+    /** `From where you are` in Settings: the grant. */
     val location: StateFlow<LocationUi> =
-        combine(g.here.access, g.here.table, main, settings) { access, table, m, s ->
-            val browsing =
-                m
-                    ?.route
-                    ?.takeIf { it.window == null }
-                    ?.from
-                    ?.id
-            val from = browsing ?: s.browse.from ?: defaultPair(snapshot.value)?.from
-            LocationUi(access, from?.let { table?.terminals?.get(it)?.parkAndWalkMinutes })
-        }.stateIn(scope, SharingStarted.Eagerly, LocationUi())
+        g.here.access
+            .map { LocationUi(it) }
+            .stateIn(scope, SharingStarted.Eagerly, LocationUi())
 
     init {
         // When the route, `T`, mode or `near` changes, the fix in memory is looked up for it and the hold

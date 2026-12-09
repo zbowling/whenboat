@@ -241,10 +241,9 @@ class TripReviewTest {
            "evening":{"start":"16:00","end":"19:30","mode":"walk","minutes":15,"marginMinutes":5}}]"""
 
     @Test
-    fun aDriveLegBesideAWalkLegKeepsItsBoardingLine() {
+    fun aDriveLegBesideAWalkLegKeepsItsDrive() {
         val migrated = migrate(mixed)
-        // The walk by default since 1.1 (no `Walk or drive`); Seaplane, driven every time, gets its own Drive
-        // and keeps the line (`drove`).
+        // The walk by default since 1.1 (no `Walk or drive`); Seaplane, driven every time, gets its own Drive (`drove`).
         assertEquals("walk", migrated.gettingThere)
         assertEquals(TerminalTime(16, drove = true, gettingThere = "drive"), migrated.terminals[TripDemo.SEAPLANE])
         assertEquals(TerminalTime(15), migrated.terminals[TripDemo.SF])
@@ -255,7 +254,7 @@ class TripReviewTest {
         assertEquals(TripDemo.SEAPLANE, new.route?.from?.id)
         assertEquals(old.sailingId, now.sailingId)
         assertTrue(now.leaveBy <= old.leaveBy, "the day of the update: ${now.leaveBy} is never later than ${old.leaveBy}")
-        assertTrue("8 min line" in new.footnote, new.footnote)
+        assertTrue("boarding line may be long at this time" in new.footnote, new.footnote)
     }
 
     private val browsed =

@@ -7,8 +7,9 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Whether the usual time takes the from-terminal's boarding-line allowance:
- * a learned time when it was a drive's; a typed or default time when a drive
+ * Whether the usual time is a drive's. No leave-by reads it: the boarding line
+ * adds no minutes (travel-time.md "Driver defaults"); the migration checks
+ * still do. A learned time when it was a drive's; a typed or default time when a drive
  * leg was migrated to it ([drove]), or when the rider has said they drive
  * there (`Drive`: [terminalGettingThere], the terminal's own choice, else the
  * default [gettingThere]) and doesn't reach that terminal their own way.
@@ -31,17 +32,17 @@ fun usualTakesLine(
 /** What set a plan's basis. */
 enum class BasisSource { Usual, Band, DriveFloor }
 
-/** One row's travel minutes and whether it takes the line. */
+/** One row's travel minutes and whether they are a drive's. */
 data class RowTravel(
     val minutes: Int,
     val drives: Boolean,
 )
 
 /**
- * The minutes one row's leave-by uses and whether that row takes the line:
- * other days, and today's rows past the horizon on a below-`T` basis, use the
- * usual time with its own line ([usualDrives]); today's rows on the basis
- * take the basis's (a band's mode, true for the drive floor).
+ * The minutes one row's leave-by uses and whether they are a drive's: other
+ * days, and today's rows past the horizon on a below-`T` basis, use the usual
+ * time ([usualDrives]); today's rows on the basis take the basis's (a band's
+ * mode, true for the drive floor).
  */
 @Suppress("LongParameterList", "ReturnCount") // The fixture's inputs, one each; other days, past the horizon, then the basis.
 fun rowTravel(

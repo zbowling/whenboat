@@ -348,6 +348,8 @@ class AppGraph(
             }
         }
         if (p.kind == ProfileKind.Demo) p.trips.update { d -> if (d.askedAt == null) d.copy(askedAt = now) else d }
+        // A new travel table drops the trips' old estimates, once (TripDevice.keepEstimates).
+        loadDriverDefaults(p).version?.let { version -> p.trips.update { it.keepEstimates(version) } }
         decideTrips(p)
     }
 

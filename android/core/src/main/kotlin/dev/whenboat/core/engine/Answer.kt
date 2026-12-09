@@ -30,9 +30,9 @@ data class Plan(
     val ownMinutes: Boolean = false,
     val accessTo: AccessTo = AccessTo.Terminal,
     /**
-     * The from-terminal's boarding-line allowance, or null. The engine adds it
-     * only where a drive's parking is added ([lineMinutes]), so a plan may
-     * carry it whatever its mode.
+     * The from-terminal's boarding-line windows, or null. They add no
+     * minutes: the footnote shows a note when the answer's sailing is in one
+     * ([inLineWindow]), whatever the plan's mode.
      */
     val line: PlanLine? = null,
     /**
@@ -59,9 +59,9 @@ data class PacedPlan(
     val travel: TravelBasis,
     /** The usual time, for the footnote of an answer that uses `T` (another day, beyond the horizon). */
     val usual: UsualTime,
-    /** The basis is a drive's (a drive band, or the drive floor): rows on the basis take the boarding-line allowance. */
+    /** The basis is a drive's (a drive band, or the drive floor). The boarding line adds no minutes to it. */
     val drive: Boolean = false,
-    /** The usual time takes the line ([usualTakesLine]): rows on `T` (other days, past the horizon) use this, never [drive]. */
+    /** The usual time is a drive's ([usualTakesLine]); no leave-by reads it. */
     val usualDrive: Boolean = drive,
     /** Standing at a terminal other than FROM: no reach classes. */
     val suppressReach: Boolean = false,
@@ -88,8 +88,6 @@ data class Evaluated(
     /** A rider already walking may still make it until this instant. */
     val retainUntil: Instant,
     val usable: Boolean,
-    /** The boarding-line allowance inside [leaveBy], minutes (0: none). */
-    val lineMinutes: Int = 0,
 )
 
 data class AnswerText(
@@ -199,26 +197,23 @@ private fun estimateOf(
 
 /**
  * One sailing's deadline with [accessMinutes] (today's typed `T` unless a
- * from-here basis applies), its line allowance ([lineMinutes]; [fromDriveBand]
- * when the basis is a drive band's) and the plan's margin.
+ * from-here basis applies) and the plan's margin.
  */
 fun evaluate(
     s: Sailing,
     now: Instant,
     plan: Plan,
     accessMinutes: Int = plan.accessMinutes,
-    fromDriveBand: Boolean = false,
 ): Evaluated {
     val scheduled = parseInstant(s.scheduledDeparture)
     val predicted = s.predictedDeparture?.let(::parseInstant)
     val estimate = estimateOf(s, predicted, now)
     val freshPrediction = predicted?.takeIf { estimate == EstimateKind.Fresh }
     val effective = if (freshPrediction != null && freshPrediction < scheduled) freshPrediction else scheduled
-    val line = lineMinutes(plan, scheduled, fromDriveBand)
-    val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + line + plan.marginMinutes).toLong()))
+    val leaveBy = effective.minus(Duration.ofMinutes((accessMinutes + plan.marginMinutes).toLong()))
     val retainUntil = if (freshPrediction != null) maxOf(scheduled, freshPrediction) else scheduled
     val usable = s.status == SailingStatus.Scheduled && s.boarding != StopAccess.None && s.alighting != StopAccess.None
-    return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable, line)
+    return Evaluated(s, scheduled, predicted, estimate, effective, leaveBy, retainUntil, usable)
 }
 
 /** Whole seconds until leave-by, rounded down (toward "leave now"). */
@@ -318,14 +313,9 @@ internal class HereContext(
     val today = localDate(now, tz)
     private val typedAll = board.sailings.map { evaluate(it, now, plan) }
 
-    /**
-     * The typed plan's primary with `T`, read without the line allowance: it
-     * decides [near], and a line must never move that instant, or a hold
-     * would drop sooner and a leave-by could get later (pinned by
-     * `line-near-hold-never-later`).
-     */
+    /** The typed plan's primary with `T`: it decides [near]. */
     val typedPrimary =
-        (if (plan.line == null) typedAll else board.sailings.map { evaluate(it, now, plan.copy(line = null)) })
+        typedAll
             .filter { it.usable && it.leaveBy >= now }
             .minWithOrNull(catchableOrder)
 
@@ -363,9 +353,6 @@ internal class HereContext(
                     here?.other?.takeIf { bandUsable(it, here.mode, now) }?.let { it.hiMinutes < band.reachMinutes } == true
             )
 
-    /** A from-here leave-by comes from a drive band, whose minutes include parking: it takes the line allowance. */
-    val fromDriveBand = paced?.drive ?: (here?.mode == TravelMode.Drive)
-
     /** A sailing that uses the from-here basis (the detail then says `Leave here by`). */
     fun usesHere(e: Evaluated) =
         if (paced != null) paced.fromBand && departsToday(e) && minutesFor(e) == basis else basis > plan.accessMinutes && departsToday(e)
@@ -376,7 +363,7 @@ internal class HereContext(
     /** Every sailing on the board, in board order: today's on the basis, other days on `T`. */
     val all =
         if (paced != null) {
-            // pace/cases.json `rowTravel`: rows on `T` keep the usual time's own line; rows on the basis take the basis's.
+            // pace/cases.json `rowTravel`: the minutes each of today's rows uses.
             val source =
                 when {
                     paced.fromBand -> BasisSource.Band
@@ -387,10 +374,10 @@ internal class HereContext(
             typedAll.map {
                 val r =
                     rowTravel(departsToday(it), basis, plan.accessMinutes, source, bandMode, paced.usualDrive, it.effectiveDeparture, now)
-                evaluate(it.sailing, now, plan, r.minutes, r.drives)
+                evaluate(it.sailing, now, plan, r.minutes)
             }
         } else {
-            typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis, fromDriveBand) else it }
+            typedAll.map { if (usesHere(it)) evaluate(it.sailing, now, plan, basis) else it }
         }
 
     /** The held label: `from here` while its band is the current usable band, else `from where you were at 4:40`. */

@@ -37,7 +37,7 @@ fun WindowSettings.bandParking(): Int? = parkingAndWalkMinutes.takeIf { mode == 
  * The location side of [route]: a commute window's own mode and parking (a
  * window whose minutes already include parking takes the table's, since the
  * table's drive leaves parking out), else the browsing mode (Woodstock's
- * `Getting there`) and the rider's parking for it; `T` and whether it is the
+ * `Getting there`) with the table's parking; `T` and whether it is the
  * rider's own from the plan; and `near` from the typed answer.
  */
 fun hereRoute(
@@ -48,7 +48,8 @@ fun hereRoute(
 ): HereRoute {
     val w = route.window
     val mode = w?.let { TravelMode.of(it.mode.wire) } ?: settings.browse.mode.browsingMode()
-    val parking = if (w != null) w.bandParking() else settings.browse.parkingMinutes
+    // Browsing takes the terminal's usual parking from the table (null), as Apple and the web board do.
+    val parking = if (w != null) w.bandParking() else null
     return HereRoute(
         from = route.from.id,
         to = route.to.id,

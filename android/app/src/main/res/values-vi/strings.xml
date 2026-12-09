@@ -155,9 +155,7 @@
     <string name="no_add_minutes">Chưa, cộng thêm phút cho việc đó</string>
     <string name="parking_minutes">Đỗ xe và đi bộ đến cổng</string>
     <string name="total_before_departure">Bạn sẽ đi trước giờ phà chạy %1$d phút.</string>
-    <string name="total_before_departure_busy">Bạn sẽ đi trước giờ phà chạy %1$d phút, hoặc %2$d phút với chuyến đông khách.</string>
     <string name="usual_parking_help">Mức thường dùng của WhenBoat cho %1$s là %2$d phút.</string>
-    <string name="line_help">Các chuyến đông khách từ %1$s được thêm %2$d phút cho hàng chờ lên phà.</string>
     <string name="estimate_walk">Ước tính theo quãng đường đi bộ</string>
     <string name="path_distance">Đường đi bộ (mét)</string>
     <string name="path_distance_help">Con đường bạn thật sự đi, không phải đường thẳng.</string>

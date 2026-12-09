@@ -1,33 +1,29 @@
 // Driver defaults (docs/domain/travel-time.md "Driver defaults"):
-// the boarding-line allowance a leave-by takes on busy boats. Pure. Pinned by
-// service/fixtures labels `lineMinutes` and the `line-*` scenarios.
+// the boarding-line windows, when the footnote notes the line may be long.
+// Pure. Pinned by service/fixtures labels `lineNote` and the `line-*` scenarios.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.LineWindow
 import java.time.Instant
 
-/** A plan's line allowance: the from-terminal's windows and the zone they are written in. */
+/** A plan's boarding-line windows: the from-terminal's windows and the zone they are written in. */
 data class PlanLine(
     val timeZone: String,
     val windows: List<LineWindow>,
 )
 
 /**
- * The boarding-line allowance one sailing's leave-by takes (docs/domain/
- * travel-time.md "Driver defaults"; pinned by labels `lineMinutes`). It goes
- * wherever a drive's parking is added: a plan that drives with its parking
- * kept apart, or a leave-by that comes from a drive band ([fromDriveBand]).
- * Then the largest `minutes` of the windows the sailing's scheduled departure
- * is in, by the terminal's own clock. 0 otherwise: never for a walker, or for
- * minutes that are the rider's own door-to-gate total.
+ * Whether a sailing is in one of its from-terminal's boarding-line windows
+ * (docs/domain/travel-time.md "Driver defaults"; pinned by labels
+ * `lineNote`): the scheduled departure's ISO weekday and local HH:MM, by the
+ * terminal's own clock, both window ends inclusive. It decides the footnote's
+ * note only and never changes a leave-by, for any way of getting there.
  */
-fun lineMinutes(
-    plan: Plan,
+fun inLineWindow(
+    line: PlanLine?,
     scheduledDeparture: Instant,
-    fromDriveBand: Boolean = false,
-): Int {
-    val parts = plan.mode == TravelMode.Drive && (plan.parkingMinutes ?: 0) > 0
-    val line = plan.line?.takeIf { parts || fromDriveBand } ?: return 0
+): Boolean {
+    if (line == null || line.windows.isEmpty()) return false
     val local = localDateTime(scheduledDeparture, line.timeZone)
     val day = local.dayOfWeek.value
     val hhmm =
@@ -36,5 +32,5 @@ fun lineMinutes(
             .withSecond(0)
             .withNano(0)
             .toString()
-    return line.windows.filter { day in it.days && it.from <= hhmm && hhmm <= it.to }.maxOfOrNull { it.minutes } ?: 0
+    return line.windows.any { day in it.days && it.from <= hhmm && hhmm <= it.to }
 }

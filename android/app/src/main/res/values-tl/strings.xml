@@ -155,9 +155,7 @@
     <string name="no_add_minutes">Hindi, dagdagan ng minuto para rito</string>
     <string name="parking_minutes">Pag-park at paglakad sa gate</string>
     <string name="total_before_departure">Aalis ka nang %1$d min bago umalis ang barko.</string>
-    <string name="total_before_departure_busy">Aalis ka nang %1$d min bago umalis ang barko, %2$d min bago ang mataong barko.</string>
     <string name="usual_parking_help">Ang karaniwang tantiya ng WhenBoat para sa %1$s ay %2$d min.</string>
-    <string name="line_help">May %2$d min pang dagdag para sa pila sa pagsakay ang mga mataong barko mula %1$s.</string>
     <string name="estimate_walk">Tantiyahin mula sa layo ng lakad</string>
     <string name="path_distance">Daang lalakarin (metro)</string>
     <string name="path_distance_help">Ang rutang talagang nilalakad mo, hindi tuwid na linya.</string>

@@ -77,6 +77,8 @@ data class TripFile(
     val trips: List<StoredEntry> = emptyList(),
     val pick: StoredPick? = null,
     val hint: StoredHint = StoredHint(),
+    /** The travel table (`tt-…`) the trips' estimates came from; null before one was kept. */
+    val estimatesTable: String? = null,
 )
 
 @Serializable
@@ -100,8 +102,20 @@ data class TripDevice(
     val memory: List<TripEntry> = emptyList(),
     val pick: Pick? = null,
     val hint: StoredHint = StoredHint(),
+    /** The travel table (`tt-…`) the trips' estimates came from; null before one was kept. */
+    val estimatesTable: String? = null,
 ) {
     override fun toString(): String = "TripDevice(redacted)"
+
+    /**
+     * Learned usual times come from the trips' estimates, which are only as
+     * good as the travel table that gave them (travel-time.md "Usual time and
+     * the travel table"). When the loaded table [version] isn't the one they
+     * came from, the estimates go, once, and the table is kept; a device with
+     * none kept counts as a change. The trips themselves stay.
+     */
+    fun keepEstimates(version: String): TripDevice =
+        if (estimatesTable == version) this else copy(memory = memory.map { it.copy(est = null) }, estimatesTable = version)
 }
 
 internal fun TripEntry.stored() =
@@ -142,6 +156,7 @@ internal fun TripDevice.file() =
         memory.map { it.stored() },
         pick?.let { StoredPick(it.from, it.to, it.setAt.toEpochMilli(), it.lastShownAt.toEpochMilli(), it.at) },
         hint,
+        estimatesTable,
     )
 
 internal fun TripFile.device() =
@@ -150,6 +165,7 @@ internal fun TripFile.device() =
         trips.map { it.entry() },
         pick?.let { Pick(it.from, it.to, Instant.ofEpochMilli(it.setAt), Instant.ofEpochMilli(it.lastShownAt), it.at) },
         hint,
+        estimatesTable,
     )
 
 internal fun Decision.stored() =

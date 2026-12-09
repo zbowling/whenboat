@@ -155,9 +155,7 @@
     <string name="no_add_minutes">否，另外加上分钟数</string>
     <string name="parking_minutes">停车并走到登船口</string>
     <string name="total_before_departure">你会在开船前 %1$d 分钟出发。</string>
-    <string name="total_before_departure_busy">你会在开船前 %1$d 分钟出发，繁忙班次则提前 %2$d 分钟。</string>
     <string name="usual_parking_help">WhenBoat 对 %1$s 的常规估算为 %2$d 分钟。</string>
-    <string name="line_help">从 %1$s 出发的繁忙班次会多加 %2$d 分钟登船排队时间。</string>
     <string name="estimate_walk">根据步行距离估算</string>
     <string name="path_distance">步行路线（米）</string>
     <string name="path_distance_help">你实际走的路线，而不是直线距离。</string>

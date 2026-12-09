@@ -27,8 +27,8 @@ import kotlin.test.assertTrue
 /**
  * Driver defaults through the real graph (docs/domain/travel-time.md, "Driver
  * defaults"), over the debug demo with `Estimate from my location` OFF: the
- * app reads the terminal's line allowance from its table whatever the switch
- * says, so the main screen, the widget's inputs and the reminder sheet agree,
+ * app reads the terminal's line windows from its table whatever the switch
+ * says (the footnote's note), so the main screen, the widget's inputs and the reminder sheet agree,
  * and an alert set from the sheet fires at the main screen's leave-by.
  */
 @RunWith(AndroidJUnit4::class)
@@ -70,7 +70,7 @@ class DriverDefaultsAppTest {
         runMainUntil {
             vm.main.value
                 ?.footnote
-                ?.contains("line") == true
+                ?.contains("boarding line") == true
         }
         return vm
     }
@@ -81,9 +81,12 @@ class DriverDefaultsAppTest {
         val g = app.graph
         val main = vm.main.value!!
         assertEquals(false, vm.settings.value.estimateFromLocation)
-        assertEquals("Leave in 6 min", main.answer!!.text.headline)
-        assertEquals("Leave home by 6:31 · 7:00 ferry", main.answer!!.text.detail)
-        assertEquals("Drive 4 min + 12 min parking + 8 min line + 5 min margin · Demo timetable", main.footnote)
+        assertEquals("Leave in 14 min", main.answer!!.text.headline)
+        assertEquals("Leave home by 6:39 · 7:00 ferry", main.answer!!.text.detail)
+        assertEquals(
+            "Drive 4 min + 12 min parking + 5 min margin · boarding line may be long at this time · Demo timetable",
+            main.footnote,
+        )
 
         // The widget's inputs, as WidgetUpdater builds them.
         val p = g.current
@@ -101,14 +104,14 @@ class DriverDefaultsAppTest {
                     driver = driver,
                 ),
             )
-        assertEquals("Leave 6:31", w.headline)
+        assertEquals("Leave 6:39", w.headline)
 
-        // The sheet's travel stepper starts at the plan with the line (4 + 12 + 8), no caption: an alert at 6:31.
+        // The sheet's travel stepper starts at the plan (4 + 12; the line adds nothing), no caption: an alert at 6:39.
         val sailing = main.answer!!.primary!!
         vm.sheets.open(seaplane, sf, sailing.sailing.serviceDate, sailing.sailingId)
         val sheet = vm.sheets.state.value!!
-        assertEquals(24, sheet.accessMinutes)
-        assertEquals(24, sheet.typedAccessMinutes)
+        assertEquals(16, sheet.accessMinutes)
+        assertEquals(16, sheet.typedAccessMinutes)
         assertEquals(5, sheet.marginMinutes)
         assertTrue(sheet.caption.isEmpty())
         vm.sheets.arm()
@@ -123,20 +126,20 @@ class DriverDefaultsAppTest {
         val armed =
             vm.reminders.value.armed
                 .single()
-        assertEquals(parseInstant("2026-12-07T06:31:00-08:00").toEpochMilli(), armed.fireAt)
-        assertEquals(24, armed.accessMinutes)
+        assertEquals(parseInstant("2026-12-07T06:39:00-08:00").toEpochMilli(), armed.fireAt)
+        assertEquals(16, armed.accessMinutes)
 
         // Reopened: the armed minutes, and nothing added on top.
         vm.sheets.close()
         vm.sheets.open(seaplane, sf, sailing.sailing.serviceDate, sailing.sailingId)
         assertEquals(
-            24,
+            16,
             vm.sheets.state.value!!
                 .accessMinutes,
         )
     }
 
-    /** The evening boat from San Francisco has no allowance: the sheet's default is the typed 15, as before. */
+    /** The evening boat from San Francisco: the sheet's default is the typed 15, as before. */
     @Test
     fun aSheetForABoatWithoutAnAllowanceIsTheTypedMinutes() {
         val vm = driving()

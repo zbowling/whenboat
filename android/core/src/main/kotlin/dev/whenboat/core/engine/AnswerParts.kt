@@ -97,6 +97,10 @@ internal class Footnote(
     val basis: TravelBasis? = null,
 )
 
+/** The boarding-line note when the answer's sailing is in a window (labels `lineNote`), else null. */
+private fun AnswerContext.lineNote(): FootnoteSegment? =
+    primary?.takeIf { inLineWindow(plan.line, it.scheduled) }?.let { lineNoteSegment(lang) }
+
 /** The hold behind the answer's primary when it uses the from-here basis: the plan segment is then its label. */
 private fun AnswerContext.heldForPlan(): Held? = loc.held?.takeIf { primary?.let { p -> loc.usesHere(p) } == true }
 
@@ -135,10 +139,8 @@ internal fun AnswerContext.footnote(): Footnote {
     plan.paced?.let { return pacedFootnote(it) }
     val demo = loc.here?.demo ?: TravelDemo()
     val held = heldForPlan()
-    // The answer's sailing's line allowance, as the plan segment names it.
-    val line = primary?.lineMinutes ?: 0
     val planSegment =
-        held?.let { bandPlanSegment(loc.heldLabel(it, clock, lang), plan.marginMinutes, line, lang) } ?: footnotePlan(plan, line, lang)
+        held?.let { bandPlanSegment(loc.heldLabel(it, clock, lang), plan.marginMinutes, lang) } ?: footnotePlan(plan, lang)
     val location = locationSegment().takeIf { held == null }
     val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment(lang).text } == true
     val located = held != null || location != null
@@ -146,6 +148,7 @@ internal fun AnswerContext.footnote(): Footnote {
         listOfNotNull(
             planSegment,
             location,
+            lineNote(),
             operatorSegment(),
             attributionSegment(lang).takeIf { bandLabelShown },
             demoLocationSegment(lang).takeIf { demo.location && located },
@@ -179,8 +182,8 @@ internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> {
 
 /**
  * The commute model's footnote (commute-model.md "Footnote"): one number, the
- * one the answer's leave time used ([travelFootnote]), with the sailing's line
- * allowance before the buffer; the operator placeholder; the attribution and
+ * one the answer's leave time used ([travelFootnote]), then the boarding-line
+ * note; the operator placeholder; the attribution and
  * the demo markers when the number came from the travel table.
  */
 private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
@@ -188,20 +191,16 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
     val p = primary
     val travel = if (p == null || loc.onBasis(p)) paced.travel else TravelBasis.Usual(paced.usual)
     val words = travelWords(travel, plan.accessTo, tz, clock, lang)
-    val queue = lineWords(p?.lineMinutes ?: 0, lang)
     val early = earlyWords(plan.marginMinutes, lang)
     val planSegment =
         words?.let {
-            FootnoteSegment(
-                FootnoteKind.Plan,
-                it.text + queue.text + early?.text.orEmpty(),
-                it.spoken + queue.spoken + early?.spoken.orEmpty(),
-            )
+            FootnoteSegment(FootnoteKind.Plan, it.text + early?.text.orEmpty(), it.spoken + early?.spoken.orEmpty())
         }
     val tabled = travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor
     val segments =
         listOfNotNull(
             planSegment,
+            lineNote(),
             operatorSegment(),
             attributionSegment(lang).takeIf { tabled },
             demoLocationSegment(lang).takeIf { demo.location && tabled },

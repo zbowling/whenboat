@@ -254,8 +254,7 @@ private const val BUOY_WIDEST_MINUTES = 88
  * The buoy captions [plan] can show in each way of getting there, for a view
  * to reserve the caption lane before any mode switch or minute step (spec §5,
  * pinned by `buoyCaptionWidest`): `Leave by 12:58` over walk, bike, drive
- * (with the plan's parking kept apart, and its boarding line when the plan
- * has line windows) and the bus or another way's `to the terminal` (`to the
+ * (with the plan's parking kept apart) and the bus or another way's `to the terminal` (`to the
  * dock` on Woodstock), each with two-digit minutes and the plan's margin. The
  * rail's own buoy caption is measured beside them.
  */
@@ -267,11 +266,10 @@ fun buoyCaptionWidest(
     val title = tr(lang, "track.buoy.title", "time" to CAPTION_WIDEST_TIME)
     val margin = marginWords(plan.marginMinutes, lang).text
     val parking = if ((plan.parkingMinutes ?: 0) > 0) plusWords(lang, segmentWords(lang, "parking", n)).text else ""
-    val line = if (plan.line?.windows?.isNotEmpty() == true) lineWords(n, lang).text else ""
     return listOf(
         segmentWords(lang, "mode.walk", n).text,
         segmentWords(lang, "mode.bike", n).text,
-        segmentWords(lang, "mode.drive", n).text + parking + line,
+        segmentWords(lang, "mode.drive", n).text + parking,
         segmentWords(lang, if (plan.accessTo == AccessTo.Dock) "toDock" else "toTerminal", n).text,
     ).map { RailCaption(title, it + margin) }
 }
@@ -290,8 +288,7 @@ private fun buoyPlan(
             .toDouble()
             .div(RAIL_MINUTE_MS)
             .roundToLong()
-            .toInt() -
-            e.lineMinutes - plan.marginMinutes
+            .toInt() - plan.marginMinutes
     val located = basis != plan.accessMinutes
     val mode = (if (located) here?.mode ?: plan.mode else plan.mode)?.takeIf { it.estimated }
     val parking = if (!located && mode == TravelMode.Drive) maxOf(0, plan.parkingMinutes ?: 0) else 0
@@ -303,7 +300,7 @@ private fun buoyPlan(
         }
     val rest =
         (if (parking > 0) listOf(plusWords(lang, segmentWords(lang, "parking", parking))) else emptyList()) +
-            listOf(lineWords(e.lineMinutes, lang), marginWords(plan.marginMinutes, lang))
+            listOf(marginWords(plan.marginMinutes, lang))
     return Spoken(head.text + rest.joinToString("") { it.text }, head.spoken + rest.joinToString("") { it.spoken })
 }
 

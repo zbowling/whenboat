@@ -13,6 +13,9 @@ enum class FootnoteKind(
     Plan("plan"),
     Here("here"),
 
+    /** The boarding line may be long: the answer's sailing is in a line window ([inLineWindow]). Never minutes. */
+    Line("line"),
+
     /** The platform's own segment (its timetable name or `Demo timetable`, Apple's realtime word): never filled in here. */
     Operator("operator"),
     Attribution("attribution"),
@@ -48,12 +51,6 @@ internal fun plusWords(
     part: Spoken,
 ) = Spoken(tr(lang, "footnote.plus") + part.text, tr(lang, "footnote.spoken.plus") + part.spoken)
 
-/** The line allowance, between the travel and the margin: ` + 8 min line`, heard `, plus 8 minutes for the line`; empty for 0. */
-internal fun lineWords(
-    line: Int,
-    lang: String = ENGLISH,
-) = if (line > 0) plusWords(lang, segmentWords(lang, "line", line)) else Spoken("", "")
-
 /** ` + 5 min margin`, heard `, plus 5 minutes' margin`. */
 internal fun marginWords(
     margin: Int,
@@ -64,17 +61,14 @@ internal fun marginWords(
  * The typed plan: a commute window `Walk 15 min + 5 min margin` (`Drive 10 min
  * + 6 min parking + 5 min margin` when its minutes leave parking out), else
  * `10 min to the terminal + 5 min margin` (Woodstock `8 min to the dock + …`).
- * Heard `Walk 15 minutes, plus 5 minutes' margin`. With the answer's
- * sailing's line allowance ([line] minutes), ` + 8 min line` comes just
- * before the margin, heard `, plus 8 minutes for the line`.
+ * Heard `Walk 15 minutes, plus 5 minutes' margin`.
  */
 fun footnotePlan(
     plan: Plan,
-    line: Int = 0,
     lang: String = ENGLISH,
 ): FootnoteSegment {
     val mode = plan.mode
-    val rest = mutableListOf(lineWords(line, lang), marginWords(plan.marginMinutes, lang))
+    val rest = mutableListOf(marginWords(plan.marginMinutes, lang))
     val head =
         if (mode != null) {
             val parking = plan.parkingMinutes?.takeIf { it > 0 } ?: 0
@@ -90,21 +84,19 @@ fun footnotePlan(
     )
 }
 
-/** The plan segment from a band: `11–21 min walk from here + 5 min margin` (` + 8 min line` before the margin for a drive's). */
+/** The plan segment from a band: `11–21 min walk from here + 5 min margin`. */
 internal fun bandPlanSegment(
     label: Spoken,
     margin: Int,
-    line: Int = 0,
     lang: String = ENGLISH,
 ): FootnoteSegment {
-    val queue = lineWords(line, lang)
     val plus = marginWords(margin, lang)
-    return FootnoteSegment(
-        FootnoteKind.Plan,
-        label.text + queue.text + plus.text,
-        label.spoken + queue.spoken + plus.spoken,
-    )
+    return FootnoteSegment(FootnoteKind.Plan, label.text + plus.text, label.spoken + plus.spoken)
 }
+
+/** The boarding-line note (labels `lineNote`): `boarding line may be long at this time`. */
+internal fun lineNoteSegment(lang: String = ENGLISH): FootnoteSegment =
+    FootnoteSegment(FootnoteKind.Line, tr(lang, "footnote.lineNote"), tr(lang, "footnote.spoken.lineNote"))
 
 /** The platform's own segment, which each platform fills in as it always has. */
 fun operatorSegment(): FootnoteSegment = FootnoteSegment(FootnoteKind.Operator, null, null)

@@ -107,11 +107,9 @@ data class LiveSheetActions(
     val onStop: () -> Unit = {},
 )
 
-/** `From where you are` besides the settings: the grant now, and the usual parking for the terminal the rider browses from. */
+/** `From where you are` besides the settings: the grant now. Browsing by car takes the table's parking, with no stepper. */
 data class LocationUi(
     val access: LocationAccess = LocationAccess.Denied,
-    /** The table's park-and-walk minutes for that terminal; null until the table is loaded (or it has none). */
-    val usualParking: Int? = null,
     /** The commute model's `Your timing`: the remembered trips and the estimate from here (null: commute-era settings). */
     val trips: TripSettingsUi? = null,
 )

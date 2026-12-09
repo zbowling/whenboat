@@ -40,6 +40,8 @@ data class TerminalDefaults(
 
 data class DriverDefaults(
     val terminals: Map<String, TerminalDefaults> = emptyMap(),
+    /** The table these came from (`tt-…`); null without one. */
+    val version: String? = null,
 ) {
     /** The terminal's usual park-and-walk minutes; null when the table doesn't list it. */
     fun parking(terminal: String): Int? = terminals[terminal]?.parkAndWalkMinutes
@@ -51,7 +53,7 @@ data class DriverDefaults(
      * number is the band's estimate and nothing more, so its editor keeps the
      * 5 it always had (open question D3).
      */
-    fun commuteUsual(terminal: String): Int? = parking(terminal)?.takeIf { lineMinutes(terminal) != null }
+    fun commuteUsual(terminal: String): Int? = parking(terminal)?.takeIf { terminals[terminal]?.line?.isNotEmpty() == true }
 
     /**
      * Where a drive's `Parking and walk to the gate` starts for [terminal]:
@@ -65,7 +67,7 @@ data class DriverDefaults(
         fallback: Int,
     ): Int? = commuteUsual(terminal)?.let { maxOf(it, fallback) }
 
-    /** A plan's `line` for a board from [terminal], in the board's zone; null when it has no allowance. */
+    /** A plan's `line` for a board from [terminal], in the board's zone; null when it has no window. */
     fun line(
         terminal: String,
         timeZone: String,
@@ -73,9 +75,6 @@ data class DriverDefaults(
 
     /** [terminal]'s own access points (never a `slug@source` entry's); null when the table doesn't list it. */
     fun directions(terminal: String): DirectionsLayers? = terminals[terminal]?.points
-
-    /** The most the line allowance adds at [terminal] (for the commute editor's help line); null when none. */
-    fun lineMinutes(terminal: String): Int? = terminals[terminal]?.line?.maxOfOrNull { it.minutes }?.takeIf { it > 0 }
 
     companion object {
         val None = DriverDefaults()
@@ -89,6 +88,7 @@ data class DriverDefaults(
                     .mapValues { (id, t) ->
                         TerminalDefaults(t.parkAndWalkMinutes, planLine(table, id, "UTC")?.windows.orEmpty(), t.directionsLayers())
                     },
+                table?.version,
             )
     }
 }

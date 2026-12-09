@@ -8,10 +8,12 @@ import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.DEFAULT_PARKING_AND_WALK_MINUTES
 import dev.whenboat.app.settings.WindowSettings
+import dev.whenboat.app.trips.TripDevice
+import dev.whenboat.app.trips.device
+import dev.whenboat.app.trips.file
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.DrivingDefaults
 import dev.whenboat.app.ui.UiInputs
-import dev.whenboat.app.ui.lineAdded
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.parkingApart
 import dev.whenboat.app.ui.plan
@@ -22,7 +24,11 @@ import dev.whenboat.app.ui.usualAbove
 import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
+import dev.whenboat.core.engine.FootnoteKind
 import dev.whenboat.core.engine.PlanLine
+import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TripEntry
+import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.LineWindow
 import org.junit.Test
@@ -33,10 +39,9 @@ import kotlin.test.assertTrue
 
 /**
  * Driver defaults on every Android surface (docs/domain/travel-time.md,
- * "Driver defaults"): a drive whose parking is apart takes the
- * terminal's boarding-line allowance on a commute-hour boat, and the main
- * screen, the widget, the tile, the timetable and the heads-up all answer
- * with the same plan. Over the demo timetable (Mon 2026-12-07, the 7:00 from
+ * "Driver defaults"): a commute-hour boat from a terminal with a line window
+ * gets the engine's note and no minutes, and the main screen, the widget, the
+ * tile, the timetable and the heads-up all answer with the same plan. Over the demo timetable (Mon 2026-12-07, the 7:00 from
  * Alameda Seaplane) and the demo table's Seaplane numbers (12 min parking, an
  * 8 min line on weekday departures 6:00 to 9:30). Every string is the
  * engine's.
@@ -85,10 +90,8 @@ class DriverDefaultsTest {
             PlanLine(tz, listOf(LineWindow(minutes = 8, days = listOf(1, 2, 3, 4, 5), from = "06:00", to = "09:30"))),
             driver.line(seaplane, tz),
         )
-        assertEquals(8, driver.lineMinutes(seaplane))
-        // A terminal without an allowance, one the table doesn't list, and no table at all: nothing.
+        // A terminal without a window, one the table doesn't list, and no table at all: nothing.
         assertNull(driver.line(sf, tz))
-        assertNull(driver.lineMinutes(sf))
         assertNull(driver.parking("vallejo"))
         // The commute editor takes only an approved terminal's parking (one that lists a line): open question D3.
         assertEquals(12, driver.commuteUsual(seaplane))
@@ -98,31 +101,30 @@ class DriverDefaultsTest {
     }
 
     @Test
-    fun theRealTripsPlanSaysLeaveNowWhereItSaidTwelveMinutes() {
+    fun aCommuteHourBoatGetsTheNoteAndNoMinutes() {
         val s = mainUiState(inputs(), null)
-        assertEquals("Leave now", s.answer!!.text.headline)
-        assertEquals("Leave home by 6:31 · 7:00 ferry", s.answer!!.text.detail)
-        assertEquals("Drive 4 min + 12 min parking + 8 min line + 5 min margin", footnote(inputs()))
-        assertEquals(
-            "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
-            s.answer!!
-                .footnote
-                .first()
-                .spoken,
-        )
-        assertEquals("leave 6:31", s.rows.first().leave)
+        assertEquals("Leave in 8 min", s.answer!!.text.headline)
+        assertEquals("Leave home by 6:39 · 7:00 ferry", s.answer!!.text.detail)
+        assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs()))
+        val note = s.answer!!.footnote[1]
+        assertEquals(FootnoteKind.Line, note.kind)
+        assertEquals("boarding line may be long at this time", note.text)
+        assertEquals("The boarding line may be long at this time", note.spoken)
+        assertTrue(s.footnote.contains(" · boarding line may be long at this time"))
+        assertEquals("leave 6:39", s.rows.first().leave)
     }
 
-    /** Invariant 4: the same plan without the defaults is the typed one, 8 minutes later; never the other way round. */
+    /** Without the defaults: the same leave-by, and no note. */
     @Test
-    fun withoutDefaultsThePlanIsTheTypedOne() {
+    fun withoutDefaultsTheSameLeaveByAndNoNote() {
         val s = mainUiState(inputs(defaults = DriverDefaults.None), null)
         assertEquals("Leave in 8 min", s.answer!!.text.headline)
         assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs(defaults = DriverDefaults.None)))
+        assertTrue(s.answer!!.footnote.none { it.kind == FootnoteKind.Line })
     }
 
     @Test
-    fun theRidersOwnTotalsTakeNoLine() {
+    fun theRidersOwnTotalsAreTheirs() {
         // "Yes, it includes parking", an unanswered question, a walker and a cyclist: the minutes are theirs.
         assertEquals("Drive 16 min + 5 min margin", footnote(inputs(settings(drive(minutes = 16, includes = true, parking = null)))))
         assertEquals("Drive 16 min + 5 min margin", footnote(inputs(settings(drive(minutes = 16, includes = null, parking = null)))))
@@ -131,15 +133,15 @@ class DriverDefaultsTest {
         assertEquals("Bike 12 min + 5 min margin", footnote(inputs(Demo.settings)))
     }
 
-    /** A saved commute keeps the parking it has (here the editor's old unsaved 5) and takes only the line. */
+    /** A saved commute keeps the parking it has (here the editor's old unsaved 5). */
     @Test
-    fun aSavedCommuteKeepsItsParkingAndTakesTheLine() {
+    fun aSavedCommuteKeepsItsParking() {
         val i = inputs(settings(drive(minutes = 6, parking = null)))
-        assertEquals("Drive 6 min + 5 min parking + 8 min line + 5 min margin", footnote(i))
-        assertEquals("Leave in 5 min", mainUiState(i, null).answer!!.text.headline)
+        assertEquals("Drive 6 min + 5 min parking + 5 min margin", footnote(i))
+        assertEquals("Leave in 13 min", mainUiState(i, null).answer!!.text.headline)
     }
 
-    /** The evening boats from San Francisco have no allowance: the same drive plan, no line. */
+    /** The evening boats from San Francisco have no window: the same drive plan, no note. */
     @Test
     fun aTerminalWithoutAnAllowanceAddsNothing() {
         val evening = drive().copy(start = "16:00", end = "19:30")
@@ -147,25 +149,25 @@ class DriverDefaultsTest {
         assertEquals("Drive 4 min + 12 min parking + 5 min margin", footnote(inputs(s, now = Demo.now)))
     }
 
-    /** The widget and the tile answer with the app's plan: never 8 minutes later than the main screen. */
+    /** The widget and the tile answer with the app's plan. */
     @Test
     fun theWidgetAndTheTileSayTheSameLeaveBy() {
         val w = widgetUiState(inputs(now = at0631.minusSeconds(600)))
-        assertEquals("Leave 6:31", w.headline)
+        assertEquals("Leave 6:39", w.headline)
         assertEquals(w.headline, tileUiState(inputs(now = at0631.minusSeconds(600))).label)
         assertEquals("Leave 6:39", widgetUiState(inputs(now = at0631.minusSeconds(600), defaults = DriverDefaults.None)).headline)
     }
 
-    /** The full timetable's rows carry each boat's own leave-by, line included. */
+    /** The full timetable's rows carry each boat's own leave-by; a line window adds nothing. */
     @Test
-    fun theTimetableRowsCarryTheLine() {
+    fun theTimetableRowsAddNothingForTheLine() {
         val t = timetableUiState(inputs(), seaplane, sf, "2026-12-07")
         val row =
             t.sections
                 .first { it.date == "2026-12-07" }
                 .rows
                 .first { it.departs == "7:00" }
-        assertEquals("leave 6:31", row.middle)
+        assertEquals("leave 6:39", row.middle)
     }
 
     /** The reminder sheet's plan and an arbitrary pair's: the commute direction's, with the from-terminal's line. */
@@ -189,26 +191,26 @@ class DriverDefaultsTest {
                 .plan(Direction.Evening, driver, tz)
                 .line,
         )
-        // Browsing: the plan carries it for a drive band's leave-by; the generic minutes alone never take it.
+        // Browsing: the plan carries it too; the minutes are the generic ones.
         val browsing = inputs(AppSettings())
         val s = mainUiState(browsing, BrowseRoute(seaplane, sf))
         assertEquals(line, s.route!!.plan.line)
         assertEquals("10 min to the terminal + 5 min margin", s.footnote.substringBefore(" · "))
     }
 
-    /** The routine heads-up plans with the app's plan, so it comes before the app's leave-by, not 8 minutes after. */
+    /** The routine heads-up plans with the app's plan. */
     @Test
     fun theHeadsUpUsesTheSamePlan() {
         val c = settings().commutes.single()
         val commute = c.toCommute(tz)
         val now = parseInstant("2026-12-07T06:30:00-08:00")
         val m = HeadsUp.message(commute, snap, now, emptySet(), ClockFormat.H12) { c.plan(it, driver, tz) }!!
-        assertEquals("Leave 6:31", m.title)
+        assertEquals("Leave 6:39", m.title)
         assertEquals("Leave 6:39", HeadsUp.message(commute, snap, now, emptySet(), ClockFormat.H12)!!.title)
         val early = parseInstant("2026-12-07T05:00:00-08:00")
         val withLine = HeadsUp.nextFire(commute, snap, early) { c.plan(it, driver, tz) }!!
         val typed = HeadsUp.nextFire(commute, snap, early)!!
-        assertTrue(withLine <= typed, "never later than the typed plan's: $withLine vs $typed")
+        assertEquals(typed, withLine)
     }
 
     /**
@@ -221,7 +223,7 @@ class DriverDefaultsTest {
     fun theEditorStartsParkingAtTheTerminalsUsual() {
         val fresh = WindowSettings(start = "06:30", end = "10:00", mode = AccessMode.Drive, minutes = 4)
         val atSeaplane = DrivingDefaults.of(driver, seaplane)
-        assertEquals(DrivingDefaults(startParking = 12, usualParking = 12, lineMinutes = 8), atSeaplane)
+        assertEquals(DrivingDefaults(startParking = 12, usualParking = 12), atSeaplane)
         // San Francisco's 10 is the band's number, not the editor's: nothing saved, the 5 it always showed.
         val atSf = DrivingDefaults.of(driver, sf)
         assertEquals(DrivingDefaults(), atSf)
@@ -236,16 +238,12 @@ class DriverDefaultsTest {
                 mapOf("mare-island" to TerminalDefaults(parkAndWalkMinutes = 4, line = driver.terminals.getValue(seaplane).line)),
             )
         assertEquals(DEFAULT_PARKING_AND_WALK_MINUTES, fresh.parkingApart(DrivingDefaults.of(low, "mare-island")).parkingAndWalkMinutes)
-        // The help lines: the usual only while the rider's own number is under it; the line only with parking apart.
+        // The help line: the usual only while the rider's own number is under it.
         assertNull(answered.usualAbove(atSeaplane))
         assertEquals(12, drive(parking = 6).usualAbove(atSeaplane))
         assertEquals(12, drive(parking = null).usualAbove(atSeaplane))
         assertNull(drive(parking = 6).usualAbove(atSf))
         assertNull(fresh.usualAbove(atSeaplane))
-        assertEquals(8, answered.lineAdded(atSeaplane))
-        assertNull(fresh.lineAdded(atSeaplane))
-        assertNull(drive(parking = 0).lineAdded(atSeaplane))
-        assertNull(answered.lineAdded(atSf))
         // Saved windows: a number the rider has, and the unsaved 5 an earlier answer counts.
         assertEquals(6, drive(parking = 6).parkingApart(atSeaplane).parkingAndWalkMinutes)
         assertNull(drive(parking = null).parkingApart(atSeaplane).parkingAndWalkMinutes)
@@ -254,5 +252,20 @@ class DriverDefaultsTest {
         val none = fresh.parkingApart(DrivingDefaults.of(DriverDefaults.None, seaplane))
         assertEquals(false, none.includesParkingAndWalk)
         assertNull(none.parkingAndWalkMinutes)
+    }
+
+    /** A new travel table drops the trips' old estimates once, so a learned usual time comes from the new table. */
+    @Test
+    fun aNewTableDropsTheTripsEstimatesOnce() {
+        val entry = TripEntry("2026-12-08", null, seaplane, sf, 420, 420, 450, false, false, TripEstimate(TravelMode.Drive, 28, 10), false)
+        // A device with no table kept counts as a change.
+        val d = TripDevice(memory = listOf(entry)).keepEstimates("tt-new")
+        assertNull(d.memory.single().est)
+        assertEquals("tt-new", d.estimatesTable)
+        // The same table again changes nothing: a look recorded since keeps its estimate.
+        val later = d.copy(memory = listOf(entry))
+        assertEquals(later, later.keepEstimates("tt-new"))
+        assertEquals("tt-new", d.file().device().estimatesTable)
+        assertEquals(DemoTravel.table.version, driver.version)
     }
 }

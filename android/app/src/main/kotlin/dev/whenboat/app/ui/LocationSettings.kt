@@ -85,13 +85,6 @@ internal fun LocationSection(
                 update { it.copy(browse = it.browse.copy(mode = AccessMode.Drive)) }
             }
         }
-        // Stored as null until the rider sets it: until then the terminal's usual value applies.
-        val parking = settings.browse.parkingMinutes ?: location.usualParking
-        if (settings.browse.mode == AccessMode.Drive && parking != null) {
-            Stepper(stringResource(R.string.parking_minutes), parking, { v ->
-                update { it.copy(browse = it.browse.copy(parkingMinutes = v)) }
-            })
-        }
     }
     Text(stringResource(R.string.here_footer), Modifier.padding(top = 8.dp), style = WB.type.zoneNote, color = WB.colors.ink2)
     TextLink(stringResource(R.string.here_about_data), { runCatching { uri.openUri(TRAVEL_DATA_URL) } }, style = WB.type.zoneNote)

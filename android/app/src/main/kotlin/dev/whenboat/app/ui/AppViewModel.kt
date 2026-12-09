@@ -183,7 +183,7 @@ class AppViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Location: the switch, the grant, fixes while visible, the sheet's default (in memory only). */
-    val here = HereController(g, profile, settings, snapshot, main, editor, scope)
+    val here = HereController(g, profile, settings, main, editor, scope)
 
     init {
         // Read once per profile, off the main thread; the main screen recomputes when they arrive.

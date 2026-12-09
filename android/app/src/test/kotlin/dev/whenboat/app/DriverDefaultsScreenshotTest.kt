@@ -36,10 +36,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * Driver defaults on screen (docs/domain/travel-time.md, "Driver defaults"),
  * over the demo timetable and the demo table's Seaplane numbers
- * (12 min parking, an 8 min line on weekday mornings): the main screen's
- * footnote with the engine's line words, the commute editor's parking at the
- * terminal's usual value with the one help line, and the same line under the
- * Settings stepper. Goldens: app/src/test/screenshots/driver_*.png.
+ * (12 min parking, a line window on weekday mornings): the main screen's
+ * footnote with the engine's boarding-line note, the commute editor's parking
+ * at the terminal's usual value, and Settings browsing by car with no stepper. Goldens: app/src/test/screenshots/driver_*.png.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -83,12 +82,12 @@ class DriverDefaultsScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
-    /** 6:31, 29 minutes before the 7:00: `Leave now`, and the footnote names the line just before the margin. */
+    /** 6:31, before the 7:00: `Leave in 8 min`, and the footnote's note that the boarding line may be long. */
     @Test fun mainLine() = main("driver_main_line", dark = false)
 
     @Test fun mainLineDark() = main("driver_main_line_dark", dark = true)
 
-    /** The morning window drives with its parking apart from a terminal with an allowance: the help line under the total. */
+    /** The morning window drives with its parking apart from a terminal with a line window: the total, and no line help. */
     @Config(qualifiers = "w393dp-h2600dp-xxhdpi")
     @Test
     fun commuteEditorLine() {
@@ -111,7 +110,7 @@ class DriverDefaultsScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/driver_commute_editor.png", roborazziOptions = options)
     }
 
-    /** Browsing by car from that terminal: the stepper starts at its usual 12; the line has no caption here (the footnote names it). */
+    /** Browsing by car from that terminal: no parking stepper (the table's usual minutes apply), and no line caption. */
     @Test
     fun settingsDriveLine() {
         val on = Demo.settings.copy(estimateFromLocation = true)
@@ -121,7 +120,7 @@ class DriverDefaultsScreenshotTest {
                 Column(Modifier.fillMaxSize().background(WB.colors.bg).padding(horizontal = Space.gutter)) {
                     LocationSection(
                         driving,
-                        LocationUi(LocationAccess.Precise, usualParking = 12),
+                        LocationUi(LocationAccess.Precise),
                         {},
                         {},
                         {},

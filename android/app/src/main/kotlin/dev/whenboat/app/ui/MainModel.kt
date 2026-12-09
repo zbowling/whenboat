@@ -547,27 +547,12 @@ private fun offered(
             val here = it.travel?.second?.here
             val plan = it.route.plan
             val a = computeAnswer(it.board, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
-            // A drive counts the terminal's largest line whichever boat it lights, as Apple's slowestForRail does,
-            // so a line window opening or closing never changes W during the day: its T_eff without the line, plus that.
-            val line =
-                plan.line
-                    ?.windows
-                    ?.maxOfOrNull { w -> w.minutes }
-                    ?.takeIf { g == GettingThere.Drive }
-            val minutes =
-                if (line == null) {
-                    effectiveMinutes(a, plan, inputs.now)
-                } else {
-                    val free = plan.copy(line = null)
-                    val bare = computeAnswer(it.board, inputs.now, free, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
-                    effectiveMinutes(bare, free, inputs.now) + line
-                }
-            Offered(a, it, here, minutes)
+            Offered(a, it, here, effectiveMinutes(a, plan, inputs.now))
         }
     }
 }
 
-/** `T_eff` for [answer]: its boat's leave-by to its effective departure (the line included), else the plan's own. */
+/** `T_eff` for [answer]: its boat's leave-by to its effective departure, else the plan's own. */
 private fun effectiveMinutes(
     answer: Answer,
     plan: Plan,

@@ -95,12 +95,13 @@ class CommuteEditorTest {
      * Driver defaults (travel-time.md, "Driver defaults"): with the terminal's
      * usual parking known, answering "No, add minutes for it" starts the
      * stepper there (Alameda Seaplane in the demo table: 12) and saves it, so
-     * the plan and a location band take the number on screen; the total names
-     * both plans and one help line says why. A number under the usual gets one
-     * calm line naming it, and is never rewritten.
+     * the plan and a location band take the number on screen. The total is
+     * one plan: the boarding line adds no minutes and has no help line. A
+     * number under the usual gets one calm line naming it, and is never
+     * rewritten.
      */
     @Test
-    fun answeringNoStartsAtTheTerminalsUsualParkingAndSaysTheLine() {
+    fun answeringNoStartsAtTheTerminalsUsualParking() {
         val start = Demo.settings.commutes.single()
         var draft by mutableStateOf(start.copy(morning = start.morning.copy(mode = AccessMode.Drive, minutes = 4)))
         compose.setContent {
@@ -129,11 +130,11 @@ class CommuteEditorTest {
             assertEquals(16, draft.morning.totalAccessMinutes)
             assertEquals(12, draft.morning.bandParking())
         }
-        compose.onNodeWithText("You'll leave 21 min before departure, 29 min before a busy boat.").assertExists()
-        compose.onNodeWithText(line).assertExists()
+        compose.onNodeWithText("You'll leave 21 min before departure.").assertExists()
+        compose.onNodeWithText(line).assertDoesNotExist()
         compose.onNodeWithText(usual).assertDoesNotExist()
         compose.runOnIdle { draft = draft.copy(morning = draft.morning.copy(parkingAndWalkMinutes = 6)) }
         compose.onNodeWithText(usual).assertExists()
-        compose.onNodeWithText("You'll leave 15 min before departure, 23 min before a busy boat.").assertExists()
+        compose.onNodeWithText("You'll leave 15 min before departure.").assertExists()
     }
 }
