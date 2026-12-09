@@ -21,7 +21,7 @@ struct CommuteRulesFixtureTests {
             mode: (u["mode"] as? String).flatMap(TravelMode.init(rawValue:)))
         let got = Pace.usualTakesLine(
             usual: usual, gettingThere: c["gettingThere"] as! String, ownTime: t?["ownTime"] as? Bool ?? false,
-            drove: t?["drove"] as? Bool ?? false)
+            drove: t?["drove"] as? Bool ?? false, terminalGettingThere: t?["gettingThere"] as? String)
         #expect(got == c["expect"] as! Bool)
     }
 
@@ -88,7 +88,9 @@ struct MigrationFixtureTests {
         #expect(got.gettingThere == s["gettingThere"] as! String, "gettingThere")
         #expect(got.gettingThereAsked == s["gettingThereAsked"] as! Bool, "asked")
         let terminals = (s["terminals"] as! [String: [String: Any]]).mapValues {
-            TerminalTime(typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as! Bool, drove: $0["drove"] as! Bool)
+            TerminalTime(
+                typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as! Bool, drove: $0["drove"] as! Bool,
+                gettingThere: $0["gettingThere"] as? String)
         }
         #expect(got.terminals == terminals, "terminals")
         #expect(got.carriedMinutes == s["carriedMinutes"] as? Int, "carried")
@@ -100,5 +102,64 @@ struct MigrationFixtureTests {
         #expect(got.pending.entries == entries, "entries")
         #expect(got.pending.setupShown == e["setupShown"] as! Bool)
         #expect(got.pending.notes.contains(TripSetup.headsUpRetired) == e["headsUpNote"] as! Bool)
+    }
+}
+
+/// The way of getting there, per terminal (owner decision 2026-12-08): what a
+/// stored `Walk or drive` becomes, and that no leave-by at a driven terminal
+/// moves later (migration/cases.json `gettingThere` and `notLater`).
+@Suite("Getting there per terminal: the migration")
+struct GettingThereMigrationFixtureTests {
+    static func group(_ name: String) -> Any? { (MigrationFixtureTests.doc[name] as! [String: Any])["cases"] }
+
+    static func terminals(_ any: Any?) -> [String: TerminalTime] {
+        (any as! [String: [String: Any]]).mapValues {
+            TerminalTime(
+                typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as? Bool ?? false, drove: $0["drove"] as? Bool ?? false,
+                gettingThere: $0["gettingThere"] as? String)
+        }
+    }
+
+    @Test(arguments: Fixtures.ids(group("gettingThere")))
+    func migrates(_ id: String) {
+        let c = Fixtures.find(Self.group("gettingThere"), id)
+        let before = Self.terminals(c["terminals"])
+        let got = TripSetup.gettingThereMigration(
+            gettingThere: c["gettingThere"] as! String, terminals: before, memory: (c["memory"] as! [Any]).map(Fixtures.tripEntry))
+        let e = c["expect"] as! [String: Any]
+        #expect(got.gettingThere == e["gettingThere"] as! String)
+        #expect(got.terminals.compactMapValues(\.gettingThere) == e["choices"] as! [String: String])
+        // Every other field of a terminal is kept.
+        for (id, t) in before {
+            #expect(got.terminals[id]?.typedMinutes == t.typedMinutes && got.terminals[id]?.ownTime == t.ownTime)
+            #expect(got.terminals[id]?.drove == t.drove)
+        }
+    }
+
+    @Test(arguments: Fixtures.ids(group("notLater")))
+    func notLater(_ id: String) throws {
+        let c = Fixtures.find(Self.group("notLater"), id)
+        let memory = (c["memory"] as! [Any]).map(Fixtures.tripEntry)
+        let terminal = c["terminal"] as! String
+        let migrated = TripSetup.gettingThereMigration(gettingThere: "auto", terminals: Self.terminals(c["terminals"]), memory: memory)
+        var s = UserSettings()
+        s.gettingThere = migrated.gettingThere
+        s.terminals = migrated.terminals
+        let usual = Pace.usualMinutes(
+            terminal: terminal, settings: s.usualSettings(locationOn: true), memory: memory, pace: c["pace"] as! String,
+            now: try #require(Fixtures.date(c["now"])), timeZone: c["timeZone"] as! String)
+        let t = migrated.terminals[terminal]
+        let line = Pace.usualTakesLine(
+            usual: usual, gettingThere: migrated.gettingThere, ownTime: t?.ownTime ?? false, drove: t?.drove ?? false,
+            terminalGettingThere: t?.gettingThere)
+        let e = c["expect"] as! [String: Any]
+        let u = e["usual"] as! [String: Any]
+        #expect(s.gettingThere(from: terminal).rawValue == e["setting"] as! String)
+        #expect(usual.minutes == u["minutes"] as! Int && usual.source.rawValue == u["source"] as! String)
+        #expect(usual.mode?.rawValue == u["mode"] as? String && usual.pastDate == u["pastDate"] as! Bool)
+        #expect(line == e["line"] as! Bool)
+        let before = c["before"] as! [String: Any]
+        #expect(usual.minutes >= before["minutes"] as! Int, "never later")
+        if before["line"] as! Bool { #expect(line, "the line stays") }
     }
 }

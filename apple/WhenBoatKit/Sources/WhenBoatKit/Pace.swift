@@ -36,6 +36,13 @@ public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
     /// A setting this build doesn't know is the walk (`auto` included): WhenBoat never assumes a car.
     public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
 
+    /// The way of getting to one terminal (pace/cases.json `gettingThereFor`;
+    /// owner decision 2026-12-08, "Yes, per terminal"): the terminal's own
+    /// choice, else the app-wide setting, the default. Either way a value
+    /// this build doesn't know is the walk, and a terminal's own unknown value
+    /// never falls through to the default.
+    public init(own: String?, default setting: String) { self.init(setting: own ?? setting) }
+
     /// The way a Live Activity starts with before a trip chooses (drive and
     /// bike as set; anything else the walk, never a car).
     public var liveMode: TravelMode {
@@ -137,11 +144,16 @@ public struct UsualSettings: Hashable, Sendable {
         public var typedMinutes: Int?
         /// `Use my own time` for this terminal.
         public var ownTime: Bool
-        public init(typedMinutes: Int?, ownTime: Bool) { self.typedMinutes = typedMinutes; self.ownTime = ownTime }
+        /// The terminal's own way of getting there; nil reads the default (`gettingThere`).
+        public var gettingThere: String?
+        public init(typedMinutes: Int?, ownTime: Bool, gettingThere: String? = nil) {
+            self.typedMinutes = typedMinutes; self.ownTime = ownTime; self.gettingThere = gettingThere
+        }
     }
 
     /// The rider's wish AND the OS grant (`TripChooser.setupState`).
     public var locationOn: Bool
+    /// The default way of getting there, for a terminal with no choice of its own.
     public var gettingThere: String
     public var terminals: [String: Terminal]
 
@@ -186,6 +198,12 @@ public enum Pace {
             if g.line != nil { g.line = L10n.tr(lang, "gettingThere.\(g.id.rawValue).line") }
             return g
         }
+    }
+
+    /// `From {terminal}`: which terminal Settings' `Getting there` applies to
+    /// (pace/cases.json `gettingThereFrom`; per terminal since 2026-12-08).
+    public static func gettingThereFrom(_ terminalName: String, lang: String) -> String {
+        L10n.tr(lang, "gettingThere.from", ["terminal": terminalName])
     }
 
     /// A step id this build doesn't know is 100%.
@@ -278,11 +296,13 @@ public enum Pace {
         let base =
             own?.typedMinutes.map { UsualTime(minutes: $0, source: .typed, mode: nil) }
             ?? UsualTime(minutes: PaceConstants.defaultMinutes, source: .standard, mode: nil)
-        if own?.ownTime == true || settings.gettingThere == GettingThere.other.rawValue { return base }
+        // The way of getting to THIS terminal (its own choice, else the default); one this build doesn't know is the walk.
+        let setting = GettingThere(own: own?.gettingThere, default: settings.gettingThere)
+        if own?.ownTime == true || setting == .other { return base }
         if !settings.locationOn, own?.typedMinutes != nil { return base }
 
         func gives(_ mode: TravelMode) -> Bool {
-            switch GettingThere(setting: settings.gettingThere) {
+            switch setting {
             case .drive: mode == .drive
             // Bike learns from bike dates only.
             case .bike: mode == .bike

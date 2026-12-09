@@ -140,7 +140,8 @@ enum LiveActivities {
     /// window and was never shown (an alert armed the evening before starts
     /// the next time the app is open). Only the foreground app can start one.
     static func showDue(
-        armed: [ArmedReminder], store: SnapshotStore, pace: String, mode: TravelMode, routeLabel: (ArmedReminder) -> String?,
+        armed: [ArmedReminder], store: SnapshotStore, pace: String, mode: (ArmedReminder) -> TravelMode,
+        routeLabel: (ArmedReminder) -> String?,
         at m: LiveActivityMoment, defaults: UserDefaults
     ) async {
         guard available else { return }
@@ -149,7 +150,7 @@ enum LiveActivities {
             guard let board = store.board(from: r.from.id, to: r.to.id, windowStart: r.serviceDate, days: 2, now: m.now) else { continue }
             let plan = Plan(accessMinutes: r.accessMinutes, marginMinutes: r.marginMinutes, placeLabel: nil)
             await show(
-                key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, mode: mode, routeLabel: routeLabel(r),
+                key: r.key, board: board, sailingId: r.sailingId, plan: plan, pace: pace, mode: mode(r), routeLabel: routeLabel(r),
                 armed: armed, at: m, defaults: defaults)
         }
         // Forget keys whose reminder and activity are both gone.

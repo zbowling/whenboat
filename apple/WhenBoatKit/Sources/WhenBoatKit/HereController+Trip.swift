@@ -219,7 +219,8 @@ extension HereController {
             return nil
         }
         let own = settings.terminals[from]?.ownTime == true
-        let setting = own ? GettingThere.other.rawValue : settings.gettingThere
+        // The way of getting to this FROM: its own choice, else the default.
+        let setting = own ? GettingThere.other.rawValue : settings.gettingThere(from: from).rawValue
         let demo = TravelDemo(table: table?.synthetic == true, location: provider?.injected == true)
         func none(_ reason: TravelOffReason) -> TripHere {
             TripHere(

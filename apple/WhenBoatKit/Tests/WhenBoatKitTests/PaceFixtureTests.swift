@@ -173,7 +173,9 @@ struct PaceFixtureTests {
         let c = Fixtures.find(Self.group("usual"), id)
         let s = c["settings"] as! [String: Any]
         let terminals = (s["terminals"] as! [String: [String: Any]]).mapValues {
-            UsualSettings.Terminal(typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as? Bool ?? false)
+            UsualSettings.Terminal(
+                typedMinutes: $0["typedMinutes"] as? Int, ownTime: $0["ownTime"] as? Bool ?? false,
+                gettingThere: $0["gettingThere"] as? String)
         }
         let got = Pace.usualMinutes(
             terminal: c["terminal"] as! String,
@@ -185,6 +187,20 @@ struct PaceFixtureTests {
         #expect(got.source.rawValue == e["source"] as! String)
         #expect(got.mode?.rawValue == e["mode"] as? String)
         #expect(got.pastDate == e["pastDate"] as! Bool)
+    }
+
+    @Test(arguments: Fixtures.ids(group("gettingThereFor")))
+    func gettingThereFor(_ id: String) {
+        let c = Fixtures.find(Self.group("gettingThereFor"), id)
+        let s = c["settings"] as! [String: Any]
+        let own = (s["terminals"] as! [String: [String: Any]])[c["terminal"] as! String]?["gettingThere"] as? String
+        #expect(GettingThere(own: own, default: s["gettingThere"] as! String).rawValue == c["expect"] as! String)
+    }
+
+    @Test(arguments: Fixtures.ids(group("gettingThereFrom")))
+    func gettingThereFrom(_ id: String) {
+        let c = Fixtures.find(Self.group("gettingThereFrom"), id)
+        #expect(Pace.gettingThereFrom(c["name"] as! String, lang: c["lang"] as! String) == c["expect"] as! String)
     }
 
     @Test(arguments: Fixtures.ids(group("candidate")))

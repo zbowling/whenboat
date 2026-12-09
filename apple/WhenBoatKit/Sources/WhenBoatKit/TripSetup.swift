@@ -26,18 +26,24 @@ public struct TerminalTime: Codable, Hashable, Sendable {
     /// mixed walk-and-drive commuter would otherwise lose the line on the
     /// drive leg (or gain it on the walk leg). Encoded only when true.
     public var drove: Bool
+    /// The rider's way of getting to this terminal (per terminal since
+    /// 2026-12-08): the mode row and Settings write it for the trip's FROM.
+    /// Nil: the app-wide `gettingThere`, the default (`GettingThere(own:default:)`).
+    /// A value this build doesn't know is kept as stored and read as walk.
+    public var gettingThere: String?
 
-    public init(typedMinutes: Int? = nil, ownTime: Bool = false, drove: Bool = false) {
-        self.typedMinutes = typedMinutes; self.ownTime = ownTime; self.drove = drove
+    public init(typedMinutes: Int? = nil, ownTime: Bool = false, drove: Bool = false, gettingThere: String? = nil) {
+        self.typedMinutes = typedMinutes; self.ownTime = ownTime; self.drove = drove; self.gettingThere = gettingThere
     }
 
-    enum CodingKeys: String, CodingKey { case typedMinutes, ownTime, drove }
+    enum CodingKeys: String, CodingKey { case typedMinutes, ownTime, drove, gettingThere }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         typedMinutes = try? c.decodeIfPresent(Int.self, forKey: .typedMinutes)
         ownTime = (try? c.decodeIfPresent(Bool.self, forKey: .ownTime)) ?? false
         drove = (try? c.decodeIfPresent(Bool.self, forKey: .drove)) ?? false
+        gettingThere = try? c.decodeIfPresent(String.self, forKey: .gettingThere)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -45,6 +51,7 @@ public struct TerminalTime: Codable, Hashable, Sendable {
         try c.encodeIfPresent(typedMinutes, forKey: .typedMinutes)
         try c.encode(ownTime, forKey: .ownTime)
         if drove { try c.encode(true, forKey: .drove) }
+        try c.encodeIfPresent(gettingThere, forKey: .gettingThere)
     }
 }
 
@@ -300,6 +307,17 @@ public enum TripSetup {
         } else if legacy.locationOn, modes.isEmpty, legacy.browseMode == .drive {
             gettingThere = .drive
             asked = true
+        } else if modes.contains(.drive) {
+            // A mix: a terminal whose walk and drive legs all drove gets its own Drive (per terminal since
+            // 2026-12-08: the owner drives to Seaplane and walks from the Ferry Building); one walked to as well
+            // stays on the default walk, with the line from `drove`.
+            var drives: [String: Bool] = [:]
+            for c in legacy.commutes {
+                for leg in [c.morning, c.evening] where leg.mode == .walk || leg.mode == .drive {
+                    drives[leg.from] = (drives[leg.from] ?? true) && leg.mode == .drive
+                }
+            }
+            for (id, all) in drives where all { terminals[id]?.gettingThere = GettingThere.drive.rawValue }
         }
 
         // The buffer: the largest margin anywhere (every commute leg, and the browse margin every other route used),
@@ -318,18 +336,69 @@ public enum TripSetup {
     }
 }
 
+extension TripSetup {
+    /// A stored app-wide `Getting there` in the per-terminal model
+    /// (migration/cases.json `gettingThere`; owner decision 2026-12-08, "Yes,
+    /// per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
+    /// default becomes walk, and every terminal the rider has driven to
+    /// (`drove`, or a look in the trip memory that used the drive estimate)
+    /// with no way of its own gets Drive. Any other value is the default as
+    /// it is. Pure; a second run changes nothing.
+    public static func gettingThereMigration(
+        gettingThere: String, terminals: [String: TerminalTime], memory: [TripEntry]
+    ) -> (gettingThere: String, terminals: [String: TerminalTime]) {
+        guard gettingThere == "auto" else { return (gettingThere, terminals) }
+        var out = terminals
+        let driven = Set(terminals.filter(\.value.drove).map(\.key)).union(memory.filter { $0.est?.mode == .drive }.map(\.from))
+        for id in driven where out[id]?.gettingThere == nil {
+            var t = out[id] ?? TerminalTime()
+            t.gettingThere = GettingThere.drive.rawValue
+            out[id] = t
+        }
+        return (GettingThere.walk.rawValue, out)
+    }
+}
+
 extension UserSettings {
     /// What the usual time reads. `locationOn` is the wish AND the grant.
     public func usualSettings(locationOn: Bool) -> UsualSettings {
         UsualSettings(
             locationOn: locationOn, gettingThere: gettingThere,
-            terminals: terminals.mapValues { UsualSettings.Terminal(typedMinutes: $0.typedMinutes, ownTime: $0.ownTime) })
+            terminals: terminals.mapValues {
+                UsualSettings.Terminal(typedMinutes: $0.typedMinutes, ownTime: $0.ownTime, gettingThere: $0.gettingThere)
+            })
+    }
+
+    /// The way of getting to `terminal`: its own choice, else the default
+    /// (pace/cases.json `gettingThereFor`). Every reader of `Getting there`
+    /// reads it through this for the leg's FROM.
+    public func gettingThere(from terminal: String) -> GettingThere {
+        GettingThere(own: terminals[terminal]?.gettingThere, default: gettingThere)
+    }
+
+    /// Sets the way of getting to `terminal` (the mode row and Settings): its
+    /// own choice, never the default (with no terminal, the default). Away
+    /// from `Bus or another way` the row also clears "my own way" there
+    /// (`clearsOwnTime`); the time stays the usual time.
+    public mutating func setGettingThere(_ way: GettingThere, from terminal: String?, clearsOwnTime: Bool = true) {
+        gettingThereAsked = true
+        guard let terminal else {
+            gettingThere = way.rawValue
+            return
+        }
+        var t = terminals[terminal] ?? TerminalTime()
+        t.gettingThere = way.rawValue
+        if way != .other, clearsOwnTime { t.ownTime = false }
+        terminals[terminal] = t
     }
 
     /// A terminal's typed time: its own, else the one carried over for every terminal without one (`carriedMinutes`).
     public func typedTime(_ terminal: String) -> TerminalTime? {
         if let own = terminals[terminal], own.typedMinutes != nil { return own }
-        return carriedMinutes.map { TerminalTime(typedMinutes: $0, ownTime: terminals[terminal]?.ownTime ?? false) } ?? terminals[terminal]
+        return carriedMinutes.map {
+            TerminalTime(
+                typedMinutes: $0, ownTime: terminals[terminal]?.ownTime ?? false, gettingThere: terminals[terminal]?.gettingThere)
+        } ?? terminals[terminal]
     }
 
     /// `T` for a terminal: typed (or carried), learned from `memory`, or the
@@ -337,7 +406,9 @@ extension UserSettings {
     /// look) says which remembered dates are before today.
     public func usualTime(terminal: String, memory: [TripEntry], locationOn: Bool, now: Date, timeZone: String) -> UsualTime {
         var s = usualSettings(locationOn: locationOn)
-        if let t = typedTime(terminal) { s.terminals[terminal] = UsualSettings.Terminal(typedMinutes: t.typedMinutes, ownTime: t.ownTime) }
+        if let t = typedTime(terminal) {
+            s.terminals[terminal] = UsualSettings.Terminal(typedMinutes: t.typedMinutes, ownTime: t.ownTime, gettingThere: t.gettingThere)
+        }
         return Pace.usualMinutes(terminal: terminal, settings: s, memory: memory, pace: pace, now: now, timeZone: timeZone)
     }
 

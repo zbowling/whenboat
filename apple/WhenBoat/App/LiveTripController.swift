@@ -41,7 +41,8 @@ final class LiveTripController {
         }
         let m = model.liveMoment
         let settings = LiveActivityRun.settings(
-            accessMinutes: access, marginMinutes: margin, mode: model.liveMode, pace: model.settings.pace, variant: .whenboat,
+            accessMinutes: access, marginMinutes: margin, mode: model.liveMode(from: board.from.id), pace: model.settings.pace,
+            variant: .whenboat,
             deviceZone: TimeZone.current.identifier, style: m.style, lang: model.lang)
         let r = LiveContent.make(board: board, follow: LiveFollow(picked: sailingId), now: m.now, settings: settings)
         return r.status == .show && r.content?.face.onMyWay == true && LiveActivities.available
@@ -65,10 +66,11 @@ final class LiveTripController {
     }
 
     /// The way of getting there a trip on this pair reads location for, from
-    /// the settings at the tap.
+    /// the settings at the tap: the way of getting to its FROM. A running trip
+    /// keeps it: a later change of the row starts with the next trip.
     func tripMode(from: String, to: String) -> TravelMode? {
         let s = model.settings
-        return LiveTripMode.mode(gettingThere: s.gettingThere, ownTime: s.terminals[from]?.ownTime == true)
+        return LiveTripMode.mode(gettingThere: s.gettingThere(from: from).rawValue, ownTime: s.terminals[from]?.ownTime == true)
     }
 
     /// On my way: starts or reuses the boat's activity, then the trip, with

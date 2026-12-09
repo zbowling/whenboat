@@ -26,7 +26,8 @@ struct TimingSettingsSection: View {
         // can be made (the wish, the grant and Precise Location), the main screen's mode row's rule too.
         let on = model.choosesGettingThere
         let from = model.state?.from
-        let other = GettingThere(setting: model.settings.gettingThere) == .other
+        // The way of getting to the trip's FROM (its own choice, else the default).
+        let other = model.settingsGettingThere == .other
         let own = from.map { model.settings.terminals[$0.id]?.ownTime == true } ?? false
         if on {
             Section {
@@ -66,7 +67,7 @@ struct TimingSettingsSection: View {
                 Picker(
                     "Getting there",
                     selection: Binding(
-                        get: { model.settings.gettingThere }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
+                        get: { model.settingsGettingThere.rawValue }, set: { model.answerGettingThere(GettingThere(setting: $0)) })
                 ) {
                     ForEach(Pace.gettingThereChoices(model.lang), id: \.id) { option in
                         Label {
@@ -82,6 +83,12 @@ struct TimingSettingsSection: View {
                 }
                 .pickerStyle(.inline)
                 .accessibilityIdentifier("timing-getting-there")
+            } footer: {
+                // Remembered per terminal: the choice is the trip's FROM's, and this says which.
+                if let name = model.gettingThereFromName {
+                    Text(Pace.gettingThereFrom(name, lang: model.lang)).font(.wbZone).wbFormNote()
+                        .accessibilityIdentifier("timing-getting-there-from")
+                }
             }
         }
         // With location on, only when there's no estimate to use: another way, or this terminal's own time.

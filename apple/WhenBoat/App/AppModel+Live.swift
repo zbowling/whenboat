@@ -43,7 +43,7 @@ extension AppModel {
         #if os(iOS)
         let shown = await LiveActivities.show(
             key: key, board: board, sailingId: sailingId, plan: Plan(accessMinutes: access, marginMinutes: margin, placeLabel: nil),
-            pace: settings.pace, mode: liveMode, routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
+            pace: settings.pace, mode: liveMode(from: board.from.id), routeLabel: liveRouteLabel(from: board.from.id, to: board.to.id),
             armed: scheduler.armed, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
         scheduleBackgroundRefresh()
@@ -91,8 +91,9 @@ extension AppModel {
         LiveActivityMoment(now: config.clock.now(), style: settings.clockStyle, offset: timerOffset)
     }
 
-    /// The way of getting there the activity starts with (a trip may choose again).
-    var liveMode: TravelMode { GettingThere(setting: settings.gettingThere).liveMode }
+    /// The way of getting there the activity starts with (a trip may choose
+    /// again): the way of getting to its FROM (per terminal since 2026-12-08).
+    func liveMode(from: String) -> TravelMode { settings.gettingThere(from: from).liveMode }
 
     /// Woodstock's route row: `Towards Oakland` / `Towards Alameda` (UI labels, as its widgets show). Nil in WhenBoat.
     func liveRouteLabel(from: String, to: String) -> String? {
@@ -117,7 +118,7 @@ extension AppModel {
         return
         #else
         await LiveActivities.showDue(
-            armed: scheduler.armed, store: store, pace: settings.pace, mode: liveMode,
+            armed: scheduler.armed, store: store, pace: settings.pace, mode: { [self] r in liveMode(from: r.from.id) },
             routeLabel: { [self] r in liveRouteLabel(from: r.from.id, to: r.to.id) }, at: liveMoment, defaults: defaults)
         liveActivitiesChanged()
         #endif

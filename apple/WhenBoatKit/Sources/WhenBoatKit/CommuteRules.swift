@@ -8,12 +8,14 @@ extension Pace {
     /// Whether the usual time takes the from-terminal's boarding-line
     /// allowance: a learned time when it was a drive's; a typed or default
     /// time when a drive leg was migrated to it (`drove`), or when the rider
-    /// has said they drive (`Drive`) and doesn't reach
-    /// that terminal their own way.
-    public static func usualTakesLine(usual: UsualTime, gettingThere: String, ownTime: Bool, drove: Bool) -> Bool {
+    /// has said they drive there (`Drive`, the terminal's own choice, else
+    /// the default `gettingThere`) and doesn't reach that terminal their own way.
+    public static func usualTakesLine(
+        usual: UsualTime, gettingThere: String, ownTime: Bool, drove: Bool, terminalGettingThere: String? = nil
+    ) -> Bool {
         if usual.source == .learned { return usual.mode == .drive }
         if drove { return true }
-        return !ownTime && GettingThere(setting: gettingThere) == .drive
+        return !ownTime && GettingThere(own: terminalGettingThere, default: gettingThere) == .drive
     }
 
     /// What set a plan's basis.

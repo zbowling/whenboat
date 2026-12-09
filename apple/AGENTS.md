@@ -118,7 +118,10 @@ its flows).
   `-WBOwnTime <terminal>` marks a demo terminal as reached your own way).
   The main screen's mode row (`TravelModeRow`, `GettingThereRow`) and
   Settings' `Getting there` show under one rule, `AppModel.choosesGettingThere`,
-  and write through the same model calls (docs/design/mode-picker.md).
+  and write through the same model calls (docs/design/mode-picker.md), for
+  the trip's FROM only: the way of getting there is remembered per terminal
+  (`TerminalTime.gettingThere`), read only through
+  `UserSettings.gettingThere(from:)`; `-WBGettingThere` sets the default.
 - Demo mode uses its own settings suite and cache directory (phone and
   watch), so it never touches real data, and never talks to the paired watch.
 - Saved terminal ids are read through the catalog's `retired[].replacedBy`

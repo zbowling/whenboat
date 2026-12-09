@@ -163,7 +163,27 @@ final class LocationTests: XCTestCase {
         let form = app.collectionViews.firstMatch.descendants(matching: .any)
         let drive = scrollTo(app, form.matching(NSPredicate(format: "label == 'Drive'")).firstMatch)
         XCTAssertTrue(drive.isSelected, "Settings shows the row's choice")
+        // Remembered per terminal: Settings names the terminal the choice is for.
+        let from = scrollTo(app, app.descendants(matching: .any)["timing-getting-there-from"])
+        XCTAssertEqual(from.label, "From San Francisco Ferry Building", "the choice is FROM's")
         attach(app, "getting-there-settings")
+    }
+
+    /// The way of getting there is remembered per terminal (owner decision
+    /// 2026-12-08): Drive at San Francisco leaves Alameda Seaplane on the
+    /// default Walk, and the way back keeps each terminal's own.
+    func testGettingThereRowIsPerTerminal() throws {
+        let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
+        let row = modes(app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.buttons["Drive"].tap()
+        XCTAssertTrue(selected(row.buttons["Drive"]), "Drive at San Francisco")
+        app.buttons["Switch direction"].tap()
+        expect(app, "From Alameda Seaplane")
+        XCTAssertTrue(selected(row.buttons["Walk"]), "Seaplane keeps the default Walk")
+        app.buttons["Switch direction"].tap()
+        expect(app, "From San Francisco Ferry Building")
+        XCTAssertTrue(selected(row.buttons["Drive"]), "San Francisco's own Drive is remembered")
     }
 
     /// `Bus or another way` has no estimate: at a terminal with the rider's

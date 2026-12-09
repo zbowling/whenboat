@@ -55,6 +55,13 @@ extension AppModel {
             settings.pendingTripMigration =
                 seeded ? nil : TripSetup.Pending(entries: pending.entries, setupShown: false, notes: [], dropped: pending.dropped)
         }
+        if settings.pendingGettingThereMigration {
+            // A stored `Walk or drive` (schema 6): Drive where the memory shows a drive, once (`drove` ones are set).
+            var s = settings
+            s.terminals = TripSetup.gettingThereMigration(gettingThere: "auto", terminals: s.terminals, memory: tripDevice.trips).terminals
+            s.pendingGettingThereMigration = false
+            settings = s
+        }
         #if DEBUG
         // `-WBSetup ask|fallback`: the first run again, in demo mode too (screenshots and UI tests).
         // `-WBSetup done`: a rider who answered it already, for this launch only (nothing is saved).
@@ -527,28 +534,36 @@ extension AppModel {
 
     /// The way the mode row shows: `Bus or another way` at a FROM the rider
     /// reaches their own way (the engine treats it as `other` whatever the
-    /// setting says, and the journey line says so), else the setting.
+    /// setting says, and the journey line says so), else the way of getting to
+    /// FROM (its own choice, else the default; per terminal since 2026-12-08).
     var shownGettingThere: GettingThere {
-        if let from = state?.from.id, settings.terminals[from]?.ownTime == true { return .other }
-        return GettingThere(setting: settings.gettingThere)
+        guard let from = state?.from.id else { return GettingThere(setting: settings.gettingThere) }
+        if settings.terminals[from]?.ownTime == true { return .other }
+        return settings.gettingThere(from: from)
     }
 
-    /// Settings' `Getting there`: the rider's word on how they get there.
+    /// Settings' `Getting there`: the trip's FROM's way, named by `From {terminal}` (`gettingThereFromName`).
+    var settingsGettingThere: GettingThere {
+        state.map { settings.gettingThere(from: $0.from.id) } ?? GettingThere(setting: settings.gettingThere)
+    }
+    var gettingThereFromName: String? { state?.from.name }
+
+    /// Settings' write: the trip's FROM's own way (with no trip on screen, the
+    /// default). "My own way" stays for `Use WhenBoat's estimate` to clear.
     func answerGettingThere(_ way: GettingThere) {
         var s = settings
-        s.gettingThere = way.rawValue
-        s.gettingThereAsked = true
+        s.setGettingThere(way, from: state?.from.id, clearsOwnTime: false)
         settings = s
     }
 
-    /// A tap in the mode row: Settings' write, and at a FROM the rider reaches
-    /// their own way any way but `Bus or another way` also clears it (Settings'
-    /// `Use WhenBoat's estimate`): asking for an estimate here means one.
+    /// A tap in the mode row: Settings' write for the trip's FROM, and at a
+    /// FROM the rider reaches their own way any way but `Bus or another way`
+    /// also clears it (Settings' `Use WhenBoat's estimate`): asking for an
+    /// estimate here means one.
     func chooseGettingThere(_ way: GettingThere) {
+        guard let from = state?.from.id else { return }
         var s = settings
-        if way != .other, let from = state?.from.id, s.terminals[from]?.ownTime == true { s.terminals[from]?.ownTime = false }
-        s.gettingThere = way.rawValue
-        s.gettingThereAsked = true
+        s.setGettingThere(way, from: from)
         settings = s  // One write: one recompute, as after Settings.
     }
 
