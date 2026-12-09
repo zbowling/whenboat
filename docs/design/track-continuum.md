@@ -26,6 +26,12 @@ fixture groups (`windows`, `layout`, the per-scenario `track` expectations,
 Live Activity, the menu-bar label and Android's tile and notifications keep
 today's static foot either way.
 
+**Web board (step 2, 2026-12-08, branch `track-continuum-web`):** the
+board's foot draws the rail (`web/src/lib/client/track-motion.ts`,
+`track-foot.ts`) with hover and tap captions, the keyboard and the screen
+reader's group; it still takes the boarding label from `track()`.
+[platforms/web.md](../platforms/web.md#the-track-the-stable-rail-on-the-panels-foot).
+
 Owner request (2026-12-08), in short: when switching Walk, Bike, Drive and
 Bus or another way, boats shouldn't disappear and reappear. Show all the
 boats in a continuum, with the one you're going for lit up and the buoy

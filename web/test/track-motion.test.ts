@@ -1,113 +1,124 @@
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
+import type { Noun } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
-import { track, TRACK_LEAVE_GAP, TRACK_PASS_GAP } from "../src/lib/engine/track";
+import { continuum, continuumLayout, type Rail } from "../src/lib/engine/track";
 import {
   AmbientWave,
   ambientMode,
-  BOAT_ORDER,
-  BOB_LAG_SECONDS,
-  BOB_PERIOD_SECONDS,
-  BOB_POINTS,
-  bobScale,
+  BUOY_HALO_POINTS,
+  CAPTION_FADE_SECONDS,
+  CAPTION_INSET_POINTS,
+  CAPTION_REWORD_FROM,
+  CAPTION_REWORD_SECONDS,
+  CAPTION_SECONDS,
+  captionLeft,
+  captionRuns,
+  captionTokens,
+  DEPARTED_DRIFT_POINTS,
+  departedDrift,
   DRAW_ORDER,
   ease,
-  glides,
-  laneLines,
-  LATER_MARK_SCALE,
-  LINGER_DRIFT_POINTS,
-  LINGER_DRIFT_SECONDS,
-  LINGER_FADE_SECONDS,
-  LINGER_HIDDEN_FADE_SECONDS,
-  LINGER_OPACITY,
-  LINGER_TURN_SECONDS,
-  lingerPose,
+  ENTER_FADE_SECONDS,
+  HOVER_SECONDS,
+  layerOf,
+  LOOK_FADE_SECONDS,
   type MotionStyle,
-  OUTLINE_SPEED_DASH,
-  SAIL_OFF_FADE_POINTS,
-  SAIL_OFF_WINDOW_SECONDS,
-  type TrackFootInput,
-  TrackScene,
+  nearestTarget,
+  PLAN_FADE_SECONDS,
+  type RailFootInput,
+  RailScene,
+  railTargets,
+  REDUCED_FADE_SECONDS,
+  ROLE_FADE_SECONDS,
+  ROW_ECHO_OPACITY,
+  STEP_GLIDE_SECONDS,
+  TAP_REACH_POINTS,
   wavePath,
   waveUnitsY,
   waveY,
+  wobbleStrength,
+  wrapCaption,
 } from "../src/lib/client/track-motion";
 import { loadJSON } from "./fixtures";
 
-// The web foot's motion model against the view rules the apps share
-// (service/fixtures/track/cases.json `motion`) and the spec's poses.
+// The web foot's motion model (docs/design/track-continuum.md §4 and §5)
+// against the view numbers the three panels share
+// (service/fixtures/track/continuum.json `motion`) and the fixtures' cases.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
-const doc = loadJSON("track/cases.json");
-const cases: Json[] = doc.cases;
+const doc = loadJSON("track/continuum.json");
 const WIDTH = 358;
+const C1720 = "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane";
+const C1805 = "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane";
+const C1900 = "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane";
+const C1635 = "fx:2026-12-07:C1635:sf-ferry-building:alameda-seaplane";
 
-function input(id: string, at?: string): TrackFootInput {
-  const sc = cases.find((c) => c.id === id);
-  if (!sc) throw new Error(`no track case ${id}`);
-  const now = parseInstant(at ?? sc.now);
-  const answer = computeAnswer({
-    board: sc.board,
+/** A fixture case's rail at its own instant, or at `at`. */
+function railOf(id: string, at?: string): Rail {
+  const c = doc.cases.find((x: Json) => x.id === id);
+  if (!c) throw new Error(`no continuum case ${id}`);
+  const now = parseInstant(at ?? c.now);
+  const answer = computeAnswer({ board: c.board, now, plan: c.plan, deviceTimeZone: c.deviceTimeZone, clock: "h12" });
+  return continuum({
+    answer,
+    board: c.board,
+    plan: c.plan,
     now,
-    plan: sc.plan,
-    deviceTimeZone: sc.deviceTimeZone,
     clock: "h12",
+    noun: c.noun as Noun,
+    slowestMinutes: c.slowestMinutes,
   });
-  return {
-    track: track({ answer, board: sc.board, plan: sc.plan, now, clock: "h12" }),
-    now,
-    routeKey: "a|b",
-    variant: "whenboat",
-  };
 }
+const input = (id: string, at?: string, routeKey = "a|b"): RailFootInput => ({
+  rail: railOf(id, at),
+  now: parseInstant(at ?? doc.cases.find((x: Json) => x.id === id).now),
+  routeKey,
+});
 
 /** A scene that has already shown `first`, then takes `next` at frame time 100. */
-function after(first: TrackFootInput, next: TrackFootInput, style: MotionStyle = "full") {
-  const scene = new TrackScene();
+function after(first: RailFootInput, next: RailFootInput, style: MotionStyle = "full") {
+  const scene = new RailScene();
   scene.apply(first, WIDTH, "snap", false, false, 0);
   scene.apply(next, WIDTH, style, false, false, 100);
   return scene;
 }
 const still = new AmbientWave();
+const bowsAt = (scene: RailScene, t: number) =>
+  Object.fromEntries(scene.frame(t, still).glyphs.map((g) => [g.id, Math.round(g.bow * 100) / 100]));
+const glyph = (scene: RailScene, t: number, id: string) => scene.frame(t, still).glyphs.find((g) => g.id === id)!;
 
-describe("the view rules the apps share (fixtures `motion`)", () => {
-  const m = doc.motion;
-  it("are the fixtures' numbers and orders", () => {
-    expect(SAIL_OFF_WINDOW_SECONDS).toBe(m.SAIL_OFF_WINDOW_SECONDS);
-    expect(SAIL_OFF_FADE_POINTS).toBe(m.SAIL_OFF_FADE_POINTS);
-    expect(BOB_POINTS).toBe(m.BOB_POINTS);
-    expect(BOB_PERIOD_SECONDS).toBe(m.BOB_PERIOD_SECONDS);
-    expect(BOB_LAG_SECONDS).toEqual(m.BOB_LAG_SECONDS);
-    expect(LATER_MARK_SCALE).toBe(m.LATER_MARK_SCALE);
-    expect(OUTLINE_SPEED_DASH).toBe(m.OUTLINE_SPEED_DASH);
+describe("the view numbers the panels share (continuum.json `motion`)", () => {
+  it("are the fixtures'", () => {
+    const m = doc.motion;
+    expect(LOOK_FADE_SECONDS).toBe(m.LOOK_FADE_SECONDS);
+    expect(REDUCED_FADE_SECONDS).toBe(m.REDUCED_FADE_SECONDS);
+    expect(ROLE_FADE_SECONDS).toBe(m.ROLE_FADE_SECONDS);
+    expect(STEP_GLIDE_SECONDS).toBe(m.STEP_GLIDE_SECONDS);
+    expect(DEPARTED_DRIFT_POINTS).toBe(m.DEPARTED_DRIFT_POINTS);
+    expect(ENTER_FADE_SECONDS).toBe(m.ENTER_FADE_SECONDS);
+    expect(PLAN_FADE_SECONDS).toBe(m.PLAN_FADE_SECONDS);
+    expect(CAPTION_SECONDS).toBe(m.CAPTION_SECONDS);
+    expect(CAPTION_FADE_SECONDS).toBe(m.CAPTION_FADE_SECONDS);
+    expect(CAPTION_REWORD_SECONDS).toBe(m.CAPTION_REWORD_SECONDS);
+    expect(CAPTION_REWORD_FROM).toBe(m.CAPTION_REWORD_FROM);
+    expect(HOVER_SECONDS).toBe(m.HOVER_SECONDS);
+    expect(TAP_REACH_POINTS).toBe(m.TAP_REACH_POINTS);
+    expect(CAPTION_INSET_POINTS).toBe(m.CAPTION_INSET_POINTS);
+    expect(BUOY_HALO_POINTS).toBe(m.BUOY_HALO_POINTS);
+    expect(ROW_ECHO_OPACITY).toBe(m.ROW_ECHO_OPACITY);
     expect([...DRAW_ORDER]).toEqual(m.drawOrder);
-    expect([...BOAT_ORDER]).toEqual(m.boatOrder);
-    expect(bobScale(0)).toBe(m.BOB_SCALE.primary);
-    expect(bobScale(1)).toBeCloseTo(m.BOB_SCALE.next, 10);
   });
 
-  it("the lingering boat's numbers and poses are the fixtures' (`motion.playful`, spec §17.2)", () => {
-    const p = m.playful;
-    expect(LINGER_TURN_SECONDS).toBe(p.LINGER_TURN_SECONDS);
-    expect(LINGER_DRIFT_POINTS).toBe(p.LINGER_DRIFT_POINTS);
-    expect(LINGER_DRIFT_SECONDS).toBe(p.LINGER_DRIFT_SECONDS);
-    expect(LINGER_OPACITY).toBe(p.LINGER_OPACITY);
-    expect(LINGER_FADE_SECONDS).toBe(p.LINGER_FADE_SECONDS);
-    expect(LINGER_HIDDEN_FADE_SECONDS).toBe(p.LINGER_HIDDEN_FADE_SECONDS);
-    const l = { id: "x", departedAt: 0, lingerUntil: 120_000, xDock: 286, drift: LINGER_DRIFT_POINTS };
-    expect(p.lingerPoses.length).toBeGreaterThan(0);
-    for (const pose of p.lingerPoses) {
-      const at = lingerPose(l, pose.seconds * 1000, false)!;
-      // Out toward open water: away from the pier, never past the berth.
-      expect(l.xDock - at.x).toBeCloseTo(pose.out, 2);
-      expect(at.opacity).toBeCloseTo(pose.opacity, 4);
-    }
-    expect(lingerPose(l, -1, false)).toBeNull();
-    expect(lingerPose(l, 120_000, false)).toBeNull();
-    // Reduce Motion: it stands at its full drift, dimmed, until it is gone.
-    expect(lingerPose(l, 0, true)).toEqual({ x: 268, opacity: LINGER_OPACITY, turn: 1 });
-    expect(lingerPose(l, 119_999, true)).toEqual({ x: 268, opacity: LINGER_OPACITY, turn: 1 });
+  it("draw the buoy in front of the missed and departed boats, behind the later ones and yours", () => {
+    const at = (l: Parameters<typeof layerOf>[0]) => DRAW_ORDER.indexOf(layerOf(l));
+    expect(at("dashed")).toBeLessThan(DRAW_ORDER.indexOf("buoy"));
+    expect(at("ring")).toBeLessThan(DRAW_ORDER.indexOf("buoy"));
+    expect(at("gone")).toBeLessThan(DRAW_ORDER.indexOf("buoy"));
+    expect(at("outline")).toBeGreaterThan(DRAW_ORDER.indexOf("buoy"));
+    expect(at("bead")).toBeGreaterThan(DRAW_ORDER.indexOf("buoy"));
+    expect(at("solid")).toBeGreaterThan(at("outline"));
   });
 });
 
@@ -125,13 +136,15 @@ describe("the wave", () => {
 });
 
 describe("curves", () => {
-  it("start at 0, end at 1 and the step is symmetric", () => {
-    for (const c of ["linear", "step", "accelerate", "easeInOut", "easeOut", "easeIn"] as const) {
+  it("start at 0, end at 1; the step and the buoy's sine are symmetric", () => {
+    for (const c of ["linear", "step", "sine", "easeInOut", "easeOut"] as const) {
       expect(ease(c, 0)).toBe(0);
       expect(ease(c, 1)).toBe(1);
     }
     expect(ease("step", 0.5)).toBeCloseTo(0.5, 4);
-    expect(ease("accelerate", 0.5)).toBeLessThan(0.5);
+    expect(ease("sine", 0.5)).toBeCloseTo(0.5, 10);
+    // The sine ease is the one continuumLookDelay inverts: at y 0.8395 the buoy is 0.4426 s in.
+    expect(ease("sine", 0.4426 / 0.6)).toBeCloseTo(0.8395, 3);
   });
 });
 
@@ -152,247 +165,221 @@ describe("the ambient", () => {
     expect(a.bob(5, 0)).toBe(0);
     a.run(true, 10);
     expect(a.phase(10)).toBe(0);
-    // Eased in over 1.2 s (the integral of p² is a third), then 200 units a minute.
     expect(a.phase(10 + 1.2 + 6)).toBeCloseTo((200 / 60) * (0.4 + 6), 6);
     expect(Math.abs(a.bob(10 + 1.2 + 1.5, 0))).toBeLessThanOrEqual(1.5);
     a.run(false, 30);
     expect(a.settleEnd(30)).toBeCloseTo(31.2, 6);
     const settled = a.phase(31.2);
     expect(a.phase(90)).toBe(settled);
-    expect(a.bob(90, 0)).toBe(0);
     a.reset();
     expect(a.phase(100)).toBe(0);
   });
 });
 
-describe("the lane", () => {
-  it("is one line while the widest label fits between the inset and the bow", () => {
-    expect(laneLines(358, 120)).toBe(1);
-    expect(laneLines(288, 206)).toBe(1); // room 213
-    expect(laneLines(288, 207)).toBe(2);
+describe("captions", () => {
+  // A monospace stand-in: 6 px a character, 7 bold.
+  const mono = (text: string, bold: boolean) => text.length * (bold ? 7 : 6);
+  const flat = (lines: { text: string }[][]) => lines.map((l) => l.map((r) => r.text).join(""));
+
+  it("are the engine's title in bold, the layout's dot, then the engine's status", () => {
+    expect(captionRuns({ title: "5:20 ferry", status: "your boat · leave by 5:01" })).toEqual([
+      { text: "5:20 ferry", bold: true },
+      { text: " · your boat · leave by 5:01", bold: false },
+    ]);
+  });
+
+  it("wrap at spaces, keeping the bold title whole, and drop the space at a break", () => {
+    const runs = captionRuns({ title: "5:20 ferry", status: "your boat · leave by 5:01" });
+    expect(flat(wrapCaption(runs, 400, mono))).toEqual(["5:20 ferry · your boat · leave by 5:01"]);
+    const lines = wrapCaption(runs, 120, mono);
+    expect(flat(lines)).toEqual(["5:20 ferry · your", "boat · leave by 5:01"]);
+    expect(lines[0]![0]).toEqual({ text: "5:20 ferry", bold: true });
+    for (const l of lines) expect(l.reduce((s, r) => s + mono(r.text, r.bold), 0)).toBeLessThanOrEqual(120);
+  });
+
+  it("break Chinese between characters, never inside a time", () => {
+    const tokens = captionTokens([{ text: "下午5:20的渡輪", bold: false }]).map((t) => t.text);
+    expect(tokens).toEqual(["下", "午", "5:20", "的", "渡", "輪"]);
+    expect(flat(wrapCaption([{ text: "你的船 · 5:01前出發", bold: false }], 36, mono))).toEqual([
+      "你的船 ·",
+      "5:01前出",
+      "發",
+    ]);
+  });
+
+  it("sit centred under their glyph, 16 px from either edge", () => {
+    expect(captionLeft(200, 100, 358)).toBe(150);
+    expect(captionLeft(20, 100, 358)).toBe(16);
+    expect(captionLeft(350, 100, 358)).toBe(358 - 16 - 100);
+  });
+
+  it("go to the nearest glyph along the track within 36 px; open water is nothing", () => {
+    const targets = [
+      { id: "a", x: 100 },
+      { id: "buoy", x: 130 },
+    ];
+    expect(nearestTarget(targets, 112)?.id).toBe("a");
+    expect(nearestTarget(targets, 118)?.id).toBe("buoy");
+    expect(nearestTarget(targets, 166)?.id).toBe("buoy");
+    expect(nearestTarget(targets, 167)).toBeNull();
+    expect(nearestTarget(targets, 60)).toBeNull();
+  });
+
+  it("are the screen reader's elements in the marks' order: departure order, the buoy after your boat", () => {
+    const drive = railOf("drive-0448");
+    expect(railTargets(drive, WIDTH).map((t) => t.id)).toEqual([C1720, "buoy", C1805, C1900]);
+    const walk = railOf("walk-0448");
+    expect(railTargets(walk, WIDTH).map((t) => t.id)).toEqual([C1720, C1805, "buoy", C1900]);
+    // Centers: a hull's is 19 behind its bow; the buoy's is its own x.
+    const t = railTargets(drive, WIDTH);
+    expect(t[0]!.x).toBeCloseTo(260.27 - 19, 1);
+    expect(t[1]!.x).toBeCloseTo(292.7, 1);
+    // At rest, nothing.
+    expect(railTargets(railOf("rest-coverage-unknown"), WIDTH)).toEqual([]);
   });
 });
 
 describe("the scene", () => {
-  it("a minute step glides for 1.2 s; more than a minute, or a new scale, never does", () => {
-    expect(glides(22, 21, false)).toBe(true);
-    expect(glides(22, 20, false)).toBe(false);
-    expect(glides(22, 21, true)).toBe(false);
-    const a = input("boarding-one-second-before", "2026-12-07T17:05:00-08:00");
-    const b = input("boarding-one-second-before", "2026-12-07T17:05:00.001-08:00");
-    const scene = after(a, b);
-    const at = (t: number) => scene.frame(t, still).boats.find((x) => x.outline === 0)!.x;
-    const from = at(100);
-    const to = at(101.2);
-    expect(to).toBeGreaterThan(from);
-    expect(to - from).toBeLessThan(6);
-    expect(at(100.6)).toBeCloseTo((from + to) / 2, 3);
-    expect(scene.busyUntil(100)).toBeCloseTo(101.2, 6);
-    expect(scene.busyUntil(101.2)).toBeNull();
-    // Reduce Motion: it is there at once, and nothing is in flight.
-    const jump = after(a, b, "reduced");
-    expect(jump.frame(100, still).boats.find((x) => x.outline === 0)!.x).toBeCloseTo(to, 6);
-    expect(jump.busyUntil(100)).toBeNull();
-  });
-
-  it("the switch: the same boat turns into an outline, the next fades in where it is, the buoy is never covered", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T17:00:00-08:00");
-    const b = input("boarding-one-second-before", "2026-12-07T17:00:00.001-08:00");
-    const scene = after(a, b);
-    const start = scene.frame(100, still);
-    const end = scene.frame(102, still);
-    expect(start.boats).toHaveLength(2);
-    const old = (f: typeof start) => f.boats.find((x) => x.id === a.track.boats[0]!.sailingId)!;
-    const fresh = (f: typeof start) => f.boats.find((x) => x.id !== a.track.boats[0]!.sailingId)!;
-    expect(old(start).outline).toBe(0);
-    expect(old(end).outline).toBe(1);
-    // The 6:05 never travels: the same x from its first frame, only its opacity changes.
-    expect(fresh(start).opacity).toBe(0);
-    expect(fresh(end).opacity).toBe(1);
-    expect(fresh(start).x).toBe(fresh(end).x);
-    const buoy = end.buoys[0]!.x;
-    expect(old(end).x - buoy).toBeGreaterThanOrEqual(TRACK_PASS_GAP - 1e-9);
-    expect(old(start).x).toBeCloseTo(buoy - TRACK_LEAVE_GAP, 6);
-    // Back to front: the outline behind the solid boat.
-    expect(end.boats.map((x) => x.outline)).toEqual([1, 0]);
-  });
-
-  // The demo's 358 px panel: the buoy for the 6:05 at 245.33, so the boat that left has 13.67 px of room.
-  const DRIFT = 286 - (245.33 + TRACK_PASS_GAP);
-
-  it("a departure turns: the boat cross-fades in place into a dimmed outline that pulls out to open water", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
-    const id = a.track.boats.find((x) => x.role === "pastLeave")!.sailingId;
-    const b = input("boarding-one-second-before", "2026-12-07T17:20:00-08:00");
-    expect(b.track.departing.map((d) => d.sailingId)).toEqual([id]);
-    const scene = after(a, b);
-    const old = (t: number) => scene.frame(t, still).boats.find((x) => x.id === id);
-    const out = (t: number) => scene.frame(t, still).linger;
-    // The instant of departure: the boat is as it was, and the outline hasn't shown yet.
-    expect(old(100)).toMatchObject({ x: 286, opacity: 1 });
-    expect(out(100)).toMatchObject({ id, x: 286, opacity: 0 });
-    // Halfway through the turn.
-    expect(old(100.3)!.opacity).toBeCloseTo(0.5, 6);
-    expect(out(100.3)!.opacity).toBeCloseTo(LINGER_OPACITY * 0.5, 6);
-    // It never sails off toward the pier, and the outline only ever heads away from it.
-    let x = 286;
-    for (let t = 100; t < 106; t += 0.05) {
-      const boat = old(t);
-      if (boat) expect(boat.x).toBe(286);
-      const l = out(t)!;
-      expect(l.x).toBeLessThanOrEqual(x + 1e-9);
-      expect(l.opacity).toBeLessThanOrEqual(LINGER_OPACITY + 1e-9);
-      x = l.x;
+  it("no boat moves on a mode switch: only the buoy slides, 600 ms, sine ease-in-out", () => {
+    for (const [from, to] of [
+      ["drive-0448", "walk-0448"],
+      ["walk-0448", "drive-0448"],
+      ["drive-0448", "bike-0448"],
+      ["bus-0448", "walk-0448"],
+    ] as const) {
+      for (const style of ["full", "reduced"] as const) {
+        const scene = after(input(from), input(to), style);
+        const before = bowsAt(scene, 99);
+        for (const t of [100, 100.1, 100.2, 100.3, 100.45, 100.6, 101.5]) expect(bowsAt(scene, t)).toEqual(before);
+        expect(scene.frame(102, still).glyphs.map((g) => g.opacity)).toEqual([1, 1, 1]);
+      }
     }
-    expect(old(100.6)).toBeUndefined();
-    // Open water between it and the pier within two seconds, all of its drift at four.
-    expect(286 - out(102)!.x).toBeCloseTo(DRIFT * 0.875, 2);
-    expect(out(104)!.x).toBeCloseTo(286 - DRIFT, 2);
-    expect(scene.busyUntil(100)).toBeCloseTo(104, 6);
-    expect(scene.busyUntil(104)).toBeNull();
-    // It holds 0.55 for the first minute, fades over the second, and is gone at lingerUntil.
-    expect(out(160)).toMatchObject({ opacity: LINGER_OPACITY });
-    expect(out(190)!.opacity).toBeCloseTo(LINGER_OPACITY / 2, 6);
-    expect(out(190)!.x).toBeCloseTo(286 - DRIFT, 2);
-    expect(out(220)).toBeNull();
-    expect(scene.lingers(b.now + 119_999)).toBe(true);
-    expect(scene.lingers(b.now + 120_000)).toBe(false);
-    // The injected clock places it, not the frame time.
-    expect(scene.frame(100.1, still, 0.5, b.now + 90_000).linger!.opacity).toBeCloseTo(LINGER_OPACITY / 2, 6);
+    const scene = after(input("drive-0448"), input("walk-0448"));
+    const buoyAt = (t: number) => scene.frame(t, still).buoys.map((b) => Math.round(b.x * 100) / 100);
+    expect(buoyAt(100)).toEqual([292.7]);
+    expect(buoyAt(100.3)[0]).toBeCloseTo((292.7 + 254.07) / 2, 1);
+    expect(buoyAt(100.6)).toEqual([254.07]);
   });
 
-  it("found already out there, it fades in where the clock puts it; past its window it is simply gone", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
-    const id = a.track.boats.find((x) => x.role === "pastLeave")!.sailingId;
-    // Back after 30 s: no turn to replay. The boat fades where it is, the outline is already turned.
-    const back = after(a, input("boarding-one-second-before", "2026-12-07T17:20:30-08:00"));
-    expect(back.frame(100.1, still).boats.find((x) => x.id === id)).toMatchObject({ x: 286 });
-    expect(back.frame(100 + LINGER_HIDDEN_FADE_SECONDS, still).boats.some((x) => x.id === id)).toBe(false);
-    expect(back.frame(100, still).linger).toMatchObject({ opacity: 0 });
-    expect(back.frame(100.3, still).linger!.opacity).toBeCloseTo(LINGER_OPACITY, 6);
-    expect(back.frame(100.3, still).linger!.x).toBeCloseTo(286 - DRIFT, 2);
-    // The page's first track, mid-window: in its place at once.
-    const opened = new TrackScene();
-    opened.apply(input("linger-one-minute-after"), WIDTH, "snap", false, false, 0);
-    expect(opened.frame(0, still).linger).toMatchObject({ opacity: LINGER_OPACITY });
-    expect(opened.frame(0, still).linger!.x).toBeCloseTo(286 - DRIFT, 2);
-    // After lingerUntil there is nothing, and nothing sails off.
-    const late = after(a, input("boarding-one-second-before", "2026-12-07T17:22:00-08:00"));
-    expect(late.frame(100, still).linger).toBeNull();
-    expect(late.frame(100, still).boats.some((x) => x.id === id)).toBe(false);
+  it("the light hops in one beat, at the 5:20's crossing (fixtures `lightHops`)", () => {
+    const scene = after(input("drive-0448"), input("walk-0448"));
+    expect(scene.lastSlide?.hop).toBeCloseTo(0.3176, 3);
+    const w = (t: number, id: string) => glyph(scene, t, id).weights;
+    // Before its beat the 5:20 is still solid and the 6:05 an outline; 250 ms after it, the other way.
+    expect(w(100.3, C1720).solid).toBe(1);
+    expect(w(100.3, C1805).outline).toBe(1);
+    expect(w(100.3176 + 0.25, C1720).dashed).toBeCloseTo(1, 5);
+    expect(w(100.3176 + 0.25, C1805).solid).toBeCloseTo(1, 5);
+    // Halfway through, both change together.
+    expect(w(100.3176 + 0.125, C1720).solid).toBeCloseTo(0.5, 1);
+    expect(w(100.3176 + 0.125, C1805).solid).toBeCloseTo(0.5, 1);
+    // The parked boat isn't crossed and doesn't change.
+    expect(w(100.3, C1900).outline).toBe(1);
+    // Back again, the hop is early in the slide (the new lit boat's crossing).
+    expect(after(input("walk-0448"), input("drive-0448")).lastSlide?.hop).toBeCloseTo(0.0324, 3);
   });
 
-  it("Reduce Motion: no turn, no drift, no fade; the last boat has the whole 18 px", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T17:19:59-08:00");
-    const b = input("boarding-one-second-before", "2026-12-07T17:20:00-08:00");
-    const scene = after(a, b, "reduced");
-    expect(scene.frame(100, still).boats.map((x) => x.outline)).toEqual([0]);
-    for (const t of [100, 101, 160, 219.9]) {
-      const l = scene.frame(t, still).linger!;
-      expect(l.x).toBeCloseTo(286 - DRIFT, 2);
-      expect(l.opacity).toBe(LINGER_OPACITY);
-    }
-    expect(scene.frame(220, still).linger).toBeNull();
-    expect(scene.busyUntil(100)).toBeNull();
-    expect(scene.lingers(b.now)).toBe(false);
-    // No boats left today: no buoy, so nothing shortens its way out.
-    const last = new TrackScene();
-    last.apply(input("linger-last-boat"), WIDTH, "snap", false, false, 0);
-    expect(last.frame(0, still).linger!.x).toBeCloseTo(286 - LINGER_DRIFT_POINTS, 6);
-    expect(last.frame(0, still).boats).toEqual([]);
+  it("the missed 5:20 keeps its own time under the buoy, in the layer behind it", () => {
+    const scene = after(input("drive-0448"), input("walk-0448"));
+    const f = scene.frame(102, still);
+    const g = f.glyphs.find((x) => x.id === C1720)!;
+    expect(g.layer).toBe("pastLeave");
+    expect(g.bow).toBeCloseTo(260.27, 1);
+    expect(f.buoys[0]!.x).toBeCloseTo(254.07, 1);
+    expect(f.glyphs.find((x) => x.id === C1805)!.layer).toBe("primary");
   });
 
-  it("the lowest priority: no outline beside the next boat in, at rest, or for a cancelled sailing", () => {
-    for (const id of [
-      "linger-beside-the-next-boat-in",
-      "linger-rests-with-the-track",
-      "linger-never-for-a-cancelled-sailing",
-    ]) {
-      const scene = new TrackScene();
-      scene.apply(input(id), WIDTH, "snap", false, false, 0);
-      expect(scene.frame(0, still).linger, id).toBeNull();
-    }
-    // The departed boat with no outline drawn for it fades where it is, in 0.2 s.
-    const beside = "linger-beside-the-next-boat-in";
-    const before = input(beside, "2026-12-07T17:19:59-08:00");
-    const gone = input(beside, "2026-12-07T17:20:00-08:00");
-    expect(gone.track.departing).toHaveLength(1);
-    const id = gone.track.departing[0]!.sailingId;
-    const scene = after(before, gone);
-    expect(scene.frame(100.1, still).linger).toBeNull();
-    expect(scene.frame(100.1, still).boats.find((x) => x.id === id)).toMatchObject({ x: 286 });
-    expect(scene.frame(100.1, still).boats.find((x) => x.id === id)!.opacity).toBeLessThan(1);
-    expect(scene.frame(100 + LINGER_HIDDEN_FADE_SECONDS, still).boats.some((x) => x.id === id)).toBe(false);
-    // A stale answer rests the foot: the outline fades with the rest.
-    const stale = new TrackScene();
-    stale.apply(input("linger-one-minute-after"), WIDTH, "snap", false, false, 0);
-    stale.apply(input("linger-one-minute-after"), WIDTH, "full", false, true, 10);
-    expect(stale.frame(10.1, still).linger!.opacity).toBeLessThan(LINGER_OPACITY);
-    expect(stale.frame(10.2, still).linger).toBeNull();
+  it("Reduce Motion: the buoy fades in at its new place (200 ms) and the looks cross-fade together", () => {
+    const scene = after(input("drive-0448"), input("walk-0448"), "reduced");
+    expect(scene.lastSlide).toBeNull();
+    const f = scene.frame(100.1, still);
+    expect(f.buoys.map((b) => Math.round(b.x * 100) / 100)).toEqual([292.7, 254.07]);
+    expect(f.buoys[0]!.opacity).toBeCloseTo(0.5, 1);
+    expect(f.buoys[1]!.opacity).toBeCloseTo(0.5, 1);
+    expect(glyph(scene, 100.1, C1720).weights.solid).toBeCloseTo(0.5, 1);
+    expect(glyph(scene, 100.1, C1805).weights.solid).toBeCloseTo(0.5, 1);
+    expect(scene.frame(100.2, still).buoys).toHaveLength(1);
   });
 
-  it("first data draws the wave on and fades everything in where it is; a foot at rest doesn't spend it", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T16:48:00-08:00");
-    const scene = new TrackScene();
-    scene.apply(a, WIDTH, "full", true, false, 0);
-    expect(scene.frame(0, still)).toMatchObject({ reveal: 0, pier: 0 });
-    expect(scene.frame(0, still).boats[0]!.opacity).toBe(0);
-    const x = scene.frame(0, still).boats[0]!.x;
-    const done = scene.frame(0.7, still);
-    expect(done).toMatchObject({ reveal: 1, pier: 1 });
-    expect(done.boats[0]).toMatchObject({ opacity: 1, x });
-    expect(done.buoys[0]!.opacity).toBe(1);
-    expect(scene.busyUntil(0)).toBeCloseTo(0.7, 6);
-
-    const reduced = new TrackScene();
-    reduced.apply(a, WIDTH, "reduced", true, false, 0);
-    expect(reduced.frame(0, still)).toMatchObject({ reveal: 1, pier: 1 });
-    expect(reduced.busyUntil(0)).toBeNull();
+  it("a minute step glides every boat 1.2 s; more than a minute cross-fades in place; Reduce Motion jumps", () => {
+    const step = after(input("drive-0448"), input("drive-0448", "2026-12-07T16:49:00-08:00"));
+    const from = glyph(step, 100, C1720).bow;
+    const mid = glyph(step, 100.6, C1720).bow;
+    const to = glyph(step, 101.2, C1720).bow;
+    expect(to - from).toBeCloseTo((358 - 53 - 61) / 120, 2);
+    expect(mid).toBeGreaterThan(from);
+    expect(mid).toBeLessThan(to);
+    // The buoy stays still on a minute step.
+    expect(step.lastSlide).toBeNull();
+    // Five minutes at once: placed, fading in, and a ghost fading out where it was.
+    const jump = after(input("drive-0448"), input("drive-0448", "2026-12-07T16:53:00-08:00"));
+    const ghosts = jump.frame(100.1, still).glyphs.filter((g) => g.id === C1720);
+    expect(ghosts).toHaveLength(2);
+    expect(Math.max(...ghosts.map((g) => g.bow)) - Math.min(...ghosts.map((g) => g.bow))).toBeCloseTo(
+      (5 * 244) / 120,
+      1,
+    );
+    const reduced = after(input("drive-0448"), input("drive-0448", "2026-12-07T16:49:00-08:00"), "reduced");
+    expect(glyph(reduced, 100, C1720).bow).toBeCloseTo(to, 5);
   });
 
-  it("a stale answer, rest and a narrow panel draw the v3 resting boat: no pier, no buoy", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T16:48:00-08:00");
-    const stale = new TrackScene();
-    stale.apply(a, WIDTH, "snap", false, true, 0);
-    expect(stale.isTrack).toBe(false);
-    expect(stale.frame(0, still)).toMatchObject({
-      pier: 0,
-      buoys: [],
-      boats: [{ id: "rest", x: 286, top: -9, outline: 0 }],
-    });
-    const narrow = new TrackScene();
-    narrow.apply(a, 200, "snap", false, false, 0);
-    expect(narrow.isTrack).toBe(false);
-    const rest = new TrackScene();
-    rest.apply(input("track-leave-coverage-unknown"), WIDTH, "snap", false, false, 0);
-    expect(rest.frame(0, still).boats.map((b) => b.id)).toEqual(["rest"]);
-    // A fresh answer brings the track back with a 200 ms cross-fade, never a glide.
-    stale.apply(a, WIDTH, "full", false, false, 10);
-    expect(stale.isTrack).toBe(true);
-    const back = stale.frame(10.2, still);
-    expect(back.pier).toBe(1);
-    expect(back.boats.map((b) => b.id)).toEqual([a.track.boats[0]!.sailingId]);
+  it("the departed boat glides on past the berth under the pier and dims, then drifts and fades", () => {
+    const scene = after(input("drive-departed-0435", "2026-12-07T16:34:59-08:00"), input("drive-departed-0435"));
+    const at = (t: number) => glyph(scene, t, C1635);
+    expect(at(100).bow).toBeCloseTo(305, 1); // at the berth, dashed
+    expect(at(100).weights.dashed).toBe(1);
+    expect(at(101.2).bow).toBeCloseTo(305 + 42 + departedDrift(0), 2);
+    expect(at(101.2).opacity).toBeCloseTo(0.55, 5);
+    // Never back across the water.
+    for (const t of [100.2, 100.5, 100.9]) expect(at(t).bow).toBeGreaterThanOrEqual(305);
+    const next = after(input("drive-departed-0435"), input("drive-departed-0436"));
+    expect(glyph(next, 101.2, C1635).bow).toBeCloseTo(347 + departedDrift(1), 2);
+    expect(glyph(next, 101.2, C1635).opacity).toBeCloseTo(0.32, 5);
+    expect(departedDrift(1)).toBeLessThanOrEqual(DEPARTED_DRIFT_POINTS);
+    const gone = after(input("drive-departed-0436"), input("drive-departed-gone-0437"));
+    expect(glyph(gone, 100.3, C1635).opacity).toBeLessThan(0.32);
+    expect(gone.frame(100 + ROLE_FADE_SECONDS, still).glyphs.find((g) => g.id === C1635)).toBeUndefined();
   });
 
-  it("a new width puts everything in its place at once, and a route flip cross-fades", () => {
-    const a = input("boarding-one-second-before", "2026-12-07T16:48:00-08:00");
-    const scene = new TrackScene();
-    scene.apply(a, WIDTH, "snap", false, false, 0);
-    scene.apply(a, 288, "full", false, false, 5);
-    expect(scene.busyUntil(5)).toBeNull();
-    expect(scene.frame(5, still).buoys[0]!.x).toBeCloseTo(216 - 34, 6);
-    scene.apply({ ...a, routeKey: "b|a" }, 288, "full", false, false, 6);
-    expect(scene.busyUntil(6)).toBeCloseTo(6.2, 6);
-    expect(scene.frame(6.1, still).buoys).toHaveLength(2);
-    expect(scene.frame(6.3, still).buoys).toHaveLength(1);
+  it("another pair cross-fades the whole rail (200 ms); a new width puts everything in place at once", () => {
+    const scene = new RailScene();
+    scene.apply(input("drive-0448"), WIDTH, "snap", false, false, 0);
+    scene.apply(input("drive-0448", undefined, "c|d"), WIDTH, "full", false, false, 100);
+    const f = scene.frame(100.1, still);
+    expect(f.glyphs.filter((g) => g.id === C1720)).toHaveLength(2);
+    expect(scene.frame(100.2, still).glyphs.filter((g) => g.id === C1720)).toHaveLength(1);
+    scene.apply(input("drive-0448", undefined, "c|d"), 288, "full", false, false, 200);
+    expect(scene.busyUntil(200)).toBeNull();
+    const place = continuumLayout(railOf("drive-0448"), 288).glyphs.find((g) => g.sailingId === C1720)!;
+    expect(glyph(scene, 200, C1720).bow).toBeCloseTo(place.bow, 5);
   });
 
-  it("the boat rides the wave: at the still pose the docked boat is the v3 boat", () => {
-    const a = input("boarding-starts");
-    const scene = new TrackScene();
-    scene.apply(a, WIDTH, "snap", false, false, 0);
-    const docked = scene.frame(0, still).boats.find((b) => Math.abs(b.x - 286) < 0.01)!;
-    expect(docked.top).toBeCloseTo(-9, 6);
-    expect(Math.abs(docked.tilt)).toBeLessThan(2.1);
+  it("the caption's tie follows its glyph and re-words from 25 %; the wobble is the tap's alone", () => {
+    const scene = after(input("drive-0448"), input("drive-0448"));
+    scene.caption(C1720, 100);
+    expect(scene.frame(100.1, still).caption?.opacity).toBeCloseTo(0.5, 1);
+    const f = scene.frame(100.2, still);
+    expect(f.caption).toEqual({ id: C1720, opacity: 1 });
+    expect(f.tie?.x).toBeCloseTo(260.27 - 19, 1);
+    scene.caption(C1720, 101, true);
+    expect(scene.frame(101, still).caption?.opacity).toBeCloseTo(CAPTION_REWORD_FROM, 5);
+    expect(scene.frame(101.25, still).caption?.opacity).toBe(1);
+    scene.caption("buoy", 102);
+    expect(scene.frame(102.2, still).tie?.x).toBeCloseTo(292.7, 1);
+    scene.caption(null, 103);
+    expect(scene.frame(103.2, still).caption).toBeNull();
+    // The wobble: 2 s, and only the tapped glyph's tilt; its x never changes.
+    const calm = glyph(scene, 104.3, C1720).tilt;
+    scene.tap(C1720, 104);
+    expect(wobbleStrength({ start: 104, from: 0 }, 104.5)).toBe(1);
+    expect(glyph(scene, 104.2, C1720).tilt).not.toBeCloseTo(calm, 3);
+    expect(glyph(scene, 104.2, C1720).bow).toBeCloseTo(260.27, 1);
+    expect(glyph(scene, 104.2, C1805).tilt).toBeCloseTo(glyph(scene, 104.2, C1805).tilt, 5);
+    expect(glyph(scene, 106.1, C1720).tilt).toBeCloseTo(calm, 5);
+    // Reduce Motion: no wobble.
+    const reduced = after(input("drive-0448"), input("drive-0448"), "reduced");
+    const t0 = glyph(reduced, 100.2, C1720).tilt;
+    reduced.tap(C1720, 100);
+    expect(glyph(reduced, 100.2, C1720).tilt).toBe(t0);
   });
 });

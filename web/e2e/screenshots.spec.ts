@@ -9,6 +9,7 @@ import { blockSnapshot, mockApi } from "./support/api";
 import { headline, openBoard } from "./support/board";
 import {
   answerFix,
+  FAR_SHORE,
   locationPrefs,
   NEAR_GATE,
   seedStorage,
@@ -703,4 +704,137 @@ test("getting there: desktop", async ({ page }) => {
   await journey(page, { size: DESKTOP });
   await expect(modes(page)).toBeVisible();
   await shot(page, "getting-there-desktop");
+});
+
+// ---------- The track, the stable rail (docs/design/track-continuum.md) ----------
+// Every boat at its own time, the buoy your cut-off, and the caption lane:
+// light and dark, 320 px, the largest text, Spanish and Traditional Chinese,
+// a tapped boat and the buoy, a boat past your leave time under the buoy,
+// the departed boat under the pier, and a mode switch (start, mid-slide, end;
+// and Reduce Motion's cross-fade).
+const panel = (page: Page, name: string) => page.locator("#answer").screenshot({ path: `${OUT}${name}.png` });
+/** Clicks the foot at a boat's (or the buoy's) element, as a tap would. */
+async function tapMark(page: Page, name: RegExp) {
+  const hit = page.getByRole("group", { name: /./ }).getByRole("button", { name });
+  const x = Number(await hit.first().getAttribute("data-x"));
+  await page.locator("#sea").scrollIntoViewIfNeeded();
+  const box = (await page.locator("#sea").boundingBox())!;
+  await page.mouse.click(box.x + x, box.y + 10);
+  await page.clock.runFor(250);
+}
+async function rail(page: Page, o: { scheme?: "light" | "dark"; at?: string; width?: number; font?: number } = {}) {
+  await page.setViewportSize({ width: o.width ?? MOBILE.width, height: MOBILE.height });
+  if (o.font) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Page.setFontSizes", { fontSizes: { standard: o.font, fixed: 22 } });
+  }
+  await page.emulateMedia({ colorScheme: o.scheme ?? "light", reducedMotion: "reduce" });
+  await openBoard(page, { prefs: COMMUTE_PREFS, at: o.at });
+  await expect(page.locator("#sea")).toHaveAttribute("data-track", "countdown");
+}
+
+for (const scheme of ["light", "dark"] as const)
+  test(`track: every boat at its own time (${scheme})`, async ({ page }) => {
+    await rail(page, { scheme });
+    await expect(headline(page)).toHaveText("Leave in 12 min");
+    await shot(page, `track-${scheme}`);
+    await panel(page, `track-panel-${scheme}`);
+  });
+
+test("track: a tapped boat, its caption, tie and row wash; the buoy's caption", async ({ page }) => {
+  await rail(page);
+  await tapMark(page, /^6:05 PM ferry/);
+  await expect(page.locator('#rows-body tr.echo[data-sailing-row*=":A8:"]')).toHaveCount(1);
+  await shot(page, "track-tap-boat");
+  await tapMark(page, /^Your leave-by/);
+  await panel(page, "track-tap-buoy");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await tapMark(page, /^5:20 PM ferry/);
+  await panel(page, "track-tap-dark");
+});
+
+test("track: the keyboard's focus on a boat, with its caption", async ({ page }) => {
+  await rail(page);
+  await page
+    .getByRole("group", { name: /^Today's boats/ })
+    .getByRole("button")
+    .first()
+    .focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.clock.runFor(250);
+  await panel(page, "track-keyboard");
+});
+
+test("track: 320 px, light and dark", async ({ page }) => {
+  await rail(page, { width: 320 });
+  await panel(page, "track-320");
+  await tapMark(page, /^Your leave-by/);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await panel(page, "track-320-dark-buoy");
+});
+
+test("track: the largest text at 320 px, a caption wrapping in its lane", async ({ page }) => {
+  await rail(page, { width: 320, font: 32 });
+  await tapMark(page, /^6:05 PM ferry/);
+  await panel(page, "track-320-largest-text");
+  await tapMark(page, /^Your leave-by/);
+  await panel(page, "track-320-largest-text-buoy");
+});
+
+for (const [lang, file] of [
+  ["es", "track-es"],
+  ["zh-Hant", "track-zh-hant"],
+] as const) {
+  test(`track: ${lang}`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem("wb:lang", l), lang);
+    await rail(page);
+    await tapMark(page, /6:05|6 時 05|下午6:05/);
+    await panel(page, file);
+    await tapMark(page, /./);
+    await panel(page, `${file}-boat`);
+  });
+}
+
+for (const [at, file, mark] of [
+  ["2026-12-07T17:03:00-08:00", "track-past-leave", /^5:20 PM ferry/],
+  ["2026-12-07T17:12:00-08:00", "track-boarding", null],
+  ["2026-12-07T17:20:30-08:00", "track-departed", /^5:20 PM ferry. Departed/],
+] as const)
+  test(`track: ${file.slice(6)}`, async ({ page }) => {
+    await rail(page, { at });
+    await page.clock.runFor(300);
+    if (mark) await tapMark(page, mark);
+    await panel(page, file);
+  });
+
+test("track: a mode switch, Walk to Drive: the buoy slides, no boat moves", async ({ page }) => {
+  await page.setViewportSize(MOBILE);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
+  await stubGeolocation(page, { state: "granted" });
+  await serveTravelTable(page);
+  // Wave motion off for still pictures (the ambient only rides the water); the slide is the switch's own.
+  await seedStorage(
+    page,
+    tripStorage({ route: { from: "sf-ferry-building", to: "alameda-seaplane" }, prefs: { waveMotion: false } }),
+  );
+  await openBoard(page);
+  await answerFix(page, FAR_SHORE);
+  await page.clock.runFor(2000);
+  await tapMark(page, /^5:20 PM ferry/);
+  await shot(page, "track-switch-1-walk");
+  await page
+    .getByRole("toolbar", { name: "Getting there" })
+    .getByRole("button", { name: "Drive", exact: true })
+    .click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(300);
+  await panel(page, "track-switch-2-mid");
+  await page.clock.runFor(700);
+  await shot(page, "track-switch-3-drive");
+  // Reduce Motion: the buoy fades in at its new place; the looks cross-fade.
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.getByRole("toolbar", { name: "Getting there" }).getByRole("button", { name: "Walk", exact: true }).click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(100);
+  await panel(page, "track-switch-reduce-mid");
 });

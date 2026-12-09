@@ -15,7 +15,7 @@ test("a migrated commute: the three levels of attention, with the rider's own mi
   await expect(page.locator("#headline .lead")).toHaveText("Leave in");
   await expect(page.locator("#headline .figure")).toHaveText("12 min");
   await expect(page.locator(".route .stop").first().locator(".lbl")).toHaveText(/^from$/i, { useInnerText: true });
-  await expect(page.locator("#answer .sea .t-boat")).toBeVisible();
+  await expect(page.locator('#answer .sea .t-boat[data-look="solid"]')).toBeVisible();
   await expect(page.locator("#remind-answer")).toHaveText("Remind me to leave");
   await expect(page.locator("#from-name")).toHaveText("San Francisco Ferry Building");
   await expect(page.locator("#to-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");

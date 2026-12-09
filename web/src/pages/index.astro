@@ -373,8 +373,9 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
             <p class="armed-line" id="armed-line" tabindex="-1" hidden></p>
           </div>
         </div>
-        <!-- The track (track-foot.ts draws it): decorative, never a progress bar. -->
-        <div class="sea" id="sea" aria-hidden="true"></div>
+        <!-- The track, the stable rail (track-foot.ts draws it): the drawing is aria-hidden; each boat
+             and the buoy is an element in a group labelled by the engine, never a progress bar. -->
+        <div class="sea" id="sea"></div>
       </section>
 
       <noscript>

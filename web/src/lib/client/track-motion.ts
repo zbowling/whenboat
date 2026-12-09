@@ -1,41 +1,46 @@
-// Boat progress on the answer panel's foot: the motion model (DRAFT spec,
-// docs/design/studies/motion/spec-draft.md §2–§9). The same model as the apps'
-// (apple/WhenBoatKit/Sources/WhenBoatUI/TrackMotion.swift and TrackScene.swift,
-// Android's TrackModel.kt): the engine's `Track` says which sailings are on the
-// track and how many whole minutes each is from the pier; this file turns
-// successive tracks into tweens (a minute step, a departure's turn, a fade in
-// place), draws the boat that left lingering on its way out (spec §17.2),
-// and evaluates them, with the ambient wave and bob, at a frame time. Pure: no
-// DOM, no clock. Frame times are seconds on the page's animation clock and
-// never feed a decision. x belongs to the timetable; y and tilt belong to the
-// water. The view rules it shares with the apps are pinned in
-// service/fixtures/track/cases.json `motion` (test/track-motion.test.ts).
+// The answer panel's track, the stable rail (docs/design/track-continuum.md,
+// owner-approved 2026-12-08): the motion model. Pure: no DOM, no clock. The
+// engine's `continuum()` says which sailings are on the rail, their roles,
+// looks and minutes, the buoy (your cut-off) and every caption;
+// `continuumLayout()` says where each glyph is at a width. This file turns
+// successive rails into tweens and evaluates them, with the ambient wave and
+// bob, at a frame time. Frame times are seconds on the page's animation
+// clock and never feed a decision. x belongs to the timetable (time only,
+// never the mode); y and tilt belong to the water.
+//
+// The rules (spec §4 and §5): a minute step glides every boat one minute
+// (1.2 s); a mode switch slides only the buoy (600 ms, sine ease-in-out) and
+// each boat it crosses changes its look as the buoy reaches its bow, with the
+// light hopping in one beat; no boat moves on a mode switch. A plan change
+// (another pair, a new window W) cross-fades the whole rail (200 ms).
+// Reduce Motion: jumps, and 200 ms cross-fades. The view numbers the three
+// panels share are in service/fixtures/track/continuum.json `motion`
+// (test/track-motion.test.ts).
 
 import {
-  type BoatRole,
-  type Track,
-  type TrackBoat,
-  TRACK_DOCK_INSET,
-  type TrackMode,
-  TRACK_OVERLAP,
-  TRACK_PASS_GAP,
-  type TrackVariant,
-  trackLayout,
+  CONTINUUM_BUOY_SLIDE_SECONDS,
+  continuumLayout,
+  continuumLightHop,
+  continuumLookDelay,
+  CONTINUUM_SLIDE_MIN_POINTS,
+  type GlyphLook,
+  type Rail,
+  type RailRole,
+  TRACK_BEAD_TO_CENTER,
+  TRACK_BERTH_INSET,
+  TRACK_BOW_TO_CENTER,
+  TRACK_LINGER_MINUTES,
 } from "../engine/track";
 
-// ─── Curves and tweens (spec §9) ───
+// ─── Curves and tweens ───
 
-export type Curve = "linear" | "step" | "accelerate" | "easeInOut" | "easeOut" | "easeIn";
+export type Curve = "linear" | "step" | "sine" | "easeInOut" | "easeOut";
 
-const CURVES: Record<Curve, readonly [number, number, number, number]> = {
-  linear: [0, 0, 1, 1],
+const CURVES: Record<Exclude<Curve, "linear" | "sine">, readonly [number, number, number, number]> = {
   /** A minute step: cubic-bezier(.45, 0, .55, 1). */
   step: [0.45, 0, 0.55, 1],
-  /** The sail-off: cubic-bezier(.4, 0, 1, 1). */
-  accelerate: [0.4, 0, 1, 1],
   easeInOut: [0.42, 0, 0.58, 1],
   easeOut: [0, 0, 0.58, 1],
-  easeIn: [0.42, 0, 1, 1],
 };
 
 /** The eased progress for a linear progress `p` in 0…1. */
@@ -43,6 +48,8 @@ export function ease(curve: Curve, p: number): number {
   if (p <= 0) return 0;
   if (p >= 1) return 1;
   if (curve === "linear") return p;
+  // The buoy's slide: sine ease-in-out, the curve continuumLookDelay inverts.
+  if (curve === "sine") return 0.5 - 0.5 * Math.cos(Math.PI * p);
   const [x1, y1, x2, y2] = CURVES[curve];
   const bez = (t: number, a: number, b: number) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
   let lo = 0;
@@ -141,14 +148,14 @@ export function wavePath(width: number): string {
   return d;
 }
 
-// ─── Ambient motion (spec §7) ───
+// ─── Ambient motion ───
 
 /** `run` drifts and bobs; `still` settles over 1.2 s where it is; `off` is the Reduce Motion pose (phase 0, no bob). */
 export type AmbientMode = "run" | "still" | "off";
 
-/** Everything that decides whether the ambient runs (spec §7, "When it runs"). */
+/** Everything that decides whether the ambient runs. */
 export interface AmbientConditions {
-  /** The foot draws a track that counts down (not `rest`, wide enough). */
+  /** The foot draws a rail that counts down (not `rest`, wide enough). */
   countdown: boolean;
   /** The shown answer is still valid: now is before `validUntil + 2 s`. */
   current: boolean;
@@ -168,7 +175,7 @@ export function ambientMode(c: AmbientConditions): AmbientMode {
 /** One wavelength (200 units) a minute. */
 export const AMBIENT_SPEED = WAVE_PERIOD / 60;
 export const AMBIENT_EASE = 1.2;
-/** ±1.5 px over a 6 s sine (fixtures `BOB_POINTS`, `BOB_PERIOD_SECONDS`). */
+/** ±1.5 px over a 6 s sine. */
 export const BOB_POINTS = 1.5;
 export const BOB_PERIOD_SECONDS = 6;
 
@@ -234,159 +241,239 @@ export class AmbientWave {
   }
 }
 
-// ─── The label lane (spec §4.4) ───
+// ─── The view numbers the panels share (continuum.json `motion`) ───
 
-/** The label's top in the foot: 6 px below the lowest point the wave reaches. */
-export const LANE_LABEL_TOP = 28;
-export const LANE_BOTTOM = 5;
-/** The text inset the label never crosses. */
-export const LANE_INSET = 22;
-/** The widest label, measured after its warning glyph: the engine's boarding label has no time (2026-12-07). */
-export const LANE_WIDEST_LABEL = "Likely boarding";
-/** The docked boat's bow, from its center: the pier starts ahead of it and the label ends at it. */
-export const BOW = 19;
+export const LOOK_FADE_SECONDS = 0.25;
+export const REDUCED_FADE_SECONDS = 0.2;
+/** Leave-by passes (solid to dashed, outline to solid) with no slide: a 600 ms cross-fade. */
+export const ROLE_FADE_SECONDS = 0.6;
+export const STEP_GLIDE_SECONDS = 1.2;
+/** A departed boat drifts this far past its place under the pier over its 2 minutes. */
+export const DEPARTED_DRIFT_POINTS = 10;
+/** A sailing that enters W, or a boat that comes back into view: it fades in where it is. */
+export const ENTER_FADE_SECONDS = 0.3;
+/** A plan change (another pair, a new window): the whole rail cross-fades. */
+export const PLAN_FADE_SECONDS = 0.2;
+export const CAPTION_SECONDS = 4;
+export const CAPTION_FADE_SECONDS = 0.2;
+export const CAPTION_REWORD_SECONDS = 0.25;
+export const CAPTION_REWORD_FROM = 0.25;
+/** Pointer hover: resting this long on a glyph shows its caption. */
+export const HOVER_SECONDS = 0.3;
+/** A tap goes to the nearest glyph along the track within this. */
+export const TAP_REACH_POINTS = 36;
+/** The caption never comes nearer the panel's edges than this. */
+export const CAPTION_INSET_POINTS = 16;
+export const BUOY_HALO_POINTS = 3;
+export const ROW_ECHO_OPACITY = 0.08;
 
-/** 2 when the widest label and its glyph (measured at `widest` px) can't fit between the text inset and the berth's bow, else 1. */
-export const laneLines = (width: number, widest: number): 1 | 2 =>
-  widest * 1.03 > width - TRACK_DOCK_INSET + BOW - LANE_INSET ? 2 : 1;
+/** Back to front (continuum.json `motion.drawOrder`): the buoy in front of the missed and departed boats. */
+export type RailLayer = "wave" | "pastLeave" | "departed" | "buoy" | "later" | "primary" | "pier" | "waveOverPilings";
+export const DRAW_ORDER: readonly RailLayer[] = [
+  "wave",
+  "pastLeave",
+  "departed",
+  "buoy",
+  "later",
+  "primary",
+  "pier",
+  "waveOverPilings",
+];
+
+/** The layer a glyph draws in, by its look. */
+export const layerOf = (look: GlyphLook): RailLayer =>
+  look === "solid"
+    ? "primary"
+    : look === "outline" || look === "bead"
+      ? "later"
+      : look === "gone"
+        ? "departed"
+        : "pastLeave";
+
+/** Seconds behind the lit boat's bob, so two boats never bob in lockstep. */
+export const BOB_LAG_SECONDS: Readonly<Record<RailRole, number>> = {
+  primary: 0,
+  pastLeave: 1.5,
+  departed: 1.5,
+  later: 3,
+  parked: 3,
+};
+
+// ─── The tap's wobble (the motion spec's §17.1 numbers; no wobble under Reduce Motion) ───
+
+export const TAP_HOLD_SECONDS = 1.4;
+export const TAP_ATTACK_SECONDS = 0.15;
+export const TAP_EASE_SECONDS = 0.6;
+export const TAP_ROCK_DEGREES = 3;
+export const TAP_ROCK_PERIOD_SECONDS = 0.8;
+export const TAP_BOB_RATE = 2.5;
+
+interface Wobble {
+  start: number;
+  /** The strength it rose from (0 for a first tap; where it had eased to for a repeat). */
+  from: number;
+}
+
+/** 0…1: how strongly a wobble that started at `w.start` runs at `t`. */
+export function wobbleStrength(w: Wobble | null, t: number): number {
+  if (!w) return 0;
+  const e = t - w.start;
+  if (e < 0) return 0;
+  if (e < TAP_ATTACK_SECONDS) return w.from + (1 - w.from) * (e / TAP_ATTACK_SECONDS);
+  if (e < TAP_HOLD_SECONDS) return 1;
+  const p = (e - TAP_HOLD_SECONDS) / TAP_EASE_SECONDS;
+  return p >= 1 ? 0 : (1 - p) * (1 - p);
+}
+
+const wobbleEnd = (w: Wobble | null) => (w ? w.start + TAP_HOLD_SECONDS + TAP_EASE_SECONDS : -Infinity);
+
+// ─── Captions: line breaking and the lane (spec §5) ───
+
+/** A piece of caption text: the title is bold, the rest regular. */
+export interface CaptionRun {
+  text: string;
+  bold: boolean;
+}
+
+/** CJK characters break anywhere between them; everything else breaks at spaces. */
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]/u;
+
+/** Unbreakable pieces of `runs`, each with what follows it when the line goes on (a space) or not. */
+export function captionTokens(runs: readonly CaptionRun[]): CaptionRun[] {
+  const out: CaptionRun[] = [];
+  for (const r of runs)
+    for (const piece of r.text.split(/(?<=\s)/u)) {
+      if (!piece) continue;
+      if (!CJK.test(piece)) {
+        out.push({ text: piece, bold: r.bold });
+        continue;
+      }
+      // Each CJK character on its own; a run of other characters stays whole (a time, a number).
+      for (const m of piece.matchAll(
+        /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]|[^\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]+/gu,
+      ))
+        out.push({ text: m[0], bold: r.bold });
+    }
+  return out;
+}
+
+/**
+ * The caption broken into lines no wider than `width` (px), measured by
+ * `measure(text, bold)`. A token that is wider than the line on its own
+ * takes a line by itself. Trailing spaces don't count toward a line's width.
+ */
+export function wrapCaption(
+  runs: readonly CaptionRun[],
+  width: number,
+  measure: (text: string, bold: boolean) => number,
+): CaptionRun[][] {
+  const lines: CaptionRun[][] = [];
+  let line: CaptionRun[] = [];
+  let used = 0;
+  const trimmed = (t: CaptionRun) => measure(t.text.trimEnd(), t.bold);
+  for (const t of captionTokens(runs)) {
+    const w = measure(t.text, t.bold);
+    if (line.length && used + trimmed(t) > width + 0.01) {
+      lines.push(line);
+      line = [];
+      used = 0;
+      if (!t.text.trim()) continue;
+    }
+    line.push(t);
+    used += w;
+  }
+  if (line.length) lines.push(line);
+  // Merge neighbouring pieces of the same weight, and drop each line's trailing space.
+  return lines.map((l) => {
+    const merged: CaptionRun[] = [];
+    for (const t of l) {
+      const last = merged.at(-1);
+      if (last?.bold === t.bold) last.text += t.text;
+      else merged.push({ ...t });
+    }
+    const end = merged.at(-1);
+    if (end) end.text = end.text.trimEnd();
+    return merged.filter((m) => m.text.length > 0);
+  });
+}
+
+/** A caption as runs: the bold title, the layout's dot, then the status. */
+export const captionRuns = (c: { title: string; status: string }): CaptionRun[] => [
+  { text: c.title, bold: true },
+  { text: ` · ${c.status}`, bold: false },
+];
+
+/** The width of a wrapped line. */
+export const lineWidth = (line: readonly CaptionRun[], measure: (text: string, bold: boolean) => number) =>
+  line.reduce((s, r) => s + measure(r.text, r.bold), 0);
+
+/**
+ * Where a caption `w` px wide goes: centred under its glyph's `x`, kept
+ * CAPTION_INSET_POINTS from both edges of a panel `width` wide.
+ */
+export const captionLeft = (x: number, w: number, width: number) =>
+  Math.max(CAPTION_INSET_POINTS, Math.min(width - CAPTION_INSET_POINTS - w, x - w / 2));
+
+/** A glyph or the buoy the rider can tap: its id (`buoy` for the buoy) and its center along the track. */
+export interface RailTarget {
+  id: string;
+  x: number;
+}
+
+/** The tap's target: the nearest along the track within TAP_REACH_POINTS; null on open water. */
+export function nearestTarget(targets: readonly RailTarget[], x: number): RailTarget | null {
+  let best: RailTarget | null = null;
+  let dx = Infinity;
+  for (const t of targets) {
+    const d = Math.abs(t.x - x);
+    if (d <= TAP_REACH_POINTS && d < dx) {
+      best = t;
+      dx = d;
+    }
+  }
+  return best;
+}
+
+/** The targets a rail draws at a width, in accessibility order (the marks' order: departure order, the buoy after the primary). */
+export function railTargets(rail: Rail, width: number): RailTarget[] {
+  const layout = continuumLayout(rail, width);
+  if (layout.still) return [];
+  const at = new Map(layout.glyphs.filter((g) => g.drawn).map((g) => [g.sailingId, g.x]));
+  return rail.marks.flatMap((m) => {
+    const x = m.id === "buoy" ? layout.buoyX : (at.get(m.id) ?? null);
+    return x === null ? [] : [{ id: m.id, x }];
+  });
+}
 
 // ─── The scene ───
 
-/** `full`: every motion. `reduced`: positions jump and changes are immediate. `snap`: everything in place at once. */
+/** `full`: every motion. `reduced`: positions jump and changes cross-fade in 200 ms. `snap`: everything in place at once. */
 export type MotionStyle = "full" | "reduced" | "snap";
 
-export interface TrackFootInput {
-  track: Track;
-  /** The injected clock's instant (ms) the track and the answer were computed at. */
+export interface RailFootInput {
+  rail: Rail;
+  /** The injected clock's instant (ms) the rail and the answer were computed at. */
   now: number;
-  /** The pair on screen: a change cross-fades the boats instead of moving them. */
+  /** The pair on screen: another pair cross-fades the whole rail. */
   routeKey: string;
-  variant: TrackVariant;
 }
 
-export type TrackLayer = "wave" | "buoy" | "boats" | "pier" | "waveOverPilings";
-/** Back to front (fixtures `drawOrder`): the wave, the buoy, the boats, the pier, then the wave over the pilings. */
-export const DRAW_ORDER: readonly TrackLayer[] = ["wave", "buoy", "boats", "pier", "waveOverPilings"];
-/** Back to front among the boats (fixtures `boatOrder`); a boat that is leaving draws with the `pastLeave` ones. */
-export const BOAT_ORDER: readonly BoatRole[] = ["next", "pastLeave", "primary"];
-/** An outline boat has no speed dash (fixtures `OUTLINE_SPEED_DASH`): the dash belongs to the one solid boat. */
-export const OUTLINE_SPEED_DASH = false;
-/** The later-sailing mark is the whole mark at 70 % (fixtures `LATER_MARK_SCALE`). */
-export const LATER_MARK_SCALE = 0.7;
-/** A departure this long ago is "departed while away": gone, with no sail-off (fixtures `SAIL_OFF_WINDOW_SECONDS`). */
-export const SAIL_OFF_WINDOW_SECONDS = 10;
-/** A departing boat fades out over this many px past the berth (fixtures `SAIL_OFF_FADE_POINTS`). */
-export const SAIL_OFF_FADE_POINTS = 12;
-/** Seconds behind the primary's bob (fixtures `BOB_LAG_SECONDS`), so two boats never bob in lockstep. */
-export const BOB_LAG_SECONDS: Readonly<Record<BoatRole, number>> = { primary: 0, pastLeave: 1.5, next: 3 };
-/** How much of the bob a glyph takes (fixtures `BOB_SCALE`): the later-sailing mark bobs by its own scale. */
-export const bobScale = (later: number) => 1 - (1 - LATER_MARK_SCALE) * Math.max(0, Math.min(1, later));
-/** Off-stage: where a departing boat heads, past the panel's trailing edge. */
-const OFF_STAGE = 24;
-const REST_ID = "rest";
-
-// ─── The lingering departed boat (spec §17.2; fixtures `motion.playful`) ───
-
-/** The departed boat cross-fades into the dimmed, mirrored outline over this long. */
-export const LINGER_TURN_SECONDS = 0.6;
-/** How far out it pulls, toward open water (less when the buoy is nearer). */
-export const LINGER_DRIFT_POINTS = 18;
-/** It has pulled all the way out this long after it left (an ease-out cubic). */
-export const LINGER_DRIFT_SECONDS = 4;
-/** It is never drawn above this: the one dimmed boat, only ever on its way out. */
-export const LINGER_OPACITY = 0.55;
-/** It fades out over its last 60 s and is gone at lingerUntil. */
-export const LINGER_FADE_SECONDS = 60;
-/** A departed boat with no lingering outline drawn for it fades in place over this long. */
-export const LINGER_HIDDEN_FADE_SECONDS = 0.2;
-
-/** 0…1: how much of its drift the boat has made `seconds` after it left. */
-export const lingerOut = (seconds: number) => 1 - (1 - Math.max(0, Math.min(1, seconds / LINGER_DRIFT_SECONDS))) ** 3;
-
-/** The boat that left, as the foot draws it: a sailing in the timetable, never a vessel's position. */
-export interface FootLinger {
-  id: string;
-  /** ms on the injected clock. */
-  departedAt: number;
-  lingerUntil: number;
-  xDock: number;
-  /** How far out it goes: LINGER_DRIFT_POINTS, or less so it is never nearer than TRACK_PASS_GAP to the buoy. */
-  drift: number;
-}
-
-export interface LingerPose {
-  /** Its center: between the berth and `drift` out toward open water, never toward the pier. */
-  x: number;
-  /** LINGER_OPACITY until the last LINGER_FADE_SECONDS, then down to 0 at lingerUntil. */
-  opacity: number;
-  /** 0 → 1 over LINGER_TURN_SECONDS: how far the cross-fade into the mirrored outline has come. */
-  turn: number;
-}
-
-/**
- * The boat to draw lingering, or null: the latest of the engine's
- * `departing`, unless a drawn boat (center x in `boats`) is within
- * TRACK_OVERLAP of anywhere on its way: the lowest priority on the track.
- */
-export function footLinger(
-  track: Track,
-  boats: readonly number[],
-  buoyX: number | null,
-  xDock: number,
-): FootLinger | null {
-  const last = track.departing.at(-1);
-  if (!last) return null;
-  const room = buoyX === null ? LINGER_DRIFT_POINTS : xDock - (buoyX + TRACK_PASS_GAP);
-  const drift = Math.max(0, Math.min(LINGER_DRIFT_POINTS, room));
-  if (boats.some((x) => x > xDock - drift - TRACK_OVERLAP && x < xDock + TRACK_OVERLAP)) return null;
-  return { id: last.sailingId, departedAt: last.departedAt, lingerUntil: last.lingerUntil, xDock, drift };
-}
-
-/**
- * Where `l` is at the injected clock's `now`, or null outside its window.
- * Opened mid-window it is wherever `now` puts it, with no replay. With
- * motion reduced it stands at its full drift, already turned and dimmed, and
- * is gone at once at lingerUntil.
- */
-export function lingerPose(l: FootLinger, now: number, reduce: boolean): LingerPose | null {
-  if (now < l.departedAt || now >= l.lingerUntil) return null;
-  if (reduce) return { x: l.xDock - l.drift, opacity: LINGER_OPACITY, turn: 1 };
-  const gone = (now - l.departedAt) / 1000;
-  const left = (l.lingerUntil - now) / 1000;
-  return {
-    x: l.xDock - l.drift * lingerOut(gone),
-    opacity: LINGER_OPACITY * Math.max(0, Math.min(1, left / LINGER_FADE_SECONDS)),
-    turn: Math.max(0, Math.min(1, gone / LINGER_TURN_SECONDS)),
-  };
-}
-
-/**
- * Whether a boat whose place changed glides there (the 1.2 s minute step):
- * only when its minutes changed by exactly one on an unchanged scale. More
- * than a minute at once (back from a hidden tab, new data), or the same
- * minutes on a new scale (the buoy moved), cross-fades in place: nothing
- * crosses the track faster than the timetable does (spec §1).
- */
-export const glides = (from: number, to: number, rescaled: boolean) => !rescaled && Math.abs(to - from) === 1;
+/** The looks a glyph draws in, cross-fading: `gone` draws as the dashed outline. */
+export type DrawnLook = "solid" | "outline" | "dashed" | "bead" | "ring";
+const DRAWN: readonly DrawnLook[] = ["solid", "outline", "dashed", "bead", "ring"];
+const drawnLook = (l: GlyphLook): DrawnLook => (l === "gone" ? "dashed" : l);
 
 interface Glyph {
   id: string;
-  role: BoatRole | null;
+  role: RailRole;
+  look: GlyphLook;
   minutes: number;
-  x: Tween;
+  /** The glyph's leading (pier-side) edge: x belongs to the timetable. */
+  bow: Tween;
   opacity: Tween;
-  /** 0 the solid mark, 1 the outline. */
-  outline: Tween;
-  /** 1 the later-sailing mark. */
-  later: Tween;
-  /** A confident `cannot`: the outline is dashed. */
-  dashed: boolean;
-  /** ms on the injected clock. */
-  departsAt: number;
+  weights: Record<DrawnLook, Tween>;
   /** Set when it is going: removed after this frame time. */
   gone: number | null;
-  /** Set when it is sailing off: the x it left from. */
-  sailFrom: number | null;
 }
 
 interface Buoy {
@@ -395,518 +482,516 @@ interface Buoy {
   gone: number | null;
 }
 
-export interface FrameBoat {
+export interface FrameGlyph {
   id: string;
-  /** The center of the mark's 40 × 20 box. */
-  x: number;
-  /** The top of the mark's box, in the wave box (0 at its top; −9 is the v3 pose). */
-  top: number;
+  bow: number;
+  /** The hull's 40 × 20 box: its center x and top (in the wave box; −9 is the v3 pose). */
+  hullX: number;
+  hullTop: number;
+  /** The bead's or ring's center. */
+  beadX: number;
+  beadY: number;
   /** Degrees, positive is clockwise. */
   tilt: number;
   opacity: number;
-  outline: number;
-  later: number;
-  dashed: boolean;
+  weights: Record<DrawnLook, number>;
+  layer: RailLayer;
 }
 
-/** The boat that left, at one frame: a dimmed outline, mirrored so its bow points away from the pier. */
-export interface FrameLinger {
+export interface FrameBuoy {
+  x: number;
+  /** The wave line at x (snapped to device pixels). */
+  y: number;
+  tilt: number;
+  opacity: number;
+}
+
+/** The caption's tie: a hairline from its glyph down to the lane, with a dot at the glyph end. */
+export interface FrameTie {
   id: string;
   x: number;
-  top: number;
-  tilt: number;
+  /** The glyph end, in the wave box. */
+  y: number;
   opacity: number;
 }
 
 /** What the foot draws at one frame time. */
-export interface TrackFrame {
+export interface RailFrame {
   width: number;
   phase: number;
   /** The wave draws on left to right on first data: the visible fraction. */
   reveal: number;
   pier: number;
-  buoys: { x: number; y: number; opacity: number }[];
-  /** Drawn behind every boat. */
-  linger: FrameLinger | null;
-  boats: FrameBoat[];
+  buoys: FrameBuoy[];
+  /** In draw order within their layers. */
+  glyphs: FrameGlyph[];
+  tie: FrameTie | null;
+  /** The caption's own opacity (it fades with its tie, and re-words from 25 %). */
+  caption: { id: string; opacity: number } | null;
 }
 
-const look = (role: BoatRole | null): [outline: number, later: number] =>
-  role === "pastLeave" ? [1, 0] : role === "next" ? [1, 1] : [0, 0];
+const lookWeights = (look: GlyphLook, value = 1): Record<DrawnLook, Tween> =>
+  Object.fromEntries(DRAWN.map((l) => [l, held(l === drawnLook(look) ? value : 0)])) as Record<DrawnLook, Tween>;
 
-const z = (g: Glyph) => {
-  if (g.gone !== null) return BOAT_ORDER.indexOf("pastLeave");
-  return g.role ? BOAT_ORDER.indexOf(g.role) : BOAT_ORDER.length - 1;
-};
-
-/** One `apply`: when it starts, and how. */
-interface Change {
-  t: number;
-  now: number;
-  full: boolean;
-  /** First data: the wave draws on, everything fades in where it is. */
-  launching: boolean;
-  /** A route flip or a mode change: the boats and markers cross-fade (200 ms). */
-  swapAll: boolean;
-  /** The clock went back: nothing sails off. */
-  backward: boolean;
-  /** The window or the leave mark changed: no boat glides to its remapped place. */
-  rescaled: boolean;
-  /** The sailings the timetable still has on their way out (`track.departing`): none of them sails off. */
-  departing: ReadonlySet<string>;
-}
+/** A departed boat's drift under the pier: half its minute in, so it eases on through both of them. */
+export const departedDrift = (minutesSinceDeparture: number) =>
+  DEPARTED_DRIFT_POINTS * Math.min(1, (minutesSinceDeparture + 0.5) / TRACK_LINGER_MINUTES);
 
 interface Wanted {
   id: string;
-  boat: TrackBoat | null;
-  x: number;
+  role: RailRole;
+  look: GlyphLook;
+  minutes: number;
+  bow: number;
+  opacity: number;
 }
 
 /**
- * Successive tracks turned into tweens. `apply` takes each new track (the
- * engine's minute grid, a departure, new data, a flip); `frame` evaluates
- * everything at a frame time.
+ * Successive rails turned into tweens. `apply` takes each new rail (a minute
+ * step, a mode switch, a departure, new data, another pair); `frame`
+ * evaluates everything at a frame time.
  */
-export class TrackScene {
+export class RailScene {
   private glyphs: Glyph[] = [];
   private buoys: Buoy[] = [];
   private pier = held(0);
   private reveal = held(1);
   private width = 0;
-  private mode: TrackMode | null = null;
-  /** Whether the last track drew as a track (countdown, wide enough, current). */
+  /** Whether the last rail drew as a rail (countdown, wide enough, current). */
   isTrack = false;
-  private routeKey: string | null = null;
-  private lastNow: number | null = null;
-  private scale: string | null = null;
-  private serial = 0;
-  /** The boat that left, lingering (spec §17.2): where it is and how far it has faded come from the clock. */
-  private linger: FootLinger | null = null;
-  /** Its own fade when the track brings it in or takes it away other than by its clock. */
-  private lingerShown = held(1);
-  /** Whether it is cross-fading in from the boat that just left; false when it was simply found out there. */
-  private lingerTurning = false;
-  /** Set when the track stopped drawing it before its time: removed after this frame time. */
-  private lingerGone: number | null = null;
-  /** Reduce Motion: the lingering boat stands still. */
+  private planKey: string | null = null;
+  private first = true;
+  private wobbles = new Map<string, Wobble>();
   private reduced = false;
-  /** The frame time of the last `apply`, which was `lastNow` on the injected clock. */
-  private lastT = 0;
+  private style: MotionStyle | null = null;
+  /** The caption's glyph and its fades. */
+  private cap: { id: string; shown: Tween; word: Tween } | null = null;
+  private capGone: { id: string; shown: Tween; word: Tween; until: number } | null = null;
+  /** The last apply's buoy slide, for tests: from, to, and when the light hops (seconds after the slide starts). */
+  lastSlide: { from: number; to: number; hop: number | null } | null = null;
 
   /**
    * `t` is the frame time the change starts. `launch` draws the wave on and
    * fades everything in where it is (first data). `stale`: the shown answer
    * is no longer current (`validUntil + 2 s` passed with no new one), so the
-   * foot draws as `rest`: the boats cross-fade to the v3 resting boat and the
-   * pier and buoy fade out (spec §7, "Settle and resume").
+   * foot rests: the boats, the buoy and the pier fade out.
    */
-  apply(input: TrackFootInput, width: number, style: MotionStyle, launch: boolean, stale: boolean, t: number) {
-    // Reduce Motion (or a snap) ends whatever is in flight: nothing keeps moving under it.
-    if (style !== "full") this.finish();
+  apply(input: RailFootInput, width: number, style: MotionStyle, launch: boolean, stale: boolean, t: number) {
+    // Reduce Motion turned on (or a snap) ends whatever is in flight: nothing keeps moving under it.
+    if (style === "snap" || (style === "reduced" && this.style === "full")) this.finish();
+    this.style = style;
     this.prune(t);
-    const track = input.track;
-    const layout = trackLayout(track, width, input.variant);
+    const rail = input.rail;
+    const layout = continuumLayout(rail, width);
     const still = layout.still || stale;
-    const buoyX = still ? null : layout.buoyX;
-    const scale = `${track.windowMinutes}|${track.leaveMarkMinutes}`;
-    const first = this.lastNow === null;
-    const relayout = !first && Math.abs(width - this.width) > 0.5;
-    // The draw-on only while the track counts down; in rest everything simply appears.
+    const relayout = !this.first && Math.abs(width - this.width) > 0.5;
     const launching = launch && style === "full" && !still;
-    // A foot's first track without a launch, and a new width, put everything in its place at once.
-    const full = style === "full" && !((first && !launching) || relayout);
-    const c: Change = {
-      t,
-      now: input.now,
-      full,
-      launching,
-      swapAll:
-        full && !first && (input.routeKey !== this.routeKey || track.mode !== this.mode || still === this.isTrack),
-      backward: this.lastNow !== null && input.now < this.lastNow,
-      rescaled: this.scale !== null && this.scale !== scale,
-      departing: new Set(still ? [] : track.departing.map((d) => d.sailingId)),
-    };
+    const planKey = `${input.routeKey}|${rail.windowMinutes}`;
+    const plan = !this.first && planKey !== this.planKey;
+    const resting = !this.first && still === this.isTrack;
+    // A foot's first rail without a launch, and a new width, put everything in its place at once; so
+    // does the rail coming or going under Reduce Motion (a stale answer, data on its way).
+    const animate =
+      style !== "snap" && !((this.first && !launching) || relayout) && !(style === "reduced" && resting && !plan);
+    const full = animate && style === "full";
+    // Another pair or a new window W (a plan change), or the rail coming or going: the whole rail cross-fades.
+    const swap = animate && (plan || resting);
     if (relayout) {
-      // A new width: nothing glides or ghosts across the resized panel, and what was in flight ends.
       this.finish();
       this.glyphs = [];
       this.buoys = [];
-      this.linger = null;
     }
     this.reduced = style === "reduced";
-    this.applyPier(still, launch, c);
-    this.applyBuoy(buoyX, c);
+    this.applyPier(still, launch, launching, animate, t);
 
-    // The boats on the water: the engine's, as the layout draws them; the resting boat in rest.
+    // The buoy (spec §4): a mode switch slides it; nothing else moves.
+    const buoyX = still ? null : layout.buoyX;
+    const live = this.buoys.findLast((b) => b.gone === null) ?? null;
+    const fromX = live ? live.x.to : null;
+    let slide: { from: number; to: number } | null = null;
+    const fadeIn = (b: Buoy, d: number, delay = 0) => {
+      set(b.opacity, 0);
+      move(b.opacity, 1, t, d, "easeInOut", delay);
+    };
+    const drop = (b: Buoy, d: number) => {
+      if (d > 0) {
+        move(b.opacity, 0, t, d, "easeInOut");
+        b.gone = t + d;
+      } else {
+        set(b.opacity, 0);
+        b.gone = t;
+      }
+    };
+    const fade = full ? PLAN_FADE_SECONDS : animate ? REDUCED_FADE_SECONDS : 0;
+    if (live && buoyX !== null && !swap) {
+      if (Math.abs(live.x.to - buoyX) > CONTINUUM_SLIDE_MIN_POINTS) {
+        if (full) {
+          move(live.x, buoyX, t, CONTINUUM_BUOY_SLIDE_SECONDS, "sine");
+          slide = { from: fromX ?? buoyX, to: buoyX };
+        } else if (animate) {
+          // Reduce Motion: it fades in at its new place (200 ms).
+          drop(live, REDUCED_FADE_SECONDS);
+          const b: Buoy = { x: held(buoyX), opacity: held(1), gone: null };
+          fadeIn(b, REDUCED_FADE_SECONDS);
+          this.buoys.push(b);
+        } else set(live.x, buoyX);
+      }
+    } else {
+      if (live) drop(live, fade);
+      if (buoyX !== null) {
+        const b: Buoy = { x: held(buoyX), opacity: held(1), gone: null };
+        if (launching) fadeIn(b, 0.4, 0.3);
+        else if (animate) fadeIn(b, full ? (swap ? PLAN_FADE_SECONDS : ENTER_FADE_SECONDS) : REDUCED_FADE_SECONDS);
+        this.buoys.push(b);
+      }
+    }
+
+    // The boats: the glyphs the layout draws, each at its bow (time only).
     const wanted: Wanted[] = still
-      ? [{ id: REST_ID, boat: null, x: layout.xDock }]
-      : track.boats.flatMap((boat, i) => {
-          const at = layout.boats[i];
-          return at?.drawn ? [{ id: boat.sailingId, boat, x: at.x }] : [];
+      ? []
+      : layout.glyphs.flatMap((g, i) => {
+          if (!g.drawn) return [];
+          const b = rail.boats[i];
+          if (!b) return [];
+          const bow = b.role === "departed" ? g.bow + departedDrift(b.minutesSinceDeparture ?? 0) : g.bow;
+          return [{ id: g.sailingId, role: b.role, look: g.look, minutes: b.minutesToDock, bow, opacity: g.opacity }];
         });
-    // Before the boats: the turn needs the boat it turns from, still drawn here.
-    this.applyLinger(
-      still
-        ? null
-        : footLinger(
-            track,
-            wanted.map((w) => w.x),
-            buoyX,
-            layout.xDock,
-          ),
-      c,
-    );
+    // When the light hops: at the old or new lit boat's crossing, else the slide's midpoint.
+    let hop: number | null = null;
+    if (slide) {
+      const oldLit = this.glyphs.find((g) => g.gone === null && g.look === "solid");
+      const newLit = wanted.find((w) => w.look === "solid");
+      if (oldLit && newLit && oldLit.id !== newLit.id)
+        hop = continuumLightHop(slide.from, slide.to, oldLit.bow.to, newLit.bow);
+    }
+    this.lastSlide = slide ? { ...slide, hop } : null;
+
     for (const w of wanted) {
-      const g = this.glyphs.find((x) => x.id === w.id);
-      if (g) this.update(g, w, c);
-      else this.glyphs.push(this.added(w, c));
+      const g = this.glyphs.find((x) => x.id === w.id && x.gone === null);
+      if (g && !swap) this.update(g, w, { t, full, animate, slide, hop });
+      else {
+        if (g) this.leave(g, t, fade);
+        this.glyphs.push(this.added(w, t, { launching, full, animate, swap }));
+      }
     }
     const ids = new Set(wanted.map((w) => w.id));
-    for (const g of this.glyphs) if (!ids.has(g.id) && g.gone === null) this.leave(g, c);
-    // Stable: within a layer, the order they came in.
-    this.glyphs = this.glyphs
-      .map((g, i) => ({ g, i }))
-      .sort((a, b) => z(a.g) - z(b.g) || a.i - b.i)
-      .map((x) => x.g);
+    for (const g of this.glyphs)
+      if (g.gone === null && !ids.has(g.id))
+        this.leave(g, t, !animate ? 0 : full ? (g.role === "departed" ? ROLE_FADE_SECONDS : PLAN_FADE_SECONDS) : fade);
 
-    this.mode = track.mode;
     this.isTrack = !still;
-    this.routeKey = input.routeKey;
+    this.planKey = planKey;
     this.width = width;
-    this.lastNow = input.now;
-    this.lastT = t;
-    this.scale = scale;
+    this.first = false;
+    // A caption whose glyph went fades with it.
+    if (this.cap && !this.targetIds(rail, width).has(this.cap.id)) this.caption(null, t);
   }
 
-  /**
-   * The lingering boat follows the track: the one that just left turns in
-   * with its clock (no fade of its own); one found already out there (the
-   * page opened mid-window, a tab back, another route) fades in where the
-   * clock puts it; and one the track no longer draws before its time (the
-   * next boat came in beside it, another route, the foot at rest) fades in place.
-   */
-  private applyLinger(next: FootLinger | null, c: Change) {
-    const shown = this.lingerGone === null ? this.linger : null;
-    if (!next) {
-      if (!shown) return;
-      if (!c.full || c.now >= shown.lingerUntil) {
-        this.linger = null;
-        return;
-      }
-      move(this.lingerShown, 0, c.t, LINGER_HIDDEN_FADE_SECONDS, "easeInOut");
-      this.lingerGone = c.t + LINGER_HIDDEN_FADE_SECONDS;
-      return;
-    }
-    const same = shown?.id === next.id;
-    const back = this.linger?.id === next.id && this.lingerGone !== null;
-    if (!same)
-      this.lingerTurning =
-        c.full &&
-        !c.swapAll &&
-        !c.launching &&
-        !c.backward &&
-        c.now - next.departedAt < LINGER_TURN_SECONDS * 1000 &&
-        this.glyphs.some((g) => g.id === next.id && g.gone === null);
-    this.linger = next;
-    this.lingerGone = null;
-    if (!c.full || this.lingerTurning) set(this.lingerShown, 1);
-    else if (c.launching) {
-      set(this.lingerShown, 0);
-      move(this.lingerShown, 1, c.t, 0.4, "easeOut", 0.3);
-    } else if (!same) {
-      // Coming back mid-fade carries on from where it had faded to.
-      if (!back) set(this.lingerShown, 0);
-      move(this.lingerShown, 1, c.t, 0.3, "easeOut");
-    }
+  private targetIds(rail: Rail, width: number): Set<string> {
+    return new Set(this.isTrack ? railTargets(rail, width).map((x) => x.id) : []);
   }
 
-  /** Whether a boat lingers at the injected clock's `now` (ms): the foot keeps drawing frames for it. */
-  lingers(now: number): boolean {
-    return this.linger !== null && !this.reduced && now < this.linger.lingerUntil;
-  }
-
-  /** The pier and the wave's draw-on: only while the answer counts down. */
-  private applyPier(still: boolean, launch: boolean, c: Change) {
+  private applyPier(still: boolean, launch: boolean, launching: boolean, animate: boolean, t: number) {
     const target = still ? 0 : 1;
-    if (c.launching) {
+    if (launching) {
       set(this.pier, 0);
-      move(this.pier, target, c.t, 0.4, "easeOut", 0.3);
+      move(this.pier, target, t, 0.4, "easeOut", 0.3);
       set(this.reveal, 0);
-      move(this.reveal, 1, c.t, 0.7, "easeOut");
+      move(this.reveal, 1, t, 0.7, "easeOut");
       return;
     }
-    if (launch || !c.full) set(this.reveal, 1);
+    if (launch || !animate) set(this.reveal, 1);
     if (this.pier.to === target) return;
-    if (c.full) move(this.pier, target, c.t, 0.2, "easeInOut");
+    if (animate) move(this.pier, target, t, PLAN_FADE_SECONDS, "easeInOut");
     else set(this.pier, target);
   }
 
-  private applyBuoy(x: number | null, c: Change) {
-    const live = this.buoys.findLast((b) => b.gone === null);
-    if (live) {
-      if (x !== null && !c.swapAll) {
-        // A location estimate or a timing change moves it (600 ms).
-        if (Math.abs(live.x.to - x) > 0.01) {
-          if (c.full) move(live.x, x, c.t, 0.6, "easeInOut");
-          else set(live.x, x);
-        }
-        return;
-      }
-      live.gone = c.t + (c.full ? 0.2 : 0);
-      if (c.full) move(live.opacity, 0, c.t, 0.2, "easeInOut");
-      else set(live.opacity, 0);
+  /** A boat already on the water: a minute step, a departure, a new look for the same sailing. Never moved by the mode. */
+  private update(
+    g: Glyph,
+    w: Wanted,
+    c: {
+      t: number;
+      full: boolean;
+      animate: boolean;
+      slide: { from: number; to: number } | null;
+      hop: number | null;
+    },
+  ) {
+    const { t, full, animate, slide } = c;
+    const departing = w.role === "departed" && g.role !== "departed";
+    if (Math.abs(g.bow.to - w.bow) > 0.01) {
+      const step =
+        Math.abs(g.minutes - w.minutes) === 1 || departing || (w.role === "departed" && g.role === "departed");
+      if (full && step) move(g.bow, w.bow, t, STEP_GLIDE_SECONDS, "step");
+      else if (full && slide && g.minutes === w.minutes)
+        // The catchable hold near a clamped buoy: the bow keeps to the float as the buoy slides.
+        move(g.bow, w.bow, t, CONTINUUM_BUOY_SLIDE_SECONDS, "sine");
+      else if (full) {
+        // More than a minute at once (back from a hidden tab, new data): a cross-fade, never a glide.
+        this.glyphs.push(this.ghost(g, t));
+        set(g.bow, w.bow);
+        set(g.opacity, 0);
+        move(g.opacity, w.opacity, t, PLAN_FADE_SECONDS, "easeInOut");
+      } else set(g.bow, w.bow);
     }
-    if (x === null) return;
-    const b: Buoy = { x: held(x), opacity: held(1), gone: null };
-    if (c.launching) {
-      set(b.opacity, 0);
-      move(b.opacity, 1, c.t, 0.4, "easeOut", 0.3);
-    } else if (c.full) {
-      set(b.opacity, 0);
-      move(b.opacity, 1, c.t, 0.2, "easeInOut");
+    if (Math.abs(g.opacity.to - w.opacity) > 0.001) {
+      if (full)
+        move(
+          g.opacity,
+          w.opacity,
+          t,
+          departing || w.role === "departed" ? STEP_GLIDE_SECONDS : ROLE_FADE_SECONDS,
+          "easeInOut",
+        );
+      else if (animate) move(g.opacity, w.opacity, t, REDUCED_FADE_SECONDS, "easeInOut");
+      else set(g.opacity, w.opacity);
     }
-    this.buoys.push(b);
-  }
-
-  /** A boat already on the water: a minute step, a cross-fade to a farther place, or a new look for the same sailing. */
-  private update(g: Glyph, w: Wanted, c: Change) {
-    const role = w.boat?.role ?? null;
-    const [outline, later] = look(role);
-    const minutes = w.boat?.minutesToDock ?? 0;
-    if (g.gone !== null) {
-      // It was going (a route came back, a dropped glyph drawn again): back in place.
-      g.gone = null;
-      g.sailFrom = null;
-      set(g.x, w.x);
-      set(g.outline, outline);
-      set(g.later, later);
-      if (c.full) move(g.opacity, 1, c.t, 0.2, "easeInOut");
-      else set(g.opacity, 1);
-    } else {
-      if (Math.abs(g.x.to - w.x) > 0.01) {
-        if (!c.full) set(g.x, w.x);
-        else if (!glides(g.minutes, minutes, c.rescaled)) {
-          // More than one minute, or the same minutes on a new scale: a 200 ms cross-fade, never a glide.
-          this.glyphs.push(this.ghost(g, c.t));
-          set(g.x, w.x);
-          set(g.opacity, 0);
-          move(g.opacity, 1, c.t, 0.2, "easeInOut");
-        } else move(g.x, w.x, c.t, 1.2, "step");
-      }
-      if (g.role !== role) {
-        // The same sailing, a new look: solid ↔ outline (600 ms), a later-sailing mark into the boat (300 ms).
-        const d = c.full ? (g.role === "next" ? 0.3 : 0.6) : 0;
-        if (d > 0) {
-          move(g.outline, outline, c.t, d, "easeInOut");
-          move(g.later, later, c.t, d, "easeInOut");
-        } else {
-          set(g.outline, outline);
-          set(g.later, later);
-        }
+    if (drawnLook(g.look) !== drawnLook(w.look)) {
+      let duration = 0;
+      let delay = 0;
+      if (full && slide) {
+        // The buoy crosses it: the look changes as the buoy reaches its bow; the light hops in one beat.
+        duration = LOOK_FADE_SECONDS;
+        const lit = w.look === "solid" || g.look === "solid";
+        delay = lit && c.hop !== null ? c.hop : (continuumLookDelay(slide.from, slide.to, w.bow) ?? 0);
+      } else if (full) duration = ROLE_FADE_SECONDS;
+      else if (animate) duration = REDUCED_FADE_SECONDS;
+      for (const l of DRAWN) {
+        const to = l === drawnLook(w.look) ? 1 : 0;
+        if (duration > 0) move(g.weights[l], to, t, duration, "easeInOut", delay);
+        else set(g.weights[l], to);
       }
     }
-    g.role = role;
-    g.minutes = minutes;
-    g.dashed = role === "pastLeave" && w.boat?.reach === "cannot";
-    g.departsAt = w.boat?.departsAt ?? Infinity;
+    g.role = w.role;
+    g.look = w.look;
+    g.minutes = w.minutes;
   }
 
   /** A boat that appears fades in where the timetable puts it: it never glides in. */
-  private added(w: Wanted, c: Change): Glyph {
-    const role = w.boat?.role ?? null;
-    const [outline, later] = look(role);
+  private added(
+    w: Wanted,
+    t: number,
+    c: { launching: boolean; full: boolean; animate: boolean; swap: boolean },
+  ): Glyph {
     const g: Glyph = {
       id: w.id,
-      role,
-      minutes: w.boat?.minutesToDock ?? 0,
-      x: held(w.x),
-      opacity: held(1),
-      outline: held(outline),
-      later: held(later),
-      dashed: role === "pastLeave" && w.boat?.reach === "cannot",
-      departsAt: w.boat?.departsAt ?? Infinity,
+      role: w.role,
+      look: w.look,
+      minutes: w.minutes,
+      bow: held(w.bow),
+      opacity: held(w.opacity),
+      weights: lookWeights(w.look),
       gone: null,
-      sailFrom: null,
     };
-    if (c.launching) {
+    const fadeIn = (d: number, delay = 0) => {
       set(g.opacity, 0);
-      move(g.opacity, 1, c.t, 0.4, "easeOut", 0.3);
-    } else if (c.full) {
-      set(g.opacity, 0);
-      move(g.opacity, 1, c.t, c.swapAll ? 0.2 : 0.3, c.swapAll ? "easeInOut" : "easeOut");
-    }
+      move(g.opacity, w.opacity, t, d, c.launching ? "easeOut" : "easeInOut", delay);
+    };
+    if (c.launching) fadeIn(0.4, 0.3);
+    else if (c.full) fadeIn(c.swap ? PLAN_FADE_SECONDS : ENTER_FADE_SECONDS);
+    else if (c.animate) fadeIn(REDUCED_FADE_SECONDS);
     return g;
   }
 
-  /**
-   * A boat no longer listed. One that departed and lingers turns: it
-   * cross-fades in place into the mirrored outline (spec §17.2). One the
-   * timetable still has on its way out with no outline drawn for it fades
-   * where it is. Nothing in `track.departing` sails off toward the pier.
-   */
-  private leave(g: Glyph, c: Change) {
-    const justNow = c.now >= g.departsAt && c.now - g.departsAt <= SAIL_OFF_WINDOW_SECONDS * 1000;
-    if (!c.full) {
-      g.gone = c.t;
-      set(g.opacity, 0);
-    } else if (c.swapAll) {
-      move(g.opacity, 0, c.t, 0.2, "easeInOut");
-      g.gone = c.t + 0.2;
-    } else if (!c.backward && justNow && this.lingerGone === null && this.linger?.id === g.id) {
-      // The turn: the outline fades in with the clock over the same 0.6 s.
-      move(g.opacity, 0, c.t, LINGER_TURN_SECONDS, "linear");
-      g.gone = c.t + LINGER_TURN_SECONDS;
-    } else if (c.departing.has(g.id)) {
-      move(g.opacity, 0, c.t, LINGER_HIDDEN_FADE_SECONDS, "easeInOut");
-      g.gone = c.t + LINGER_HIDDEN_FADE_SECONDS;
-    } else if (!c.backward && c.now >= g.departsAt) {
-      if (c.now - g.departsAt > SAIL_OFF_WINDOW_SECONDS * 1000) {
-        // It departed while the tab was away: simply gone.
-        set(g.opacity, 0);
-        g.gone = c.t;
-      } else {
-        // The sail-off: it pulls away on the 2.4 s accelerating curve and fades with
-        // the distance, gone 12 px past the berth: it never passes behind the dock.
-        const from = valueAt(g.x, c.t);
-        g.sailFrom = from;
-        move(g.x, this.width + OFF_STAGE, c.t, 2.4, "accelerate");
-        g.gone = reaches(g.x, from + SAIL_OFF_FADE_POINTS, c.t);
-      }
+  private leave(g: Glyph, t: number, d: number) {
+    if (d > 0) {
+      move(g.opacity, 0, t, d, "easeInOut");
+      g.gone = t + d;
     } else {
-      // It left the board (cancelled, a route switch, a mode change) or the overlap rule dropped it.
-      move(g.opacity, 0, c.t, 0.2, "easeInOut");
-      g.gone = c.t + 0.2;
+      set(g.opacity, 0);
+      g.gone = t;
     }
   }
 
   private ghost(g: Glyph, t: number): Glyph {
-    this.serial += 1;
     const ghost: Glyph = {
       ...g,
-      id: `${g.id}#${this.serial}`,
-      x: held(valueAt(g.x, t)),
+      bow: held(valueAt(g.bow, t)),
       opacity: { ...g.opacity },
-      outline: { ...g.outline },
-      later: { ...g.later },
-      gone: t + 0.2,
+      weights: Object.fromEntries(DRAWN.map((l) => [l, held(valueAt(g.weights[l], t))])) as Record<DrawnLook, Tween>,
+      gone: t + PLAN_FADE_SECONDS,
     };
-    move(ghost.opacity, 0, t, 0.2, "easeInOut");
+    move(ghost.opacity, 0, t, PLAN_FADE_SECONDS, "easeInOut");
     return ghost;
+  }
+
+  /** The rider tapped a glyph (or the buoy): it wobbles for 2 s, from wherever a wobble in progress had got to. Never under Reduce Motion. */
+  tap(id: string, t: number) {
+    if (this.reduced) return;
+    const w = this.wobbles.get(id) ?? null;
+    this.wobbles.set(id, { start: t, from: wobbleStrength(w, t) });
+  }
+
+  /**
+   * The caption shows for `id` (null hides it). A caption that changes
+   * glyph fades in; the same glyph re-worded (`reword`) fades from 25 %.
+   */
+  caption(id: string | null, t: number, reword = false) {
+    const d = this.reduced ? REDUCED_FADE_SECONDS : CAPTION_FADE_SECONDS;
+    if (this.cap?.id === id) {
+      if (reword && !this.reduced) {
+        set(this.cap.word, CAPTION_REWORD_FROM);
+        move(this.cap.word, 1, t, CAPTION_REWORD_SECONDS, "easeInOut");
+      }
+      return;
+    }
+    if (this.cap) {
+      const old = this.cap;
+      move(old.shown, 0, t, d, "easeInOut");
+      this.capGone = { ...old, until: t + d };
+    }
+    if (id === null) {
+      this.cap = null;
+      return;
+    }
+    const shown = held(0);
+    move(shown, 1, t, d, "easeInOut");
+    this.cap = { id, shown, word: held(1) };
   }
 
   /** Ends every transition in flight, in its end state (Reduce Motion turned on mid-transition, a new width). */
   finish() {
     this.glyphs = this.glyphs.filter((g) => g.gone === null);
     this.buoys = this.buoys.filter((b) => b.gone === null);
-    for (const g of this.glyphs) for (const w of [g.x, g.opacity, g.outline, g.later]) set(w, w.to);
+    for (const g of this.glyphs) for (const w of [g.bow, g.opacity, ...Object.values(g.weights)]) set(w, w.to);
     for (const b of this.buoys) for (const w of [b.x, b.opacity]) set(w, w.to);
-    if (this.lingerGone !== null) this.linger = null;
-    this.lingerGone = null;
-    this.lingerTurning = false;
-    set(this.lingerShown, 1);
     set(this.pier, this.pier.to);
     set(this.reveal, 1);
+    this.wobbles.clear();
+    if (this.cap) {
+      set(this.cap.shown, this.cap.shown.to);
+      set(this.cap.word, 1);
+    }
+    this.capGone = null;
   }
 
   /** Drops what has finished going. */
   prune(t: number) {
     this.glyphs = this.glyphs.filter((g) => g.gone === null || g.gone > t);
     this.buoys = this.buoys.filter((b) => b.gone === null || b.gone > t);
-    if (this.lingerGone !== null && this.lingerGone <= t) {
-      this.linger = null;
-      this.lingerGone = null;
-    }
+    for (const [id, w] of this.wobbles) if (wobbleEnd(w) <= t) this.wobbles.delete(id);
+    if (this.capGone && this.capGone.until <= t) this.capGone = null;
   }
 
-  /** The latest frame time a transition (a step, a fade, a sail-off, the draw-on) is still running; null when none is. */
+  /** The latest frame time a transition is still running; null when none is. */
   busyUntil(t: number): number | null {
     const ends = [endOf(this.pier), endOf(this.reveal)];
-    // A glyph that is going is done when it's gone (a sail-off's x tween runs on past that).
     for (const g of this.glyphs)
       if (g.gone !== null) ends.push(g.gone);
-      else ends.push(endOf(g.x), endOf(g.opacity), endOf(g.outline), endOf(g.later));
+      else ends.push(endOf(g.bow), endOf(g.opacity), ...Object.values(g.weights).map(endOf));
     for (const b of this.buoys) ends.push(endOf(b.x), endOf(b.opacity), b.gone ?? -Infinity);
-    if (this.linger && this.lastNow !== null) {
-      ends.push(endOf(this.lingerShown), this.lingerGone ?? -Infinity);
-      // Every frame while it pulls away; after that it only fades (the foot's slower frames).
-      if (!this.reduced && this.lingerGone === null)
-        ends.push(this.lastT + (this.linger.departedAt - this.lastNow) / 1000 + LINGER_DRIFT_SECONDS);
-    }
+    for (const w of this.wobbles.values()) ends.push(wobbleEnd(w));
+    if (this.cap) ends.push(endOf(this.cap.shown), endOf(this.cap.word));
+    if (this.capGone) ends.push(this.capGone.until);
     const last = Math.max(...ends);
     return last > t ? last : null;
   }
 
+  /** Where every glyph and the buoy are along the track now (center x), for taps and the screen reader's elements. */
+  targetsAt(t: number): RailTarget[] {
+    const out: RailTarget[] = [];
+    for (const g of this.glyphs) {
+      if (g.gone !== null) continue;
+      const bow = valueAt(g.bow, t);
+      const bead = g.look === "bead" || g.look === "ring";
+      out.push({ id: g.id, x: bow - (bead ? TRACK_BEAD_TO_CENTER : TRACK_BOW_TO_CENTER) });
+    }
+    const b = this.buoys.findLast((x) => x.gone === null);
+    if (b) out.push({ id: "buoy", x: valueAt(b.x, t) });
+    return out;
+  }
+
   /**
    * Everything at frame time `t`, riding `ambient`. `pixel` snaps the buoy's
-   * y to whole device pixels. `now` is the injected clock (ms), read only to
-   * place the lingering boat; without it, the last track's instant carried
-   * forward by the frame time.
+   * y to whole device pixels.
    */
-  frame(t: number, ambient: AmbientWave, pixel = 0.5, now?: number): TrackFrame {
+  frame(t: number, ambient: AmbientWave, pixel = 0.5): RailFrame {
     const w = this.width;
     const phase = ambient.phase(t);
-    const dockY = waveY(w - TRACK_DOCK_INSET, w, 0);
-    const clock = Math.max(now ?? (this.lastNow ?? 0) + (t - this.lastT) * 1000, this.lastNow ?? -Infinity);
-    const pose =
-      this.linger && !(this.lingerGone !== null && this.lingerGone <= t)
-        ? lingerPose(this.linger, clock, this.reduced)
-        : null;
-    let linger: FrameLinger | null = null;
-    if (this.linger && pose) {
-      const y = waveY(pose.x, w, phase);
-      const slope = (waveY(pose.x + 1, w, phase) - waveY(pose.x - 1, w, phase)) / 2;
-      linger = {
-        id: this.linger.id,
-        x: pose.x,
-        // It rides the wave and bobs like any outline boat.
-        top: -9 + (y - dockY) + ambient.bob(t, BOB_LAG_SECONDS.pastLeave),
-        tilt: (0.25 * Math.atan(slope) * 180) / Math.PI,
-        // With no boat to cross-fade from, it is already turned.
-        opacity: pose.opacity * (this.lingerTurning ? pose.turn : 1) * valueAt(this.lingerShown, t),
-      };
-    }
-    const boats = this.glyphs.flatMap((g): FrameBoat[] => {
+    // The v3 pose: the docked boat's box top is −9 at the berth with the wave at phase 0.
+    const dockY = waveY(w - TRACK_BERTH_INSET - TRACK_BOW_TO_CENTER, w, 0);
+    const glyphs = this.glyphs.flatMap((g): FrameGlyph[] => {
       if (g.gone !== null && g.gone <= t) return [];
-      const x = valueAt(g.x, t);
-      const later = valueAt(g.later, t);
-      const y = waveY(x, w, phase);
-      const slope = (waveY(x + 1, w, phase) - waveY(x - 1, w, phase)) / 2;
-      const bob = ambient.bob(t, g.role ? BOB_LAG_SECONDS[g.role] : 0) * bobScale(later);
-      // Sailing off: opacity = 1 − (distance past the berth / 12 px).
-      const sail = g.sailFrom === null ? 1 : Math.max(0, Math.min(1, 1 - (x - g.sailFrom) / SAIL_OFF_FADE_POINTS));
+      const bow = valueAt(g.bow, t);
+      const weights = Object.fromEntries(DRAWN.map((l) => [l, valueAt(g.weights[l], t)])) as Record<DrawnLook, number>;
+      const hullX = bow - TRACK_BOW_TO_CENTER;
+      const beadX = bow - TRACK_BEAD_TO_CENTER;
+      const y = waveY(hullX, w, phase);
+      const slope = (waveY(hullX + 1, w, phase) - waveY(hullX - 1, w, phase)) / 2;
+      const wob = this.wobbles.get(g.id) ?? null;
+      const s = wobbleStrength(wob, t);
+      const since = wob ? t - wob.start : 0;
+      const bob =
+        ambient.bob(t, BOB_LAG_SECONDS[g.role]) +
+        (s > 0 ? BOB_POINTS * s * Math.sin((2 * Math.PI * since * TAP_BOB_RATE) / BOB_PERIOD_SECONDS) : 0);
+      const rock = s > 0 ? TAP_ROCK_DEGREES * s * Math.sin((2 * Math.PI * since) / TAP_ROCK_PERIOD_SECONDS) : 0;
+      // The dominant look decides the layer (a cross-fade moves it at its midpoint).
+      const top = DRAWN.reduce((a, b) => (weights[b] > weights[a] ? b : a), drawnLook(g.look));
+      const layer = top === drawnLook(g.look) ? layerOf(g.look) : layerOf(top);
       return [
         {
           id: g.id,
-          x,
-          top: -9 + (y - dockY) + bob,
-          tilt: (0.25 * Math.atan(slope) * 180) / Math.PI,
-          opacity: valueAt(g.opacity, t) * sail,
-          outline: valueAt(g.outline, t),
-          later,
-          dashed: g.dashed,
+          bow,
+          hullX,
+          hullTop: -9 + (y - dockY) + bob,
+          beadX,
+          beadY: waveY(beadX, w, phase),
+          tilt: (0.25 * Math.atan(slope) * 180) / Math.PI + rock,
+          opacity: valueAt(g.opacity, t),
+          weights,
+          layer,
         },
       ];
     });
-    const buoys = this.buoys.flatMap((b) => {
+    const buoys = this.buoys.flatMap((b): FrameBuoy[] => {
       if (b.gone !== null && b.gone <= t) return [];
       const x = valueAt(b.x, t);
       const y = waveY(x, w, phase);
-      return [{ x, y: pixel > 0 ? Math.round(y / pixel) * pixel : y, opacity: valueAt(b.opacity, t) }];
+      const wob = b.gone === null ? (this.wobbles.get("buoy") ?? null) : null;
+      const s = wobbleStrength(wob, t);
+      const since = wob ? t - wob.start : 0;
+      const bob = s > 0 ? BOB_POINTS * s * Math.sin((2 * Math.PI * since * TAP_BOB_RATE) / BOB_PERIOD_SECONDS) : 0;
+      return [
+        {
+          x,
+          y: (pixel > 0 ? Math.round(y / pixel) * pixel : y) + bob,
+          tilt: s > 0 ? TAP_ROCK_DEGREES * s * Math.sin((2 * Math.PI * since) / TAP_ROCK_PERIOD_SECONDS) : 0,
+          opacity: valueAt(b.opacity, t),
+        },
+      ];
     });
-    return { width: w, phase, reveal: valueAt(this.reveal, t), pier: valueAt(this.pier, t), buoys, linger, boats };
+    const capOf = (c: { id: string; shown: Tween; word: Tween } | null): RailFrame["caption"] =>
+      c ? { id: c.id, opacity: valueAt(c.shown, t) * valueAt(c.word, t) } : null;
+    const cap = this.cap ?? (this.capGone && this.capGone.until > t ? this.capGone : null);
+    let tie: FrameTie | null = null;
+    if (cap) {
+      const opacity = valueAt(cap.shown, t);
+      if (cap.id === "buoy") {
+        const b = buoys.at(-1);
+        if (b) tie = { id: "buoy", x: b.x, y: b.y + 3, opacity: opacity * b.opacity };
+      } else {
+        const g = glyphs.find((x) => x.id === cap.id && x.opacity > 0);
+        if (g) {
+          const bead = g.weights.bead + g.weights.ring > 0.5;
+          tie = bead
+            ? { id: g.id, x: g.beadX, y: g.beadY + 4, opacity }
+            : { id: g.id, x: g.hullX, y: g.hullTop + 21, opacity };
+        }
+      }
+    }
+    // Within a layer, the order they came in; layers back to front.
+    const order = (l: RailLayer) => DRAW_ORDER.indexOf(l);
+    glyphs.sort((a, b) => order(a.layer) - order(b.layer));
+    return {
+      width: w,
+      phase,
+      reveal: valueAt(this.reveal, t),
+      pier: valueAt(this.pier, t),
+      buoys,
+      glyphs,
+      tie,
+      caption: capOf(cap),
+    };
   }
-}
-
-/** When a rising tween reaches `x` (within a millisecond); its end if it never does. */
-export function reaches(tween: Tween, x: number, t: number): number {
-  const end = endOf(tween);
-  if (!(tween.to > x) || !(end > t)) return Math.max(t, end);
-  let lo = t;
-  let hi = end;
-  while (hi - lo > 0.001) {
-    const mid = (lo + hi) / 2;
-    if (valueAt(tween, mid) < x) lo = mid;
-    else hi = mid;
-  }
-  return hi;
 }

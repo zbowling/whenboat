@@ -302,7 +302,14 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
   expect(await page.evaluate(() => !!document.activeElement?.closest("#reminder"))).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.locator("#remind-answer")).toBeFocused();
-  // The row bells and the timetable are reachable.
+  // The track's one tab stop (your boat, named by the engine), then the row bells and the timetable.
+  await page.keyboard.press("Tab");
+  await expect(
+    page
+      .getByRole("group", { name: /^Today's boats/ })
+      .getByRole("button")
+      .first(),
+  ).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator("#rows button").first()).toBeFocused();
   // Settings from the keyboard.

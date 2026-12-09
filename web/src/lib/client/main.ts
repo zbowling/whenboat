@@ -25,8 +25,8 @@ import {
   pairRouteIds,
   selectAdvisories,
 } from "../engine/advisory";
-import { computeAnswer, nextTextChange } from "../engine/answer";
-import { track } from "../engine/track";
+import { computeAnswer, evaluateBoard, nextTextChange } from "../engine/answer";
+import { continuum, track } from "../engine/track";
 import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
@@ -268,8 +268,21 @@ export function boot() {
   let dirAsked = false;
   const horn = $("horn", HTMLAudioElement);
 
-  // The answer panel's foot: the track (docs/design/studies/motion/spec-draft.md).
-  const foot = createTrackFoot($("sea"), { now: () => Date.now(), waveMotion: () => prefs.waveMotion });
+  // The answer panel's foot: the track, the stable rail (docs/design/track-continuum.md).
+  /** The sailing whose track caption shows: its row on the main screen gets a faint wash. */
+  let echoId: string | null = null;
+  const applyEcho = () => {
+    for (const row of $("rows-body").querySelectorAll<HTMLElement>("tr[data-sailing-row]"))
+      row.classList.toggle("echo", row.dataset.sailingRow === echoId);
+  };
+  const foot = createTrackFoot($("sea"), {
+    now: () => Date.now(),
+    waveMotion: () => prefs.waveMotion,
+    echo: (id) => {
+      echoId = id;
+      applyEcho();
+    },
+  });
   // The full timetable beside the answer scrolls in place, the next boat centred (tt-scroll.ts).
   const ttScroll = createTimetableScroll($("tt-days"), $("tt-frame"));
 
@@ -1734,17 +1747,7 @@ export function boot() {
     // from page memory (no request, no fix here). A pair whose boats leave
     // from other gates than the travel table holds has no estimate, as a
     // terminal the rider reaches their own way.
-    const trip = here.forRoute({
-      board,
-      now,
-      usual: usualFor(route.from, now),
-      pace: prefs.pace,
-      bufferMinutes: prefs.bufferMinutes,
-      setting: settingFor(route.from),
-      drove: timeFor(route.from)?.drove === true,
-      line: planLine(route.from),
-      applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
-    });
+    const trip = here.forRoute(tripView(route, board, now, from, to));
     if (!trip) return;
     drawModes(route.from);
     const pc = { plan: trip.plan };
@@ -1766,12 +1769,31 @@ export function boot() {
     const fromT = terms.get(route.from);
     if (fromT?.destinations.length && !fromT.destinations.includes(route.to))
       extra.push(ui("answer.noDirect", { from: from.shortName, to: to.shortName }));
-    // Boat progress on the panel's foot, from the same answer, board, plan, fix and instant.
+    // The boarding label and its sentence, from the same answer, board, plan, fix and instant.
     const progress = track({ answer, board, plan: pc.plan, now, clock: ck, here: located, lang: uiLang() });
+    // The track, the stable rail: every boat at its own time, sized for every way the mode row offers.
+    const ways = otherWays(route, board, now, from, to);
+    const rail = continuum({
+      answer,
+      board,
+      plan: pc.plan,
+      now,
+      clock: ck,
+      here: located,
+      lang: uiLang(),
+      noun: "ferry",
+      slowestMinutes: ways.slowest,
+    });
     drawAnswer(answer, board, extra, progress.boarding?.spoken ?? null);
     foot.update(
-      { track: progress, now, routeKey: `${route.from}|${route.to}`, variant: "whenboat" },
-      Math.min(nextTextChange(answer, now), progress.nextChange ?? Infinity),
+      {
+        rail,
+        now,
+        routeKey: `${route.from}|${route.to}`,
+        boarding: progress.boarding,
+        buoyCaptions: [...ways.buoys, ...rail.marks.filter((m) => m.id === "buoy")],
+      },
+      Math.min(nextTextChange(answer, now), progress.nextChange ?? Infinity, rail.nextChange ?? Infinity),
     );
     replaceRows(
       $("rows-body"),
@@ -1780,6 +1802,7 @@ export function boot() {
         r ? [rowEl(r, { timetable: false })] : [],
       ),
     );
+    applyEcho();
     // Connection lines for the full timetable only, from ferry boards built
     // from the same saved day files (display only: never an input to the
     // answer, the rows' words or an alert).
@@ -1796,7 +1819,7 @@ export function boot() {
     drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
-    targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange);
+    targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange, rail.nextChange);
     // An at-the-terminal answer from a fix at the gate lasts as long as that fix is fresh.
     targets.push(trip.atTerminalUntil);
     // The journey line goes when the fix it measured from stops counting (never a countdown in between).
@@ -1841,31 +1864,86 @@ export function boot() {
   const planLine = (from: string) => lineFor(from, tz(), here.planLine(from, tz()));
   // ---------- the usual time, the trip memory and the location ask ----------
   /** Each terminal's own time under the id the catalog uses now. */
-  const terminalTimes = () =>
+  const terminalTimes = (p: Prefs = prefs) =>
     Object.fromEntries(
-      Object.entries(prefs.terminals).flatMap(([id, t]) => {
+      Object.entries(p.terminals).flatMap(([id, t]) => {
         const now = resolveId(id);
         return now ? [[now, t] as const] : [];
       }),
     );
   /** The typed time, `Getting there` and the line for a trip from `from` (prefs.ts `terminalSide`), under today's ids. */
-  const sideFor = (from: string) => terminalSide({ ...prefs, terminals: terminalTimes() }, from);
+  const sideFor = (from: string, p: Prefs = prefs) => terminalSide({ ...p, terminals: terminalTimes(p) }, from);
   /** A terminal's own time, else the browse time carried over for every terminal without one. */
   const timeFor = (id: string): TerminalTime | undefined => sideFor(id).time;
   /** The time to a terminal when there is no estimate from here: typed, the default 10, or learned (pace.ts), on today's date as recordLook dates a look. */
-  const usualFor = (from: string, now: number): Usual =>
+  const usualFor = (from: string, now: number, p: Prefs = prefs): Usual =>
     usualMinutes({
       terminal: from,
       settings: {
         locationOn: here.granted(),
-        gettingThere: prefs.gettingThere,
-        terminals: { ...terminalTimes(), [from]: timeFor(from) },
+        gettingThere: p.gettingThere,
+        terminals: { ...terminalTimes(p), [from]: sideFor(from, p).time },
       },
       memory: resolvedTrips(),
-      pace: prefs.pace,
+      pace: p.pace,
       now,
       timeZone: tz(),
     });
+  /** What HereSession is given for the trip on screen, under `p` (the rider's preferences, or the mode row's other choices). */
+  const tripView = (
+    route: Route,
+    board: DepartureBoard,
+    now: number,
+    from: TerminalRef,
+    to: TerminalRef,
+    p = prefs,
+  ) => ({
+    board,
+    now,
+    usual: usualFor(route.from, now, p),
+    pace: p.pace,
+    bufferMinutes: p.bufferMinutes,
+    setting: sideFor(route.from, p).setting,
+    drove: sideFor(route.from, p).time?.drove === true,
+    line: planLine(route.from),
+    applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
+  });
+
+  /**
+   * The track's window and lane across the mode row (docs/design/track-continuum.md §3.1, §5):
+   * for every way the row offers, as a tap on it would set it (chooseMode's writes, never saved),
+   * the plan's T_eff and the buoy's caption. The slowest T_eff keeps the rail's window W the same
+   * in every mode, so a mode switch never rescales it; the captions size the lane, so it never
+   * changes height. Nothing when the row isn't shown.
+   */
+  function otherWays(route: Route, board: DepartureBoard, now: number, from: TerminalRef, to: TerminalRef) {
+    const buoys: { title: string; status: string }[] = [];
+    if (!locationInUse(settingsLocation)) return { slowest: null, buoys };
+    const own = timeFor(route.from);
+    let slowest = 0;
+    for (const b of modeBtns) {
+      const way = b.dataset.mode as GettingThere;
+      // setWay's writes for a tap on this way: the from-terminal's own way, its own time cleared unless `other`.
+      const clearOwn = way !== "other" && own?.ownTime === true;
+      const p: Prefs = {
+        ...prefs,
+        gettingThereAsked: true,
+        terminals: terminalsWith(route.from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
+      };
+      const { plan, here: h } = here.wouldBe(tripView(route, board, now, from, to, p));
+      const ck = clock();
+      const answer = computeAnswer({ board, now, plan, deviceTimeZone: deviceTz, clock: ck, here: h, lang: uiLang() });
+      const rail = continuum({ answer, board, plan, now, clock: ck, here: h, lang: uiLang(), noun: "ferry" });
+      const buoy = rail.marks.find((m) => m.id === "buoy");
+      if (buoy) buoys.push(buoy);
+      const e = answer.primary
+        ? evaluateBoard(board, now, plan, h).find((x) => x.sailing.id === answer.primary?.sailingId)
+        : undefined;
+      const teff = e ? Math.round((e.effectiveDeparture - e.leaveBy) / 60_000) : 0;
+      slowest = Math.max(slowest, teff, plan.accessMinutes + plan.marginMinutes);
+    }
+    return { slowest: slowest || null, buoys };
+  }
   /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
   const settingFor = (from: string): string => sideFor(from).setting;
   /** A typed time takes the boarding line when the rider drives, or when it was a migrated drive. */

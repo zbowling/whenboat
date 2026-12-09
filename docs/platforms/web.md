@@ -466,129 +466,142 @@ UNVERIFIED.
   that has left (except the boat you're on), so for the answer's boat their
   list stays at the top.
 
-### The track (boat progress on the panel's foot)
+### The track (the stable rail, on the panel's foot)
 
-Built 2026-12-06 on the DRAFT motion spec
-([../design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md),
-not approved; its open owner questions apply here too). The panel's foot
-draws the same track as the apps, from the same engine `track()` and
-`trackLayout()` (`src/lib/engine/track.ts`, pinned by
-`service/fixtures/track/cases.json`): the wave, the lamp buoy (your
-leave-by), the boats the engine lists, the plank pier to shore, and the
-boarding label's lane.
+Built 2026-12-08 on the owner-approved track continuum
+([../design/track-continuum.md](../design/track-continuum.md), "Yes, build
+it", shipping in 1.2; its owner questions B to J apply here too, each built
+with the spec's default). It replaces the 2026-12-06 track of the motion
+draft (its piecewise poses, the rescale cross-fade, the mirrored lingering
+boat and the sail-off are gone from the board). The panel's foot draws the
+engine's `continuum()` and `continuumLayout()` (`src/lib/engine/track.ts`,
+pinned by `service/fixtures/track/continuum.json`): the wave, **every
+boat on the timetable within the window W at its own time**, the lamp buoy
+(your cut-off for the way you're getting there), the plank pier to shore,
+and the lane under the wave for captions and the boarding label.
 
 - **Where the code is.** `src/lib/client/track-motion.ts` is the motion
-  model, pure and DOM-free: the apps' `TrackScene` and `AmbientWave` ported
-  (tweens, the minute step, a departure's turn, fades in place, the
-  lingering boat's pose, the ambient's phase and bob, the lane's line
-  count). Its shared view rules are the
-  fixtures' `motion` block, checked in `test/track-motion.test.ts`.
+  model, pure and DOM-free: `RailScene` turns successive rails into tweens
+  (the minute step, the buoy's slide with each crossing's look change and
+  the light's hop, the departure under the pier, fades, the tap's wobble,
+  the caption's fade and its tie), plus the ambient (`AmbientWave`), the
+  caption's line breaking (`wrapCaption`, CJK between characters), its
+  place (`captionLeft`) and the tap's target (`nearestTarget`,
+  `railTargets`). The view numbers it shares with the apps are the
+  fixtures' `motion` block (`test/track-motion.test.ts`).
   `src/lib/client/track-foot.ts` draws a frame into one inline SVG inside
-  `#sea` by setting attributes only (no inline styles: the CSP is `'self'`)
-  and owns the frame loop. Colors and stroke widths are classes in
-  `board.css` on the tokens. The mark's paths are read from the generated
-  `public/mark.svg`; the buoy's and the pier's paths are the spec's §3.2.
-- **What is drawn.** Back to front: the wave up to the docked boat's bow,
-  the buoy, the boats, the pier, then the wave again from the bow on (over
-  the pilings' feet). One solid boat (the one the number is for); a boat
-  past your leave time is a complete outline (`panel` fill, 1.5 px `ink2`
-  stroke, no speed dash; dashed for a confident `can't walk there in
-time`). The later-sailing mark (the whole boat at 70 %, outline only) is
-  built too, but the board is the WhenBoat variant, which never draws the
-  `next` boat. The buoy is never covered: the engine's layout keeps every
-  boat 23 px before it or 27 px past it (`TRACK_LEAVE_GAP`,
-  `TRACK_PASS_GAP`). Below a 240 px panel, in `rest` (expired, unverified,
-  coverage unknown) and with no route, the foot is the v3 wave and resting
-  boat with no pier or buoy.
-- **x belongs to the timetable.** `main.ts` computes the track with the
-  answer (same board, plan, fix and instant), adds `track.nextChange` to
-  the one render timer, and hands it to the foot. A boat moves only by a
-  whole-minute step (a 1.2 s glide, `cubic-bezier(.45, 0, .55, 1)`, on the
-  render where the number changes). Everything else fades in place: a new boat (300 ms), solid to outline
-  (600 ms), a route flip (200 ms), more than one minute at once (200 ms
-  cross-fade). First data draws the wave on (700 ms) and fades the boats
-  and markers in where they are; a first frame at rest doesn't spend it. A
-  new panel width puts everything in its place at once.
-- **The boat that left lingers** (spec §17.2, as on Apple and Android). For
-  the engine's `track.departing` (2 minutes after a departure) the latest
-  departed sailing is drawn behind every boat as a mirrored outline, bow
-  away from the pier, never above 0.55 opacity, with no label and nothing
-  spoken. At the departure the boat cross-fades in place into it over
-  0.6 s; it pulls out toward open water over 4 s (18 px, or less so it
-  stays 27 px clear of the buoy: 13.67 px on a 358 px panel), holds, fades
-  over its last minute and is gone at `lingerUntil`. Its pose is read from
-  `Date.now()` (the page's injected clock), so a page opened mid-window, or
-  a tab that comes back, shows it where the clock puts it with no replay.
-  It isn't drawn when a boat is within 44 px of its way (the departed boat
-  then fades where it is in 0.2 s) or at rest. Nothing in `departing` sails
-  off toward the pier; the old sail-off remains only for a departure the
-  track has no `departing` for. With `prefers-reduced-motion` it stands
-  still at its full drift and is gone at once. Wave motion off stops its
-  bob, never the linger (4 frames a second while it fades). **Not built on
-  the web:** the tap wobble of §17.1 (and the web board never plays the
-  splash).
-- **The label.** `Likely boarding` (the engine's `track.boarding.label`,
-  no time) after the engine's `track.boarding.glyph`, a small warning sign
-  (`warning`: an inline SVG triangle with an exclamation mark, `.t-glyph`,
-  `aria-hidden`, drawn in `currentColor` at 1.1 em so it takes the label's
-  own color and size; never a color emoji). It sits under the wave, ending
-  at the docked boat's bow, 12/15 medium `ink2`, in rem up to a 22 px cap.
-  Its lane is always reserved: `.sea` is `28px + lines × line height + 5px`
-  (48 px by default) in every state, and `lines` is 2 only when the widest
-  label (the glyph and `Likely boarding`, measured) can't fit, so nothing
-  below the panel moves when a label comes or goes (`e2e/track.spec.ts`).
-  On two lines it wraps after `Likely`, the glyph staying with it.
+  `#sea` by setting attributes only (no inline styles: the CSP is
+  `'self'`), owns the frame loop, the caption's lifetime, hover, the
+  keyboard and the screen reader's elements. Colors and strokes are classes
+  in `board.css` on the tokens.
+- **What is drawn** (back to front, `motion.drawOrder`): the wave up to the
+  berth, missed boats (`pastLeave`, a dashed outline) and the departed
+  boat, the buoy on a 3 px `panel` halo (so it is drawn in front of a
+  missed boat whose hull overlaps it), later options (`later`, `parked`: a
+  `panel` outline, 1.5 px `ink2`), your boat (the one solid mark with its
+  blue speed dash), the pier, the wave over the pilings, then the caption's
+  tie. A crowded later boat is a bead (an `ink2` dot) and a crowded missed
+  one a dashed ring, each in its own time place; a crowded parked boat waits
+  as a bead at the rail's start (`continuumLayout`). Below a 240 px panel,
+  in `rest` (expired, unverified, coverage unknown) and with no route, the
+  foot is the still wave with no boat, buoy or pier.
+- **x belongs to the timetable, never the mode.** `main.ts` computes the
+  rail with the answer (same board, plan, fix and instant), adds
+  `rail.nextChange` to the one render timer and hands it to the foot. W is
+  per route and plan: with the mode row shown (`otherWays` in `main.ts`),
+  the board works out, for every way the row offers, the plan a tap on it
+  would set (chooseMode's writes, never saved; `HereSession.wouldBe`, which
+  keeps nothing) and passes the slowest T_eff as `slowestMinutes`, so no
+  mode switch rescales the rail. Without the row (location off) it is the
+  plan's own.
+- **Motion** (spec §4). A minute step glides every boat one minute (1.2 s);
+  the buoy stays. **A mode switch moves only the buoy**: a 600 ms sine
+  ease-in-out slide; each boat it crosses changes its look over 250 ms from
+  `continuumLookDelay` (125 ms before the buoy reaches its bow) and the
+  light hops in one beat at `continuumLightHop`; no boat moves. Leave-by
+  passing with no slide cross-fades the look (600 ms). A departure glides
+  the boat on past the berth under the pier (1.2 s) to 55 %, then 32 % in
+  its second minute (drifting 10 px over the two), then it fades. A new
+  sailing in W fades in (300 ms). Another pair or a new W cross-fades the
+  whole rail (200 ms); more than a minute at once (a tab back) cross-fades
+  in place. First data draws the wave on (700 ms). A new panel width puts
+  everything in place at once. **Reduce Motion:** steps jump, the buoy
+  fades in at its new place (200 ms) and the looks cross-fade together
+  (200 ms); the rail coming or going (a stale answer, data arriving) snaps;
+  no wobble.
+- **Captions** (spec §5). A tap or click goes to the nearest glyph along
+  the track within 36 px, anywhere over the foot (`#sea`, under every
+  control); open water hides the caption. The engine's `marks` give the
+  words: the bold `title` in `ink`, then the status after a layout dot
+  (`5:20 ferry · your boat · leave by 5:01`; the buoy `Leave by 5:01 ·
+  Drive 14 min + 5 min margin`). It sits in the lane under the wave,
+  centred under its glyph and kept 16 px from the panel's edges, tied to it
+  by a 1 px `ink2` hairline with a 1.5 px dot at the glyph end, and fades in
+  over 200 ms with a 2 s wobble of the glyph (the motion draft's §17.1
+  numbers; no haptic or sound on the web). It lasts 4 s (and while the
+  keyboard stays on its glyph), then fades; a second tap on the same glyph
+  hides it; another replaces it. It follows its sailing: on a mode switch
+  it re-words (250 ms from 25 %) and its 4 s start again. The row of that
+  boat on the main screen gets an 8 % `blue` wash (`tr.echo`). A mouse
+  resting 300 ms on a glyph shows its caption until the pointer leaves; a
+  click pins it. While a caption shows, the resting `Likely boarding` label
+  steps aside.
+- **The lane never moves anything.** `.sea` is `28px + lines × line
+  height + 5px` in every state. `lines` (1 to 6) is the most any caption
+  this plan can show needs at this width, text size and language: the
+  engine's `captionWidest` (every boat caption at the widest time) and the
+  buoy's caption in every offered way, wrapped by `wrapCaption` and
+  measured on a canvas in the lane's own font with 3 % to spare, and the
+  boarding label's two lines when it can't fit before the berth. A tap, a
+  mode switch or a minute step never changes it (`e2e/track.spec.ts`).
+- **The label.** `Likely boarding` (the engine's `track().boarding.label`,
+  still from today's `track()`, no time) after the engine's warning glyph,
+  `aria-hidden`, at the berth under the wave, 12/15 medium `ink2`, in rem
+  up to a 22 px cap.
+- **Accessibility** (spec §6). The drawing, the caption and the label are
+  `aria-hidden`; the track is an SVG `role="group"` labelled with the
+  engine's `groupLabel` (`Today's boats on the timetable. Their places
+  aren't tracked.`), with one `rect role="button"` per drawn glyph in the
+  engine's `marks` order (departure order, the buoy after your boat), each
+  labelled with the mark's `spoken` sentence. They are 44 × 56 px along the
+  rail, transparent, and take no pointer events (the foot's own nearest
+  rule does). One tab stop (a roving tabindex: your boat, else the first);
+  Arrow Left and Right, Home and End move along the track and show each
+  caption; Enter and Space show or hide it; Esc hides it. The focus ring is
+  a 2.5 px `blue` stroke on the element. Positioned by SVG attributes, as
+  the CSP wants (the spec's "transparent `<button>`" is an element with the
+  button role here). The engine's `track().boarding.spoken` stays a
+  visually hidden item in `#notes`, as before, never in `#live`.
 - **Ambient.** The wave drifts toward the pier one wavelength a minute and
-  each boat bobs ±1.5 px over 6 s, riding the wave. One
+  each hull bobs ±1.5 px over 6 s (beads and rings sit on the water). One
   `requestAnimationFrame` loop, at most 15 fps for ambient-only frames and
-  every frame while a step, fade or turn runs (and while a departed boat
-  pulls away); no frames at all when nothing moves. It runs only while the track counts down, the shown answer
-  is current (`Date.now()` before the earlier of `nextTextChange` and
-  `track.nextChange`, plus 2 s; past that with no new answer the foot rests),
-  the tab is visible, the foot itself is on screen
-  (`IntersectionObserver`), no `<dialog>` is open, and neither
-  `prefers-reduced-motion: reduce` (listened to) nor the Wave motion switch
-  says no. Paused, it settles over 1.2 s where it is; under Reduce Motion or
-  with the switch off it is the still v3 wave, and under Reduce Motion
-  positions jump and changes are immediate. On `visibilitychange` the board
-  re-renders first, then the foot resumes.
-- **Wave motion** (Settings → Display): a native checkbox announced as a
-  switch, on by default, with the engine's label and footer (`The wave
-drifts and the boat bobs while the times are current. The boat moves with
-the timetable. Its place isn't tracked.`). It is the page's own pause
-  control (WCAG 2.2.2). Like the location switch it acts and is saved at
-  once (`wb:prefs` `waveMotion`); the boat still steps with the timetable.
-- **Screen readers.** `#sea` is `aria-hidden` with the label and its glyph inside it, has
-  no focusable descendant and never carries progress semantics. The
-  engine's `track.boarding.spoken` (`The 5:20 PM ferry is likely boarding`)
-  is a visually hidden item in `#notes`, after the notes and before the
-  zone note, where `track.panelSpoken` puts it; it is never put in `#live`,
-  so nothing is announced when boarding starts. The item is clipped, not
-  `display: none`, and takes no room: when it is the list's only item
-  (a short walk, where the boat you're catching is the one boarding) the
-  list keeps no top margin either (`.notes:not(:has(li:not(.vh)))`), so
-  the panel is the same height before, during and after boarding.
+  every frame while a step, slide, fade or wobble runs; no frames when
+  nothing moves. It runs only while the rail counts down, the shown answer
+  is current (before the earlier of `nextTextChange` and the rail's
+  `nextChange`, plus 2 s), the tab is visible, the foot is on screen, no
+  `<dialog>` is open, and neither `prefers-reduced-motion` nor the Wave
+  motion switch says no.
+- **Wave motion** (Settings → Display): unchanged, the page's own pause
+  control (WCAG 2.2.2); the boats still step with the timetable.
 - `prefers-contrast: more` draws the wave at 100 %; `forced-colors: active`
-  uses `CanvasText` and `Canvas`.
+  uses `CanvasText`, `Canvas` and `Highlight` (the focus ring).
 - **Not built (follow-ups for the owner):**
-  - The track on whenboat.com's hero clock. It doesn't share the board's
-    panel code, so it keeps the static wave and boat; the two public
-    surfaces differ until it is ported.
-  - The disclosure sentence on `/support` (spec §4.6 asks for `The boat
-moves with the timetable. Its place isn't tracked.` on the help page).
-    Today it is only in the Wave motion footer. `/support` is final public
-    text shared with whenboat.com, so the wording there waits for the
-    owner.
+  - The track on whenboat.com's hero clock (the static wave and boat).
+  - The disclosure sentence on `/support` (waits for the owner's wording).
+  - Today's `track()` still gives the boarding label and its spoken
+    sentence, and the engine's `trackLayout()` and the superseded fixture
+    groups stay until Apple and Android switch too (track-continuum.md
+    "What's built").
 - **UNVERIFIED:**
-  - Safari and Firefox. Every track test runs in Chromium only. The
-    no-gap rule above needs `:has()` (Safari 15.4+, Firefox 121+, Chrome
-    105+); a browser without it keeps the old 8 px gap while the hidden
-    sentence is the only note, and nothing else changes.
-  - Right-to-left. `[dir="rtl"] .track` mirrors the whole drawing with
-    `scaleX(-1)`, which also flips the boat glyph (its bow then points at
-    the pier on the left, which may be what is wanted, but nobody has
-    looked) and the label's place is untested. The board ships no RTL
-    language yet.
+  - Safari and Firefox. Every track test runs in Chromium only: SVG
+    `role`, `tabindex` and `:focus-visible` on a `rect`, the canvas
+    measure against the SVG text's own width, and VoiceOver's and NVDA's
+    reading of the group are untested there.
+  - Right-to-left. `[dir="rtl"] .track` mirrors the drawing, which would
+    mirror the caption's text and leave the tap targets unmirrored. The
+    board ships no RTL language.
+  - The lane's height in zh and vi at the largest text, and the strings in
+    es, zh-Hant, zh-Hans, tl and vi (first drafts, owner question J).
 
 ### Recompute scheduling
 
@@ -598,7 +611,7 @@ terminal-local midnight, the countdown's next minute boundary, the 3-hour
 boundary while the headline is absolute, or the deadline), any shown row's
 leave-by or departure, a departed boat's timetable arrival (the boat
 you're on leaves the rows then), the track's `nextChange` (boarding starts,
-a boat reaches the pier or sails off), the armed alert's `fireAt`, the commute's next window
+a boat steps, reaches the pier, sails off or leaves the rail), the armed alert's `fireAt`, the commute's next window
 end, and local midnight. `visibilitychange` and `focus` re-run it immediately, which
 also catches deadlines that passed while the tab was throttled. When the
 answer moves to a different sailing it fades in once over 200 ms (none
@@ -1533,31 +1546,35 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   `mobile-settings-trips` are new; `mobile-settings-errors` and
   `mobile-settings-drive` are gone with the commute editor.
 
-- The track: `test/track-motion.test.ts` (the motion model against the
-  fixtures' `motion` rules: the minute step, the switch, the lingering
-  boat's numbers and poses (`motion.playful`), its turn, its fade when
-  found already out there, Reduce Motion, and no outline beside the next
-  boat in, at rest or for a cancelled sailing, the draw-on, a stale answer resting, a new
-  width, the ambient's conditions, phase and settle, the lane's lines) and
-  `e2e/track.spec.ts` at the fixed clock (`Leave in 12 min`, `Leave now`
-  with the bow at the buoy, the switch and the ten minutes after it with
-  the buoy never covered, `Likely boarding` with its hidden sentence,
-  an empty `#live` and axe, the boat that left lingering (the turn, the
-  mirrored outline 27 px clear of the buoy, its fade and its end at 5:22;
-  standing still under Reduce Motion; opened mid-window with Wave motion
-  off), a minute step's glide and Reduce
-  Motion's jump, the ambient's drift, a dialog, a hidden tab,
-  `prefers-reduced-motion` changing while open, the Wave motion switch with
-  0 wave redraws when off, `Timetable expired` at rest, the reserved
-  lane at 390 and 320 px and at large text with the heading below the
-  panel in the same place before and after the label arrives, a short
-  walk at 390 px, 320 px and 320 px with large text where the hidden
-  sentence is the only note and neither the panel's height nor the rows
-  move from before boarding to after the boat has left, and a device in
-  another zone with the items in `panelSpoken`'s order: notes, boarding
-  sentence, zone note). Chromium only; the motion
-  itself was looked at in stills, not in a real Safari or Firefox
-  (UNVERIFIED).
+- The track, the stable rail (2026-12-08): `test/track-motion.test.ts`
+  (the motion model against `continuum.json` `motion`: the view numbers
+  and the draw order with the buoy in front of missed and departed boats;
+  **no boat moves on a mode switch** in Drive, Walk, Bike and Bus or
+  another way, full and Reduce Motion; the buoy's 600 ms sine slide; the
+  light's hop at the 5:20's crossing (0.3176 s, and 0.0324 s back); the
+  missed boat at its own time under the buoy; Reduce Motion's buoy and
+  looks cross-fading; a minute step's glide, a jump's cross-fade; the
+  departed boat under the pier at 55 % then 32 % and gone; a plan change's
+  cross-fade and a new width; the caption's fade, tie, re-word and the
+  tap's wobble, none under Reduce Motion; the caption's line breaking in
+  English and Chinese, its place and the tap's 36 px reach; the targets
+  in the marks' order) and `e2e/track.spec.ts` at the fixed clock (every
+  boat at its own time with the countdown as the bow-to-float gap, the
+  group and its engine sentences, one tab stop; `Leave now` with the bow
+  at the float; the leave-by passing under the buoy; a minute step's glide
+  and Reduce Motion's jump; the departure under the pier and its end at
+  5:22; the tap caption with its tie, row wash, 4 s, second tap, buoy,
+  open water and axe; hover and a click that pins; the keyboard's arrows,
+  Home, End, Enter, Space and Esc; a mode switch on the row where no boat
+  moves, the buoy slides, the caption re-words and the foot keeps its
+  height in every way; Reduce Motion's switch; the ambient; `Timetable
+  expired` at rest; boarding with a caption in its place; the lane at 320
+  and 390 px and the largest text; Spanish and Traditional Chinese; a
+  device in another zone). `npm run screenshots` adds `track-*` (light,
+  dark, a tapped boat and the buoy, the keyboard, 320 px, the largest text,
+  es, zh-Hant, past your leave time, boarding, departed, and a mode
+  switch's start, mid-slide, end and Reduce Motion). Chromium only
+  (UNVERIFIED in Safari and Firefox).
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, `spoken`, `footnoteSegments`, `footnoteSpoken` and
   `rows` (with each row's `arrival` and `arrivalSpoken`) and `departed`,

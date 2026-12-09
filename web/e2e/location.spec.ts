@@ -185,11 +185,11 @@ test("a confident fix that can't reach the 5:20 before it leaves says so, naming
     "The 5:20 PM ferry is likely boarding",
   ]);
   await expect(page.locator("#notes li.vh")).toHaveText("The 5:20 PM ferry is likely boarding");
-  // A confident "can't" dashes the boat's outline on the track.
-  await expect(page.locator('#sea .t-boat[data-look="outline"] .t-outline').first()).toHaveAttribute(
-    "stroke-dasharray",
-    "6.25 5",
-  );
+  // Past your leave time: the boat's outline is dashed on the track, and its caption says why.
+  await expect(page.locator('#sea .t-boat[data-boat*=":A1:"]').first()).toHaveAttribute("data-look", "dashed");
+  await expect(
+    page.getByRole("button", { name: "5:20 PM ferry. Likely boarding. You can't walk there in time." }),
+  ).toHaveCount(1);
   // No arrival on a boat you can't walk to in time.
   expect(await rowTexts(page)).toEqual([
     "5:20 can't walk there in time",

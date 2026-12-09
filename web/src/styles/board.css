@@ -705,12 +705,15 @@
   font-size: inherit;
 }
 
-/* ---------- the track: the wave, the boats, the buoy and the pier ----------
-   docs/design/studies/motion/spec-draft.md, drawn by track-foot.ts as one
-   inline SVG (attributes only: the CSP allows no inline styles). The foot is
-   the 28 px above the label, the boarding label's lane (always reserved, one
-   or two lines, in rem so it follows the text size up to the AX2 cap) and
-   5 px under it, so nothing below moves when a label comes or goes. */
+/* ---------- the track: the stable rail ----------
+   docs/design/track-continuum.md, drawn by track-foot.ts as one inline SVG
+   (attributes only: the CSP allows no inline styles). Every boat on the
+   timetable within the window sits at its own time; the lamp buoy is your
+   cut-off. The foot is the 28 px above the lane, the lane (always reserved
+   at the widest caption this plan can show, and the boarding label, one
+   line or more, in rem so it follows the text size up to the AX2 cap) and
+   5 px under it, so nothing below moves when a caption or a label comes or
+   goes. */
 .sea {
   --t-track: min(0.75rem, 22px); /* 12 / 15, as Caption 1 */
   --t-track-line: calc(var(--t-track) * 1.25);
@@ -724,17 +727,56 @@
   height: calc(28px + 2 * var(--t-track-line) + 5px);
 }
 
+.sea[data-lines="3"] {
+  height: calc(28px + 3 * var(--t-track-line) + 5px);
+}
+
+.sea[data-lines="4"] {
+  height: calc(28px + 4 * var(--t-track-line) + 5px);
+}
+
+.sea[data-lines="5"] {
+  height: calc(28px + 5 * var(--t-track-line) + 5px);
+}
+
+.sea[data-lines="6"] {
+  height: calc(28px + 6 * var(--t-track-line) + 5px);
+}
+
+/* A pointer near a boat or the buoy: it can be clicked for its caption. */
+.sea.pointing {
+  cursor: pointer;
+}
+
 /* 26 px of drawing room above the wave box, for a boat on a crest. */
-.track {
+.track,
+.track-hits {
   position: absolute;
   inset: -26px 0 0;
   width: 100%;
   height: calc(100% + 26px);
+  overflow: visible;
   pointer-events: none;
 }
 
 [dir="rtl"] .track {
   transform: scaleX(-1);
+}
+
+/* The screen reader's and keyboard's boats: transparent, 44 × 56 px along
+   the rail; the keyboard's focus ring is drawn on the element. */
+.t-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.t-hit:focus {
+  outline: none;
+}
+
+.t-hit:focus-visible {
+  stroke: var(--blue);
+  stroke-width: 2.5;
 }
 
 .t-wave {
@@ -746,13 +788,17 @@
   stroke-linejoin: round;
 }
 
-/* The lamp buoy (your leave-by): solid ink over a 1 px panel halo. */
+/* The lamp buoy (your cut-off): solid ink over a 3 px panel halo, drawn in
+   front of the missed and departed boats. */
 .t-buoy {
   fill: var(--ink);
+}
+
+.t-buoy-halo {
+  fill: var(--panel);
   stroke: var(--panel);
-  stroke-width: 2;
+  stroke-width: 3;
   stroke-linejoin: round;
-  paint-order: stroke;
 }
 
 /* The one solid boat: the mark, ink with its blue speed dash. */
@@ -765,7 +811,8 @@
   fill: var(--blue);
 }
 
-/* A boat past your leave time (and a later sailing): an outline, told apart by shape. */
+/* A later option: an outline. Not for you any more (past your leave time,
+   departed): the same outline, dashed. Told apart by shape, never by color. */
 .t-fill {
   fill: var(--panel);
 }
@@ -774,6 +821,42 @@
   fill: none;
   stroke: var(--ink2);
   stroke-linejoin: round;
+}
+
+/* Crowded: a later boat as a bead, a missed one as a dashed ring, in its own time place. */
+.t-bead circle {
+  fill: var(--ink2);
+}
+
+.t-ring circle {
+  fill: var(--panel);
+  stroke: var(--ink2);
+  stroke-width: 1.4;
+  stroke-dasharray: 2 1.4;
+}
+
+/* The caption's tie: a hairline from its glyph to the lane, a dot at the glyph end. */
+.t-tie {
+  stroke: var(--ink2);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.t-tie-dot {
+  fill: var(--ink2);
+}
+
+/* The caption: the engine's title in ink, bold, then its status. */
+.t-cap {
+  fill: var(--ink2);
+  font-size: var(--t-track);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-cap-title {
+  fill: var(--ink);
+  font-weight: 700;
 }
 
 /* The plank pier to shore: quiet, each stroke over a panel halo 1.5 px wider. */
@@ -868,6 +951,15 @@
     transform 300ms ease-out;
 }
 
+/* While a caption shows, the resting label steps aside. */
+.track-label.on.capped {
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 200ms ease-in,
+    visibility 0s 200ms;
+}
+
 /* Only measured: the widest label, to choose one line or two. */
 .track-measure {
   inset-inline: auto 0;
@@ -876,7 +968,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .track-label,
-  .track-label.on {
+  .track-label.on,
+  .track-label.on.capped {
     transition: none;
   }
 }
@@ -899,9 +992,26 @@
     fill: CanvasText;
   }
 
-  .t-buoy {
+  .t-buoy,
+  .t-bead circle,
+  .t-tie-dot,
+  .t-cap,
+  .t-cap-title {
     fill: CanvasText;
+  }
+
+  .t-buoy-halo {
+    fill: Canvas;
     stroke: Canvas;
+  }
+
+  .t-ring circle,
+  .t-tie {
+    stroke: CanvasText;
+  }
+
+  .t-hit:focus-visible {
+    stroke: Highlight;
   }
 
   .t-fill {
@@ -1106,6 +1216,11 @@ button.adv-header:hover {
   width: 28px;
   padding: 0;
   text-align: end;
+}
+
+/* The row of the boat whose caption shows on the track: a faint wash (8 % blue). */
+.rows tr.echo td {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
 }
 
 .rows tr.sel td.l,

@@ -186,11 +186,15 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   external files. No third-party runtime code, fonts or CDNs.
 - No per-second timers: recompute at `nextTextChange` (one setTimeout).
   The track's `requestAnimationFrame` loop is the one exception: it never
-  feeds a decision, runs only while something moves, and stops under
-  Reduce Motion, in a hidden tab and with Wave motion off.
+  feeds a decision and runs only while something moves (under Reduce
+  Motion, in a hidden tab and with Wave motion off, only for a step, a
+  fade or a slide, never for the ambient).
 - The track is SVG attributes and classes only (no `style=`, no
-  `el.style`), stays `aria-hidden`, and never rephrases the engine's
-  `likely boarding` strings.
+  `el.style`). Its drawing, caption and label are `aria-hidden`; its boats
+  and buoy are the engine's group (`groupLabel`) of `rect role="button"`
+  elements labelled with the marks' `spoken` sentences, one tab stop. Every
+  word on it (captions, sentences, the group's name, `Likely boarding`) is
+  the engine's; never rephrase or join them beyond the layout's dot.
 - Text via `textContent` only; DOM lookups via `$(id, Type)` in `dom.ts`.
 - Don't hand-edit `public/{favicon.svg,mark.svg,*.png,sounds/}` or
   `brand/` outputs; run `node brand/sync-assets.mjs`.
@@ -217,14 +221,16 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   the `commute-*` fixture tests; `commute.ts` itself by hand-worked tests
   only, see web.md "Not verified yet");
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
-  `../service/fixtures/travel/cases.json`). `track.ts` is boat progress on
-  the answer panel's track (DRAFT spec
-  `docs/design/studies/motion/spec-draft.md`; pinned by
-  `../service/fixtures/track/cases.json` in `test/track.test.ts`), drawn on
-  the panel's foot by `client/track-foot.ts` from the pure motion model
-  `client/track-motion.ts` (the apps' `TrackScene`, pinned to the fixtures'
-  `motion` in `test/track-motion.test.ts`; `../docs/platforms/web.md` "The
-  track"). `live.ts` is the Live Activity's content (`liveContent`, DRAFT
+  `../service/fixtures/travel/cases.json`). `track.ts` is the answer panel's
+  track: `continuum()` and `continuumLayout()`, the stable rail
+  (`docs/design/track-continuum.md`, owner-approved; pinned by
+  `../service/fixtures/track/continuum.json` in
+  `test/track-continuum.test.ts`), and today's `track()` (pinned by
+  `track/cases.json`), which still gives the boarding label and its
+  sentence. The rail is drawn on the panel's foot by `client/track-foot.ts`
+  from the pure motion model `client/track-motion.ts` (`RailScene`, pinned
+  to `continuum.json` `motion` in `test/track-motion.test.ts`;
+  `../docs/platforms/web.md` "The track"). `live.ts` is the Live Activity's content (`liveContent`, DRAFT
   spec `docs/domain/live-activity.md`; pinned by
   `../service/fixtures/live/cases.json` in `test/live.test.ts`): the
   reference the apps' engines follow; the web shows nothing from it. Also

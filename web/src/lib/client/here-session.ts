@@ -307,6 +307,21 @@ export class HereSession {
       this.#route = null;
       return null;
     }
+    return this.#trip(view, true);
+  }
+
+  /**
+   * The plan and `here` the same trip would have with another way of getting
+   * there (`view.setting`: the mode row's other choices, for the track's
+   * window and lane). Pure: nothing is kept, no lookup is stored and no fix
+   * is asked for.
+   */
+  wouldBe(view: TripView): { plan: Plan; here: Here | null } {
+    const t = this.#trip(view, false);
+    return { plan: t.plan, here: t.here };
+  }
+
+  #trip(view: TripView, keep: boolean): TripHere {
     const { board, now, usual } = view;
     const base = {
       from: board.from.id,
@@ -333,7 +348,7 @@ export class HereSession {
         atTerminal: null,
       });
     if (!this.supported || !this.#d.enabled()) {
-      this.#route = null;
+      if (keep) this.#route = null;
       return { plan: offPlan(), here: null, mode: "none", est: null, journey: JOURNEY_OFF };
     }
     // Asking, or a grant that lapsed: the usual time (the route is still kept, so a fix the rider's tap brings is looked up).
@@ -348,10 +363,13 @@ export class HereSession {
       pace: view.pace,
       near: hereBasis(board, now, { ...typed, commute: null }, PROBE).near,
     };
-    this.#route = route;
     // Lookups wait for the table, so a fix is never looked up as `noTable` while it loads.
-    if (this.#table !== undefined) this.#state = this.#state.lookedUp(this.#table, route, now);
-    const v = this.#state.view(route, lapsed ? "denied" : this.#effectiveAccess(), now);
+    const state = this.#table !== undefined ? this.#state.lookedUp(this.#table, route, now) : this.#state;
+    if (keep) {
+      this.#route = route;
+      this.#state = state;
+    }
+    const v = state.view(route, lapsed ? "denied" : this.#effectiveAccess(), now);
     const plan = commutePlan({
       ...base,
       mode: v.mode,
@@ -368,7 +386,7 @@ export class HereSession {
       est: lookEstimate({ atFrom: plan.commute?.atFrom === true, mode: v.mode, band: v.hereBand }),
       atTerminalUntil: plan.commute?.atFrom === true && v.atTerminal === board.from.id ? v.atTerminalUntil : null,
       // Lookups wait for the table; so does the distance (no table: no line).
-      journey: lapsed ? JOURNEY_OFF : this.#state.journey(this.#table ?? null, route, this.#effectiveAccess(), now),
+      journey: lapsed ? JOURNEY_OFF : state.journey(this.#table ?? null, route, this.#effectiveAccess(), now),
     };
   }
 
