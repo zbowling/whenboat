@@ -284,47 +284,40 @@ its flows).
   `service/fixtures/live/cases.json` (`LiveFixtureTests`). The app's
   Live Activity uses it (above); `CatchGlance` stays for its glance tests
   and the two-operator state test only.
-- Boat progress (DRAFT spec,
-  [docs/design/studies/motion/spec-draft.md](../docs/design/studies/motion/spec-draft.md)):
-  `Track.swift` has `Engine.track` (which sailings are on the panel's track,
-  their whole minutes to the pier, `Likely boarding` with its `warning`
-  glyph, which `TrackLabel` draws as the SF Symbol
-  `exclamationmark.triangle` inline in the label's font and `ink2`, the
-  panel's spoken label, `nextChange`), `Engine.boatPhase`,
-  `Engine.boardingLeadMinutes`, `Engine.trackLayout` and `TrackConstants`,
-  pinned by `service/fixtures/track/cases.json` (`TrackTests`). The app's
-  answer panel draws it (iPhone, iPad, the Mac window and menu-bar popover;
-  Woodstock's iPhone and iPad): `ClockPanel` passes `ClockState.track(now:)`
-  to `AnswerPanel(track:)`, whose foot is `TrackFoot` (WhenBoatUI:
-  `TrackScene` turns successive tracks into minute steps, fades in place and
-  sail-offs; `TrackDrawing` draws the owner's glyphs of 2026-12-06, the
-  plank pier to shore and the lamp buoy, with the pose rules of spec §3.1; `AmbientWave` and `AmbientConditions` decide the drift and bob;
-  one `TimelineView` + `Canvas`, paused when nothing moves, 15 fps ambient,
-  60 fps transitions). The panel speaks `track.panelSpoken`; the foot is
-  `accessibilityHidden` and never a progress bar. The model wakes at
-  `ClockState.nextRefresh(now:track:)`. Widgets, the Live Activity, the
-  watch, Siri and the menu-bar label keep the static `WaveFoot` and
-  `answer.spoken` (`TrackSourceChecks`). Settings → Display → `Wave motion`
-  (`UserSettings.waveMotion`). Motion never reads the injected clock for
-  timing (`FrameClock`); it only asks the injected clock whether the shown
-  answer is still valid, and where the lingering boat is. Debug
-  `-WBTrackStill YES` freezes it for screenshots
+- Boat progress, the track continuum (the stable rail, owner-approved
+  2026-12-08, spec [docs/design/track-continuum.md](../docs/design/track-continuum.md),
+  [docs/platforms/apple.md](../docs/platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac)):
+  the engine's `Engine.continuum` and `Engine.continuumLayout`
+  (`TrackContinuum.swift`, pinned by `service/fixtures/track/continuum.json`)
+  place every sailing by time alone; the panel's foot (`TrackFoot`,
+  `TrackScene`, `TrackFrame`, `TrackDrawing`, `TrackCaption`, `TrackMotion`,
+  `TrackPlay` in WhenBoatUI) draws them. `ClockPanel` passes
+  `AppModel.rail(_:)` (`ClockState.rail(now:slowestMinutes:noun:)`; the
+  mode row's slowest way, `AppModel.railSlowest`, so a mode switch never
+  rescales the rail) with the `Track`'s `boarding` and `panelSpoken`
+  (`Engine.track` stays, pinned by `track/cases.json`, until Android and
+  the web switch). **A mode switch moves only the buoy** (600 ms sine; the
+  looks change as it crosses them, the light hops at
+  `Engine.continuumLightHop`); no boat moves, appears or vanishes
+  (`TrackContinuumViewTests`). A tap or a resting pointer shows the
+  engine's caption, tied to its glyph, in the reserved lane
+  (`laneCaptions`), and washes its row (`AppModel.trackEcho`). The foot
+  is a group labelled `rail.groupLabel` with one button element per drawn
+  glyph speaking `mark.spoken`, in the engine's order; never a value or a
+  progress bar. Every word is the engine's. Widgets, the Live Activity,
+  the watch, Siri and the menu-bar label keep the static `WaveFoot` and
+  `answer.spoken` (`TrackSourceChecks`). The model wakes at
+  `ClockState.nextRefresh(now:track:rail:)`. Motion never reads the
+  injected clock for timing (`FrameClock`); only a departed boat's drift
+  and the answer's validity use it. Settings → Display → `Wave motion`.
+  Debug `-WBTrackStill YES` freezes it and keeps a caption for screenshots
   (`apple/scripts/track-screenshots.sh`).
-- Playful touches (spec §17, `TrackPlay.swift`,
-  [docs/platforms/apple.md](../docs/platforms/apple.md#playful-touches-the-tap-the-splash-and-the-lingering-boat)):
-  a tap on a drawn boat or the buoy wobbles it for 2 s (`TrackScene.tap`,
-  `TapWobble`; never under Reduce Motion, never x), and the app answers
-  through `\.trackTaps` with a light haptic and the splash `SplashGate`
-  allows (the existing sound setting, once a second, never over a leave
-  alert or in the menu-bar popover; `TapFeedback`, `splash.caf` from
-  `web/brand/splash` via `make assets`). A boat that has left is the
-  engine's `track.departing`, drawn as a mirrored outline (`TrackLinger`)
-  placed and faded only by the injected clock, with no label, no tap and
-  the lowest priority. It must never look catchable: never above 55 %,
-  clear of the pier within 2 to 4 s, and a departed boat never sails off
-  toward the pier. The splash and the horn preview share one audio queue
-  (`AppAudio`). The splash has been heard by nobody: don't ship it unheard. None of it is an accessibility element or on any
-  other surface (`TrackPlayTests`).
+- The tap's answer (`TapFeedback`, motion spec §17.1's numbers): the glyph
+  wobbles (never under Reduce Motion, never x), a light haptic, and the
+  splash `SplashGate` allows (the sound setting, once a second, never over
+  a leave alert or in the menu-bar popover; `splash.caf` from
+  `web/brand/splash` via `make assets`, on `AppAudio`'s queue with the
+  horn preview). The splash has been heard by nobody: don't ship it unheard.
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): `Use my location`, asked once on first run (`TripSetupView`) and
   switched in `TimingSettingsSection`; those two taps and `Closest to me`

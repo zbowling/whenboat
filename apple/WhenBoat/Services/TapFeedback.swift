@@ -7,8 +7,10 @@ import WhenBoatUI
 import UIKit
 #endif
 
-/// The app's answer to a tap on the track's boat or buoy (motion spec §17.1):
-/// one light haptic where the device has one, and a quiet splash where
+/// The app's answer to a tap on the track's boat or buoy (motion spec §17.1,
+/// kept by the track continuum, docs/design/track-continuum.md §4; the
+/// caption it shows is the foot's): one light haptic where the device has
+/// one, and a quiet splash where
 /// `SplashGate` allows it. Neither is motion, so both still play under Reduce
 /// Motion; each follows its own system switch.
 @MainActor

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Boat progress, the answer panel's track (DRAFT spec,
-# docs/design/studies/motion/spec-draft.md), on fresh simulators: WhenBoat's
+# Boat progress, the answer panel's track continuum (the stable rail,
+# docs/design/track-continuum.md), on fresh simulators: WhenBoat's
 # TrackTests and Woodstock's WoodstockTrackTests on an iPhone 17, light then
 # dark, and the key frames on an iPad Pro 13" (the two-column layout the Mac
 # window shares). Demo mode at fixed instants, the ambient frozen at phase 0
@@ -10,6 +10,7 @@
 #   apple/scripts/track-screenshots.sh          # creates, runs, deletes the simulators
 #   KEEP=1 apple/scripts/track-screenshots.sh   # keeps them for inspection
 #   DERIVED=… RESULTS=… apple/scripts/track-screenshots.sh
+#   SIM_PREFIX=… names the simulators it creates (default `Track`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
@@ -26,8 +27,9 @@ done
 WB_RUN=$(find "$DERIVED/Build/Products" -maxdepth 1 -name 'WhenBoatUITests_*.xctestrun' | head -1)
 WS_RUN=$(find "$DERIVED/Build/Products" -maxdepth 1 -name 'WoodstockUITests_*.xctestrun' | head -1)
 
-phone=$(xcrun simctl create "Track iPhone $$" "$PHONE_TYPE")
-pad=$(xcrun simctl create "Track iPad $$" "$PAD_TYPE")
+SIM_PREFIX="${SIM_PREFIX:-Track}"
+phone=$(xcrun simctl create "$SIM_PREFIX iPhone $$" "$PHONE_TYPE")
+pad=$(xcrun simctl create "$SIM_PREFIX iPad $$" "$PAD_TYPE")
 cleanup() {
   [ "${KEEP:-0}" = 1 ] && return
   xcrun simctl delete "$phone" 2>/dev/null || true
@@ -67,8 +69,11 @@ for appearance in light dark; do
   run "$phone" "phone-leave-soon-$appearance" "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testLeaveSoon" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "phone-switch-$appearance" "$WB_RUN" 2026-12-07T17:00:01.000-08:00 "$T/testTheSwitch" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "phone-boarding-$appearance" "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLikelyBoarding" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
-  run "$phone" "phone-departed-$appearance" "$WB_RUN" 2026-12-07T17:21:00.000-08:00 "$T/testDepartedBoatLingers" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
-  run "$phone" "ws-departed-$appearance" "$WS_RUN" 2026-12-08T17:27:00.000-08:00 "$W/testDepartedShuttleLingers" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "phone-departed-$appearance" "$WB_RUN" 2026-12-07T17:21:00.000-08:00 "$T/testDepartedBoatUnderThePier" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "phone-tap-$appearance" "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testTappingABoatShowsItsCaption" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "phone-mode-switch-$appearance" "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testAModeSwitchMovesOnlyTheBuoy" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "ws-departed-$appearance" "$WS_RUN" 2026-12-08T17:27:00.000-08:00 "$W/testDepartedShuttleUnderThePier" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
+  run "$phone" "ws-tap-$appearance" "$WS_RUN" 2026-12-08T17:04:00.000-08:00 "$W/testTappingTheShuttleShowsItsCaption" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "ws-leave-soon-$appearance" "$WS_RUN" 2026-12-08T17:04:00.000-08:00 "$W/testLeaveSoon" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   run "$phone" "ws-past-leave-$appearance" "$WS_RUN" 2026-12-08T17:20:00.000-08:00 "$W/testPastLeaveTime" TEST_RUNNER_WB_SHOT_SUFFIX="$suffix"
   # The iPad draws a 2026 date's weekday wrong: a 2020 Monday and Tuesday (docs/platforms/apple.md, Screenshots).
@@ -80,8 +85,8 @@ run "$phone" phone-leave-now "$WB_RUN" 2026-12-07T16:59:30.000-08:00 "$T/testLea
 run "$phone" phone-boarding-24h "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLikelyBoarding24Hour"
 run "$phone" phone-last-boat "$WB_RUN" 2026-12-07T20:05:00.000-08:00 "$T/testLastBoatInPort"
 run "$phone" phone-no-more "$WB_RUN" 2026-12-07T20:30:00.000-08:00 "$T/testNoMoreBoatsToday"
-run "$phone" phone-departed-fading "$WB_RUN" 2026-12-07T17:21:45.000-08:00 "$T/testDepartedBoatFades"
-run "$phone" phone-taps "$WB_RUN" 2026-12-07T16:59:30.000-08:00 "$T/testTappingTheBoatAndBuoyChangesNothing"
+run "$phone" phone-caption-lifetime "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testACaptionShowsForFourSeconds"
+run "$phone" phone-languages "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testTheCaptionSpeaksTheAppsLanguage"
 run "$phone" phone-largest-text "$WB_RUN" 2026-12-07T17:12:00.000-08:00 "$T/testLargestText"
 run "$phone" phone-wave-motion "$WB_RUN" 2026-12-07T16:48:00.000-08:00 "$T/testWaveMotionSetting"
 run "$phone" ws-wave-motion "$WS_RUN" 2026-12-08T17:04:00.000-08:00 "$W/testWaveMotionSetting"

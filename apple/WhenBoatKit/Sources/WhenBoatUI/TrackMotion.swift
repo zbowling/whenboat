@@ -1,16 +1,17 @@
 import Foundation
 import WhenBoatKit
 
-// Boat progress on the answer panel's foot: the motion model (DRAFT spec,
-// docs/design/studies/motion/spec-draft.md §2–§9, study C "Little voyage"
-// trimmed as §16 recommends). Pure values: the engine's `Track` says which
-// sailings are on the track and how many whole minutes each is from the pier;
-// this file turns successive tracks into tweens (a minute step, a sail-off, a
-// fade in place) and evaluates them, with the ambient wave and bob, at a frame
-// time. Every position is a pure function of the frame time, so previews and
-// tests are deterministic. x belongs to the timetable; y and tilt belong to
-// the water. Nothing here decides anything: frame times come from the
-// platform's animation clock (`FrameClock`), never the injected clock.
+// Boat progress on the answer panel's foot, the track continuum (the stable
+// rail, docs/design/track-continuum.md §4): the motion model's values. Pure:
+// the engine's `Rail` says which sailings are on the rail, where, and how
+// each looks; `TrackScene` turns successive rails into tweens (a minute step,
+// the buoy's slide on a mode switch, looks changing as it crosses them, a
+// departure under the pier, a fade in place), and this file holds the tweens,
+// their curves, the wave and the ambient they ride. Every position is a pure
+// function of the frame time, so previews and tests are deterministic. x
+// belongs to the timetable; y and tilt belong to the water. Nothing here
+// decides anything: frame times come from the platform's animation clock
+// (`FrameClock`), never the injected clock.
 
 /// The animation clock: the frame timestamps motion runs on. It only ever
 /// times a tween or the ambient; no answer, phase or position comes from it.
@@ -28,6 +29,9 @@ public enum TrackCurve: Sendable, Hashable {
     case easeInOut
     case easeOut
     case easeIn
+    /// The buoy's slide on a mode switch: a sine ease-in-out, `(1 − cos πp) / 2`
+    /// (the engine's `continuumLookDelay` inverts it to time the crossings).
+    case sine
 
     private var points: (Double, Double, Double, Double) {
         switch self {
@@ -37,6 +41,7 @@ public enum TrackCurve: Sendable, Hashable {
         case .easeInOut: (0.42, 0, 0.58, 1)
         case .easeOut: (0, 0, 0.58, 1)
         case .easeIn: (0.42, 0, 1, 1)
+        case .sine: (0.37, 0, 0.63, 1)
         }
     }
 
@@ -45,6 +50,7 @@ public enum TrackCurve: Sendable, Hashable {
         if p <= 0 { return 0 }
         if p >= 1 { return 1 }
         if self == .linear { return p }
+        if self == .sine { return (1 - cos(.pi * p)) / 2 }
         let (x1, y1, x2, y2) = points
         func bez(_ t: Double, _ a: Double, _ b: Double) -> Double {
             let m = 1 - t
@@ -272,17 +278,22 @@ public struct AmbientWave: Sendable, Hashable {
     public mutating func reset() { self = Self() }
 }
 
-// MARK: The label lane (spec §4.4)
+// MARK: The caption lane (spec §5)
 
-/// The boarding label's lane under the wave: always reserved, sized for the
-/// text size and the panel's width, never for whether a label shows.
+/// The lane under the wave: the tap caption (centred under its glyph) and,
+/// while no caption shows, `Likely boarding` at the berth. Always reserved,
+/// at the widest caption this plan can show at this width, text size and
+/// language, never for whether one shows: a tap, a mode switch or a minute
+/// step never moves the rows.
 public enum TrackLane {
-    /// The label's top in the foot (6 pt below the lowest point the wave reaches).
+    /// The lane's top in the foot (6 pt below the lowest point the wave reaches).
     public static let labelTop = 28.0
     public static let bottom = 5.0
-    /// The text inset the label never crosses.
+    /// `Likely boarding` never crosses the panel's text inset.
     public static let inset = 22.0
-    /// The label's words: the engine's `Likely boarding`, the same in both clocks (no time since 2026-12-07).
+    /// A caption is clamped this far from either edge (fixtures `CAPTION_INSET_POINTS`).
+    public static let captionInset = 16.0
+    /// The boarding label's words in English: the render tests' widest label.
     public static let widestLabel = "Likely boarding"
     /// The label in `lang` (`track.likelyBoarding`): what the foot makes room for on a device.
     public static func label(_ lang: String) -> String { L10n.tr(lang, "track.likelyBoarding") }
@@ -294,13 +305,29 @@ public enum TrackLane {
     /// 2 when the glyph and the label can't fit between the text inset and
     /// the berth's bow at this width, else 1. `labelWidth` measures a string
     /// at `size`, the label's font size; `label` is the localized label (`label(_:)`).
-    public static func lines(width: Double, size: Double, label: String = widestLabel, labelWidth: (String) -> Double) -> Int {
-        let room = width - TrackConstants.dockInset + 19 - inset
+    public static func labelLines(width: Double, size: Double, label: String = widestLabel, labelWidth: (String) -> Double) -> Int {
+        let room = width - ContinuumConstants.berthInset - inset
         return (labelWidth(label) + glyphEms * size) * 1.03 > room ? 2 : 1
     }
 
-    /// The foot's height: `28 + lines × line height + 5` (48 pt at the default size).
+    /// The lines the lane holds: the most any of `captions` needs at the
+    /// lane's width (`width − 2 × 16`), and the boarding label's. `lines`
+    /// measures one caption at a given width.
+    public static func lines(
+        width: Double, captions: [RailCaption], labelLines: Int, lines: (RailCaption, Double) -> Int
+    ) -> Int {
+        let room = max(1, width - 2 * captionInset)
+        return captions.reduce(max(1, labelLines)) { max($0, lines($1, room)) }
+    }
+
+    /// The foot's height: `28 + lines × line height + 5` (50 pt at the default size).
     public static func height(lines: Int, lineHeight: Double) -> Double {
         labelTop + Double(lines) * lineHeight + bottom
+    }
+
+    /// Where a caption `captionWidth` wide starts: centred under `x`, clamped
+    /// to the 16 pt inset at either edge of a foot `width` wide.
+    public static func captionX(centre x: Double, captionWidth: Double, width: Double) -> Double {
+        max(captionInset, min(width - captionInset - captionWidth, x - captionWidth / 2))
     }
 }

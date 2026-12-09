@@ -173,21 +173,36 @@ public struct ClockState: Sendable {
         Engine.track(answer: answer, board: board, plan: plan, here: here, now: now, style: style, lang: lang)
     }
 
-    /// Until when the panel's words and track stay as shown: the earlier of
-    /// the answer's `nextChange` and `track.nextChange`. The track's ambient
-    /// settles when this passes (plus 2 s) without a new answer.
-    public func shownUntil(_ track: Track) -> Date {
-        track.nextChange.map { min($0, nextChange) } ?? nextChange
+    /// The answer panel's rail at `now` (the track continuum,
+    /// docs/design/track-continuum.md): `Engine.continuum` with this state's
+    /// answer, board, plan, location state and clock style. `slowestMinutes`
+    /// is the largest T_eff the main screen's mode row offers (nil: the
+    /// plan's own), so no mode switch rescales the rail; `noun` is the
+    /// route's (`shuttle` on Woodstock). The panel draws the rail and still
+    /// speaks `track(now:).panelSpoken` and shows its `Likely boarding`.
+    public func rail(now: Date, slowestMinutes: Int? = nil, noun: L10n.Noun = .ferry) -> Rail {
+        Engine.continuum(
+            answer: answer, board: board, plan: plan, here: here, now: now, style: style, lang: lang, noun: noun,
+            slowestMinutes: slowestMinutes)
     }
 
-    /// The main screen's wake-up: `nextRefresh`, or `track.nextChange` (a
-    /// minute step, boarding starting, a departure) when that is sooner, so
-    /// every step lands on the frame the number changes. Widgets and the
-    /// watch, which don't draw the track, keep `nextRefresh(now:)`.
-    public func nextRefresh(now: Date, track: Track) -> Date {
-        let wake = nextRefresh(now: now)
-        guard let change = track.nextChange, change > now else { return wake }
-        return min(wake, change)
+    /// Until when the panel's words and track stay as shown: the earlier of
+    /// the answer's `nextChange`, `track.nextChange` and, when the panel
+    /// draws the rail, `rail.nextChange`. The track's ambient settles when
+    /// this passes (plus 2 s) without a new answer.
+    public func shownUntil(_ track: Track, rail: Rail? = nil) -> Date {
+        [track.nextChange, rail?.nextChange].compactMap { $0 }.reduce(nextChange, min)
+    }
+
+    /// The main screen's wake-up: `nextRefresh`, or `track.nextChange` and
+    /// `rail.nextChange` (a minute step, boarding starting, a departure, a
+    /// departed boat's dimming) when sooner, so every step lands on the frame
+    /// the number changes. Widgets and the watch, which don't draw the
+    /// track, keep `nextRefresh(now:)`.
+    public func nextRefresh(now: Date, track: Track, rail: Rail? = nil) -> Date {
+        var wake = nextRefresh(now: now)
+        for change in [track.nextChange, rail?.nextChange].compactMap({ $0 }) where change > now { wake = min(wake, change) }
+        return wake
     }
 
     /// Stable absolute text for surfaces that cannot update every minute

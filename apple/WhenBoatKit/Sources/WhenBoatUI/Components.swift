@@ -141,7 +141,7 @@ public struct AnswerPanel<Action: View>: View {
         // Without an action the text needs the room the action's tap target gave it.
         SkyPanel(showsBoat: showsBoat, footSpacing: footSpacing ?? (Action.self == EmptyView.self ? 32 : 16), track: track) {
             VStack(alignment: .leading, spacing: 0) {
-                AnswerText(answer: answer, style: style, narrow: narrow, spoken: track?.track.panelSpoken)
+                AnswerText(answer: answer, style: style, narrow: narrow, spoken: track?.panelSpoken)
                 // Stops growing where the detail does, so at the largest sizes
                 // the panel still reads number, detail, then the action.
                 action.dynamicTypeSize(...AnswerText.supportingTextLimit)

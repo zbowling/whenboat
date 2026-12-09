@@ -2,13 +2,15 @@ import Foundation
 import SwiftUI
 import WhenBoatKit
 
-// The track's drawing (DRAFT spec, docs/design/studies/motion/spec-draft.md
-// §2.4, §3.2 and §17.2): one `TrackFrame` on a `Canvas`. `TrackFoot` gives it
-// a frame for every tick of its timeline.
+// The track's drawing (the stable rail, docs/design/track-continuum.md §4
+// and §5): one `TrackFrame` on a `Canvas`. `TrackFoot` gives it a frame for
+// every tick of its timeline.
 
 /// One frame of the track, drawn back to front in `TrackScene.drawOrder`: the
-/// wave up to the berth, the lamp buoy, the boats, the plank pier, then the
-/// wave again from the berth on, so it runs over the pilings' feet.
+/// wave up to the berth, boats past your leave time and the departed one, the
+/// lamp buoy in front of them on its halo, later boats, the boat the number
+/// is for, the plank pier (over the departed boat), the wave again from the
+/// berth on (over the pilings' feet), and the caption's tie.
 struct TrackDrawing: View {
     let frame: TrackFrame
     /// Room above the wave box (its top is this far down the canvas).
@@ -52,20 +54,18 @@ struct TrackDrawing: View {
             gc.translateBy(x: 0, y: above)
             // The wave is drawn in two parts that meet at the bow (on a whole point, so no seam shows).
             let split = frame.pierOpacity > 0.001 ? frame.bow.rounded() : nil
-            // The glyph board's order (spec §3.2), the same on Android: the buoy is behind
-            // the boats, so a boat past your leave time passes in front of it. (The boat
-            // the number is for stops with its bow at the buoy and never overlaps it.)
+            // The shared draw order (fixtures `motion.drawOrder`): the buoy in front of a boat
+            // past your leave time, which keeps its own time place even under it (decision A).
             for layer in TrackScene.drawOrder {
                 switch layer {
                 case .wave: Self.drawWave(&gc, frame: frame, color: wave, above: above, to: split)
                 case .buoy: for b in frame.buoys where b.opacity > 0.001 { Self.drawBuoy(&gc, b) }
-                case .boats:
-                    // The boat that has left is behind every listed boat.
-                    for l in frame.lingers where l.opacity > 0.001 { Self.drawLinger(&gc, l) }
-                    for b in frame.boats where b.opacity > 0.001 { Self.drawBoat(&gc, b) }
                 case .pier: Self.drawPier(&gc, frame: frame)
                 case .waveOverPilings:
                     if let split { Self.drawWave(&gc, frame: frame, color: wave, above: above, from: split) }
+                    if let tie = frame.tie { Self.drawTie(&gc, tie) }
+                default:
+                    for b in frame.boats where b.layer == layer && b.opacity > 0.001 { Self.drawGlyph(&gc, b) }
                 }
             }
         }
@@ -138,29 +138,73 @@ struct TrackDrawing: View {
     /// The buoy leans this many degrees clockwise about its waterline.
     static let buoyTilt = 6.0
 
-    /// Solid `ink` over a 1 pt `panel` halo (a 2 pt round-joined stroke).
+    /// Solid `ink` over a 3 pt `panel` halo (fixtures `BUOY_HALO_POINTS`, a
+    /// round-joined stroke under the fill): drawn in front of a missed or
+    /// departed boat, whose dashed hull shows on both sides of it.
     static func drawBuoy(_ gc: inout GraphicsContext, _ b: TrackFrame.Buoy) {
         var g = gc
         g.opacity = b.opacity
         g.drawLayer { l in
             l.translateBy(x: b.x, y: b.y)
             l.rotate(by: .degrees(buoyTilt + b.rock))
-            l.stroke(buoy, with: .color(WB.panel), style: StrokeStyle(lineWidth: 2, lineJoin: .round))
+            l.fill(buoy, with: .color(WB.panel))
+            l.stroke(buoy, with: .color(WB.panel), style: StrokeStyle(lineWidth: TrackTiming.buoyHalo, lineJoin: .round))
             l.fill(buoy, with: .color(WB.ink))
         }
     }
 
-    static func drawBoat(_ gc: inout GraphicsContext, _ b: TrackFrame.Boat) {
+    /// The caption's tie (spec §5): a 1 pt `ink2` hairline from just under
+    /// its glyph down to the caption lane, a 1.5 pt dot at the glyph end.
+    static func drawTie(_ gc: inout GraphicsContext, _ tie: TrackFrame.Tie) {
+        var g = gc
+        g.opacity = tie.opacity
+        let bottom = TrackLane.labelTop - 3
+        if bottom > tie.y + 1.5 {
+            var line = Path()
+            line.move(to: CGPoint(x: tie.x, y: tie.y))
+            line.addLine(to: CGPoint(x: tie.x, y: bottom))
+            g.stroke(line, with: .color(WB.ink2), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+        }
+        g.fill(Path(ellipseIn: CGRect(x: tie.x - 1.5, y: tie.y - 1.5, width: 3, height: 3)), with: .color(WB.ink2))
+    }
+
+    /// A crowded boat: a bead (an `ink2` dot, r 3) for a later one, a dashed
+    /// ring for one past your leave time, on the waterline in its own time place.
+    static func drawBead(_ gc: inout GraphicsContext, _ b: TrackFrame.Boat) {
+        let dot = Path(ellipseIn: CGRect(x: b.beadX - 3, y: b.beadY - 3, width: 6, height: 6))
+        if b.weight(.bead) > 0.001 {
+            var g = gc
+            g.opacity = b.weight(.bead)
+            g.fill(dot, with: .color(WB.ink2))
+        }
+        if b.weight(.ring) > 0.001 {
+            var g = gc
+            g.opacity = b.weight(.ring)
+            g.fill(dot, with: .color(WB.panel))
+            g.stroke(dot, with: .color(WB.ink2), style: StrokeStyle(lineWidth: 1.4, dash: [2, 1.4]))
+        }
+    }
+
+    /// One sailing's glyph at its looks' weights: the hull shapes about its
+    /// center, the bead shapes in their own place.
+    static func drawGlyph(_ gc: inout GraphicsContext, _ b: TrackFrame.Boat) {
         var g = gc
         g.opacity = b.opacity
+        g.drawLayer { l in
+            drawBead(&l, b)
+            drawBoat(&l, b)
+        }
+    }
+
+    /// The hull shapes (the glyph's opacity is already applied).
+    static func drawBoat(_ gc: inout GraphicsContext, _ b: TrackFrame.Boat) {
+        let g = gc
         g.drawLayer { l in
             l.translateBy(x: b.x - 20, y: b.top)
             l.translateBy(x: 20, y: 19)
             l.rotate(by: .degrees(b.tilt))
             l.translateBy(x: -20, y: -19)
-            let mark = 1 - b.later
-            let solid = mark * (1 - b.outline)
-            let outline = mark * b.outline
+            let solid = b.weight(.solid)
             if solid > 0.001 {
                 var s = l
                 s.opacity = solid
@@ -171,45 +215,29 @@ struct TrackDrawing: View {
                     s.fill(dash, with: .color(WB.sea))
                 }
             }
-            if outline > 0.001 {
+            for (shape, dashed) in [(GlyphShape.outline, false), (.dashed, true)] where b.weight(shape) > 0.001 {
                 var o = l
-                o.opacity = outline
+                o.opacity = b.weight(shape)
                 o.drawLayer { o in
-                    // `panel` fill, a 1.5 pt `ink2` stroke, no speed dash (spec §2.4, the same on
-                    // Android); the stroke is dashed only for a confident `cannot`. The fill is the
-                    // whole silhouette, so the buoy behind never shows through a window.
-                    let stroke = StrokeStyle(lineWidth: 1.5, lineJoin: .round, dash: b.dashed ? [2.5, 2] : [])
+                    // `panel` fill, a 1.5 pt `ink2` stroke, no speed dash; dashed (2.5 on, 2 off) for
+                    // "not for you any more" and a departed boat. The fill is the whole silhouette,
+                    // so nothing behind shows through a window.
                     o.fill(silhouette, with: .color(WB.panel))
-                    o.stroke(hull, with: .color(WB.ink2), style: stroke)
-                    o.stroke(funnel, with: .color(WB.ink2), style: stroke)
-                    if TrackScene.outlineSpeedDash { o.fill(dash, with: .color(WB.ink2)) }
+                    if dashed {
+                        // The silhouette alone, as the study draws it: dashed windows would read as noise.
+                        o.stroke(silhouette, with: .color(WB.ink2), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round, dash: [2.5, 2]))
+                    } else {
+                        let stroke = StrokeStyle(lineWidth: 1.5, lineJoin: .round)
+                        o.stroke(hull, with: .color(WB.ink2), style: stroke)
+                        o.stroke(funnel, with: .color(WB.ink2), style: stroke)
+                    }
                 }
             }
-            if b.later > 0.001 {
+            if b.weight(.later) > 0.001 {
                 var m = l
-                m.opacity = b.later
+                m.opacity = b.weight(.later)
                 m.stroke(laterMark, with: .color(WB.ink2), style: StrokeStyle(lineWidth: laterStroke, lineJoin: .round))
             }
-        }
-    }
-
-    /// The boat that has left (spec §17.2): the outline mirrored, so its bow
-    /// points away from the pier. Shape, not opacity, says it has gone: a
-    /// `panel` fill and a 1.5 pt `ink2` stroke, never solid, never the boat's
-    /// color, never dashed, and no speed dash.
-    static func drawLinger(_ gc: inout GraphicsContext, _ b: TrackFrame.Linger) {
-        var g = gc
-        g.opacity = b.opacity
-        g.drawLayer { l in
-            l.translateBy(x: b.x - 20, y: b.top)
-            l.translateBy(x: 20, y: 19)
-            l.rotate(by: .degrees(b.tilt))
-            l.scaleBy(x: -1, y: 1)
-            l.translateBy(x: -20, y: -19)
-            let stroke = StrokeStyle(lineWidth: 1.5, lineJoin: .round)
-            l.fill(silhouette, with: .color(WB.panel))
-            l.stroke(hull, with: .color(WB.ink2), style: stroke)
-            l.stroke(funnel, with: .color(WB.ink2), style: stroke)
         }
     }
 

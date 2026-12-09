@@ -1,20 +1,18 @@
 import Foundation
 import WhenBoatKit
 
-// Playful touches on the track (motion spec §17,
-// docs/design/studies/motion/spec-draft.md): a tap on a boat or the buoy makes
-// it bob faster and rock for two seconds, with a light haptic and a quiet
-// splash; a boat that has left lingers for `TrackConstants.lingerMinutes` as a
-// dimmed, mirrored outline that pulls clear of the pier within seconds and
-// then fades: it is on its way out the whole time, never a boat at the dock.
-// Easter eggs: none
-// carries information, none moves a boat along the track (x belongs to the
-// timetable), and nothing here is an accessibility element. Pure values, like
-// the rest of the motion model: the view supplies the frame time, the tap's
-// point and the injected clock's instant.
+// The tap on the track (the stable rail, docs/design/track-continuum.md §4
+// and §5, keeping the motion spec's §17.1 numbers): a tap on a boat or the
+// buoy shows its caption, and the glyph bobs faster and rocks for two
+// seconds, with a light haptic and, where the gate allows, a quiet splash.
+// The caption carries the information; the wobble, the haptic and the splash
+// are only the answer to the touch. None moves a boat along the rail (x
+// belongs to the timetable). Pure values, like the rest of the motion model:
+// the view supplies the frame time and the tap's point.
 
-/// The view numbers of spec §17, pinned in service/fixtures/track/cases.json
-/// `motion.playful` (`TrackPlayTests`). Android's twin has the same ones.
+/// The tap's numbers (motion spec §17.1, kept by the track continuum), pinned
+/// in service/fixtures/track/cases.json `motion.playful` (`TrackPlayTests`).
+/// Android's twin has the same ones.
 public enum TrackPlayful {
     /// `TAP_BOB_RATE`: a tapped glyph's bob runs this many times faster (a 2.4 s period).
     public static let tapBobRate = 2.5
@@ -29,38 +27,43 @@ public enum TrackPlayful {
     public static let tapHold: TimeInterval = 1.4
     /// `TAP_EASE_SECONDS`: then it eases back (ease-out); 2 s in all.
     public static let tapEase: TimeInterval = 0.6
-    /// `TAP_TARGET_POINTS`: the hit target, a square centered on the glyph.
-    public static let tapTarget = 44.0
+    /// The accessibility element's frame along the rail (spec §6: 44 × 56 pt).
+    public static let elementWidth = 44.0
+    public static let elementHeight = 56.0
     /// `SPLASH_MIN_INTERVAL_SECONDS`: at most one splash this often.
     public static let splashMinInterval: TimeInterval = 1
     /// `SPLASH_GAIN`: the splash plays at this much of the asset's level.
     public static let splashGain = 0.3
     /// `SPLASH_ALERT_QUIET_SECONDS`: no splash this soon after a leave alert sounded in the foreground.
     public static let splashAlertQuiet: TimeInterval = 3
-    /// `LINGER_TURN_SECONDS`: at its departure the boat cross-fades into the mirrored outline, in place.
-    public static let lingerTurn: TimeInterval = 0.6
-    /// `LINGER_DRIFT_POINTS`: it pulls this far out from the berth, at most.
-    public static let lingerDrift = 18.0
-    /// `LINGER_DRIFT_SECONDS`: the pull-away, an ease-out (most of it in the first two seconds).
-    public static let lingerDriftSeconds: TimeInterval = 4
-    /// `LINGER_OPACITY`: the most it is ever drawn at. A boat that has left never looks like one in port.
-    public static let lingerOpacity = 0.55
-    /// `LINGER_FADE_SECONDS`: it fades out over the last of its window.
-    public static let lingerFade: TimeInterval = 60
-    /// `LINGER_HIDDEN_FADE_SECONDS`: a departed boat with no lingering outline drawn for it fades in place.
-    public static let lingerHiddenFade: TimeInterval = 0.2
-
     /// The whole wobble: hold, then ease.
     public static let tapSeconds = tapHold + tapEase
     /// The lamp buoy's middle above its waterline (15.8 pt above, 2.4 below): its target's center.
     static let buoyCenter = 6.7
 }
 
-/// What a tap landed on.
+/// What a tap landed on: a drawn glyph of the rail or the buoy, by the id
+/// its caption and spoken sentence carry (`RailMark.id`).
 public enum TrackTapTarget: Hashable, Sendable {
-    /// A drawn boat of `track.boats`, by its sailing id.
+    /// A drawn boat of `rail.boats` (a bead and the departed boat included), by its sailing id.
     case boat(String)
     case buoy
+
+    /// `RailMark.id`: the sailing id, or `buoy`.
+    public var markId: String {
+        switch self {
+        case .boat(let id): id
+        case .buoy: "buoy"
+        }
+    }
+
+    public init(markId: String) { self = markId == "buoy" ? .buoy : .boat(markId) }
+
+    /// The sailing whose row echoes the caption; nil for the buoy.
+    public var sailingId: String? {
+        if case .boat(let id) = self { return id }
+        return nil
+    }
 }
 
 /// One glyph's wobble: for 1.4 s its bob runs 2.5× faster and it rocks ±3°,
@@ -132,48 +135,6 @@ public struct TapWobble: Hashable, Sendable {
     public func borrowedBob(at t: Date) -> Double {
         let period = AmbientWave.bobPeriod / TrackPlayful.tapBobRate
         return AmbientWave.bobAmplitude * strength(at: t) * sin(2 * .pi * t.timeIntervalSince(origin) / period)
-    }
-}
-
-/// A boat that has left, on the water for its linger window (spec §17.2): the
-/// engine's `track.departing` entry the scene draws, at most one.
-public struct TrackLinger: Hashable, Sendable {
-    public var sailingId: String
-    public var departedAt: Date
-    public var lingerUntil: Date
-    /// Where it left from: the berth.
-    public var from: Double
-    /// How far out it goes: 18 pt, less where the buoy is near (never nearer than `passGap` to it).
-    public var maxDrift: Double
-    /// Reduce Motion: it stands at its full drift, dimmed, with no turn and no fade, and is gone at once.
-    public var standing: Bool
-    /// 0 → 1 as it appears: the turn at its departure, or a fade in where the clock puts it.
-    public var appear: Tween
-    /// Set when it is leaving early (a route flip, a boat drawn beside it, a track at rest).
-    public var gone: Date?
-    /// Frame time its pull-away from the berth ends at: until then the foot draws every frame.
-    public var pullUntil: Date?
-
-    /// Its place and opacity at the injected clock's `now`; nil once its window is over.
-    public func pose(now: Date) -> (x: Double, opacity: Double)? {
-        // Leaving early under Reduce Motion's cross-fade, it holds its pose while it fades.
-        guard now < lingerUntil || (standing && gone != nil) else { return nil }
-        if standing { return (from - maxDrift, TrackPlayful.lingerOpacity) }
-        return (from - maxDrift * Self.out(now.timeIntervalSince(departedAt)), Self.opacity(lingerUntil.timeIntervalSince(now)))
-    }
-
-    /// 0…1: how much of its drift it has made `seconds` after its departure.
-    /// An ease-out over `lingerDriftSeconds`, so open water shows between it
-    /// and the pier almost at once.
-    public static func out(_ seconds: TimeInterval) -> Double {
-        let p = max(0, min(1, seconds / TrackPlayful.lingerDriftSeconds))
-        return 1 - pow(1 - p, 3)
-    }
-
-    /// Its opacity with `left` seconds of its window to go: never above
-    /// `lingerOpacity`, and down to nothing over the last `lingerFade`.
-    public static func opacity(_ left: TimeInterval) -> Double {
-        TrackPlayful.lingerOpacity * max(0, min(1, left / TrackPlayful.lingerFade))
     }
 }
 

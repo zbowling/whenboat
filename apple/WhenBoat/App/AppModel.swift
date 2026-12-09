@@ -4,9 +4,6 @@ import SwiftUI
 import UserNotifications
 import WhenBoatKit
 
-#if canImport(WidgetKit)
-import WidgetKit
-#endif
 #if os(iOS)
 import BackgroundTasks
 import UIKit
@@ -74,6 +71,15 @@ final class AppModel {
     @ObservationIgnored var sceneCache: (key: String, scene: TripScene)?
     /// The estimate for the trip on screen, in memory only.
     @ObservationIgnored var tripHere: TripHere?
+    /// The track continuum's `slowestMinutes` for the trip on screen: the
+    /// most minutes, margin included, among the ways the mode row offers, so
+    /// a mode switch never rescales the rail (docs/design/track-continuum.md
+    /// §3.1). Nil without the mode row (browsing, the Mac, Woodstock). In
+    /// memory only, like the estimate it comes from; set with the state.
+    @ObservationIgnored var railSlowest: Int?
+    /// The sailing a track caption shows for: its row gets an 8 % `blue` wash
+    /// (docs/design/track-continuum.md §5). In memory only.
+    var trackEcho: String?
     /// The trip on screen across one visit: chosen again on a show, never on a clock tick.
     @ObservationIgnored var tripVisit = TripVisit()
     @ObservationIgnored var lastDecision: TripDecision?
@@ -246,7 +252,7 @@ final class AppModel {
     private func scheduleNextTick() {
         tick?.cancel()
         guard config.fixedNow == nil else { return }
-        var wake = state.map { $0.nextRefresh(now: now, track: $0.track(now: now)) } ?? now.addingTimeInterval(3600)
+        var wake = state.map { $0.nextRefresh(now: now, track: $0.track(now: now), rail: rail($0)) } ?? now.addingTimeInterval(3600)
         // An advisory starts, ends, or its cached list reaches 48 hours.
         if let change = advisories.nextChange, change < wake { wake = change }
         // A confirmation's boat leaves.
@@ -263,10 +269,10 @@ final class AppModel {
         }
     }
 
-    func reloadWidgets() {
-        #if canImport(WidgetKit)
-        WidgetCenter.shared.reloadAllTimelines()
-        #endif
+    /// The answer panel's rail (the track continuum) for `s` at `now`: the
+    /// mode row's slowest way, and the route's vehicle in its captions.
+    func rail(_ s: ClockState) -> Rail {
+        s.rail(now: now, slowestMinutes: railSlowest, noun: config.fixedPair == nil ? .ferry : .shuttle)
     }
 
     // MARK: Data
@@ -566,5 +572,22 @@ final class AppModel {
         recompute()
         writeDecision()
         Task { await refresh() }
+    }
+}
+
+extension AppModel {
+    /// `Getting there` shows, in Settings and as the main screen's mode row,
+    /// exactly while an estimate can be made: the wish, the grant and Precise
+    /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac
+    /// or the watch, where location never runs.
+    var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
+
+    /// `railSlowest` for `state` with location on and the pair in the travel
+    /// table: the window covers every way the mode row offers, margin
+    /// included. Nil without the row (Woodstock, the Mac, no precise grant).
+    func slowestForRail(_ state: ClockState, usualMinutes: Int) -> Int? {
+        guard choosesGettingThere, config.fixedPair == nil else { return nil }
+        return location.slowestAccessMinutes(from: state.from.id, usualMinutes: usualMinutes, pace: settings.pace, now: now)
+            .map { $0 + state.plan.marginMinutes }
     }
 }

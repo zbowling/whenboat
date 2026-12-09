@@ -199,9 +199,10 @@ struct ClockAdvisory: View {
 
 /// The answer panel with `Remind me to leave` (or `Reminder set · 5:00 PM`)
 /// when there is a boat to leave for, and only then (never on a day with no
-/// boats), at the panel's side margins. Its foot is the track (boat
-/// progress): the engine's `Track` for this state, which the panel also
-/// speaks (`track.panelSpoken`).
+/// boats), at the panel's side margins. Its foot is the track continuum (the
+/// stable rail, docs/design/track-continuum.md): the engine's `Rail` for this
+/// state, with the `Track`'s `Likely boarding` and the panel's spoken label
+/// (`track.panelSpoken`).
 struct ClockPanel: View {
     @Environment(AppModel.self) private var model
     @Environment(\.presentSheet) private var present
@@ -211,7 +212,7 @@ struct ClockPanel: View {
     /// The window holding this panel (the main window, or the menu-bar window) is on screen.
     @State private var windowVisible = false
     #endif
-    /// A tap on the track's boat or buoy (an easter egg, motion spec §17.1).
+    /// A tap on a boat or the buoy (its caption, haptic and splash), and the captioned sailing's row wash.
     @State private var taps = TrackTaps()
     let state: ClockState
     var narrow = false
@@ -246,19 +247,25 @@ struct ClockPanel: View {
         .onAppear {
             // A light haptic, and a quiet splash unless the rider's sound is Quiet; never in the menu-bar popover.
             taps.action = { [model, inPopover] _ in TapFeedback.tapped(sound: model.settings.reminderSound, popover: inPopover) }
+            // The popover has no rows: only the main screen's caption washes a row.
+            taps.echo = { [model, inPopover] id in if !inPopover { model.trackEcho = id } }
         }
         #if os(macOS)
         .background(WindowVisibility { windowVisible = $0 })
         #endif
     }
 
-    /// The engine's track for the state on screen, at the instant it was
-    /// computed (the model wakes at its `nextChange`).
+    /// The engine's rail for the state on screen, at the instant it was
+    /// computed (the model wakes at its `nextChange`), with the track's
+    /// `Likely boarding` and spoken label, and the buoy's words in every way
+    /// of getting there (the caption lane is reserved for them).
     private func trackInput(_ s: ClockState) -> TrackFootInput {
         let t = s.track(now: model.now)
+        let rail = model.rail(s)
         return TrackFootInput(
-            track: t, now: model.now, validUntil: s.shownUntil(t), routeKey: "\(s.from.id)>\(s.to.id)",
-            variant: WBVariant.current.track)
+            rail: rail, boarding: t.boarding, panelSpoken: t.panelSpoken,
+            buoyCaptions: Engine.buoyCaptionWidest(plan: s.plan, lang: s.lang),
+            now: model.now, validUntil: s.shownUntil(t, rail: rail), routeKey: "\(s.from.id)>\(s.to.id)", variant: WBVariant.current.track)
     }
 
     /// The ambient runs only while the panel shows: the scene active (on the
@@ -391,6 +398,13 @@ struct ClockFooter: View {
                     SailingRow(r.model)
                 }
                 .buttonStyle(.plain)
+                // A track caption for this sailing: an 8 % wash, the row's echo of it (track-continuum.md §5).
+                .background {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(WB.sea.opacity(model.trackEcho == r.sailing.id ? TrackTiming.rowEcho : 0))
+                        .padding(.horizontal, -8)
+                        .animation(.easeInOut(duration: TrackTiming.captionFade), value: model.trackEcho == r.sailing.id)
+                }
                 .accessibilityHint("Remind me to leave for this ferry")
             }
         }

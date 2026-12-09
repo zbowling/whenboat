@@ -1,6 +1,9 @@
 import Foundation
 import WhenBoatKit
 
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 #if os(iOS)
 import BackgroundTasks
 #endif
@@ -20,6 +23,12 @@ extension AppModel {
         writeDecision()
         reloadWidgets()
         scheduleBackgroundRefresh()
+    }
+
+    func reloadWidgets() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 
     static var backgroundRefreshIdentifier: String { (Bundle.main.bundleIdentifier ?? "com.whenboat.app") + ".refresh" }

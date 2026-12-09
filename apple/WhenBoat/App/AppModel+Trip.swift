@@ -206,6 +206,7 @@ extension AppModel {
                 near: Engine.near(board: state.board, now: now, plan: state.plan), now: now)
         }
         tripHere = found
+        railSlowest = on && applies ? slowestForRail(state, usualMinutes: usual.minutes) : nil
         if let words = outcome.announcement, let shown = choice.pair { tripScreen.heldAnnouncement = (words, shown) }
         announceHeld(showing: choice.pair)
         // A pair nobody chose (the default before any trip is known) is never a look (`recordLook`).
@@ -525,12 +526,6 @@ extension AppModel {
         }
         recompute()
     }
-
-    /// `Getting there` shows, in Settings and as the main screen's mode row,
-    /// exactly while an estimate can be made: the wish, the grant and Precise
-    /// Location (docs/design/mode-picker.md "When it shows"). Never on the Mac
-    /// or the watch, where location never runs.
-    var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
 
     /// The way the mode row shows: `Bus or another way` at a FROM the rider
     /// reaches their own way (the engine treats it as `other` whatever the

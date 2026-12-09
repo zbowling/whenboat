@@ -39,6 +39,25 @@
     watch and complications, the Mac menu-bar label, Siri, and Android's
     Quick Settings tile, live countdown and notifications stay static
     (the v3 wave and resting boat).
+- **The track continuum** (the stable rail, owner-approved 2026-12-08,
+  [track-continuum.md](track-continuum.md) §4 to §6; **built on Apple**,
+  both apps, 2026-12-08; Android and the web still draw the rail above
+  until they switch). It changes the bullets above and below on Apple:
+  every sailing keeps its place by time alone; a **mode switch slides only
+  the buoy** (600 ms) and each boat it crosses changes its look as it is
+  crossed, no boat moving; a departed boat glides on under the pier and
+  fades over its 2 minutes (no mirrored lingering outline); **a tap now
+  carries information** (the engine's caption under the wave, tied to its
+  glyph, 4 s; a resting pointer on the Mac; the captioned row's 8 % wash),
+  with the same wobble, haptic and splash. **Reduce Motion:** positions
+  jump, the buoy fades in at its new place and the looks cross-fade over
+  200 ms; no wobble, no drift. **Screen readers:** the track is no longer
+  hidden: a group labelled `Today's boats on the timetable. Their places
+  aren't tracked.`, one button element per drawn glyph speaking the
+  engine's sentence (departure order, the buoy after its boat), whose
+  activation shows the caption; never a value or a progress bar; nothing
+  is announced. The Mac's keyboard walks the glyphs with the arrows.
+  Unverified on a device.
 - **Playful touches** (spec §17; Apple and Android, both apps; not the web).
   Easter eggs: none carries information or changes an answer, a row or a
   reminder.
@@ -109,9 +128,11 @@
   boarding." after the notes while the timetable says so. Nothing is
   announced when boarding starts or a boat moves.
 - The track (wave, buoy, boats, pier and the visible `Likely boarding`
-  label with its warning glyph) is hidden from assistive tech: the spoken
-  sentence above names the sailing instead. It is never a progress bar and has
-  no value.
+  label with its warning glyph) is hidden from assistive tech on Android:
+  the spoken sentence above names the sailing instead. On Apple (the track
+  continuum) its drawing is hidden and it is a group of the engine's
+  elements, one per drawn boat and the buoy (above). It is never a progress
+  bar and has no value.
 - The route is one element: "Near you. From … to …" (the caption's
   spoken form, when there is one).
 - Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM".

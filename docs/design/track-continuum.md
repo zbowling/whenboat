@@ -12,12 +12,18 @@ amends the track spec, [`studies/motion/spec-draft.md`](studies/motion/spec-draf
 (§1, §2.2 to §2.4, §3.1, §5, §6, §17.1 and §17.2).
 
 **What's built.** Step 1 of 3: the engine (TypeScript, Swift and Kotlin) and
-its fixtures, `service/fixtures/track/continuum.json`. The panels on Apple,
+its fixtures, `service/fixtures/track/continuum.json`. Step 2 on Apple
+(2026-12-08, branch `track-continuum-apple`, UNVERIFIED on a device): the
+answer panel of WhenBoat (iPhone, iPad, the Mac window and menu-bar popover)
+and Woodstock draws the rail, with the caption lane, the row's wash, hover
+and keys on the Mac, and the group of elements
+([../platforms/apple.md](../platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac)).
 Android and the web still draw today's track (`track()`, `trackLayout()`,
 `track/cases.json`) until they switch over; then the old model and its
 fixture groups (`windows`, `layout`, the per-scenario `track` expectations,
-`motion.playful.lingerPoses`) are removed. Widgets, the watch, the Live
-Activity, the menu-bar label and Android's tile and notifications keep
+`motion.playful.lingerPoses`) are removed (Apple still reads `track()` for
+`Likely boarding` and the panel's spoken label). Widgets, the watch, the
+Live Activity, the menu-bar label and Android's tile and notifications keep
 today's static foot either way.
 
 Owner request (2026-12-08), in short: when switching Walk, Bike, Drive and
@@ -293,6 +299,22 @@ Each is open, and built with the default named here.
   or arriving. Worth a look on a device.
 - **J. Languages.** The strings in es, zh-Hant, zh-Hans, tl and vi are
   first drafts and need native review, as does the lane height in zh and vi.
+
+## Notes from building it on Apple
+
+- `slowestMinutes` on Apple is the walk, bike and drive estimates at the
+  fix in memory at the rider's pace, and the rider's own time, plus the
+  margin (`HereController.slowestAccessMinutes`); the line is not in it, so
+  a drive with a long boarding line could still widen the rail. Nil
+  without the mode row (browsing, the Mac, Woodstock).
+- The lane also measures this plan's buoy in every way of getting there
+  (`Engine.buoyCaptionWidest`, two-digit minutes, the plan's parking but
+  no line). A caption breaks only at a dot (`DotSeparatedText`), so the
+  lane counts lines the same way.
+- The dashed look strokes the silhouette alone (no windows): dashed
+  windows read as noise at 40 × 20 pt, as the study draws it.
+- A caption stays while `-WBTrackStill` is on (Debug screenshots); the 4 s
+  lifetime is tested with the ambient running.
 
 ## Notes from building it
 

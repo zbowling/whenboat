@@ -37,11 +37,23 @@ public struct RailMark: Hashable, Sendable {
     public var title: String
     public var status: String
     public var spoken: String
+
+    public init(id: String, title: String, status: String, spoken: String) {
+        self.id = id
+        self.title = title
+        self.status = status
+        self.spoken = spoken
+    }
 }
 
 public struct RailCaption: Hashable, Sendable {
     public var title: String
     public var status: String
+
+    public init(title: String, status: String) {
+        self.title = title
+        self.status = status
+    }
 }
 
 public struct Rail: Hashable, Sendable {
@@ -172,6 +184,25 @@ extension Engine {
             L10n.tr(lang, "row.cannot.bike"), L10n.tr(lang, "row.cannot.drive"), L10n.tr(lang, "track.status.boarding"),
             L10n.tr(lang, "track.status.boardingMight"), L10n.tr(lang, "track.status.boardingCannot"), L10n.tr(lang, "row.departed"),
         ].map { RailCaption(title: title, status: $0) }
+    }
+
+    /// The buoy captions this plan can show in each way of getting there, for
+    /// a view to reserve the caption lane before any mode switch (spec §5):
+    /// `Leave by 12:58` over `Walk`, `Bike`, `Drive` (with the plan's
+    /// parking) and the bus or another way's `to the terminal` (`to the dock`
+    /// on Woodstock), each with two-digit minutes and the plan's margin. The
+    /// rail's own buoy caption (with a line, if any) is measured beside them.
+    public static func buoyCaptionWidest(plan: Plan, lang: String = "en") -> [RailCaption] {
+        let wide = 88
+        let title = L10n.tr(lang, "track.buoy.title", ["time": "12:58"])
+        let margin = marginWords(plan.marginMinutes, lang: lang).text
+        let parking = (plan.parkingMinutes ?? 0) > 0 ? plusWords(lang, segmentWords(lang, "parking", wide)).text : ""
+        let ways = [
+            segmentWords(lang, "mode.walk", wide).text, segmentWords(lang, "mode.bike", wide).text,
+            segmentWords(lang, "mode.drive", wide).text + parking,
+            segmentWords(lang, plan.accessTo == .dock ? "toDock" : "toTerminal", wide).text,
+        ]
+        return ways.map { RailCaption(title: title, status: $0 + margin) }
     }
 
     /// The buoy's plan words: the commute-window footnote form with the primary's own minutes.
