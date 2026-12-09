@@ -8,8 +8,8 @@ import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.gettingThereWord
-import dev.whenboat.app.ui.tripWay
 import dev.whenboat.app.ui.theme.WhenBoatTheme
+import dev.whenboat.app.ui.tripWay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -60,11 +60,6 @@ fun liveMode(
         ?: liveTripMode(s.gettingThereFrom(st.fromId).wire, s.typedTime(st.fromId)?.ownTime == true)
 
 /**
- * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
- * are allowed, or the ask the tap makes could still allow them (it can be
- * made, and wasn't answered with Don't allow).
- */
-/**
  * The way the sheet names under the trip model: the FROM terminal's own
  * (`gettingThereFrom`), or none for a terminal reached the rider's own way
  * or by `Bus or another way` (the label then says `Travel to the terminal`).
@@ -84,6 +79,11 @@ internal fun tripWay(
         }
     }
 
+/**
+ * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
+ * are allowed, or the ask the tap makes could still allow them (it can be
+ * made, and wasn't answered with Don't allow).
+ */
 internal fun liveCanPost(
     allowed: Boolean,
     canAsk: Boolean,
@@ -125,7 +125,9 @@ class ReminderSheetController(
     ): Pair<Plan, AccessMode?> {
         val (plan, mode) =
             planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null }
-                ?: profile.value.let { p -> planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips()) }
+                ?: profile.value.let { p ->
+                    planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips())
+                }
         return plan to (if (s.tripModel) tripWay(s, fromId) else mode)
     }
 
