@@ -1,9 +1,9 @@
 // The track continuum, the stable rail (docs/design/track-continuum.md):
 // every sailing in the window keeps its place by time alone, a mode switch
 // moves only the buoy, and every boat and the buoy carry a caption and a
-// spoken sentence. Pinned by service/fixtures/track/continuum.json. It
-// replaces [track] and [trackLayout] once the panels switch to it.
-// TypeScript and Swift implement the same rules.
+// spoken sentence. Pinned by service/fixtures/track/continuum.json. Every
+// panel draws it; [track] still gives the resting `Likely boarding` label and
+// the panel's spoken label. TypeScript and Swift implement the same rules.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard
@@ -240,7 +240,9 @@ fun captionWidest(
         tr(lang, "row.cannot.drive"),
         tr(lang, "track.status.boarding"),
         tr(lang, "track.status.boardingMight"),
-        tr(lang, "track.status.boardingCannot"),
+        tr(lang, "track.status.boardingCannot.walk"),
+        tr(lang, "track.status.boardingCannot.bike"),
+        tr(lang, "track.status.boardingCannot.drive"),
         tr(lang, "row.departed"),
     ).map { RailCaption(title, it) }
 }
@@ -288,11 +290,21 @@ private class RailBuilder(
     private val loc = HereContext(board, now, plan, here)
     private val p = answer.primary?.takeIf { answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow }
     val primary: Evaluated? = p?.let { pr -> loc.all.firstOrNull { it.sailing.id == pr.sailingId } }
-    private val grid = Grid(p?.leaveBy, now, window)
+
+    // Each boat counts its own whole minutes to the pier, so its place never depends on which boat the
+    // mode lights. The primary's are the headline's: its leave-by is its dockAt less whole minutes.
+    private val grid = Grid(null, now, window)
+
+    // Today's boats, as the answer counts them: departing today at the terminal, or on today's service date.
+    private val zone = board.timeZone
+    private val today = localDate(now, zone)
+
+    private fun isToday(e: Evaluated) = localDate(e.effectiveDeparture, zone) == today || e.sailing.serviceDate == today
+
     private val linger = Duration.ofMinutes(TRACK_LINGER_MINUTES.toLong())
     private var beyond = false
 
-    /** The role by time alone, or null when the sailing isn't listed (catchable with no primary, or another day's). */
+    /** The role, or null when the sailing isn't listed (not today's, or catchable with no primary). */
     private fun roleOf(
         e: Evaluated,
         t: Timing,
@@ -300,9 +312,10 @@ private class RailBuilder(
         val pr = primary
         return when {
             t.departsAt <= now -> RailRole.Departed
+            !isToday(e) -> null
             e.leaveBy < now -> RailRole.PastLeave
             pr != null && e.sailing.id == pr.sailing.id -> RailRole.Primary
-            pr != null && catchableOrder.compare(pr, e) < 0 && e.sailing.serviceDate == pr.sailing.serviceDate -> RailRole.Later
+            pr != null -> RailRole.Later
             else -> null
         }
     }
@@ -391,11 +404,8 @@ fun continuum(
     slowestMinutes: Int? = null,
 ): Rail {
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    val date =
-        answer.primary
-            ?.takeIf { leaving }
-            ?.sailing
-            ?.serviceDate ?: localDate(now, board.timeZone)
+    // The rail's day is today at the terminal, as the answer's: never the mode's primary (spec §3.1).
+    val date = localDate(now, board.timeZone)
     val lead = board.sailings.filter { it.serviceDate == date }.minOfOrNull { boardingLeadMinutes(it.routeId) ?: 0 } ?: 0
     val headway = typicalHeadwayMinutes(board, date)
     val window = continuumWindow(headway, maxOf(slowestMinutes ?: 0, plan.accessMinutes + plan.marginMinutes), lead).w
@@ -489,7 +499,7 @@ private class RailWords(
                     if (tight) {
                         "boardingMight"
                     } else if (cannot != null) {
-                        "boardingCannot"
+                        "boardingCannot.$cannot"
                     } else {
                         "boarding"
                     }
@@ -523,70 +533,64 @@ private class RailWords(
     }
 }
 
-/** Drawing priority (spec §3.5): the primary, the boarding boat, later, past leave, departed, parked. */
-private enum class RailRank { Primary, Boarding, Later, PastLeave, Departed, Parked }
-
-private fun RailBoat.rank(): RailRank =
-    when {
-        role == RailRole.Primary -> RailRank.Primary
-        phase == BoatPhase.Boarding -> RailRank.Boarding
-        role == RailRole.Later -> RailRank.Later
-        role == RailRole.PastLeave -> RailRank.PastLeave
-        role == RailRole.Departed -> RailRank.Departed
-        else -> RailRank.Parked
-    }
-
 private fun RailLook.glyph(): GlyphLook = GlyphLook.entries.first { it.wire == wire }
 
-/** Later boats soonest first, past-leave boats latest first, otherwise departure order. */
-private fun placeOrder(boats: List<RailBoat>): List<Int> =
-    boats.indices.sortedWith { i, j ->
-        val a = boats[i]
-        val c = boats[j]
+/**
+ * Crowding is decided by time alone, so a mode switch never changes it (spec §3.5): the boat farthest from
+ * the pier is placed first, then each nearer one, then the parked boat, then the departed one.
+ */
+private fun placeOrder(
+    boats: List<RailBoat>,
+    window: Int,
+): List<Int> {
+    fun rank(b: RailBoat) =
         when {
-            a.rank() != c.rank() -> a.rank().compareTo(c.rank())
-            a.rank() == RailRank.Later && a.minutesToDock != c.minutesToDock -> a.minutesToDock - c.minutesToDock
-            a.rank() == RailRank.PastLeave -> j - i
-            else -> i - j
+            b.role == RailRole.Departed -> 2
+            b.minutesToDock >= window -> 1
+            else -> 0
         }
-    }
+    return boats.indices.sortedWith { i, j -> if (rank(boats[i]) != rank(boats[j])) rank(boats[i]) - rank(boats[j]) else j - i }
+}
 
-/** A hull, or a bead or ring in its own time place when it is crowded, or not drawn. */
+/** A hull, or a bead or ring in its own time place when it is crowded, or not drawn (a departed boat isn't shrunk). */
 private fun place(
     g: RailGlyph,
-    parked: Boolean,
+    b: RailBoat,
+    window: Int,
     hulls: MutableList<Double>,
     beads: MutableList<Double>,
 ): RailGlyph {
-    if (hulls.all { abs(it - g.x) >= TRACK_OVERLAP }) {
-        hulls += g.x
-        return g.copy(drawn = true)
-    }
-    val bow = if (parked) TRACK_BEAD_START_BOW else g.bow
+    val bow = if (b.minutesToDock >= window) TRACK_BEAD_START_BOW else g.bow
     val x = bow - TRACK_BEAD_TO_CENTER
-    val shrinks = g.look == GlyphLook.Outline || g.look == GlyphLook.Dashed
-    val roomy = hulls.all { abs(it - x) >= TRACK_BEAD_HULL_CLEARANCE } && beads.all { abs(it - x) >= TRACK_BEAD_GAP }
-    if (shrinks && roomy) beads += x
-    val look = if (g.look == GlyphLook.Outline) GlyphLook.Bead else GlyphLook.Ring
-    return if (shrinks && roomy) g.copy(look = look, bow = bow, x = x, drawn = true) else g
+    return when {
+        hulls.all { abs(it - g.x) >= TRACK_OVERLAP } -> {
+            hulls += g.x
+            g.copy(drawn = true)
+        }
+
+        b.role == RailRole.Departed -> {
+            g
+        }
+
+        hulls.all { abs(it - x) >= TRACK_BEAD_HULL_CLEARANCE } && beads.all { abs(it - x) >= TRACK_BEAD_GAP } -> {
+            beads += x
+            val look = if (g.look == GlyphLook.Dashed) GlyphLook.Ring else GlyphLook.Bead
+            g.copy(look = look, bow = bow, x = x, drawn = true)
+        }
+
+        else -> {
+            g
+        }
+    }
 }
 
-/** A boat's hull before crowding: its time place, a catchable bow held at the buoy's float, a departed boat under the pier. */
+/** A boat's hull before crowding: its time place (never the mode's), a departed boat under the pier. */
 private fun glyphAt(
     b: RailBoat,
     lin: (Int) -> Double,
-    window: Int,
     xBerth: Double,
-    buoyX: Double?,
 ): RailGlyph {
-    val at =
-        when (b.role) {
-            RailRole.Departed -> xBerth + TRACK_DEPARTED_OUT
-            RailRole.Parked -> lin(window)
-            else -> lin(b.minutesToDock)
-        }
-    val catchable = b.look == RailLook.Outline || b.role == RailRole.Primary
-    val bow = if (buoyX != null && catchable) minOf(at, buoyX - TRACK_BUOY_FLOAT) else at
+    val bow = if (b.role == RailRole.Departed) xBerth + TRACK_DEPARTED_OUT else lin(b.minutesToDock)
     val opacity = if (b.role == RailRole.Departed) TRACK_DEPARTED_OPACITY[minOf(1, b.minutesSinceDeparture ?: 0)] else 1.0
     return RailGlyph(b.sailingId, b.look.glyph(), bow, bow - TRACK_BOW_TO_CENTER, opacity, false)
 }
@@ -602,10 +606,19 @@ fun continuumLayout(
 
     fun lin(m: Int) = xBerth - minOf(m.toDouble(), window) / window * (xBerth - TRACK_START_BOW)
     val buoyX = rail.buoyMinutes?.let { minOf(lin(it) + TRACK_BUOY_FLOAT, xBerth - TRACK_BUOY_PIER_CLEARANCE) }
-    val glyphs = rail.boats.map { glyphAt(it, ::lin, rail.windowMinutes, xBerth, buoyX) }.toMutableList()
+    val glyphs = rail.boats.map { glyphAt(it, ::lin, xBerth) }.toMutableList()
     val hulls = mutableListOf<Double>()
     val beads = mutableListOf<Double>()
-    for (i in placeOrder(rail.boats)) glyphs[i] = place(glyphs[i], rail.boats[i].role == RailRole.Parked, hulls, beads)
+    for (i in placeOrder(rail.boats, rail.windowMinutes)) {
+        glyphs[i] = place(glyphs[i], rail.boats[i], rail.windowMinutes, hulls, beads)
+    }
+    // Your boat is the one exception, after the pass: always a hull in its own place, drawn over anything it overlaps.
+    rail.boats.forEachIndexed { i, b ->
+        if (b.role == RailRole.Primary) {
+            val bow = lin(b.minutesToDock)
+            glyphs[i] = RailGlyph(b.sailingId, GlyphLook.Solid, bow, bow - TRACK_BOW_TO_CENTER, 1.0, true)
+        }
+    }
     return RailLayout(false, xBerth, TRACK_START_BOW, buoyX, glyphs)
 }
 

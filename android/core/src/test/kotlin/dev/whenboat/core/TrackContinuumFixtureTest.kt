@@ -4,10 +4,15 @@ import dev.whenboat.core.engine.CONTINUUM_BUOY_SLIDE_SECONDS
 import dev.whenboat.core.engine.CONTINUUM_LOOK_LEAD_SECONDS
 import dev.whenboat.core.engine.CONTINUUM_SLIDE_MIN_POINTS
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.GlyphLook
 import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.Rail
+import dev.whenboat.core.engine.RailBoat
 import dev.whenboat.core.engine.RailCaption
+import dev.whenboat.core.engine.RailGlyph
+import dev.whenboat.core.engine.RailLayout
 import dev.whenboat.core.engine.RailMark
+import dev.whenboat.core.engine.RailRole
 import dev.whenboat.core.engine.RailWindow
 import dev.whenboat.core.engine.TRACK_BEAD_GAP
 import dev.whenboat.core.engine.TRACK_BEAD_HULL_CLEARANCE
@@ -236,6 +241,139 @@ class TrackContinuumFixtureTest {
             fun places(r: Rail) = continuumLayout(r, width).glyphs.map { listOf(it.sailingId, it.x, it.bow, it.drawn) }
             rails.forEach { assertEquals(places(rails[0]), places(it), "at $width") }
         }
+    }
+
+    /**
+     * Every instant of each sweep, every pair of plans: no boat moves, appears, vanishes or changes size,
+     * except that the boat lit in one plan is always a full hull (fixture `invariance.description`).
+     */
+    @Test
+    fun modeInvarianceSweeps() {
+        val sweeps = doc["invariance"]!!.jsonObject["sweeps"]!!.jsonArray.map { it.jsonObject }
+        assertTrue(sweeps.isNotEmpty())
+        for (sw in sweeps) {
+            val (failures, swaps) = sweepFailures(sw)
+            assertTrue(failures.isEmpty(), "${sw["id"].str}: ${failures.size} differences, first: ${failures.take(5)}")
+            assertEquals(sw["startBeadSwaps"]!!.jsonPrimitive.content.toBoolean(), swaps > 0, "${sw["id"].str} startBeadSwaps")
+        }
+    }
+
+    private fun size(look: GlyphLook) = if (look == GlyphLook.Bead || look == GlyphLook.Ring) "small" else "hull"
+
+    private fun time(r: Rail) =
+        listOf(r.mode, r.windowMinutes, r.typicalHeadwayMinutes) +
+            r.boats.map {
+                listOf(it.sailingId, it.minutesToDock, it.dockAt, it.boardingEnd, it.departsAt, it.phase, it.minutesSinceDeparture)
+            }
+
+    /** The primary's glyph is always a solid hull, x = bow − 19. */
+    private fun primaryIsAHull(
+        r: Rail,
+        l: RailLayout,
+    ) = r.boats.indices.all { i ->
+        val g = l.glyphs[i]
+        r.boats[i].role != RailRole.Primary || (g.drawn && g.look == GlyphLook.Solid && g.x == g.bow - TRACK_BOW_TO_CENTER)
+    }
+
+    private fun shape(g: RailGlyph) = listOf(g.bow, g.drawn, g.x, size(g.look))
+
+    /** The parked boat that crowding makes the bead at the rail's start, lit in the other plan only. */
+    private fun startBeadSwap(
+        unlit: RailGlyph,
+        bothLit: Boolean,
+        parked: Boolean,
+    ): Boolean {
+        val startBead = unlit.bow == TRACK_BEAD_START_BOW && size(unlit.look) == "small"
+        return !bothLit && parked && startBead
+    }
+
+    /**
+     * One glyph in two plans: what failed, or null. A glyph lit in neither plan is the same in both;
+     * a lit one keeps its bow but for the parked boat that crowding makes the bead at the rail's start.
+     */
+    private fun glyphFailure(
+        a: Pair<RailBoat, RailGlyph>,
+        b: Pair<RailBoat, RailGlyph>,
+        window: Int,
+    ): String? {
+        val (boatP, g) = a
+        val (boatQ, h) = b
+        val litP = boatP.role == RailRole.Primary
+        val litQ = boatQ.role == RailRole.Primary
+        return when {
+            g.opacity != h.opacity -> "opacity"
+            !litP && !litQ -> if (shape(g) == shape(h)) null else "moved or drawn differently"
+            g.bow == h.bow -> null
+            startBeadSwap(if (litP) h else g, litP && litQ, boatP.minutesToDock == window) -> "swap"
+            else -> "the lit boat moved"
+        }
+    }
+
+    private fun frame(l: RailLayout) = listOf(l.still, l.xBerth, l.glyphs.size)
+
+    /** Plans [p] and [q] at one width: each glyph's verdict ("swap" for the start-bead exception). */
+    private fun pairVerdicts(
+        rails: List<Rail>,
+        layouts: List<RailLayout>,
+        p: Int,
+        q: Int,
+    ): List<Pair<String, String?>> =
+        if (frame(layouts[p]) != frame(layouts[q])) {
+            listOf("layout" to "the layouts differ")
+        } else {
+            layouts[p].glyphs.indices.map { i ->
+                layouts[p].glyphs[i].sailingId to
+                    glyphFailure(
+                        rails[p].boats[i] to layouts[p].glyphs[i],
+                        rails[q].boats[i] to layouts[q].glyphs[i],
+                        rails[p].windowMinutes,
+                    )
+            }
+        }
+
+    /** Every pair of plans at one width: failures, and how many start-bead swaps. */
+    private fun widthFailures(
+        where: String,
+        rails: List<Rail>,
+        width: Double,
+    ): Pair<List<String>, Int> {
+        val layouts = rails.map { continuumLayout(it, width) }
+        val hulls = rails.zip(layouts).filterNot { (r, l) -> primaryIsAHull(r, l) }.map { "$where: the primary isn't a solid hull" }
+        val verdicts = layouts.indices.flatMap { p -> (p + 1 until layouts.size).flatMap { q -> pairVerdicts(rails, layouts, p, q) } }
+        val failures = verdicts.filter { it.second != null && it.second != "swap" }.map { "$where ${it.first}: ${it.second}" }
+        return (hulls + failures) to verdicts.count { it.second == "swap" }
+    }
+
+    private fun sweepFailures(sw: JsonObject): Pair<List<String>, Int> {
+        val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sw["board"]!!)
+        val plans = sw["plans"]!!.jsonArray.map { Fixtures.plan(it.jsonObject) }
+        val zone = sw["deviceTimeZone"].str!!
+        val noun = if (sw["noun"].str == "shuttle") Noun.SHUTTLE else Noun.FERRY
+        val slowest = sw["slowestMinutes"]?.jsonPrimitive?.intOrNull
+        val widths = sw["widths"]!!.jsonArray.map { it.jsonPrimitive.double }
+        val to = parseInstant(sw["to"].str!!)
+        val step = java.time.Duration.ofSeconds(sw["stepSeconds"]!!.jsonPrimitive.int.toLong())
+        val failures = mutableListOf<String>()
+        var swaps = 0
+        var instants = 0
+        var now = parseInstant(sw["from"].str!!)
+        while (now < to) {
+            instants++
+            val rails =
+                plans.map { plan ->
+                    val a = computeAnswer(board, now, plan, zone, ClockFormat.H12)
+                    continuum(a, board, plan, now, ClockFormat.H12, noun = noun, slowestMinutes = slowest)
+                }
+            rails.drop(1).forEach { if (time(it) != time(rails[0])) failures += "$now: the rails differ" }
+            for (width in widths) {
+                val (f, s) = widthFailures("$now $width", rails, width)
+                failures += f
+                swaps += s
+            }
+            now = now.plus(step)
+        }
+        assertTrue(instants > 400, "${sw["id"].str}: $instants instants")
+        return failures to swaps
     }
 
     @Test

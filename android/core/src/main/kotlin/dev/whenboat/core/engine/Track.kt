@@ -1,16 +1,15 @@
-// Boat progress: the answer panel's track. Pure: (answer, board, plan, now,
-// clock, here) → Track. Each boat on the track is a sailing in the timetable,
-// never a vessel's position: its place is the timetable counting down, one
-// step a minute on the headline's own minute grid. Spec (DRAFT, revision 2):
-// docs/design/studies/motion/spec-draft.md §2–§5 and §10. Pinned by
-// service/fixtures/track/cases.json. TypeScript and Swift implement the same rules.
+// Boat progress: the answer panel's track. Each boat is a sailing in the
+// timetable, never a vessel's position. [track] (pinned by
+// service/fixtures/track/cases.json) gives the panels the resting `Likely
+// boarding` label and the panel's spoken label; [continuum] and
+// [continuumLayout] (TrackContinuum.kt) are what every panel draws.
+// TypeScript and Swift implement the same rules.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
 import java.time.Duration
 import java.time.Instant
-import kotlin.math.abs
 
 /**
  * Boarding usually starts this long before departure. STATED
@@ -360,142 +359,10 @@ fun track(
     )
 }
 
-// ─── Layout: which glyphs are drawn at a width ───
+// ─── Shared with the continuum's layout ───
 
-enum class TrackVariant { WhenBoat, Woodstock }
-
-/** The resting boat's center is this far from the panel's trailing edge, on every platform. */
-const val TRACK_DOCK_INSET = 72.0
-
-/** The parked boat's center: its leading edge on the panel's 22 pt text inset. */
-const val TRACK_X_START = 42.0
-
-/** A lower-priority glyph whose center is closer than this to a drawn one isn't drawn. */
+/** A crowded glyph: a hull whose center is closer than this to a placed hull's isn't drawn as a hull. */
 const val TRACK_OVERLAP = 44.0
-
-/** The buoy is hidden this close to the berth, where the pier is the mark. */
-const val TRACK_BUOY_CLEARANCE = 24.0
-
-/** The buoy is never nearer than this to the docked boat's center (decision 2026-12-06). */
-const val TRACK_BUOY_MIN_GAP = 34.0
-
-/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (decision 2026-12-06). */
-const val TRACK_LEAVE_GAP = 23.0
-
-/**
- * A boat past the leave mark is never nearer than this past the buoy: side by
- * side with it, its stern clear of the lamp, never on top of it.
- */
-const val TRACK_PASS_GAP = 27.0
 
 /** Below this panel width the foot stays the v3 static wave and boat. */
 const val TRACK_MIN_WIDTH = 240.0
-
-data class LaidOutBoat(
-    val sailingId: String,
-    val x: Double,
-    val drawn: Boolean,
-)
-
-data class TrackLayout(
-    /** The foot is the v3 static wave and boat: no track at this width, or the track rests. */
-    val still: Boolean,
-    val xDock: Double,
-    val xStart: Double,
-    /** The buoy's center, or null when it isn't drawn. */
-    val buoyX: Double?,
-    /** In the track's order. */
-    val boats: List<LaidOutBoat>,
-)
-
-/** Drawing priority, highest first. */
-private enum class DrawRank { Primary, Boarding, Noted, PastLeave, Next }
-
-private fun TrackBoat.rank(): DrawRank =
-    when {
-        role == BoatRole.Primary -> DrawRank.Primary
-        phase == BoatPhase.Boarding -> DrawRank.Boarding
-        noted -> DrawRank.Noted
-        role == BoatRole.PastLeave -> DrawRank.PastLeave
-        else -> DrawRank.Next
-    }
-
-/**
- * A boat's center on a track with a buoy at [buoyX] ([mark] minutes): even
- * steps from xStart to 23 dp before the buoy, then from 27 dp past it to the
- * pier. A boat past its own leave time is never short of the buoy (a boarding
- * line can put its leave-by before the primary's mark): it waits at the 27 dp.
- */
-private fun besideBuoy(
-    boat: TrackBoat,
-    window: Int,
-    mark: Int,
-    buoyX: Double,
-    xDock: Double,
-): Double {
-    val minutes = boat.minutesToDock
-    val leaveX = buoyX - TRACK_LEAVE_GAP
-    val passX = buoyX + TRACK_PASS_GAP
-    return when {
-        minutes < mark -> xDock - minutes.toDouble() / mark * (xDock - passX)
-        boat.role == BoatRole.PastLeave -> passX
-        else -> TRACK_X_START + (window - minutes).toDouble() / (window - mark) * (leaveX - TRACK_X_START)
-    }
-}
-
-/**
- * Positions at a panel [width] (dp). Without a buoy, x = xDock − (minutes / W)
- * × (xDock − xStart). With one, the buoy is never nearer than 34 dp to the
- * docked boat, the boat at the leave mark stops 23 dp before the buoy (its bow
- * at it), and the boats step evenly from xStart to there; past the mark a boat
- * hops the buoy in its one step and steps evenly from 27 dp past it to the
- * pier, so no boat is ever on the buoy. Drawing priority: the primary, boarding boats, the noted boat, other
- * pastLeave boats, the next (ties: latest departure first); a boat within
- * 44 dp of one already drawn isn't. WhenBoat never draws the next boat;
- * Woodstock draws it as a later-sailing mark. The label never depends on this.
- */
-fun trackLayout(
-    track: Track,
-    width: Double,
-    variant: TrackVariant,
-): TrackLayout {
-    val xDock = width - TRACK_DOCK_INSET
-    val still = track.mode == TrackMode.Rest || width < TRACK_MIN_WIDTH
-
-    val window = track.windowMinutes
-    val mark = track.leaveMarkMinutes
-
-    fun lin(minutes: Int) = xDock - minutes.toDouble() / window * (xDock - TRACK_X_START)
-    val buoyX =
-        mark
-            ?.let(::lin)
-            ?.takeIf { !still && xDock - it >= TRACK_BUOY_CLEARANCE }
-            ?.let { maxOf(TRACK_X_START + TRACK_LEAVE_GAP, minOf(it, xDock - TRACK_BUOY_MIN_GAP)) }
-
-    fun xOf(boat: TrackBoat) = buoyX?.let { besideBuoy(boat, window, mark, it, xDock) } ?: lin(boat.minutesToDock)
-    val drawnAt = mutableListOf<Double>()
-    val drawn = mutableSetOf<String>()
-    track.boats
-        .filter { !still && (it.role != BoatRole.Next || variant == TrackVariant.Woodstock) }
-        .sortedWith(compareBy<TrackBoat> { it.rank() }.thenByDescending { it.departsAt })
-        .forEach { b ->
-            val x = xOf(b)
-            if (drawnAt.all { abs(it - x) >= TRACK_OVERLAP }) {
-                drawnAt += x
-                drawn += b.sailingId
-            }
-        }
-    return TrackLayout(
-        still,
-        xDock,
-        TRACK_X_START,
-        buoyX,
-        track.boats.map {
-            LaidOutBoat(
-                it.sailingId,
-                xOf(it),
-                it.sailingId in drawn,
-            )
-        },
-    )
-}

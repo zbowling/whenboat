@@ -3,9 +3,10 @@ import Foundation
 // The track continuum, the stable rail (docs/design/track-continuum.md):
 // every sailing in the window keeps its place by time alone, a mode switch
 // moves only the buoy, and every boat and the buoy carry a caption and a
-// spoken sentence. Pinned by service/fixtures/track/continuum.json. It
-// replaces `Engine.track` and `Engine.trackLayout` once the panels switch to
-// it. TypeScript and Kotlin implement the same rules.
+// spoken sentence. Pinned by service/fixtures/track/continuum.json. Every
+// panel draws it; `Engine.track` still gives the resting `Likely boarding`
+// label and the panel's spoken label. TypeScript and Kotlin implement the
+// same rules.
 
 public enum RailRole: String, Hashable, Sendable { case primary, later, parked, pastLeave, departed }
 public enum RailLook: String, Hashable, Sendable { case solid, outline, dashed, gone }
@@ -182,24 +183,28 @@ extension Engine {
             L10n.tr(lang, "track.status.yourBoatBoarding"), L10n.tr(lang, "track.status.next", time), L10n.tr(lang, "row.leave", time),
             L10n.tr(lang, "track.status.pastLeave"), L10n.tr(lang, "track.status.mightMake"), L10n.tr(lang, "row.cannot.walk"),
             L10n.tr(lang, "row.cannot.bike"), L10n.tr(lang, "row.cannot.drive"), L10n.tr(lang, "track.status.boarding"),
-            L10n.tr(lang, "track.status.boardingMight"), L10n.tr(lang, "track.status.boardingCannot"), L10n.tr(lang, "row.departed"),
+            L10n.tr(lang, "track.status.boardingMight"), L10n.tr(lang, "track.status.boardingCannot.walk"),
+            L10n.tr(lang, "track.status.boardingCannot.bike"), L10n.tr(lang, "track.status.boardingCannot.drive"),
+            L10n.tr(lang, "row.departed"),
         ].map { RailCaption(title: title, status: $0) }
     }
 
     /// The buoy captions this plan can show in each way of getting there, for
     /// a view to reserve the caption lane before any mode switch (spec §5):
     /// `Leave by 12:58` over `Walk`, `Bike`, `Drive` (with the plan's
-    /// parking) and the bus or another way's `to the terminal` (`to the dock`
-    /// on Woodstock), each with two-digit minutes and the plan's margin. The
-    /// rail's own buoy caption (with a line, if any) is measured beside them.
+    /// parking, and its boarding line when the terminal has one, as a drive's
+    /// buoy says it) and the bus or another way's `to the terminal` (`to the
+    /// dock` on Woodstock), each with two-digit minutes and the plan's margin.
+    /// The rail's own buoy caption is measured beside them.
     public static func buoyCaptionWidest(plan: Plan, lang: String = "en") -> [RailCaption] {
         let wide = 88
         let title = L10n.tr(lang, "track.buoy.title", ["time": "12:58"])
         let margin = marginWords(plan.marginMinutes, lang: lang).text
         let parking = (plan.parkingMinutes ?? 0) > 0 ? plusWords(lang, segmentWords(lang, "parking", wide)).text : ""
+        let line = plan.line?.windows.isEmpty == false ? lineWords(wide, lang: lang).text : ""
         let ways = [
             segmentWords(lang, "mode.walk", wide).text, segmentWords(lang, "mode.bike", wide).text,
-            segmentWords(lang, "mode.drive", wide).text + parking,
+            segmentWords(lang, "mode.drive", wide).text + parking + line,
             segmentWords(lang, plan.accessTo == .dock ? "toDock" : "toTerminal", wide).text,
         ]
         return ways.map { RailCaption(title: title, status: $0 + margin) }
@@ -231,7 +236,8 @@ extension Engine {
         let zone = board.timeZone
         let leaving = answer.state == .leave || answer.state == .leaveNow
         let p = leaving ? answer.primary : nil
-        let date = p?.sailing.serviceDate ?? WBTime.localDate(now, zone)
+        // The rail's day is today at the terminal, as the answer's: never the mode's primary (spec §3.1).
+        let date = WBTime.localDate(now, zone)
         let ofDate = board.sailings.filter { $0.serviceDate == date }
         let lead = ofDate.map { boardingLeadMinutes($0.routeId) ?? 0 }.min() ?? 0
         let headway = typicalHeadwayMinutes(board, date: date)
@@ -248,7 +254,13 @@ extension Engine {
         }
         let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         let primary = p.flatMap { p in ctx.all.first { $0.sailing.id == p.sailing.id } }
-        let grid = TrackGrid(leaveBy: p?.leaveBy, now: now, window: window)
+        // Each boat counts its own whole minutes to the pier, so its place never depends on which boat the
+        // mode lights. The primary's are the headline's: its leave-by is its dockAt less whole minutes.
+        let grid = TrackGrid(leaveBy: nil, now: now, window: window)
+        // Today's boats, as the answer counts them: departing today at the terminal, or on today's service date.
+        func isToday(_ e: Evaluated) -> Bool {
+            WBTime.localDate(e.effectiveDeparture, zone) == date || e.sailing.serviceDate == date
+        }
         let n = WBTime.millis(now)
         let linger = Int64(TrackConstants.lingerMinutes) * railMinute
 
@@ -261,11 +273,13 @@ extension Engine {
             var role: RailRole
             if WBTime.millis(t.departsAt) <= n {
                 role = .departed
+            } else if !isToday(e) {
+                continue
             } else if e.leaveBy < now {
                 role = .pastLeave
             } else if let pr = primary, e.sailing.id == pr.sailing.id {
                 role = .primary
-            } else if let pr = primary, e.sailing.serviceDate == pr.sailing.serviceDate, departsBefore(pr, e) {
+            } else if primary != nil {
                 role = .later
             } else {
                 continue
@@ -376,7 +390,8 @@ extension Engine {
                     tight
                     ? tr("track.spoken.mightMake") : cannot ? tr("track.spoken.cannot.\(verb!)") : tr("track.spoken.pastLeave")
                 if boarding {
-                    status = tr(tight ? "track.status.boardingMight" : cannot ? "track.status.boardingCannot" : "track.status.boarding")
+                    let key = tight ? "boardingMight" : cannot ? "boardingCannot.\(verb!)" : "boarding"
+                    status = tr("track.status.\(key)")
                     parts = [said, tr("track.likelyBoarding"), why]
                 } else if tight {
                     status = tr("track.status.mightMake")
@@ -416,31 +431,18 @@ extension Engine {
         func lin(_ m: Int) -> Double { xBerth - min(Double(m), window) / window * (xBerth - xStartBow) }
         let buoyX = rail.buoyMinutes.map { min(lin($0) + c.buoyFloat, xBerth - c.buoyPierClearance) }
         var glyphs: [RailGlyph] = rail.boats.map { b in
-            var bow = b.role == .departed ? xBerth + c.departedOut : b.role == .parked ? lin(rail.windowMinutes) : lin(b.minutesToDock)
-            if let buoyX, b.role == .primary || b.role == .later || b.role == .parked { bow = min(bow, buoyX - c.buoyFloat) }
+            let bow = b.role == .departed ? xBerth + c.departedOut : lin(b.minutesToDock)
             let opacity = b.role == .departed ? c.departedOpacity[min(1, b.minutesSinceDeparture ?? 0)] : 1
             return RailGlyph(
                 sailingId: b.sailingId, look: GlyphLook(rawValue: b.look.rawValue)!, bow: bow, x: bow - c.bowToCenter, opacity: opacity,
                 drawn: false)
         }
-        func rank(_ b: RailBoat) -> Int {
-            switch b.role {
-            case .primary: return 0
-            case _ where b.phase == .boarding: return 1
-            case .later: return 2
-            case .pastLeave: return 3
-            case .departed: return 4
-            case .parked: return 5
-            }
-        }
+        // Crowding is decided by time alone, so a mode switch never changes it: the boat farthest from the pier
+        // is placed first, then each nearer one, then the parked boat, then the departed one. Your boat is the one
+        // exception, after the pass: always a hull in its own place, drawn over anything it overlaps.
+        func rank(_ b: RailBoat) -> Int { b.role == .departed ? 2 : b.minutesToDock >= rail.windowMinutes ? 1 : 0 }
         let order = rail.boats.indices.sorted { i, j in
-            let a = rail.boats[i]
-            let b = rail.boats[j]
-            if rank(a) != rank(b) { return rank(a) < rank(b) }
-            // later: soonest first; pastLeave: latest first; otherwise departure order.
-            if rank(a) == 2 { return a.minutesToDock != b.minutesToDock ? a.minutesToDock < b.minutesToDock : i < j }
-            if rank(a) == 3 { return i > j }
-            return i < j
+            rank(rail.boats[i]) != rank(rail.boats[j]) ? rank(rail.boats[i]) < rank(rail.boats[j]) : i > j
         }
         var hulls: [Double] = []
         var beads: [Double] = []
@@ -451,14 +453,19 @@ extension Engine {
                 glyphs[i].drawn = true
                 continue
             }
-            guard g.look == .outline || g.look == .dashed else { continue }
-            let bow = rail.boats[i].role == .parked ? c.beadStartBow : g.bow
+            if rail.boats[i].role == .departed { continue }
+            let bow = rail.boats[i].minutesToDock >= rail.windowMinutes ? c.beadStartBow : g.bow
             let x = bow - c.beadToCenter
             if hulls.allSatisfy({ abs($0 - x) >= c.beadHullClearance }) && beads.allSatisfy({ abs($0 - x) >= c.beadGap }) {
                 beads.append(x)
                 glyphs[i] = RailGlyph(
-                    sailingId: g.sailingId, look: g.look == .outline ? .bead : .ring, bow: bow, x: x, opacity: g.opacity, drawn: true)
+                    sailingId: g.sailingId, look: g.look == .dashed ? .ring : .bead, bow: bow, x: x, opacity: g.opacity, drawn: true)
             }
+        }
+        for (i, b) in rail.boats.enumerated() where b.role == .primary {
+            let bow = lin(b.minutesToDock)
+            glyphs[i] = RailGlyph(
+                sailingId: b.sailingId, look: .solid, bow: bow, x: bow - c.bowToCenter, opacity: 1, drawn: true)
         }
         return RailLayout(still: false, xBerth: xBerth, xStartBow: xStartBow, buoyX: buoyX, glyphs: glyphs)
     }

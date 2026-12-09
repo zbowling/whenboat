@@ -145,30 +145,4 @@ struct TrackTests {
         #expect(t.leaveMarkMinutes == nil && t.leaveMark == nil && t.boarding == nil)
         #expect(t.panelSpoken == a.spoken && t.nextChange == nil)
     }
-
-    @Test func layout() throws {
-        let layout = TrackFixture.doc["layout"] as! [String: Any]
-        for l in layout["cases"] as! [[String: Any]] {
-            let sc = TrackFixture.cases.first { $0["id"] as! String == l["case"] as! String }!
-            let (_, t, _) = try TrackFixture.run(sc, .h12)
-            let variant = try #require(TrackVariant(rawValue: l["variant"] as! String))
-            for w in l["widths"] as! [[String: Any]] {
-                let width = Double(w["width"] as! Int)
-                let got = Engine.trackLayout(t, width: width, variant: variant)
-                #expect(got.xDock == width - 72)
-                #expect(got.boats.filter(\.drawn).map(\.sailingId) == w["drawn"] as! [String], "\(l["case"]!) at \(width)")
-                #expect((got.buoyX != nil) == w["buoy"] as! Bool, "\(l["case"]!) at \(width)")
-                if let want = (w["buoyX"] as? NSNumber)?.doubleValue {
-                    #expect(abs((got.buoyX ?? -1) - want) < 0.005, "\(l["case"]!) at \(width)")
-                } else {
-                    #expect(got.buoyX == nil, "\(l["case"]!) at \(width)")
-                }
-                let xs = (w["xs"] as! [NSNumber]).map(\.doubleValue)
-                #expect(got.boats.count == xs.count, "\(l["case"]!) at \(width)")
-                for (b, want) in zip(got.boats, xs) {
-                    #expect(abs(b.x - want) < 0.005, "\(l["case"]!) \(b.sailingId) at \(width)")
-                }
-            }
-        }
-    }
 }

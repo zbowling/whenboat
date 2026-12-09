@@ -1,11 +1,11 @@
 import Foundation
 
-// Boat progress: the answer panel's track. Pure: (answer, board, plan, here,
-// now, style) → Track. Each boat on the track is a sailing in the timetable,
-// never a vessel's position: its place is the timetable counting down, one
-// step a minute on the headline's own minute grid. Spec (DRAFT, revision 2):
-// docs/design/studies/motion/spec-draft.md §2–§5 and §10. Pinned by
-// service/fixtures/track/cases.json. TypeScript and Kotlin implement the same rules.
+// Boat progress: the answer panel's track. Each boat is a sailing in the
+// timetable, never a vessel's position. `Engine.track` (pinned by
+// service/fixtures/track/cases.json) gives the panels the resting `Likely
+// boarding` label and the panel's spoken label; `Engine.continuum` and
+// `Engine.continuumLayout` (TrackContinuum.swift) are what every panel draws.
+// TypeScript and Kotlin implement the same rules.
 
 public enum TrackMode: String, Hashable, Sendable { case countdown, rest }
 public enum BoatRole: String, Hashable, Sendable { case pastLeave, primary, next }
@@ -75,22 +75,6 @@ public struct Track: Hashable, Sendable {
 
 public enum TrackVariant: String, Hashable, Sendable { case whenboat, woodstock }
 
-public struct TrackLayout: Hashable, Sendable {
-    public struct Boat: Hashable, Sendable {
-        public var sailingId: String
-        public var x: Double
-        public var drawn: Bool
-    }
-    /// The foot is the v3 static wave and boat: no track at this width, or the track rests.
-    public var still: Bool
-    public var xDock: Double
-    public var xStart: Double
-    /// The buoy's center, or nil when it isn't drawn.
-    public var buoyX: Double?
-    /// In the track's order.
-    public var boats: [Boat]
-}
-
 public enum TrackConstants {
     /// Boarding usually starts this long before departure. STATED
     /// 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
@@ -115,22 +99,8 @@ public enum TrackConstants {
     public static func waveMotionWords(_ lang: String) -> (label: String, footer: String) {
         (L10n.tr(lang, "track.waveMotion"), L10n.tr(lang, "track.waveMotionFooter"))
     }
-    /// The resting boat's center is this far from the panel's trailing edge, on every platform.
-    public static let dockInset = 72.0
-    /// The parked boat's center: its leading edge on the panel's 22 pt text inset.
-    public static let xStart = 42.0
-    /// A lower-priority glyph whose center is closer than this to a drawn one isn't drawn.
+    /// A crowded glyph: a hull whose center is closer than this to a placed hull's isn't drawn as a hull.
     public static let overlap = 44.0
-    /// The buoy is hidden this close to the berth, where the pier is the mark.
-    public static let buoyClearance = 24.0
-    /// The buoy is never nearer than this to the docked boat's center (decision 2026-12-06).
-    public static let buoyMinGap = 34.0
-    /// At Leave now the boat's center is this far before the buoy: its bow at
-    /// the buoy, never on top of it (decision 2026-12-06).
-    public static let leaveGap = 23.0
-    /// A boat past the leave mark is never nearer than this past the buoy:
-    /// side by side with it, its stern clear of the lamp, never on top of it.
-    public static let passGap = 27.0
     /// Below this panel width the foot stays the v3 static wave and boat.
     public static let minWidth = 240.0
 }
@@ -325,60 +295,5 @@ extension Engine {
         let body = !tail.isEmpty && U16.ends(answer.spoken, tail) ? U16.dropLast(answer.spoken, tail) : answer.spoken
         let head = U16.ends(body, end) ? U16.dropLast(body, end) : body
         return "\(head)\(join)\(sentence)\(tail.isEmpty ? end : tail)"
-    }
-
-    /// Positions at a panel width (points). Without a buoy, x = xDock −
-    /// (minutes / W) × (xDock − xStart). With one, the buoy is never nearer
-    /// than 34 pt to the docked boat, the boat at the leave mark stops 23 pt
-    /// before the buoy (its bow at it), and the boats step evenly from xStart
-    /// to there and from there to the pier. A pastLeave boat still more
-    /// minutes out than the mark (its own leave-by carried a boarding line)
-    /// waits just past the buoy, never before it. Drawing priority: the primary, boarding boats, the noted
-    /// boat, other pastLeave boats, the next (ties: latest departure first); a
-    /// boat within 44 pt of one already drawn isn't. WhenBoat never draws the
-    /// next boat; Woodstock draws it as a later-sailing mark. The label never
-    /// depends on this.
-    public static func trackLayout(_ track: Track, width: Double, variant: TrackVariant) -> TrackLayout {
-        let xDock = width - TrackConstants.dockInset
-        let xStart = TrackConstants.xStart
-        let still = track.mode == .rest || width < TrackConstants.minWidth
-        let window = Double(track.windowMinutes)
-        func lin(_ minutes: Int) -> Double { xDock - Double(minutes) / window * (xDock - xStart) }
-        let mark = track.leaveMarkMinutes
-        let buoyX = mark.map(lin).flatMap {
-            still || xDock - $0 < TrackConstants.buoyClearance
-                ? nil : max(xStart + TrackConstants.leaveGap, min($0, xDock - TrackConstants.buoyMinGap))
-        }
-        func x(_ boat: TrackBoat) -> Double {
-            let minutes = boat.minutesToDock
-            guard let buoyX, let mark else { return lin(minutes) }
-            let leaveX = buoyX - TrackConstants.leaveGap
-            // Past the mark a boat hops the buoy in its one step: it is never on it.
-            let passX = buoyX + TrackConstants.passGap
-            // A boat past its own leave time is never short of the buoy (a line can put its leave-by before the primary's mark).
-            if boat.role == .pastLeave && minutes >= mark { return passX }
-            return minutes >= mark
-                ? xStart + (window - Double(minutes)) / (window - Double(mark)) * (leaveX - xStart)
-                : xDock - Double(minutes) / Double(mark) * (xDock - passX)
-        }
-        func rank(_ b: TrackBoat) -> Int {
-            if b.role == .primary { return 0 }
-            if b.phase == .boarding { return 1 }
-            if b.noted { return 2 }
-            return b.role == .pastLeave ? 3 : 4
-        }
-        let candidates = still ? [] : track.boats.filter { $0.role != .next || variant == .woodstock }
-        var drawnAt: [Double] = []
-        var drawn: Set<String> = []
-        for b in candidates.sorted(by: { rank($0) != rank($1) ? rank($0) < rank($1) : $0.departsAt > $1.departsAt }) {
-            let bx = x(b)
-            if drawnAt.allSatisfy({ abs($0 - bx) >= TrackConstants.overlap }) {
-                drawnAt.append(bx)
-                drawn.insert(b.sailingId)
-            }
-        }
-        return TrackLayout(
-            still: still, xDock: xDock, xStart: xStart, buoyX: buoyX,
-            boats: track.boats.map { .init(sailingId: $0.sailingId, x: x($0), drawn: drawn.contains($0.sailingId)) })
     }
 }

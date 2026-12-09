@@ -8,7 +8,6 @@ import {
   boatPhase,
   track,
   type Track,
-  trackLayout,
   TRACK_LEAD_ROOM_MINUTES,
   TRACK_LINGER_MINUTES,
   TRACK_MIN_WINDOW_MINUTES,
@@ -153,22 +152,4 @@ describe("an answer and a board that disagree", () => {
     expect(t.panelSpoken).toBe(answer.spoken);
     expect(t.nextChange).toBeNull();
   });
-});
-
-describe("track layout", () => {
-  for (const l of doc.layout.cases) {
-    const c = doc.cases.find((x: Json) => x.id === l.case);
-    for (const w of l.widths) {
-      it(`${l.case} ${l.variant} at ${w.width}`, () => {
-        const layout = trackLayout(run(c, "h12").track, w.width, l.variant);
-        expect(layout.xDock).toBe(w.width - 72);
-        expect(layout.boats.filter((b) => b.drawn).map((b) => b.sailingId)).toEqual(w.drawn);
-        expect(layout.buoyX !== null).toBe(w.buoy);
-        if (w.buoyX === null) expect(layout.buoyX).toBeNull();
-        else expect(Math.abs(layout.buoyX! - w.buoyX)).toBeLessThan(0.005);
-        expect(layout.boats.length).toBe(w.xs.length);
-        layout.boats.forEach((b, i) => expect(Math.abs(b.x - w.xs[i]), b.sailingId).toBeLessThan(0.005));
-      });
-    }
-  }
 });

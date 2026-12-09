@@ -1,9 +1,9 @@
-// Boat progress: the answer panel's track. Pure: (answer, board, plan, here,
-// now, clock) → Track. Each boat on the track is a sailing in the timetable,
-// never a vessel's position: its place is the timetable counting down, one
-// step a minute on the headline's own minute grid. Spec (DRAFT, revision 2):
-// docs/design/studies/motion/spec-draft.md §2–§5 and §10. Pinned by
-// service/fixtures/track/cases.json. Swift and Kotlin implement the same rules.
+// Boat progress: the answer panel's track. Each boat is a sailing in the
+// timetable, never a vessel's position. `track` (pinned by
+// service/fixtures/track/cases.json) gives the panels the resting `Likely
+// boarding` label and the panel's spoken label; `continuum` and
+// `continuumLayout` below (track/continuum.json, docs/design/track-continuum.md)
+// are what every panel draws. Swift and Kotlin implement the same rules.
 
 import { type Evaluated, evaluate, evaluateBoard, lineWords, marginWords } from "./answer";
 import { type Lang, type Noun, sentences, tr, vehicle } from "./i18n";
@@ -316,98 +316,14 @@ export function track(args: {
   };
 }
 
-// ─── Layout: which glyphs are drawn at a width ───
+// ─── The track continuum, the stable rail (docs/design/track-continuum.md) ───
+// Pinned by service/fixtures/track/continuum.json; Swift and Kotlin implement the same rules. Every panel draws
+// it. `track` above still gives the panels the resting `Likely boarding` label and `panelSpoken`.
 
-export type TrackVariant = "whenboat" | "woodstock";
-
-/** The resting boat's center is this far from the panel's trailing edge, on every platform. */
-export const TRACK_DOCK_INSET = 72;
-/** The parked boat's center: its leading edge on the panel's 22 pt text inset. */
-export const TRACK_X_START = 42;
-/** A lower-priority glyph whose center is closer than this to a drawn one isn't drawn. */
+/** A crowded glyph: a hull whose center is closer than this to a placed hull's isn't drawn as a hull. */
 export const TRACK_OVERLAP = 44;
-/** The buoy is hidden this close to the berth, where the pier is the mark. */
-export const TRACK_BUOY_CLEARANCE = 24;
-/** The buoy is never nearer than this to the docked boat's center (decision 2026-12-06). */
-export const TRACK_BUOY_MIN_GAP = 34;
-/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (decision 2026-12-06). */
-export const TRACK_LEAVE_GAP = 23;
-/** A boat past the leave mark is never nearer than this past the buoy: side by side with it, its stern clear of the lamp, never on top of it. */
-export const TRACK_PASS_GAP = 27;
 /** Below this panel width the foot stays the v3 static wave and boat. */
 export const TRACK_MIN_WIDTH = 240;
-
-export interface TrackLayout {
-  /** The foot is the v3 static wave and boat: no track at this width, or the track rests. */
-  still: boolean;
-  xDock: number;
-  xStart: number;
-  /** The buoy's center, or null when it isn't drawn. */
-  buoyX: number | null;
-  /** In the track's order. */
-  boats: { sailingId: string; x: number; drawn: boolean }[];
-}
-
-/**
- * Positions at a panel width (points, dp or CSS px). Without a buoy, x = xDock
- * − (minutes / W) × (xDock − xStart). With one, the buoy is never nearer than
- * 34 pt to the docked boat, the boat at the leave mark stops 23 pt before the
- * buoy (its bow at it), and the boats step evenly from xStart to there; past
- * the mark a boat hops the buoy in its one step and steps evenly from 27 pt
- * past it to the pier, so no boat is ever on the buoy. A pastLeave boat still
- * more minutes out than the mark (its own leave-by carried a boarding line)
- * waits at that 27 pt, never before the buoy. Drawing priority: the primary, boarding boats, the noted
- * boat, other pastLeave boats, the next (ties: latest departure first); a boat
- * within 44 pt of one already drawn isn't. WhenBoat never draws the next boat;
- * Woodstock draws it as a later-sailing mark. The label never depends on this.
- */
-export function trackLayout(t: Track, width: number, variant: TrackVariant): TrackLayout {
-  const xDock = width - TRACK_DOCK_INSET;
-  const xStart = TRACK_X_START;
-  const still = t.mode === "rest" || width < TRACK_MIN_WIDTH;
-  const W = t.windowMinutes;
-  const mark = t.leaveMarkMinutes;
-  const lin = (minutes: number) => xDock - (minutes / W) * (xDock - xStart);
-  const buoyX =
-    !still && mark !== null && xDock - lin(mark) >= TRACK_BUOY_CLEARANCE
-      ? Math.max(xStart + TRACK_LEAVE_GAP, Math.min(lin(mark), xDock - TRACK_BUOY_MIN_GAP))
-      : null;
-  const xOf = ({ minutesToDock: minutes, role }: TrackBoat) => {
-    if (buoyX === null || mark === null) return lin(minutes);
-    const leaveX = buoyX - TRACK_LEAVE_GAP;
-    const passX = buoyX + TRACK_PASS_GAP;
-    // A boat past its own leave time is never short of the buoy (a line can put its leave-by before the primary's mark).
-    if (role === "pastLeave" && minutes >= mark) return passX;
-    return minutes >= mark
-      ? xStart + ((W - minutes) / (W - mark)) * (leaveX - xStart)
-      : xDock - (minutes / mark) * (xDock - passX);
-  };
-  const rank = (b: TrackBoat) =>
-    b.role === "primary" ? 0 : b.phase === "boarding" ? 1 : b.noted ? 2 : b.role === "pastLeave" ? 3 : 4;
-  const drawn: number[] = [];
-  const isDrawn = new Set<string>();
-  const candidates = still ? [] : t.boats.filter((b) => b.role !== "next" || variant === "woodstock");
-  for (const b of [...candidates].sort((a, c) => rank(a) - rank(c) || c.departsAt - a.departsAt)) {
-    const x = xOf(b);
-    if (drawn.every((d) => Math.abs(d - x) >= TRACK_OVERLAP)) {
-      drawn.push(x);
-      isDrawn.add(b.sailingId);
-    }
-  }
-  return {
-    still,
-    xDock,
-    xStart,
-    buoyX,
-    boats: t.boats.map((b) => ({ sailingId: b.sailingId, x: xOf(b), drawn: isDrawn.has(b.sailingId) })),
-  };
-}
-
-// ─── The track continuum, the stable rail (docs/design/track-continuum.md) ───
-// Pinned by service/fixtures/track/continuum.json. It replaces `track` and
-// `trackLayout` above once the panels switch to it; Swift and Kotlin
-// implement the same rules.
-
 export const TRACK_WINDOW_MIN_MINUTES = 60;
 export const TRACK_WINDOW_MAX_MINUTES = 150;
 export const TRACK_WINDOW_LEAD_ROOM_MINUTES = 20;
@@ -544,7 +460,9 @@ export function captionWidest(lang: Lang = "en", noun: Noun = "ferry"): { title:
     tr(lang, "row.cannot.drive"),
     tr(lang, "track.status.boarding"),
     tr(lang, "track.status.boardingMight"),
-    tr(lang, "track.status.boardingCannot"),
+    tr(lang, "track.status.boardingCannot.walk"),
+    tr(lang, "track.status.boardingCannot.bike"),
+    tr(lang, "track.status.boardingCannot.drive"),
     tr(lang, "row.departed"),
   ].map((status) => ({ title, status }));
 }
@@ -599,7 +517,8 @@ export function continuum(args: {
   const tz = board.timeZone;
   const leaving = answer.state === "leave" || answer.state === "leaveNow";
   const p = leaving ? answer.primary : null;
-  const date = p ? p.sailing.serviceDate : localDate(now, tz);
+  // The rail's day is today at the terminal, as the answer's: never the mode's primary (spec §3.1).
+  const date = localDate(now, tz);
   const ofDate = board.sailings.filter((s) => s.serviceDate === date);
   const lead = ofDate.length ? Math.min(...ofDate.map((s) => boardingLeadMinutes(s.routeId) ?? 0)) : 0;
   const h = typicalHeadwayMinutes(board, date);
@@ -617,15 +536,16 @@ export function continuum(args: {
   const all = evaluateBoard(board, now, plan, here);
   const reachOf = new Map(answer.rows.map((r) => [r.sailingId, r.reach]));
   const primary = p ? (all.find((e) => e.sailing.id === p.sailingId) ?? null) : null;
-  const gridNow = p ? p.leaveBy - MINUTE * Math.floor((p.leaveBy - now) / MINUTE) : now;
-  const raw = (dockAt: number) => Math.floor((dockAt - gridNow) / MINUTE);
+  // Each boat counts its own whole minutes to the pier, so its place never depends on which boat the
+  // mode lights. The primary's are the headline's: its leave-by is its dockAt less whole minutes.
+  const raw = (dockAt: number) => Math.floor((dockAt - now) / MINUTE);
   const stepAt = (dockAt: number): number | null => {
     const r = raw(dockAt);
     if (r < 1) return null;
-    if (r <= W) return p ? gridNow + 1 : dockAt - r * MINUTE + 1;
-    const edge = dockAt - W * MINUTE;
-    return p ? p.leaveBy - MINUTE * Math.ceil((p.leaveBy - edge) / MINUTE) + 1 : edge + 1;
+    return r <= W ? dockAt - r * MINUTE + 1 : dockAt - W * MINUTE + 1;
   };
+  // Today's boats, as the answer counts them: departing today at the terminal, or on today's service date.
+  const isToday = (e: Evaluated) => localDate(e.effectiveDeparture, tz) === date || e.sailing.serviceDate === date;
   const linger = TRACK_LINGER_MINUTES * MINUTE;
 
   const boats: RailBoat[] = [];
@@ -636,10 +556,10 @@ export function continuum(args: {
     const t = timing(e);
     let role: RailRole;
     if (t.departsAt <= now) role = "departed";
+    else if (!isToday(e)) continue;
     else if (e.leaveBy < now) role = "pastLeave";
     else if (e.sailing.id === primary?.sailing.id) role = "primary";
-    else if (primary !== null && byDeparture(primary, e) < 0 && e.sailing.serviceDate === primary.sailing.serviceDate)
-      role = "later";
+    else if (primary !== null) role = "later";
     else continue;
     let minutes = 0;
     if (role !== "departed") {
@@ -725,7 +645,11 @@ export function continuum(args: {
         if (boarding) {
           status = tr(
             lang,
-            tight ? "track.status.boardingMight" : cannot ? "track.status.boardingCannot" : "track.status.boarding",
+            tight
+              ? "track.status.boardingMight"
+              : cannot
+                ? `track.status.boardingCannot.${verb}`
+                : "track.status.boarding",
           );
           parts = [said, tr(lang, "track.likelyBoarding"), why];
         } else if (tight) {
@@ -817,36 +741,15 @@ export function continuumLayout(rail: Rail, width: number): RailLayout {
   const M = rail.buoyMinutes;
   const buoyX = M === null ? null : Math.min(lin(M) + TRACK_BUOY_FLOAT, xBerth - TRACK_BUOY_PIER_CLEARANCE);
   const glyphs: RailGlyph[] = rail.boats.map((b) => {
-    let bow = b.role === "departed" ? xBerth + TRACK_DEPARTED_OUT : b.role === "parked" ? lin(W) : lin(b.minutesToDock);
-    if (buoyX !== null && (b.role === "primary" || b.role === "later" || b.role === "parked"))
-      bow = Math.min(bow, buoyX - TRACK_BUOY_FLOAT);
+    const bow = b.role === "departed" ? xBerth + TRACK_DEPARTED_OUT : lin(b.minutesToDock);
     const opacity = b.role === "departed" ? TRACK_DEPARTED_OPACITY[Math.min(1, b.minutesSinceDeparture ?? 0)]! : 1;
     return { sailingId: b.sailingId, look: b.look, bow, x: bow - TRACK_BOW_TO_CENTER, opacity, drawn: false };
   });
-  const rank = (b: RailBoat) =>
-    b.role === "primary"
-      ? 0
-      : b.phase === "boarding"
-        ? 1
-        : b.role === "later"
-          ? 2
-          : b.role === "pastLeave"
-            ? 3
-            : b.role === "departed"
-              ? 4
-              : 5;
-  const order = rail.boats
-    .map((b, i) => i)
-    .sort((i, j) => {
-      const a = rail.boats[i]!;
-      const c = rail.boats[j]!;
-      const d = rank(a) - rank(c);
-      if (d !== 0) return d;
-      // later: soonest first; pastLeave: latest first; otherwise departure order.
-      if (rank(a) === 2) return a.minutesToDock - c.minutesToDock || i - j;
-      if (rank(a) === 3) return j - i;
-      return i - j;
-    });
+  // Crowding is decided by time alone, so a mode switch never changes it: the boat farthest from the pier
+  // is placed first, then each nearer one, then the parked boat, then the departed one. Your boat is the one
+  // exception, after the pass: always a hull in its own place, drawn over anything it overlaps.
+  const rank = (b: RailBoat) => (b.role === "departed" ? 2 : b.minutesToDock >= W ? 1 : 0);
+  const order = rail.boats.map((b, i) => i).sort((i, j) => rank(rail.boats[i]!) - rank(rail.boats[j]!) || j - i);
   const hulls: number[] = [];
   const beads: number[] = [];
   for (const i of order) {
@@ -857,17 +760,22 @@ export function continuumLayout(rail: Rail, width: number): RailLayout {
       g.drawn = true;
       continue;
     }
-    if (g.look !== "outline" && g.look !== "dashed") continue;
-    const bow = b.role === "parked" ? TRACK_BEAD_START_BOW : g.bow;
+    if (b.role === "departed") continue;
+    const bow = b.minutesToDock >= W ? TRACK_BEAD_START_BOW : g.bow;
     const x = bow - TRACK_BEAD_TO_CENTER;
     if (
       hulls.every((h) => Math.abs(h - x) >= TRACK_BEAD_HULL_CLEARANCE) &&
       beads.every((d) => Math.abs(d - x) >= TRACK_BEAD_GAP)
     ) {
       beads.push(x);
-      Object.assign(g, { bow, x, drawn: true, look: g.look === "outline" ? "bead" : "ring" });
+      Object.assign(g, { bow, x, drawn: true, look: g.look === "dashed" ? "ring" : "bead" });
     }
   }
+  rail.boats.forEach((b, i) => {
+    if (b.role !== "primary") return;
+    const bow = lin(b.minutesToDock);
+    Object.assign(glyphs[i]!, { bow, x: bow - TRACK_BOW_TO_CENTER, drawn: true, look: "solid" });
+  });
   return { still, xBerth, xStartBow, buoyX, glyphs };
 }
 

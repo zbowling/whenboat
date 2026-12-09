@@ -41,6 +41,8 @@ const DRIVE = commute(14, 5, "drive");
 // Bus or another way: the rider's own minutes to the terminal, no mode of its own.
 const BUS = commute(24, 5, null);
 const SHORT_WALK = commute(3, 2, "walk");
+// A long trip by bus or another way (105 + 5): its buoy sits near the window's edge.
+const LONG_BUS = commute(105, 5, null);
 const WALK_15 = commute(15, 5, "walk");
 const DRIVE_LINE = {
   ...commute(16, 5, "drive", 12),
@@ -65,6 +67,15 @@ const band = (lo, hi, reach, observedAt) => ({
   reachMinutes: reach,
   observedAt,
   confident: true,
+});
+const hereOf = (mode, b, held = null) => ({
+  mode,
+  status: "band",
+  offReason: null,
+  band: b,
+  other: null,
+  held,
+  demo: NO_DEMO,
 });
 const walkHere = (b, held = null) => ({
   mode: "walk",
@@ -135,6 +146,32 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         routeId: SHUTTLE_ROUTE,
       })),
     });
+  // Two routes minutes apart: the rail board's Monday with route FY's 5:28 between the 5:20 and the 6:05.
+  const G = (trip) => `fx:${MON}:${trip}:${SF.id}:${SEA.id}`;
+  const closeRoutesBoard = () =>
+    board({
+      dates: [{ date: MON, status: "service" }],
+      sailings: [
+        sailing(SF, SEA, MON, "C1635", at(MON, "16:35")),
+        sailing(SF, SEA, MON, "C1720", at(MON, "17:20")),
+        { ...sailing(SF, SEA, MON, "G1728", at(MON, "17:28")), routeId: "FY" },
+        sailing(SF, SEA, MON, "C1805", at(MON, "18:05")),
+        sailing(SF, SEA, MON, "C1900", at(MON, "19:00")),
+        sailing(SF, SEA, MON, "C1945", at(MON, "19:45")),
+      ],
+    });
+  // The rail board with a fresh earlier estimate off the minute: the 5:20 leaves at 5:17:30 (observed 4:45).
+  const offMinuteBoard = () => {
+    const b = railBoard();
+    return {
+      ...b,
+      sailings: b.sailings.map((x) =>
+        x.id === C("C1720")
+          ? { ...x, predictedDeparture: at(MON, "17:17:30"), predictionObservedAt: at(MON, "16:45") }
+          : x,
+      ),
+    };
+  };
   const twoRoutesBoard = () =>
     board({
       dates: [{ date: MON, status: "service" }],
@@ -216,7 +253,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
           reach === "tight"
             ? "likely boarding · might make it"
             : reach === "cannot"
-              ? "likely boarding · can't make it"
+              ? `likely boarding · can't ${verb} there in time`
               : "likely boarding",
           `${s(dep, k)} ferry. Likely boarding. ${
             reach === "tight"
@@ -434,10 +471,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         layout: layout0448(BUOY_BUS, "solid", "outline"),
       },
     ),
-    // ── 3, 7. The buoy clamp, the catchable hold and Leave now ──
+    // ── 3, 7. The buoy clamp and Leave now (positions are time only: no boat is held at the buoy) ──
     caseOf(
       "bike-leave-now-0504",
-      "Bike at 5:04:00, Leave now: the 5:20 is 6 out, on M. lin(6) = 226.3 / 245.3 / 292.8 / 330.8 / 378.3, the buoy clamps to xBerth − 8 at 288, 308 and 358, and the bow is held at the float (buoyX − 6): 5.3, 4.3 and 1.8 pt short of lin(6); at 398 and 448 it is exactly at the float. The 7:00 (106) is a later boat now, and the 7:45 parked at W collides with it, so it waits as a bead at the rail's start (center 16)",
+      "Bike at 5:04:00, Leave now: the 5:20 is 6 out, on M. lin(6) = 226.3 / 245.3 / 292.8 / 330.8 / 378.3, the buoy clamps to xBerth − 8 at 288, 308 and 358, and the bow stays at lin(6), its own time: past the float (buoyX − 6) by 5.3, 4.3 and 1.8 pt, your boat drawn over the buoy; at 398 and 448 it is exactly at the float. Nothing holds a boat back, so no mode can move it. The 7:00 (106) is a later boat now, and the 7:45 parked at W collides with it, so it waits as a bead at the rail's start (center 16)",
       at(MON, "17:04"),
       railBoard(),
       BIKE,
@@ -461,7 +498,11 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
           nextChange: at(MON, "17:04:00.001"),
         }),
         layout: at5(BUOY_BIKE, [
-          (i) => [C("C1720"), "solid", ...pick([221, 202], [241, 222], [291, 272], [330.8, 311.8], [378.3, 359.3])(i)],
+          (i) => [
+            C("C1720"),
+            "solid",
+            ...pick([226.3, 207.3], [245.3, 226.3], [292.8, 273.8], [330.8, 311.8], [378.3, 359.3])(i),
+          ],
           (i) => [
             C("C1805"),
             "outline",
@@ -478,7 +519,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "drive-leave-now-0501",
-      "Drive at 5:01:00, Leave now: the 5:20's bow touches the float (lin(9) = buoyX − 6 at 358; held 0.95 pt at 288, where the buoy clamps). The 7:00 is 109 out and the 7:45, parked, waits as a bead at the start",
+      "Drive at 5:01:00, Leave now: the 5:20's bow touches the float (lin(9) = buoyX − 6 at 358); at 288 the buoy clamps to 227 and the bow stays at lin(9) = 221.95, 0.95 pt past the float. The 7:00 is 109 out and the 7:45, parked, waits as a bead at the start",
       at(MON, "17:01"),
       railBoard(),
       DRIVE,
@@ -506,7 +547,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             width: 288,
             buoyX: 227,
             glyphs: [
-              glyph([C("C1720"), "solid", 221, 202]),
+              glyph([C("C1720"), "solid", 221.95, 202.95]),
               glyph([C("C1805"), "outline", 156.7, 137.7]),
               glyph([C("C1900"), "outline", 76.95, 57.95]),
               glyph([C("C1945"), "bead", 19, 16]),
@@ -813,6 +854,119 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       },
       { here: walkHere(band(30, 36, 33, at(MON, "16:48"))) },
     ),
+    // ── 6b. Can't bike or drive there in time (the reach class names the way you're getting there) ──
+    caseOf(
+      "bike-cannot-0506",
+      "Bike 11 + 5 at 5:06 with a confident bike band reaching 15 min (5:06 + 15 = 5:21 > 5:20): the 5:20's leave-by (5:04) has passed and its reach is `cannot`, `can't bike there in time`. The 6:05 is your boat (leave by 5:49, Leave in 43 min), the 7:00 (104) the next option, the 7:45 parked",
+      at(MON, "17:06"),
+      railBoard(),
+      BIKE,
+      {
+        answer: ans("leave", "Leave in 43 min"),
+        rail: rail({
+          buoy: 6,
+          boats: [
+            boat(C("C1720"), "pastLeave", 4, ferry("17:20"), { reach: "cannot" }),
+            boat(C("C1805"), "primary", 49, ferry("18:05")),
+            boat(C("C1900"), "later", 104, ferry("19:00"), { next: true }),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.cannot("17:20", "bike")),
+            mark(C("C1805"), en.primary("18:05", "17:49")),
+            mark("buoy", en.buoy("17:49", "18:05", ...BIKE_11)),
+            mark(C("C1900"), en.next("19:00", "18:44")),
+            mark(C("C1945"), en.later("19:45", "19:29")),
+          ],
+          nextChange: at(MON, "17:06:00.001"),
+        }),
+      },
+      { here: hereOf("bike", band(10, 14, 15, at(MON, "17:06"))) },
+    ),
+    caseOf(
+      "drive-cannot-0503",
+      "Drive 14 + 5 at 5:03 with a confident drive band reaching 18 min (5:21 > 5:20): the 5:20's leave-by (5:01) has passed, `can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 43 min)",
+      at(MON, "17:03"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", "Leave in 43 min"),
+        rail: rail({
+          buoy: 9,
+          boats: [
+            boat(C("C1720"), "pastLeave", 7, ferry("17:20"), { reach: "cannot" }),
+            boat(C("C1805"), "primary", 52, ferry("18:05")),
+            boat(C("C1900"), "later", 107, ferry("19:00"), { next: true }),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.cannot("17:20", "drive")),
+            mark(C("C1805"), en.primary("18:05", "17:46")),
+            mark("buoy", en.buoy("17:46", "18:05", ...DRIVE_14)),
+            mark(C("C1900"), en.next("19:00", "18:41")),
+            mark(C("C1945"), en.later("19:45", "19:26")),
+          ],
+          nextChange: at(MON, "17:03:00.001"),
+        }),
+      },
+      { here: hereOf("drive", band(12, 16, 18, at(MON, "17:03"))) },
+    ),
+    caseOf(
+      "bike-boarding-cannot-0512",
+      "Bike at 5:12, the bike band reaching 9 min (5:21 > 5:20): the 5:20 is at the pier, likely boarding, past its leave-by (5:04): `likely boarding · can't bike there in time`. The 6:05 is your boat (Leave in 37 min)",
+      at(MON, "17:12"),
+      railBoard(),
+      BIKE,
+      {
+        answer: ans("leave", "Leave in 37 min"),
+        rail: rail({
+          buoy: 6,
+          boats: [
+            boat(C("C1720"), "pastLeave", 0, ferry("17:20"), { phase: "boarding", reach: "cannot" }),
+            boat(C("C1805"), "primary", 43, ferry("18:05")),
+            boat(C("C1900"), "later", 98, ferry("19:00"), { next: true }),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.boarding("17:20", "cannot", "bike")),
+            mark(C("C1805"), en.primary("18:05", "17:49")),
+            mark("buoy", en.buoy("17:49", "18:05", ...BIKE_11)),
+            mark(C("C1900"), en.next("19:00", "18:44")),
+            mark(C("C1945"), en.later("19:45", "19:29")),
+          ],
+          nextChange: at(MON, "17:12:00.001"),
+        }),
+      },
+      { here: hereOf("bike", band(7, 9, 9, at(MON, "17:12"))) },
+    ),
+    caseOf(
+      "drive-boarding-cannot-0512",
+      "Drive at 5:12, the drive band reaching 9 min: the boarding 5:20 says `likely boarding · can't drive there in time`. The 6:05 is your boat (leave by 5:46, Leave in 34 min)",
+      at(MON, "17:12"),
+      railBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", "Leave in 34 min"),
+        rail: rail({
+          buoy: 9,
+          boats: [
+            boat(C("C1720"), "pastLeave", 0, ferry("17:20"), { phase: "boarding", reach: "cannot" }),
+            boat(C("C1805"), "primary", 43, ferry("18:05")),
+            boat(C("C1900"), "later", 98, ferry("19:00"), { next: true }),
+            boat(C("C1945"), "parked", 120, ferry("19:45")),
+          ],
+          marks: [
+            mark(C("C1720"), en.boarding("17:20", "cannot", "drive")),
+            mark(C("C1805"), en.primary("18:05", "17:46")),
+            mark("buoy", en.buoy("17:46", "18:05", ...DRIVE_14)),
+            mark(C("C1900"), en.next("19:00", "18:41")),
+            mark(C("C1945"), en.later("19:45", "19:26")),
+          ],
+          nextChange: at(MON, "17:12:00.001"),
+        }),
+      },
+      { here: hereOf("drive", band(7, 9, 9, at(MON, "17:12"))) },
+    ),
     // ── 10. The primary likely boarding (its own boarding has begun, so T_eff ≤ B and there is no buoy) ──
     caseOf(
       "primary-boarding-0512",
@@ -929,7 +1083,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     // ── 8. Crowding on a 15-minute route (W = 50) ──
     caseOf(
       "dense-walk-0448",
-      "Every 15 min, Walk at 4:48: the boarding 4:50 holds the berth and the 5:05 (7 out) is 24.36 pt from it at 288 (34.16 at 358): too close for a hull, and its ring (center bow − 3) is 8.36 / 18.16 pt from the 4:50, under 24, so it isn't drawn (its row stays). The 5:20 is dashed under the buoy; the 5:50 is parked, 45.24 pt from the 5:35",
+      "Every 15 min, Walk at 4:48. Crowding is by time alone, farthest from the pier first: the 5:35, the 5:20 and the 5:05 (7 out) are hulls, 52.2 pt apart at 288 (73.2 at 358), and the boarding 4:50 at the berth is 24.36 pt (34.16) from the 5:05, too close for a hull, so it gives way as a dashed ring at its bow (center 232 / 302, 40.36 / 50.16 pt from the 5:05). The 5:20 is dashed under the buoy; the 5:50 is parked, 45.24 pt from the 5:35",
       at(MON, "16:48"),
       denseBoard(),
       WALK,
@@ -961,8 +1115,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             width: 288,
             buoyX: 143.56,
             glyphs: [
-              glyph([D("16:50"), "dashed", 235, 216]),
-              glyph([D("17:05"), "dashed", 210.64, 191.64, 1, false]),
+              glyph([D("16:50"), "ring", 235, 232]),
+              glyph([D("17:05"), "dashed", 210.64, 191.64]),
               glyph([D("17:20"), "dashed", 158.44, 139.44]),
               glyph([D("17:35"), "solid", 106.24, 87.24]),
               glyph([D("17:50"), "outline", 61, 42]),
@@ -972,8 +1126,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             width: 358,
             buoyX: 174.36,
             glyphs: [
-              glyph([D("16:50"), "dashed", 305, 286]),
-              glyph([D("17:05"), "dashed", 270.84, 251.84, 1, false]),
+              glyph([D("16:50"), "ring", 305, 302]),
+              glyph([D("17:05"), "dashed", 270.84, 251.84]),
               glyph([D("17:20"), "dashed", 197.64, 178.64]),
               glyph([D("17:35"), "solid", 124.44, 105.44]),
               glyph([D("17:50"), "outline", 61, 42]),
@@ -984,7 +1138,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "dense-drive-0448",
-      "The same instant by car: the same boats in the same places (the 5:05 still not drawn), the 5:20 lit and the buoy at 9",
+      "The same instant by car: the same boats in the same places, drawn the same way (the 4:50 still a ring), the 5:20 lit and the buoy at 9",
       at(MON, "16:48"),
       denseBoard(),
       DRIVE,
@@ -1016,8 +1170,8 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             width: 288,
             buoyX: 209.68,
             glyphs: [
-              glyph([D("16:50"), "dashed", 235, 216]),
-              glyph([D("17:05"), "dashed", 210.64, 191.64, 1, false]),
+              glyph([D("16:50"), "ring", 235, 232]),
+              glyph([D("17:05"), "dashed", 210.64, 191.64]),
               glyph([D("17:20"), "solid", 158.44, 139.44]),
               glyph([D("17:35"), "outline", 106.24, 87.24]),
               glyph([D("17:50"), "outline", 61, 42]),
@@ -1027,11 +1181,220 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
             width: 358,
             buoyX: 267.08,
             glyphs: [
-              glyph([D("16:50"), "dashed", 305, 286]),
-              glyph([D("17:05"), "dashed", 270.84, 251.84, 1, false]),
+              glyph([D("16:50"), "ring", 305, 302]),
+              glyph([D("17:05"), "dashed", 270.84, 251.84]),
               glyph([D("17:20"), "solid", 197.64, 178.64]),
               glyph([D("17:35"), "outline", 124.44, 105.44]),
               glyph([D("17:50"), "outline", 61, 42]),
+            ],
+          },
+        ],
+      },
+    ),
+    caseOf(
+      "dense-walk-0430",
+      "Every 15 min, Walk at 4:30 (the review's case: a mode switch used to change which boats were drawn). The 4:35 boards at the berth; the 4:50 (10 out), 5:05 (25) and 5:20 (40, your boat, Leave in 12 min) are hulls 52.2 pt apart at 288; the 4:35 is 34.8 pt from the 4:50, so it gives way as a dashed ring (center 232, 50.8 pt from the 4:50); the 5:35 is parked, 34.8 pt from the 5:20, and waits as a bead at the rail's start (center 16). At 358 (4.88 pt/min) every gap is 48.8 pt or more: all hulls",
+      at(MON, "16:30"),
+      denseBoard(),
+      WALK,
+      {
+        answer: ans("leave", "Leave in 12 min"),
+        rail: rail({
+          W: 50,
+          h: 15,
+          buoy: 28,
+          boats: [
+            boat(D("16:35"), "pastLeave", 0, ferry("16:35"), { phase: "boarding" }),
+            boat(D("16:50"), "pastLeave", 10, ferry("16:50")),
+            boat(D("17:05"), "pastLeave", 25, ferry("17:05")),
+            boat(D("17:20"), "primary", 40, ferry("17:20")),
+            boat(D("17:35"), "parked", 50, ferry("17:35"), { next: true }),
+          ],
+          marks: [
+            mark(D("16:35"), en.boarding("16:35", null)),
+            mark(D("16:50"), en.past("16:50")),
+            mark(D("17:05"), en.past("17:05")),
+            mark(D("17:20"), en.primary("17:20", "16:42")),
+            mark("buoy", en.buoy("16:42", "17:20", ...WALK_33)),
+            mark(D("17:35"), en.next("17:35", "16:57")),
+          ],
+          nextChange: at(MON, "16:30:00.001"),
+        }),
+        layout: [
+          {
+            width: 288,
+            buoyX: 143.56,
+            glyphs: [
+              glyph([D("16:35"), "ring", 235, 232]),
+              glyph([D("16:50"), "dashed", 200.2, 181.2]),
+              glyph([D("17:05"), "dashed", 148, 129]),
+              glyph([D("17:20"), "solid", 95.8, 76.8]),
+              glyph([D("17:35"), "bead", 19, 16]),
+            ],
+          },
+          {
+            width: 358,
+            buoyX: 174.36,
+            glyphs: [
+              glyph([D("16:35"), "dashed", 305, 286]),
+              glyph([D("16:50"), "dashed", 256.2, 237.2]),
+              glyph([D("17:05"), "dashed", 183, 164]),
+              glyph([D("17:20"), "solid", 109.8, 90.8]),
+              glyph([D("17:35"), "outline", 61, 42]),
+            ],
+          },
+        ],
+      },
+    ),
+    caseOf(
+      "dense-bike-0430",
+      "The same instant by bike: the 4:50 is your boat (leave by 4:34, Leave in 4 min) and the buoy at 6 (lin(6) + 6 = 220.12 at 288, 281.72 at 358, short of the clamp). Every boat keeps its place and is drawn the same way as by Walk: the 4:35 still a ring and the 5:35 still the bead at the start at 288; only looks and words change",
+      at(MON, "16:30"),
+      denseBoard(),
+      BIKE,
+      {
+        answer: ans("leave", "Leave in 4 min"),
+        rail: rail({
+          W: 50,
+          h: 15,
+          buoy: 6,
+          boats: [
+            boat(D("16:35"), "pastLeave", 0, ferry("16:35"), { phase: "boarding" }),
+            boat(D("16:50"), "primary", 10, ferry("16:50")),
+            boat(D("17:05"), "later", 25, ferry("17:05"), { next: true }),
+            boat(D("17:20"), "later", 40, ferry("17:20")),
+            boat(D("17:35"), "parked", 50, ferry("17:35")),
+          ],
+          marks: [
+            mark(D("16:35"), en.boarding("16:35", null)),
+            mark(D("16:50"), en.primary("16:50", "16:34")),
+            mark("buoy", en.buoy("16:34", "16:50", ...BIKE_11)),
+            mark(D("17:05"), en.next("17:05", "16:49")),
+            mark(D("17:20"), en.later("17:20", "17:04")),
+            mark(D("17:35"), en.later("17:35", "17:19")),
+          ],
+          nextChange: at(MON, "16:30:00.001"),
+        }),
+        layout: [
+          {
+            width: 288,
+            buoyX: 220.12,
+            glyphs: [
+              glyph([D("16:35"), "ring", 235, 232]),
+              glyph([D("16:50"), "solid", 200.2, 181.2]),
+              glyph([D("17:05"), "outline", 148, 129]),
+              glyph([D("17:20"), "outline", 95.8, 76.8]),
+              glyph([D("17:35"), "bead", 19, 16]),
+            ],
+          },
+          {
+            width: 358,
+            buoyX: 281.72,
+            glyphs: [
+              glyph([D("16:35"), "dashed", 305, 286]),
+              glyph([D("16:50"), "solid", 256.2, 237.2]),
+              glyph([D("17:05"), "outline", 183, 164]),
+              glyph([D("17:20"), "outline", 109.8, 90.8]),
+              glyph([D("17:35"), "outline", 61, 42]),
+            ],
+          },
+        ],
+      },
+    ),
+    // ── 8b. Two routes minutes apart: your boat is always a hull ──
+    caseOf(
+      "close-routes-drive-0448",
+      "Route FY's 5:28 is 8 minutes behind the 5:20 (h 45, W 120). Drive at 4:48: the 5:20 is your boat. Crowding by time places the 6:05 and the 5:28 as hulls and leaves the 5:20 (11.6 pt from the 5:28 at 288, 16.27 at 358) a bead, but your boat is always a hull in its own place, drawn over the 5:28; nothing else changes",
+      at(MON, "16:48"),
+      closeRoutesBoard(),
+      DRIVE,
+      {
+        answer: ans("leave", "Leave in 13 min"),
+        rail: rail({
+          buoy: 9,
+          boats: [
+            boat(C("C1720"), "primary", 22, ferry("17:20")),
+            boat(G("G1728"), "later", 30, ferry("17:28"), { next: true }),
+            boat(C("C1805"), "later", 67, ferry("18:05")),
+            boat(C("C1900"), "parked", 120, ferry("19:00")),
+          ],
+          marks: [
+            mark(C("C1720"), en.primary("17:20", "17:01")),
+            mark("buoy", en.buoy("17:01", "17:20", ...DRIVE_14)),
+            mark(G("G1728"), en.next("17:28", "17:09")),
+            mark(C("C1805"), en.later("18:05", "17:46")),
+            mark(C("C1900"), en.later("19:00", "18:41")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+        layout: [
+          {
+            width: 288,
+            buoyX: 227,
+            glyphs: [
+              glyph([C("C1720"), "solid", 203.1, 184.1]),
+              glyph([G("G1728"), "outline", 191.5, 172.5]),
+              glyph([C("C1805"), "outline", 137.85, 118.85]),
+              glyph([C("C1900"), "outline", 61, 42]),
+            ],
+          },
+          {
+            width: 358,
+            buoyX: 292.7,
+            glyphs: [
+              glyph([C("C1720"), "solid", 260.27, 241.27]),
+              glyph([G("G1728"), "outline", 244, 225]),
+              glyph([C("C1805"), "outline", 168.77, 149.77]),
+              glyph([C("C1900"), "outline", 61, 42]),
+            ],
+          },
+        ],
+      },
+    ),
+    caseOf(
+      "close-routes-walk-0448",
+      "The same instant on foot: the 5:20's leave-by (4:42) has passed, so the 5:28 is your boat (leave by 4:50, Leave in 2 min). The 5:20 is what crowding by time made it, a dashed ring at its bow (center 200.1 / 257.27, 27.6 / 32.27 pt from the 5:28), under the buoy (200.4 / 254.07). Every other glyph is as by car: only the boat lit in one mode and not the other changes how it is drawn, on the same bow",
+      at(MON, "16:48"),
+      closeRoutesBoard(),
+      WALK,
+      {
+        answer: ans("leave", "Leave in 2 min"),
+        rail: rail({
+          buoy: 28,
+          boats: [
+            boat(C("C1720"), "pastLeave", 22, ferry("17:20")),
+            boat(G("G1728"), "primary", 30, ferry("17:28")),
+            boat(C("C1805"), "later", 67, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "parked", 120, ferry("19:00")),
+          ],
+          marks: [
+            mark(C("C1720"), en.past("17:20")),
+            mark(G("G1728"), en.primary("17:28", "16:50")),
+            mark("buoy", en.buoy("16:50", "17:28", ...WALK_33)),
+            mark(C("C1805"), en.next("18:05", "17:27")),
+            mark(C("C1900"), en.later("19:00", "18:22")),
+          ],
+          nextChange: NEXT_0448,
+        }),
+        layout: [
+          {
+            width: 288,
+            buoyX: 200.4,
+            glyphs: [
+              glyph([C("C1720"), "ring", 203.1, 200.1]),
+              glyph([G("G1728"), "solid", 191.5, 172.5]),
+              glyph([C("C1805"), "outline", 137.85, 118.85]),
+              glyph([C("C1900"), "outline", 61, 42]),
+            ],
+          },
+          {
+            width: 358,
+            buoyX: 254.07,
+            glyphs: [
+              glyph([C("C1720"), "ring", 260.27, 257.27]),
+              glyph([G("G1728"), "solid", 244, 225]),
+              glyph([C("C1805"), "outline", 168.77, 149.77]),
+              glyph([C("C1900"), "outline", 61, 42]),
             ],
           },
         ],
@@ -1261,7 +1624,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [d, "Tu barco, probablemente abordando", `Sal a más tardar a las ${l.s}`],
       ],
       boardingCannot: (d) => [
-        "probablemente abordando · no llegas a tiempo",
+        "probablemente abordando · no llegas a tiempo a pie",
         [d, "Probablemente abordando", "No llegas a tiempo a pie"],
       ],
       boardingMight: (d) => [
@@ -1277,6 +1640,16 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         ],
       ],
       departed: (d) => ["salió", [d, "Salió"]],
+      cannotBike: (d) => ["no llegas a tiempo en bici", [d, "No llegas a tiempo en bici"]],
+      cannotDrive: (d) => ["no llegas a tiempo en auto", [d, "No llegas a tiempo en auto"]],
+      boardingCannotBike: (d) => [
+        "probablemente abordando · no llegas a tiempo en bici",
+        [d, "Probablemente abordando", "No llegas a tiempo en bici"],
+      ],
+      boardingCannotDrive: (d) => [
+        "probablemente abordando · no llegas a tiempo en auto",
+        [d, "Probablemente abordando", "No llegas a tiempo en auto"],
+      ],
     },
     "zh-Hant": {
       title: (d) => `${d} 的渡輪`,
@@ -1294,7 +1667,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       cannot: (d) => ["步行來不及", [d, "步行來不及"]],
       now: (d) => ["你的船 · 現在出發", [d, "你的船", "現在出發"]],
       primaryBoarding: (d, l) => ["你的船 · 可能正在登船", [d, "你的船，可能正在登船", `${l.s} 前出發`]],
-      boardingCannot: (d) => ["可能正在登船 · 來不及", [d, "可能正在登船", "步行來不及"]],
+      boardingCannot: (d) => ["可能正在登船 · 步行來不及", [d, "可能正在登船", "步行來不及"]],
       boardingMight: (d) => ["可能正在登船 · 或許趕得上", [d, "可能正在登船", "現在出發或許趕得上"]],
       boarding: (d) => ["可能正在登船", [d, "可能正在登船", "已過了你的出發時間"]],
       buoyBus: (d, l) => [
@@ -1302,6 +1675,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`你的出發時間 ${l.s}，搭乘${d} 的渡輪`, "到碼頭 24 分鐘，再加 5 分鐘緩衝"],
       ],
       departed: (d) => ["已開出", [d, "已開出"]],
+      cannotBike: (d) => ["騎車來不及", [d, "騎車來不及"]],
+      cannotDrive: (d) => ["開車來不及", [d, "開車來不及"]],
+      boardingCannotBike: (d) => ["可能正在登船 · 騎車來不及", [d, "可能正在登船", "騎車來不及"]],
+      boardingCannotDrive: (d) => ["可能正在登船 · 開車來不及", [d, "可能正在登船", "開車來不及"]],
     },
     "zh-Hans": {
       title: (d) => `${d} 的渡轮`,
@@ -1319,7 +1696,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
       cannot: (d) => ["步行来不及", [d, "步行来不及"]],
       now: (d) => ["你的船 · 现在出发", [d, "你的船", "现在出发"]],
       primaryBoarding: (d, l) => ["你的船 · 可能正在登船", [d, "你的船，可能正在登船", `${l.s} 前出发`]],
-      boardingCannot: (d) => ["可能正在登船 · 来不及", [d, "可能正在登船", "步行来不及"]],
+      boardingCannot: (d) => ["可能正在登船 · 步行来不及", [d, "可能正在登船", "步行来不及"]],
       boardingMight: (d) => ["可能正在登船 · 或许赶得上", [d, "可能正在登船", "现在出发或许赶得上"]],
       boarding: (d) => ["可能正在登船", [d, "可能正在登船", "已过了你的出发时间"]],
       buoyBus: (d, l) => [
@@ -1327,6 +1704,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`你的出发时间 ${l.s}，搭乘${d} 的渡轮`, "到码头 24 分钟，再加 5 分钟缓冲"],
       ],
       departed: (d) => ["已开出", [d, "已开出"]],
+      cannotBike: (d) => ["骑车来不及", [d, "骑车来不及"]],
+      cannotDrive: (d) => ["开车来不及", [d, "开车来不及"]],
+      boardingCannotBike: (d) => ["可能正在登船 · 骑车来不及", [d, "可能正在登船", "骑车来不及"]],
+      boardingCannotDrive: (d) => ["可能正在登船 · 开车来不及", [d, "可能正在登船", "开车来不及"]],
     },
     tl: {
       title: (d) => `${d} na ferry`,
@@ -1351,7 +1732,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [d, "Barko mo, malamang nagsasakay na", `Umalis bago mag-${l.s}`],
       ],
       boardingCannot: (d) => [
-        "malamang nagsasakay na · hindi aabot",
+        "malamang nagsasakay na · hindi aabot nang lakad",
         [d, "Malamang nagsasakay na", "Hindi ka aabot nang lakad"],
       ],
       boardingMight: (d) => [
@@ -1367,6 +1748,16 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         ],
       ],
       departed: (d) => ["nakaalis na", [d, "Nakaalis na"]],
+      cannotBike: (d) => ["hindi aabot nang naka-bisikleta", [d, "Hindi ka aabot nang naka-bisikleta"]],
+      cannotDrive: (d) => ["hindi aabot nang naka-drive", [d, "Hindi ka aabot nang naka-drive"]],
+      boardingCannotBike: (d) => [
+        "malamang nagsasakay na · hindi aabot nang naka-bisikleta",
+        [d, "Malamang nagsasakay na", "Hindi ka aabot nang naka-bisikleta"],
+      ],
+      boardingCannotDrive: (d) => [
+        "malamang nagsasakay na · hindi aabot nang naka-drive",
+        [d, "Malamang nagsasakay na", "Hindi ka aabot nang naka-drive"],
+      ],
     },
     vi: {
       title: (d) => `Chuyến phà ${d}`,
@@ -1387,7 +1778,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "chuyến của bạn · có thể đang cho lên phà",
         [d, "Chuyến của bạn, có thể đang cho lên phà", `Đi trước ${l.s}`],
       ],
-      boardingCannot: (d) => ["có thể đang cho lên phà · không kịp", [d, "Có thể đang cho lên phà", "Đi bộ không kịp"]],
+      boardingCannot: (d) => [
+        "có thể đang cho lên phà · đi bộ không kịp",
+        [d, "Có thể đang cho lên phà", "Đi bộ không kịp"],
+      ],
       boardingMight: (d) => [
         "có thể đang cho lên phà · có thể kịp",
         [d, "Có thể đang cho lên phà", "Có thể kịp nếu đi ngay"],
@@ -1398,6 +1792,16 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         [`Giờ đi của bạn, ${l.s}, để kịp chuyến phà ${d}`, "24 phút đến bến phà, cộng 5 phút dự phòng"],
       ],
       departed: (d) => ["đã khởi hành", [d, "Đã khởi hành"]],
+      cannotBike: (d) => ["đạp xe không kịp", [d, "Đạp xe không kịp"]],
+      cannotDrive: (d) => ["lái xe không kịp", [d, "Lái xe không kịp"]],
+      boardingCannotBike: (d) => [
+        "có thể đang cho lên phà · đạp xe không kịp",
+        [d, "Có thể đang cho lên phà", "Đạp xe không kịp"],
+      ],
+      boardingCannotDrive: (d) => [
+        "có thể đang cho lên phà · lái xe không kịp",
+        [d, "Có thể đang cho lên phà", "Lái xe không kịp"],
+      ],
     },
   };
   // [case, mark id, row, dep, leave]
@@ -1412,6 +1816,10 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ["drive-leave-now-0501", C("C1720"), "now", "17:20", null],
     ["primary-boarding-0512", C("C1720"), "primaryBoarding", "17:20", "17:15"],
     ["walk-boarding-cannot-0430", C("C1635"), "boardingCannot", "16:35", null],
+    ["bike-cannot-0506", C("C1720"), "cannotBike", "17:20", null],
+    ["drive-cannot-0503", C("C1720"), "cannotDrive", "17:20", null],
+    ["bike-boarding-cannot-0512", C("C1720"), "boardingCannotBike", "17:20", null],
+    ["drive-boarding-cannot-0512", C("C1720"), "boardingCannotDrive", "17:20", null],
     ["short-walk-boarding-tight-0431", C("C1635"), "boardingMight", "16:35", null],
     ["bus-boarding-no-reach-0430", C("C1635"), "boarding", "16:35", null],
     ["bus-boarding-no-reach-0430", "buoy", "buoyBus", "17:20", "16:51"],
@@ -1456,7 +1864,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     "can't drive there in time",
     "likely boarding",
     "likely boarding · might make it",
-    "likely boarding · can't make it",
+    "likely boarding · can't walk there in time",
+    "likely boarding · can't bike there in time",
+    "likely boarding · can't drive there in time",
     "departed",
   ];
   const captionWidest = [
@@ -1478,7 +1888,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "no llegas a tiempo en auto",
         "probablemente abordando",
         "probablemente abordando · podrías alcanzarlo",
-        "probablemente abordando · no llegas a tiempo",
+        "probablemente abordando · no llegas a tiempo a pie",
+        "probablemente abordando · no llegas a tiempo en bici",
+        "probablemente abordando · no llegas a tiempo en auto",
         "salió",
       ]),
     },
@@ -1498,7 +1910,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "開車來不及",
         "可能正在登船",
         "可能正在登船 · 或許趕得上",
-        "可能正在登船 · 來不及",
+        "可能正在登船 · 步行來不及",
+        "可能正在登船 · 騎車來不及",
+        "可能正在登船 · 開車來不及",
         "已開出",
       ]),
     },
@@ -1518,7 +1932,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "开车来不及",
         "可能正在登船",
         "可能正在登船 · 或许赶得上",
-        "可能正在登船 · 来不及",
+        "可能正在登船 · 步行来不及",
+        "可能正在登船 · 骑车来不及",
+        "可能正在登船 · 开车来不及",
         "已开出",
       ]),
     },
@@ -1538,7 +1954,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "hindi aabot nang naka-drive",
         "malamang nagsasakay na",
         "malamang nagsasakay na · baka umabot",
-        "malamang nagsasakay na · hindi aabot",
+        "malamang nagsasakay na · hindi aabot nang lakad",
+        "malamang nagsasakay na · hindi aabot nang naka-bisikleta",
+        "malamang nagsasakay na · hindi aabot nang naka-drive",
         "nakaalis na",
       ]),
     },
@@ -1558,7 +1976,9 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         "lái xe không kịp",
         "có thể đang cho lên phà",
         "có thể đang cho lên phà · có thể kịp",
-        "có thể đang cho lên phà · không kịp",
+        "có thể đang cho lên phà · đi bộ không kịp",
+        "có thể đang cho lên phà · đạp xe không kịp",
+        "có thể đang cho lên phà · lái xe không kịp",
         "đã khởi hành",
       ]),
     },
@@ -1697,8 +2117,99 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     cases,
     invariance: {
       description:
-        "Fixture group 1. These cases are one instant in four modes: their boats have the same sailingIds, minutesToDock, dockAt and departsAt, and their glyphs the same x, bow and drawn at every width; only buoyMinutes, buoyX, role, next, reach, look and the marks may differ.",
+        "A mode switch never moves a boat (spec §3.5). `cases`: one instant in four modes; their boats have the same sailingIds, minutesToDock, dockAt and departsAt, and their glyphs the same x, bow and drawn at every width; only buoyMinutes, buoyX, role, next, reach, look and the marks may differ. `sweeps`: run every plan at every instant from `from` (inclusive) to `to` (exclusive) in steps of `stepSeconds` (37, so the instants fall on every second of the minute), with the sweep's board, deviceTimeZone, noun and slowestMinutes and no location. At each instant, for every pair of plans: the rails have the same mode, windowMinutes, typicalHeadwayMinutes and boats (sailingId, minutesToDock, dockAt, boardingEnd, departsAt, phase, minutesSinceDeparture, in order); at every width in `widths` the layouts have the same still and xBerth, and every glyph the same opacity. Every glyph that is the primary in neither plan has the same bow, drawn, x and size in both (size: a hull, or small for a bead or ring). The primary's glyph is always drawn as a solid hull at lin(minutesToDock), x = bow − 19, and has the same bow in the other plan too, with one exception: a parked boat (minutesToDock = W) that crowding makes the bead at the rail's start (bow TRACK_BEAD_START_BOW) is, while it is your boat, a hull at lin(W). `startBeadSwaps` says whether a sweep reaches that exception. Zero tolerance: positions are compared exactly.",
       cases: ["drive-0448", "walk-0448", "bike-0448", "bus-0448"],
+      sweeps: [
+        {
+          id: "alameda",
+          note: "The rail board from 2 PM Monday to 8 AM Tuesday: across each leave-by and boarding, the departures, the evening's last boat, midnight and Tuesday's 7:10.",
+          board: railBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: SLOWEST,
+          plans: [WALK, BIKE, DRIVE, BUS],
+          from: at(MON, "14:00"),
+          to: at(TUE, "08:00"),
+          stepSeconds: 37,
+          widths: [288, 308, 358, 398, 448],
+          startBeadSwaps: false,
+        },
+        {
+          id: "long-trip",
+          note: "A 105 + 5 trip beside the usual three (slowest 110, so W 130: 174 / 130 pt a minute at 288). The bus's buoy is at 100, 30 minutes (40.15 pt at 288) from the window's edge. For 2 minutes after each of the bus's leave-bys, the boat just missed is 99 or 98 minutes out, under 44 pt (32.87 minutes at 288) from the edge, and the lit boat is parked behind it: crowding makes the parked boat the bead at the rail's start, and as your boat it is a hull at the edge instead. It is the one place a mode switch changes a glyph's bow, and only the lit boat's.",
+          board: railBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: 110,
+          plans: [WALK, BIKE, DRIVE, LONG_BUS],
+          from: at(MON, "13:00"),
+          to: at(MON, "21:00"),
+          stepSeconds: 37,
+          widths: [288, 358, 448],
+          startBeadSwaps: true,
+        },
+        {
+          id: "off-minute-estimate",
+          note: "A fresh earlier estimate off the minute (the 5:20 at 5:17:30, fresh 4:45 to 4:55): it is the primary by car and bike and past its leave time on foot, so a grid taken from the lit boat would shift every other boat by a minute for half of each minute.",
+          board: offMinuteBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: SLOWEST,
+          plans: [WALK, BIKE, DRIVE, BUS],
+          from: at(MON, "16:30"),
+          to: at(MON, "17:30"),
+          stepSeconds: 7,
+          widths: [288, 358, 448],
+          startBeadSwaps: false,
+        },
+        {
+          id: "dense",
+          note: "Every 15 minutes, the boarding boat crowded by the next one for 5 minutes of each 15.",
+          board: denseBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: SLOWEST,
+          plans: [WALK, BIKE, DRIVE, BUS],
+          from: at(MON, "14:00"),
+          to: at(MON, "21:00"),
+          stepSeconds: 37,
+          widths: [288, 308, 358, 398, 448],
+          startBeadSwaps: false,
+        },
+        {
+          id: "close-routes",
+          note: "Two routes 8 minutes apart: the lit boat is often a hull drawn over its neighbour.",
+          board: closeRoutesBoard(),
+          deviceTimeZone: PT,
+          noun: "ferry",
+          slowestMinutes: SLOWEST,
+          plans: [WALK, BIKE, DRIVE, BUS],
+          from: at(MON, "14:00"),
+          to: at(MON, "21:00"),
+          stepSeconds: 37,
+          widths: [288, 308, 358, 398, 448],
+          startBeadSwaps: false,
+        },
+        {
+          id: "woodstock",
+          note: "Woodstock's shuttle (no boarding phase) with four dock times, the slowest 12 + 2.",
+          board: shuttleBoard(),
+          deviceTimeZone: PT,
+          noun: "shuttle",
+          slowestMinutes: 14,
+          plans: [
+            { ...DOCK, accessMinutes: 4 },
+            { ...DOCK, accessMinutes: 8 },
+            { ...DOCK, accessMinutes: 6, mode: "drive" },
+            { ...DOCK, accessMinutes: 12, mode: "walk" },
+          ],
+          from: at(TUE, "15:00"),
+          to: at(TUE, "20:00"),
+          stepSeconds: 37,
+          widths: [288, 358, 448],
+          startBeadSwaps: false,
+        },
+      ],
     },
     languages,
     groupLabels: GROUP,

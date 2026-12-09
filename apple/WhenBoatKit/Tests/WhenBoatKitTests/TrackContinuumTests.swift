@@ -171,6 +171,92 @@ struct TrackContinuumTests {
         }
     }
 
+    /// Every instant of each sweep, every pair of plans: no boat moves, appears, vanishes or changes size,
+    /// except that the boat lit in one plan is always a full hull (fixture `invariance.description`).
+    @Test(arguments: ((ContinuumFixture.doc["invariance"] as! [String: Any])["sweeps"] as! [[String: Any]]).map { $0["id"] as! String })
+    func modeInvarianceSweep(_ id: String) throws {
+        let sweeps = (ContinuumFixture.doc["invariance"] as! [String: Any])["sweeps"] as! [[String: Any]]
+        let sw = try #require(sweeps.first { $0["id"] as! String == id })
+        let board = Fixtures.decode(DepartureBoard.self, sw["board"]!)
+        let plans = (sw["plans"] as! [Any]).map { Fixtures.decode(Plan.self, $0) }
+        let zone = sw["deviceTimeZone"] as! String
+        let noun = L10n.noun(sw["noun"] as! String)
+        let slowest = sw["slowestMinutes"] as? Int
+        let widths = (sw["widths"] as! [NSNumber]).map(\.doubleValue)
+        let from = try #require(Fixtures.date(sw["from"]))
+        let to = try #require(Fixtures.date(sw["to"]))
+        let step = (sw["stepSeconds"] as! NSNumber).doubleValue
+        func time(_ b: RailBoat) -> String {
+            "\(b.sailingId) \(b.minutesToDock) \(b.dockAt) \(String(describing: b.boardingEnd)) \(b.departsAt) \(b.phase) "
+                + "\(String(describing: b.minutesSinceDeparture))"
+        }
+        func size(_ look: GlyphLook) -> String { look == .bead || look == .ring ? "small" : "hull" }
+        var failures: [String] = []
+        var swaps = 0
+        var instants = 0
+        var now = from
+        while now < to {
+            instants += 1
+            let rails = plans.map { plan in
+                Engine.continuum(
+                    answer: Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: zone, style: .h12), board: board, plan: plan,
+                    now: now, style: .h12, noun: noun, slowestMinutes: slowest)
+            }
+            let at = "\(now)"
+            for r in rails.dropFirst() {
+                if r.mode != rails[0].mode || r.windowMinutes != rails[0].windowMinutes
+                    || r.typicalHeadwayMinutes != rails[0].typicalHeadwayMinutes || r.boats.map(time) != rails[0].boats.map(time)
+                {
+                    failures.append("\(at): the rails differ")
+                }
+            }
+            for width in widths {
+                let layouts = rails.map { Engine.continuumLayout($0, width: width) }
+                for (k, l) in layouts.enumerated() {
+                    for (i, b) in rails[k].boats.enumerated() where b.role == .primary {
+                        let g = l.glyphs[i]
+                        if !g.drawn || g.look != .solid || g.x != g.bow - ContinuumConstants.bowToCenter {
+                            failures.append("\(at) \(width): the primary isn't a solid hull")
+                        }
+                    }
+                }
+                for p in layouts.indices {
+                    for q in layouts.indices where q > p {
+                        let (a, b) = (layouts[p], layouts[q])
+                        if a.still != b.still || a.xBerth != b.xBerth || a.glyphs.count != b.glyphs.count {
+                            failures.append("\(at) \(width): the layouts differ")
+                            continue
+                        }
+                        for (i, (g, h)) in zip(a.glyphs, b.glyphs).enumerated() {
+                            let place = "\(at) \(width) \(g.sailingId)"
+                            if g.opacity != h.opacity { failures.append("\(place): opacity") }
+                            let litP = rails[p].boats[i].role == .primary
+                            let litQ = rails[q].boats[i].role == .primary
+                            if !litP && !litQ {
+                                if g.bow != h.bow || g.drawn != h.drawn || g.x != h.x || size(g.look) != size(h.look) {
+                                    failures.append("\(place): moved or drawn differently")
+                                }
+                            } else if g.bow != h.bow {
+                                // The one exception: the parked boat, lit in one plan, is the bead at the rail's start in the other.
+                                let unlit = litP ? h : g
+                                let parked = rails[p].boats[i].minutesToDock == rails[p].windowMinutes
+                                let startBead = unlit.bow == ContinuumConstants.beadStartBow && size(unlit.look) == "small"
+                                if (litP && litQ) || !startBead || !parked {
+                                    failures.append("\(place): the lit boat moved")
+                                }
+                                swaps += 1
+                            }
+                        }
+                    }
+                }
+            }
+            now = now.addingTimeInterval(step)
+        }
+        #expect(instants > 400)
+        #expect(failures.isEmpty, "\(failures.count) differences, first: \(failures.prefix(5))")
+        #expect((swaps > 0) == (sw["startBeadSwaps"] as! Bool), "startBeadSwaps")
+    }
+
     @Test(
         arguments: ContinuumFixture.list("languages").indices.flatMap { i in
             ClockStyle.allCases.map { ContinuumLanguageCase(index: i, style: $0) }
@@ -185,6 +271,18 @@ struct TrackContinuumTests {
         #expect(m.status == e["status"])
         #expect(m.spoken == e["spoken"])
         #expect(r.groupLabel == (ContinuumFixture.doc["groupLabels"] as! [String: String])[lang])
+    }
+
+    /// The lane is reserved for a drive's buoy with its boarding line before
+    /// the rider switches to Drive: the line comes from the terminal, whatever
+    /// the current way (finding: rows used to jump on that switch).
+    @Test func theBuoyCaptionsReserveADrivesLine() {
+        let plan = Fixtures.decode(Plan.self, ContinuumFixture.byId("line-buoy-0448")["plan"]!)
+        let ways = Engine.buoyCaptionWidest(plan: plan).map(\.status)
+        #expect(ways.contains("Drive 88 min + 88 min parking + 88 min line + 5 min margin"), "\(ways)")
+        var walking = plan
+        walking.mode = .walk
+        #expect(Engine.buoyCaptionWidest(plan: walking) == Engine.buoyCaptionWidest(plan: plan), "the same lane in every way")
     }
 
     @Test func captionWidest() {

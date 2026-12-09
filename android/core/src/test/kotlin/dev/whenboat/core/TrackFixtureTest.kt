@@ -7,7 +7,6 @@ import dev.whenboat.core.engine.TRACK_LEAD_ROOM_MINUTES
 import dev.whenboat.core.engine.TRACK_LINGER_MINUTES
 import dev.whenboat.core.engine.TRACK_MIN_WINDOW_MINUTES
 import dev.whenboat.core.engine.Track
-import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.WAVE_MOTION_FOOTER
 import dev.whenboat.core.engine.WAVE_MOTION_LABEL
 import dev.whenboat.core.engine.boardingLeadMinutes
@@ -16,7 +15,6 @@ import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.track
-import dev.whenboat.core.engine.trackLayout
 import dev.whenboat.core.engine.trackWindowMinutes
 import dev.whenboat.core.model.DepartureBoard
 import dev.whenboat.core.model.Sailing
@@ -192,32 +190,7 @@ class TrackFixtureTest {
         assertNull(t.nextChange)
     }
 
-    @Test
-    fun layout() {
-        val cases = list("cases").associateBy { it["id"].str }
-        doc["layout"]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }.forEach { l ->
-            val (_, t) = run(cases[l["case"].str]!!, ClockFormat.H12)
-            val variant = if (l["variant"].str == "woodstock") TrackVariant.Woodstock else TrackVariant.WhenBoat
-            l["widths"]!!.jsonArray.map { it.jsonObject }.forEach { w ->
-                val width = w["width"]!!.jsonPrimitive.double
-                val at = "${l["case"].str} at $width"
-                val layout = trackLayout(t, width, variant)
-                assertEquals(width - 72, layout.xDock, "$at xDock")
-                assertEquals(w["drawn"]!!.jsonArray.map { it.str }, layout.boats.filter { it.drawn }.map { it.sailingId }, "$at drawn")
-                assertEquals(w["buoy"]!!.jsonPrimitive.content.toBoolean(), layout.buoyX != null, "$at buoy")
-                val buoyX = w["buoyX"]!!.jsonPrimitive.doubleOrNull
-                if (buoyX == null) assertNull(layout.buoyX, "$at buoyX") else assertEquals(buoyX, layout.buoyX!!, POINT, "$at buoyX")
-                val xs = w["xs"]!!.jsonArray.map { it.jsonPrimitive.double }
-                assertEquals(xs.size, layout.boats.size, "$at xs")
-                layout.boats.zip(xs).forEach { (b, x) -> assertEquals(x, b.x, POINT, "$at ${b.sailingId}") }
-            }
-        }
-    }
-
     private companion object {
         const val FRACTION = 0.00005
-
-        /** Layout points are pinned to 2 decimals. */
-        const val POINT = 0.005
     }
 }
