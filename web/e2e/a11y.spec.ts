@@ -263,6 +263,8 @@ test("increased contrast tokens apply", async ({ page }) => {
 
 test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
+  // The directions link shows once the board's travel table is in.
+  await expect(page.locator("#directions")).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.locator(".skip")).toBeFocused();
   await page.keyboard.press("Enter");
@@ -271,6 +273,9 @@ test("keyboard only: skip link, route, flip, reminder sheet, settings", async ({
   for (let i = 0; i < 6 && !(await page.locator("#from").evaluate((el) => el === document.activeElement)); i++)
     await page.keyboard.press("Tab");
   await expect(page.locator("#from")).toBeFocused();
+  // Right after FROM, its directions link (docs/design/directions.md), then TO.
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#directions")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator("#to")).toBeFocused();
   await page.keyboard.press("Tab");

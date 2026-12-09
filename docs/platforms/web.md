@@ -211,8 +211,9 @@ timetable built into this site on Sat Dec 5.` (`Offline.` when offline,
   `/support` says so (it quotes only what the board shows; `e2e/board.spec.ts`
   checks every quote on it against the board and Settings).
 - Every call the board makes is listed in `docs/privacy/inventory.md`,
-  including the same-origin `GET /data/sfbay-snapshot.deflate` and, only
-  with `Use my location` on, `GET /data/sfbay-travel.deflate`;
+  including the same-origin `GET /data/sfbay-snapshot.deflate` and
+  `GET /data/sfbay-travel.deflate` (for `Use my location`, and once per
+  page load for the directions link, switch on or off);
   `e2e/privacy.spec.ts` fails on any request the inventory doesn't name.
   No request is made or chosen because of the rider's position: every
   request covers the whole region (see "From where you are").
@@ -984,8 +985,10 @@ Travel times come from OpenStreetMap data.` and `About this data` →
   `here.quiet()` before a render that mustn't be a trigger (another tab's
   `storage` event, a notification click).
 - **The table.** `/data/sfbay-travel.deflate` from the board's own origin,
-  fetched when the board loads with location in use or at the tap, never
-  per terminal or by position; kept in page memory (and the browser's HTTP
+  read by the session when the board loads with location in use or at the
+  tap (the directions link also loads it, through the same loader, with
+  the switch off: "Directions to the terminal"), never per terminal or by
+  position; kept in page memory (and the browser's HTTP
   cache, a day). A malformed table is no table. Without it no fix is
   asked for and the usual time stays.
 - **The board.** One number, the one the leave time used: `30 min walk
@@ -1082,11 +1085,13 @@ leg into the FROM ring, and three blue dots fading out after TO.
 - **Units:** the region of `navigator.language` through
   `Intl.Locale#maximize` (`en-CA` → km, `en-US` and a bare `en` → miles),
   into `distanceUnits`. No setting (owner question J5).
-- **Accessibility:** `#you` is `aria-hidden`, and so is the route's line
-  column with the fading dots; the FROM `<select>` gets
+- **Accessibility:** `#you`'s dot, leg and words are `aria-hidden` (the
+  directions link that ends the line is the one thing on it a screen
+  reader or Tab reaches), and so is the route's line column with the
+  fading dots; the FROM `<select>` gets
   `aria-describedby="you-heard"`, a `hidden` span holding the engine's
   `line.spoken` (`0.6 miles away in a straight line, 26 minutes' walk`),
-  removed with the line. Focus order and targets are unchanged.
+  removed with the line. Focus order and targets are otherwise unchanged.
 - **Layout:** `.you` is the route grid's first row (spanning the line and
   stops columns with its own 18 px | 1fr grid); the stops, line and swap
   are row 2 (row 3 for the swap at very large text). The leg runs from
@@ -1177,6 +1182,61 @@ Firefox not tried).
   the row where they checked `Not walking?`. Screenshots
   `getting-there-{light,dark,320,large-text,desktop,es,zh-hant}.png`.
 
+### Directions to the terminal (built 2026-12-08, UNVERIFIED beyond headless Chromium)
+
+The spec is [directions.md](../design/directions.md#web-board); the
+engine part (the point, the link, the app, the words) is `directions.ts`,
+pinned by `service/fixtures/directions/cases.json`.
+
+- **The link:** one `<a id="directions">` in `index.astro`, a 1em inline
+  SVG of the directions diamond in `--ink2`, no label. `drawDirections` in
+  `main.ts` (called with the journey line by `drawYou`, on every render)
+  moves it: into the journey line's last `.you-part` while that line shows
+  (placement A, glued to the last part, 6 px after it, 13 px), else back
+  into the FROM stop after its picker (placement B, 8 px after the name's
+  last word and chevron, 17 px). Its attributes are `directionsTarget`
+  (`client/directions-ui.ts`): `href` the engine's `directionsLink` for
+  `webDirectionsApp(prefs.directionsApp, navigator.userAgent)`,
+  `target="_blank"`, `rel="noopener noreferrer"`, `aria-label`
+  `directions.label` and `aria-describedby` a hidden `#directions-hint`
+  (`directions.hint.opensNewTab`). No script on the click, so middle-click
+  and copy link work. A focused link keeps the focus when a redraw moves it.
+- **The way and the point:** the stored `prefs.gettingThere` as it is (a
+  leftover `auto` walks), and `terminals[from]` of the travel table (never
+  a `slug@source` entry, own keys only). No table yet, a failed load or a
+  FROM the table doesn't hold: no link, nothing said.
+- **The table:** `loadTravel` in `main.ts` is the one loader, shared with
+  the location session (`HereDeps.loadTable`). The first draw with a FROM
+  name asks for it once per page load, switch on or off; the location
+  session still reads it only while the switch is on, and a failed load
+  may be retried by the session's own triggers. Privacy:
+  [inventory.md](../privacy/inventory.md) (the travel table row).
+- **Layout:** the 44 × 44 px target is centred on the glyph with negative
+  margins, so neither line grows. In A, `.you-text` clips only sideways
+  while it holds the link (`overflow: clip visible`). In B the FROM stop
+  is `nowrap` with the name inline (its words before the last still wrap,
+  the space after them moved into `.nm`), so the glyph never starts a line
+  alone. **Platform difference:** a CSS box can't shrink to a wrapped
+  name's first line, so the glyph follows the name's last word rather than
+  its first line (Apple and Android).
+- **Settings:** `Your timing`'s last row, `Directions open in`
+  (`#s-directions`, the engine's `directions.setting`), with location on or
+  off: `Automatic ({app})` (`settings.automaticIs` with
+  `automaticDirectionsApp`), `Apple Maps`, `Google Maps`, and the engine's
+  `directions.settingLine` under it. A pick sets `prefs.directionsApp`
+  (`appleMaps` | `googleMaps`); Automatic removes the key; Reset clears it.
+  `sanitize` keeps only those two values.
+- **Tests:** `test/directions-ui.test.ts` (the markup for each way and
+  browser, the words in five languages, the stored pick);
+  `e2e/directions.spec.ts` (placement A and B, the geometry, the tab
+  order, a click opening a new tab with no opener and no `Referer` against
+  a faked Google, the Settings row with a pick, Automatic and Reset, the
+  language switch, no link without a point, a swap to a FROM with one, a
+  failed load); `e2e/a11y.spec.ts` (Tab: FROM, the link, TO);
+  `e2e/privacy.spec.ts` (the table is fetched with the switch off too, and
+  the same requests either way). The checked-in board screenshots show the
+  link wherever the real table has the FROM terminal.
+
 ## Driver defaults (parking and the boarding line)
 
 Owner decision 2026-12-07, **provisional** (one real trip):
@@ -1190,9 +1250,11 @@ fields at the terminal's number.
   build time and pinned to `service/src/regions/sfbay.ts` by the service's
   `test/unit/driver-defaults.test.ts` (which also checks the shipped travel
   table against the same config); read by `client/driver-defaults.ts`.
-  The travel table carries the same numbers, but it is fetched only while
-  `Use my location` is on, and the real trip was a typed time with the
-  switch off. So the bundle is the web's answer to owner question
+  The travel table carries the same numbers, but the location session
+  reads it only while `Use my location` is on (the board now fetches it
+  with the switch off too, for the directions link's point, and never
+  feeds the answer from that load), and the real trip was a typed time
+  with the switch off. So the bundle is the web's answer to owner question
   D5 until the owner settles it: no request, the same bytes for everyone,
   nothing about the rider. Today it is Alameda Seaplane 12 min parking and
   8 min for the line on weekday departures 6:00–9:30; no other terminal has
@@ -1613,7 +1675,8 @@ here`; no table asks nothing and isn't reloaded by renders; bike and
   sheet's default is 24 with no location); `e2e/settings.spec.ts` (a
   morning drive from Alameda Seaplane at 6:31: parking starts at 12, both
   help lines, `Leave in 1 min`, the footnote shown and heard, the sheet's
-  23 and `Alert at 6:32 AM`, and no request for the travel table; the
+  23 and `Alert at 6:32 AM`, and the travel table at most once, for the
+  directions link only; the
   default follows the terminal picked, floors at 5 and never replaces typed
   minutes; the evening leg from San Francisco starts at 15);
   `e2e/location.spec.ts` (a drive band to the 7:00 from Seaplane:
@@ -1949,6 +2012,12 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   "just the icon" applies to the Mac menu bar, which the web doesn't have.)
 
 ## Not verified yet
+
+- **Directions (built 2026-12-08) are UNVERIFIED beyond headless
+  Chromium:** that `maps.apple.com/directions` opens Apple Maps from
+  Safari on iOS 18.4+ and macOS 15.4+ (and what older systems do), that
+  Google's link opens the Google Maps app where installed, and how a
+  screen reader reads the link inside the journey line.
 
 - **The commute model on the board (built 2026-12-07) is UNVERIFIED beyond
   headless Chromium:** no real phone, no real browser prompt, no real

@@ -62,7 +62,7 @@ import { alternativeLabel, dateLine, operatorLine } from "../engine/labels";
 import { alternativesAfter, deliver, planReminder, reconcile } from "../engine/reminder";
 import { fullTime, localDate, parseInstant } from "../engine/time";
 import { tr, vehicle } from "../engine/i18n";
-import type { Here } from "../engine/travel";
+import type { Here, TravelTable } from "../engine/travel";
 import type { Answer, DepartureBoard, Plan, TerminalRef } from "../engine/types";
 import { API_BASE, APP_VERSION, CONNECTION_RULES, OPERATOR_ATTRIBUTION, OPERATOR_FALLBACK, REGION } from "../config";
 import {
@@ -157,6 +157,7 @@ import {
 import { createTrackFoot } from "./track-foot";
 import { createSettings, locationInUse, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
+import { directionsTarget } from "./directions-ui";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
@@ -259,6 +260,12 @@ export function boot() {
   const fromSel = $("from", HTMLSelectElement);
   const toSel = $("to", HTMLSelectElement);
   const flipBtn = $("flip", HTMLButtonElement);
+  // The directions link (drawDirections): one element, moved between the journey line and the FROM name.
+  const dirLink = $("directions", HTMLAnchorElement);
+  const fromStop = $("from-stop");
+  /** The FROM terminal the link was last drawn for, and whether this page has asked for the table for it. */
+  let dirFrom: string | null = null;
+  let dirAsked = false;
   const horn = $("horn", HTMLAudioElement);
 
   // The answer panel's foot: the track (docs/design/studies/motion/spec-draft.md).
@@ -266,10 +273,27 @@ export function boot() {
   // The full timetable beside the answer scrolls in place, the next boat centred (tt-scroll.ts).
   const ttScroll = createTimetableScroll($("tt-days"), $("tt-frame"));
 
+  // ---------- the travel table (page memory only; docs/domain/travel-time.md) ----------
+  // One load at a time, shared by the location session and the directions
+  // link (docs/design/directions.md, "Web board"): the same file for
+  // everyone, from the board's own origin, never chosen by position. Kept
+  // once read; a failed load may be tried again by the next caller.
+  let travel: TravelTable | null = null;
+  let travelLoad: Promise<TravelTable | null> | null = null;
+  const loadTravel = (): Promise<TravelTable | null> => {
+    if (travel) return Promise.resolve(travel);
+    travelLoad ??= loadTravelTable(travelPath(REGION), REGION).then((t) => {
+      travelLoad = null;
+      travel = t;
+      return t;
+    });
+    return travelLoad;
+  };
+
   // ---------- location (page memory only; docs/domain/travel-time.md) ----------
   const here = new HereSession({
     provider: browserLocation(() => Date.now()),
-    loadTable: () => loadTravelTable(travelPath(REGION), REGION),
+    loadTable: loadTravel,
     now: () => Date.now(),
     // The rider's wish and the record of having been asked here: a restored wish alone never takes a fix.
     enabled: () => prefs.useLocation && askedAt !== null,
@@ -1672,7 +1696,7 @@ export function boot() {
       shownTrip = null;
       here.forRoute(null);
       drawLocation();
-      drawJourney(null);
+      drawYou(null, null);
       drawModes(null);
       here.settle();
       schedule(now, targets);
@@ -1691,7 +1715,8 @@ export function boot() {
       shownTrip = null;
       here.forRoute(null);
       drawLocation();
-      drawJourney(null);
+      // No answer yet, but the FROM name shows: so does its directions link.
+      drawYou(null, route.from);
       drawModes(null);
       here.settle();
       schedule(now, targets);
@@ -1768,7 +1793,7 @@ export function boot() {
     drawTimetable(board, rows, now, lines);
     drawFoot(board, answer, now);
     drawLocation();
-    drawJourney({ trip, answer, from, settingFor: settingFor(route.from) });
+    drawYou({ trip, answer, from, settingFor: settingFor(route.from) }, route.from);
     maybeTelemetry(route, board.timeZone, now);
     // The track's own instants too: boarding starts, a boat docks or sails off.
     targets.push(nextChange(answer, rows, now, board.timeZone), progress.nextChange);
@@ -1996,8 +2021,9 @@ export function boot() {
    * The journey line above FROM (docs/domain/commute-model.md "The journey
    * line"; docs/platforms/web.md): the engine's `youLine` from the fix the
    * leave time used (`trip.journey`), the answer's own basis and
-   * at-the-terminal test, and the browser's region for the units. The line,
-   * its dot and its leg are `aria-hidden`; a screen reader hears the
+   * at-the-terminal test, and the browser's region for the units. The
+   * words, the dot and the leg are `aria-hidden` (the directions link that
+   * ends the line is not: drawDirections); a screen reader hears the
    * engine's spoken form on the FROM picker (`aria-describedby`). No line:
    * today's route exactly. The distance lives only in this element's text.
    */
@@ -2030,10 +2056,16 @@ export function boot() {
         h(
           "span",
           { class: "you-flow" },
+          // The words are hidden from assistive tech part by part: the
+          // directions link drawn at the end of the last part is not.
           ...parts.map((p, i) =>
             i === 0
-              ? h("span", { class: "you-part you-who" }, p)
-              : h("span", { class: "you-part" }, h("span", { class: "you-sep" }, " · "), p),
+              ? h("span", { class: "you-part you-who" }, h("span", { "aria-hidden": "true" }, p))
+              : h(
+                  "span",
+                  { class: "you-part" },
+                  h("span", { "aria-hidden": "true" }, h("span", { class: "you-sep" }, " · "), p),
+                ),
           ),
         ),
       );
@@ -2044,6 +2076,65 @@ export function boot() {
     setText($("you-heard"), shown?.spoken ?? "");
     if (shown) fromSel.setAttribute("aria-describedby", "you-heard");
     else fromSel.removeAttribute("aria-describedby");
+  }
+
+  /**
+   * The journey line, then the directions link after it (or after the FROM
+   * name). A link that had the focus keeps it when the redraw moves it.
+   */
+  function drawYou(journey: Parameters<typeof drawJourney>[0], from: string | null) {
+    const focused = document.activeElement === dirLink;
+    drawJourney(journey);
+    drawDirections(from);
+    if (focused && !dirLink.hidden && document.activeElement !== dirLink) dirLink.focus({ preventScroll: true });
+  }
+
+  /**
+   * Directions to the FROM terminal (docs/design/directions.md, "Web board"):
+   * the engine's link to the terminal's access point in the travel table, in
+   * the stored way of getting there, for the app Settings names (else Apple
+   * Maps on Apple devices and Google Maps elsewhere, from the user agent,
+   * read here and never sent). At the end of the journey line while it
+   * shows, else after the FROM name. The table is fetched once per page
+   * load, when the first FROM name is drawn, whether or not location is on;
+   * until it arrives, or if it fails, or for a terminal it doesn't hold,
+   * there is no link and nothing says why. The click is the browser's own:
+   * a new tab, no opener, no Referer.
+   */
+  function drawDirections(from: string | null) {
+    dirFrom = from;
+    if (from && !travel && !dirAsked) {
+      dirAsked = true;
+      void loadTravel().then((t) => {
+        if (t) drawDirections(dirFrom);
+      });
+    }
+    const target = from
+      ? directionsTarget({
+          table: travel,
+          from,
+          name: ref(from).name,
+          gettingThere: prefs.gettingThere,
+          saved: prefs.directionsApp,
+          userAgent: navigator.userAgent,
+          lang: uiLang(),
+        })
+      : null;
+    const you = $("you");
+    const end = you.hidden ? null : you.querySelector(".you-flow > .you-part:last-child");
+    const home = end ?? fromStop;
+    if (dirLink.parentElement !== home) home.append(dirLink);
+    show(dirLink, target !== null);
+    if (!target) {
+      dirLink.removeAttribute("href");
+      return;
+    }
+    dirLink.href = target.href;
+    dirLink.target = target.target;
+    dirLink.rel = target.rel;
+    dirLink.dataset.app = target.app;
+    dirLink.setAttribute("aria-label", target.label);
+    setText($("directions-hint"), target.hint);
   }
 
   /**
@@ -2225,6 +2316,7 @@ export function boot() {
     },
     systemClock: sysClock,
     gpc,
+    userAgent: navigator.userAgent,
     // The timetable that answers today (the bundled one's, when that's all there
     // is), never a newer version the manifest names whose day files didn't arrive.
     timetable: () => timetableAbout(scheduleInUse(cacheView(), localDate(Date.now(), tz())), uiLang()),

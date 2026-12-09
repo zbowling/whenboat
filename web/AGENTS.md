@@ -126,6 +126,16 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   hidden, with `data-i18n="engine:gettingThere.{id}.label"`; the toolbar's
   name is `settings.gettingThere` through `data-i18n-aria-label`). A new `GETTING_THERE` choice needs a glyph in `index.astro`'s
   `GLYPHS`.
+- Directions to the FROM terminal (`../docs/design/directions.md`, "Web
+  board"; `../docs/platforms/web.md` "Directions to the terminal"): one
+  `<a id="directions">` moved by `drawDirections` between the end of the
+  journey line and the FROM name, its `href` always the engine's
+  `directionsLink` (`directions-ui.ts` `directionsTarget`), `target="_blank"`
+  and `rel="noopener noreferrer"`, no script on the click. The app is the
+  engine's `webDirectionsApp` from `prefs.directionsApp` and the user agent,
+  read in the page and never sent. No point in the travel table: no link,
+  and nothing says why. Never on the answer panel, the rows, the sheet or
+  an alert.
 - No route counts in v1: `TELEMETRY_AVAILABLE` (`src/lib/config.ts`) is
   off, so the board never calls `/v1/telemetry`, keeps no once-a-day log
   and builds no Settings switch or copy about them (`test/client.test.ts`
@@ -248,7 +258,10 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   Geolocation API and the adapter to the engine's Fix), `here.ts` (the
   immutable in-memory location state), `here-session.ts` (when a fix is
   taken; the table; the re-fix timer), `travel-table.ts`
-  (`/data/sfbay-travel.deflate`, only with the switch on).
+  (`/data/sfbay-travel.deflate`: with the switch on, and once per page load
+  for the directions link, one shared load, `loadTravel` in `main.ts`),
+  `directions-ui.ts` (the directions link's markup and Settings' Automatic,
+  from the engine's `directions.ts`).
 - `src/lib/build/terminals.ts` — build-time route pickers.
 - `e2e/support/` — mock API + synthetic data derived from service fixtures.
 - `public/_headers` — CSP and security headers (`__API_ORIGIN__` is

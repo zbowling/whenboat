@@ -11,6 +11,7 @@ import { $, h, setText, show } from "./dom";
 import type { HereStatus } from "./here-session";
 import { type ClockPref, LIMITS, type Prefs, type TerminalTime } from "./prefs";
 import type { EntryWords } from "./trips";
+import { automaticDirectionsApp, isDirectionsChoice } from "./directions-ui";
 import { type LangChoice, isLangChoice, LANGUAGE_NAMES, ui, uiLang } from "./i18n";
 import { enText } from "./ui-strings";
 
@@ -47,6 +48,8 @@ export interface SettingsDeps {
   forget(): void;
   /** A terminal's short name, for the note about moved commutes. */
   name(id: string): string;
+  /** The browser's user agent, read in the page only: what `Directions open in`'s Automatic opens. */
+  userAgent: string;
   /** Display → Language: the rider's choice, and setting it (applied at once, kept in localStorage only). */
   language: {
     choice(): LangChoice;
@@ -156,6 +159,7 @@ export function createSettings(deps: SettingsDeps) {
   const forgetBtn = $("s-forget", HTMLButtonElement);
   const forgetConfirm = $("s-forget-confirm");
   const waveMotion = $("s-wave-motion", HTMLInputElement);
+  const directions = $("s-directions", HTMLSelectElement);
   const radios = (name: string) => [...form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
   const name = (id: string) => deps.name(id);
 
@@ -228,6 +232,17 @@ export function createSettings(deps: SettingsDeps) {
     // Off: one line. In use: everything location does, and the data's source.
     show(hereShort, !using);
     show(hereAbout, using);
+
+    showDirections();
+  }
+
+  /** `Directions open in`: the stored pick, else `Automatic (Apple Maps)` naming what this browser opens. */
+  function showDirections() {
+    directions.value = deps.prefs().directionsApp ?? "auto";
+    setText(
+      $("s-directions-auto"),
+      ui("settings.automaticIs", { value: automaticDirectionsApp(deps.userAgent, uiLang()) }),
+    );
   }
 
   /** The stepper: the box (kept while the rider types in it), `None` heard at 0, and the − and + limits. */
@@ -320,6 +335,12 @@ export function createSettings(deps: SettingsDeps) {
     deps.setTerminal(t.id, { typedMinutes: t.minutes, ownTime: false });
     showTiming();
     gettingBox.focus();
+  });
+  directions.addEventListener("change", () => {
+    const v = directions.value;
+    // Automatic stores nothing: the key goes.
+    deps.set({ directionsApp: isDirectionsChoice(v) ? v : undefined });
+    showDirections();
   });
   $("s-moved-ok").addEventListener("click", () => {
     deps.set({ moved: null });

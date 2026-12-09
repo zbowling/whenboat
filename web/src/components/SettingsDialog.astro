@@ -14,7 +14,7 @@ import { bundledOperators } from "../lib/build/operators";
 import { APP_VERSION, legalUrl, TELEMETRY_AVAILABLE } from "../lib/config";
 import { GETTING_THERE, PACE, PACES } from "../lib/engine/pace";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL } from "../lib/engine/track";
-import { LANGUAGE_NAMES, LANGUAGES } from "../lib/engine/i18n";
+import { LANGUAGE_NAMES, LANGUAGES, tr } from "../lib/engine/i18n";
 import { enText } from "../lib/client/ui-strings";
 
 const credits = bundledOperators()
@@ -260,6 +260,31 @@ const credits = bundledOperators()
             </button>
           </div>
         </details>
+
+        <!-- Directions open in (docs/design/directions.md, "Web board"): the
+           section's last row, with location on or off. Automatic names the
+           app this browser opens (Apple Maps on Apple devices, Google Maps
+           elsewhere); a pick is stored in `wb:prefs` only once made, and
+           Automatic removes it. The words are the engine's. -->
+        <div class="field" id="s-directions-field">
+          <label for="s-directions" data-i18n="engine:directions.setting">
+            {tr("en", "directions.setting")}
+          </label>
+          <select id="s-directions" class="field-select" aria-describedby="s-directions-help">
+            <option value="auto" id="s-directions-auto">
+              {enText("settings.automatic")}
+            </option>
+            <option value="appleMaps" data-i18n="engine:directions.app.appleMaps">
+              {tr("en", "directions.app.appleMaps")}
+            </option>
+            <option value="googleMaps" data-i18n="engine:directions.app.googleMaps">
+              {tr("en", "directions.app.googleMaps")}
+            </option>
+          </select>
+        </div>
+        <p class="help" id="s-directions-help" data-i18n="engine:directions.settingLine">
+          {tr("en", "directions.settingLine")}
+        </p>
       </div>
     </fieldset>
 

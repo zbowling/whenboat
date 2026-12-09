@@ -32,6 +32,7 @@ import type { Direction } from "../engine/direction";
 import { accessTotal } from "../engine/estimate";
 import { GETTING_THERE, type GettingThere, gettingThereFor, PACE, PACES, usualTakesLine } from "../engine/pace";
 import type { Clock } from "../engine/types";
+import { isDirectionsChoice, type WebDirectionsChoice } from "./directions-ui";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
@@ -156,6 +157,13 @@ export interface Prefs extends LegacyPrefs {
    * in v1, which has no switch), and ignored when GPC is on.
    */
   telemetry: boolean;
+  /**
+   * `Directions open in` (docs/design/directions.md, "Web board"): the
+   * rider's pick, stored only once they pick one; absent is Automatic (Apple
+   * Maps on Apple devices, Google Maps elsewhere, from the user agent read in
+   * the page). Anything else reads as absent.
+   */
+  directionsApp?: WebDirectionsChoice;
 }
 
 /** `access` bounds typed minutes; `total` bounds typed + parking (what the engine uses). */
@@ -509,6 +517,7 @@ function sanitize(r: Raw): Prefs {
     clock: r.clock === "h12" || r.clock === "h24" || r.clock === "auto" ? r.clock : d.clock,
     telemetry: typeof r.telemetry === "boolean" ? r.telemetry : d.telemetry,
     waveMotion: r.waveMotion !== false,
+    ...(isDirectionsChoice(r.directionsApp) ? { directionsApp: r.directionsApp } : {}),
     ...sanitizeLegacy(r),
   };
 }

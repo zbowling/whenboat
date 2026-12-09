@@ -100,16 +100,21 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
                line"): the engine's `You · 0.6 mi away · 15 min walk` above
                FROM, with a dimmed You dot and a dotted leg into the FROM dot
                (no leg with no minutes). Filled by main.ts only with a fresh
-               fix away from both ends; hidden from assistive tech: the FROM
-               picker is described by #you-heard, the engine's spoken form. -->
-          <p class="you" id="you" aria-hidden="true" hidden>
-            <span class="you-mark">
+               fix away from both ends; its dot, leg and words are hidden from
+               assistive tech: the FROM picker is described by #you-heard, the
+               engine's spoken form. The directions link (#directions) ends
+               the line while it shows, and is the one thing on it focus
+               reaches. -->
+          <p class="you" id="you" hidden>
+            <span class="you-mark" aria-hidden="true">
               <span class="you-dot"></span>
               <span class="you-leg"></span>
             </span>
             <span class="you-text" id="you-text"></span>
           </p>
           <span id="you-heard" hidden></span>
+          <!-- The directions link's hint (aria-describedby), heard after its name. -->
+          <span id="directions-hint" hidden></span>
           <span class="line" aria-hidden="true">
             <span class="dot from"></span>
             <span class="dash"></span>
@@ -123,7 +128,7 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
             </span>
           </span>
           <div class="stops">
-            <div class="stop">
+            <div class="stop from-stop" id="from-stop">
               <!-- No whitespace between the caption, the dot and "From": a line
                    may break only after the dot, never before it. -->
               <p class="lbl">
@@ -157,6 +162,37 @@ const GLYPHS: Record<GettingThere, { width: number; paths: string[] }> = {
                   </option>
                 ))}
               </select>
+              <!-- Directions to the FROM terminal (docs/design/directions.md):
+                   one quiet glyph opening Apple Maps or Google Maps in a new
+                   tab, the `href` the engine's link (no script on the click).
+                   main.ts draws it here, after the FROM name, or at the end of
+                   the journey line while that shows; hidden with no point in
+                   the travel table (the static `href` is never shown). No
+                   Referer, no opener. -->
+              <a
+                class="dir"
+                id="directions"
+                href="#from"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby="directions-hint"
+                hidden
+              >
+                <svg
+                  class="dir-glyph"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10.6 2.9a2 2 0 0 1 2.8 0l7.7 7.7a2 2 0 0 1 0 2.8l-7.7 7.7a2 2 0 0 1-2.8 0l-7.7-7.7a2 2 0 0 1 0-2.8Z"></path>
+                  <path d="M9.2 15v-2.4a2 2 0 0 1 2-2h4.3"></path>
+                  <path d="M13.4 8.4l2.2 2.2-2.2 2.2"></path>
+                </svg>
+              </a>
             </div>
             <div class="stop">
               <p class="lbl">

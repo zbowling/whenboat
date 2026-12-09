@@ -2,9 +2,12 @@
 // location` (docs/domain/travel-time.md, "The travel table"): the same
 // region-wide file for everyone, served by the board's own origin
 // (public/data/{region}-travel.deflate, raw DEFLATE of UTF-8 JSON, like the
-// bundled timetable). It is fetched only while the switch is on, never per
-// terminal and never because of where the rider is, and kept in page memory;
-// the browser's HTTP cache may keep the file for a day (public/_headers).
+// bundled timetable). It is fetched while the switch is on, and once per page
+// load for the directions link's point (docs/design/directions.md, "Web
+// board"), whether or not the switch is on: one load shared by both
+// (main.ts `loadTravel`). Never per terminal and never because of where the
+// rider is; kept in page memory; the browser's HTTP cache may keep the file
+// for a day (public/_headers).
 
 import { decodeLayer, TRAVEL_API_VERSION, type TravelLayer, type TravelTable } from "../engine/travel";
 import { inflateRaw } from "./snapshot";

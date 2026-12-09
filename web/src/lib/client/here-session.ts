@@ -116,7 +116,7 @@ const JOURNEY_OFF: TripJourney = Object.freeze({
 
 export interface HereDeps {
   provider: LocationProvider;
-  /** The region's travel table (null: none); called only while the switch is on. */
+  /** The region's travel table (null: none); the session calls it only while the switch is on (main.ts shares the load with the directions link). */
   loadTable(): Promise<TravelTable | null>;
   /** The clock provider. */
   now(): number;

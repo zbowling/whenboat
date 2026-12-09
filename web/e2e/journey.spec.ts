@@ -62,8 +62,11 @@ test("a fresh walk estimate: You, the distance and the walk above FROM, heard on
   await expect(youText(page)).toHaveText("You · 0.7 mi away · 30 min walk");
   // The footnote's own number (30 min walk from here): one number, never a second estimate.
   await expect(page.locator("#foot-shown")).toContainText("30 min walk from here");
-  // Decorative: hidden from assistive tech, and FROM carries the engine's spoken form.
-  await expect(you(page)).toHaveAttribute("aria-hidden", "true");
+  // Decorative: the words, dot and leg are hidden from assistive tech (only the directions link
+  // that ends the line is not: e2e/directions.spec.ts), and FROM carries the engine's spoken form.
+  await expect(you(page).locator(".you-mark")).toHaveAttribute("aria-hidden", "true");
+  for (const words of await you(page).locator(".you-part > span:first-child").all())
+    await expect(words).toHaveAttribute("aria-hidden", "true");
   await expect(from(page)).toHaveAccessibleDescription("0.7 miles away in a straight line, 30 minutes' walk");
   // The You dot and the dotted leg into FROM.
   await expect(you(page).locator(".you-dot")).toBeVisible();

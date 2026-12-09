@@ -242,8 +242,9 @@ test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boa
   await expect(sheet.locator("#r-access")).toHaveValue("23");
   await expect(sheet.locator("#r-margin")).toHaveValue("5");
   await expect(sheet.locator("#r-fire")).toHaveText("Alert at 6:32 AM");
-  // The switch is off: the travel table was never asked for.
-  expect(table).toEqual([]);
+  // The switch is off: the line is the bundled driver defaults' (the travel table loads once, for
+  // the directions link only, and never feeds the answer).
+  expect(table.length).toBeLessThanOrEqual(1);
 });
 
 test("the note about moved commutes: shown once, focused when opened from the board, gone after OK", async ({

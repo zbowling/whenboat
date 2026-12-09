@@ -72,7 +72,9 @@ test("every call a working board makes is in the privacy inventory", async ({ pa
   // No route counts in v1: neither the POST nor its preflight.
   expect([...seen.calls].filter((c) => c.includes("/v1/telemetry"))).toEqual([]);
   expect(api.telemetry).toEqual([]);
-  expect([...seen.origins]).toEqual([API]);
+  // The API, and the board's own origin for the travel table (the directions link's point).
+  expect([...seen.calls]).toContain(`GET ${TRAVEL_PATH}`);
+  expect([...seen.origins].sort()).toEqual([API, new URL(page.url()).origin].sort());
 });
 
 test("the built-in timetable's download (stalled API, first visit) is in the privacy inventory", async ({ page }) => {
@@ -132,7 +134,9 @@ const kept = (page: Page) =>
     };
   });
 
-test("the travel table's download (only with the switch on) is in the privacy inventory", async ({ page }) => {
+test("the travel table's download (the switch on, and the directions link) is in the privacy inventory", async ({
+  page,
+}) => {
   const seen = recordCalls(page);
   await stubGeolocation(page, { state: "granted" });
   await serveTravelTable(page);
@@ -184,10 +188,13 @@ test("no request carries a position or changes with it, nothing keeps it, and a 
   const shape = (rs: { method: string; url: string; body: string }[]) =>
     [...new Set(rs.map((r) => `${r.method} ${r.url} ${r.body}`))].sort();
   expect(shape(distinct.requests)).toEqual(shape(elsewhere.requests));
-  // And the API sees exactly what it sees with the switch off; the only addition is the board's own table.
+  // And the same requests as with the switch off: the board's own table loads either way (the
+  // directions link's point, docs/design/directions.md), so not even it says the switch is on.
   expect([...new Set(distinct.api.urls)].sort()).toEqual([...new Set(off.api.urls)].sort());
   const extra = shape(distinct.requests).filter((r) => !shape(off.requests).includes(r));
-  expect(extra.map((r) => new URL(r.split(" ")[1]!).pathname)).toEqual([TRAVEL_PATH]);
+  expect(extra).toEqual([]);
+  for (const v of [distinct, off])
+    expect(v.requests.filter((r) => new URL(r.url).pathname === TRAVEL_PATH)).toHaveLength(1);
 
   // Nothing kept anywhere, and nothing logged; the alert keeps its minutes only.
   const stored = await kept(distinct.page);

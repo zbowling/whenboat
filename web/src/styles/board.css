@@ -206,6 +206,88 @@
   font-weight: 500;
 }
 
+/* ---------- directions to the FROM terminal (docs/design/directions.md) ----------
+   One quiet ink2 glyph the size of the text beside it: no label, no color,
+   no chip. Its 44 px target is centred on the glyph, and negative margins
+   keep the line's height as it was. At the end of the journey line it is
+   glued to the last part (white-space: nowrap), so it never wraps alone. */
+.dir {
+  --dir-gap: 6px;
+  /* Over the FROM picker's invisible select. */
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-block: calc((1em - 44px) / 2);
+  margin-inline: calc(var(--dir-gap) - (44px - 1em) / 2) calc((1em - 44px) / 2);
+  /* Middle is the x-height's; the words' visual middle is a little higher. */
+  vertical-align: middle;
+  top: -0.08em;
+  color: var(--ink2);
+  border-radius: 8px;
+}
+
+.dir-glyph {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.dir:focus-visible {
+  outline-offset: calc((1em - 44px) / 2 + 2px);
+}
+
+/* The journey line clips only sideways (the ` · ` that starts a wrapped
+   line), so the link's target reaches above and below it. */
+.you-text:has(.dir) {
+  overflow: clip visible;
+}
+
+/* After the FROM name (no journey line): the glyph flows 8 px after the
+   name's last word and chevron, glued to them, so the name wraps before it
+   and it never starts a line alone. The FROM picker between them in the DOM
+   is out of flow (it covers the stop), so the link still follows it in the
+   tab order. A CSS box can't shrink to a wrapped name's first line, so on
+   the web the glyph ends the name rather than its first line. */
+.stop.from-stop {
+  font-size: var(--t-stop);
+  line-height: 1.25;
+  /* No break between the name's last word, its chevron and the glyph. */
+  white-space: nowrap;
+}
+
+.stop.from-stop > .lbl {
+  white-space: normal;
+}
+
+.stop.from-stop > .name {
+  display: inline;
+}
+
+/* The name's words still wrap: each break falls inside the words before the
+   last one, or at the space after them (moved into them, where it may break;
+   the name's own space between them then collapses away). */
+.stop.from-stop > .name .nm {
+  white-space: normal;
+}
+
+.stop.from-stop > .name .nm:not(:empty)::after {
+  content: " ";
+}
+
+.stop.from-stop > .dir {
+  --dir-gap: 8px;
+}
+
+@media (forced-colors: active) {
+  .dir {
+    color: LinkText;
+  }
+}
+
 .stops {
   grid-column: 2;
   grid-row: 2;

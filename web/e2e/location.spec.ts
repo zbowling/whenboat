@@ -55,7 +55,7 @@ async function openOn(page: Page, o: { prefs?: object; at?: string; route?: obje
   return openBoard(page, o.at ? { at: o.at } : {});
 }
 
-test("off until the rider says so: the switch is there, and nothing is asked or downloaded", async ({ page }) => {
+test("off until the rider says so: the switch is there, and nothing is asked", async ({ page }) => {
   await stubGeolocation(page, { state: "prompt" });
   const table = await serveTravelTable(page);
   await openBoard(page, { path: LINK });
@@ -68,7 +68,8 @@ test("off until the rider says so: the switch is there, and nothing is asked or 
   await expect(section.locator("#s-here-short")).toHaveText("Your location stays in this browser.");
   await expect(section.locator("#s-here-about")).toBeHidden();
   expect(await geoCalls(page)).toEqual([]);
-  expect(table).toEqual([]);
+  // The one download is the travel table, once, for the directions link (docs/design/directions.md).
+  expect(table).toHaveLength(1);
   expect((await prefsStored(page))?.useLocation ?? false).toBe(false);
 });
 
