@@ -1,53 +1,48 @@
 # Store listings for 1.1, in every language
 
-> **Draft, 2026-12-08. Nothing here has been sent to App Store Connect or
-> Play Console.** The owner approves the English and applies it (or asks an
-> agent to, with an explicit go-ahead for each store write). Every
-> non-English file is a **machine translation** and needs a native speaker's
-> pass before it's final: see [Native review](#native-review).
+> **Draft. Nothing here has been sent to App Store Connect or Play
+> Console.** The owner approves the English and applies it, or asks an
+> agent to with an explicit go-ahead for each store write. Every
+> non-English file is a machine translation that needs a native speaker's
+> pass: see [Native review](#native-review).
 
-The listing text for version 1.1 of **WhenBoat** (iPhone, iPad, Apple Watch
-and Mac) and **Woodstock by WhenBoat** (iPhone, iPad) on the App Store, and
-of both apps on Google Play. 1.1 adds:
+These files hold the 1.1 listing text for **WhenBoat** (iPhone, iPad, Apple
+Watch and Mac) and **Woodstock by WhenBoat** (iPhone, iPad) on the App
+Store, and for both apps on Google Play. What's New, the Play release notes
+and the descriptions name what 1.1 adds:
 
 - the apps in Español, 繁體中文, 简体中文, Tagalog and Tiếng Việt, with a
   language setting ([../../localization.md](../../localization.md));
 - **Getting there on the main screen**: a row of icons under the route
-  (Walk, Bike, Drive, Bus or another way), shown while location is in use
-  ([../../design/mode-picker.md](../../design/mode-picker.md)), and
-  remembered for each departure terminal (drive to the boat on one side,
-  walk on the other; Woodstock: for each dock). The copy lists those four
-  in every language and never `Walk or drive` (removed in 1.1, on `main`
-  since 2026-12-08; the check rejects it and its translations). The
-  per-terminal sentence is in each WhenBoat and Woodstock description's
-  Getting there bullet and in What's New and the Play release notes; the
-  Mac copy has no Getting there (no location on the Mac);
+  (Walk, Bike, Drive, Bus or another way) while location is in use
+  ([../../design/mode-picker.md](../../design/mode-picker.md)), remembered
+  for each departure terminal (Woodstock: each dock). The copy lists those
+  four and never `Walk or drive`, which 1.1 removed; the check rejects it
+  in every language. The Mac copy has no Getting there, since the Mac has
+  no location;
+- **directions to the terminal**: a small button that opens the rider's
+  map app with a route to the terminal or dock
+  ([../../design/directions.md](../../design/directions.md)). The iOS copy
+  names Apple Maps, Google Maps and Waze, the Mac copy Apple Maps in the
+  window, and the Play copy "your map app";
+- **the track**: the timetable's boats keep their places on the water under
+  the answer, with a buoy at the leave time, and a tap on a boat or the
+  buoy says what it means
+  ([../../design/track-continuum.md](../../design/track-continuum.md)).
+  The copy never implies live boat positions;
 - with location on, the trip the app opens on no longer heads back toward
-  where you are (rule 5 of the trip engine: an automatic trip never heads
-  towards where the rider plainly is, read from a fix on land at walking
-  pace or slower);
-- the Angel Island Tiburon Ferry and Treasure Island Ferry timetables, on
-  `main` since 2026-12-08: every WhenBoat description's "Which ferries"
-  names them after Golden Gate Ferry, in the lines the
+  where you are (rule 5 of the trip engine). The line says only that, not
+  that the app opens on the terminal you're at, because the first fix can
+  still be pending;
+- the Angel Island Tiburon Ferry and Treasure Island Ferry timetables:
+  every WhenBoat description's "Which ferries" names them after Golden Gate
+  Ferry, in the lines the
   [store worksheet](../store-worksheet.md#rules-this-copy-follows) gives,
-  and the not-affiliated line names all four operators (Woodstock's copy
-  names San Francisco Bay Ferry only, the shuttle's operator);
+  and the not-affiliated line names all four operators. Woodstock's copy
+  names San Francisco Bay Ferry only, the shuttle's operator;
 - smaller fixes.
 
-**On `main` and in 1.1 (2026-12-08):** the Getting there row (Apple,
-Android, the web board), its four ways with `Walk or drive` gone, the way
-remembered per departure terminal, and the open-where-you-are fix (rule 5)
-are all on `main`. The row and rule 5 are in Apple 1.1.0 build 5 and
-Android versionCode 5; the four ways and the per-terminal memory landed
-after those builds, so the build that ships 1.1 must include them (check
-the copy against it before applying).
-The What's New and release-notes line says only what rule 5 does: the app
-"no longer opens on a trip heading back toward where you are". It doesn't
-promise the app opens on the terminal you're at (an earlier draft's "never
-on a trip back to it" read as that, and the first fix can still be
-pending). Check the copy against the build before applying. The rest
-describes build 4 plus the translations, and says bike estimates (build 4
-has them; the 1.0 copy said "walk or drive").
+Check the copy against the build that ships 1.1 before applying it.
 
 ## Files
 
@@ -141,18 +136,14 @@ same file as Android's) may be named. The check reads that catalog and the
 region's curated list (`web/src/data/sfbay-terminals.json`) and fails on
 any curated terminal the bundle lacks (Pier 41 and Pier 48: no boat calls
 there), a few other bay landings it names by hand, any `Pier <n>`, and any
-`<name> Ferry Terminal` or `Ferry Landing` not in the bundle. Play's
-WhenBoat copy named Pier 41 until 2026-12-09; every listing now names the
-Apple copy's terminals (the San Francisco Ferry Building, Main Street and
-Seaplane Lagoon in Alameda, …). Run it after every edit. All files passed
-on 2026-12-09; the tightest are the Spanish iOS descriptions (3999 and
-3996/4000), the Filipino Play description (3993/4000) and the English iOS
-one (3986/4000), so a reviewer who lengthens one has to cut elsewhere.
-(Making room cut a few clauses from those files only: who picks you up,
-the alarm, bad weather, the pace choices spelled out, the estimate's list
-of ways; in Filipino the Quick Settings tile's `isang swipe lang`, so the
-trips keep `sa phone mo`, the on-device qualifier, and in Vietnamese Play
-the alarm again.)
+`<name> Ferry Terminal` or `Ferry Landing` not in the bundle.
+
+Run the check after every edit. The tightest fields are the long
+descriptions: WhenBoat's iOS description in English, Spanish and
+Vietnamese and its Play description in Spanish, Filipino and Vietnamese
+all sit within about 25 characters of 4000, and the Spanish and Filipino
+Play release notes within about 15 of 500. A reviewer who lengthens one of
+those has to cut elsewhere.
 
 ## Rules the copy follows
 
@@ -186,11 +177,9 @@ plus, for translations:
   commute, and place names. They don't repeat the app name or a word in
   the localized subtitle (Apple indexes those already). The Chinese
   keywords use the Chinese city names riders type (`舊金山`, `奧克蘭`,
-  `阿拉米達`, `旧金山`, `奥克兰`, `阿拉米达`); the visible copy still keeps
-  place names in English. **Owner decision:** the 1.1 brief suggested
-  "Bay Ferry" as a keyword; the worksheet's rule is no operator names in
-  keywords (another party's trademark), so none of these files has one.
-  Add it only if the owner overrides that rule.
+  `阿拉米達`, `旧金山`, `奥克兰`, `阿拉米达`); the visible copy keeps
+  place names in English. No keyword names an operator, as the
+  worksheet's rules say.
 - `es-ES` free text uses Spain's vocabulary; quoted app words don't change.
 - Spanish follows the first native speaker's review
   ([../../localization.md](../../localization.md)): the trip hint is
@@ -205,9 +194,9 @@ plus, for translations:
 
 Store writes need the owner's explicit go-ahead
 ([../ship-a-build.md](../ship-a-build.md)). Do a dry run first:
-`ASC_DRY_RUN=1` prints each write without sending it. These calls haven't
-been run through `asc.mjs` yet (UNVERIFIED); the attribute names are App
-Store Connect API's.
+`ASC_DRY_RUN=1` prints each write without sending it. These calls have
+not been made through `asc.mjs`; the attribute names are the App Store
+Connect API's.
 
 ```bash
 S=.agents/skills/whenboat-release/scripts
@@ -218,7 +207,7 @@ node $S/listing-check.mjs
 node $S/asc.mjs versions com.whenboat.app            # IOS and MAC_OS rows; com.whenboat.woodstock for Woodstock
 node $S/asc.mjs localizations <versionId>            # id and locale of each existing localization
 
-# 2a. A locale the version doesn't have yet: create it
+# 2a. A locale the version doesn't have: create it
 body() { node -e 'const j=require(require("path").resolve(process.argv[1]));const v=j.versions[process.argv[2]];console.log(JSON.stringify({data:{type:"appStoreVersionLocalizations",attributes:{locale:j.locale,description:v.description,keywords:v.keywords,promotionalText:v.promotionalText,whatsNew:v.whatsNew,supportUrl:v.supportUrl},relationships:{appStoreVersion:{data:{type:"appStoreVersions",id:process.argv[3]}}}}}))' "$@"; }
 ASC_DRY_RUN=1 node $S/asc.mjs POST /v1/appStoreVersionLocalizations "$(body $L/apple/whenboat/es-MX.json ios <versionId>)"
 
@@ -238,8 +227,8 @@ Repeat 2 for `macos` against the MAC_OS version, and for Woodstock
 (`apple/woodstock/*.json`, `ios`). Then drop `ASC_DRY_RUN=1` with the
 owner's yes. Promotional text can change at any time without review; the
 rest ships with the 1.1 version. Screenshots per locale are a separate
-step (`asc.mjs screenshots <locId> ...`); until localized sets exist, a
-locale falls back to the primary language's screenshots.
+step (`asc.mjs screenshots <locId> ...`). A locale without its own set
+shows the primary language's screenshots.
 
 ### Google Play Console
 

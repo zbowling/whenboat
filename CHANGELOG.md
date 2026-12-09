@@ -51,6 +51,15 @@ shipped alongside.
 - A fresh launch no longer picks a trip heading toward where you already
   are.
 - The Live Activity is readable in dark mode.
+- On iPhone, iPad and the Mac the countdown sets its number apart in every
+  language, as in English (`Sal en` over `11 min`).
+- Android: the minute steppers write the unit in the app's language
+  (`15 分鐘`, `15 phút`), and the reminder sheet's travel stepper reads
+  `Travel to the terminal` as on iPhone (Woodstock: `Time to Alameda
+  Landing`).
+- Android widget: a Chinese headline wraps only between words, and the
+  small widget's leave time shrinks to fit a five-character time such as
+  `09:35`.
 - Web board: on iPhone Safari a tap on a row opens that row's sheet, no
   focus ring is left around the row afterwards, and a redraw under an open
   sheet keeps the keyboard's focus.

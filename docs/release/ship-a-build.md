@@ -195,262 +195,231 @@ version, because it has no Mac app.
 
 ## 7. Screenshots
 
-From 1.1 the store screenshots come from scripts, one set per language:
+The store screenshots come from scripts, one set per language:
 [`store-screenshots-apple.sh`, `store-screenshots-mac.sh` and
-`store-screenshots-android.sh`](../../.agents/skills/whenboat-release/scripts/)
-(commands in the [release skill](../../.agents/skills/whenboat-release/SKILL.md#store-screenshots-per-language)).
-Build 4's were made by hand, with throwaway tooling these scripts replace;
-its sets are listed in [store-worksheet.md](store-worksheet.md#screenshots).
+`store-screenshots-android.sh`](../../.agents/skills/whenboat-release/scripts/).
+The commands are in the
+[release skill](../../.agents/skills/whenboat-release/SKILL.md#store-screenshots-per-language).
+Build 4's sets were made by hand and are listed in
+[store-worksheet.md](store-worksheet.md#screenshots).
 
-**What they do.** Each language gets a fresh simulator (or, on Android, a
-cleared app on the script's own emulator) on the **real bundled timetable**
-(no Demo marker), with the device language and the app's language set
-(`-AppleLanguages "(es)" -AppleLocale es_US`; Android's per-app locale and
-system locale), the rider placed with the simulator's location
-(CoreLocation, `emu geo fix`, so no `Demo location`), and a clean status
-bar (the store minute, full battery). Every shot shows the same instant,
-`STORE_NOW` (default Tuesday 2026-12-08 9:28 AM PT): on Apple the app's
-clock runs from a minute before it and stops there (`-WBStartNow`,
-`-WBStopAt`, Debug only), so the confirming location fix can land 20 s
-after the first and then every language shows the same minute; on Android
-each scene cold-starts the app three minutes early on the emulator's
-running clock and takes the shot between 9:27:30 and 9:27:55, which shows
-the same rounded-down minutes as 9:28:00 (the status bar says 9:28).
-**The clock is each language's own, on every platform**: 12-hour in en,
-es, zh-Hant and tl (`9:28`, `上午9:35`) and 24-hour in zh-Hans and vi
-(`09:28`, `09:35`), whose regions default to it. One table says which
-(`store-expect.py`'s `H24`; `store-expect.py <repo> <lang> clock`), the
-figures are written on that clock, and every script sets it explicitly
-(the app's `-WBClock` on iPhone and Mac, `time_12_24` on Android, whose
-status bar follows it; the iPhone's status bar follows the simulator's
-region), so a Mac or emulator set otherwise doesn't leak in (the Mac app
-drew 12 hours in zh-Hans on a Mac set to 12, 2026-12-09). Chosen
-2026-12-09: the iPhone's status bar follows the device's region (24 hours
-in zh-Hans and vi), as a rider's phone there does, so both platforms and
-the app follow it, rather than a 12-hour app under a 24-hour status bar
-(the iPhone, forced to 12 hours in the app) or a 12-hour Android set
-beside a 24-hour iPhone one.
+### What a run sets up
 
-**Every scene is checked twice, on both platforms**, with words from the
-engine catalog in that language (`store-expect.py`): its `place` words on
-the main screen before it acts (`NEAR YOU`, the journey line's leg `30 min
-walk`, the answer `Leave in 7 min` and, on Apple, the footnote `30 min walk
-from here`; a launch that settled elsewhere goes again), and its `shot`
-words on the surface just before the screenshot: the reminder sheet's
-ferry and alert time (`10:10 AM ferry`, `9:35 AM`), the Lock Screen's
-Live Activity and Android's live countdown (`10:10 ferry`, `9:35`), the
-timetable's row (`leave by 9:35`), the widget's leave time and ferry, and on Android
-each main-screen scene's headline at the shot. Woodstock's scenes are
-checked the same way, without `NEAR YOU` (Woodstock's route block has no
-captions on either platform): `31 min walk` from Alameda Landing; at Jack
-London Square, where the rider is at the dock, the iPhone's `Departs in`
-and Android's `You're at the dock`; and the catalog's own words on the
-sheet, the timetable and the widget.
+Each language gets a fresh simulator, or a fresh install on the script's
+own emulator, with:
 
-**Nothing cut at an edge.** Before the shot, every main screen, sheet and
-timetable is scrolled, in slow measured steps, to the nearest place where
-no text or control straddles the top or the bottom of what shows: nothing
-under the status bar, nothing under a sheet's bar (on iPhone the reminder
-sheet shows `From` whole at the top, never a blurred ghost behind
-`Close`), the sheet's last button whole above the home indicator or the
-gesture bar, the notification footnote whole or wholly below the fold, no
-row or `Full timetable` half off the bottom, no line across the bottom
-of the timetable's own 28 pt fade (`BottomFade` ends just above the home
-indicator while the rows go on, sharp, under it, so a line across it shows
-half faded, half sharp; Woodstock's two-line notes did, 2026-12-09), and **no row half under a
-pinned header**: the iPhone timetable's day header (`TODAY · TUE DEC 8`)
-stays at the list's top while its rows pass under it, so its bottom is the
-top edge there (a row may sit wholly under it). A header counts as pinned
-when another row overlaps it at the list's top, or when it stayed put while
-the content moved. On Apple the frames come from the accessibility
-snapshot (`settleEdges`, `pinnedTop`); on Android from the UI dump, where a
-node cut by its scrolling container either straddles the container's edge
-or is clipped to it, shorter than its siblings, and a sticky header is that
-container's top the same way, and on a main screen a control's own frame
-counts (Woodstock's selected `Towards Oakland` pill, cut flat under the
-status bar while its text showed whole, passed on 2026-12-09)
-(`store-android-ui.py edges`; Android's timetable headers scroll with their
-rows today; the moves are measured, and a main screen keeps its header
-where any place allows it, searched in 8 px steps, else scrolls up until
-the header is wholly gone). A row is judged by its whole box: its height
-is its own from an earlier dump in the scene, else, in a list whose rows
-share one height, that height; a row clipped at an edge whose height isn't
-known is cut (Woodstock's timetable rows are one, two or three lines tall,
-and a clipped three-line row can look like a whole one-line row), so the
-timetable is first moved two screens down and back to see every row whole,
-then back to its top (the title, the connections caveat and today's
-header), and then moved straight to the nearest place where no row is cut,
-worked out from one dump (`store-android-ui.py solve`): step by step,
-Woodstock's zh-Hans timetable went 40 moves without meeting one. From the
-top, the nearest clean place is the one nearest the top, so every language
-shows today's header and the caveat whenever a clean place allows it (en,
-es, vi and tl had scrolled them away while zh-Hant and zh-Hans showed them,
-2026-12-09).
-Up to 24 px of a list row's own padding may pass under the list's edge,
-never its text (the text sits 30 px or more inside each row; with rows of
-three heights no place showed every row to the last pixel). A sheet's last
-button counts by its own box, which must end 6 px above the gesture bar's
-inset. The status bar's bottom is read again before every scene (63 or 74
-px, by the device language; read once at boot it once came out too large). Both check their rules on recorded
-cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
-`9:25 departed` row sat half under the header and passed;
-`store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a
-drag that coasts past one comes back to it (Woodstock's sheet once coasted
-43 pt for a 9 pt ask and hid its first card's top under the bar). On the
-iPhone a sheet's cards (its form's cells, each with its own fill) count by
-their own frame at the top: a card whose rounded top is under the sheet's
-bar is cut even with its text whole below it (Woodstock's Spanish
-reminder, 2026-12-09, passed on its text), with none of it allowed under
-the bar (a card's fill has no leading: with a text's 3 pt its top met the
-bar's divider and lost the start of its rounded corner). No timetable
-row's text, and no text of a reminder sheet (its footnote), may end within
-12 pt of the screen's bottom, 9 pt of it with its leading
-(`10:26 leave 9:53`, whole, sat 4 pt from it and read as running off the
-screen, and so did the Spanish sheet's footnote, `aplicando.`). The
-iPhone sets are shot on an iPhone 17 Pro Max (1320×2868, the 6.9" size):
-on an iPhone 16 Plus (1290×2796, 932 pt tall) Woodstock's Spanish
-reminder sheet has no place with its first card under no bar and its
-footnote 12 pt clear of the bottom (5 pt short), and on the 17 Pro Max's
-956 pt it has one. That is as far as the tooling can go: the app draws its rows
-sharp again under its fade, in the 34 pt above the screen's bottom, and
-with the fade rule a 20 pt line fits there only in a 22 pt strip (none at
-a 20 pt margin, tried 2026-12-09); a row clear of the home indicator
-needs the app to end its list above it. A text's frame may
-pass an edge by its leading (3 pt) with nothing showing, but not below a
-pinned header at all: a descender reaches a frame's bottom (the `p` of
-`podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
-sliver of it with 1). The iPhone's solver
-never shifts back past the first row its snapshot reports, and takes a
-clean place within the rows it has seen before one past the last of them
-(a list reports only the rows on screen, so a row beyond would come in
-unseen: Woodstock's Spanish timetable went back and forth between two
-places, then on into new rows, until its tries ran out). It plans with
-every row it has seen in the scene, each where it sits in the content (the
-moves are measured), not just the last snapshot's, and has eight tries. A scene with no
-clean place is rejected (`cut-at-edge-<text>`).
+- the real bundled timetable, so no Demo marker shows;
+- the device language and the app's language
+  (`-AppleLanguages "(es)" -AppleLocale es_US`; Android's per-app and
+  system locale);
+- the rider placed with the simulated location (CoreLocation,
+  `emu geo fix`), so no `Demo location` shows;
+- a clean status bar at the store minute with a full battery, set again
+  before every shot;
+- one instant for every shot, `STORE_NOW` (default Tuesday 2026-12-08
+  9:28 AM PT).
 
-**A scene that fails never goes in the set**: a missing word, any failed
-step (on Apple, any XCTest failure while the scene runs: a missing button,
-a tap that didn't land), or its edges. Its shot is written to
-`rejected/<app>/<display>/<language>-NN-<scene>-<reason>.png` (the reason
-is the first failure) and the script exits 1. **Every set is assembled from
-the manifest**: each run (its id, the commit) records every scene's result
-in `<out>/manifest.jsonl` (`pass` with its shot under `runs/<run id>/`,
-`fail` with the reason, or `gap`), and `store-manifest.py assemble`
-rebuilds `<out>/<app>/<display>/<language>/` from it: for each scene its
-latest entry decides, only a pass puts a picture there, and anything else
-in the folder is removed. So every picture in a set passed its checks in
-the run that took it, and `set.tsv` says which run and commit. **A set is
-whole, one run and one build**: `assemble` exits 1 (and writes
-`<out>/NOT-FOR-UPLOAD.txt`) when a set is missing a story scene (never
-shot, or its latest result a failure; a documented gap, the iPhone Lock
-Screen's manual step, is the only stand-in, and a gap for any other scene
-is refused), when its shots come from more than one run (the Lock Screen's
-live run alone may be its own run, of the same commit), or from more than
-one commit or a tree with local changes (`-dirty`, untracked files
-included; ignored build output isn't). Each scene's commit is read before
-and right after its shot, not once at the run's start (bash reads a
-running script as it goes: an edit partway through a run changes what the
-rest of it does); on the iPhone that's the test pass that shot it (light,
-dark, Lock Screen: three passes, each scene recorded with its own pass's
-reading), on Android and the Mac the scene itself. A shot from a tree with
-local changes, after HEAD moved during the run, or with any file in the
-checkout written while it was shot (an edit made and undone) is refused
-(`dirty-tree`, `commit-changed`, `tree-touched`); a run doesn't start from
-a dirty tree at all. `STORE_ALLOW_MIXED=1` makes all of that a
-note for a test run, and the marker stays until a clean assemble
-(`store-manifest.py selftest` checks these rules). Runs that share
-`<out>` (the Lock Screen's six) take turns on `<out>/.manifest.lock`.
-Rerun a failed scene with `--scenes <scene>` into the same `<out>` to see
-it pass, then rerun the whole set in one run for upload: a scene keeps its number (NN is its place in the default story; a scene outside
-the story numbers after it, by its place in the script's list of every
-scene, so it never takes a story scene's number). The status bar's demo mode
-(Android: the store minute, full battery, no notification icons) is set
-again just before every shot. On iPhone the shot is the first screenshot
-with no location arrow beside the clock, no fading ghost of it and the clock
-in its own place (read from the pixels; the override can't hide the arrow,
-which shows while the app's location request is open, and a standing
-simulated location keeps it open: the test nudges the place by a metre
-meanwhile), and is taken after a scroll's indicator has faded. On Android
-the shot is taken again (up to three times, then rejected) when SystemUI
-has dropped its Wi-Fi icon (`store-image blank` on the icon's place). Taps go by
-accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
-own strings for that language (Android, `store-android-ui.py`; the mode
-row's segments by the engine's labels), so every language runs the same
-steps. Outputs are RGB PNGs with no alpha.
+On Apple the app's clock runs from a minute before `STORE_NOW` and stops
+there (`-WBStartNow`, `-WBStopAt`, Debug only). The confirming location fix
+lands about 20 s after the first, and then every language shows the same
+minute. On Android each scene cold-starts the app three minutes early on
+the emulator's running clock and shoots between 9:27:30 and 9:27:55, which
+rounds to the same minutes as 9:28:00.
 
-**The place**: Alameda Point on the Cross-Alameda Trail (37.7788,
--122.2863), 0.7 mi from Seaplane Lagoon: `0.7 mi away · 30 min walk`, 14
-min by bike, for the 10:10 ferry: `Leave in 7 min`, leave by 9:35; by bike
-`Leave in 23 min`, by 9:51. Apple's timetable and dark scenes stand the
-same distance west of Golden Gate Ferry's Larkspur terminal (37.9443,
--122.5209): `0.7 mi away · 30 min walk`, the 10:10 ferry, `Leave in 7 min`.
-Every figure holds for any fix within 15 m at 3 to 16 m accuracy, so the
-simulator's metre-sized nudges never change it. The places were moved on
-2026-12-08 because the old ones read oddly (`0.3 mi away · 20 min walk`,
-`0.2 mi away · 19 min walk`): the journey line shows the travel band's
-upper bound, which adds fixed allowances that dominate a short walk (see
-[travel-time.md](../domain/travel-time.md#lookup-fix--band); the routed
-walk from the old Alameda spot is 695 m, about 8 min). From 0.7 mi the same
-allowances read as a slow but believable walk.
+Each language shows its own clock on every platform: 12-hour in en, es,
+zh-Hant and tl (`9:28`, `上午9:35`), 24-hour in zh-Hans and vi (`09:28`,
+`09:35`), as those regions default. One table holds it (`store-expect.py`'s
+`H24`; `store-expect.py <repo> <lang> clock`), and every script sets the
+clock explicitly: `-WBClock` on iPhone and Mac, `time_12_24` on Android.
+The iPhone's status bar follows the simulator's region, so the app follows
+it too.
 
-**The story** (numbered in this order; `--scenes` overrides it):
+Taps go by accessibility identifier on Apple (`StoreScreenshots.swift`) and
+by the app's own strings for that language on Android
+(`store-android-ui.py`; the mode row by the engine's labels). Outputs are
+RGB PNGs with no alpha.
+
+### The checks before every shot
+
+Every scene checks its words twice, from the engine catalog in the run's
+language (`store-expect.py`):
+
+- **`place`**, on the main screen before the scene acts: `NEAR YOU`, the
+  journey line's `30 min walk`, the answer `Leave in 7 min` and, on Apple,
+  the footnote `30 min walk from here`. A launch that settled elsewhere
+  goes again.
+- **`shot`**, on the surface just before the screenshot: the reminder
+  sheet's `10:10 AM ferry` and `9:35 AM`, the Live Activity's and the live
+  countdown's `10:10 ferry` and `9:35`, the timetable row's `leave by 9:35`,
+  the widget's leave time and ferry, and on Android the main screen's
+  headline.
+
+Woodstock's scenes check the same way without `NEAR YOU`, which its route
+block doesn't show: `31 min walk` from Alameda Landing, and at Jack London
+Square the iPhone's `Departs in` and Android's `You're at the dock`.
+
+Nothing may be cut at an edge. Before the shot, every main screen, sheet
+and timetable scrolls in measured steps to the nearest place where no text
+or control straddles the top or the bottom of the view:
+
+- nothing under the status bar or a sheet's bar, so the iPhone reminder
+  sheet shows `From` whole at the top;
+- on iPhone, a sheet's card counts by its own rounded frame, none of it
+  under the bar;
+- a sheet's last button whole above the home indicator or the gesture bar
+  (6 px clear on Android);
+- no row or `Full timetable` half off the bottom, and no line across the
+  timetable's 28 pt bottom fade, where it shows half faded, half sharp;
+- no row half under a pinned header, such as the iPhone timetable's
+  `TODAY · TUE DEC 8`, and no text below it at all, since a descender
+  reaches its frame's bottom;
+- no timetable or reminder-sheet text ending within 12 pt of the screen's
+  bottom (9 pt with its leading), where it reads as running off the screen.
+
+A text's frame may pass any other edge by its 3 pt leading. On Android up
+to 24 px of a row's padding may pass under the list's edge, never its
+text. Of the clean places, the one nearest the content's top wins, so a
+drag that coasts past it comes back, and the timetable keeps today's
+header and the caveat whenever it can. A scene with no clean place is
+rejected (`cut-at-edge-<text>`).
+
+The two platforms find the edges differently:
+
+- **Apple** reads frames from the accessibility snapshot (`settleEdges`,
+  `pinnedTop`). A header counts as pinned when a row overlaps it at the
+  list's top or when it stayed put while the content moved. The solver
+  plans with every row it has seen in the scene at its place in the
+  content, never shifts back past the first of them, prefers a clean place
+  among them, and has eight tries.
+- **Android** reads the UI dump (`store-android-ui.py edges` and `solve`).
+  A node cut by its scrolling container straddles the edge or is clipped
+  shorter than its siblings, and a main screen's controls count by their
+  own frame. A row is judged by its whole box: its height from an earlier
+  dump in the scene or, in a list of equal rows, that height; a clipped row
+  of unknown height is cut. So the timetable first moves two screens down
+  and back to see every row whole, then moves straight to the nearest
+  clean place worked out from one dump. The status bar's bottom is read
+  again before every scene.
+
+Both test their rules on recorded cases before a run (`StoreEdgeChecks`,
+`store-android-ui.py selftest`) and stop if one fails.
+
+On iPhone the shot is the first screenshot with no location arrow beside
+the clock, after any scroll indicator has faded. The status-bar override
+can't hide the arrow while a location request is open, so the test nudges
+the place by a metre to close the request. On Android the shot is taken
+again, up to three times, when SystemUI has dropped its Wi-Fi icon
+(`store-image blank`).
+
+The iPhone sets are shot on an iPhone 17 Pro Max (1320×2868, the 6.9"
+size). On an iPhone 16 Plus (932 pt tall) Woodstock's Spanish reminder
+sheet has no clean place. The app draws its rows sharp again under the
+timetable's fade, in the 34 pt above the screen's bottom, so a row clear of
+the home indicator needs the app to end its list above it.
+
+### Sets come from the manifest
+
+A scene that fails never goes in a set: a missing word, any failed step (on
+Apple, any XCTest failure during the scene) or a cut edge. Its shot goes to
+`rejected/<app>/<display>/<language>-NN-<scene>-<reason>.png` and the
+script exits 1.
+
+Each run records every scene's result in `<out>/manifest.jsonl`: `pass`
+with its shot under `runs/<run id>/`, `fail` with the reason, or `gap`.
+`store-manifest.py assemble` rebuilds `<out>/<app>/<display>/<language>/`
+from it. Each scene's latest entry decides, only a pass puts a picture
+there, and `set.tsv` names each picture's run and commit.
+
+A set is for upload only when it's whole, from one run and one clean
+commit. `assemble` exits 1 and writes `<out>/NOT-FOR-UPLOAD.txt` when:
+
+- a story scene is missing or failed (the iPhone Lock Screen's documented
+  gap is the only stand-in);
+- its shots come from more than one run (the Lock Screen's live run may be
+  its own run of the same commit);
+- its shots come from more than one commit, or from a tree with local
+  changes, untracked files included.
+
+Each scene's commit is read before and right after its shot, because bash
+reads a running script as it goes. On the iPhone that's the test pass that
+shot it (light, dark, Lock Screen). A shot is refused when the tree was
+dirty (`dirty-tree`), HEAD moved (`commit-changed`) or a file in the
+checkout was written during it (`tree-touched`), and a run doesn't start
+from a dirty tree. `STORE_ALLOW_MIXED=1` turns these into notes for a test
+run, and the marker stays until a clean assemble. `store-manifest.py
+selftest` checks these rules. Runs that share `<out>` take turns on
+`<out>/.manifest.lock`.
+
+To fix one scene, rerun it with `--scenes <scene>` into the same `<out>`,
+then rerun the whole set in one run for upload. NN is the scene's place in
+the default story; a scene outside the story numbers after it.
+
+### The place and the story
+
+The rider stands at Alameda Point on the Cross-Alameda Trail (37.7788,
+-122.2863), 0.7 mi from Seaplane Lagoon: `0.7 mi away · 30 min walk`, or 14
+min by bike, for the 10:10 ferry. On foot that's `Leave in 7 min` (leave by
+9:35), by bike `Leave in 23 min` (by 9:51). Apple's timetable and dark
+scenes stand the same distance west of Golden Gate Ferry's Larkspur
+terminal (37.9443, -122.5209). Every figure holds for any fix within 15 m
+at 3 to 16 m accuracy. A place much closer reads slow
+(`0.3 mi away · 20 min walk`): the journey line shows the travel band's
+upper bound, whose fixed allowances dominate a short walk
+([travel-time.md](../domain/travel-time.md#lookup-fix--band)).
+
+The story, numbered in this order (`--scenes` overrides it):
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1320×2868) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
 | 1 | `answer`: `Leave in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
-| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride`; Walk is tapped again after the shot (the way is remembered per departure terminal, so the scenes after it leave Seaplane Lagoon on foot) | `mode-picker`, the same |
-| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the travel stepper in iPhone's words (`Travel to the terminal`, `Trayecto a la terminal`; it never names the way) |
-| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance (the default wallpaper's dark, calm variant). **The manual step**: the automatic run leaves `04-lock-screen.GAP.txt` in every language (see below) | `live-update`: the alert set, the live countdown in the shade |
-| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with no other apps in the dock |
+| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride`. Walk is tapped again after the shot, because the way is remembered per departure terminal | `mode-picker`, the same |
+| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the travel stepper in iPhone's words (`Travel to the terminal`) |
+| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance. A manual step: the automatic run leaves `04-lock-screen.GAP.txt` (see below) | `live-update`: the alert set, the live countdown in the shade |
+| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with an empty dock |
 | 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:35` on the 10:10 |
 
-Android's widget and full timetable follow the rider's own minutes (by
-design, [surfaces.md](../surfaces.md)), so before the widget the script
-answers `Bus or another way`'s `Time to` with 30 min, the walk's figure,
-and taps Walk again: the widget, the main screen and the timetable then
-all say 9:35. (`bike`, a ride a mile from Larkspur on Apple or from the
-West End on Android, is still a scene, out of the default story.)
+Android's widget and full timetable follow the rider's own minutes
+([surfaces.md](../surfaces.md)), so before the widget the script sets
+`Bus or another way`'s `Time to` to 30 min, the walk's figure, and taps
+Walk again. The widget, the main screen and the timetable then all say
+9:35. `bike`, a ride a mile from Larkspur on Apple or from the West End on
+Android, is a scene outside the default story.
 
 iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs the iPhone story without the
 Lock Screen; its timetable sits beside the answer. Woodstock (iPhone, iPad,
-Android): `towards-oakland`, `towards-alameda`, `reminder`, `timetable`,
-`dark` (Android adds `widget`). The Mac (`APP_DESKTOP`, 2880×1800): the menu
-bar with its window open, the main window, and the window in dark mode,
-drawn in-process by a Debug hook (`-WBStoreShot`, `StoreShot.swift`) from a
-copy of the app with its own bundle id, so the owner's installed WhenBoat
-is never touched.
+Android) runs `towards-oakland`, `towards-alameda`, `reminder`,
+`timetable` and `dark`, and Android adds `widget`. The Mac (`APP_DESKTOP`,
+2880×1800) shows the menu bar with its window open, the main window, and
+the window in dark mode. A Debug hook draws them in-process
+(`-WBStoreShot`, `StoreShot.swift`) from a copy of the app with its own
+bundle id, so an installed WhenBoat is never touched.
 
-**Check every image yourself** before uploading: the right language with
-no English left in the app's chrome or answer (place and operator names
-stay as they are, [localization.md](../localization.md#what-is-never-translated)),
-nothing clipped, real times, the status bar's time matching the answer, and
-no Demo marker. Then upload each language's folder with `asc.mjs
-screenshots` (section 5) or in Play Console, after the owner's OK. Store
-locales: `es` covers App Store es-MX and es-ES and Play es-419 and es-ES;
-`zh-Hant` App Store zh-Hant and Play zh-TW; `zh-Hans` zh-Hans and zh-CN;
-`vi` vi; `tl` Play fil only (App Store Connect has no Filipino), as in
-[store-listing/](store-listing/README.md).
+### Check every image
 
-Known limits (2026-12-08):
+Retake a set whenever the UI it shows changes, and open every image
+before uploading. Look for the right language with no
+English left in the app's chrome or answer (place and operator names stay
+as they are, [localization.md](../localization.md#what-is-never-translated)),
+nothing clipped, real times, the status bar's time matching the answer,
+and no Demo marker. Then upload each language's folder with
+`asc.mjs screenshots` (section 5) or in Play Console, after the owner's OK.
 
-- The dark `lock-screen` scene shows the Live Activity's dark palette (one
-  palette for every color, on `main` since 2026-12-08).
-- **The iPhone Lock Screen can't be pinned, so `lock-screen` is a manual
-  step.** Its big clock and date follow `simctl status_bar --time` only
-  with the device in English, and then with the weekday of the year 2000
-  (`Fri Dec 8` for Tuesday 2026-12-08: no date the bundled timetable
-  covers has the same weekday in 2000). In Spanish and Chinese it draws the
-  real time and date whatever the override says, an ISO instant or a plain
-  `9:28` (2026-12-08, iOS 27.2). So the automatic run takes no Lock Screen
-  shot in any language and writes `04-lock-screen.GAP.txt` in its place,
-  keeping the numbers the same in every set. **To fill it**, on a Tuesday
-  morning (other weekdays have the same 10:10 boats; check the day isn't a
-  holiday): shoot the whole set that day with `STORE_NOW=<that
-  date>T09:28:00-08:00`, so every date agrees, then start one Lock Screen
-  run per language a few minutes before 9:28, at the same time, into the
-  same output folder (the set's build and manifest; no `APPLE_LOCK`, which
-  would queue them past the minute):
+Store locales: `es` covers App Store es-MX and es-ES and Play es-419 and
+es-ES; `zh-Hant` App Store zh-Hant and Play zh-TW; `zh-Hans` zh-Hans and
+zh-CN; `vi` vi; `tl` Play fil only (App Store Connect has no Filipino), as
+in [store-listing/](store-listing/README.md).
+
+### Platform notes
+
+- **The iPhone Lock Screen is a manual step.** Its clock and date follow
+  `simctl status_bar --time` only with the device in English, and then
+  with the weekday of the year 2000. In Spanish and Chinese it draws the
+  real time and date. So the automatic run writes `04-lock-screen.GAP.txt`
+  in each set instead of a shot. To fill it, pick a Tuesday morning that
+  isn't a holiday and shoot the whole set with
+  `STORE_NOW=<that date>T09:28:00-08:00`. Then, a few minutes before 9:28,
+  start one Lock Screen run per language together, into the same output
+  folder, without `APPLE_LOCK` (which would queue them past the minute):
 
   ```bash
   for l in en es zh-Hant zh-Hans vi tl; do
@@ -459,80 +428,46 @@ Known limits (2026-12-08):
   done; wait
   ```
 
-  Each run starts on the real clock, so at launch the answer still reads
-  more minutes than the shot will (`Leave in 11 min` at 9:24): the live
-  run's place check is `NEAR YOU` and the journey line's `30 min walk`
-  only, never the headline, and the figures are checked at the shot (the
-  Live Activity's `10:10 ferry` and `9:35`). Starting early is right.
-  Each test sets up the Live Activity, locks, and waits (up to 15 min,
-  `WB_STORE_LOCK_WAIT`) until the Lock Screen reads 9:28, then checks that
-  its weekday and date are `STORE_NOW`'s in the run's language (`Tuesday,
-  December 8`, `martes, 8 de diciembre`, `12月8日 星期二`: a run on the
-  wrong morning reads 9:28 too) and the Live Activity's words, and shoots.
-  Each pass is recorded as `04-lock-screen` and replaces the GAP in its set
-  when the run assembles it; nothing is copied by hand. A run that misses
-  the minute or the date goes to `rejected/`. (The date check is written
-  but hasn't met a live Lock Screen yet: UNVERIFIED.)
-- Each Android language starts from a fresh install with location,
-  notifications and **Alarms & reminders** allowed (`appops set …
-  SCHEDULE_EXACT_ALARM allow`, as a rider who allowed it from the sheet's
-  link). Without the last, a fresh install on Android 14+ sets an inexact
-  leave alert whose window opens 10 minutes before the leave time (9:25 for
-  9:35), and the system could deliver `Time to leave` right after the alert
-  was set, in place of the live countdown: the es and zh-Hant `live-update`
-  failures of 2026-12-08 (seen in `dumpsys alarm`: a LEAVE_ALERT at 9:25
-  with a 10-minute window).
-- The Android widget scene disables the emulator's own dock apps
-  (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
-  clears the launcher, so the dock is empty; the launcher's search bar
-  stays. The emulator is thrown away afterwards. Both apps' widgets are
-  added from the launcher's widget picker by the picker's resource ids (a
-  long press on the home screen, its second item, the app's entry scrolled
-  to, the preview, Add), never through the picker's search, which goes
-  through the keyboard (in Chinese, Pinyin took the typed name as a
-  composition). The launcher puts it on its first free row, under the date
-  (At a Glance); WhenBoat's own `Add the widget to your home screen` pinned
-  it on the top row, right under the status bar and with no date
-  (2026-12-09), and Woodstock has no such row. The scene checks the
-  widget's own box starts 40 px or more below the status bar, finding the
-  widget by any of its ferry check's words, case ignored (Spanish writes
-  `Inicio de viaje a las 10:10` at the line's start, where the check's
-  first form is lower-case).
-- iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
-  in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
-  five, the iPhone Lock Screen excepted (the manual step above), and the
-  Android phone in all six languages for WhenBoat and Woodstock
-  (2026-12-09, every scene passing its words and edges, the sets assembled
-  from the manifest). The Mac
-  builds with no App Group (unsigned, it may not write the group's
-  container: the bundled timetable didn't install and the window read
-  `Couldn't download the timetable`) and names each look to the app. Its
-  answer is the story's (`Leave in 7 min`: `-WBStoreShotTravel 30`, the
-  rider's own 30 minutes to Seaplane Lagoon; the Mac has no location, and
-  the default 10 minutes read `Leave in 27 min`). **The menu-bar window**:
-  the label's click (an `NSStatusBarButton` press, what an accessibility
-  press does too) opens no window in the headless launch on macOS 27, with
-  the app activated first or not (2026-12-09), so `StoreShot` draws the
-  very view `MenuBarExtra` shows (`MenuBarPopover` on the same model, 340
-  pt wide) in a borderless window of its own, and the run's log says
-  which it drew (`popover: stand-in` or `menu-bar-window`), and so do the
-  manifest and `set.tsv` (`source` `stand-in`); the label,
-  drawn white for the menu bar's vibrancy, is inked as a light menu bar
-  draws it. The popover's screen is a 640 pt scroller, so its last row
-  shows where the scroller ends, as a rider sees it on opening. The
-  scratch home (`CFFIXED_USER_HOME`) doesn't move the app's settings:
+  Each run starts on the real clock, so its place check reads only
+  `NEAR YOU` and `30 min walk`, never the headline. The test sets up the
+  Live Activity, locks, waits up to 15 min (`WB_STORE_LOCK_WAIT`) for the
+  Lock Screen to read 9:28, and checks the weekday and date in the run's
+  language (`Tuesday, December 8`, `martes, 8 de diciembre`,
+  `12月8日 星期二`) and the Live Activity's words before it shoots.
+  Assembling the run replaces the gap. A run that misses the minute or the
+  date goes to `rejected/`.
+- **Android permissions.** Each language starts from a fresh install with
+  location, notifications and `Alarms & reminders` allowed
+  (`appops set … SCHEDULE_EXACT_ALARM allow`). Without exact alarms,
+  Android 14+ sets an inexact leave alert whose window opens 10 minutes
+  early, and `Time to leave` can arrive in place of the live countdown.
+- **The Android widget.** The scene disables the emulator's dock apps and
+  app suggestions and clears the launcher; the search bar stays. Both
+  apps' widgets come from the launcher's widget picker by its resource ids,
+  never its search, which goes through the keyboard (Pinyin composes the
+  typed name). The launcher places the widget under the date. The scene
+  checks the widget's box starts 40 px or more below the status bar,
+  finding it by any of its ferry check's words, case ignored.
+- **The Mac** builds with no App Group: an unsigned build can't write the
+  group's container, and the bundled timetable wouldn't install. Its answer
+  is the story's `Leave in 7 min`, through `-WBStoreShotTravel 30`, the
+  rider's own 30 minutes, since the Mac has no location. The menu-bar
+  label's click opens no window in a headless launch, so `StoreShot` draws
+  `MenuBarPopover`, the view `MenuBarExtra` shows, in a borderless 340 pt
+  window of its own. The log, the manifest and `set.tsv` record it as
+  `stand-in`, and the label is inked as a light menu bar draws it.
   `UserDefaults` stay in the Mac's own `~/Library/Preferences` under the
   store build's bundle id, so the script deletes those domains
-  (`dev.storeshots.app`, `group.dev.storeshots.shared`; never the
-  installed WhenBoat's) before every launch and at the end, and a launch
-  whose `-WBStoreShotTravel` found no trip to set fails its shots
-  (`travel-not-applied`) instead of showing another answer. Run in en and
-  zh-Hans on 2026-12-09, all three shots in each. The Mac checks no words
-  or edges.
-- Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
-  output folder live outside the repo. Commit only downscaled ones under
-  `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),
-  rule 7).
+  (`dev.storeshots.app`, `group.dev.storeshots.shared`) before every launch
+  and at the end. A launch whose `-WBStoreShotTravel` found no trip fails
+  its shots (`travel-not-applied`). The Mac checks no words or edges.
+- **Sizes and storage.** Play phone screenshots stay 1080×2160 (2:1). Raw
+  captures and every output folder live outside the repo. Commit only
+  downscaled ones under `docs/screenshots/`
+  ([open-source.md](open-source.md#keep-it-clean), rule 7).
+
+What has run, and what hasn't, is in
+[testing.md](../testing.md#screenshots).
 
 ## 8. Afterwards
 

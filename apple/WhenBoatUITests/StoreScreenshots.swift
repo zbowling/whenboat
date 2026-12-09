@@ -578,7 +578,7 @@ final class StoreScreenshots: XCTestCase {
             scrolled = true
             offset += moved
             print("store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")")
-            // What stayed put while the rest moved is pinned (a list's header): the next round's top.
+            // What stayed put while the rest moved is pinned (a list's header): the next try's top.
             if abs(moved) > 4 {
                 let was = Dictionary(now.map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
                 for p in after where p.block.minY <= visibleTop + 4 {

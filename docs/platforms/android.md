@@ -637,14 +637,13 @@ leave states there is no ferry line, so tomorrow's boat never shows as a
 dayless `7:10 ferry`: the widget shows the engine's headline over its detail. A
 title whose time comes first (`09:35 出发`) is shown as a headline too, and a
 headline of words wraps only at its spaces: a Chinese word's characters are
-held together with word joiners (`wordsWhole`, `WidgetWordsWholeTest`;
-zh-Hans on a 24-hour clock drew `09:35 出` / `发`, 2026-12-09). The small
+held together with word joiners (`wordsWhole`, `WidgetWordsWholeTest`),
+so zh-Hans on a 24-hour clock never draws `09:35 出` / `发`. The small
 stack's leave time is one line sized to the widget's own width
-(`fitTime`, `WidgetTimeFitTest`): a five-character time (`09:35` on a
-24-hour clock, `10:10` on any) is wider than a phone's 2×2 at 52 sp and
-lost its end (`09:3`, vi store screenshots, 2026-12-09), so it's made
-smaller until it fits; a time that fits keeps 52 sp, and so does the
-medium layout. It never shows a countdown. On Android 12+ it uses
+(`fitTime`, `WidgetTimeFitTest`). A five-character time (`09:35` on a
+24-hour clock, `10:10` on any) is wider than a phone's 2×2 at 52 sp, so
+it's drawn smaller until it fits; a time that fits keeps 52 sp, and so
+does the medium layout. It never shows a countdown. On Android 12+ it uses
 responsive `RemoteViews(Map<SizeF, RemoteViews>)` (narrow, small, medium); on
 10–11 it picks a layout from the widget options. `updatePeriodMillis="0"`:
 the widget redraws on data changes and once at the earliest of

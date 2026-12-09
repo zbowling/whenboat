@@ -523,6 +523,15 @@ show behaviour that has since changed:
 | `android/reminder-sheet-cancelled.png` | Offers `6:05 PM ferry · leave 5:45 PM`, `7:00 PM ferry · leave 6:40 PM` | `Use the 6:05 PM ferry` (the engine's `alternativeLabel`) |
 | `android/main-zone-change.png` | `Reminder set · notifications are off` with a filled bell, and a filled bell on the 5:20 row | A struck-through bell on both, as in `android/main-reminder-notifications-off.png` |
 
+**Store screenshots for 1.1**
+([ship-a-build.md section 7](release/ship-a-build.md#7-screenshots)), run
+2026-12-09 with every scene passing its words and edges and every set
+assembled from the manifest: WhenBoat and Woodstock on an iPhone simulator
+in en, es, zh-Hant, zh-Hans and vi, the Lock Screen excepted; the Android
+phone in all six languages for both apps; the Mac in en and zh-Hans. Not
+run: the iPad story, the Lock Screen's live run and its date check
+(listed below). The Mac checks no words or edges.
+
 `android/settings-gear-before-after.png` is a deliberate before/after of
 the gear fix, not a current screen. Some Android and watch status bars show
 the real time (they can't be pinned). The Roborazzi goldens in
@@ -562,6 +571,11 @@ same lines in the same order and weights (`Leave`, the time, `5:20 ferry`,
 were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
+
+- **The store screenshots' iPhone Lock Screen and iPad.** The Lock Screen
+  scene is a manual run on a store morning
+  ([ship-a-build.md](release/ship-a-build.md#platform-notes)); its date
+  check hasn't met a live Lock Screen. The iPad story hasn't run.
 
 - **Siri by voice, and the Mac control.** The phase 1 intents ran through
   AppIntentsTesting on an iPhone 17 simulator (iOS 27.2), not by voice on a

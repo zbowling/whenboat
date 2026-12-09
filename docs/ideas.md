@@ -298,14 +298,14 @@ What this says about the model:
   in [domain/travel-time.md](domain/travel-time.md#driver-defaults-provisional).
   The timed trips are still wanted, to replace both numbers.
 
-### Short walks read slow (found 2026-12-08, not a bug)
+### Short walks read slow (not a bug)
 
-The store screenshots' old place, Alameda Point 0.3 mi from Seaplane
-Lagoon, read `0.3 mi away · 20 min walk`; Larkspur's read `0.2 mi away ·
-19 min walk`. Neither is a routing or table error. GraphHopper's own
-`foot` route from the Alameda spot is 695 m, 8.3 min (via Orion and Viking
-Streets: no lagoon detour), and from the Larkspur spot 493 m, 5.9 min. The
-journey line shows the walk band's upper bound, built as specified
+A place at Alameda Point 0.3 mi from Seaplane Lagoon reads
+`0.3 mi away · 20 min walk`, and one 0.2 mi from Larkspur reads
+`0.2 mi away · 19 min walk`. Neither is a routing or table error.
+GraphHopper's own `foot` route from the Alameda spot is 695 m, 8.3 min (via
+Orion and Viking Streets, no lagoon detour), and from the Larkspur spot
+493 m, 5.9 min. The journey line shows the walk band's upper bound, built as specified
 ([travel-time.md](domain/travel-time.md#lookup-fix--band)):
 
 - the worst path from anywhere in the fix's 125 m cell (and in any cell the
@@ -320,11 +320,11 @@ journey line shows the walk band's upper bound, built as specified
 At Larkspur the accuracy disc crosses into the next cell (21 units, not the
 fix's own 16), giving 16 + 3 = 19. The fixed parts (the pad, the cell's
 spread and the age pad, about 7 min) dominate a short walk, so under half
-a mile the label runs two to three times the routed walk; from about 0.7
+a mile the label runs two to three times the routed walk. From about 0.7
 mi it reads like a slow walk (Alameda Point at 0.7 mi: 30 min for a
-1,482 m route). The screenshots moved there. Worth an owner look: a
-separate, tighter label for the journey line (the routed time of the fix's
-own cell, say) while the leave time keeps the conservative bound.
+1,482 m route), which is where the store screenshots stand. The idea: a
+separate, tighter label for the journey line, such as the routed time of
+the fix's own cell, while the leave time keeps the conservative bound.
 
 ## Rider feedback and crowd-sourced terminal data
 

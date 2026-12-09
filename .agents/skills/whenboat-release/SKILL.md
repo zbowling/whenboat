@@ -54,7 +54,7 @@ outside the repo; nothing here touches App Store Connect or Play Console.
 ```bash
 S=.agents/skills/whenboat-release/scripts
 OUT=<scratch>/shots-1.1
-# iPhone 6.7" (APP_IPHONE_67) and iPad 12.9" (APP_IPAD_PRO_3GEN_129), both apps;
+# iPhone 6.9" (APP_IPHONE_67, shot on an iPhone 17 Pro Max) and iPad 12.9" (APP_IPAD_PRO_3GEN_129), both apps;
 # a new simulator per app, device and language, deleted afterwards
 APPLE_LOCK=<scratch>/apple-verify.lock $S/store-screenshots-apple.sh --languages en,es $OUT
 $S/store-screenshots-apple.sh --apps whenboat --devices iphone --languages es --skip-build $OUT
@@ -65,34 +65,20 @@ $S/store-screenshots-android.sh --languages en,es --port 5610 $OUT
 ```
 
 Every script defaults to all six languages (`en,es,zh-Hant,zh-Hans,vi,tl`)
-and the 1.1 story (the answer, the mode row with Bike tapped, the reminder,
-the Lock Screen or the live countdown, the widget, the timetable, dark);
-`--scenes` overrides it. Every scene, on both platforms and in both apps,
-checks words from the engine catalog in that language (`store-expect.py`):
-the place's on the main screen before it acts (NEAR YOU, the journey line,
-the answer, the footnote) and the surface's just before its shot (the
-sheet's ferry and alert time, the Live Activity or live countdown, a
-timetable row, the widget), at the same pinned minute (9:28, the 10:10
-ferry). Before the shot each scene scrolls until nothing is cut at an edge
-(no row or link half under a bar, half under a list's pinned header such
-as the timetable's day header, or off the bottom; the edge rules check
-themselves on recorded cases before a run). A scene that fails a
-check, a step or its edges goes to `rejected/` with the reason in its file
-name and the script exits 1. Every result goes into `<out>/manifest.jsonl`
-(run id, commit, scene, language, pass/fail/gap) and the sets are rebuilt
-from it (`store-manifest.py assemble`): each scene's latest result decides,
-and only a pass, from the run whose checks it passed, puts a picture in the
-set (`set.tsv` lists each file's run and commit). A set missing a story
-scene (a failure; only a documented gap stands in), from more than one run
-(the Lock Screen's live run excepted) or commit, or from a dirty tree makes
-`assemble` exit 1 and leaves `<out>/NOT-FOR-UPLOAD.txt`; each scene's
-commit is read before and right after its shot (on the iPhone, its test
-pass), and a dirty tree, a moved HEAD or a file written meanwhile is
-refused there
-(`STORE_ALLOW_MIXED=1` for a test run). The iPhone Lock Screen
-can't be pinned: the automatic run records a gap (`04-lock-screen.GAP.txt`)
-and the shot is a manual step on the store morning (runbook section 7),
-run into the same `<out>`. Then open every PNG.
+and the 1.1 story; `--scenes` overrides it. Then:
+
+1. Read the result. A scene that fails a word check, a step or its edges
+   goes to `rejected/` with the reason in its file name, and the script
+   exits 1. Rerun that scene with `--scenes <scene>` into the same `<out>`.
+2. Rerun the whole set in one run from a clean tree for upload.
+   `store-manifest.py assemble` rebuilds the sets from
+   `<out>/manifest.jsonl` and writes `<out>/NOT-FOR-UPLOAD.txt` when a set
+   is missing a scene or mixes runs, commits or a dirty tree.
+3. Shoot the iPhone Lock Screen by hand on the store morning, into the
+   same `<out>`. The automatic run leaves `04-lock-screen.GAP.txt` for it.
+4. Open every PNG.
+
+Runbook section 7 has the story, the checks and the rules behind them.
 
 Run them from the main checkout or any worktree; every script reads the
 env file itself. `ASC_DRY_RUN=1` prints writes without sending them.
@@ -106,33 +92,13 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-Store screenshots (2026-12-09): `store-screenshots-apple.sh` on iPhone 6.7"
-(answer, mode-picker, reminder, timetable, dark) and
-`store-screenshots-android.sh` on a 1080x2160 emulator (the whole story),
-WhenBoat, en, es and zh-Hant: every scene passed its words and its edges,
-and the sets were assembled from the manifest. That iPhone timetable had a
-row half under its pinned day header, which the edge check of the day
-missed; the check now counts the header as the top edge, and a list row
-that is one button by its texts. Rerun on the iPhone timetable scene in en
-and es (2026-12-09): the header was found pinned on the real accessibility
-tree, and both shots passed with no row cut at either edge. Android, the
-whole story for WhenBoat and Woodstock in all six languages (en, es,
-zh-Hant, zh-Hans, vi, tl; 2026-12-09): every scene passed its words and
-edges and every set is one commit's, assembled from the manifest; the run
-added Woodstock's own place checks, its widget from the
-launcher's picker, whole-box rows and the timetable's solver. Apple's
-iPhone, WhenBoat and Woodstock in en, es, zh-Hant, zh-Hans and vi
-(2026-12-09), the Lock Screen excepted. The Lock Screen's live run and the
-iPad are written but not yet run with this story.
-
-The scratch versions of these scripts shipped builds 1 to 3. Build 4's
-What to Test note went in with `asc.mjs what-to-test` (2026-12-08,
-runbook step 4). Otherwise the generalized versions here are recorded as
-syntax-checked and run offline only (usage, missing env, dry-run writes,
-the CI check against a real commit). Treat their first real run as
-UNVERIFIED and watch it.
-[references/asc-api.md](references/asc-api.md) lists each App Store
-Connect call and whether it has been made against the real API.
+The store screenshot scripts have shot every set but the iPad and the
+iPhone Lock Screen; [testing.md](../../../docs/testing.md#screenshots)
+lists the runs. Of the upload scripts, only `asc.mjs what-to-test` has
+made a real write. The rest have run offline (usage, missing env, dry-run
+writes, the CI check against a real commit), so watch the first real run
+of each. [references/asc-api.md](references/asc-api.md) lists each App
+Store Connect call and whether it has been made against the real API.
 
 ## Listing text in every language
 
@@ -149,8 +115,7 @@ catalog doesn't have (Pier 41, any `Pier <n>`), a WhenBoat description that
 doesn't name all four operators twice, or a Woodstock field naming any
 operator but San Francisco Bay Ferry (the full list:
 [store-listing/README.md](../../../docs/release/store-listing/README.md)).
-`node $S/listing-check.mjs --play-notes
-whenboat` prints Play's release notes in its `<locale>` tag form.
+`node $S/listing-check.mjs --play-notes whenboat` prints Play's release notes in its `<locale>` tag form.
 
 ## Don't
 
