@@ -46,6 +46,20 @@ struct BundledTimetableTests {
         #expect(doc.terminals.terminals.contains { $0.id == "sf-ferry-building" })
     }
 
+    /// The bundle carries all four operators the service publishes (2026-12-08:
+    /// Angel Island Tiburon Ferry and Treasure Island Ferry joined San Francisco
+    /// Bay Ferry and Golden Gate Ferry), with their terminals. The store
+    /// listings name the same four.
+    @Test func carriesEveryOperatorAndItsTerminals() throws {
+        let doc = try BundledTimetable.decode(Data(contentsOf: Self.dataURL))
+        let operators = Set(doc.manifest.schedule.operators?.map(\.id) ?? [])
+        #expect(operators == ["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"])
+        let terminals = Set(doc.terminals.terminals.map(\.id))
+        for id in ["alameda-seaplane", "larkspur", "tiburon-21-main", "angel-island", "treasure-island", "sf-ferry-building"] {
+            #expect(terminals.contains(id), "\(id)")
+        }
+    }
+
     @Test func theWatchShipsTheSameSnapshot() throws {
         let phone = try Data(contentsOf: Self.dataURL)
         let watch = try Data(contentsOf: Self.watchFolder.appendingPathComponent("sfbay-snapshot.deflate"))
