@@ -6,6 +6,13 @@
 > Every translation here is a **machine translation** (written by an agent)
 > and is **unreviewed by native speakers**. Get a native-speaker pass per
 > language before calling it final; until then each language is "beta".
+>
+> Spanish has had a first native speaker's review (2026-12-08, from the
+> screenshots): the arrival label is the noun (`llegada 5:45`, not
+> `llega 5:45`), a sailing's label is `inicio de viaje a las 5:20` (not
+> `ferry de las 5:20`), and the trip hint asks `¿No es tu destino?`. The
+> glossary below has the three. Everything else in Spanish is still
+> machine-translated.
 
 ## Languages
 
@@ -228,7 +235,10 @@ catalog (`web/test/l10n.test.ts`).
 | work / home | trabajo / casa | 公司 / 家 | 公司 / 家 | trabaho / bahay | chỗ làm / nhà |
 | min / hr | min / h | 分鐘 / 小時 | 分钟 / 小时 | min / oras | phút / giờ |
 | est. 5:28 | est. 5:28 | 預計 5:28 | 预计 5:28 | tantiya 5:28 | dự kiến 5:28 |
-| arrives 5:45 | llega 5:45 | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
+| arrives 5:45 (a label) | llegada 5:45 (reviewed; the verb `llega` only in a sentence: `…, que llega a las 5:45`) | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
+| 5:20 ferry (a label: `Leave by 5:00 · 5:20 ferry`, `Next: 6:05 ferry`) | inicio de viaje a las 5:20 (reviewed); with a day `inicio de viaje mañana a las 5:20`, `inicio de viaje el lun a las 5:20` | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
+| the 5:20 ferry (in a sentence: `for the 5:20 ferry`, `The 5:20 ferry was cancelled`) | el ferry de las 5:20 | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
+| Not your trip? Tap to change. | ¿No es tu destino? Toca para cambiarlo. (reviewed) | 不是你的行程？點一下即可更改。 | 不是你的行程？点一下即可更改。 | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
 | cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
 | walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
 | parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |
