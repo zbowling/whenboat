@@ -367,9 +367,11 @@ final class StoreScreenshots: XCTestCase {
             allow.tap()
             sleep(2)
         }
-        // The Lock Screen's big clock takes the status bar's pinned time only
-        // sometimes on the first wake (one run drew the real 4:33): wake it again
-        // until it reads the store minute.
+        // The Lock Screen's big clock takes the status bar's pinned time only with
+        // the device in English (Spanish and Chinese drew the real time, however
+        // often woken): wake it again a few times, then fail the scene, so a shot
+        // with another time is never taken for the store minute (run it with
+        // `WB_STORE_LOCK_NOW=live` at 9:28 instead).
         if env["WB_STORE_LOCK_NOW"] != "live", let minute = storeMinute {
             let clock = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", minute)).firstMatch
             var wakes = 0

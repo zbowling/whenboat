@@ -273,11 +273,14 @@ Known limits (2026-12-08):
 - **Re-shoot `lock-screen` after the Live Activity's dark-mode contrast
   fix lands** (branch `live-activity-dark`): the scene runs in dark
   appearance, so it shows the Live Activity's dark colors as they are today.
-- The iPhone Lock Screen's big clock follows the status-bar override
-  (9:28), but it draws the override's date as if the year were 2000: `Fri
-  Dec 8` for Tuesday 2026-12-08, the one thing in the set that isn't the
-  store instant. `STORE_LOCK_NOW=live` takes the scene on the real clock
-  instead, during service hours.
+- The iPhone Lock Screen's big clock follows the status-bar override only
+  with the device in English (9:28, with the date drawn as if the year were
+  2000: `Fri Dec 8` for Tuesday 2026-12-08). In Spanish and Chinese it drew
+  the real time (2026-12-08, iOS 27.2), however often it was woken; the
+  scene checks for 9:28 and fails when it isn't there. So for every other
+  language take `lock-screen` on its own on the real clock at 9:28 AM
+  Pacific on a weekday: `STORE_LOCK_NOW=live ... --scenes lock-screen`
+  (the Live Activity then counts down to the real 10:10 ferry).
 - The Android widget scene disables the emulator's own dock apps
   (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
   clears the launcher, so the dock is empty; the launcher's search bar

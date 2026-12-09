@@ -29,9 +29,10 @@
 #   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
 #   STORE_LEAD           seconds the app's clock runs before it stops at the instant (default 60)
 #   STORE_LOCK_NOW       pinned (default): the lock-screen scene at STORE_NOW like the rest (the
-#                        Lock Screen draws the overridden date as if the year were 2000: Fri
-#                        Dec 8 for Tue Dec 8 2026). live: the real clock and status bar,
-#                        during service hours.
+#                        Lock Screen takes the pinned time only with the device in English,
+#                        and draws its date as if the year were 2000: Fri Dec 8 for Tue Dec 8
+#                        2026; in other languages the scene fails its 9:28 check). live: the
+#                        real clock and status bar: run lock-screen alone at 9:28 AM Pacific.
 #   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
 #                        that runs one Apple build or test at a time
 #   KEEP=1               keep the simulators
