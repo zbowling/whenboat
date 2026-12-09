@@ -1,7 +1,8 @@
 # The track continuum (the stable rail)
 
 **Status: APPROVED by the owner 2026-12-08 ("Yes, build it"), shipping in
-1.2.** Open question A is answered (below). Questions B to J are still open:
+1.2. Built on every platform** (2026-12-08; not in a shipped build yet).
+Open question A is answered (below). Questions B to J are still open:
 each is built with the default this spec names, and listed in
 [Owner questions](#owner-questions-b-to-j). The study it comes from is
 [`studies/track-continuum/`](studies/track-continuum/README.md), with its
@@ -11,26 +12,32 @@ replaces that folder's `spec-draft.md` (kept as the record of the study) and
 amends the track spec, [`studies/motion/spec-draft.md`](studies/motion/spec-draft.md)
 (§1, §2.2 to §2.4, §3.1, §5, §6, §17.1 and §17.2).
 
-**What's built.** Step 1 of 3: the engine (TypeScript, Swift and Kotlin) and
-its fixtures, `service/fixtures/track/continuum.json`. Step 2 on Apple
-(2026-12-08, branch `track-continuum-apple`, UNVERIFIED on a device): the
-answer panel of WhenBoat (iPhone, iPad, the Mac window and menu-bar popover)
-and Woodstock draws the rail, with the caption lane, the row's wash, hover
-and keys on the Mac, and the group of elements
-([../platforms/apple.md](../platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac)).
-Android and the web still draw today's track (`track()`, `trackLayout()`,
-`track/cases.json`) until they switch over; then the old model and its
-fixture groups (`windows`, `layout`, the per-scenario `track` expectations,
-`motion.playful.lingerPoses`) are removed (Apple still reads `track()` for
-`Likely boarding` and the panel's spoken label). Widgets, the watch, the
-Live Activity, the menu-bar label and Android's tile and notifications keep
-today's static foot either way.
+**What's built.** The engine (TypeScript, Swift and Kotlin) and its
+fixtures, `service/fixtures/track/continuum.json`, and every answer panel
+that draws the track, each with the caption lane, the captioned row's wash
+and the group of elements:
 
-**Web board (step 2, 2026-12-08, branch `track-continuum-web`):** the
-board's foot draws the rail (`web/src/lib/client/track-motion.ts`,
-`track-foot.ts`) with hover and tap captions, the keyboard and the screen
-reader's group; it still takes the boarding label from `track()`.
-[platforms/web.md](../platforms/web.md#the-track-the-stable-rail-on-the-panels-foot).
+| Panel | Where it's documented |
+|---|---|
+| WhenBoat on iPhone, iPad, the Mac window and the menu-bar popover; Woodstock on iPhone and iPad (hover and the keyboard on the Mac) | [../platforms/apple.md](../platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac) |
+| WhenBoat and Woodstock on Android phones | [../platforms/android.md](../platforms/android.md#the-track-boat-progress) |
+| The web board's foot (hover and the keyboard) | [../platforms/web.md](../platforms/web.md#the-track-the-stable-rail-on-the-panels-foot) |
+
+Every panel draws `continuum()` and `continuumLayout()` and still takes the
+resting `Likely boarding` label and the panel's spoken label
+(`panelSpoken`) from `track()`. No panel draws `trackLayout()` or the
+superseded groups of `track/cases.json` (`windows`, `layout`, the
+per-scenario boat positions, `motion.playful.lingerPoses`) any more; they
+stay in the engines, still tested, until a cleanup removes them. Widgets,
+the watch, the Live Activity, the menu-bar label, Siri and Android's tile,
+live countdown and notifications keep today's static foot. whenboat.com's
+hero clock has no track. The haptic and the splash are the apps' only.
+
+**UNVERIFIED on devices.** Each panel ran in its own tests (Swift package
+renders and iPhone simulators, Robolectric and Roborazzi with one emulator
+look on Android, Chromium on the web). TalkBack and VoiceOver themselves,
+the haptic, the splash by ear, right-to-left, Safari and Firefox, and the
+lane in zh and vi at the largest text are not run anywhere yet.
 
 Owner request (2026-12-08), in short: when switching Walk, Bike, Drive and
 Bus or another way, boats shouldn't disappear and reappear. Show all the
@@ -321,6 +328,21 @@ Each is open, and built with the default named here.
   windows read as noise at 40 × 20 pt, as the study draws it.
 - A caption stays while `-WBTrackStill` is on (Debug screenshots); the 4 s
   lifetime is tested with the ambient running.
+
+## Notes from building it on Android and the web
+
+- Android counts a mode not yet estimated from here with its usual time in
+  `slowestMinutes`, so a new estimate that changes W cross-fades the rail
+  as a plan change instead of sliding. Its rail is one traversal group
+  whose label is a stop of its own (Android has no group name that isn't
+  one). Whether a caption tap should splash is open there. The rest:
+  [android.md](../platforms/android.md#the-track-boat-progress), "Open on
+  Android".
+- The web board works out `slowestMinutes` from every way its mode row
+  offers (the plan a tap would set, never saved), and has one tab stop on
+  the rail with the arrows walking it. No haptic or sound on the web. The
+  rest: [web.md](../platforms/web.md#the-track-the-stable-rail-on-the-panels-foot),
+  "Not built" and "UNVERIFIED".
 
 ## Notes from building it
 

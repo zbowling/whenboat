@@ -354,9 +354,12 @@ says about the timetable.
 **Specified** in the motion spec's
 [§17](design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06).
 **Built** on Apple and Android in both apps (the tap's wobble, the haptic,
-the synthesized splash and the lingering boat); the web board draws the
-lingering boat only (no tap, no splash). The engine half of the lingering boat (`track.departing`, a
-2 minute window, proposed) is pinned in all three engines. **Unverified:**
+the synthesized splash); the web board has the wobble only (no haptic, no
+sound). The track continuum ([design/track-continuum.md](design/track-continuum.md),
+built on every panel) changed two of them: a tap now also shows the
+engine's caption for that boat or the buoy, and the boat that left no
+longer lingers as a mirrored outline but glides on under the pier at 55 %,
+then 32 %, for its 2 minutes and fades. **Unverified:**
 nobody has heard the splash or felt the haptic on a device, the Mac click
 has not been driven, and Reduce Motion has not been checked on a device.
 
@@ -367,14 +370,17 @@ has not been driven, and Reduce Motion has not been checked on a device.
   switch and the app's sound setting, and stay out of the way of the horn.
 - **A missed boat lingers:** after its departure time the boat turns away
   from the dock, stays for a minute or three as it heads out, then slowly
-  fades. As built: a dimmed, mirrored outline that pulls clear of the pier
-  in its first two seconds, holds for a minute and fades over the next.
+  fades. First built as a dimmed, mirrored outline that pulled clear of the
+  pier; the track continuum replaced it with the boat going on under the
+  pier.
 
 Settled in §17: how the linger stays honest (a dimmed, mirrored outline
 with no label, clear of the pier within seconds, never one of the track's
 boats),
 haptics, Reduce Motion (no wobble, no linger animation), VoiceOver and
-TalkBack (decorative, not announced, not focusable). Still for the owner:
+TalkBack (decorative, not announced, not focusable; the track continuum
+has since made each drawn glyph an element that speaks the engine's
+sentence). Still for the owner:
 whether 2 minutes is right, which way the boat heads, whether the dimmed
 pull-away and the quiet turn read right, whether the wobble is big enough,
 and how the splash sounds (it must not ship unheard).

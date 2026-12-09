@@ -126,9 +126,42 @@ and Woodstock. Spec, rules and files:
   and `Reminder set · battery use restricted`, with the struck-through
   bell, when the rider has restricted WhenBoat's battery use (Android then
   holds every alarm until the app is opened).
-- **Wave and boat** at the foot (see [tokens.md](tokens.md)).
+- **The track** at the foot (below).
 - **Accessibility:** one element whose label is the engine's spoken
   summary. The remind action is a separate button.
+
+## Track (the panel's foot)
+The stable rail ([track-continuum.md](track-continuum.md); motion and
+accessibility in [motion-accessibility.md](motion-accessibility.md)). Built
+on every answer panel: Apple (WhenBoat and Woodstock), Android (both
+flavors) and the web board. Glyphs and colors are in [tokens.md](tokens.md).
+- **The wave** is a ruler of time on a fixed linear scale, from the rail's
+  start to the berth at the pier. It never depends on the way you're
+  getting there.
+- **Boats**, one per sailing within the window, each at its own time:
+  your boat is the only **solid** mark, with its `blue` speed dash; later
+  boats and a parked boat waiting at the rail's start are `panel` outlines
+  in `ink2` (Woodstock: the 70 % later-sailing mark); a boat you're past
+  leaving for, or likely boarding, is a **dashed** outline in its own place;
+  the boat that left goes on under the pier, dashed, at 55 % then 32 %.
+  Where boats crowd, a later boat becomes an `ink2` bead and a missed one a
+  dashed ring, each still at its own time.
+- **The lamp buoy** is your cut-off for the way you're getting there,
+  drawn in front of a missed boat on a 3 pt `panel` halo. The gap between
+  your boat's bow and the buoy is the countdown; at `Leave now` the bow
+  touches the float.
+- **The plank pier to shore** at the trailing end.
+- **The lane** under the wave, reserved at the widest caption this plan
+  can show at this width, text size and language, holds either the resting
+  `⚠ Likely boarding` label (the engine's warning glyph and words, `ink2`,
+  trailing at the berth, no time) or a tap's caption: the engine's bold
+  `title` in `ink`, a dot, its `status` in `ink2`, centred under the glyph
+  and kept 16 pt from the edges, tied to it by a 1 pt `ink2` hairline. The
+  captioned sailing's row gets an 8 % `blue` wash.
+- **Never** a progress bar, a value, a word for approaching or arriving,
+  or a boat moved by a mode switch. Below a 240 pt panel, and when the
+  answer is expired, unverified or has unknown coverage, the foot is the
+  still wave alone.
 
 ## Rows
 | State | Time | Middle | Trailing | Notes |

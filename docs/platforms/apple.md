@@ -1683,7 +1683,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 The track continuum, the stable rail: spec
 [../design/track-continuum.md](../design/track-continuum.md), owner-approved
 2026-12-08 ("Yes, build it"), shipping in 1.2. Built on Apple 2026-12-08
-(branch `track-continuum-apple`), on the engine of step 1
+(every platform draws it: track-continuum.md "What's built"), on the engine
 (`Engine.continuum`, `Engine.continuumLayout`, pinned by
 `service/fixtures/track/continuum.json`). It replaces the piecewise rail
 of the motion study ([../design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md)),
@@ -1814,8 +1814,9 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
   the rescale cross-fade on a new leave mark, the sail-off toward the pier,
   the mirrored lingering outline (`TrackLinger`) and the tap that changed
   nothing. `Engine.track` and `Engine.trackLayout` stay in WhenBoatKit,
-  pinned by `track/cases.json`, until Android and the web switch too; the
-  panel uses only `track.boarding` and `track.panelSpoken` from them.
+  pinned by `track/cases.json`, until a cleanup removes the old layout (no
+  panel on any platform draws `trackLayout`); the panel uses only
+  `track.boarding` and `track.panelSpoken` from them.
 - **Tests.** WhenBoatKitTests: `TrackMotionTests` (curves, the sine
   against the engine's crossing times, the wave, the ambient, the lane,
   every scene transition on the demo timetable), `TrackContinuumViewTests`

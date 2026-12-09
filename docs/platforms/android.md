@@ -169,8 +169,8 @@ The stable rail: [track-continuum.md](../design/track-continuum.md),
 approved by the owner 2026-12-08 ("Yes, build it"), with question A answered
 (a missed boat keeps its own time under the buoy, drawn in front on its
 halo; a mode switch never moves a boat). Questions B to J are built with the
-spec's defaults and listed there. Built for both flavors on branch
-`track-continuum-android` (Robolectric and Roborazzi; once on a throwaway
+spec's defaults and listed there. Built for both flavors on 2026-12-08
+(Robolectric and Roborazzi; once on a throwaway
 API 36 emulator, demo at 4:48 PM: the accessibility tree reads the group
 label, then the 5:20, the buoy, the 6:05, the 7:00 and the parked 8:10 in
 that order, and a tap on the 5:20 shows its caption, its tie and the row's

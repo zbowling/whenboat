@@ -86,7 +86,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Advisory banner | yes | yes | yes | yes | yes |
 | `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | iPhone, iPad | yes | yes | yes | yes |
 | Directions to the terminal ([directions.md](design/directions.md); 1.1, build 6: in no shipped build yet, and whenboat.app isn't redeployed with it) | iPhone, iPad, Mac window (Apple Maps only) | yes | yes | yes | yes |
-| Boat progress (the track) and playful touches; `Likely boarding` with the warning glyph | yes | yes | yes | yes | yes |
+| Boat progress: the track continuum ([design/track-continuum.md](design/track-continuum.md): every boat in its time place, a mode switch moves only the buoy, tap captions, one element per glyph); `Likely boarding` with the warning glyph; playful touches (the web: the wobble only) | yes | yes | yes | yes | yes |
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
 | Lock Screen countdown (Live Activity / Live Update) | yes | off (decision 13a) | yes | off | — |
@@ -122,6 +122,18 @@ needs a native speaker's review** before it is called done; CI built and
 tested the Apple and Android apps, and no device run in another language
 is recorded (UNVERIFIED). Status per surface:
 [localization.md](localization.md#status).
+
+**Track continuum (as of 2026-12-08).** The stable rail replaces the
+motion draft's track on every answer panel: Apple (iPhone, iPad, the Mac
+window and menu-bar popover, Woodstock), Android (both flavors) and the
+web board, from the engines' `continuum()` and
+`service/fixtures/track/continuum.json`. Not in a shipped build yet (it is
+for 1.2), and the sites are not redeployed with it. Questions B to J are
+built with the spec's defaults. UNVERIFIED on devices: TalkBack and
+VoiceOver themselves, the haptic, the splash by ear, right-to-left, and
+Safari and Firefox. The old track layout (`trackLayout()` and its fixture
+groups in `track/cases.json`) is no longer drawn anywhere and is still to
+be removed.
 
 ## Deployed where
 
@@ -222,7 +234,9 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
 - Whether to align Android's and iOS's countdown start windows (3 h vs
   8 h) ([design/surfaces.md](design/surfaces.md)).
 - The widgets' ` to {destination}` join and where the Demo marker goes.
-- The motion spec (boat progress) is still a DRAFT, though built.
+- The motion spec (boat progress) is still a DRAFT, though built; the
+  track continuum that amends it is approved, with its questions B to J
+  open ([design/track-continuum.md](design/track-continuum.md#owner-questions-b-to-j)).
 - Bike timing's B1 to B11 and Siri phase 1's open questions
   ([domain/siri.md](domain/siri.md)).
 - Which host Android's verified app links use.

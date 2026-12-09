@@ -590,8 +590,8 @@ and the lane under the wave for captions and the boarding label.
   - The disclosure sentence on `/support` (waits for the owner's wording).
   - Today's `track()` still gives the boarding label and its spoken
     sentence, and the engine's `trackLayout()` and the superseded fixture
-    groups stay until Apple and Android switch too (track-continuum.md
-    "What's built").
+    groups stay until a cleanup removes them; every panel on every
+    platform draws the rail (track-continuum.md "What's built").
 - **UNVERIFIED:**
   - Safari and Firefox. Every track test runs in Chromium only: SVG
     `role`, `tabindex` and `:focus-visible` on a `rect`, the canvas
