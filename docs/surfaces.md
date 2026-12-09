@@ -251,7 +251,10 @@ as on iPhone, and so does the mode row (in the left column, under the route). Sc
   control or `RemindMeToLeaveIntent`, for a boat within 8 hours. On my way
   starts only from a rider's tap (the sheet or the alert's `On my way`
   action), never from a URL, intent, widget or background task.
-- **Tests:** `LiveFixtureTests`, `LiveActivityRunTests`,
+- **Colors:** one `LivePalette` per presentation (WhenBoatUI), never a
+  `WB.*` token; the Lock Screen paints its own ground; the island, Always-On
+  and the watch draw the dark set ([domain/live-activity.md "Colors"](domain/live-activity.md#colors)).
+- **Tests:** `LiveFixtureTests`, `LiveActivityRunTests`, `LivePaletteTests`,
   `HereChecksTests.everyPresentationHasAStaleBranch`,
   `HereChecksTests.noURLOrIntentStartsATrip`; UI `LiveActivityScreens.swift`;
   `apple/scripts/live-activity-screenshots.sh`.

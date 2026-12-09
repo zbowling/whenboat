@@ -1041,6 +1041,48 @@ the render isn't committed; static, one instant per frame; not checked on
 a device). `trip.html` in the same folder is revision 2's
 study, kept until the owner has seen both.
 
+### Colors
+
+Built 2026-12-08 after the owner's report on build 4 ("oh that live
+activity dark mode looks unreadable"). Every color in the activity comes
+from one **palette** (`LivePalette`, WhenBoatUI), never the app's dynamic
+tokens. The palette is plain sRGB values chosen once per presentation
+from one reading of the appearance, so the background tint, the words and
+the glyphs always come from the same set. Before, each of them was a
+dynamic token that the OS resolved on its own: the tint (`panel`), the
+words, the Canvas glyphs and the button's system fill. One token resolved
+in one appearance and drawn on a ground from the other appearance is ink
+on ink: dark `ink` #EAF2FF on the light panel #F3F8FE is 1.06:1, and
+light `ink` #0B2545 on the dark panel #0D2038 is 1.07:1.
+
+| Where | Set | Ground |
+|---|---|---|
+| Lock Screen (and the banner), WhenBoat | the Sky panel in the appearance the activity reads (light or dark) | the palette's `panel`, painted by the view itself, opaque, edge to edge, and given as the tint |
+| Lock Screen, Woodstock | Harbor night, always the dark set | the same |
+| Dynamic Island (compact, minimal, expanded) | the dark set, always | the island's black |
+| Always-On (luminance reduced), watch Smart Stack | the dark set | the system's black |
+
+Increase Contrast picks each set's increased-contrast values. The view
+paints its own ground because iOS 27.2 draws the tint at about half
+strength over its own material: on a simulator the dark panel #0D2038
+came out #061425. With the ground painted, neither the material nor the
+wallpaper behind it can be under the words. `Stop` is the same outlined
+capsule as `On my way`. Before, it used the bordered button style, whose
+system-tinted fill measured #27466C under `Stop` in #6EAEFF, which is
+4.2:1. `LivePaletteTests` measures every word (4.5:1) and glyph (3:1)
+against its ground in every place, appearance and contrast setting for
+both apps. It also checks that every palette color resolves to the same
+value in light and dark, and that the activity's views use no `WB.*`
+token.
+
+**UNVERIFIED (device):** a simulator draws the Lock Screen activity in
+the dark set in both appearances, and also when the appearance changes
+while the activity runs, so the owner's unreadable screen was not
+reproduced there. The cause above is the one consistent with the
+report, but it has not been seen on a device. Neither has which
+appearance a device's Lock Screen gives the activity (it may follow the
+wallpaper), or StandBy.
+
 ### The bar
 
 The wave foot becomes a thin track with the dock (the motion draft's

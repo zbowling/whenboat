@@ -223,4 +223,53 @@ extension View {
         }
     }
 }
+
+/// `Arrives 5:45` in the expanded island's trailing region.
+struct LiveIslandArrival: View {
+    let arrival: LiveArrival
+    @Environment(\.livePalette) private var palette
+
+    var body: some View {
+        Text(arrival.line.text)
+            .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
+            .foregroundStyle(palette.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .padding(.trailing, 6)
+            .padding(.top, 4)
+            .accessibilityLabel(arrival.line.spoken)
+    }
+}
+
+extension LiveFace {
+    /// Demo data: every presentation marks it (the engine's flag; an older build's face by its English tag).
+    var isDemo: Bool { demo ?? tags.contains { $0.text.hasPrefix("Demo") } }
+}
+
+/// Compact trailing: the timer to the compact target, or `Now`. On an
+/// island limited in width (iOS 27), the minimal treatment instead.
+struct LiveCompactTrailing: View {
+    let state: LiveActivityState
+    let face: LiveFace
+
+    var body: some View {
+        if #available(iOS 27.0, *) {
+            LimitedWidthSwitch(state: state, face: face)
+        } else {
+            LiveCompactTimer(state: state, face: face)
+        }
+    }
+}
+
+@available(iOS 27.0, *)
+struct LimitedWidthSwitch: View {
+    let state: LiveActivityState
+    let face: LiveFace
+    @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+
+    var body: some View {
+        if limited { LiveMinimal(state: state, face: face) } else { LiveCompactTimer(state: state, face: face) }
+    }
+}
 #endif

@@ -10,7 +10,8 @@ import XCTest
 ///   with the app's launch arguments in `TEST_RUNNER_WB_LIVE_ARGS` and the
 ///   state's name in `TEST_RUNNER_WB_LIVE` (apple/scripts/live-activity-screenshots.sh):
 ///   `-WBDemoLive show|trip` starts it at launch, `-WBDemoTrip` scripts the
-///   trip's band, `-WBDemoLiveAt` evaluates it at a later instant.
+///   trip's band, `-WBDemoLiveAt` evaluates it at a later instant;
+///   `TEST_RUNNER_WB_LIVE_SWITCH=dark|light` changes the appearance while it runs.
 @MainActor
 final class LiveActivityScreens: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -66,6 +67,13 @@ final class LiveActivityScreens: XCTestCase {
         sleep(6)
         attach("\(name)-0-app")
         _ = app
+        // `TEST_RUNNER_WB_LIVE_SWITCH=dark|light`: the appearance changes while the activity runs (as Automatic
+        // does at sunset), after the app posted its content and before the Lock Screen draws it again.
+        switch env["WB_LIVE_SWITCH"] {
+        case "dark": XCUIDevice.shared.appearance = .dark
+        case "light": XCUIDevice.shared.appearance = .light
+        default: break
+        }
         // The Lock Screen: iOS asks once whether to allow the app's Live Activities.
         XCUIDevice.shared.press(.home)
         sleep(2)

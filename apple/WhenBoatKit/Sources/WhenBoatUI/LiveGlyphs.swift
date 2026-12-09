@@ -10,17 +10,21 @@ import WhenBoatKit
 /// names are not made yet. Hidden from assistive tech: the timer's lead says it.
 public struct LiveGlyphView: View {
     let glyph: LiveGlyph
-    let tint: Color
+    let tint: Color?
+    @Environment(\.livePalette) private var palette
 
-    public init(_ glyph: LiveGlyph, tint: Color = WB.ink) {
+    /// Drawn in the presentation's `LivePalette`: `tint` (default `ink`) for the boat, buoy or pier, the
+    /// palette's `sea` for the mark's dash.
+    public init(_ glyph: LiveGlyph, tint: Color? = nil) {
         self.glyph = glyph
         self.tint = tint
     }
 
     public var body: some View {
+        let tint = tint ?? palette.ink
         Group {
             switch glyph {
-            case .mark: WhenBoatMark(boat: tint, dash: WB.sea, edge: WB.boatEdge)
+            case .mark: WhenBoatMark(boat: tint, dash: palette.sea, edge: palette.boatEdge)
             case .buoy: LiveBuoy(tint: tint)
             case .dock: LiveDock(tint: tint)
             }

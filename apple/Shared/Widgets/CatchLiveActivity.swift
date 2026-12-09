@@ -15,28 +15,22 @@ import WidgetKit
 struct CatchLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CatchActivityAttributes.self) { context in
+            // The tint, the system action color and every word and glyph come from one palette
+            // (`LiveLockScreenOrWatch`), never the app's dynamic tokens (docs/domain/live-activity.md "Colors").
             LiveLockScreenOrWatch(context: context)
-                .activityBackgroundTint(WB.panel)
-                .activitySystemActionForegroundColor(WB.accent)
                 .widgetURL(Self.url(context.attributes, context.state.shown(stale: context.isStale)))
         } dynamicIsland: { context in
             let s = context.state
             let face = s.shown(stale: context.isStale)
             return DynamicIsland {
+                // The island is always black: every region draws the dark set (`.livePalette(.dark)`).
                 DynamicIslandExpandedRegion(.leading) {
                     LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 30, height: 18).padding(.leading, 6).padding(.top, 4)
+                        .livePalette(.dark)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let arrival = face.arrival {
-                        Text(arrival.line.text)
-                            .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
-                            .foregroundStyle(WB.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                            .padding(.trailing, 6)
-                            .padding(.top, 4)
-                            .accessibilityLabel(arrival.line.spoken)
+                        LiveIslandArrival(arrival: arrival).livePalette(.dark)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -45,16 +39,17 @@ struct CatchLiveActivity: Widget {
                     LiveBody(attributes: context.attributes, state: s, face: face, bigSize: 34, headlineSize: 28, island: true)
                         .padding(.horizontal, 6)
                         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                        .livePalette(.dark)
                 }
             } compactLeading: {
-                LiveCompactLeading(face: face)
+                LiveCompactLeading(face: face).livePalette(.dark)
             } compactTrailing: {
-                LiveCompactTrailing(state: s, face: face)
+                LiveCompactTrailing(state: s, face: face).livePalette(.dark)
             } minimal: {
-                LiveMinimal(state: s, face: face)
+                LiveMinimal(state: s, face: face).livePalette(.dark)
             }
             .widgetURL(Self.url(context.attributes, face))
-            .keylineTint(WB.accent)
+            .keylineTint(LivePalette.island.accent)
         }
         .supplementalActivityFamilies([.small])
     }
@@ -87,14 +82,26 @@ struct CatchLiveActivity: Widget {
 struct LiveLockScreenOrWatch: View {
     let context: ActivityViewContext<CatchActivityAttributes>
     @Environment(\.activityFamily) private var family
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
         let face = context.state.shown(stale: context.isStale)
-        if family == .small {
-            LiveWatch(state: context.state, face: face)
-        } else {
-            LiveLockScreen(attributes: context.attributes, state: context.state, face: face)
+        // One reading of the appearance for the tint and everything on it. The watch's Smart Stack and the
+        // Always-On Lock Screen draw the dark set on the system's black.
+        let palette = LivePalette(
+            place: family == .small || dimmed ? .dark : .lockScreen, dark: scheme == .dark, increased: contrast == .increased)
+        Group {
+            if family == .small {
+                LiveWatch(state: context.state, face: face)
+            } else {
+                LiveLockScreen(attributes: context.attributes, state: context.state, face: face)
+            }
         }
+        .environment(\.livePalette, palette)
+        .activityBackgroundTint(palette.panel)
+        .activitySystemActionForegroundColor(palette.accent)
     }
 }
 
@@ -102,6 +109,7 @@ struct LiveLockScreenOrWatch: View {
 /// with its tags or button, the big row with the arrival, `lines[0]`,
 /// `lines[1]`, then the bar with `Likely boarding` at its dock end.
 struct LiveLockScreen: View {
+    @Environment(\.livePalette) private var palette
     let attributes: CatchActivityAttributes
     let state: LiveActivityState
     let face: LiveFace
@@ -133,13 +141,17 @@ struct LiveLockScreen: View {
         .padding(.horizontal, 18)
         .padding(.top, 14)
         .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The palette's own ground, opaque, edge to edge: the OS draws the tint over its own material (about half
+        // strength on iOS 27.2), so without it the wallpaper and the system's appearance would be behind the words.
+        .background(palette.ground)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private var route: some View {
         Text(attributes.routeLabel ?? face.route.text)
             .font(.helvetica(14, .medium, relativeTo: .footnote))
-            .foregroundStyle(WB.ink2)
+            .foregroundStyle(palette.ink2)
             .lineLimit(1)
             .truncationMode(.tail)
             .accessibilityLabel(attributes.routeLabel ?? face.route.spoken)
@@ -148,6 +160,7 @@ struct LiveLockScreen: View {
 
 /// The big row, the two lines and the bar: shared by the Lock Screen and the expanded island.
 struct LiveBody: View {
+    @Environment(\.livePalette) private var palette
     let attributes: CatchActivityAttributes
     let state: LiveActivityState
     let face: LiveFace
@@ -182,7 +195,7 @@ struct LiveBody: View {
                 } else if let arrival = face.arrival {
                     Text(arrival.line.text)
                         .font(.helvetica(15, .bold, relativeTo: .subheadline).monospacedDigit())
-                        .foregroundStyle(WB.ink)
+                        .foregroundStyle(palette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                         .accessibilityHidden(true)
@@ -196,7 +209,7 @@ struct LiveBody: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let first {
                     LiveLineText(
-                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: WB.ink
+                        state: state, line: first, size: 15, style: .subheadline, weight: claimShown ? .bold : .medium, color: palette.ink
                     ).liveWords(face.spoken, carries: true)
                 }
                 // The button's row is drawn whenever the button moved below, even with no `lines[1]`: `Stop` never goes.
@@ -205,7 +218,7 @@ struct LiveBody: View {
                         if drawsSecond, let second {
                             LiveLineText(
                                 state: state, line: second, size: 14, style: .footnote, weight: face.claim == .cannot ? .bold : .regular,
-                                color: face.claim == .cannot ? WB.ink : WB.ink2
+                                color: face.claim == .cannot ? palette.ink : palette.ink2
                             ).liveWords(face.spoken, carries: first == nil)
                         }
                         if buttonBelow {
@@ -230,6 +243,7 @@ struct LiveBody: View {
 /// `Leave in 11:47`, `You have 12:00`, `Departs in 5:00`, or a headline
 /// (`Leave now`, `No more boats today`, `Departing now`, `5:20 ferry`).
 struct LiveBigRow: View {
+    @Environment(\.livePalette) private var palette
     let state: LiveActivityState
     let face: LiveFace
     let size: CGFloat
@@ -243,7 +257,7 @@ struct LiveBigRow: View {
         switch face.big {
         case .lead(let lead, let target):
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(lead.text).font(.helvetica(17, .medium, relativeTo: .body)).foregroundStyle(WB.lead)
+                Text(lead.text).font(.helvetica(17, .medium, relativeTo: .body)).foregroundStyle(palette.lead)
                 LiveTimerText(target: state.wall(target), size: size * s)
             }
             // The lead's words, then the system timer's own reading: always current.
@@ -251,7 +265,7 @@ struct LiveBigRow: View {
         case .headline(let headline):
             Text(headline.text, innerTracking: -0.02 * headlineSize * s)
                 .font(.helvetica(fixed: headlineSize * s, .bold))
-                .foregroundStyle(WB.ink)
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .accessibilityLabel(headline.spoken)
@@ -261,6 +275,7 @@ struct LiveBigRow: View {
 
 /// The system timer to an instant on the device clock, in the number's type.
 struct LiveTimerText: View {
+    @Environment(\.livePalette) private var palette
     let target: Date
     let size: CGFloat
 
@@ -272,7 +287,7 @@ struct LiveTimerText: View {
         // rendered by `TrackedTextTests`).
         let start = target.addingTimeInterval(-86_400)
         Text.leaveTimer(start...max(start, target), size: size)
-            .foregroundStyle(WB.number)
+            .foregroundStyle(palette.number)
             .multilineTextAlignment(.leading)
             .lineLimit(1)
     }
@@ -307,12 +322,13 @@ struct LiveLineText: View {
 
 /// The tags (`Demo timetable`, `Times in Pacific Time`): the visible demo marker.
 struct LiveTags: View {
+    @Environment(\.livePalette) private var palette
     let face: LiveFace
 
     var body: some View {
         Text(face.tags.map(\.text).joined(separator: " · "))
             .font(.helvetica(12, relativeTo: .caption2))
-            .foregroundStyle(WB.ink2)
+            .foregroundStyle(palette.ink2)
             // A tag is the visible demo or zone marker: it wraps, never truncates.
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
@@ -325,6 +341,7 @@ struct LiveTags: View {
 /// strings. `On my way` only opens the reminder sheet; `Stop` ends the
 /// activity (`StopTripIntent`), which ends location.
 struct LiveButton: View {
+    @Environment(\.livePalette) private var palette
     let attributes: CatchActivityAttributes
     let state: LiveActivityState
     let face: LiveFace
@@ -333,10 +350,18 @@ struct LiveButton: View {
         if state.follow.trip?.located == true, !state.stopLocation, face.phase != .ended {
             #if !WOODSTOCK
             Button(intent: StopTripIntent(key: attributes.key)) {
-                Text("Stop").font(.helvetica(14, .medium, relativeTo: .footnote)).lineLimit(1).fixedSize()
+                // The outlined capsule of `On my way`: the words sit on the palette's ground, never on a
+                // system-tinted fill whose contrast nobody measured.
+                Text("Stop")
+                    .font(.helvetica(14, .medium, relativeTo: .footnote))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(palette.accent)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .overlay(Capsule().stroke(palette.accent, lineWidth: 1.2))
             }
-            .buttonStyle(.bordered)
-            .tint(WB.accent)
+            .buttonStyle(.plain)
             .tapTarget()
             #endif
         } else if face.onMyWay, let url = CatchLiveActivity.remindURL(attributes, face) {
@@ -346,11 +371,11 @@ struct LiveButton: View {
                     .font(.helvetica(14, .bold, relativeTo: .footnote))
                     .lineLimit(1)
                     .fixedSize()
-                    .foregroundStyle(prominent ? WB.panel : WB.accent)
+                    .foregroundStyle(prominent ? palette.onAccent : palette.accent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(prominent ? WB.accent : Color.clear))
-                    .overlay(Capsule().stroke(WB.accent, lineWidth: prominent ? 0 : 1.2))
+                    .background(Capsule().fill(prominent ? palette.accent : Color.clear))
+                    .overlay(Capsule().stroke(palette.accent, lineWidth: prominent ? 0 : 1.2))
                     .tapTarget()
             }
         }
@@ -366,17 +391,13 @@ extension View {
     }
 }
 
-extension LiveFace {
-    /// Demo data: every presentation marks it (the engine's flag; an older build's face by its English tag).
-    var isDemo: Bool { demo ?? tags.contains { $0.text.hasPrefix("Demo") } }
-}
-
 /// The thin track with the dock at its trailing end (docs/domain/live-activity.md
 /// "The bar"): the OS fills it between two engine instants; the buoy marks
 /// leave-by or be-there-by; the boat waits at the dock (on a trip it is the
 /// destination, never a moving thing); Woodstock's next shuttle is a fainter
 /// boat behind. Decorative: the words carry everything.
 struct LiveBar: View {
+    @Environment(\.livePalette) private var palette
     let state: LiveActivityState
     let face: LiveFace
     let progress: LiveProgress
@@ -395,7 +416,7 @@ struct LiveBar: View {
                     ForEach(Array(progress.marks.enumerated()), id: \.offset) { _, mark in
                         let x = track * fraction(mark.at)
                         if mark.kind == .next {
-                            WhenBoatMark(boat: WB.boat, dash: WB.sea, edge: WB.boatEdge)
+                            WhenBoatMark(boat: palette.boat, dash: palette.sea, edge: palette.boatEdge)
                                 .frame(width: 22, height: 11).opacity(0.4).offset(x: x - 11, y: -7)
                         } else if track - x >= 24 {
                             // A buoy within 24 pt of the dock is hidden; the words still say it.
@@ -403,8 +424,8 @@ struct LiveBar: View {
                         }
                     }
                     HStack(spacing: 2) {
-                        WhenBoatMark(boat: WB.boat, dash: WB.sea, edge: WB.boatEdge).frame(width: 22, height: 11)
-                        LiveGlyphView(.dock, tint: WB.ink2).frame(width: Self.dockWidth - 8, height: 11)
+                        WhenBoatMark(boat: palette.boat, dash: palette.sea, edge: palette.boatEdge).frame(width: 22, height: 11)
+                        LiveGlyphView(.dock, tint: palette.ink2).frame(width: Self.dockWidth - 8, height: 11)
                     }
                     .offset(x: track - 18, y: -6)
                 }
@@ -414,7 +435,7 @@ struct LiveBar: View {
             if let boarding = face.boarding {
                 Text(boarding.text)
                     .font(.helvetica(12, .medium, relativeTo: .caption))
-                    .foregroundStyle(WB.ink2)
+                    .foregroundStyle(palette.ink2)
                     .accessibilityHidden(true)
             }
         }
@@ -426,7 +447,7 @@ struct LiveBar: View {
         if reduceMotion {
             // Static at the last update's fraction (the instant it was posted).
             ProgressView(value: state.stillFraction(progress))
-                .progressViewStyle(.linear).tint(WB.accent)
+                .progressViewStyle(.linear).tint(palette.accent)
         } else {
             ProgressView(timerInterval: start...max(start, end), countsDown: false) {
                 EmptyView()
@@ -434,7 +455,7 @@ struct LiveBar: View {
                 EmptyView()
             }
             .progressViewStyle(.linear)
-            .tint(WB.accent)
+            .tint(palette.accent)
         }
     }
 
@@ -447,13 +468,14 @@ struct LiveBar: View {
 
 /// Compact leading: the glyph that says what the number counts to; `DEMO` with demo data.
 struct LiveCompactLeading: View {
+    @Environment(\.livePalette) private var palette
     let face: LiveFace
 
     var body: some View {
         HStack(spacing: 4) {
             LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 24, height: 14)
             if face.isDemo {
-                Text("DEMO").font(.helvetica(fixed: 9, .bold)).foregroundStyle(WB.ink2)
+                Text("DEMO").font(.helvetica(fixed: 9, .bold)).foregroundStyle(palette.ink2)
             }
         }
         .padding(.leading, 2)
@@ -462,33 +484,8 @@ struct LiveCompactLeading: View {
     }
 }
 
-/// Compact trailing: the timer to the compact target, or `Now`. On an
-/// island limited in width (iOS 27), the minimal treatment instead.
-struct LiveCompactTrailing: View {
-    let state: LiveActivityState
-    let face: LiveFace
-
-    var body: some View {
-        if #available(iOS 27.0, *) {
-            LimitedWidthSwitch(state: state, face: face)
-        } else {
-            LiveCompactTimer(state: state, face: face)
-        }
-    }
-}
-
-@available(iOS 27.0, *)
-struct LimitedWidthSwitch: View {
-    let state: LiveActivityState
-    let face: LiveFace
-    @Environment(\.isDynamicIslandLimitedInWidth) private var limited
-
-    var body: some View {
-        if limited { LiveMinimal(state: state, face: face) } else { LiveCompactTimer(state: state, face: face) }
-    }
-}
-
 struct LiveCompactTimer: View {
+    @Environment(\.livePalette) private var palette
     let state: LiveActivityState
     let face: LiveFace
 
@@ -508,7 +505,7 @@ struct LiveCompactTimer: View {
             }
         }
         .font(.helvetica(fixed: 15, .bold).monospacedDigit())
-        .foregroundStyle(WB.ink)
+        .foregroundStyle(palette.ink)
         .lineLimit(1)
         .minimumScaleFactor(0.7)
     }
@@ -517,6 +514,7 @@ struct LiveCompactTimer: View {
 /// Minimal: the glyph inside a ring the OS fills toward the compact target
 /// (no words); `Now` as text in `leaveNow`; `DEMO` with demo data.
 struct LiveMinimal: View {
+    @Environment(\.livePalette) private var palette
     let state: LiveActivityState
     let face: LiveFace
 
@@ -527,7 +525,7 @@ struct LiveMinimal: View {
                     Text(text.text).font(.helvetica(fixed: face.isDemo ? 10 : 12, .bold))
                     if face.isDemo { Text("DEMO").font(.helvetica(fixed: 6, .bold)) }
                 }
-                .foregroundStyle(WB.ink)
+                .foregroundStyle(palette.ink)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(LiveSpoken.withTags(face, Text(verbatim: text.spoken)))
             } else if let timer = face.compact?.timer {
@@ -538,16 +536,16 @@ struct LiveMinimal: View {
                 } currentValueLabel: {
                     // Demo data: `DEMO` in the ring in place of the glyph (the ring still counts).
                     if face.isDemo {
-                        Text("DEMO").font(.helvetica(fixed: 7, .bold)).foregroundStyle(WB.ink)
+                        Text("DEMO").font(.helvetica(fixed: 7, .bold)).foregroundStyle(palette.ink)
                     } else {
                         LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 14, height: 10)
                     }
                 }
                 .progressViewStyle(.circular)
-                .tint(WB.accent)
+                .tint(palette.accent)
                 .accessibilityLabel(LiveSpoken.timer(face, timer, start: start, target: target))
             } else if face.isDemo {
-                Text("DEMO").font(.helvetica(fixed: 8, .bold)).foregroundStyle(WB.ink).accessibilityLabel(face.spoken)
+                Text("DEMO").font(.helvetica(fixed: 8, .bold)).foregroundStyle(palette.ink).accessibilityLabel(face.spoken)
             } else {
                 LiveGlyphView(face.compact?.glyph ?? .mark).frame(width: 18, height: 12).accessibilityLabel(face.spoken)
             }
@@ -558,6 +556,7 @@ struct LiveMinimal: View {
 /// The watch's Smart Stack (`.small`): the glyph, the big row, then `ferry`
 /// joined with `short` (`6:05 ferry · Can't walk to the 5:20`), then the tags.
 struct LiveWatch: View {
+    @Environment(\.livePalette) private var palette
     let state: LiveActivityState
     let face: LiveFace
 
@@ -569,7 +568,7 @@ struct LiveWatch: View {
             }
             Text(([face.ferry.text] + (face.short.map { [$0.text] } ?? [])).joined(separator: " · "))
                 .font(.helvetica(fixed: 13, .medium))
-                .foregroundStyle(WB.ink)
+                .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .accessibilityLabel(face.spoken)

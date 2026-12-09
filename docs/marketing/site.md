@@ -265,7 +265,7 @@ into `web/site/assets/crops/` (gitignored):
 
 | Crop | From | Keeps |
 |---|---|---|
-| `live-activity.png` | `ios/live-activity-lock-screen.png` (1206 × 500) | the activity, 1118 × 408 from (44, 44), corners (radius 66) transparent: no wallpaper |
+| `live-activity.png` | `ios/live-activity-lock-screen.png` (1206 × 568) | the activity, 1118 × 480 from (44, 44), corners (radius 66) transparent: no wallpaper |
 | `ipad-light.png`, `ipad-dark.png` | `ipad/main-light.png`, `main-dark.png` (2064 × 2672) | the top 2608 rows: under the last timetable rule, above iPadOS's window-resize handle |
 | `watch.png` | `watch/app.png` (416 × 496) | the top 478 rows: under "Next option", above the wave the watch cuts off |
 

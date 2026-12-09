@@ -121,7 +121,7 @@ test("the crops carry only the app's pixels", async () => {
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  expect([la.info.width, la.info.height]).toEqual([1118, 408]);
+  expect([la.info.width, la.info.height]).toEqual([1118, 480]);
   const alpha = (x: number, y: number) => la.data[(y * la.info.width + x) * 4 + 3];
   for (const [x, y] of [
     [0, 0],
@@ -130,7 +130,7 @@ test("the crops carry only the app's pixels", async () => {
     [la.info.width - 1, la.info.height - 1],
   ] as const)
     expect(alpha(x, y), `corner ${x},${y}`).toBe(0);
-  expect(alpha(559, 204)).toBe(255);
+  expect(alpha(559, 240)).toBe(255);
   // The iPad shots stop above iPadOS's resize handle; the watch above its cut-off wave.
   for (const name of ["ipad-light.png", "ipad-dark.png"])
     expect((await sharp(fileURLToPath(new URL(name, crops))).metadata()).height, name).toBe(2608);

@@ -63,28 +63,44 @@ public enum WB {
     /// The boat's outline: none | `edge` (ink, in the light sets only).
     public static let boatEdge: Color? = harbor ? Harbor.edge : nil
 
+    /// One token's four values; nil is "none" (transparent).
+    struct Shades: Sendable {
+        var light: Int?
+        var dark: Int?
+        var lightHC: Int?
+        var darkHC: Int?
+        var color: Color { WB.dynamicOrClear(light: light, dark: dark, lightHC: lightHC, darkHC: darkHC) }
+
+        /// The value for one set, chosen in code (the Live Activity's `LivePalette`), never by the OS.
+        func hex(dark isDark: Bool, increased: Bool) -> Int? {
+            isDark ? (increased ? darkHC : dark) : (increased ? lightHC : light)
+        }
+    }
+
     /// Calm v3 "Sky panel".
     enum Sky {
-        static let bg = dynamic(light: 0xFFFFFF, dark: 0x08172A, lightHC: 0xFFFFFF, darkHC: 0x000000)
-        static let panel = dynamic(light: 0xF3F8FE, dark: 0x0D2038, lightHC: 0xEEF5FE, darkHC: 0x0A1A30)
-        static let ink = dynamic(light: 0x0B2545, dark: 0xEAF2FF, lightHC: 0x04152B, darkHC: 0xFFFFFF)
-        static let ink2 = dynamic(light: 0x5B6B82, dark: 0x93A6C0, lightHC: 0x33445C, darkHC: 0xC9D6E8)
-        static let blue = dynamic(light: 0x1B6CD8, dark: 0x6EAEFF, lightHC: 0x0B4FA8, darkHC: 0x9CC8FF)
-        static let rule = dynamic(light: 0xE4ECF6, dark: 0x17304D, lightHC: 0x9DB3CC, darkHC: 0x4C6A90)
+        enum Hex {
+            static let bg = Shades(light: 0xFFFFFF, dark: 0x08172A, lightHC: 0xFFFFFF, darkHC: 0x000000)
+            static let panel = Shades(light: 0xF3F8FE, dark: 0x0D2038, lightHC: 0xEEF5FE, darkHC: 0x0A1A30)
+            static let ink = Shades(light: 0x0B2545, dark: 0xEAF2FF, lightHC: 0x04152B, darkHC: 0xFFFFFF)
+            static let ink2 = Shades(light: 0x5B6B82, dark: 0x93A6C0, lightHC: 0x33445C, darkHC: 0xC9D6E8)
+            static let blue = Shades(light: 0x1B6CD8, dark: 0x6EAEFF, lightHC: 0x0B4FA8, darkHC: 0x9CC8FF)
+            static let rule = Shades(light: 0xE4ECF6, dark: 0x17304D, lightHC: 0x9DB3CC, darkHC: 0x4C6A90)
+        }
+
+        static let bg = Hex.bg.color
+        static let panel = Hex.panel.color
+        static let ink = Hex.ink.color
+        static let ink2 = Hex.ink2.color
+        static let blue = Hex.blue.color
+        static let rule = Hex.rule.color
     }
 
     /// Study D "Harbor night" (web/brand/studies/woodstock/d-harbor-night.html,
     /// whose token blocks and increased-contrast comment are authoritative).
     /// Yellow means one thing: the boat, and when to leave for it.
     enum Harbor {
-        /// One token's four values; nil is "none" (transparent).
-        struct Shades: Sendable {
-            var light: Int?
-            var dark: Int?
-            var lightHC: Int?
-            var darkHC: Int?
-            var color: Color { WB.dynamicOrClear(light: light, dark: dark, lightHC: lightHC, darkHC: darkHC) }
-        }
+        typealias Shades = WB.Shades
 
         enum Hex {
             static let bg = Shades(light: 0xFFFFFF, dark: 0x0B1626, lightHC: 0xFFFFFF, darkHC: 0x000000)
@@ -144,37 +160,6 @@ public enum WB {
                 default: hex = light
                 }
                 guard let hex else { return .clear }
-                let (r, g, b) = rgb(hex)
-                return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
-            })
-        #endif
-    }
-
-    static func dynamic(light: Int, dark: Int, lightHC: Int, darkHC: Int) -> Color {
-        #if os(watchOS)
-        let (r, g, b) = rgb(dark)  // the watch is always dark
-        return Color(red: r, green: g, blue: b)
-        #elseif canImport(UIKit)
-        return Color(
-            uiColor: UIColor { traits in
-                let isDark = traits.userInterfaceStyle == .dark
-                let high = traits.accessibilityContrast == .high
-                let (r, g, b) = rgb(isDark ? (high ? darkHC : dark) : (high ? lightHC : light))
-                return UIColor(red: r, green: g, blue: b, alpha: 1)
-            })
-        #else
-        return Color(
-            nsColor: NSColor(name: nil) { appearance in
-                let match = appearance.bestMatch(from: [
-                    .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
-                ])
-                let hex: Int
-                switch match {
-                case .darkAqua?: hex = dark
-                case .accessibilityHighContrastAqua?: hex = lightHC
-                case .accessibilityHighContrastDarkAqua?: hex = darkHC
-                default: hex = light
-                }
                 let (r, g, b) = rgb(hex)
                 return NSColor(srgbRed: r, green: g, blue: b, alpha: 1)
             })

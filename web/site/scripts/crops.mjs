@@ -30,10 +30,10 @@ export const OUT = join(here, "../assets/crops");
  * @type {Record<string, { from: string, rect: Rect, radius?: number }>}
  */
 export const CROPS = {
-  // 1206 × 500: the activity's body is 1118 × 408 from (44, 44), corner 66.
+  // 1206 × 568: the activity's body is 1118 × 480 from (44, 44), corner 66.
   "live-activity.png": {
     from: "ios/live-activity-lock-screen.png",
-    rect: { left: 44, top: 44, width: 1118, height: 408 },
+    rect: { left: 44, top: 44, width: 1118, height: 480 },
     radius: 66,
   },
   // 2064 × 2672: the last rule is rows 2594–2595, the handle starts at 2616.

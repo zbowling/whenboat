@@ -870,6 +870,20 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   engine's `spoken`, which never says a duration. The drop order at the
   largest sizes (spec "When it doesn't fit") is not built beyond scaling:
   the view caps Dynamic Type at xxLarge (probe P11, UNVERIFIED).
+- **Colors** (2026-12-08, after the owner found build 4's dark activity
+  unreadable; spec: [live-activity.md "Colors"](../domain/live-activity.md#colors)).
+  Every view reads one `LivePalette` (WhenBoatUI `LivePalette.swift`)
+  from the environment, never a `WB.*` token. The palette is plain sRGB
+  values. `LiveLockScreenOrWatch` reads the appearance, the contrast and
+  `isLuminanceReduced` once and sets the palette, `activityBackgroundTint`
+  and `activitySystemActionForegroundColor` from it. The Lock Screen
+  paints the palette's `ground` itself, opaque. The island's regions
+  (`.livePalette(.dark)`), Always-On and the watch draw the dark set.
+  Woodstock always draws Harbor night's dark set. `Stop` is an outlined
+  capsule, no longer `.bordered`. `LiveGlyphView` takes its colors from
+  the palette. `LivePaletteTests` covers contrast in every case, values
+  that don't depend on the appearance, and a source check that the
+  activity uses no `WB.*`.
 - **Dynamic Island.** Compact leading: the glyph (`mark` leave-by, `buoy`
   be-there-by, `dock` departure) and `DEMO` with demo data. Compact
   trailing: the timer to `compact.timer`, in a width for `m:ss`, `mm:ss` or
@@ -934,8 +948,13 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   `apple/scripts/live-activity-screenshots.sh` photographs each state on a
   fresh iPhone 17.
 - **Verified** on an iPhone 17 simulator (iOS 27.2), 2026-12-07: see
-  [Screenshots](#live-activity-states). **UNVERIFIED:** anything on a
-  device (probes P1–P16 in the spec), background location in the real
+  [Screenshots](#live-activity-states). The colors were checked again on
+  2026-12-08, in every state in light and dark, with Increase Contrast,
+  and with the appearance switched while the activity ran. Each word and
+  glyph measured exactly its palette value on the palette's ground: on
+  the Lock Screen the panel #0D2038 (#0A1A30 with Increase Contrast), in
+  the island black. **UNVERIFIED:** anything on a
+  device (the owner's unreadable dark activity included) (probes P1–P16 in the spec), background location in the real
   world, the stale switch with the app suspended, the watch and CarPlay
   mirrors, the largest text sizes.
 
@@ -2727,11 +2746,16 @@ Surfaces outside the app (`WhenBoatUITests/SurfaceScreenshots`, run only
 with `TEST_RUNNER_WB_SCREENSHOTS=1`; iPhone 17 and iPad Pro 13" simulators,
 iOS 27.2):
 
-- `ios/live-activity-lock-screen.png` (cropped to the activity: the
-  simulator draws the pinned date as "Thu Dec 7"),
-  `ios/live-activity-island-compact.png`, `ios/live-activity-island-expanded.png`:
-  demo mode at 16:48, started from Show on Lock Screen; the timer had run
-  for a few seconds of real time.
+- `ios/live-activity-lock-screen.png` (1206 × 568, cropped to the
+  activity at (44, 44), 1118 × 480; the simulator draws the pinned date as
+  "Thu Dec 7"), `ios/live-activity-island-compact.png` and
+  `ios/live-activity-island-expanded.png`, plus the same three with
+  `-dark`: recaptured 2026-12-08 by `apple/scripts/live-activity-screenshots.sh`
+  (`countdown` and `countdown-dark`, demo mode at 16:48, `-WBDemoLive
+  show`). The timer had run for a few seconds of real time. The simulator
+  draws the Lock Screen activity in the dark set in both appearances, so
+  the light and dark activity are the same apart from the wallpaper around
+  it ([Colors](#live-activity-and-dynamic-island-ios)).
 - `ios/widget-medium-home.png`: the interactive medium widget on the Home
   Screen (`-WBWidgetDemo YES`, status bar 4:48; recaptured 2026-12-06 with
   `to Alameda Seaplane` back in the left column and the Demo marker on the
@@ -2778,10 +2802,18 @@ expanded (`LiveActivityScreens.testLiveActivityState`), into
 6:05 ferry · arrives 6:30`), the scripted trips `on-track`, `might-make`,
 `cannot-next-boat` (`Can't walk to the 5:20 ferry in time` over `Next: 6:05
 ferry · arrives 6:30`), `arrived` (`You're at the terminal`) and `ended`
-(final content at 17:20), then `countdown` and `cannot-next-boat` again in
-dark and at xxLarge text and `countdown` at 24-hour time, after the button
-flows (`On my way` → `Stop` in the reminder sheet; Woodstock offering no
-`Show on Lock Screen` while 13a is off). The status bar, and with it the
+(final content at 17:20). Since 2026-12-08 it photographs every state
+again in dark (`<state>-dark`), and `countdown` and `cannot-next-boat`
+with Increase Contrast on in each appearance (`-hc`). It also photographs
+the appearance changing while the activity runs (`countdown-light-to-dark`,
+`cannot-next-boat-light-to-dark`, `countdown-dark-to-light`), then
+`countdown` at 24-hour time and `countdown` and `cannot-next-boat` at
+xxLarge text. All of this comes after the button flows (`On my way` →
+`Stop` in the reminder sheet; Woodstock offering no `Show on Lock Screen`
+while 13a is off). `ONLY=light|dark|switch|more` runs one set. Every
+state starts from a fresh install, and two throwaway states go first,
+because on a new simulator the first launches, and about every other
+launch on a reused install, started no activity. The status bar, and with it the
 Lock Screen clock, is pinned to each state's instant. The system timers run on the real clock from
 each state's instant, so the digits are a few seconds under the round
 figure. The scripted trips are bands chosen for each claim
