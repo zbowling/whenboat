@@ -618,7 +618,13 @@ final class StoreScreenshots: XCTestCase {
         for f in cards {
             forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
         }
-        var lo = minShift
+        // Never past what this snapshot shows: moved down, content above it (seen at no
+        // other position: a list only reports the cells on screen) would come in under the
+        // top, so a shift back toward the content's top stops 40 pt past the first piece
+        // seen (Woodstock's timetable, 2026-12-09: a shift back predicted clean met the
+        // rows above it, and the solver went back and forth until its tries ran out).
+        let seenTop = (frames + cards).map(\.minY).min() ?? top
+        var lo = max(minShift, min(0, seenTop - top - 40))
         // Never past the end of what's there (the content can't scroll further).
         var hi = max(0, (frames.map(\.maxY).max() ?? bottom) - bottom + 40)
         if let req = required {
@@ -629,7 +635,10 @@ final class StoreScreenshots: XCTestCase {
         // A text's frame takes in its line's leading: 3 pt of it past an edge shows no ink.
         let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.0 + inkless && t < $0.1 - inkless } }
         var candidates: [CGFloat] = [0, lo]
-        for (a, b) in forbidden { candidates += [a, b, a - 1, b + 1] }
+        // Each interval's ends, and its ends inside the leading allowance: a gap narrower
+        // than a point between two intervals (Woodstock's Spanish sheet: its footnote whole
+        // and its first card whole only at 37 to 38 pt) is found too.
+        for (a, b) in forbidden { candidates += [a, b, a - 1, b + 1, a + inkless, b - inkless] }
         return candidates.filter(ok).min { abs($0 - minShift) < abs($1 - minShift) }
     }
 
