@@ -422,7 +422,12 @@ final class StoreScreenshots: XCTestCase {
                 && e.frame.width >= width * 0.8 && hasText(e)
             // Not a scroll bar's indicator or a container as tall as the screen.
             let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
-            if kinds.contains(e.elementType) || labelled, piece, !rowButton {
+            // A text with texts or links inside counts by them: the footnote's
+            // `© OpenStreetMap contributors` is a 42 pt text around a 14 pt link
+            // (Woodstock, 2026-12-09: wholly below the fold, but its frame
+            // straddled the bottom and no position was clean).
+            let wrapper = e.elementType == .staticText && hasText(e)
+            if kinds.contains(e.elementType) || labelled, piece, !rowButton, !wrapper {
                 let name = e.identifier.isEmpty ? e.label : e.identifier
                 var frame = e.frame
                 if e.elementType == .button || e.elementType == .link, frame.width < width * 0.8, frame.height > 30 {

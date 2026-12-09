@@ -38,7 +38,8 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
 - Woodstock, 5:04 PM: a 31 min walk to the Alameda dock from Alameda
   Landing; at Jack London Square the rider is at the dock (no journey
-  line). Its surfaces are checked with the catalog's own fixed words (a
+  line; the iPhone counts down, `Departs in 11 min`). The iPhone's
+  Woodstock has no `NEAR YOU`; Android's does. Its surfaces are checked with the catalog's own fixed words (a
   ferry, a leave-by), not figures.
 
 Change a place or the instant and these figures change with it: re-derive
@@ -153,15 +154,21 @@ def whenboat(cat, platform):
     }
 
 
-def woodstock(cat):
+def woodstock(cat, platform):
     mode = fill(cat, f"mode.{WOODSTOCK_WALK['mode']}")
     near = [fill(cat, "trip.near.spoken")]
-    walk = [near, [fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]]
+    leg = [fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]
+    # The iPhone's Woodstock shows its fixed pair of docks with no `NEAR YOU`
+    # (the first Apple run, 2026-12-09, found none in any scene); Android's shows it.
+    apple = platform == "apple"
+    walk = [leg] if apple else [near, leg]
+    # At Jack London Square the rider is at the dock: no journey line. The
+    # iPhone says so with the dock's countdown (`Departs in 11 min`).
+    at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]] if apple else [near]
     ferry_word = [literal(cat, "ferry.time")]
     return {
         "towards-oakland": {"place": walk, "shot": []},
-        # At Jack London Square the rider is at the dock: no journey line.
-        "towards-alameda": {"place": [near], "shot": []},
+        "towards-alameda": {"place": at_dock, "shot": []},
         "reminder": {"place": walk, "shot": [ferry_word]},
         "timetable": {"place": walk, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
         "dark": {"place": walk, "shot": []},
@@ -172,7 +179,7 @@ def woodstock(cat):
 def main():
     repo, lang, app, platform = sys.argv[1:5]
     cat = catalog(repo, lang)
-    scenes = whenboat(cat, platform) if app == "whenboat" else woodstock(cat)
+    scenes = whenboat(cat, platform) if app == "whenboat" else woodstock(cat, platform)
     if platform == "apple":
         print(json.dumps(scenes, ensure_ascii=False))
         return

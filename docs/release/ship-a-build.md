@@ -227,8 +227,11 @@ ferry and alert time (`10:10 AM ferry`, `9:35 AM`), the Lock Screen's
 Live Activity and Android's live countdown (`10:10 ferry`, `9:35`), the
 timetable's row (`leave by 9:35`), the widget's leave time and ferry, and on Android
 each main-screen scene's headline at the shot. Woodstock's scenes are
-checked the same way (`NEAR YOU`, `31 min walk` from Alameda Landing, and
-the catalog's own words on the sheet, the timetable and the widget).
+checked the same way (`31 min walk` from Alameda Landing, with `NEAR YOU`
+on Android, whose Woodstock shows it and the iPhone's doesn't; at Jack
+London Square, where the rider is at the dock, Android's `NEAR YOU` and
+the iPhone's `Departs in`; and the catalog's own words on the sheet, the
+timetable and the widget).
 
 **Nothing cut at an edge.** Before the shot, every main screen, sheet and
 timetable is scrolled, in slow measured steps, to the nearest place where
