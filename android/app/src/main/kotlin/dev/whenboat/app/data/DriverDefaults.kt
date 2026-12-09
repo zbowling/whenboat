@@ -8,12 +8,21 @@
 // grids stay with location (here/TravelTables.kt): they load only while the
 // switch is on. Without a table there are simply no defaults, and every plan
 // is the typed one.
+//
+// The same read keeps each terminal's access points (the table's three
+// `pointsE6` lists: the gates, the drive drop-off, the bike points) for the
+// main screen's directions button (docs/design/directions.md): public
+// coordinates of the terminal, the same for everyone, never the rider's.
 package dev.whenboat.app.data
 
+import dev.whenboat.core.engine.DirectionsLayers
+import dev.whenboat.core.engine.DirectionsPoint
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.planLine
 import dev.whenboat.core.model.LineWindow
+import dev.whenboat.core.model.TravelLayer
 import dev.whenboat.core.model.TravelTable
+import dev.whenboat.core.model.TravelTerminal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +35,8 @@ data class TerminalDefaults(
     val parkAndWalkMinutes: Int,
     /** The boarding-line windows; empty when the terminal has no allowance. */
     val line: List<LineWindow> = emptyList(),
+    /** The terminal's access points, for directions (docs/design/directions.md, The destination); null: none. */
+    val points: DirectionsLayers? = null,
 )
 
 data class DriverDefaults(
@@ -61,6 +72,9 @@ data class DriverDefaults(
         timeZone: String,
     ): PlanLine? = terminals[terminal]?.line?.takeIf { it.isNotEmpty() }?.let { PlanLine(timeZone, it) }
 
+    /** [terminal]'s own access points (never a `slug@source` entry's); null when the table doesn't list it. */
+    fun directions(terminal: String): DirectionsLayers? = terminals[terminal]?.points
+
     /** The most the line allowance adds at [terminal] (for the commute editor's help line); null when none. */
     fun lineMinutes(terminal: String): Int? = terminals[terminal]?.line?.maxOfOrNull { it.minutes }?.takeIf { it > 0 }
 
@@ -73,10 +87,22 @@ data class DriverDefaults(
                 table
                     ?.terminals
                     .orEmpty()
-                    .mapValues { (id, t) -> TerminalDefaults(t.parkAndWalkMinutes, planLine(table, id, "UTC")?.windows.orEmpty()) },
+                    .mapValues { (id, t) ->
+                        TerminalDefaults(t.parkAndWalkMinutes, planLine(table, id, "UTC")?.windows.orEmpty(), t.directionsLayers())
+                    },
             )
     }
 }
+
+/** The table's `[latE6, lonE6]` pairs as the engine's points (a malformed pair is skipped). */
+private fun TravelLayer?.points(): List<DirectionsPoint> =
+    this
+        ?.pointsE6
+        .orEmpty()
+        .filter { it.size == 2 }
+        .map { (lat, lon) -> DirectionsPoint(lat.toInt(), lon.toInt()) }
+
+private fun TravelTerminal.directionsLayers() = DirectionsLayers(walk = walk.points(), drive = drive.points(), bike = bike.points())
 
 /**
  * The defaults, read once per process on first use and kept (a few numbers a

@@ -2229,6 +2229,53 @@ notifications.
   unrelated goldens (`commute_editor`, `driver_commute_editor`,
   `two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
 
+### Directions to the terminal (built 2026-12-08, Robolectric only)
+
+The main screen's one directions button, WhenBoat and Woodstock
+([directions.md](../design/directions.md)): the `WhenBoatIcons.Directions`
+glyph (a soft diamond with a turn-up-right arrow, the silhouette of Material
+Symbols `directions`, drawn in the house line style), `ink2`, no label.
+
+- **Where:** ending the journey line (placement A: an inline placeholder in
+  `YouLineText`, 16 dp scaled and capped with the line, 6 dp after the text,
+  glued to the last part by a word joiner so it never wraps alone), else
+  after FROM's name (placement B: `NameWithDirections`, 20 dp scaled with
+  the name, 8 dp after its widest line, centred on the first line; the name
+  wraps before it). Never on the widget, tile, countdown, notifications,
+  the sheet or the timetable.
+- **The target:** the route is one TalkBack element with cleared semantics,
+  so the glyph is decoration and the button is a separate 48 dp circle laid
+  over it (`WithDirections`, `DirectionsSpot`: the glyph's centre relative
+  to the route's box, so scrolling moves nothing). `contentDescription` =
+  `directions.label` (`Directions to San Francisco Ferry Building`, the FROM
+  terminal's catalog name, in Woodstock too), `onClickLabel` =
+  `directions.hint.mapApp`; before the route in traversal on the journey
+  line, after it beside the name. The 48 dp circle can reach a few dp past
+  the glyph onto the route's own tap area (the route picker): the button
+  wins there.
+- **The point and link:** `DriverDefaults` (read once from the bundled
+  travel table, whatever the location switch says) now keeps each
+  terminal's three `pointsE6` lists; `directionsUi` (`DirectionsUi.kt`)
+  asks `:core Directions.point` with the **stored** `Getting there`
+  (`AppSettings.gettingThere` as is, so a leftover `auto` walks; an
+  own-time FROM still routes in the stored way, as on the other platforms)
+  and builds the `googleMaps` and `geo` links with `:core Directions.link`.
+  No point for FROM (no table yet, a terminal newer than the table): no
+  button.
+- **A tap:** `MainActions.onDirections` → `openDirections` (`OpenDirections.kt`):
+  `directionsIntents` = the Google Maps link with `CATEGORY_BROWSABLE` and,
+  on API 30+, `FLAG_ACTIVITY_REQUIRE_NON_BROWSER`; the `geo:` pin; the
+  Google link with no flag. `startFirst` tries each, catching
+  `ActivityNotFoundException`; none: nothing happens. No chooser, no
+  `<queries>`, nothing stored or sent to WhenBoat.
+- Tests: `DirectionsTest` (the model in each way, the leftover `auto`, the
+  words in Spanish and Traditional Chinese, a flip, the chain with a fake
+  start and with Robolectric's `ShadowPackageManager` + `checkActivities`,
+  the button's semantics, 48 dp target and fake opener in both placements),
+  `DirectionsScreenshotTest` (`directions_*`), `WoodstockDirectionsTest`,
+  and the re-recorded `trip_*`, `bike_main_*`, `driver_main_line*` and
+  Woodstock `trip_*` goldens. Not yet tapped on a device or emulator.
+
 ## Permissions
 
 | Permission | Why |

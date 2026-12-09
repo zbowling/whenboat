@@ -33,6 +33,8 @@ data class MainActions(
     val onTypedTime: (Int) -> Unit = {},
     /** Woodstock's `Show on Lock Screen` under the answer: the countdown for the next shuttle (decision 13a). */
     val onShowOnLockScreen: () -> Unit = {},
+    /** The directions button (docs/design/directions.md): the activity's [openDirections]; tests pass a fake. */
+    val onDirections: (DirectionsUi) -> Unit = {},
 )
 
 /** What an advisory banner or `Notices for this route` can do. */

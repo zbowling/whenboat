@@ -341,68 +341,78 @@ private fun Route(
     val heardFrom = state.journey?.takeIf { line != null }?.spokenFrom(state.fromName)
     val spoken = spokenRoute(caption, state.fromName, state.toName, heardFrom, rememberChromeWords())
     val chooseLabel = stringResource(R.string.change_route)
-    Row(
-        Modifier
-            .padding(horizontal = gutter)
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        JourneyRail(marks, line)
-        Column(
+    // The directions button (docs/design/directions.md): ending the journey line, else beside FROM's name.
+    val directions = state.directions
+    val spot = remember { DirectionsSpot() }
+    WithDirections(directions, spot, first = line != null, actions.onDirections) {
+        Row(
             Modifier
-                .weight(1f)
-                .padding(start = 12.dp, end = 8.dp)
-                .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
-                .clearAndSetSemantics {
-                    contentDescription = spoken
-                    role = Role.Button
-                    // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
-                    liveRegion = LiveRegionMode.Polite
-                    onClick(chooseLabel) {
-                        actions.onRoute()
-                        true
-                    }
-                },
+                .padding(horizontal = gutter)
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (line != null) {
-                YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM))
-            }
-            // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
-            // The commute model's caption is the engine's, and often none: then `FROM` alone.
-            Label(
-                listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
-                Modifier.onGloballyPositioned(marks.from.placed),
-                onTextLayout = marks.from.firstLine,
-            )
-            Text(state.fromName, Modifier.padding(top = 2.dp), style = WB.type.stopName, color = WB.colors.ink)
-            Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
-            Text(
-                state.toName,
-                Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
-                style = WB.type.stopName,
-                color = WB.colors.ink,
-                onTextLayout = marks.to.lastLine,
-            )
-            if (state.hint) {
-                Text(
-                    stringResource(R.string.trip_hint),
-                    Modifier.padding(top = 6.dp),
-                    style = WB.type.zoneNote,
-                    color = WB.colors.ink2,
+            JourneyRail(marks, line)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, end = 8.dp)
+                    .clickable(role = Role.Button, onClickLabel = chooseLabel, onClick = actions.onRoute)
+                    .clearAndSetSemantics {
+                        contentDescription = spoken
+                        role = Role.Button
+                        // A flip (or the automatic change at a window's end) is spoken; the countdown never is.
+                        liveRegion = LiveRegionMode.Polite
+                        onClick(chooseLabel) {
+                            actions.onRoute()
+                            true
+                        }
+                    },
+            ) {
+                if (line != null) {
+                    YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM), directions = spot.takeIf { directions != null })
+                }
+                // When the caption wraps, each middle dot stays with the word before it (never alone at a line's start).
+                // The commute model's caption is the engine's, and often none: then `FROM` alone.
+                Label(
+                    listOf(state.caption, stringResource(R.string.from)).filter { it.isNotEmpty() }.joinToString(" · ").forWrapping(),
+                    Modifier.onGloballyPositioned(marks.from.placed),
+                    onTextLayout = marks.from.firstLine,
                 )
-            } else {
-                // Room for the dots after TO, less what may reach into the gap below.
-                Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+                NameWithDirections(
+                    state.fromName,
+                    WB.type.stopName,
+                    spot.takeIf { directions != null && line == null },
+                    Modifier.padding(top = 2.dp),
+                )
+                Label(stringResource(R.string.to), Modifier.padding(top = 4.dp))
+                Text(
+                    state.toName,
+                    Modifier.padding(top = 2.dp).onGloballyPositioned(marks.to.placed),
+                    style = WB.type.stopName,
+                    color = WB.colors.ink,
+                    onTextLayout = marks.to.lastLine,
+                )
+                if (state.hint) {
+                    Text(
+                        stringResource(R.string.trip_hint),
+                        Modifier.padding(top = 6.dp),
+                        style = WB.type.zoneNote,
+                        color = WB.colors.ink2,
+                    )
+                } else {
+                    // Room for the dots after TO, less what may reach into the gap below.
+                    Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+                }
             }
+            // The hint names the direction it shows next; the route above then says the new one.
+            CircleButton(
+                WhenBoatIcons.Swap,
+                stringResource(R.string.switch_direction),
+                actions.onFlip,
+                clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
+            )
         }
-        // The hint names the direction it shows next; the route above then says the new one.
-        CircleButton(
-            WhenBoatIcons.Swap,
-            stringResource(R.string.switch_direction),
-            actions.onFlip,
-            clickLabel = stringResource(R.string.flip_to, state.toName, state.fromName),
-        )
     }
 }
 

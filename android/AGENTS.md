@@ -293,6 +293,15 @@ advisory banner").
   (`spokenRoute`; Woodstock's `spokenRoute` with its dock words). Commute-era
   routes, widgets, the tile, the countdown and notifications never show it
   (`JourneyModelTest`, `TripScreenshotTest`, `WoodstockTripTest`).
+- Directions (`docs/design/directions.md`; both flavors, main screen
+  only): one quiet glyph ending the journey line, else after FROM's name
+  (`ui/DirectionsButton.kt`); a separate 48 dp target laid over it, since
+  the route is one TalkBack element. The point is the travel table's
+  (`DriverDefaults.directions`), the links and words `:core Directions`
+  with the stored `gettingThere` (a leftover `auto` walks). A tap is
+  `openDirections` (`ui/OpenDirections.kt`): Google Maps in a non-browser
+  app, else a `geo:` pin, else the browser; no chooser, nothing stored.
+  Tests fake `MainActions.onDirections` and never open a real app.
 - Arrivals (`docs/domain/commute-model.md` section 4): main and timetable
   rows show the engine's `arrives 5:45` after the status (`RowWords`), and
   the main screen `Answer.departed` above the rows (`departed · arrives

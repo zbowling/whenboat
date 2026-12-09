@@ -215,6 +215,12 @@ data class MainUiState(
     val paceEffect: PaceEstimate? = null,
     /** The journey line above FROM and FROM's spoken value (commute-model.md "The journey line"); null: today's route. */
     val journey: JourneyUi? = null,
+    /**
+     * The directions button for FROM (docs/design/directions.md): at the end
+     * of the journey line, or next to FROM's name without one. Null when the
+     * travel table has no point for FROM: no button.
+     */
+    val directions: DirectionsUi? = null,
 )
 
 /**
@@ -620,5 +626,7 @@ fun mainUiState(
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
         journey = journey,
+        // The stored `Getting there`, as every platform reads it for directions (a leftover `auto` walks).
+        directions = directionsUi(inputs.driver, route.from.id, route.from.name, inputs.settings.gettingThere, inputs.lang),
     )
 }

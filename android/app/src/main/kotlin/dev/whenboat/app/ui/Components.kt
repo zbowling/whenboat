@@ -118,6 +118,21 @@ object WhenBoatIcons {
             width = 1.5f,
         )
 
+    /**
+     * Directions (docs/design/directions.md): a soft diamond with an arrow
+     * turning up and right, the silhouette of Material Symbols `directions`
+     * and Apple's `arrow.triangle.turn.up.right.diamond`, drawn here in the
+     * house line style.
+     */
+    val Directions =
+        lineIcon(
+            "directions",
+            "M10.8 3.3a1.7 1.7 0 0 1 2.4 0l7.5 7.5a1.7 1.7 0 0 1 0 2.4l-7.5 7.5a1.7 1.7 0 0 1-2.4 0l-7.5-7.5a1.7 1.7 0 0 1 0-2.4Z",
+            "M9.2 15.6v-2.6a2 2 0 0 1 2-2h4.6",
+            "M13.6 8.8l2.2 2.2-2.2 2.2",
+            width = 1.6f,
+        )
+
     /** ↓↑: switch direction. */
     val Swap = lineIcon("swap", "M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.5 8.5 16 5l3.5 3.5", width = 1.9f)
     val Back = lineIcon("back", "M15 5l-7 7 7 7", width = 1.8f)

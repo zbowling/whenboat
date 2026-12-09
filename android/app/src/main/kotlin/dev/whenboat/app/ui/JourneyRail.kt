@@ -10,8 +10,12 @@
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -30,6 +34,8 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -106,20 +112,35 @@ class JourneyMarks {
  * Apple and the web): the characters stay the engine's, so the layout never
  * changes when the dot goes. Its words are FROM's spoken value, so the line
  * itself is never read: it sits inside the route's one element.
+ *
+ * With [directions], the directions glyph ends the line (docs/design/directions.md,
+ * placement A): an inline placeholder glued to the last part, so it wraps
+ * with it and never sits alone on a line.
  */
 @Composable
 fun YouLineText(
     line: YouLine,
     marks: JourneyMarks,
     modifier: Modifier = Modifier,
+    directions: DirectionsSpot? = null,
 ) {
     val joined = remember(line.text) { line.text.wholeParts() }
     var unseen by remember(joined) { mutableStateOf(emptyList<Int>()) }
+    val style = capped(WB.type.youLine, WB.type.youLineMax)
+    val glyph = directions != null
+    val inline =
+        if (directions == null) {
+            emptyMap()
+        } else {
+            val placeholder = Placeholder(lineGlyphWidth(style), lineGlyphSize(style), PlaceholderVerticalAlign.TextCenter)
+            mapOf(DIRECTIONS_INLINE to InlineTextContent(placeholder) { Box(Modifier.fillMaxSize()) { LineGlyph(directions) } })
+        }
     Text(
-        remember(joined, unseen) { youLineText(joined, unseen) },
+        remember(joined, unseen, glyph) { youLineText(joined, unseen, glyph) },
         modifier.onGloballyPositioned(marks.you.placed),
-        style = capped(WB.type.youLine, WB.type.youLineMax),
+        style = style,
         color = WB.colors.ink2,
+        inlineContent = inline,
         onTextLayout = { layout ->
             marks.you.firstLine(layout)
             val ends = dotsEndingLines(layout, joined)
@@ -127,6 +148,9 @@ fun YouLineText(
         },
     )
 }
+
+/** The directions glyph's inline content id in the You line. */
+private const val DIRECTIONS_INLINE = "directions"
 
 /** Where a wrapped line ends in the ` · ` before a break: that dot's index in [text], one per line but the last. */
 internal fun dotsEndingLines(
@@ -137,19 +161,31 @@ internal fun dotsEndingLines(
         (layout.getLineEnd(i, visibleEnd = true) - 1).takeIf { it in text.indices && text[it] == DOT }
     }
 
-/** [text] with `You` (the engine's first part) at weight 500 and the dots at [unseen] not drawn. */
+/**
+ * [text] with `You` (the engine's first part) at weight 500 and the dots at
+ * [unseen] not drawn; with [directions], the glyph's placeholder last, right
+ * after the last part and glued to it by a word joiner (the line breaker
+ * otherwise may break before a placeholder, leaving the glyph alone on a
+ * line at 320 dp).
+ */
 internal fun youLineText(
     text: String,
     unseen: List<Int>,
+    directions: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
         append(text)
         if (text.startsWith(YOU)) addStyle(SpanStyle(fontWeight = FontWeight.Medium), 0, YOU.length)
         unseen.forEach { addStyle(SpanStyle(color = Color.Transparent), it, it + 1) }
+        if (directions) {
+            append(WORD_JOINER)
+            appendInlineContent(DIRECTIONS_INLINE)
+        }
     }
 
 private const val YOU = "You"
 private const val DOT = '·'
+private const val WORD_JOINER = "\u2060"
 
 /**
  * The rail beside the route's text: fill the row's height (the row measures

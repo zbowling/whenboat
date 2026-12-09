@@ -89,6 +89,7 @@ import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.TripSettingsUi
 import dev.whenboat.app.ui.TripSetupScreen
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.openDirections
 import dev.whenboat.app.ui.pickRow
 import dev.whenboat.app.ui.rememberAnimationsDisabled
 import dev.whenboat.app.ui.rememberChromeWords
@@ -384,6 +385,8 @@ private fun Root(vm: AppViewModel) {
                             onGettingThere = vm::chooseGettingThere,
                             onTypedTime = vm::typeTimeToFrom,
                             onShowOnLockScreen = { withNotifications(vm::showNextOnLockScreen) },
+                            // Google Maps, else any maps app's pin, else the browser; nothing stored, nothing sent to WhenBoat.
+                            onDirections = { openDirections(context, it) },
                         ),
                     returnedFrom = returnedFrom,
                     onFocusReturned = vm.nav::focusReturned,

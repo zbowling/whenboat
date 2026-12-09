@@ -312,6 +312,15 @@ The click handler lives with the main screen (`ui/MainScreen.kt`'s route
 block), the URLs come from `:core` `Directions.link`, and the activity
 start is one small `openDirections(context, links)` that tests can fake.
 
+**Built on Android (step 2, 2026-12-08, both flavors, Robolectric only):**
+`ui/DirectionsUi.kt` (the point and links), `ui/DirectionsButton.kt` (the
+glyph in both placements and the 48 dp target laid over it, since the
+route is one TalkBack element), `ui/OpenDirections.kt` (the chain), wired
+through `MainActions.onDirections`. The glyph is glued to the journey
+line's last part with a word joiner: Android's line breaker otherwise
+breaks before an inline placeholder. Detail and tests:
+[android.md](../platforms/android.md#directions-to-the-terminal-built-2026-12-08-robolectric-only).
+
 ## Web board
 
 - One `<a href target="_blank" rel="noopener noreferrer">`, so

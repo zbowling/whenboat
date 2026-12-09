@@ -74,6 +74,8 @@ import dev.whenboat.app.ui.ACCESSIBILITY_FONT_SCALE
 import dev.whenboat.app.ui.AdvisoryActions
 import dev.whenboat.app.ui.AdvisoryBanner
 import dev.whenboat.app.ui.AnswerPanel
+import dev.whenboat.app.ui.DirectionsSpot
+import dev.whenboat.app.ui.DirectionsUi
 import dev.whenboat.app.ui.DotSeparatedText
 import dev.whenboat.app.ui.EmptyPanel
 import dev.whenboat.app.ui.GettingThereRow
@@ -82,6 +84,7 @@ import dev.whenboat.app.ui.JourneyRail
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.Mark
+import dev.whenboat.app.ui.NameWithDirections
 import dev.whenboat.app.ui.Notice
 import dev.whenboat.app.ui.ReturnFocus
 import dev.whenboat.app.ui.Rows
@@ -92,6 +95,7 @@ import dev.whenboat.app.ui.TAIL_OVERHANG
 import dev.whenboat.app.ui.TextLink
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.WhenBoatIcons
+import dev.whenboat.app.ui.WithDirections
 import dev.whenboat.app.ui.YOU_TO_FROM
 import dev.whenboat.app.ui.YouLineText
 import dev.whenboat.app.ui.noServiceToday
@@ -207,11 +211,11 @@ fun WoodstockMainScreen(
                         AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
-                        RouteBlock(ui, gutter)
+                        RouteBlock(ui, gutter, actions.onDirections)
                         ModeRow(ui, gutter, actions)
                     } else {
                         Spacer(Modifier.height(SWITCH_TO_ROUTE))
-                        RouteBlock(ui, gutter)
+                        RouteBlock(ui, gutter, actions.onDirections)
                         ModeRow(ui, gutter, actions)
                         if (banner != null) {
                             Spacer(Modifier.height(Space.routeToBanner))
@@ -408,6 +412,7 @@ private fun Half(
 private fun RouteBlock(
     ui: WoodstockUiState,
     gutter: Dp,
+    onDirections: (DirectionsUi) -> Unit,
 ) {
     val stopCenter =
         with(LocalDensity.current) {
@@ -416,36 +421,43 @@ private fun RouteBlock(
         } / 2
     val marks = remember { JourneyMarks() }
     val line = ui.main?.journey?.line
-    Row(
-        Modifier
-            .padding(horizontal = gutter)
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .clearAndSetSemantics {
-                contentDescription = ui.spokenRoute
-                liveRegion = LiveRegionMode.Polite
-            },
-    ) {
-        JourneyRail(marks, line)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            if (line != null) YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM))
-            Text(
-                ui.fromLabel,
-                Modifier.onGloballyPositioned(marks.from.placed),
-                style = WB.type.stopName,
-                color = WB.colors.ink,
-                onTextLayout = marks.from.firstLine,
-            )
-            Spacer(Modifier.height(BETWEEN_STOPS))
-            Text(
-                ui.toLabel,
-                Modifier.onGloballyPositioned(marks.to.placed),
-                style = WB.type.stopName,
-                color = WB.colors.ink,
-                onTextLayout = marks.to.lastLine,
-            )
-            // Room for the dots after TO, less what may reach into the gap below.
-            Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+    // The directions button (docs/design/directions.md, Woodstock): ending the journey line, else beside FROM's dock.
+    val directions = ui.main?.directions
+    val spot = remember { DirectionsSpot() }
+    WithDirections(directions, spot, first = line != null, onDirections) {
+        Row(
+            Modifier
+                .padding(horizontal = gutter)
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min)
+                .clearAndSetSemantics {
+                    contentDescription = ui.spokenRoute
+                    liveRegion = LiveRegionMode.Polite
+                },
+        ) {
+            JourneyRail(marks, line)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                if (line != null) {
+                    YouLineText(line, marks, Modifier.padding(bottom = YOU_TO_FROM), directions = spot.takeIf { directions != null })
+                }
+                NameWithDirections(
+                    ui.fromLabel,
+                    WB.type.stopName,
+                    spot.takeIf { directions != null && line == null },
+                    textModifier = Modifier.onGloballyPositioned(marks.from.placed),
+                    onTextLayout = marks.from.firstLine,
+                )
+                Spacer(Modifier.height(BETWEEN_STOPS))
+                Text(
+                    ui.toLabel,
+                    Modifier.onGloballyPositioned(marks.to.placed),
+                    style = WB.type.stopName,
+                    color = WB.colors.ink,
+                    onTextLayout = marks.to.lastLine,
+                )
+                // Room for the dots after TO, less what may reach into the gap below.
+                Spacer(Modifier.height((TAIL_BELOW_TO - stopCenter - TAIL_OVERHANG).coerceAtLeast(0.dp)))
+            }
         }
     }
 }

@@ -337,7 +337,9 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 ### Main screen
 
 - **Shows:** as the iPhone app: caption, the journey line above FROM
-  (`JourneyModel.kt`), the `Getting there` row under the route while
+  (`JourneyModel.kt`), the directions button ending it or beside FROM's
+  name (`DirectionsButton.kt`, `DirectionsUi.kt`, `OpenDirections.kt`;
+  docs/design/directions.md), the `Getting there` row under the route while
   location is in use (`TravelModeRow.kt`; docs/design/mode-picker.md),
   answer panel (headline, detail,
   next, up to 3 notes, zone note; the private `AnswerText` in

@@ -140,7 +140,11 @@ class TripScreenshotTest {
     /** The journey line in the worst case for height: the first-trip hint under TO. */
     @Test fun aWalkAwayWithTheHint() = main("trip_main_walk_away_hint", TripDemo.inputs(at1648, spot = TripDemo.downtown, hint = true))
 
-    /** A metric region at 320 dp: `You · 1.4 km away · 33 min walk` still fits on one line. */
+    /**
+     * A metric region at 320 dp: `You · 1.4 km away · 33 min walk` fits on one
+     * line, but not with the directions glyph after it: it wraps after a dot,
+     * and the glyph stays with `33 min walk` (docs/design/directions.md).
+     */
     @Test
     @Config(qualifiers = "w320dp-h852dp-xxhdpi")
     fun aWalkAwayMetricNarrow() =
