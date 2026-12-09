@@ -1,7 +1,7 @@
 // The travel table's files and the CI checks that need no router
 // (docs/domain/travel-time.md "CI (no routing)"): a synthetic build written to
 // a temporary folder passes and each kind of damage fails; the committed copies
-// in the app and web folders pass once they ship; the owner's landmarks and
+// in the app and web folders pass once they ship; the landmarks and
 // ground truth are well-formed and evaluate as pure lookups.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +16,7 @@ import {
   checkTravelDir,
   decodeTravel,
   encodeTravel,
-  ownerPendingRecord,
+  fieldChecksRecord,
   sidecarFor,
   sidecarText,
   TRAVEL_DESTINATIONS,
@@ -81,8 +81,8 @@ const PASSED: ValidationReport = {
   },
   landmarks: { checked: 0, pending: [], unset: [], skipped: [], failures: [], passed: true },
 };
-/** The owner's checks still open: no ground truth yet, one landmark unplaced and one placeholder range. */
-const OWNER_OPEN: ValidationReport = {
+/** The field checks still open: no ground truth yet, one landmark unplaced and one placeholder range. */
+const FIELD_CHECKS_LEFT: ValidationReport = {
   passed: false,
   graph: [graphCheck("walk"), graphCheck("drive")],
   groundTruth: {
@@ -386,18 +386,18 @@ describe("CI checks on one folder", () => {
   });
 });
 
-describe("owner-pending (beta) builds", () => {
+describe("field-checks-open (beta) builds", () => {
   const pending = (edit: (s: TravelSidecar) => void = () => undefined) =>
     fresh(table, (s) => {
-      s.validation = structuredClone(OWNER_OPEN);
-      s.ownerPending = ownerPendingRecord(s.validation);
+      s.validation = structuredClone(FIELD_CHECKS_LEFT);
+      s.fieldChecksOpen = fieldChecksRecord(s.validation);
       edit(s);
     });
   const problems = (dir: string) => checkTravelDir(dir, "sfbay", { plainTable: true }).join("; ");
 
-  it("pass when only the owner's ground truth and landmarks are open, exactly as recorded", () => {
+  it("pass when only the ground truth and landmarks are open, exactly as recorded", () => {
     expect(problems(pending())).toBe("");
-    const rec = ownerPendingRecord(OWNER_OPEN);
+    const rec = fieldChecksRecord(FIELD_CHECKS_LEFT);
     expect(rec.groundTruth).toEqual({
       walks: 0,
       drives: 0,
@@ -417,12 +417,12 @@ describe("owner-pending (beta) builds", () => {
     expect(rec.note).toMatch(
       /^Beta\. Every automated check passed\. The field checks are not complete: .*passed: false/,
     );
-    expect(rec.note).not.toMatch(/owner|npm run|--/i);
+    expect(rec.note).not.toMatch(/to-?do|npm run|--/i);
   });
 
   it("still fail on any other damage", () => {
     // Without the record it's an ordinary failed validation.
-    expect(problems(pending((s) => delete s.ownerPending))).toMatch(/validation did not pass$/);
+    expect(problems(pending((s) => delete s.fieldChecksOpen))).toMatch(/validation did not pass$/);
     // An automated check failing.
     expect(problems(pending((s) => (s.validation!.graph[1]!.passed = false)))).toMatch(/graph consistency failed/);
     expect(problems(pending((s) => (s.checks.ferryRows = 1)))).toMatch(/1 ferry rows/);
@@ -436,23 +436,23 @@ describe("owner-pending (beta) builds", () => {
       problems(
         pending((s) => s.validation!.groundTruth.failures.push({ id: "w1", problem: "hi 20 < 25", excepted: null })),
       ),
-    ).toMatch(/ground truth w1: hi 20 < 25 \(no owner exception\)/);
+    ).toMatch(/ground truth w1: hi 20 < 25 \(no exception recorded\)/);
     // A record that no longer says what is open.
-    expect(problems(pending((s) => (s.ownerPending!.landmarks.unplaced = [])))).toMatch(/record does not match/);
-    expect(problems(pending((s) => (s.ownerPending!.groundTruth.walks = 3)))).toMatch(/record does not match/);
-    // Nothing open for the owner, yet validation failed.
+    expect(problems(pending((s) => (s.fieldChecksOpen!.landmarks.unplaced = [])))).toMatch(/record does not match/);
+    expect(problems(pending((s) => (s.fieldChecksOpen!.groundTruth.walks = 3)))).toMatch(/record does not match/);
+    // No field check open, yet validation failed.
     expect(
       problems(
         pending((s) => {
           s.validation!.groundTruth = { ...PASSED.groundTruth };
           s.validation!.landmarks = { ...PASSED.landmarks };
-          s.ownerPending = ownerPendingRecord(s.validation!);
+          s.fieldChecksOpen = fieldChecksRecord(s.validation!);
         }),
       ),
-    ).toMatch(/nothing is open for the owner/);
-    // A fully validated build carries no owner-pending record.
-    expect(problems(fresh(table, (s) => (s.ownerPending = ownerPendingRecord(OWNER_OPEN))))).toMatch(
-      /records owner checks as pending, but validation passed/,
+    ).toMatch(/no field check is open/);
+    // A fully validated build carries no field-checks-open record.
+    expect(problems(fresh(table, (s) => (s.fieldChecksOpen = fieldChecksRecord(FIELD_CHECKS_LEFT))))).toMatch(
+      /records field checks as pending, but validation passed/,
     );
   });
 });
@@ -488,7 +488,7 @@ const groundTruth = JSON.parse(
   readFileSync(join(SERVICE_ROOT, "travel", "ground-truth.json"), "utf8"),
 ) as GroundTruthFile;
 
-describe("owner landmarks and ground truth", () => {
+describe("landmarks and ground truth", () => {
   it("are well-formed: unique ids, known terminals and modes, points from allowed sources", () => {
     const ids = landmarks.landmarks.map((l) => l.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -749,7 +749,7 @@ describe("owner landmarks and ground truth", () => {
   });
 });
 
-// The committed copies don't exist until the owner ships a full, validated build
+// The committed copies don't exist until a full, validated build ships
 // (`npm run travel -- ship`); from then on every check applies.
 const shipped = TRAVEL_DESTINATIONS.some((d) => existsSync(join(REPO, d.dir, travelFileName("sfbay"))));
 
@@ -770,27 +770,27 @@ describe.skipIf(!shipped)("the committed travel table", () => {
     if ((JSON.parse(provenance) as TravelSidecar).version === sidecar().version) expect(provenance).toBe(shippedText);
   });
 
-  // The owner's landmarks and timed trips, re-run on the committed files. A
-  // beta shipped with --owner-pending may leave open only what its sidecar
-  // records (the owner may close items without re-shipping); any failure fails.
-  it("passes every owner landmark; any unplaced or unset one is recorded as pending the owner", () => {
+  // The landmarks and timed trips, re-run on the committed files. A
+  // beta shipped with --field-checks-open may leave open only what its sidecar
+  // records (items may close without re-shipping); any failure fails.
+  it("passes every landmark; any unplaced or unset one is recorded as pending", () => {
     const r = checkLandmarks(committed(), landmarks);
     expect(r.failures).toEqual([]);
-    const rec = sidecar().ownerPending;
+    const rec = sidecar().fieldChecksOpen;
     const open = [...r.pending, ...r.unset.map((u) => u.id)];
     const recorded = rec ? [...rec.landmarks.unplaced, ...rec.landmarks.unset.map((u) => u.id)] : [];
     expect(open.filter((id) => !recorded.includes(id))).toEqual([]);
   });
 
   it("carries the pipeline's own note, word for word, in every committed copy", () => {
-    const rec = sidecar().ownerPending;
-    if (rec) expect(rec.note).toBe(ownerPendingRecord(sidecar().validation!).note);
+    const rec = sidecar().fieldChecksOpen;
+    if (rec) expect(rec.note).toBe(fieldChecksRecord(sidecar().validation!).note);
   });
 
-  it("holds every timed trip, and is complete unless recorded as pending the owner", () => {
+  it("holds every timed trip, and is complete unless recorded as pending", () => {
     const r = checkGroundTruth(committed(), sfbay, groundTruth);
     expect(r.failures.filter((f) => f.excepted === null)).toEqual([]);
-    if (!r.complete) expect(sidecar().ownerPending?.mode).toBe("owner-pending");
+    if (!r.complete) expect(sidecar().fieldChecksOpen?.mode).toBe("field-checks-open");
   });
 });
 

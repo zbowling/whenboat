@@ -108,7 +108,7 @@ struct ClockBody: View {
     var showsRows = true
     var gutter: CGFloat = WB.Metric.gutter
     var narrow = false
-    var showsAdvisory = true  // The owner's advisory banner, directly above the answer panel.
+    var showsAdvisory = true  // the WhenBoat advisory banner, directly above the answer panel.
     var showsJourney = true  // The journey line and the dots after TO (commute-model.md): main screen only.
 
     /// Sheets go through the environment's action when there is one (the Mac popover).

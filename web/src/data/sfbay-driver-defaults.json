@@ -1,5 +1,5 @@
 {
-  "_note": "Driver defaults the board needs without the travel table (docs/domain/travel-time.md, \"Driver defaults\"): each terminal's usual park-and-walk minutes and its boarding-line windows. Must match access[*].parkAndWalkMinutes and access[*].line in service/src/regions/sfbay.ts (test/driver-defaults.test.ts checks). PROVISIONAL numbers, owner decision 2026-12-07.",
+  "_note": "Driver defaults the board needs without the travel table (docs/domain/travel-time.md, \"Driver defaults\"): each terminal's usual park-and-walk minutes and its boarding-line windows. Must match access[*].parkAndWalkMinutes and access[*].line in service/src/regions/sfbay.ts (test/driver-defaults.test.ts checks). PROVISIONAL numbers, decision 2026-12-07.",
   "region": "sfbay",
   "terminals": {
     "sf-ferry-building": { "parkAndWalkMinutes": 15 },

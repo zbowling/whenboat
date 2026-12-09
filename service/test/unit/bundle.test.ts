@@ -151,7 +151,7 @@ describe("what a bundle may hold", () => {
   it("every configured source has a license note, none a note to ourselves", () => {
     for (const s of sfbay.sources) {
       expect(LICENSE_NOTES[s.id], s.id).toBeDefined();
-      expect(LICENSE_NOTES[s.id], s.id).not.toMatch(/owner|verify|to-?do/i);
+      expect(LICENSE_NOTES[s.id], s.id).not.toMatch(/verify|to-?do|pending|\b(we|us|our)\b/i);
     }
   });
 
@@ -260,7 +260,7 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
     // Published with the timetable (linked from /licenses): who lists the
     // license and what it requires, never a note to ourselves.
     expect(LICENSE_NOTE).toMatch(/Mobility Database lists its license as .*ODC-By.*Attribution required\.$/);
-    expect(LICENSE_NOTE).not.toMatch(/owner|verify|to-?do/i);
+    expect(LICENSE_NOTE).not.toMatch(/verify|to-?do|pending|\b(we|us|our)\b/i);
     expect(bundle.manifest.operators.map((o) => o.attribution)).toEqual(sidecar.attribution);
     expect(bundle.manifest.links).toEqual({
       terminals: "/v1/regions/sfbay/terminals",

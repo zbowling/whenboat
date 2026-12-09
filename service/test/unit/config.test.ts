@@ -86,7 +86,7 @@ describe("ingest workflow", () => {
   });
 });
 
-// Hosts are owner decisions recorded in several products (2026-12-06): the API
+// Hosts are decisions recorded in several products (2026-12-06): the API
 // is api.whenboat.com, the departure board whenboat.app, and the marketing,
 // legal and support pages whenboat.com. A release client pointed at a host no
 // Worker serves fails for every rider, so any drift fails here. The client

@@ -7,7 +7,7 @@ declare const __WB_SHOW_PLAY__: boolean;
 /**
  * SHOW_OSS=true renders the "Open source" block and a footer "Source code"
  * link to SOURCE_URL. Off by default: the code is Apache-2.0, but the
- * repository stays private until the owner publishes it
+ * repository stays private until it is published
  * (docs/release/open-source.md).
  */
 export const SHOW_OSS: boolean = __WB_SHOW_OSS__;

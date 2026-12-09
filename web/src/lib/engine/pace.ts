@@ -9,7 +9,7 @@
 // nothing in the answer engine calls them yet. travel.ts keeps its own
 // `holdCandidate` and `holdBasis` until the engines are joined.
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `PACES` (owner question 1),
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `PACES` (open question 1),
 // `GETTING_THERE` (question 6) and `PACE` (the tuning). A later pick edits
 // those tables, not the rules.
 
@@ -18,7 +18,7 @@ import { clockTime, fullTime, localDate } from "./time";
 import type { TravelMode } from "./travel";
 import type { Clock } from "./types";
 
-// ─── The owner's open choices ───
+// ─── Open choices ───
 
 export interface PaceStep {
   /** Stored in settings. */
@@ -31,7 +31,7 @@ export interface PaceStep {
   default: boolean;
 }
 
-/** Owner question 1: label set A, plain (recommended), three steps. */
+/** Open question 1: label set A, plain (recommended), three steps. */
 export const PACES: readonly PaceStep[] = [
   { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
@@ -46,7 +46,7 @@ export const PACES: readonly PaceStep[] = [
 
 export type GettingThere = "walk" | "bike" | "auto" | "drive" | "other";
 
-/** Owner question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4. */
+/** Open question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4. */
 export const GETTING_THERE: readonly {
   id: GettingThere;
   label: string;
@@ -67,8 +67,8 @@ export const PACE = {
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
   usualDates: 5,
-  // `Arrive early` for a rider with nothing stored: 5 (owner decision 2026-12-07). Woodstock has its own
-  // 2 on the apps (owner decision 2026-12-07); the board has no Woodstock variant, so `woodstockDefault` is only
+  // `Arrive early` for a rider with nothing stored: 5 (decision 2026-12-07). Woodstock has its own
+  // 2 on the apps (decision 2026-12-07); the board has no Woodstock variant, so `woodstockDefault` is only
   // here to match the fixtures.
   buffer: { default: 5, woodstockDefault: 2, min: 0, max: 30 },
   hereHorizonMinutes: 90,
@@ -309,7 +309,7 @@ export function usualMinutes(args: {
   const today = localDate(args.now, args.timeZone);
   const past = longestOver((date) => date < today);
   const learned: Usual = { ...all, pastDate: past?.minutes === all.minutes && past.mode === all.mode };
-  // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+  // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
   if (dates.length >= PACE.usualDates) return learned;
   return learned.minutes > base.minutes ? learned : base;
 }

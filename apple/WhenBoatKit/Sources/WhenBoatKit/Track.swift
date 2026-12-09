@@ -48,7 +48,7 @@ public enum TrackBoardingGlyph: String, Hashable, Sendable { case warning }
 
 public struct TrackBoarding: Hashable, Sendable {
     public var sailingId: String
-    /// A small warning sign before the label (owner, 2026-12-07: no time in the caption).
+    /// A small warning sign before the label (decision 2026-12-07: no time in the caption).
     public var glyph: TrackBoardingGlyph
     /// `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing.
     public var label: String
@@ -92,17 +92,17 @@ public struct TrackLayout: Hashable, Sendable {
 }
 
 public enum TrackConstants {
-    /// Boarding usually starts this long before departure. OWNER-STATED
+    /// Boarding usually starts this long before departure. STATED
     /// 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
     /// departure (not always)". Every word built on it is hedged (`likely`).
     public static let boardingLeadMinutes = 10
-    /// Routes that differ. 77075 (the water shuttle) has no boarding phase until the owner answers spec question 3.
+    /// Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered.
     public static let boardingLeadMinutesByRoute: [String: Int?] = ["77075": nil]
     public static let minWindowMinutes = 60
     /// At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)).
     public static let leadRoomMinutes = 20
     /// A departed boat lingers on the track this long after its departsAt (spec
-    /// §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3
+    /// §17.2). PROPOSED 2026-12-06 from the report "there for a minute or 3
     /// after departure time"; not yet confirmed. It is a look only: a lingering
     /// boat has left and can't be caught.
     public static let lingerMinutes = 2
@@ -123,10 +123,10 @@ public enum TrackConstants {
     public static let overlap = 44.0
     /// The buoy is hidden this close to the berth, where the pier is the mark.
     public static let buoyClearance = 24.0
-    /// The buoy is never nearer than this to the docked boat's center (owner decision 2026-12-06).
+    /// The buoy is never nearer than this to the docked boat's center (decision 2026-12-06).
     public static let buoyMinGap = 34.0
     /// At Leave now the boat's center is this far before the buoy: its bow at
-    /// the buoy, never on top of it (owner decision 2026-12-06).
+    /// the buoy, never on top of it (decision 2026-12-06).
     public static let leaveGap = 23.0
     /// A boat past the leave mark is never nearer than this past the buoy:
     /// side by side with it, its stern clear of the lamp, never on top of it.
@@ -209,7 +209,7 @@ extension Engine {
         let n = WBTime.millis(now)
         if n >= WBTime.millis(t.departsAt) { return .departed }
         if n < WBTime.millis(t.dockAt) { return .approaching }
-        // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, owner question 10).
+        // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
         let later = e.estimate == .fresh && (e.predicted.map { $0 > e.scheduled } ?? false)
         if let end = t.boardingEnd, n < WBTime.millis(end), !later { return .boarding }
         return .atDock

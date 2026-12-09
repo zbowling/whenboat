@@ -10,11 +10,11 @@
      honesty and accessibility critiques (the changes are listed on the page,
      under "What changed in round 2"). Nothing here is built.
 
-     The calmest reading of the owner's brief. The v3 wave stays as it is.
+     The calmest reading of the brief. The v3 wave stays as it is.
      The boat steps along it toward a small, quiet dock, one whole minute at a
      time: the timetable counting down, never a position. A hollow buoy marks
      your leave-by. While the boat the words name is likely boarding
-     (owner-stated, ~10 min before departure, UNVERIFIED), the engine's label
+     (stated, ~10 min before departure, UNVERIFIED), the engine's label
      "5:20 likely boarding" sits under it. At departure the boat slips behind
      the pier and fades. A boat past your leave time turns into an outline and
      carries on to the dock. While the answer is current the wave drifts very
@@ -253,7 +253,7 @@
   <p><b>The buoy is your leave-by.</b> When your boat reaches it, the number says <q>Leave now</q>. Every boat you can still catch is left of the
     buoy. A boat past your leave time is right of it, drawn as an outline (panel fill, <code>ink2</code> edge: told apart by shape, 5.1:1 or more), and the
     note says so in words. The outline doesn't say <q>missed</q>: without location the engine only knows the leave time has passed.</p>
-  <p><b>Boarding is a guess, so the words are hedged.</b> <code>BOARDING_LEAD_MINUTES = 10</code> (owner-stated, UNVERIFIED, "not always").
+  <p><b>Boarding is a guess, so the words are hedged.</b> <code>BOARDING_LEAD_MINUTES = 10</code> (stated, UNVERIFIED, "not always").
     The label names the sailing, <q>5:20 likely boarding</q>, so it can't be read as a caption for your buoy, and the spoken
     <q>The 5:20 PM ferry is likely boarding.</q> goes after the notes and before the zone note. Both are proposed engine strings, to be pinned in
     <code>service/fixtures/</code>. The label goes only to a boat the words name: the answer's sailing, or the one the note names.</p>
@@ -292,14 +292,14 @@
   <h2>Still open, or outside this study</h2>
   <ul class="wide">
     <li><b>Woodstock's rule-2 note still says <q>usual</q></b> (<q>Past your usual leave time for the 5:04 ferry</q>): it is today's engine
-      string. woodstock.md wants it gone; that is an engine change plus a fixture edit, to make before the owner judges the Woodstock track.</li>
+      string. woodstock.md wants it gone; that is an engine change plus a fixture edit, to make before the Woodstock track is judged.</li>
     <li><b>Apple's footnote says <q>live estimates</q></b> when the realtime overlay is fresh (ClockScreen.swift). Next to a moving boat that reads as
       tracking. Rename it (for example <q>operator estimates</q>), move it into the engine's footnote segments and pin it, before realtime returns.</li>
     <li><b>Other readers of <code>answer.spoken</code></b> (the Siri intent, the Mac menu bar's label) would say <q>likely boarding</q> too: refresh
       them at boarding start and departure, or give them a summary without the sentence.</li>
     <li><b>On the web board</b>, the spoken summary isn't the panel's label today; the boarding sentence would go in real, visually hidden text in
       <code>#notes</code> (after the notes, before the zone note), not in the live region.</li>
-    <li><b>Owner questions this round adds:</b> is the label on a boat past your leave time wanted at all, or only when a reach rule says
+    <li><b>Open questions this round adds:</b> is the label on a boat past your leave time wanted at all, or only when a reach rule says
       <q>might make it</q>? Should a confident <q>can't make it</q> look different from the outline? Should the boat you can still catch glide in from
       off-stage at the switch (more noticeable, but it crosses 54 track-minutes in a second)?</li>
   </ul>
@@ -318,7 +318,7 @@ const DATA = JSON.parse(document.getElementById("engine").textContent);
    PROPOSED engine additions (spec-draft.md §4, §10, as revised here).
    Not in the engine yet. Pure: answer + timetable + plan + now → track.
    ====================================================================== */
-const BOARDING_LEAD_MINUTES = 10;                          // UNVERIFIED, owner-stated 2026-12-06: "not always"
+const BOARDING_LEAD_MINUTES = 10;                          // UNVERIFIED, stated 2026-12-06: "not always"
 const BOARDING_LEAD_MINUTES_BY_ROUTE = { "77075": null };  // PENDING question 4: no boarding phase for the water shuttle yet
 const TRACK_MIN_WINDOW_MINUTES = 60;
 const TRACK_LEAD_ROOM_MINUTES = 20;                        // W = max(60, ceil10(T + 20))
@@ -1161,7 +1161,7 @@ const study = {
       : !this.docVisible || !this.phones.some((p) => p.shown && p.footVisible) ? "paused (the foot isn't on screen)"
       : "running: the swell rolls toward the dock, 60 s per wavelength; bob ±1.5 pt over 6 s; real time";
     el.innerHTML = `<b>Ambient:</b> ${why} · <b>Foot redraws:</b> ${this.running ? this.fps + " fps" : "0 fps (nothing moves)"} · ` +
-      `<b>Boarding lead:</b> ${BOARDING_LEAD_MINUTES} min (UNVERIFIED, owner-stated); water shuttle: none until question 4`;
+      `<b>Boarding lead:</b> ${BOARDING_LEAD_MINUTES} min (UNVERIFIED, stated); water shuttle: none until question 4`;
   },
 
   /* ---- Deterministic frames for shoot-a-quiet-tide.mjs ---- */

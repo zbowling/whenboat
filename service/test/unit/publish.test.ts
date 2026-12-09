@@ -499,12 +499,12 @@ describe("the catalog's retired list against the version a publish actually repl
   });
 
   // Second review, Low: the region's replacement map isn't part of a version's content, so the
-  // owner can correct it and publish the same feed again. Third review: only a forced publish
+  // config can be corrected and the same feed published again. Third review: only a forced publish
   // (`import --force`, which republishing the same feed needs anyway) lets the corrected
   // replacement win over a live stored one, and it does so for the current version too.
   const corrected = (c: Snapshot) => c.catalog.terminals.map((t) => t.id).find((id) => id !== "alameda-seaplane")!;
 
-  it("a replacement the owner corrected in the region config replaces the stored one, under --force", async () => {
+  it("a replacement corrected in the region config replaces the stored one, under --force", async () => {
     const { a, b, c } = await versions();
     const store = new MemoryStore(() => T0);
     await publishSnapshot(store, a, { now: T0, replacements });
@@ -526,7 +526,7 @@ describe("the catalog's retired list against the version a publish actually repl
   });
 
   // Third review 2026-12-06, major: the main real case. The version with the wrong replacement
-  // is live; the owner corrects the region config and runs `import --force`.
+  // is live; the region config is corrected and `import --force` runs.
   it("a corrected replacement reaches the version that is already current, under --force", async () => {
     const { a, b, c } = await versions();
     const store = new MemoryStore(() => T0);
@@ -590,7 +590,7 @@ describe("the catalog's retired list against the version a publish actually repl
 });
 
 describe("publishing while another run cleans up", () => {
-  // Two publishes can overlap: the daily ingest and an owner's `npm run import`, say. One run's
+  // Two publishes can overlap: the daily ingest and a manual `npm run import`, say. One run's
   // cleanup must never delete a version that is current, or that becomes current again while
   // it runs, and a publish must never point at a version whose objects a cleanup removed.
   const HOUR = 3600_000;
@@ -875,7 +875,7 @@ describe("publishing while another run cleans up", () => {
   });
 
   it("claims run on the wall clock, never on a pinned `now` (import --now)", async () => {
-    // An owner's run with `now` pinned three hours back dies mid-cleanup. Its claim must read as
+    // A manual run with `now` pinned three hours back dies mid-cleanup. Its claim must read as
     // fresh to a run ten minutes later, not as three hours old and lapsed.
     const { store, v6, now6, v1Again } = await fullHistory();
     const pinned = now6 - 3 * HOUR;
@@ -1010,7 +1010,7 @@ describe("static import runs", () => {
   });
 
   it("a run that succeeds after an overlapping run that started later failed leaves that failure recorded", async () => {
-    // The owner's `npm run import` overlaps the scheduled run: the older run's success must not
+    // A manual `npm run import` overlaps the scheduled run: the older run's success must not
     // hide that the newer run found a broken feed (/health would say ok until the next day).
     const store = new MemoryStore(() => T0);
     const good = server(() => zipFeed(demo));

@@ -93,7 +93,7 @@ class WoodstockSurfacesTest {
                 .requestedPermissions
                 .orEmpty()
                 .toList()
-        // The next shuttle's Live Update (decision 13a) is off until the owner approves it; On my way with location is Later (13b).
+        // The next shuttle's Live Update (decision 13a) is off until approved; On my way with location is Later (13b).
         assertTrue(!LiveFeatures.WOODSTOCK_COUNTDOWN)
         assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" !in requested, "the Live Update permission")
         assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" !in requested, "a location foreground service")

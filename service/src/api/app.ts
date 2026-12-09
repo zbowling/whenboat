@@ -225,7 +225,7 @@ async function manifest(d: Data, r: RegionConfig): Promise<Payload> {
 }
 
 /**
- * The owner's advisories for a region. A missing object means none. A document
+ * WhenBoat advisories for a region. A missing object means none. A document
  * that is unusable as a whole answers 503, never an empty 200, so clients keep
  * their cached advisories; an invalid item is dropped. Logs hold the message
  * and advisory ids only.
@@ -258,12 +258,12 @@ async function advisories(d: Data, r: RegionConfig): Promise<StoredAdvisory[]> {
 /** Operator alerts (only when realtime is configured) plus WhenBoat advisories; needs no snapshot. */
 async function alerts(d: Data, r: RegionConfig): Promise<Payload> {
   const rt = await d.json<RealtimeDoc>(keys.realtime(r.id));
-  const owner = await advisories(d, r);
+  const published = await advisories(d, r);
   const body: AlertsResponse = {
     apiVersion: 1,
     region: r.id,
     observedAt: rt?.observedAt ?? null,
-    alerts: alertsFeed(rt?.alerts ?? [], owner, r.timeZone, d.deps.now()),
+    alerts: alertsFeed(rt?.alerts ?? [], published, r.timeZone, d.deps.now()),
   };
   return json(body, CACHE.realtime);
 }

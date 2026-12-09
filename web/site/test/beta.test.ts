@@ -369,7 +369,7 @@ describe("POST /api/beta", () => {
     ).toBe(200);
   });
 
-  it("a daily cap on welcomes: past it, sign-ups are stored and thanked the same, and wait for the owner", async () => {
+  it("a daily cap on welcomes: past it, sign-ups are stored and thanked the same, and wait for a manual send", async () => {
     const c = world({ cap: 2 });
     const answers = [];
     for (const email of ["one@example.com", "two@example.com", "three@example.com"]) {

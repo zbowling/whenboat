@@ -7,7 +7,7 @@
 // table is the page's second tab ("Saturday and Sunday"). The page's empty
 // "unavailable" row in each table (the midday gap) is not a boat.
 //
-// UNVERIFIED, for the owner (docs/data-pipeline.md "Transcribed timetables"):
+// UNVERIFIED (docs/data-pipeline.md "Transcribed timetables"):
 // - The page gives no dates and no holiday table ("Schedules vary between
 //   weekdays, weekends, and holidays"). The holidays below follow the
 //   operator's alerts of 2025, seen only as search snippets: Christmas Day

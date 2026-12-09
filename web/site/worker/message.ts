@@ -1,6 +1,6 @@
-// The private beta's emails: the welcome (TestFlight links) and the owner's
-// rare updates. Pure and import-free on purpose: the Worker uses it, and so do
-// the owner's scripts (site/scripts/beta-*.mjs), which Node runs directly.
+// The private beta's emails: the welcome (TestFlight links) and the rare
+// updates. Pure and import-free on purpose: the Worker uses it, and so do
+// the beta scripts (site/scripts/beta-*.mjs), which Node runs directly.
 // Runbook: docs/marketing/beta-signup.md.
 
 /** The public TestFlight links (docs/release/testflight.md). Anyone may join; they're shared freely. */
@@ -94,7 +94,7 @@ export function welcomeMessage(opts: {
 }
 
 /**
- * An owner-written update for one person: their text (and HTML, if given)
+ * A hand-written update for one person: their text (and HTML, if given)
  * with a footer saying why they get it and their own unsubscribe link.
  */
 export function updateMessage(opts: {

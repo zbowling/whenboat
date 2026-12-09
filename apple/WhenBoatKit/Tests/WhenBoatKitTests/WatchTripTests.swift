@@ -7,7 +7,7 @@ import Testing
 // choice"): applied on the wrist with `YOUR CHOICE`, the swap, kept or
 // cleared by what the phone sends next, `Use iPhone's trip`, the picker's
 // lists (only served destinations), and the complications reading the same
-// state. Owner decisions, no shared fixture: the choice never leaves the watch.
+// state. Watch-only decisions, no shared fixture: the choice never leaves the watch.
 
 @Suite("Watch: the watch's own trip choice")
 struct WatchTripTests {
@@ -65,7 +65,7 @@ struct WatchTripTests {
         let d = try #require(WatchTrip.decision(phone: phone, choice: toSF, settings: settings, catalog: store.terminals))
         #expect(d.timeline[0].minutes == 15 && d.timeline[0].pair == toSF.pair)
         // SF → Seaplane is also the phone's evening leg, so the phone's legs follow from
-        // there (owner W7): the choice ends when the phone comes round to it.
+        // there (item W7): the choice ends when the phone comes round to it.
         #expect(d.timeline.dropFirst().allSatisfy { leg in phone.timeline.contains(leg) })
         // Elsewhere: the default time, as the phone's decision would have it.
         let other = WatchChoice(from: Self.harborBay, to: Self.sf, setAt: now)
@@ -107,7 +107,7 @@ struct WatchTripTests {
     }
 
     @Test func theChoiceEndsWhenThePhonesOwnTripComesRoundToIt() throws {
-        // Owner W7: a morning swap to the way home ends once the phone's evening leg is that trip.
+        // Item W7: a morning swap to the way home ends once the phone's evening leg is that trip.
         let (settings, store, phone) = try Self.scene()
         let now = TripWiring.morning
         let morning = try #require(phone.leg(at: now))

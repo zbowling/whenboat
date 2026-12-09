@@ -903,7 +903,7 @@ describe("foreground alert: what a due alert shows (reminders/cases.json deliver
 
 describe("telemetry (route counts: none in v1, opt-in later)", () => {
   it("v1 has no route counts: the build flag is off", () => {
-    // Owner decision 2026-12-06: "No telemetry in v1; opt-in later". Turning
+    // Decision 2026-12-06: "No telemetry in v1; opt-in later". Turning
     // it on needs the privacy policy, inventory and store answers first.
     expect(TELEMETRY_AVAILABLE).toBe(false);
   });

@@ -115,7 +115,7 @@ class WoodstockTripTest {
     }
 
     /**
-     * Owner report 2026-12-08: a fresh launch in Alameda in the
+     * Field report 2026-12-08: a fresh launch in Alameda in the
      * afternoon showed `Towards Alameda`. The docks are close, so an indoor
      * fix (over 30 m) is held for nothing and the time of day shows the way
      * back of an Alameda-to-Oakland morning habit. Rule 5 reads the same

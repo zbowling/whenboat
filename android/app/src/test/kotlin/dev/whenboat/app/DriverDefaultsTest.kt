@@ -90,7 +90,7 @@ class DriverDefaultsTest {
         assertNull(driver.line(sf, tz))
         assertNull(driver.lineMinutes(sf))
         assertNull(driver.parking("vallejo"))
-        // The commute editor takes only an approved terminal's parking (one that lists a line): owner question D3.
+        // The commute editor takes only an approved terminal's parking (one that lists a line): open question D3.
         assertEquals(12, driver.commuteUsual(seaplane))
         assertNull(driver.commuteUsual(sf))
         assertNull(driver.startParking(sf, DEFAULT_PARKING_AND_WALK_MINUTES))

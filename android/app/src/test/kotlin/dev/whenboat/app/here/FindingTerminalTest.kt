@@ -29,7 +29,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The owner's report (Play closed test, versionCode 3): first run, `Use my
+ * A field report (Play closed test, versionCode 3): first run, `Use my
  * location`, precise location allowed, the phone has a precise fix within a
  * few seconds, and yet `Finding your terminal…` stays for about 25 s and then
  * says `Couldn't find you just now`.

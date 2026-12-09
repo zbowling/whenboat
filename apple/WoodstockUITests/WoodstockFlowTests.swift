@@ -61,7 +61,7 @@ final class WoodstockFlowTests: XCTestCase {
     }
 
     /// Monday 9:12 AM (the shuttle doesn't run on Mondays), on the real
-    /// bundled timetable: study D's quiet panel (owner decision 2026-12-06,
+    /// bundled timetable: study D's quiet panel (decision 2026-12-06,
     /// docs/design/woodstock.md, States). The engine's `No boats today` and
     /// next boat, then no rows and no `Remind me to leave`, 30 pt between the
     /// words and the wave (`.quiet .wave`) and `Full timetable ›` 6 under the
@@ -318,7 +318,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no alert for another route's boat")
     }
 
-    /// No telemetry in v1 (owner decision 2026-12-06, `Telemetry.available`
+    /// No telemetry in v1 (decision 2026-12-06, `Telemetry.available`
     /// is false): Settings has no route counts switch and says nothing about
     /// route counts, the Privacy footer and the Reset footer included. The
     /// form loads lazily, so each screenful is checked on the way down.

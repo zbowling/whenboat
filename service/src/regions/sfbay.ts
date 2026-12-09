@@ -122,7 +122,7 @@ export const sfbay: RegionConfig = {
           checked: "2026-12-06",
           evidence: 'stops.txt 43002 stop_name "Angel Island-No Service to Tiburon"',
         },
-        // Unconfirmed as sold (plan owner question 6): the card's tables are all
+        // Unconfirmed as sold (plan open question 6): the card's tables are all
         // to or from San Francisco and list no ride between two Marin terminals.
         {
           from: "angel-island",
@@ -217,20 +217,20 @@ export const sfbay: RegionConfig = {
   // 43f105a8…, stops.txt dated 2026-10-28. Drive points are where the local
   // GraphHopper `car` profile snaps that stop onto OpenStreetMap (Geofabrik
   // norcal, data date 2026-12-05). No point comes from commercial imagery. Every
-  // minute is an UNVERIFIED placeholder from the spec's table until the owner
-  // sets it (owner decision 5). pier-41 and pier-48 have no entry until
+  // minute is an UNVERIFIED placeholder from the spec's table until it is
+  // set (decision 5). pier-41 and pier-48 have no entry until
   // something serves them.
   //
   // Golden Gate Ferry's terminals (the last five entries) come the same way
   // from the District's GTFSTransitData.zip (sha256 3bf02b79…, stops.txt dated
   // 2026-09-04, fetched 2026-12-06), marked `feed: "goldengateferry"`, and from
   // the same OpenStreetMap graph. Never 511. Their minutes are placeholders by
-  // analogy with the spec's table, UNVERIFIED and owner-pending like the rest.
+  // analogy with the spec's table, UNVERIFIED and field-checks-open like the rest.
   //
   // Bike (docs/domain/travel-time.md "Bike", B1): the bike comes aboard, and
   // no entry names bike points yet, so bikes route to the walk gates. Every
   // `bikeBoardingMinutes` is 1, PROVISIONAL: the Ferry Building's gates and
-  // Larkspur's long pier may need 2 once the owner times a boarding (B1a).
+  // Larkspur's long pier may need 2 once a boarding is timed (B1a).
   access: {
     "sf-ferry-building": {
       // Riders board at the gates' platform stops (72011, 72013, 72012), but
@@ -265,7 +265,7 @@ export const sfbay: RegionConfig = {
       drive: { e6: [37794535, -122392109], source: "osm", ref: "car snap of GTFS parent station 7201 (26 m)" },
       dropOffMinutes: 2,
       parkAndWalkMinutes: 15,
-      // UNVERIFIED: owner to time the signal-dense Embarcadero approach.
+      // UNVERIFIED: the signal-dense Embarcadero approach is still to be timed.
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -277,7 +277,7 @@ export const sfbay: RegionConfig = {
       dropOffMinutes: 2,
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
-      // UNVERIFIED: owner to check how long trains on Embarcadero West block the crossings (spec's format example: 2).
+      // UNVERIFIED: how long trains on Embarcadero West block the crossings is still to be checked (spec's format example: 2).
       crossingDelayMinutes: 2,
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -288,7 +288,7 @@ export const sfbay: RegionConfig = {
       dropOffMinutes: 2,
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
-      // UNVERIFIED: the same Embarcadero West tracks as oakland; owner to check.
+      // UNVERIFIED: the same Embarcadero West tracks as oakland; to be checked.
       crossingDelayMinutes: 2,
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -331,7 +331,7 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
       drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
       dropOffMinutes: 1,
-      // PROVISIONAL (owner decision 2026-12-07, travel-time.md "Driver defaults"): was 6. One real
+      // PROVISIONAL (decision 2026-12-07, travel-time.md "Driver defaults"): was 6. One real
       // weekday-morning drive said the plan was far too late: finding a space, the walk from the lot.
       parkAndWalkMinutes: 12,
       approachDelayMinutes: 0,
@@ -439,7 +439,7 @@ export const sfbay: RegionConfig = {
       ],
       drive: { e6: [37944789, -122508912], source: "osm", ref: "car snap of GTFS stop 43004 (50 m, unnamed way)" },
       dropOffMinutes: 2,
-      // UNVERIFIED: a large car park; owner to time the walk from its far end.
+      // UNVERIFIED: a large car park; the walk from its far end is still to be timed.
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -517,7 +517,7 @@ export const sfbay: RegionConfig = {
     // OpenStreetMap's (norcal extract, data date 2026-12-05, the same graph) and
     // Golden Gate Ferry's GTFS; neither operator publishes stop coordinates, and
     // none comes from commercial imagery or 511.
-    // Every minute is an UNVERIFIED placeholder by analogy, owner-pending like
+    // Every minute is an UNVERIFIED placeholder by analogy, field-checks-open like
     // the rest.
     //
     // Treasure Island Ferry boards at the Ferry Building's Gate B, which is
@@ -565,7 +565,7 @@ export const sfbay: RegionConfig = {
         ref: "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)",
       },
       dropOffMinutes: 1,
-      // UNVERIFIED: the landing's car park; owner to time it.
+      // UNVERIFIED: the landing's car park; still to be timed.
       parkAndWalkMinutes: 5,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -596,7 +596,7 @@ export const sfbay: RegionConfig = {
         ref: "car snap of OSM node 1396367828 (83 m)",
       },
       dropOffMinutes: 1,
-      // UNVERIFIED: the operator sends riders to public lots and street parking (its parking page); owner to time it.
+      // UNVERIFIED: the operator sends riders to public lots and street parking (its parking page); still to be timed.
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -614,7 +614,7 @@ export const sfbay: RegionConfig = {
   // `/spt` gives only tower nodes, so a tree edge over a bridge is a straight
   // chord; any chord from one side of a box to the other stays inside the
   // stretch's convex hull and so crosses the box. A drive path whose edge
-  // touches a box makes the cell "no estimate" in v1 (owner decision 7). The
+  // touches a box makes the cell "no estimate" in v1 (decision 7). The
   // Bay Bridge west span is cut at the SF shoreline (-122.3875) so the I-80
   // viaduct over SoMa stays out.
   bridges: [

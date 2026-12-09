@@ -11,7 +11,7 @@
 <style>
 /* Porthole Clock — WhenBoat v2 study.
    Layout: one column. A white route ticket on pale sky; the answer inside a rope porthole that floats
-   on a light-blue sea band (static wave edge, the owner's boat riding it); rows and footnote sit in the sea.
+   on a light-blue sea band (static wave edge, the WhenBoat boat riding it); rows and footnote sit in the sea.
    Display face: Barlow Semi Condensed 500/600/700 (OFL). Body: the platform system font. */
 
 /* ---------- Tokens (light = harbor morning, dark = night crossing) ---------- */
@@ -249,7 +249,7 @@ a { text-decoration:none; }
     <ul>
       <li>Ring: 30 rope beads, one per minute. Each bead is a round-capped line 12 long, 6 wide, rotated 34° off the tangent (the rope twist). Lit beads = min(minutes left, 30), clockwise from 12 o'clock; spent beads are half-width in <code>spent</code>, so lit and spent differ by shape as well as color.</li>
       <li>A 16-wide <code>bed</code> circle under the beads makes the life ring; the glass is a <code>card</code> disc with a 1.5 <code>ink</code> rim.</li>
-      <li>Sea: a flat band whose top edge is a row of quadratic humps (wavelength 72, amplitude 4.5) with a 2-wide <code>foam</code> stroke. The owner's mark rides one crest, unmodified.</li>
+      <li>Sea: a flat band whose top edge is a row of quadratic humps (wavelength 72, amplitude 4.5) with a 2-wide <code>foam</code> stroke. The WhenBoat mark rides one crest, unmodified.</li>
       <li>All of it is lines, circles and quadratic curves: SwiftUI <code>Path</code>/<code>Circle</code>, Compose <code>drawLine</code>/<code>drawCircle</code>/<code>quadraticTo</code>, inline SVG on the web.</li>
     </ul>
   </div>

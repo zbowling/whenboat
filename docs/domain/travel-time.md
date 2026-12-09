@@ -19,7 +19,7 @@
 >   and the precompute, `npm run travel` (details and the full run in
 >   [data-pipeline.md](../data-pipeline.md) "Travel-time table");
 > - the table, version `tt-261205-b30d9b2a`, shipped with
->   `npm run travel -- ship --owner-pending` to
+>   `npm run travel -- ship --field-checks-open` to
 >   `apple/WhenBoat/Resources/Travel/`, `android/app/src/main/assets/travel/`
 >   and `web/public/data/` (whenboat.com `/data/` through `SHARED`), with
 >   `/licenses#travel` and `THIRD_PARTY_NOTICES.md`.
@@ -35,7 +35,7 @@
 > Seaplane's parking 12, an 8-minute boarding-line allowance on its weekday
 > commute-hour boats). The engines, the table format and all three
 > platforms' wiring are built, and the table was **rebuilt and re-shipped
-> the same day with both** (`ship --owner-pending`): version
+> the same day with both** (`ship --field-checks-open`): version
 > `tt-261205-3fe2c72e`, the same 16 entries, 123,511 B deflated. Every
 > routing cell is byte-identical to `tt-261205-2e3f0133`; only Seaplane's
 > two numbers, the version and the sidecar moved. See
@@ -47,7 +47,7 @@
 > owner questions (B1 to B15). Built: the fixtures, the three engines, the
 > pipeline (`TRAVEL_VERSION` 6, the `bike` and `bike_lo` profiles in the
 > fresh graph `graph-travel-v5`), the table (**`tt-261205-c541f28d`**, 174,462 B
-> deflated, shipped with `ship --owner-pending`), and `Getting there` and
+> deflated, shipped with `ship --field-checks-open`), and `Getting there` and
 > On my way on Apple, Android and the web board, in WhenBoat and
 > Woodstock. After the review of the first bike table
 > (`tt-261205-50579de0`, not released) a bike's band never says "at the
@@ -59,7 +59,7 @@
 > ferry, snaps, gate walks, graph consistency at every terminal and mode
 > that has estimates), but the owner's ground truth (30 walks, 10 drives)
 > and seven landmarks (five unplaced, two placeholder ranges) are still open. The
-> sidecar's `ownerPending` names them, and CI accepts exactly that.
+> sidecar's `fieldChecksOpen` names them, and CI accepts exactly that.
 > Step 7 is built on that beta table: the Apple and Android providers and
 > the `From where you are` Settings section in WhenBoat and Woodstock on
 > iPhone, iPad and Android phones, and the web board's section
@@ -330,7 +330,7 @@ alameda-seaplane does): see
 ### Golden Gate Ferry's terminals
 
 **Built 2026-12-07** (owner decision 2026-12-06: Golden Gate Ferry is a go).
-Everything here is UNVERIFIED and owner-pending like the rest of the table.
+Everything here is UNVERIFIED and field-checks-open like the rest of the table.
 
 - **Sources.** Gates are the stop coordinates in the District's own feed
   (`GTFSTransitData.zip`, sha256 `3bf02b79…`, `stops.txt` dated 2026-09-04,
@@ -417,7 +417,7 @@ unchanged ([data-pipeline.md](../data-pipeline.md), "Travel-time table"). Neithe
 or GTFS (and 511's copy is never used), so the points are
 **OpenStreetMap's**, read from the same norcal extract the graph is built
 from (data date 2026-12-05), plus Golden Gate Ferry's own GTFS gate at the
-Ferry Building. All of it is UNVERIFIED and owner-pending like the rest.
+Ferry Building. All of it is UNVERIFIED and field-checks-open like the rest.
 
 - **`treasure-island`**: OSM node 9335172179, "Treasure Island Ferry
   Terminal" (`foot` snaps it at 0 m). The drive point is `car`'s snap onto
@@ -905,17 +905,17 @@ truth and the landmarks test the graph against the world.
   flags.
 - **Built 2026-12-06 (owner to confirm): a beta ship mode.** The owner
   wanted a v1 beta with location before the ground truth exists.
-  `npm run travel -- ship --owner-pending` ships a build whose validation
+  `npm run travel -- ship --field-checks-open` ships a build whose validation
   fails **only** because the owner's own checks are open: ground truth
   incomplete, landmarks unplaced (`point: null`), or landmarks whose range
-  is still a placeholder (`ownerToSet` in `landmarks.json`; evaluated and
+  is still a placeholder (`rangeToSet` in `landmarks.json`; evaluated and
   listed as `unset`, neither passing nor failing). Every automated check
   must pass: the format, size, checksums, ferry and snap checks, a gate
   walk for every gate, and graph consistency at every terminal and mode. No
   timed trip may fail without the owner's exception, and no placed
   landmark with a set range may fail. `ship` re-runs the landmark and
   ground-truth lookups against the committed files, then records what is
-  open as `ownerPending` in the sidecar and in the committed provenance
+  open as `fieldChecksOpen` in the sidecar and in the committed provenance
   (`service/travel/sfbay-travel.json`). The validation result itself stays
   `passed: false`.
 - CI accepts that record and nothing else. `checkTravelDir` fails a build
@@ -1619,7 +1619,7 @@ answer's boat only.
 - **Merge checklist. The web must not deploy ahead of the apps: step
   6.** Steps 1 to 5 were done on
   2026-12-07 (merged onto the Golden Gate Ferry table, rebuilt as
-  `tt-261205-3fe2c72e`, shipped with `--owner-pending`); **step 6 is the
+  `tt-261205-3fe2c72e`, shipped with `--field-checks-open`); **step 6 is the
   owner's and is open**:
   1. Merge after the travel-table branch.
   2. Rebuild the table from the new config (`npm run travel`, then
@@ -1760,7 +1760,7 @@ answer's boat only.
 > **Built: all of it.** This section, the fixtures (`service/fixtures/`,
 > listed under [Fixtures](#fixtures-bike)), the engines (TypeScript,
 > Kotlin, Swift), the region config, the pipeline, the table **`tt-261205-c541f28d`**
-> (shipped `--owner-pending`: no timed ride exists yet) and the platforms'
+> (shipped `--field-checks-open`: no timed ride exists yet) and the platforms'
 > screens, on the default decisions B1 to B6 below, each of which is also
 > an [owner question](#owner-questions-bike). Every number in this section
 > is UNVERIFIED tuning, and `bikeBoardingMinutes` is PROVISIONAL, until
@@ -1974,7 +1974,7 @@ Steps, as walk's and drive's:
      line; whether OSM lets bikes use the tube's walkway is UNVERIFIED);
      Treasure Island → `sf-ferry-building` by bike is `off(noRoute)`; a
      point 150 m inland on each terminal's own shore has bike `hi` ≤ 6 min.
-   - `ship --owner-pending` names the open bike ground truth like the
+   - `ship --field-checks-open` names the open bike ground truth like the
      walk's and drive's.
    - **Across the water (CI, no routing):** `bikeShoreProblems` fails a
      table with a bike cell at `lo` 0 and `hi` 12 min or more that holds a
@@ -2125,7 +2125,7 @@ Hand-written, additive (no walk or drive expectation changed):
    truth; after the review, `TRAVEL_VERSION` 6 (the straddle rule) and the
    across-the-water check.
 3. **The owner runs the build** on the local GraphHopper and ships the
-   table (`ship --owner-pending` until the bike ground truth exists).
+   table (`ship --field-checks-open` until the bike ground truth exists).
 4. **Platforms:** `Bike` in `Getting there` on Apple, Android and the web
    (WhenBoat and Woodstock), the On my way mode, demo injection, and the
    docs in B6.

@@ -53,8 +53,8 @@ export interface Deps {
 
 /**
  * The most welcomes the Worker sends in any 24 hours. Past it, sign-ups are
- * still stored and thanked the same way, and welcome_sent_at stays empty for
- * the owner to review and send with beta-retry-welcomes.mjs. It keeps the
+ * still stored and thanked the same way, and welcome_sent_at stays empty, to be
+ * reviewed and sent with beta-retry-welcomes.mjs. It keeps the
  * form from being used to mail many strangers in a day.
  */
 export const WELCOME_DAILY_CAP = 200;

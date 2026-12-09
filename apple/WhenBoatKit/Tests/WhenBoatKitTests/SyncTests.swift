@@ -31,7 +31,7 @@ private func shown(_ state: ClockState?) -> String {
 
 @Suite("Timetable sync: offline coverage, staged replacement, realtime")
 struct SyncTests {
-    // MARK: Owner item 1: a same-version refresh keeps the installed days
+    // MARK: Item 1: a same-version refresh keeps the installed days
 
     /// Install the bundle, refresh successfully against the same version, go
     /// offline, and answer three weeks later: past the 14-day download window
@@ -95,7 +95,7 @@ struct SyncTests {
         #expect(store.hasDay("2026-12-20"))
     }
 
-    // MARK: Owner item 2: atomic replacement
+    // MARK: Item 2: atomic replacement
 
     /// A version change interrupted after the first new day: the old manifest,
     /// catalog and days stay together for every reader (a separate store
@@ -217,7 +217,7 @@ struct SyncTests {
     /// every installed day: nothing is downloaded again, and three weeks later,
     /// offline, the answer is the bundle's own. Before, the restage kept only
     /// the 14-day window, so this said `Timetable expired` while the days had
-    /// been on disk (owner item 1 again, once per upgraded install).
+    /// been on disk (item 1 again, once per upgraded install).
     @Test func upgradingAFlatBundledStoreKeepsItsDays() async throws {
         let s = try BundledTimetableTests.sidecar()
         let now = BundledTimetableTests.ordinaryMorning(s)
@@ -378,7 +378,7 @@ struct SyncTests {
                 == .skipped("cache already has \(s.version)"))
     }
 
-    // MARK: Owner item 6: realtime while visible
+    // MARK: Item 6: realtime while visible
 
     /// First launch: the bundled manifest has no realtime, so nothing polls.
     /// The manifest sync then learns that realtime exists; polling starts at

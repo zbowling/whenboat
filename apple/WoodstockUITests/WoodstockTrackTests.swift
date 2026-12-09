@@ -5,7 +5,7 @@ import XCTest
 /// dock + 2 margin) at Tue 2026-12-08, one solid yellow boat (the one the
 /// number is for), the next sailing as a small later-sailing mark, a sailing
 /// you're past leaving for as an outline, and no boarding label (the shuttle
-/// has no boarding phase until the owner answers). The ambient is frozen at
+/// has no boarding phase until spec question 3 is answered). The ambient is frozen at
 /// phase 0 (`-WBTrackStill YES`). Run by apple/scripts/track-screenshots.sh.
 @MainActor
 final class WoodstockTrackTests: XCTestCase {

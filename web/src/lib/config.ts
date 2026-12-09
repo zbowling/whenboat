@@ -55,7 +55,7 @@ export const APP_VERSION: string = version;
 
 /**
  * The build-time flag for anonymous route counts (`POST /v1/telemetry`,
- * docs/privacy/telemetry.md). **Off in v1** (owner decision 2026-12-06: "No
+ * docs/privacy/telemetry.md). **Off in v1** (decision 2026-12-06: "No
  * telemetry in v1; opt-in later"). While it is false the board sends no
  * count and keeps no once-a-day log (it removes one an earlier build left),
  * and Settings has no switch or copy about route counts, whatever the stored

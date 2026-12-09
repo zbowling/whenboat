@@ -69,7 +69,7 @@ targets:
           UIApplicationSupportsMultipleScenes: true
         # Background app refresh (AppModel.backgroundRefresh): data, reminder reconcile, widgets.
         BGTaskSchedulerPermittedIdentifiers: [$(PRODUCT_BUNDLE_IDENTIFIER).refresh]
-        # `location`: owner decision 2026-12-06 (docs/domain/live-activity.md): only
+        # `location`: decision 2026-12-06 (docs/domain/live-activity.md): only
         # during a trip the rider starts with On my way, shown by the Live Activity
         # and the system's indicator, ending by itself. Still When In Use only.
         UIBackgroundModes: [fetch, location]
@@ -77,7 +77,7 @@ targets:
         NSSupportsLiveActivities: true
         # From where you are (docs/domain/travel-time.md): When In Use only, asked
         # only from the Settings switch, iPhone and iPad (the Mac never asks).
-        # Draft copy for the owner (live-activity.md "Purpose strings").
+        # Draft copy (live-activity.md "Purpose strings").
         NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
     settings:
       base:
@@ -201,9 +201,9 @@ targets:
   # fixed pair at runtime; the WOODSTOCK build condition leaves WhenBoat-only
   # surfaces (On my way trips and their location, WhenBoat's App Intents,
   # controls, the watch bridge) out of the shared files. Its own two App
-  # Shortcuts live in Woodstock/Intents (owner, build 4). Its Live Activity (the next
-  # shuttle's countdown, decision 13a) is compiled but off until the owner
-  # approves it. Its own App Group: group.com.whenboat.woodstock.
+  # Shortcuts live in Woodstock/Intents (build 4). Its Live Activity (the next
+  # shuttle's countdown, decision 13a) is compiled but off until it is
+  # approved. Its own App Group: group.com.whenboat.woodstock.
   Woodstock:
     type: application
     platform: iOS
@@ -235,11 +235,11 @@ targets:
       - path: WhenBoat/Views/LanguageSection.swift
       - path: Shared/App/AppConfig.swift
       - path: Shared/App/ReminderScheduler.swift
-      # What its two App Shortcuts read and do (Woodstock/Intents; owner, build 4):
+      # What its two App Shortcuts read and do (Woodstock/Intents; build 4):
       # no WhenBoat intent, entity or control comes with it.
       - path: Shared/App/IntentSupport.swift
       # The next shuttle's Live Activity (decision 13a): countdown only, no trips, no location;
-      # off until the owner approves it (LiveFeatures.woodstockCountdown).
+      # off until approved (LiveFeatures.woodstockCountdown).
       - path: Shared/App/LiveActivities.swift
       - path: Shared/App/LiveActivityAttributes.swift
       # The horn, the bundled timetable (it already holds the shuttle) and the
@@ -268,7 +268,7 @@ targets:
         WBAppGroup: $(WB_APP_GROUP)
         WBVariant: woodstock
         # No NSSupportsLiveActivities: the next shuttle's Live Activity (decision 13a)
-        # is built but off until the owner approves it (LiveFeatures.woodstockCountdown;
+        # is built but off until approved (LiveFeatures.woodstockCountdown;
         # docs/design/woodstock.md "Not in v1"). Turning it on adds the key back here.
         UILaunchScreen:
           UIColorName: ""

@@ -10,7 +10,7 @@ import Foundation
 // Additive: these take today's band and plan values as inputs, and nothing
 // in the answer engine calls them yet.
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `Pace.steps` (owner
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `Pace.steps` (open
 // question 1), `Pace.gettingThere` (question 6) and `PaceConstants` (the
 // tuning). A later pick edits those tables, not the rules.
 
@@ -65,7 +65,7 @@ public enum PaceConstants {
     public static let usualDates = 5
     /// `Arrive early` on a new install, Reset, or settings without the key (WhenBoat).
     public static let bufferDefaultMinutes = 5
-    /// Woodstock's own: its short shuttle needs little, so 2 (owner decision 2026-12-07).
+    /// Woodstock's own: its short shuttle needs little, so 2 (decision 2026-12-07).
     public static let woodstockBufferDefaultMinutes = 2
     public static let bufferMinMinutes = 0
     public static let bufferMaxMinutes = 30
@@ -151,7 +151,7 @@ public struct UsualSettings: Hashable, Sendable {
 }
 
 public enum Pace {
-    /// Owner question 1: label set A, plain (recommended), three steps.
+    /// Open question 1: label set A, plain (recommended), three steps.
     public static let steps: [PaceStep] = [
         PaceStep(id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", isDefault: false),
         PaceStep(id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", isDefault: true),
@@ -160,7 +160,7 @@ public enum Pace {
             isDefault: false),
     ]
 
-    /// Owner question 6 (recommended: start at walk, never assume a car).
+    /// Open question 6 (recommended: start at walk, never assume a car).
     public static let gettingThere: [GettingThereOption] = [
         GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
         GettingThereOption(id: .bike, label: "Bike", line: nil, isDefault: false),
@@ -316,7 +316,7 @@ public enum Pace {
         let learned = UsualTime(
             minutes: all.minutes, source: .learned, mode: all.est.mode,
             pastDate: past?.minutes == all.minutes && past?.est.mode == all.est.mode)
-        // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+        // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
         if dates.count >= PaceConstants.usualDates { return learned }
         return learned.minutes > base.minutes ? learned : base
     }

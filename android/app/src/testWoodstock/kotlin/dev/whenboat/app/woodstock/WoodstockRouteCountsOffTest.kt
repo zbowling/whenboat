@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertFalse
 
 /**
- * Owner decision 2026-12-06: no telemetry in v1 (opt-in later). Woodstock's
+ * Decision 2026-12-06: no telemetry in v1 (opt-in later). Woodstock's
  * Settings keeps Privacy (the policy link) but has no `Share anonymous route
  * counts` switch and no copy about route counts, Reset's confirmation
  * included, even when an earlier build's stored setting says on.

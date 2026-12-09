@@ -45,7 +45,7 @@ final class HornPreview: @unchecked Sendable {
     }
 }
 
-/// The one owner of the app's foreground audio session: the horn preview and
+/// The one holder of the app's foreground audio session: the horn preview and
 /// the track's splash (`SplashPlayer`) share `AVAudioSession.sharedInstance()`,
 /// so they share this serial queue and one generation count. Only the latest
 /// clip may end the session, so one sound's delayed deactivation never lands

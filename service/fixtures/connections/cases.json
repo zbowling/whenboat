@@ -7,7 +7,7 @@
     "text": "label and spoken: the ferry's scheduled departure in shown's timeZone (visible without a day period, `8:00` / `08:00`; heard with one, `8:00 AM` / `08:00`) and the ferry terminal's catalog shortName from the ferry board's `to` (toFerry) or `from` (fromFerry). toFerry: `For the {t} ferry to {place}`, then ` and the {t} to {place}` for a second; fromFerry: `After the {t} ferry from {place}`, then ` and the {t} from {place}`. Connections are in the rule's ferryTerminals order."
   },
   "config": {
-    "description": "The connection rules as the terminal catalog publishes them (`connections`): kind, shown, hub, ferryTerminals, transferMinutes, maxWaitMinutes, and nothing else. v1 holds the toFerry rule only: towards Alameda is off unless the owner opts in (connections.md Q5). The fromFerry cases below pin its rule (T 9, M 25) all the same.",
+    "description": "The connection rules as the terminal catalog publishes them (`connections`): kind, shown, hub, ferryTerminals, transferMinutes, maxWaitMinutes, and nothing else. v1 holds the toFerry rule only: towards Alameda is off unless turned on (connections.md Q5). The fromFerry cases below pin its rule (T 9, M 25) all the same.",
     "connections": [
       {
         "kind": "toFerry",

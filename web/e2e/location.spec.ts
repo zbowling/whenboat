@@ -328,7 +328,7 @@ test("by bike from a terminal the table has no bike layer for: the usual time, n
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
 });
 
-// Driver defaults (owner decision 2026-12-07, provisional): a driver's
+// Driver defaults (decision 2026-12-07, provisional): a driver's
 // leave-by takes the terminal's boarding line on its commute-hour boats. The
 // synthetic dock stands in for Alameda Seaplane; the mock's 7:00 to San
 // Francisco: 23 + 8 = 31 min, so leave by 6:29.

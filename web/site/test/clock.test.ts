@@ -56,7 +56,7 @@ describe("pinned weekday", () => {
     expect(isoWeekday(localDate(p, tz))).toBeLessThanOrEqual(5);
   });
 
-  // The page is built on whatever day the owner deploys. Every build day must
+  // The page is built on whatever day it is deployed. Every build day must
   // give a pin, or `npm run build` fails: inside the timetable (including a
   // trailing weekend with no weekday after it), before it and after it.
   /** The engine's headline at `p` (spoken is "<headline>. <detail>. <next>."). */

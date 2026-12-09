@@ -7,7 +7,7 @@
 // shape" and section 8): the pace, the buffer, `Getting there`, the switch
 // and a time per terminal. Saved commutes and the browse minutes stay as a
 // legacy passthrough for one release, so a rolled-back build still reads
-// them; nothing on the board reads them any more. Schema 7 (owner decision
+// them; nothing on the board reads them any more. Schema 7 (decision
 // 2026-12-08, "reset 0 to 5 for beta 3 users"): schema 6 started `Arrive
 // early` at 0, so a stored 0 becomes the default 5 once; the schema written
 // with it is the marker, so a 0 the rider chooses afterwards is kept.
@@ -250,7 +250,7 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
   // unless the rider turned them off, so no saved `true` was ever a choice to
   // share: every earlier value becomes off.
   2: (old) => ({ ...old, schema: 3, telemetry: false }),
-  // Location (owner decision 2026-12-06, the web board too): the switch,
+  // Location (decision 2026-12-06, the web board too): the switch,
   // off; browsing walks, with the terminal's usual parking for a drive.
   3: (old) => ({
     ...old,

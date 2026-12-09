@@ -3,12 +3,12 @@ import Testing
 
 @testable import WhenBoatKit
 
-/// The banner's model tells its owner whenever what it selects from changes
+/// The banner's model tells its holder whenever what it selects from changes
 /// outside `update` (the full route ids back from the background scan, a
 /// dismissal), so the app selects again and wakes at the new `nextChange`
 /// (docs/domain/advisories.md, rule 9: "The view refreshes at the earliest
 /// of this and its own `nextTextChange` … Nothing polls").
-@Suite("Advisory model: the owner hears of every change")
+@Suite("Advisory model: the holder hears of every change")
 @MainActor
 struct AdvisoryModelTests {
     /// Harbor Bay runs on weekdays only. The timetable was cached on Tue Dec 1
@@ -39,9 +39,9 @@ struct AdvisoryModelTests {
 
     /// A Harbor Bay notice that starts at noon. Before the scan only the
     /// board's (empty) route ids are known, so it isn't a candidate and there
-    /// is nothing to wake for; once the scan is back the owner hears of it and
+    /// is nothing to wake for; once the scan is back the holder hears of it and
     /// its start becomes the next change.
-    @Test func theFullRouteIdsReachTheOwnerAndItsNextChange() async throws {
+    @Test func theFullRouteIdsReachTheHolderAndItsNextChange() async throws {
         let (model, state) = try setUp(
             #"""
             [{"id":"wb-hb-later","source":"whenboat","header":"Harbor Bay boats start late today.","description":null,
@@ -57,14 +57,14 @@ struct AdvisoryModelTests {
         model.update(state: state, now: sunday)
         #expect(model.selection.nextChange == nil, "provisional route ids: the board's own sailings")
         for _ in 0..<500 where calls == 0 { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(calls == 1, "the scan's result is reported to the owner, who reschedules")
+        #expect(calls == 1, "the scan's result is reported to the holder, who reschedules")
         #expect(model.selection.list.isEmpty, "not active yet")
         #expect(model.selection.nextChange == noon)
         model.update(state: state, now: noon)
         #expect(model.selection.banner?.id == "wb-hb-later")
     }
 
-    @Test func aDismissalReachesTheOwner() throws {
+    @Test func aDismissalReachesTheHolder() throws {
         let (model, state) = try setUp(
             #"""
             [{"id":"wb-gate","source":"whenboat","header":"Gate E is closed.","description":null,"url":null,
@@ -85,8 +85,8 @@ struct AdvisoryModelTests {
         #expect(model.selection.nextChange == WBTime.instant(date: "2026-12-20", hour: 17, minute: 0, zone: DemoData.zone))
     }
 
-    /// Without an owner, the model selects again by itself.
-    @Test func withoutAnOwnerItSelectsAgainItself() throws {
+    /// Without a holder, the model selects again by itself.
+    @Test func withoutAHolderItSelectsAgainItself() throws {
         let (model, state) = try setUp(
             #"""
             [{"id":"wb-gate","source":"whenboat","header":"Gate E is closed.","description":null,"url":null,

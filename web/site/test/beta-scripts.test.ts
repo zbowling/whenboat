@@ -1,4 +1,4 @@
-// The owner's beta scripts (site/scripts/beta-send-update.mjs,
+// The beta scripts (site/scripts/beta-send-update.mjs,
 // beta-retry-welcomes.mjs): which rows they pick, one message per person with
 // that person's own unsubscribe link and headers, the REST body's shape, a
 // dry run by default, and the D1 update after a welcome goes out. wrangler and

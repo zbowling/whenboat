@@ -1,4 +1,4 @@
-// "On my way" (docs/domain/live-activity.md, layer 2, owner decision
+// "On my way" (docs/domain/live-activity.md, layer 2, decision
 // 2026-12-06): a trip the rider started, for one dated sailing, shown the
 // whole time by one notification. Without location it says `You have` to
 // be-there-by, then `Departs in`. With location (WhenBoat only, the switch

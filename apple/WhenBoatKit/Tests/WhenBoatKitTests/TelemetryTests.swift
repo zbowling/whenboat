@@ -3,7 +3,7 @@ import Testing
 
 @testable import WhenBoatKit
 
-/// No telemetry in v1 (owner decision 2026-12-06: "No telemetry in v1; opt-in
+/// No telemetry in v1 (decision 2026-12-06: "No telemetry in v1; opt-in
 /// later"). With the build flag off, `Telemetry` makes no request and writes
 /// no marker, whatever the stored settings say; a build that turns the flag
 /// on sends only for a rider who turned route counts on.

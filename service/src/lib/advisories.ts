@@ -1,4 +1,4 @@
-// Owner-written advisories (docs/domain/advisories.md): the stored document
+// WhenBoat advisories (docs/domain/advisories.md): the stored document
 // `regions/{region}/advisories.json`, its validation (the CLI on write, the API
 // on read) and the projection into `GET /v1/regions/{r}/alerts` items.
 // Runtime-neutral. Advisories are banners only: nothing here touches boards,
@@ -19,7 +19,7 @@ export const ADVISORY_LIMITS = {
   routeId: 128,
 } as const;
 
-/** The `wb-` prefix keeps owner ids apart from operator alert ids. */
+/** The `wb-` prefix keeps advisory ids apart from operator alert ids. */
 export const ADVISORY_ID_RE = /^wb-[a-z0-9][a-z0-9-]{0,47}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 
@@ -366,9 +366,9 @@ export function alertsFeed(
   timeZone: string,
   now: number,
 ): FeedAlert[] {
-  const owner = advisories
+  const own = advisories
     .filter((a) => !advisoryEnded(a, now))
     .sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
     .map((a) => projectAdvisory(a, timeZone));
-  return [...realtime.map((a): FeedAlert => ({ ...a, source: "operator" })), ...owner];
+  return [...realtime.map((a): FeedAlert => ({ ...a, source: "operator" })), ...own];
 }

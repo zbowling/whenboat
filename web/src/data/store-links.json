@@ -1,5 +1,5 @@
 {
-  "_note": "OWNER-CONFIGURABLE. Set each url to the live store listing once it exists; null renders an honest 'not yet available' line.",
+  "_note": "CONFIGURABLE. Set each url to the live store listing once it exists; null renders an honest 'not yet available' line.",
   "appStore": {
     "label": "App Store",
     "platforms": "iPhone, iPad and Apple Watch",

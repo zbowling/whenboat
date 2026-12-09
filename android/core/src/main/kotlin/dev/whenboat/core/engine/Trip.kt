@@ -362,7 +362,7 @@ private class TripScene(
         }
 
     /**
-     * Rule 5 (owner reports 2026-12-08): an automatic choice never shows a
+     * Rule 5 (field reports 2026-12-08): an automatic choice never shows a
      * trip towards where the rider plainly is. With a located terminal, that
      * is a TO equal to it; with none, a TO whose straight line from the
      * freshest fix is shorter than FROM's by more than max(3 × accuracy,

@@ -1,6 +1,6 @@
 import Foundation
 
-// A trip's location (docs/domain/live-activity.md, owner decision
+// A trip's location (docs/domain/live-activity.md, decision
 // 2026-12-06): continuous updates, only while a trip the rider started with
 // On my way runs, only in WhenBoat, and only after `LiveTripGate` passes. The
 // fixes stay in memory, as every other fix does.

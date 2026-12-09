@@ -3227,14 +3227,14 @@ scenarios.push(
 );
 
 // ---------------------------------------------------------------------------
-// Arrivals (docs/domain/commute-model.md section 4, owner question 9's
+// Arrivals (docs/domain/commute-model.md section 4, open question 9's
 // recommended answers): every row the rider could still take shows its
 // timetable arrival, and the boat you're on stays as a departed row until
 // its timetable arrival. Neither changes the answer. Written by hand.
 // ---------------------------------------------------------------------------
 // B0 with the 17:20 going via Oakland (arrives 18:10) and a direct 17:35
 // (arrives 18:00): the later boat arrives first. Both rows show their own
-// arrival, nothing marks it (owner question 9: not marked), and the answer is
+// arrival, nothing marks it (open question 9: not marked), and the answer is
 // the 17:20 as in evening-12-min, next the 17:35.
 const V1720 = id(MON, "V1720");
 const D1735 = id(MON, "D1735");
@@ -3468,7 +3468,7 @@ const THU_MIDNIGHT = "2026-12-10T00:00:00-08:00";
 const FETCHED = at(MON, "09:55");
 const CUTOFF = "2026-12-09T09:55:00-08:00"; // FETCHED + 48 h
 
-// Owner advisories exactly as GET /alerts serves them (source "whenboat").
+// WhenBoat advisories exactly as GET /alerts serves them (source "whenboat").
 const wb = (a) => ({ routes: [], terminals: [], description: null, url: null, ...a, source: "whenboat" });
 const WOODSTOCK_TEXT = {
   header: "Woodstock is out of service today. SF Bay Ferry expects it back Thursday.",
@@ -3815,7 +3815,7 @@ const withLoneSurrogates = (doc) => JSON.stringify(doc).replaceAll(LONE, "\\ud80
 
 const advisories = {
   description:
-    "Owner-written advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel '+N more'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
+    "WhenBoat advisories shown as one banner per view (docs/domain/advisories.md). Inputs are plain data: now, the board timeZone, operatorName, view {region, from, to, routeIds}, fetchedAt (last 200/304, or null) and alerts (the cached GET /alerts list, as received), plus the device's dismissal keys. Rules, in order: (1) nothing when fetchedAt is null or now − fetchedAt ≥ 48 h; (2) drop invalid items (routes, terminals and activePeriods must be present arrays of the right types; instants are RFC 3339 with Z or an offset, a real calendar date, hour 00–23, minute and second 00–59), first valid (source, id) wins (an invalid copy doesn't count), missing source = operator, url must start https:// followed by a host with no whitespace, backslash or control characters (else null), unknown or null effect → rank 2, empty description → null, header shown untrimmed; (3) scope: routes ∩ routeIds, or from/to in terminals, or both empty (region-wide); (4) drop dismissed keys; (5) drop items whose every period ended (end ≤ now) — the rest are candidates; (6) visible = candidates active at now: no periods, or a period with start ≤ now < end (null = unbounded; start ≥ end is never active); (7) order: rank (NO_SERVICE 0; REDUCED_SERVICE, SIGNIFICANT_DELAYS, DETOUR, MODIFIED_SERVICE 1; else 2), then active start newest first (latest start among periods containing now; null or no periods = oldest), then id, then whenboat before operator; (8) banner = first, more = others, moreLabel '+N more'; (9) nextChange = earliest start/end after now over candidates, plus fetchedAt + 48 h when any candidate exists, else null. Advisories never change answers, rows, boards or reminders.",
   timeZone: PT,
   operatorName: "San Francisco Bay Ferry",
   labels: { moreLink: "More", dismiss: "Dismiss", listTitle: "Notices for this route", noServiceGlyph: "No service" },
@@ -3963,7 +3963,7 @@ const advisories = {
     },
     {
       id: "open-ended",
-      note: "No end: it shows until the owner ends it, or until the cache is 48 h old.",
+      note: "No end: it shows until it is ended, or until the cache is 48 h old.",
       now: at(MON, "10:00"),
       fetchedAt: FETCHED,
       view: view(JLWS, BOHOL, [SHUTTLE]),
@@ -4286,7 +4286,7 @@ const advisories = {
   ],
   serve: {
     description:
-      "Service read path for GET /v1/regions/{r}/alerts. Inputs: now, the stored owner document (regions/{r}/advisories.json, or null when missing) and the realtime document's alerts. Output: operator alerts first (as stored, plus source 'operator'), then advisories by id, each projected to Alert + routes + terminals + source 'whenboat' + updatedAt with instants in the region offset; createdAt is not served. Advisories whose every period has end ≤ now are dropped. An invalid advisory is dropped (and logged): among other rules, a header with leading or trailing whitespace, a url that isn't https:// followed by a host (checked on the stored text), and any text holding an unpaired surrogate. A document that is not an object, has schema ≠ 1 or the wrong region gives 503 (never an empty 200). The stored object is given as JSON (`stored`, null when missing) or, where JSON can't carry it portably, as raw text (`storedText`).",
+      "Service read path for GET /v1/regions/{r}/alerts. Inputs: now, the stored advisories document (regions/{r}/advisories.json, or null when missing) and the realtime document's alerts. Output: operator alerts first (as stored, plus source 'operator'), then advisories by id, each projected to Alert + routes + terminals + source 'whenboat' + updatedAt with instants in the region offset; createdAt is not served. Advisories whose every period has end ≤ now are dropped. An invalid advisory is dropped (and logged): among other rules, a header with leading or trailing whitespace, a url that isn't https:// followed by a host (checked on the stored text), and any text holding an unpaired surrogate. A document that is not an object, has schema ≠ 1 or the wrong region gives 503 (never an empty 200). The stored object is given as JSON (`stored`, null when missing) or, where JSON can't carry it portably, as raw text (`storedText`).",
     cases: [
       {
         id: "projects-sorts-and-drops-ended",
@@ -4694,7 +4694,7 @@ const labels = {
 // Settings tile, complications) and the live countdown (iOS Live Activity,
 // Android live update). Apple and Android build these in the engine package
 // and render them verbatim. Not pinned (see README): the `to …` destination
-// line (owner decision pending), Demo markers, layout joins, Live Activity
+// line (decision pending), Demo markers, layout joins, Live Activity
 // phase messages. Written by hand.
 // ---------------------------------------------------------------------------
 const glanceLeave = (h12, h24) => ({ h12, h24 });
@@ -5407,7 +5407,7 @@ const TO_FERRY = {
   transferMinutes: 7,
   maxWaitMinutes: 25,
 };
-// Towards Alameda is WhenBoat's own rule and off in v1 (owner question Q5), so
+// Towards Alameda is WhenBoat's own rule and off in v1 (open question Q5), so
 // it isn't in `config`. The engines pass its cases all the same.
 const FROM_FERRY = {
   kind: "fromFerry",
@@ -6488,7 +6488,7 @@ const connections = {
   },
   config: {
     description:
-      "The connection rules as the terminal catalog publishes them (`connections`): kind, shown, hub, ferryTerminals, transferMinutes, maxWaitMinutes, and nothing else. v1 holds the toFerry rule only: towards Alameda is off unless the owner opts in (connections.md Q5). The fromFerry cases below pin its rule (T 9, M 25) all the same.",
+      "The connection rules as the terminal catalog publishes them (`connections`): kind, shown, hub, ferryTerminals, transferMinutes, maxWaitMinutes, and nothing else. v1 holds the toFerry rule only: towards Alameda is off unless turned on (connections.md Q5). The fromFerry cases below pin its rule (T 9, M 25) all the same.",
     connections: [TO_FERRY],
   },
   cases: cnCases,
@@ -6599,14 +6599,14 @@ const connections = {
 // from the spec's rules:
 //   T             = plan.accessMinutes + plan.marginMinutes (typed, never the location basis)
 //   W             = max(60, ceil10(T + 20))
-//   B             = 10 on every route, null on 77075 (owner question 3)
+//   B             = 10 on every route, null on 77075 (open question 3)
 //   dockAt        = effectiveDeparture − (B ?? 0) min
 //   boardingEnd   = effectiveDeparture (null when B is null)
 //   departsAt     = retainUntil
 //   gridNow       = primary.leaveBy − 60 s × floor((primary.leaveBy − now) / 60 s) in leave and leaveNow, else now
 //   minutesToDock = min(W, max(0, floor((dockAt − gridNow) / 60 s)))
 //   lingerUntil   = departsAt + TRACK_LINGER_MINUTES (2) min: a departed boat is on `departing`, never on `boats`
-// Scenarios with a fresh estimate wait for owner question 10 (§4.1, §10.4),
+// Scenarios with a fresh estimate wait for open question 10 (§4.1, §10.4),
 // and Woodstock's for question 3 and the rule-2 wording (§10.3): `pending`.
 // ---------------------------------------------------------------------------
 const TK_W = 60;
@@ -6638,7 +6638,7 @@ const tkTrack = ({ mode = "countdown", W = TK_W, mark = null, boats = [], depart
   nextChange,
 });
 /**
- * The boarding status (owner, 2026-12-07: no time in the caption, a warning sign instead). The visible label is
+ * The boarding status (2026-12-07: no time in the caption, a warning sign instead). The visible label is
  * `Likely boarding` in both clocks, drawn after a small warning glyph in the label's own color and size (decorative,
  * never heard); the sentence still names the sailing, heard with its day period.
  */
@@ -6913,7 +6913,7 @@ const TWO_CATALOG = [
 // Both operators run San Francisco → Sausalito (no such pair exists today).
 const SHARED_CATALOG = TWO_CATALOG.map((t) => (t.id === SAUS.id ? served(SAUS, [OP_A, OP_B], [SF.id]) : t));
 // Four operators, as the region config holds them from 2026-12-08 (the last
-// two development-only until the owner turns them on): a third operator runs
+// two development-only until they are turned on): a third operator runs
 // Tiburon's 21 Main Street dock to Angel Island, which it shares with B, and a
 // fourth runs San Francisco to Treasure Island, so three share the Ferry
 // Building. Only the ids and terminal slugs are the real config's.
@@ -7538,8 +7538,8 @@ TRACK_SCENARIOS["carried-forward-date-answers-as-usual"] = larkspurTrack(MON14);
 TRACK_SCENARIOS["one-operator-lapsed-timetable-expired"] = TK_REST;
 TRACK_SCENARIOS["one-operator-lapsed-feed-date-stays-verified"] = TK_REST;
 
-const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4).";
-const WOODSTOCK_PENDING = "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8).";
+const ESTIMATE_PENDING = "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4).";
+const WOODSTOCK_PENDING = "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8).";
 const TRACK_PENDING = {
   "evening-delay-keeps-leave-time": ESTIMATE_PENDING,
   "early-departure-moves-deadline": ESTIMATE_PENDING,
@@ -7552,7 +7552,7 @@ const TRACK_PENDING = {
   "here-woodstock-other-end": WOODSTOCK_PENDING,
 };
 // ---------------------------------------------------------------------------
-// Driver defaults (docs/domain/travel-time.md "Driver defaults", owner decision
+// Driver defaults (docs/domain/travel-time.md "Driver defaults", decision
 // 2026-12-07, provisional): the boarding-line allowance. Written by hand from
 // the spec, never from an implementation.
 //
@@ -7598,7 +7598,7 @@ const ARR_1000 = arrives("10:25", "10:25", "10:25 AM");
 // The real trip (2026-12-07): a rider a short drive from the terminal, driving to the 7:25, left 29 minutes before it.
 // Beta 2's plan was 17 minutes: Drive 6 min + 6 min parking + 5 min margin.
 const DRIVE_BETA2 = commutePlan(12, 5, "home", "drive", 6);
-// The owner's plan: the drive, 12 min parking and the walk from the lot, 8 min line, 5 min margin = 29 minutes.
+// The plan: the drive, 12 min parking and the walk from the lot, 8 min line, 5 min margin = 29 minutes.
 const DRIVE_29 = withLine(commutePlan(16, 5, "home", "drive", 12));
 const PLAN_DRIVE_4_12 = seg("plan", "Drive 4 min + 12 min parking + 5 min margin", "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin");
 const PLAN_DRIVE_4_12_LINE = seg(
@@ -8791,7 +8791,7 @@ const track = {
     TRACK_MIN_WINDOW_MINUTES: 60,
     TRACK_LEAD_ROOM_MINUTES: 20,
     TRACK_LINGER_MINUTES: 2,
-    basis: "BOARDING_LEAD_MINUTES is OWNER-STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until the owner answers question 3. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from the owner's `there for a minute or 3 after departure time`, not yet confirmed by the owner.",
+    basis: "BOARDING_LEAD_MINUTES is STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until question 3 is answered. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from `there for a minute or 3 after departure time`, not yet confirmed.",
   },
   leads: [
     { routeId: "FX", expect: 10 },
@@ -8832,7 +8832,7 @@ const track = {
   // the same way.
   motion: {
     description:
-      "What the track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. All three views read this: Apple, Android and the web board's foot. drawOrder is back to front (OWNER DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. Boats are still drawn after the buoy, but none is ever drawn over it: the layout keeps every boat's center TRACK_LEAVE_GAP before the buoy or TRACK_PASS_GAP past it (layout, below). boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
+      "What the track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. All three views read this: Apple, Android and the web board's foot. drawOrder is back to front (DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. Boats are still drawn after the buoy, but none is ever drawn over it: the layout keeps every boat's center TRACK_LEAVE_GAP before the buoy or TRACK_PASS_GAP past it (layout, below). boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
     SAIL_OFF_WINDOW_SECONDS: 10,
     SAIL_OFF_FADE_POINTS: 12,
     BOB_POINTS: 1.5,
@@ -8877,7 +8877,7 @@ const track = {
   },
   layout: {
     description:
-      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
+      "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (open question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
     constants: { TRACK_DOCK_INSET: 72, TRACK_X_START: 42, TRACK_OVERLAP: 44, TRACK_BUOY_CLEARANCE: 24, TRACK_BUOY_MIN_GAP: 34, TRACK_LEAVE_GAP: 23, TRACK_PASS_GAP: 27, TRACK_MIN_WIDTH: 240 },
     cases: [
       {
@@ -9045,7 +9045,7 @@ for (const c of boards.cases) c.expect.generatedAt = c.now;
 emit("boards/cases.json", boards);
 emit("advisories/cases.json", advisories);
 // ─── The journey line: where you are, above FROM (docs/domain/commute-model.md "The journey line") ───
-// Written by hand from the design review's A6 compact (owner decision
+// Written by hand from the design review's A6 compact (decision
 // 2026-12-07): `You · 0.6 mi away · 15 min walk`. Never generated from an
 // implementation. Millimetres because near.ts `crowMm` measures in them.
 const MI_MM = 1_609_344; // one statute mile, exactly
@@ -9058,7 +9058,7 @@ const said = (text, spoken) => ({ text, spoken });
 
 labels.distanceUnits = {
   description:
-    "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (owner question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
+    "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (open question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
   cases: [
     { id: "us", region: "US", expect: "mi" },
     { id: "gb", region: "GB", expect: "mi" },
@@ -9219,7 +9219,7 @@ labels.youLines = {
     youCase("old-fix", "The newest fix is past what the lookup accepts.", { location: "old" }, youHidden()),
     youCase("at-the-terminal", "The answer says `You're at the terminal`.", { atFrom: true, crowMm: 20_000, basis: { kind: "atTerminal" } }, youHidden()),
     youCase("at-the-terminal-wins-over-a-band", "atFrom decides, whatever the basis says.", { atFrom: true, crowMm: 20_000, basis: jWalk(2, 1) }, youHidden()),
-    youCase("at-the-other-end", "Standing at TO: today's route until owner decision 16.", { atTo: true, crowMm: 5_200_000 }, youHidden()),
+    youCase("at-the-other-end", "Standing at TO: today's route until decision 16.", { atTo: true, crowMm: 5_200_000 }, youHidden()),
     youCase("location-off", "", { location: "off", crowMm: null, basis: jUsual(15), hereBand: false }, youHidden()),
     youCase("approximate", "A reduced-accuracy grant.", { location: "approximate", hereBand: false }, youHidden()),
     youCase("no-distance", "A fresh fix with no walk point in reach (crowMm null).", { crowMm: null, basis: jUsual(15), hereBand: false }, youHidden()),

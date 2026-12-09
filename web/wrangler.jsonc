@@ -20,15 +20,15 @@
   "observability": { "enabled": false },
   "env": {
     "staging": {
-      // OWNER-CONFIGURABLE: served on workers.dev until a staging host is chosen.
+      // CONFIGURABLE: served on workers.dev until a staging host is chosen.
       "name": "whenboat-web-staging",
       "workers_dev": true,
     },
     "production": {
       "name": "whenboat-web",
       "workers_dev": false,
-      // The board is the whenboat.app apex (owner decision). The zone must be
-      // on the owner's Cloudflare account; wrangler creates the DNS record for
+      // The board is the whenboat.app apex (decision). The zone must be
+      // on the deploying Cloudflare account; wrangler creates the DNS record for
       // a custom domain. whenboat.com belongs to the marketing site.
       "routes": [{ "pattern": "whenboat.app", "custom_domain": true }],
     },

@@ -3,7 +3,7 @@
     python3 -I web/brand/horn/edit.py <source.wav> <out-dir>
 
 The source recording is NOT committed (see PROVENANCE.md); convert the
-owner-supplied MP3 to 44.1 kHz mono WAV first with afconvert."""
+supplied MP3 to 44.1 kHz mono WAV first with afconvert."""
 import math, struct, sys, wave
 
 def read(path):

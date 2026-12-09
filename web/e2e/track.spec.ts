@@ -151,7 +151,7 @@ test("likely boarding: the label at the berth, the sentence for screen readers, 
   const label = page.locator("#sea .track-label").first();
   await expect(label).toBeVisible();
   await expect(label).toHaveText("Likely boarding");
-  // No time in it (owner, 2026-12-07): the engine's warning glyph instead, in the label's own color
+  // No time in it (2026-12-07): the engine's warning glyph instead, in the label's own color
   // and size, hidden from screen readers with the rest of the foot.
   expect((await expectGlyph(page)).lines).toBe(1);
   // The lane was already there: nothing below moved.

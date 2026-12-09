@@ -25,7 +25,7 @@ extension AppModel {
         case fallback(FallbackLine?)
     }
 
-    /// The one line above the fallback list (owner copy, commute-model.md "What each answer does").
+    /// The one line above the fallback list (approved copy, commute-model.md "What each answer does").
     enum FallbackLine: Hashable {
         case approximate, noFix, far
     }

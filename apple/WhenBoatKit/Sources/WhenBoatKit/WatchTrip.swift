@@ -1,7 +1,7 @@
 import Foundation
 
 // The Apple Watch's own trip choice (docs/platforms/apple.md "The watch's own
-// choice", owner decisions recorded there and in docs/design/surfaces.md):
+// choice", decisions recorded there and in docs/design/surfaces.md):
 //
 // - the swap button reverses the trip on the wrist, and the picker (`Your
 //   trips`, then `Leaving from`, then `Going to`) chooses another;
@@ -12,7 +12,7 @@ import Foundation
 //   the phone sends a new decision whose trip differs, which then wins;
 //   `Use iPhone's trip` clears it at once, and so does a swap or pick that
 //   lands on the phone's own trip (`choosing`), and so does the phone's own
-//   timeline reaching the chosen trip (`caughtUp` / `ended`, owner W7);
+//   timeline reaching the chosen trip (`caughtUp` / `ended`, item W7);
 // - the complications read the same file, so they follow the watch's choice.
 //
 // The phone's decision and settings are all the watch has: `Your trips` comes
@@ -75,7 +75,7 @@ public enum WatchTrip {
     }
 
     /// The phone's first leg after the choice was made that is the chosen
-    /// trip itself (owner decision W7, 2026-12-07): e.g. a morning swap to the
+    /// trip itself (decision W7, 2026-12-07): e.g. a morning swap to the
     /// way home, then the phone's evening leg is that same trip.
     public static func caughtUp(_ choice: WatchChoice, phone: TripDecision?) -> TripLeg? {
         phone?.timeline.first { $0.at > choice.setAt && $0.pair == choice.pair }

@@ -9,8 +9,8 @@
 // Additive: nothing here is called by the board yet, and the old
 // `chooseDirection` (direction.ts) stays beside it until the cleanup step.
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `TRIP` (the tuning, and
-// `memoryShape`, owner question 4) and `TRIP_CAPTIONS` (question 8).
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `TRIP` (the tuning, and
+// `memoryShape`, open question 4) and `TRIP_CAPTIONS` (question 8).
 
 import { type Lang, tr } from "./i18n";
 import type { Located, NearDemo } from "./near";
@@ -18,10 +18,10 @@ import { addDays, daysBetween, localDate, localParts, parseInstant, zonedInstant
 import type { TravelMode } from "./travel";
 import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
 
-// ─── The owner's open choices ───
+// ─── Open choices ───
 
 /**
- * What the trip memory keeps (owner question 4). `nearAndEst` (recommended)
+ * What the trip memory keeps (open question 4). `nearAndEst` (recommended)
  * keeps the terminal the rider was nearest and the estimate's minutes;
  * `pairsAndTimes` would drop both, and habit is then keyed by FROM.
  */
@@ -418,7 +418,7 @@ function usableFix(fix: TripFix | null | undefined, now: number): fix is TripFix
  * Rule 5 alone, on a choice already made (the board: whether a new fix turns
  * the trip on screen round; the same object back when it doesn't).
  *
- * Rule 5 (owner reports 2026-12-08): an automatic choice never shows a trip
+ * Rule 5 (field reports 2026-12-08): an automatic choice never shows a trip
  * towards where the rider plainly is. With a located terminal, that is a TO
  * equal to it; with none, a TO whose straight line from the freshest fix is
  * shorter than FROM's by more than max(3 × accuracy, 150 m), from a fix on

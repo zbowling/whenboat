@@ -19,7 +19,7 @@
 // So `through` is the last day of January: from 2027-02-01 its pairs read
 // "Timetable expired" until the next month is copied in.
 //
-// Choices, UNVERIFIED, for the owner (docs/data-pipeline.md "Transcribed
+// Choices, UNVERIFIED (docs/data-pipeline.md "Transcribed
 // timetables"):
 // - The 3 pm boat from Tiburon is for campers only, so it is left out; the
 //   3:20 pm return is "open to all ticket holders" and is in.
@@ -27,7 +27,7 @@
 //   departure time"). Arrivals are the departure plus CROSSING_MINUTES (15, a
 //   placeholder; OpenStreetMap's route says 12).
 // - The page says "Schedule subject to change without notice" and posts
-//   weather cancellations on the page itself (an owner advisory can carry
+//   weather cancellations on the page itself (a WhenBoat advisory can carry
 //   one).
 //
 // Coordinates: OpenStreetMap (© OpenStreetMap contributors, ODbL), node
@@ -38,7 +38,7 @@
 import type { Transcription } from "../../lib/transcription.ts";
 import { clock, plus } from "./printed.ts";
 
-/** Placeholder until the owner or the operator gives one (UNVERIFIED). */
+/** Placeholder until a timed crossing or the operator gives one (UNVERIFIED). */
 export const CROSSING_MINUTES = 15;
 
 const DEPART_TIBURON = ["10 am", "11 am", "1 pm"]; // the page's "(3 pm – campers only)" is left out

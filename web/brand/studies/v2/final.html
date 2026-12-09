@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harbor Signal Final</title>
-<!-- Owner direction: Helvetica-based type everywhere (Helvetica Neue on Apple). Only the logo differs.
+<!-- Product direction: Helvetica-based type everywhere (Helvetica Neue on Apple). Only the logo differs.
      Study only: production bundles the font files (web self-hosts; no font CDN at runtime). -->
 <style>
 /* WhenBoat v2 · FINAL · "Harbor Signal"
    A harbor wayfinding sign standing over the water. One harbor-blue sign carries the answer; its foot is a
-   static waterline with the owner's boat riding a crest. White route and timetable panels sit on a light-blue
+   static waterline with the WhenBoat boat riding a crest. White route and timetable panels sit on a light-blue
    ground that shades from sky to sea. Motifs, one meaning each:
      Sign + waterline + boat   = the leave signal (main answer, alert stub, widgets, watch tile)
      Dashed sea lane           = the route, FROM ring -> TO terminus, ferry-line convention
@@ -321,7 +321,7 @@ p { margin: 0; }
 
 <div class="intro">
   <h1>WhenBoat · Harbor Signal (final)</h1>
-  <p>A harbor wayfinding sign standing over the water. One harbor-blue sign carries the answer and its foot is a static waterline with the owner's boat riding a crest. White route and timetable panels sit on a light-blue ground that shades from sky to sea. Each motif means one thing: the sign over the water is the leave signal, the dashed sea lane is the route, the line bullet badges the ferry line, buoy orange (with a bell and the word) means a reminder is armed, and the ship's wheel opens settings. Helvetica Neue throughout (owner direction); the logo is the only non-Helvetica element.</p>
+  <p>A harbor wayfinding sign standing over the water. One harbor-blue sign carries the answer and its foot is a static waterline with the WhenBoat boat riding a crest. White route and timetable panels sit on a light-blue ground that shades from sky to sea. Each motif means one thing: the sign over the water is the leave signal, the dashed sea lane is the route, the line bullet badges the ferry line, buoy orange (with a bell and the word) means a reminder is armed, and the ship's wheel opens settings. Helvetica Neue throughout (product direction); the logo is the only non-Helvetica element.</p>
 </div>
 
 <div class="row" id="row"></div>
@@ -549,7 +549,7 @@ document.getElementById('spec').innerHTML = `
   Night: ink on ground-top 14.1 · ink2 on surface 7.6 · white on sign 8.0 · next on sign 6.1 · ARMED 8.1 · flip icon 6.5 · lane dots 5.6<br>
   Full table with every pair: docs/design/v2-spec.md</p></section>
 <section class="light" style="color:var(--page-ink)"><h2>Motifs · one meaning each</h2><ul>
-  <li><span class="g"><span style="position:relative;display:block;width:76px;height:40px;border-radius:10px;overflow:hidden;background:#0A55C2">${waterline({ W: 76, H: 16, c: 7, a: 2, L: 26, boat: 34, inset: 6 })}</span></span><span><b>Sign over the water</b> · the leave signal. A harbor-blue sign whose foot is a static waterline; the owner's boat rides the crest nearest the trailing edge.</span></li>
+  <li><span class="g"><span style="position:relative;display:block;width:76px;height:40px;border-radius:10px;overflow:hidden;background:#0A55C2">${waterline({ W: 76, H: 16, c: 7, a: 2, L: 26, boat: 34, inset: 6 })}</span></span><span><b>Sign over the water</b> · the leave signal. A harbor-blue sign whose foot is a static waterline; the WhenBoat boat rides the crest nearest the trailing edge.</span></li>
   <li><span class="g"><svg width="40" height="44" viewBox="0 0 40 44"><path d="M20 12v20" stroke="#0A55C2" stroke-width="4" stroke-dasharray="5 4"/><circle cx="20" cy="9" r="7" fill="#fff" stroke="#0A55C2" stroke-width="4"/><circle cx="20" cy="35" r="9" fill="#0A55C2"/><circle cx="20" cy="35" r="4.5" fill="#0A55C2" stroke="#fff" stroke-width="3"/></svg></span><span><b>Sea lane</b> · FROM ring, dashed ferry line, TO terminus. Dots sit on each name's first line, so names wrap freely.</span></li>
   <li><span class="g"><span class="bullet">${MARK}</span></span><span><b>Line bullet</b> · the ferry line badge, beside the direction caption and on the watch chip.</span></li>
   <li><span class="g">${ARMED}</span><span><b>Buoy orange</b> · a reminder is armed. Always a filled bell plus the word. Unarmed rows show an outline bell.</span></li>

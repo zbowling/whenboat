@@ -307,7 +307,7 @@ test("Quiet: the alert shows at 5:00 PM without the horn, and never unlocks audi
 });
 
 // ---------------------------------------------------------------------------
-// Reconcile (owner item 5): the armed alert follows new data, earlier only,
+// Reconcile (item 5): the armed alert follows new data, earlier only,
 // once. The engine's rules are pinned by reminders/cases.json `reconcile`;
 // these check WHEN the alert really sounds on the board.
 // ---------------------------------------------------------------------------

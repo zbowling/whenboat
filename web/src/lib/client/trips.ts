@@ -6,7 +6,7 @@
 // is dropped entry by entry, never thrown on.
 //
 // Also the words `Trips WhenBoat remembers` shows for an entry (UI labels,
-// owner copy): every stored field, in words, so nothing is kept that the
+// approved copy): every stored field, in words, so nothing is kept that the
 // list doesn't show.
 
 import type { MigratedTrip } from "../engine/commute";
@@ -142,7 +142,7 @@ export function applyMigration(kv: KV, trip: MigratedTrip, now: number): void {
   kv.removeItem(OVERRIDE_KEY);
 }
 
-// ─── The list's words (UI labels, owner copy) ───
+// ─── The list's words (UI labels, approved copy) ───
 
 export interface EntryWords {
   /** `Alameda Seaplane Lagoon → San Francisco` */

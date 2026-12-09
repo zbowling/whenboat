@@ -132,7 +132,7 @@ class AndroidLocationSourceTest {
      * `getCurrentLocation` handed back the provider's last location while it
      * was recent (under 30 s on API 31+), so the commute model's confirming
      * fix, asked for 20 s after the first, came back as the first reading
-     * itself and could never confirm a terminal: the owner's `Finding your
+     * itself and could never confirm a terminal: the reported `Finding your
      * terminal…`, then `Couldn't find you just now` (versionCode 3).
      */
     @Test

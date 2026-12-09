@@ -1,8 +1,8 @@
 // The one place the Worker sends email: Cloudflare Email Service through the
 // Workers `send_email` binding (env.EMAIL; no API key). Swap the provider
 // here and nowhere else. A missing binding or a failed send is reported as
-// `false`, never thrown: the sign-up is already stored, and the owner can
-// resend later (site/scripts/beta-retry-welcomes.mjs).
+// `false`, never thrown: the sign-up is already stored, and the welcome can
+// be resent later (site/scripts/beta-retry-welcomes.mjs).
 import type { Message } from "./message.ts";
 
 /** The slice of the `send_email` binding this module uses (Workers API: `{ email, name }` addresses). */

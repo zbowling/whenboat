@@ -145,7 +145,7 @@ enum ReminderActions {
         case .armed(let text), .armedSilently(let text):
             await scheduler.rescheduleHeadsUps(settings: settings, store: ctx.store, now: ctx.now)
             #if os(iOS) && !WOODSTOCK
-            // Woodstock's countdown waits for the owner (decision 13a), as in its app.
+            // Woodstock's countdown waits on decision 13a, as in its app.
             await LiveActivities.show(
                 key: reminder.key, board: board, sailingId: target,
                 plan: Plan(accessMinutes: access, marginMinutes: plan.marginMinutes, placeLabel: nil), pace: settings.pace,

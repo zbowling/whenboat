@@ -2,8 +2,8 @@
 # The Live Activity (docs/domain/live-activity.md) on a fresh iPhone 17
 # simulator, demo mode: each state on the Lock Screen and in the Dynamic
 # Island (compact, then expanded), after the button flow (`On my way` →
-# `Stop`) and Woodstock's check that it offers none yet (decision 13a waits
-# for the owner). Then the key states again in dark, at 24-hour time and at
+# `Stop`) and Woodstock's check that it offers none yet (decision 13a is
+# still open). Then the key states again in dark, at 24-hour time and at
 # the largest text the activity allows (xxLarge). The system timers run on
 # the real clock from each state's instant; the status bar (and the Lock
 # Screen's clock) is pinned to it. Screenshots land in

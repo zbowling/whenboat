@@ -9,7 +9,7 @@ import Foundation
 // and Kotlin (`liveContent`) implement the same rules. The engine is in
 // LiveEngine.swift and the files beside it; `LiveContent.make` is in LiveMake.swift.
 
-/// Pinned by live/cases.json `constants` (all UNVERIFIED tuning, owner decision 18).
+/// Pinned by live/cases.json `constants` (all UNVERIFIED tuning, decision 18).
 public enum LiveConstants {
     /// Last call is this long before the rider's own minutes would only just reach the boat.
     public static let lastCallMinutes = 1

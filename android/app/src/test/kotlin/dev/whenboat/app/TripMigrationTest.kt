@@ -73,7 +73,7 @@ class TripMigrationTest {
             assertEquals(2, PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES)
             assertEquals(5, AppSettings.fresh(Variant.WhenBoat).bufferMinutes)
             assertEquals(2, AppSettings.fresh(Variant.Woodstock).bufferMinutes)
-            // v7 started `Arrive early` at 0, so its stored 0 becomes the variant's default (owner decision 2026-12-08).
+            // v7 started `Arrive early` at 0, so its stored 0 becomes the variant's default (decision 2026-12-08).
             assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7).bufferMinutes)
             val v7 = StoreJson.parseToJsonElement(settingsV7).jsonObject
             assertEquals(5, SettingsMigrations.v7ToV8(v7, Variant.WhenBoat)["bufferMinutes"].toString().toInt())

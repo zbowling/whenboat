@@ -30,9 +30,9 @@ for (const name of ["privacy", "terms", "licenses", "support"]) {
     // Same Markdown pipeline as the board, so quotes come out curly (smartypants).
     const prose = (await page.locator(".prose").textContent()) ?? "";
     expect(straight(prose)).toContain(firstParagraph(src));
-    // Published, final pages: no draft note, no owner placeholders, the date from the front matter.
+    // Published, final pages: no draft note, no bracketed placeholders, the date from the front matter.
     await expect(page.getByRole("note")).toHaveCount(0);
-    await expect(page.locator(".page")).not.toContainText(/draft|\[OWNER|UNVERIFIED:/i);
+    await expect(page.locator(".page")).not.toContainText(/draft|\[[A-Z]+:|UNVERIFIED:/i);
     const date = /^lastUpdated:\s*"(.+)"$/m.exec(src)?.[1] ?? "";
     await expect(page.locator(".meta")).toHaveText(`Last updated: ${date}`);
     // prose.css is written against browser defaults; preflight must not strip list markers.

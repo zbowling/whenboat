@@ -11,8 +11,8 @@ import Foundation
 // Additive: nothing here is called by the apps yet, and the old direction
 // rule stays beside it until the cleanup step.
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: `TripConstants`
-// (TripMemory.swift) and `TripCaption` (owner question 8).
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `TripConstants`
+// (TripMemory.swift) and `TripCaption` (open question 8).
 
 public struct TripPair: Codable, Hashable, Sendable {
     public var from: String

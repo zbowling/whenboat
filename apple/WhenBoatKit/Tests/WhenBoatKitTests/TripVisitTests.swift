@@ -107,7 +107,7 @@ struct TripVisitTests {
         #expect(data.choose(input(turn + 60), data: "v2", locationOn: false, visible: true).choice.pair == next.choice.pair)
     }
 
-    /// Rule 5 (owner reports 2026-12-08): a fix that says the rider is at
+    /// Rule 5 (field reports 2026-12-08): a fix that says the rider is at
     /// the trip's TO end turns it round within the visit, said once like a
     /// located terminal. A new fix that says nothing new never lets the clock
     /// turn the trip while it shows.

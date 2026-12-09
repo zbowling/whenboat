@@ -170,13 +170,13 @@ export interface RealtimeAlert extends Alert {
   terminals: string[];
 }
 
-/** `whenboat`: an owner-written advisory (docs/domain/advisories.md); `operator`: a realtime alert. */
+/** `whenboat`: a WhenBoat advisory (docs/domain/advisories.md); `operator`: a realtime alert. */
 export type AlertSource = "whenboat" | "operator";
 
 /** An `/alerts` item. Boards and `/realtime` never carry `whenboat` items. */
 export interface FeedAlert extends RealtimeAlert {
   source: AlertSource;
-  /** The owner's last edit; `whenboat` items only. */
+  /** The last edit; `whenboat` items only. */
   updatedAt?: ISODateTime;
 }
 

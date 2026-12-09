@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The owner's rare beta update: one email to each person on the list who
+// The rare beta update: one email to each person on the list who
 // ticked "Email me occasional updates" and hasn't unsubscribed. One message
 // per person (never a shared To or BCC), each with their own unsubscribe link
 // and List-Unsubscribe + List-Unsubscribe-Post headers, sent slowly through

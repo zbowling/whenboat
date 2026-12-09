@@ -1,11 +1,11 @@
 // Advisory banners: which notice a view shows, pinned by
 // service/fixtures/advisories/cases.json (docs/domain/advisories.md).
 //
-// The input is the cached GET /alerts list exactly as received: owner-written
+// The input is the cached GET /alerts list exactly as received: hand-written
 // WhenBoat advisories (`source: "whenboat"`) and operator alerts. Items are
 // validated one by one here, so one bad item never hides the others. An
 // advisory is a banner only: nothing here touches the answer, the rows or
-// reminders. Header and description are the owner's words, shown verbatim;
+// reminders. Header and description are the advisory's own words, shown verbatim;
 // every other string comes from this file.
 
 import type { DayFile } from "./board";

@@ -126,7 +126,7 @@ class ArrivalsModelTest {
         assertTrue(today("2026-12-07T17:45:00-08:00").second.none { it.middle == "departed" })
     }
 
-    /** Woodstock leaves arrivals out by layout (owner question 9): the same models without them. */
+    /** Woodstock leaves arrivals out by layout (open question 9): the same models without them. */
     @Test
     fun withoutArrivalsTheRowsReadAsBefore() {
         val off =

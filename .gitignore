@@ -45,7 +45,7 @@ gtfs*.zip
 *.xcresult/
 /*.log
 
-# Owner-private notes: account, tax and personal items (see .private/README.md)
+# Private notes: account, tax and personal items (see .private/README.md)
 /.private/
 
 # Node

@@ -176,7 +176,7 @@ public enum TripSetup {
 
     public static let headsUpRetired = "headsUpRetired"
 
-    /// The one-time note after the move from commutes (UI label, owner copy):
+    /// The one-time note after the move from commutes (UI label, approved copy):
     /// the same words as Android's dialog and the web board's Settings
     /// (commute-model.md "Cross-platform parity").
     public struct Note: Hashable, Sendable, Identifiable {

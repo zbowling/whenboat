@@ -83,7 +83,7 @@ export interface StaticImportOptions {
    * so the run is exactly the run of the region without it, and say so in `held`. `add` (the
    * default, and what local development and tests use): import it. Scheduled runs for staging
    * and production hold, so merging a config change never puts a new operator in front of
-   * riders by itself; the owner adds it with `import --add-sources`.
+   * riders by itself; `import --add-sources` adds it.
    */
   newSources?: "hold" | "add";
   /**
@@ -474,7 +474,7 @@ async function run(
         warnings: snapshot.meta.warnings,
       };
     }
-    // Published, but not with everything new: a failed run for the owner, with what did publish.
+    // Published, but not with everything new: a failed run, with what did publish.
     const error = summary(failed, `; published ${result.version} with the last good copy instead`);
     log(`${region.id}: ${error}`);
     await recordFailure(store, region.id, error, wall(), { failed, ok: okSources(), startedAt });

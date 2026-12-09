@@ -9,7 +9,7 @@
     sea    the single wave (the study's 390 x 34 wave windowed so a crest sits at the centre), in the
            dark `sea`. It runs past the tile on both sides so Android's 108 dp adaptive canvas
            (and launcher parallax) never shows its ends.
-    boat   the owner's mark (web/brand/whenboat-wake.svg) verbatim, in Woodstock yellow, its speed dash
+    boat   the WhenBoat mark (web/brand/whenboat-wake.svg) verbatim, in Woodstock yellow, its speed dash
            in `sea`. Hull centre (x 50.5 in the mark) on the crest, keel resting on the stroke.
            The generator refuses a boat that differs from the mark.
     No bird, no operator branding, no text.

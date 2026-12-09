@@ -155,7 +155,7 @@ class WoodstockScreenshotTest {
     }
 
     /**
-     * Monday, as in the study (woodstock.md, States; owner decision
+     * Monday, as in the study (woodstock.md, States; decision
      * 2026-12-06): `No boats today` and tomorrow's boat in the panel, then
      * `Full timetable`. No rows, and no `Remind me to leave`: neither the
      * action nor the panel's tap. 30 dp from the words to the wave (the
@@ -241,7 +241,7 @@ class WoodstockScreenshotTest {
     @Test
     fun mainNarrow() = main("main_narrow_360")
 
-    /** An owner-written advisory on route 77075: the banner between the route and the panel; the answer is unchanged. */
+    /** An WhenBoat advisory on route 77075: the banner between the route and the panel; the answer is unchanged. */
     @Test fun mainAdvisory() = main("main_advisory", advisories = ShuttleFixture.advisories)
 
     @Test fun mainAdvisoryDark() = main("main_advisory_dark", dark = true, advisories = ShuttleFixture.advisories)

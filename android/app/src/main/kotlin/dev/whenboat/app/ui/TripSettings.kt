@@ -153,7 +153,7 @@ internal fun dayHeading(
 
 /**
  * The remembered trips, newest first, in the spec's words (commute-model.md
- * "Trip memory", owner copy; every word is a string resource except the
+ * "Trip memory", approved copy; every word is a string resource except the
  * engine's word for the way there, `TravelMode.word`):
  * `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM · boat around
  * 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked

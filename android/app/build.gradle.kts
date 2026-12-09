@@ -10,7 +10,7 @@ plugins {
     alias(libs.plugins.roborazzi)
 }
 
-// Owner-configurable values live in android/gradle.properties (dev defaults).
+// Configurable values live in android/gradle.properties (dev defaults).
 fun prop(name: String): String = providers.gradleProperty(name).get()
 
 val keystoreProperties =

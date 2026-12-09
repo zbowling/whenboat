@@ -299,7 +299,7 @@
     <li><b>The wave rolls toward the dock</b> (a swell coming into the harbor), still one wavelength per 60 s, so a docked boat reads as rocking at rest, never as under way.</li>
     <li><b>The label names the sailing</b>, <span class="proposed">5:20 likely boarding</span>, to match the spoken sentence, and sits above the docked boat, clear of the leave-by tick. Its lane is always reserved and sized from the label's own scaled line height, so nothing shifts when boarding starts or ends, and the wave still meets the panel's bottom.</li>
     <li><b>Woodstock shows one yellow boat</b>, the one the number is about. A past-leave boat is the <code>ink2</code> outline; the sailing after is a small hull outline, a "later sailing" mark, never the vessel glyph: each glyph is a sailing, not a vessel.</li>
-    <li><b>The water shuttle has no boarding phase</b> (<code>B = null</code>) until owner question 4 is answered, so Woodstock never shows or speaks <i>likely boarding</i> here.</li>
+    <li><b>The water shuttle has no boarding phase</b> (<code>B = null</code>) until open question 4 is answered, so Woodstock never shows or speaks <i>likely boarding</i> here.</li>
     <li><b><i>No more boats today</i> and <i>No boats today</i> show only the dock and the wave</b>, plus a boat that is still in port past its leave time. Tomorrow's boat isn't on today's water.</li>
     <li><b>Nothing glides across the track.</b> A boat that becomes the one you're catching fades in where it is (250 ms). x moves only in whole-minute steps or at departure. The load-in draws the wave on and lets each boat settle onto the water in place.</li>
     <li><b>The pier is in front.</b> A boat sailing off passes behind it, so the silhouette never tangles.</li>
@@ -420,8 +420,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 // ---- PROPOSED (spec-draft §2.2, §4, §10.6, as amended here). Not in the engine yet.
-const BOARDING_LEAD_MINUTES = 10; // UNVERIFIED, owner-stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)"
-const BOARDING_LEAD_MINUTES_BY_ROUTE = { 77075: null }; // PENDING owner question 4: no boarding phase for the water shuttle until answered
+const BOARDING_LEAD_MINUTES = 10; // UNVERIFIED, stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)"
+const BOARDING_LEAD_MINUTES_BY_ROUTE = { 77075: null }; // PENDING open question 4: no boarding phase for the water shuttle until answered
 const TRACK_MIN_WINDOW_MINUTES = 60;
 const TRACK_LEAD_ROOM_MINUTES = 20; // W = max(60, ceil10(T + 20))
 const boardingLabel = (dep) => `${E.clockTime(dep, TZ, CLOCK)} likely boarding`; // PROPOSED engine string track.boarding.label
@@ -1400,7 +1400,7 @@ function buildMarks() {
     [`<svg width="50" height="26" viewBox="0 0 50 26" aria-hidden="true"><path class="wavepath" d="M0 17 C10 17 15 11 25 11 S40 17 50 17"/><line class="ltick" x1="25" y1="5" x2="25" y2="17"/></svg>`,
       "<b>Your leave-by.</b> A 2 pt <code>ink2</code> tick riding the wave. When the boat is over it, the number says <i>Leave now</i>. Every boat you can catch is left of it; every past-leave boat is right of it. Shown in <i>Leave in</i> and <i>Leave now</i>; hidden within 24 pt of the pier, and when your leave-by is W minutes or more before boarding."],
     [`<svg width="50" height="34" viewBox="0 0 50 34" aria-hidden="true" class="pier"><path class="wavepath" d="M0 30 C10 30 15 24 25 24 S40 30 50 30"/><line class="ln deck" x1="13" y1="4" x2="31" y2="4"/><line class="ln pile" x1="16" y1="4" x2="16" y2="30"/><line class="ln pile" x1="28" y1="4" x2="28" y2="30"/></svg>`,
-      "<b>The pier.</b> Where the boat waits from <code>BOARDING_LEAD_MINUTES</code> before departure (10, owner-stated, UNVERIFIED; none for the water shuttle until question 4). Drawn over the boats, so a departing boat passes behind it."],
+      "<b>The pier.</b> Where the boat waits from <code>BOARDING_LEAD_MINUTES</code> before departure (10, stated, UNVERIFIED; none for the water shuttle until question 4). Drawn over the boats, so a departing boat passes behind it."],
     [boat("solid"), "<b>Solid boat.</b> Exactly one: the sailing the number counts down to (yellow in Woodstock)."],
     [boat("outline"), "<b>Outline boat.</b> Past your leave time and still in port; it carries on to the pier and sails at its time. The note says it in words. You may be walking to it, so it isn't faded."],
     [boat("outline", 'style="opacity:.45"'), "<b>Faded outline.</b> Only for a confident <i>Can't walk … in time</i> (<code>reach: \"cannot\"</code>), from location."],

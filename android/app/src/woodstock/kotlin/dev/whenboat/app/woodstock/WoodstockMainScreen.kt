@@ -224,7 +224,7 @@ fun WoodstockMainScreen(
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                     }
                     state.notices.forEach { n -> Notice(n, gutter, actions) }
-                    // A day with no boats shows no rows (the study's Monday; owner decision 2026-12-06):
+                    // A day with no boats shows no rows (the study's Monday; decision 2026-12-06):
                     // the panel names the next boat and the link sits right under it.
                     if (!state.noServiceToday) {
                         Spacer(Modifier.height(Space.panelToRows))
@@ -271,8 +271,8 @@ private fun ModeRow(
 /**
  * `Show on Lock Screen` under the answer (docs/domain/live-activity.md,
  * "Woodstock: the next shuttle", decision 13a): the countdown for the next
- * shuttle and the one after, in notifications. Built but off until the owner
- * approves 13a (docs/design/woodstock.md "Not in v1"), as on iOS.
+ * shuttle and the one after, in notifications. Built but off until 13a
+ * is approved (docs/design/woodstock.md "Not in v1"), as on iOS.
  */
 @Composable
 private fun LockScreenLink(

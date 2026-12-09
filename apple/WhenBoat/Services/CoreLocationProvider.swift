@@ -16,7 +16,7 @@ import WhenBoatKit
 /// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
 /// under Approximate Location there is no estimate.
 ///
-/// The one exception (owner decision 2026-12-06, docs/domain/live-activity.md):
+/// The one exception (decision 2026-12-06, docs/domain/live-activity.md):
 /// a trip the rider started with On my way reads continuous updates, also in
 /// the background, through a `CLBackgroundActivitySession` and
 /// `CLLocationUpdate.liveUpdates` (`TripLocationSource`). The app's

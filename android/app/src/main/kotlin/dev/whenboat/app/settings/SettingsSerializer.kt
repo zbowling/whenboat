@@ -14,8 +14,8 @@
 // model (docs/domain/commute-model.md section 8): `tripFromCommutes` turns the
 // commutes, browse settings and dock times into the pace, the buffer, typed
 // times, a seed and seeded trips; the old keys stay as they were for one
-// release, so an older build still reads its own settings. v8 (owner
-// decision 2026-12-08, "reset 0 to 5 for beta 3 users"): a v7 file's
+// release, so an older build still reads its own settings. v8
+// (decision 2026-12-08, "reset 0 to 5 for beta 3 users"): a v7 file's
 // `bufferMinutes` of 0, almost always v7's untouched default, becomes the
 // variant's default (WhenBoat 5, Woodstock 2) once; the version written with
 // it in the same file is the marker, so a 0 chosen later is kept. A file

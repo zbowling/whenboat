@@ -8,7 +8,7 @@
   "name": "whenboat-ingest",
   "main": "src/ingest/index.ts",
   "compatibility_date": "2026-11-30",
-  // Workers Logs: on for local/staging, off in production unless the owner enables it.
+  // Workers Logs: on for local/staging, off in production unless enabled.
   "observability": { "enabled": true },
   "workers_dev": false,
   "triggers": {
@@ -29,7 +29,7 @@
   // Outside production API_KEY_511 is ignored, so staging never polls on production's quota.
   "env": {
     "staging": {
-      // TODO-owner: worker and bucket names.
+      // TODO: worker and bucket names.
       "name": "whenboat-ingest-staging",
       // Realtime stays off here unless API_KEY_511_NONPROD (a separate token) is set.
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
@@ -41,9 +41,9 @@
       },
     },
     "production": {
-      // TODO-owner: worker and bucket names.
+      // TODO: worker and bucket names.
       "name": "whenboat-ingest-production",
-      // Workers Logs off by default (owner decision; these logs hold no rider data).
+      // Workers Logs off by default (decision; these logs hold no rider data).
       "observability": { "enabled": false },
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "vars": {

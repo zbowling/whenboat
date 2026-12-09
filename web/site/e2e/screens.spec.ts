@@ -32,7 +32,7 @@ const SOURCES: Record<string, string> = {
   "watch/app.png": "bbc4385be9582f651d6a3e63b0c3b44bf316131948f18d482bd689980a930c34",
   "ios/reminder-3-armed.png": "094583ead362c66b00cbbd263995d3963ee3d3234f8c5f00676cdf31153d22f9",
   "woodstock/ios/main-dark.png": "1937f1aeaa384b138837ab663d51cf51bda949a25d8c1dfe3c2eff0613d8e7dc",
-  // The owner's capture (2026-12-06), cropped to the window: its alt text states the time and the rows.
+  // The capture (2026-12-06), cropped to the window: its alt text states the time and the rows.
   "mac/menu-bar-popover.png": "dc8852b67054f96074f34a2b955558ef9ab342b5430b6b9601ddb25da6a87e5f",
 };
 

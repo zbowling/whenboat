@@ -3,11 +3,11 @@
 // `dismissKeys`, `routeIds`, `cases`). The web board and Apple implement the
 // same rules.
 //
-// The input is the cached GET /alerts list exactly as received: owner-written
+// The input is the cached GET /alerts list exactly as received: hand-written
 // WhenBoat advisories (`source: "whenboat"`) and operator alerts. Items are
 // validated one by one here, so one bad item never hides the others. An
 // advisory is a banner only: nothing here touches the answer, the rows or
-// reminders. Header and description are the owner's words, shown verbatim;
+// reminders. Header and description are the author's words, shown verbatim;
 // every other string comes from this file.
 package dev.whenboat.core.engine
 
@@ -192,7 +192,7 @@ private data class Period(
     fun contains(now: Instant) = (start == null || start <= now) && (end == null || now < end)
 }
 
-/** What the rider reads: verbatim header and description, the link, when the owner last edited it. */
+/** What the rider reads: verbatim header and description, the link, when it was last edited. */
 private class ItemText(
     val header: String,
     val description: String?,

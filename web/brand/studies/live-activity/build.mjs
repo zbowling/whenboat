@@ -19,7 +19,7 @@ const mmss = (secs) => {
 const h12 = (s) => { const h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")}`; };
 const left = (target, now) => mmss(T(target) - T(now));
 
-// ---- the owner's mark (as in the v3 and Woodstock studies) ---------------
+// ---- the WhenBoat mark (as in the v3 and Woodstock studies) -------------
 const MARK = `<path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--dash)" d="M7 74h17l-2 3H5z"/>`;
 // The compact glyph says what the number counts to: the mark (leave-by), the buoy
 // (be there by), the dock (departure). Proposed brand assets (make assets); drawn here as sketches.
@@ -377,7 +377,7 @@ ${head}
 ${wb.map((f) => row(f, WB)).join("\n")}
 
 <h2>Woodstock · Harbor night (always dark)</h2>
-<p class="scn">Towards Oakland, the 5:26 (arrives 5:33), then the 5:48 (5:55) and the 6:10; 8 min to the dock + 2. Not a commuter app: the countdown always shows the next shuttle and the one after, and no trips with location in v1 (decision 13b). Noun “ferry” until the owner picks.</p>
+<p class="scn">Towards Oakland, the 5:26 (arrives 5:33), then the 5:48 (5:55) and the 6:10; 8 min to the dock + 2. Not a commuter app: the countdown always shows the next shuttle and the one after, and no trips with location in v1 (decision 13b). Noun “ferry” until decided.</p>
 ${head}
 ${ws.map((f) => row(f, WS)).join("\n")}
 
@@ -387,7 +387,7 @@ ${extras.map((f) => `<figure>${row(f, XD)}<figcaption><b>${f.cap}</b>${f.why}</f
 </div>
 
 <div class="notes">
-  <b>Still the owner's call (live-activity.md, Open owner decisions):</b>
+  <b>Still open (live-activity.md, Open decisions):</b>
   <ul>
     <li><b>2 · On-the-way wording.</b> Proposed <code>You have</code> + timer to be-there-by, then <code>Departs in</code>. Revision 3's <code>Be there in</code> read like a navigation ETA. Alternatives: <code>Get there within</code> + timer; the timer first, <code>12:00 to get there</code>; <code>Departs in</code> the whole way; or <code>Be there by 5:15</code> with no timer. Before you leave it stays <code>Leave in</code>.</li>
     <li><b>3 · Claims.</b> Proposed <code>On track for</code> / <code>Might make</code> / <code>Can't walk to … in time</code> (words WhenBoat already uses). Alternatives: <code>Ahead of the estimate</code> / <code>Behind the estimate</code>, <code>You're on track for</code>, or <code>On track · 5 min to spare</code>. Never <code>You'll make it</code>.</li>

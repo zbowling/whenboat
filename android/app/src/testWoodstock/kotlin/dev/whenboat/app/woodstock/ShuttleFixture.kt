@@ -125,7 +125,7 @@ object ShuttleFixture {
         at: Instant,
     ) = Fix(spot.latE6, spot.lonE6, spot.accuracyMeters, null, at, injected = true)
 
-    /** An owner-written advisory on the shuttle's route, active all Tuesday (a banner only; never the answer). */
+    /** An WhenBoat advisory on the shuttle's route, active all Tuesday (a banner only; never the answer). */
     val advisories: AdvisoryState by lazy {
         val alerts =
             WireJson

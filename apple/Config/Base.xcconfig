@@ -1,6 +1,6 @@
 // WhenBoat build configuration shared by every Apple target.
 //
-// Owner values:
+// Per-account values:
 //   WB_TEAM_ID          Apple Developer Team ID of the signing account (individual)
 //   WB_BUNDLE_PREFIX    reverse-DNS prefix for whenboat.com
 //   WB_API_BASE         public API origin: https://api.whenboat.com (Release);

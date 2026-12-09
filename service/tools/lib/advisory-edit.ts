@@ -1,4 +1,4 @@
-// Pure helpers behind tools/advisory.ts: reading times the owner types,
+// Pure helpers behind tools/advisory.ts: reading typed times,
 // building and editing stored advisories, and checking their scope against
 // what the target environment actually publishes. No I/O except the
 // catalog loader, which reads through an ObjectStore.
@@ -24,7 +24,7 @@ const MINUTE = 60_000;
 const TIME_HELP = "use now, +30m, +2h, +3d, 2026-12-10, 2026-12-10T06:00 or an RFC 3339 instant with an offset";
 
 /**
- * An instant the owner typed: `now`; `+N` minutes/hours (`m`, `h`) or calendar
+ * A typed instant: `now`; `+N` minutes/hours (`m`, `h`) or calendar
  * days (`d`, same local time); a local date (midnight) or date-time in the
  * region's zone; or an RFC 3339 instant with `Z` or an offset.
  */
@@ -211,7 +211,7 @@ const known = (xs: Iterable<string>) => {
   return all.length > 30 ? `${all.slice(0, 30).join(", ")}, …` : all.join(", ");
 };
 
-/** Problems with a scope the owner is writing; `allowUnknown` turns them into warnings. */
+/** Problems with a scope being written; `allowUnknown` turns them into warnings. */
 export function checkScope(
   scope: Scope,
   catalog: ScopeCatalog,

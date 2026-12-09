@@ -56,7 +56,7 @@
 - **Bundled timetable** (every app and the web board): version
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators.
 - **Travel-time table** (from where you are): shipped as a beta with the
-  owner's ground truth and some landmarks still open (`ownerPending`);
+  owner's ground truth and some landmarks still open (`fieldChecksOpen`);
   rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry
   Building's second operator's gates are the key
   `sf-ferry-building@goldengateferry`, read as more gates of the Ferry

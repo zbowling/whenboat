@@ -20,7 +20,7 @@
 // A new operator: with --env staging or --env production, a source the target has never imported
 //   is left out while others are published there, and the run is the run without it (`held` in
 //   the summary). --add-sources imports it: that run is what puts a new operator in front of
-//   riders, so it is the owner's to make (docs/data-pipeline.md "A new operator waits for a
+//   riders, so it is made deliberately (docs/data-pipeline.md "A new operator waits for a
 //   deliberate run"). Local runs (no --env) and --file/--dir runs always import what they name.
 //
 // Synthetic data (the --synthetic flag, or a feed whose publisher says "synthetic"):

@@ -45,7 +45,7 @@ const callIn = (c: Json): PaceHoldCall =>
   c.event === "show" ? { ...c, now: parseInstant(c.now) } : { ...c, band: bandIn(c.band) };
 const each = (group: string): [string, Json][] => doc[group].cases.map((c: Json) => [c.id, c]);
 
-describe("pace fixtures: the owner's open choices sit in one table each", () => {
+describe("pace fixtures: the open choices sit in one table each", () => {
   it("paces (label set A, three steps)", () => expect(PACES).toEqual(doc.paces.steps));
   it("getting there", () => expect(GETTING_THERE).toEqual(doc.gettingThere.options));
   it("the pinned tuning", () => {

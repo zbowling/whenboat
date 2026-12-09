@@ -319,7 +319,7 @@ struct LiveActivityRunTests {
     /// claim (docs/domain/live-activity.md "Moving to the next boat"). Only a
     /// single text line (Android's notification text, the spoken sentence)
     /// leaves the second mention out (parity review 2026-12-07: the iOS
-    /// column follows the spec, pending the owner).
+    /// column follows the spec, pending a decision).
     @Test(arguments: [ClockStyle.h12, .h24])
     func theArrivalColumnFollowsTheMoveToTheNextBoat(_ style: ClockStyle) throws {
         let moved = try #require(Self.result("trip", "trip-cannot-next-boat", style).content?.face)
@@ -368,7 +368,7 @@ struct LiveActivityRunTests {
         #expect(!LiveActivityRun.endsWithAlert(key: "k1", follow: trip, removedKey: "k1", sailingId: "s1"), "a trip goes on")
     }
 
-    /// Woodstock's countdown (decision 13a) waits for the owner (docs/design/woodstock.md "Not in v1").
+    /// Woodstock's countdown (decision 13a) waits for approval (docs/design/woodstock.md "Not in v1").
     @Test func woodstocksCountdownIsOffUntilApproved() {
         #expect(!LiveFeatures.woodstockCountdown)
     }

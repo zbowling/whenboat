@@ -52,7 +52,7 @@ const LATER_STROKE = 1.25 / (0.4 * LATER_MARK_SCALE);
 /** A confident `cannot` dashes the outline: 2.5 on, 2 off. */
 const CANNOT_DASH = `${2.5 / 0.4} ${2 / 0.4}`;
 
-// Buoy 1, "lamp buoy" (owner decision 2026-12-06, spec §3.2): (0, 0) is the wave line at the
+// Buoy 1, "lamp buoy" (decision 2026-12-06, spec §3.2): (0, 0) is the wave line at the
 // buoy's x. The float and lower tower, the upper tower (a real 1.8 px gap is the band), the lamp.
 const BUOY =
   "M-5.5 -3.6H-3.6L-2.6 -7.4H2.6L3.6 -3.6H5.5V-1.6Q5.5 2.4 1.5 2.4H-1.5Q-5.5 2.4 -5.5 -1.6Z" +
@@ -78,7 +78,7 @@ const glyphEl = (glyph: TrackBoardingGlyph): SVGSVGElement =>
     ...GLYPHS[glyph](),
   );
 
-// Dock 1, "plank pier to shore" (owner decision 2026-12-06): x from the docked boat's bow, y in the wave box.
+// Dock 1, "plank pier to shore" (decision 2026-12-06): x from the docked boat's bow, y in the wave box.
 const DECK_Y = 5;
 const PILINGS = [11, 26, 41];
 

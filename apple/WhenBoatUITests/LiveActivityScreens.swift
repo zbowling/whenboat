@@ -47,7 +47,7 @@ final class LiveActivityScreens: XCTestCase {
     }
 
     /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
-    /// built but off until the owner approves it (docs/design/woodstock.md
+    /// built but off until approved (docs/design/woodstock.md
     /// "Not in v1", `LiveFeatures.woodstockCountdown`): never offered.
     func testShowOnLockScreenIsOffInWoodstock() throws {
         try XCTSkipUnless(woodstock, "Woodstock only")

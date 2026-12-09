@@ -62,7 +62,7 @@ export interface GroundTruthEntry {
   id: string;
   terminal: string;
   mode: TravelMode;
-  /** [lat, lon] in degrees, to 4 decimals: a public place the owner chose. */
+  /** [lat, lon] in degrees, to 4 decimals: a chosen public place. */
   start: [number, number];
   /**
    * Walks: door to gate. Drives: door to the drive point (curb, before
@@ -78,7 +78,7 @@ export interface GroundTruthEntry {
 
 export interface GroundTruthFile {
   entries: GroundTruthEntry[];
-  /** Owner-written exceptions: an entry id and why it may fail. */
+  /** Recorded exceptions: an entry id and why it may fail. */
   exceptions: { id: string; reason: string }[];
 }
 
@@ -108,18 +108,18 @@ export interface Landmark {
   id: string;
   terminal: string;
   mode: TravelMode;
-  /** [lat, lon] in integer microdegrees; null while the owner hasn't placed it. */
+  /** [lat, lon] in integer microdegrees; null while not placed yet. */
   point: E6 | null;
   source: string;
   ref: string;
   expect: LandmarkExpect;
   why: string;
   /**
-   * Present while `expect` is a placeholder the owner hasn't set (why it
+   * Present while `expect` is a placeholder not set yet (why it
    * can't stand as written). Such a landmark is evaluated and listed as
    * `unset`, with what the table gives, never as a pass or a failure.
    */
-  ownerToSet?: string;
+  rangeToSet?: string;
 }
 
 export interface LandmarksFile {
@@ -130,11 +130,11 @@ export interface LandmarkReport {
   checked: number;
   /** Not placed yet (point null). */
   pending: string[];
-  /** Placed, but the owner hasn't set the expectation (`ownerToSet`): what the table gives against the placeholder. */
+  /** Placed, but the expectation isn't set yet (`rangeToSet`): what the table gives against the placeholder. */
   unset: { id: string; problem: string | null }[];
   skipped: string[];
   failures: { id: string; problem: string }[];
-  /** No failure, and nothing pending or unset: the owner's landmarks are complete and hold. */
+  /** No failure, and nothing pending or unset: the landmarks are complete and hold. */
   passed: boolean;
 }
 
@@ -374,11 +374,11 @@ function bandAt(table: TravelTable, slug: string, mode: TravelMode, p: E6, accur
 }
 
 /**
- * Owner ground truth: reach ≤ truth and lo ≤ truth for every entry, and
+ * Ground truth (timed trips): reach ≤ truth and lo ≤ truth for every entry, and
  * hi ≥ truth for normal-pace walks, drives and rides (hi without the age pad
  * or parking: drives are timed to the drive point; rides to where the bike
  * boards, so lo and hi both carry the boarding minutes). An entry may fail
- * only with an owner-written exception. Incomplete coverage fails too.
+ * only with an exception recorded in the file. Incomplete coverage fails too.
  */
 export function checkGroundTruth(table: TravelTable, region: RegionConfig, gt: GroundTruthFile): GroundTruthReport {
   const failures: GroundTruthReport["failures"] = [];
@@ -429,7 +429,7 @@ export function checkGroundTruth(table: TravelTable, region: RegionConfig, gt: G
 }
 
 /**
- * Owner landmarks, looked up at accuracy 10 m and age 0 (CI runs this on the
+ * Landmarks, looked up at accuracy 10 m and age 0 (CI runs this on the
  * committed file). Passes only with every landmark placed, set and holding.
  */
 export function checkLandmarks(table: TravelTable, file: LandmarksFile): LandmarkReport {
@@ -446,7 +446,7 @@ export function checkLandmarks(table: TravelTable, file: LandmarksFile): Landmar
     report.checked++;
     const band = bandAt(table, lm.terminal, lm.mode, lm.point, VALIDATION.landmarkAccuracyM);
     const problem = landmarkProblem(lm, band);
-    if (lm.ownerToSet !== undefined) report.unset.push({ id: lm.id, problem });
+    if (lm.rangeToSet !== undefined) report.unset.push({ id: lm.id, problem });
     else if (problem !== null) report.failures.push({ id: lm.id, problem });
   }
   report.passed = report.failures.length === 0 && report.pending.length === 0 && report.unset.length === 0;

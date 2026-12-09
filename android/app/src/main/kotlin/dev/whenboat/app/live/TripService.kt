@@ -1,5 +1,5 @@
 // The trip's location foreground service (docs/domain/live-activity.md,
-// "Starting a trip", "The gate"; owner decision 2026-12-06, WhenBoat only).
+// "Starting a trip", "The gate"; decision 2026-12-06, WhenBoat only).
 // Type `location`, started only by LiveTrips from the visible app after the
 // rider tapped On my way, never from a receiver, a worker, the tile, a widget
 // or a link (LiveTripSourceTest). It holds the trip's notification while

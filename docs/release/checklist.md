@@ -157,9 +157,9 @@ by the daily import and bundled in each app and on both websites.
   exists). Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped on 2026-12-06
-  with `npm run travel -- ship --owner-pending`, and again on 2026-12-07
+  with `npm run travel -- ship --field-checks-open`, and again on 2026-12-07
   with Golden Gate Ferry's terminals added: every automated check
-  passed, and your own checks are still open (the sidecar's `ownerPending`
+  passed, and your own checks are still open (the sidecar's `fieldChecksOpen`
   lists them). To finish it:
   - time at least 30 walks and 10 drives (half of the drives at peak),
     covering every terminal, into `service/travel/ground-truth.json`. That
@@ -168,7 +168,7 @@ by the daily import and bundled in each app and on both websites.
     Golden Gate Ferry's Gates B and C at the Ferry Building;
   - place the five unplaced landmarks (the fifth is Larkspur Landing, over
     the footbridge), and set the two placeholder ranges
-    marked `ownerToSet`, in `service/travel/landmarks.json`;
+    marked `rangeToSet`, in `service/travel/landmarks.json`;
   - set the access minutes (drop-off, park and walk, approach and crossing
     delays; all placeholders), and confirm the choices beyond the spec
     listed in [../data-pipeline.md](../data-pipeline.md) "Travel-time

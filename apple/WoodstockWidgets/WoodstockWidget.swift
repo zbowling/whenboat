@@ -107,7 +107,7 @@ struct WoodstockLeaveWidget: Widget {
         StaticConfiguration(kind: "WoodstockLeave", provider: LeaveProvider()) { entry in
             WoodstockWidgetView(entry: entry)
         }
-        // WhenBoat's gallery copy until the owner decides the noun `ferry` for the shuttle.
+        // WhenBoat's gallery copy until the noun `ferry` is decided for the shuttle.
         .configurationDisplayName("Leave for the ferry")
         .contentMarginsDisabled()
         .description("When to leave for the ferry, from the timetable on this device.")

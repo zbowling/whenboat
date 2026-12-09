@@ -6,7 +6,7 @@
 // integer rules.
 //
 // The web board reaches it from a browser's position only while `Estimate
-// from my location` is on (src/lib/client/here-session.ts; owner decision
+// from my location` is on (src/lib/client/here-session.ts; decision
 // 2026-12-06). The answer engine takes the in-memory `Here` state as an
 // optional input (answer.ts), and with none every rule is unchanged.
 
@@ -426,7 +426,7 @@ export const bandUsable = (band: Band | null | undefined, mode: TravelMode, now:
 
 // ─── Labels ───
 
-/** The noun after the minutes: `walk`, `drive`, `bike ride` (owner question B6). */
+/** The noun after the minutes: `walk`, `drive`, `bike ride` (open question B6). */
 export const modeWord = (mode: TravelMode, lang: Lang = "en"): string => tr(lang, `mode.${mode}`);
 
 /**

@@ -28,7 +28,7 @@ enum LiveActivities {
     private static let shownKey = "whenboat.liveActivities.shown"
 
     /// Live Activities are on for this app. Woodstock's next shuttle (decision
-    /// 13a) stays off until the owner approves it (`LiveFeatures`).
+    /// 13a) stays off until approved (`LiveFeatures`).
     static var available: Bool {
         #if WOODSTOCK
         guard LiveFeatures.woodstockCountdown else { return false }

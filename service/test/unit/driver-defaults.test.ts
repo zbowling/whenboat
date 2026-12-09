@@ -1,4 +1,4 @@
-// Driver defaults (docs/domain/travel-time.md, "Driver defaults", owner
+// Driver defaults (docs/domain/travel-time.md, "Driver defaults",
 // decision 2026-12-07, provisional): each terminal's park-and-walk minutes and
 // boarding-line windows live in the region config and reach riders two ways:
 // the web board's small bundled copy, and the shipped travel table the apps

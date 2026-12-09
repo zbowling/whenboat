@@ -7,7 +7,7 @@
 // here is computed by a WhenBoat implementation.
 //
 // Where the section's table left a choice open, the readings pinned here are
-// listed in commute-model.md "Cross-platform parity" and as owner questions.
+// listed in commute-model.md "Cross-platform parity" and as open questions.
 
 const MON = "2026-12-07";
 const SUN = "2026-12-06";
@@ -214,7 +214,7 @@ export function migrationFixtures() {
       ),
       c(
         "bike-legs-keep-their-minutes",
-        "Bike estimates (travel-time.md \"Bike\", owner question B4) change nothing here: a commute ridden both ways keeps both typed times as the rider's own (ownTime), so no estimate replaces them until the rider taps `Use WhenBoat's estimate` on a row. No walk or drive leg: walk, not asked (choosing Bike in Getting there is the rider's own step).",
+        "Bike estimates (travel-time.md \"Bike\", open question B4) change nothing here: a commute ridden both ways keeps both typed times as the rider's own (ownTime), so no estimate replaces them until the rider taps `Use WhenBoat's estimate` on a row. No walk or drive leg: walk, not asked (choosing Bike in Getting there is the rider's own step).",
         { commutes: [commute({ evening: leg(18, 5, "bike", "16:00", "19:30") })] },
         { settings: { terminals: { [S]: t(12, true), [F]: t(18, true) }, gettingThereAsked: false } },
       ),

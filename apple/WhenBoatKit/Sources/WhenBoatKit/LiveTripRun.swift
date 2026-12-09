@@ -6,7 +6,7 @@ import Foundation
 // memory only: nothing here logs, prints or stores, and every type that holds
 // something location-derived prints redacted (`LiveTripRunTests`).
 
-/// Owner decision 2026-12-06: location only during an active trip. One check,
+/// Decision 2026-12-06: location only during an active trip. One check,
 /// run at every launch and before every fix is used. Location may go on only
 /// when it returns nil.
 public enum LiveTripGate {
@@ -62,7 +62,7 @@ public enum LiveTripGate {
     }
 
     /// Whether a trip On my way starts can read location: the switch, a
-    /// precise grant, a walk, bike or drive, and an iPhone (owner decision 14: no
+    /// precise grant, a walk, bike or drive, and an iPhone (decision 14: no
     /// trips with location on iPad). Otherwise it is a trip without location.
     public static func canLocate(switchOn: Bool, precise: Bool, mode: TravelMode?, phone: Bool) -> Bool {
         switchOn && precise && mode != nil && phone
@@ -242,8 +242,8 @@ public struct LiveTripSession: Sendable, LocationRedacted {
     }
 }
 
-/// Features built but held back until the owner decides (docs/domain/live-activity.md
-/// "Open owner decisions").
+/// Features built but held back until decided (docs/domain/live-activity.md
+/// "Open decisions").
 public enum LiveFeatures {
     /// Woodstock's next-shuttle countdown (decision 13a): off while
     /// docs/design/woodstock.md lists the Live Activity under "Not in v1".

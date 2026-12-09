@@ -13,13 +13,13 @@ import java.time.Instant
 import kotlin.math.abs
 
 /**
- * Boarding usually starts this long before departure. OWNER-STATED
+ * Boarding usually starts this long before departure. STATED
  * 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
  * departure (not always)". Every word built on it is hedged (`likely`).
  */
 const val BOARDING_LEAD_MINUTES = 10
 
-/** Routes that differ. 77075 (the water shuttle) has no boarding phase until the owner answers spec question 3. */
+/** Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered. */
 val BOARDING_LEAD_MINUTES_BY_ROUTE: Map<String, Int?> = mapOf("77075" to null)
 
 const val TRACK_MIN_WINDOW_MINUTES = 60
@@ -29,7 +29,7 @@ const val TRACK_LEAD_ROOM_MINUTES = 20
 
 /**
  * A departed boat lingers on the track this long after its departsAt (spec
- * §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3 after
+ * §17.2). PROPOSED 2026-12-06 from the report "there for a minute or 3 after
  * departure time"; not yet confirmed. It is a look only: a lingering boat has
  * left and can't be caught.
  */
@@ -96,7 +96,7 @@ enum class TrackBoardingGlyph { Warning, }
 
 data class TrackBoarding(
     val sailingId: String,
-    /** A small warning sign before the label (owner, 2026-12-07: no time in the caption). */
+    /** A small warning sign before the label (decision 2026-12-07: no time in the caption). */
     val glyph: TrackBoardingGlyph,
     /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
     val label: String,
@@ -154,7 +154,7 @@ private fun phaseOf(
 ): BoatPhase? {
     if (!e.usable) return null
     val t = timing(e)
-    // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, owner question 10).
+    // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
     val later = e.estimate == EstimateKind.Fresh && e.predicted != null && e.predicted > e.scheduled
     return when {
         now >= t.departsAt -> BoatPhase.Departed
@@ -376,10 +376,10 @@ const val TRACK_OVERLAP = 44.0
 /** The buoy is hidden this close to the berth, where the pier is the mark. */
 const val TRACK_BUOY_CLEARANCE = 24.0
 
-/** The buoy is never nearer than this to the docked boat's center (owner decision 2026-12-06). */
+/** The buoy is never nearer than this to the docked boat's center (decision 2026-12-06). */
 const val TRACK_BUOY_MIN_GAP = 34.0
 
-/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (owner decision 2026-12-06). */
+/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (decision 2026-12-06). */
 const val TRACK_LEAVE_GAP = 23.0
 
 /**

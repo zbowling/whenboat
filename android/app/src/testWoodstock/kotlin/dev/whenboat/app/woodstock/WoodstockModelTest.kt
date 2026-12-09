@@ -195,7 +195,7 @@ class WoodstockModelTest {
 
     /**
      * No arrival on Woodstock's rows, timetable or a boat-you're-on row: the
-     * ride is 7 minutes (docs/domain/commute-model.md section 4, owner
+     * ride is 7 minutes (docs/domain/commute-model.md section 4, open
      * question 9). The engine still has them; Woodstock leaves them out by layout.
      */
     @Test

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Woodstock by WhenBoat (docs/design/woodstock.md). App chrome only: every
      answer, notification and confirmation string still comes from :core,
-     verbatim (the noun `ferry` included, pending the owner's decision).
+     verbatim (the noun `ferry` included, pending a decision).
      The first group replaces WhenBoat's strings that name the app; the rest
      are Woodstock's own labels. -->
 <resources>
@@ -16,7 +16,7 @@
     <string name="notification_settings_explain">Sound and vibration for leave alerts</string>
     <string name="reset_explain">Removes your reminders, settings and the trips Woodstock remembers from this device, including your times to each dock, and puts back the timetable that comes with Woodstock.</string>
 
-    <!-- Widget: the gallery copy is WhenBoat's (Apple's) until the owner decides the noun. -->
+    <!-- Widget: the gallery copy is WhenBoat's (Apple's) until the noun is decided. -->
     <string name="widget_label">Leave for the ferry</string>
     <string name="widget_description">When to leave for the ferry, from the timetable on this device.</string>
     <string name="widget_preview_time" translatable="false">5:16</string>

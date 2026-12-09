@@ -350,7 +350,7 @@ class PaceFixtureTest(
         )
     }
 
-    /** The open owner choices each sit in one table; this pins the engine's to the fixture's. */
+    /** The open open choices each sit in one table; this pins the engine's to the fixture's. */
     private fun choices() {
         val steps = doc["paces"]!!.jsonObject["steps"]!!.jsonArray.map { it.jsonObject }
         assertEquals(

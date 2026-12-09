@@ -311,7 +311,7 @@ public enum SettingsCodec {
         return raw
     }
 
-    /// v4 (owner decision 2026-12-08, "reset 0 to 5 for beta 3 users"):
+    /// v4 (decision 2026-12-08, "reset 0 to 5 for beta 3 users"):
     /// build 3 started `Arrive early` at 0, so a 0 it stored is almost always
     /// that untouched default. It becomes the variant's default once (5;
     /// Woodstock 2); any other value is kept. Decoding is pure, so every

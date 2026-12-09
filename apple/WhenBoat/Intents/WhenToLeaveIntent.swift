@@ -58,7 +58,7 @@ struct NextFerriesIntent: AppIntent {
 /// "Cancel my boat alert": the next leave alert still ahead, named and
 /// confirmed first, then removed the way the sheet's `Remove reminder`
 /// removes it (its countdown ends too). Only that one (docs/domain/siri.md
-/// owner question 3).
+/// open question 3).
 struct CancelReminderIntent: AppIntent {
     static let title: LocalizedStringResource = "Cancel my boat alert"
     static let description = IntentDescription("Removes your next leave alert. Any later ones stay set.")

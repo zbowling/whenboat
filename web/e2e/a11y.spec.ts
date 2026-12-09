@@ -248,8 +248,8 @@ for (const path of PAGES) {
   test(`axe: ${path}`, async ({ page }) => {
     await page.goto(path);
     expect(await seriousViolations(page)).toEqual([]);
-    // The published pages carry no draft note and no owner placeholders.
-    if (path !== "/no-such-page") await expect(page.locator(".page")).not.toContainText(/draft|\[OWNER|UNVERIFIED:/i);
+    // The published pages carry no draft note and no bracketed placeholders.
+    if (path !== "/no-such-page") await expect(page.locator(".page")).not.toContainText(/draft|\[[A-Z]+:|UNVERIFIED:/i);
   });
 }
 

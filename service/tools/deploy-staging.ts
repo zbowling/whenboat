@@ -17,7 +17,7 @@ const steps: [string, ...string[]][] = [
 console.log("Staging deploy plan (whenboat-api-staging, whenboat-ingest-staging):");
 for (const s of steps) console.log(`  ${s.join(" ")}`);
 console.log(
-  "Prerequisites (owner): R2 bucket whenboat-data-staging, Analytics Engine dataset (staging is served on its workers.dev URL),",
+  "Prerequisites: R2 bucket whenboat-data-staging, Analytics Engine dataset (staging is served on its workers.dev URL),",
 );
 console.log(
   "`wrangler login` or CLOUDFLARE_API_TOKEN, and optionally a separate 511 token (never production's): `wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging`.",

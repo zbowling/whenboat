@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Renders the WhenBoat icon and logo from the owner's mark
+// Renders the WhenBoat icon and logo from the WhenBoat mark
 // (web/brand/whenboat-wake.svg), the Woodstock by WhenBoat icons from
 // web/brand/woodstock-harbor.svg, and copies the horn sound into every platform.
 // Re-run after changing anything in web/brand/:
@@ -23,7 +23,7 @@ const NIGHT = "#0D1522";
 const LAMP = "#F07A5F";
 const IVORY = "#EFE8D8";
 
-// ---- The mark (owner-supplied, 100×100 design grid) ----------------------
+// ---- The mark (supplied, 100×100 design grid) ----------------------
 // Parsed from whenboat-wake.svg so the source file stays the single truth.
 const source = readFileSync(join(brand, "whenboat-wake.svg"), "utf8");
 const paths = [...source.matchAll(/<path([^>]*)\sd="([^"]+)"/g)].map((m) => ({ attrs: m[1], d: m[2] }));
@@ -239,13 +239,13 @@ const WS = {
   funnel: woodstockPart("funnel"),
   wake: woodstockPart("wake"),
 };
-// The Woodstock boat is the owner's mark, never a redrawn copy.
+// The Woodstock boat is the WhenBoat mark, never a redrawn copy.
 for (const [part, d] of [
   ["hull", BOAT],
   ["funnel", FUNNEL],
   ["wake", DASH],
 ]) {
-  if (WS[part].d !== d) throw new Error(`woodstock-harbor.svg: #${part} must be the owner's mark from whenboat-wake.svg, verbatim`);
+  if (WS[part].d !== d) throw new Error(`woodstock-harbor.svg: #${part} must be the WhenBoat mark from whenboat-wake.svg, verbatim`);
 }
 const wsPlace = WS.boat.transform.match(/^translate\(([-\d.]+)[\s,]+([-\d.]+)\)\s*scale\(([-\d.]+)\)$/);
 if (!wsPlace) throw new Error('woodstock-harbor.svg: #boat needs transform="translate(x y) scale(s)"');

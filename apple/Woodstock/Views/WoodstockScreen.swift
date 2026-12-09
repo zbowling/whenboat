@@ -125,7 +125,7 @@ struct WoodstockBody: View {
     /// Study D on a day the pair has no boats (the engine's `noServiceToday`,
     /// every Monday): no rows and no `Remind me to leave` (the panel offers it
     /// only for a boat to leave for), more air above the wave, and the switch,
-    /// route, `Full timetable ›` and footer as on any day. Owner decision
+    /// route, `Full timetable ›` and footer as on any day. Decision
     /// 2026-12-06 (docs/design/woodstock.md, States). WhenBoat keeps its rows.
     static func isQuiet(_ s: ClockState) -> Bool { s.answer.state == .noServiceToday }
 

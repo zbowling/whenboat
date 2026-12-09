@@ -360,7 +360,7 @@ struct TrackFootBody: View {
 /// The warning glyph and `Likely boarding` at the berth, under the wave,
 /// trailing-aligned to the docked boat's bow: the engine's glyph (an SF
 /// Symbol in the words' own font, size and `ink2`, never a color emoji) and
-/// its label, with no time (owner, 2026-12-07: the boat at the pier and the
+/// its label, with no time (decision 2026-12-07: the boat at the pier and the
 /// spoken sentence name the sailing). It wraps rather than truncate. The
 /// lane is reserved whether or not it shows. Nothing here is heard: the foot
 /// is hidden and the panel speaks `The 5:20 PM ferry is likely boarding`.

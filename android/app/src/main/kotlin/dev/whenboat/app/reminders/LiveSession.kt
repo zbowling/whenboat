@@ -36,7 +36,7 @@ enum class LiveSource {
     @SerialName("alert")
     Alert,
 
-    /** `Show on Lock Screen`, with no alert needed (owner decision 16; Woodstock's next shuttle, 13a). */
+    /** `Show on Lock Screen`, with no alert needed (decision 16; Woodstock's next shuttle, 13a). */
     @SerialName("link")
     Link,
 }

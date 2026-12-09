@@ -205,7 +205,7 @@ class AndroidReminderPoster(
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .setContentIntent(openSailing(reminder))
-                // Dismissed, the countdown comes back following the boat the engine names (owner decision 16).
+                // Dismissed, the countdown comes back following the boat the engine names (decision 16).
                 .setDeleteIntent(lookAgain(reminder))
                 .apply {
                     // `On my way` (WhenBoat): an explicit, immutable intent to the app's own non-exported alias.

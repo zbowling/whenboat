@@ -3,7 +3,7 @@ import WhenBoatKit
 
 // The advisory banner and the notices list (docs/domain/advisories.md,
 // "Presentation"; docs/design/components.md, "Notices"). The Notice
-// component: the glyph and the owner's sentence verbatim in `ink`, then
+// component: the glyph and the advisory's sentence verbatim in `ink`, then
 // `More` and `+N more` in `blue`, then the quiet attribution in `ink2`, with
 // ✕ at the trailing edge. No surface, no red, no badges: a no-service notice
 // differs by the glyph's shape only.

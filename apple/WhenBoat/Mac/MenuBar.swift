@@ -3,7 +3,7 @@ import SwiftUI
 import WhenBoatKit
 import WhenBoatUI
 
-/// The owner's mark alone, plus only a short time when there is one to leave for:
+/// The WhenBoat mark alone, plus only a short time when there is one to leave for:
 /// "12 min" under an hour, otherwise the stable "Leave 5:00", or "Leave now".
 /// Never the app name or a long sentence; the popover has the details.
 /// Updates only at text-change instants.

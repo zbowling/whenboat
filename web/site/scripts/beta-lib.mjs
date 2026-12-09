@@ -1,4 +1,4 @@
-// Shared by the owner's beta scripts (beta-send-update.mjs,
+// Shared by the beta scripts (beta-send-update.mjs,
 // beta-retry-welcomes.mjs): read the list from the production D1 with
 // wrangler, and send one message to one person through the Cloudflare Email
 // Sending REST API. Nothing here runs at build time or in the Worker.
@@ -55,7 +55,7 @@ export function tokenOf(/** @type {Record<string, unknown>} */ row) {
 export const mask = (/** @type {string} */ email) => email.replace(/^(.).*(@.*)$/, "$1***$2");
 
 /**
- * The owner's credentials, from the environment only (never from git):
+ * The credentials, from the environment only (never from git):
  * CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_EMAIL_TOKEN (an API token with the
  * "Email Sending Write" permission). The sender comes from BETA_FROM and
  * BETA_REPLY_TO when set, else the Worker's defaults.

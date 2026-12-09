@@ -143,8 +143,8 @@ function retiredSince(
  * dropped, and a live `replacedBy` is preferred over a missing one. Where both name a live
  * replacement the stored one stays, so a stale run, or a Worker still deployed with an older
  * region config, never changes one. `correct` (a forced publish) turns that around: the
- * computed one wins, because it comes from the region config of the run the owner is forcing,
- * which they may have corrected since the stored list was written (the map is not part of a
+ * computed one wins, because it comes from the region config of the forced run,
+ * which may have been corrected since the stored list was written (the map is not part of a
  * version's content). Between two forced runs it is last writer wins. Sorted by id, as
  * `retiredSince` writes it.
  */
@@ -294,7 +294,7 @@ export async function publishSnapshot(
       // stays as published (a rollback may have made it current again), with two exceptions.
       // This run's own late write may have replaced it with one computed against an older
       // pointer: then it is computed again against the version it replaced. And a forced
-      // publish merges its computation in, so that a replacement the owner corrected in the
+      // publish merges its computation in, so that a replacement corrected in the
       // region config reaches the version that is live (`import --force`); like every catalog
       // write that only adds entries or, being forced, changes a replacement.
       writes += (

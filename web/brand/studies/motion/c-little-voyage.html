@@ -16,7 +16,7 @@
      the water is your leave-by. A boat past your leave time that is still in
      port is an outline; it carries on to the pier, waits there under
      `5:20 likely boarding` (PROPOSED engine string; boarding ~10 min before
-     departure is owner-stated and UNVERIFIED) and sails off behind the pier at
+     departure is stated and UNVERIFIED) and sails off behind the pier at
      its time. While the answer is current, the wave drifts very slowly toward
      the pier and the boat bobs, in real time: "the clock is running". When
      it isn't current, everything goes still.
@@ -325,13 +325,13 @@
       <li><b>Which boats:</b> the rows' in-port set (past leave time, not yet departed), in departure order, so a boat leaves the track only by sailing off. No boat for another day: <code>No more boats today</code> shows the pier and the wave only.</li>
       <li><b>Entrances:</b> load-in and a new boat fade in where they are (16 pt, 400 ms at most). x moves only in minute steps, catch-ups and departures.</li>
       <li><b>Label:</b> it names the sailing, <code>5:20 likely boarding</code>, and sits at the berth. The lane is always reserved, sized in lines of the label's text, so nothing moves.</li>
-      <li><b>Woodstock:</b> no boarding phase until owner question 4 is answered (toggle <i>B = 4</i> to preview). Its rule-2 note drops "usual" (PROPOSED: <code>Past your leave time for the 5:04 ferry</code>, an existing engine sentence).</li>
+      <li><b>Woodstock:</b> no boarding phase until open question 4 is answered (toggle <i>B = 4</i> to preview). Its rule-2 note drops "usual" (PROPOSED: <code>Past your leave time for the 5:04 ferry</code>, an existing engine sentence).</li>
       <li><b>Spoken:</b> <code>answer.spoken</code> is unchanged, so Siri and the Mac menu bar never say "likely boarding". The sentence is its own engine field, read only by the panel that draws the track (the app's panel label; on the web a visually hidden note after the notes, never in the live region).</li>
     </ul>
     <h3>Honest by construction</h3>
     <ul>
       <li>No live position: no AVL, and 511 realtime is off. No word on screen or spoken suggests tracking, and the Wave motion footer says <i>The boat moves with the timetable. Its place isn't tracked.</i></li>
-      <li><code>BOARDING_LEAD_MINUTES = 10</code> is UNVERIFIED and owner-stated, never a promise. Route 77075's lead is <code>null</code> (pending question 4); 4 would be DERIVED from scheduled arrivals and UNVERIFIED.</li>
+      <li><code>BOARDING_LEAD_MINUTES = 10</code> is UNVERIFIED and stated, never a promise. Route 77075's lead is <code>null</code> (pending question 4); 4 would be DERIVED from scheduled arrivals and UNVERIFIED.</li>
       <li>Engine strings (PROPOSED, to pin in <code>service/fixtures</code>): <code>5:20 likely boarding</code> (24-hour <code>17:20 likely boarding</code>) and <code>The 5:20 PM ferry is likely boarding</code>. The page's other words are checked against today's engine every second of the scrubber.</li>
     </ul>
     <h3>Reduce Motion</h3>
@@ -347,7 +347,7 @@
       <li><b>§8–§9:</b> load-in and new boats fade in place (16 pt, 400 ms at most); no glide-in from off-stage; the fastest motion is the sail-off (about 40 pt/s). No nod, settle or lift.</li>
       <li><b>§13:</b> rename Apple's <code>live estimates</code> footnote (for example <code>operator estimates</code>), move it into the engine's footnote segments and pin it. Woodstock's rule-2 note drops "usual" (engine change and fixture first).</li>
     </ul>
-    <h3>Owner questions C adds</h3>
+    <h3>Open questions C adds</h3>
     <ol>
       <li>With the usual 15 + 5 walk, the boat that's likely boarding is one you're past leaving for. Show its label then, or only when you might still make it?</li>
       <li>Name the sailing in the label (<code>5:20 likely boarding</code>), as this study does?</li>
@@ -401,11 +401,11 @@ const ENGINE = (() => {
   const H = (h, m, s = 0) => h * 3600 + m * 60 + s;
   const hhmm = (list) => list.split(" ").map((x) => { const [h, m] = x.split(":").map(Number); return H(h, m); });
 
-  // UNVERIFIED, owner-stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)".
+  // UNVERIFIED, stated 2026-12-06: "Boats usually start boarding ten minutes before departure (not always)".
   const BOARDING_LEAD_MINUTES = 10;
-  // Route 77075 (Oakland Alameda Water Shuttle): PENDING owner question 4. Until it's answered the
+  // Route 77075 (Oakland Alameda Water Shuttle): PENDING open question 4. Until it's answered the
   // shuttle has no boarding phase (null): its dock is the departure, no label, no sentence. If the
-  // owner adopts the timetable's turnaround it becomes 4: DERIVED from scheduled arrivals, UNVERIFIED.
+  // timetable's turnaround is adopted it becomes 4: DERIVED from scheduled arrivals, UNVERIFIED.
   const config = { shuttleLead: null };
   const boardingLeadMinutes = (routeId, shuttleLead = config.shuttleLead) => (routeId === "77075" ? shuttleLead : BOARDING_LEAD_MINUTES);
   const TRACK_MIN_WINDOW_MINUTES = 60;

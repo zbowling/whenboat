@@ -7,7 +7,7 @@
 #
 # Manual only (Actions > release > Run workflow). Every job runs in the
 # `release` environment, which holds the signing secrets and can require
-# the owner's approval before a run starts. The secrets, how to make each
+# an approval before a run starts. The secrets, how to make each
 # one and what this workflow does with them: docs/release/ci-release.md.
 #
 # One build number per run is shared by every upload: Apple's

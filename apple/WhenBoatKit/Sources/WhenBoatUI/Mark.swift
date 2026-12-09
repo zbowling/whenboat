@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The WhenBoat logo mark (owner-supplied, web/brand/whenboat-wake.svg) as a
+/// The WhenBoat logo mark (supplied, web/brand/whenboat-wake.svg) as a
 /// native vector: crisp at every size, tintable, and usable in widgets,
 /// complications and the menu bar without image assets.
 public struct WhenBoatMark: View {

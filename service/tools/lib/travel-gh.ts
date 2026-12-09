@@ -1,4 +1,4 @@
-// A client for the owner's local GraphHopper 11.1 server. It refuses any host
+// A client for a local GraphHopper 11.1 server. It refuses any host
 // but this machine: the travel table is never built from a public routing or
 // maps API (docs/domain/travel-time.md "Data path").
 

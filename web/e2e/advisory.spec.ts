@@ -18,7 +18,7 @@ const ttBanner = (page: Page) => page.locator("#tt-advisory");
 const notices = (page: Page) => page.getByRole("dialog", { name: "Notices for this route" });
 const dismissed = (page: Page) => page.evaluate(() => localStorage.getItem("wb:advisories:dismissed"));
 
-test("an owner advisory is one banner above the answer, and the answer doesn't change", async ({ page }) => {
+test("a WhenBoat advisory is one banner above the answer, and the answer doesn't change", async ({ page }) => {
   const { api, problems } = await openBoard(page, { path: SHUTTLE, mock: BOTH });
   const b = banner(page);
   await expect(bannerHeader(page)).toHaveText(WOODSTOCK_OUT.header);
@@ -175,14 +175,14 @@ test("dismissal is per device and keyed on the words: an edited advisory comes b
   await page.clock.pauseAt(new Date("2026-12-07T16:49:00-08:00"));
   await expect(bannerHeader(page)).toHaveText(HOLIDAY_WEEK.header);
 
-  // The owner edited the header: the old dismissal no longer matches.
+  // The header was edited: the old dismissal no longer matches.
   const edited = "Woodstock is out of service. SF Bay Ferry now expects it back Friday.";
   api.set({ advisories: [{ ...WOODSTOCK_OUT, header: edited }, HOLIDAY_WEEK] });
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:50:00-08:00"));
   await expect(bannerHeader(page)).toHaveText(edited);
 
-  // Once the owner removes it, its key is dropped after the next 200.
+  // Once it is removed, its key is dropped after the next 200.
   api.set({ advisories: [HOLIDAY_WEEK] });
   await page.reload();
   await page.clock.pauseAt(new Date("2026-12-07T16:51:00-08:00"));
@@ -233,7 +233,7 @@ test("revalidated with its ETag every 5 minutes while the page is open", async (
   expect(api.alertsHeaders[1]!["if-none-match"]).toMatch(/^"a-/);
   await expect(bannerHeader(page)).toHaveText(WOODSTOCK_OUT.header);
 
-  // The owner removed it: gone within the next poll.
+  // Removed: gone within the next poll.
   api.set({ advisories: [] });
   await page.clock.fastForward("05:00");
   await expect.poll(() => api.alertsHeaders.length).toBe(3);

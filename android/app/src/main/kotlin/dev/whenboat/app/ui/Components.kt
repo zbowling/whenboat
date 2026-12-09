@@ -236,7 +236,7 @@ private object ModeGlyphs {
 private const val MARK_EDGE = 2.4f
 
 /**
- * The owner's mark (res/drawable/whenboat_mark.xml, generated from web/brand),
+ * The WhenBoat mark (res/drawable/whenboat_mark.xml, generated from web/brand),
  * recoloured at the use site: hull and funnel → [hull] (`ink`), speed dash →
  * [dash] (`sea`, which is WhenBoat's `blue`), so it reads in dark mode and
  * increased contrast. A specified [edge] outlines the hull and funnel (window

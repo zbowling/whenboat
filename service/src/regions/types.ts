@@ -110,7 +110,7 @@ export interface RestrictedPair {
 export interface StandingSchedule {
   /**
    * Last date (inclusive) the weekly pattern may be carried to. It is the date
-   * through which the owner has checked the operator's printed schedule and
+   * through which the operator's printed schedule has been checked and
    * holiday list; nothing is carried past it.
    */
   through: string;
@@ -245,7 +245,7 @@ export interface LineWindow {
   to: string;
 }
 
-/** All minutes are UNVERIFIED placeholders until the owner sets them (owner decision 5). */
+/** All minutes are UNVERIFIED placeholders until they are set (decision 5). */
 export interface TerminalAccess {
   /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
   walk: AccessPoint[];
@@ -259,13 +259,13 @@ export interface TerminalAccess {
   dropOffMinutes: number;
   /** Added to the drive upper bound unless the rider gives a number. */
   parkAndWalkMinutes: number;
-  /** Drive upper bound: a signal-dense approach (owner-timed). */
+  /** Drive upper bound: a signal-dense approach (hand-timed). */
   approachDelayMinutes: number;
   /** Walk upper bound: crossings blocked for minutes at a time. */
   crossingDelayMinutes: number;
   /**
    * The boarding line on busy boats, added to a driver's leave-by wherever
-   * parking is (never to the band). Absent: none. PROVISIONAL (owner decision
+   * parking is (never to the band). Absent: none. PROVISIONAL (decision
    * 2026-12-07).
    */
   line?: LineWindow[];
@@ -273,7 +273,7 @@ export interface TerminalAccess {
    * Where bikes board (a bike gate or the bike line's entrance): bike rides
    * route to each point, and the table takes lo = min and hi = max over them
    * (docs/domain/travel-time.md "Bike"). Null or absent: the walk gates (B1,
-   * the default until the owner surveys a terminal's bike entrance). Empty:
+   * the default until a terminal's bike entrance is surveyed). Empty:
    * no bike may be ridden there in the graph, and the bike layer is "no
    * estimate" in every cell, as a walk-only terminal's drive layer is.
    */
@@ -281,7 +281,7 @@ export interface TerminalAccess {
   /**
    * Bike: dismount and wheel the bike to the bike line, added to both bounds
    * of the bike band as drop-off and parking are to a drive's. Absent: 1.
-   * PROVISIONAL (owner question B1a).
+   * PROVISIONAL (open question B1a).
    */
   bikeBoardingMinutes?: number;
   /** Date the points were last checked against their sources (YYYY-MM-DD). */

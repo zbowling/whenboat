@@ -1,4 +1,4 @@
-// Owner-written advisories (docs/domain/advisories.md): the /alerts read path
+// WhenBoat advisories (docs/domain/advisories.md): the /alerts read path
 // pinned by fixtures/advisories `serve`, validation on write and read, the
 // manifest link, and the authoring CLI (tools/advisory.ts) against a
 // directory store. Advisories are banners only: boards and /realtime never
@@ -431,7 +431,7 @@ describe("advisory CLI helpers", () => {
   const MON_0912 = at("2026-12-07T09:12:00-08:00");
   const fmtAt = (s: string, now = MON_0912) => new Date(parseWhen(s, now, TZ)).toISOString();
 
-  it("reads the times an owner types", () => {
+  it("reads typed times", () => {
     expect(fmtAt("now")).toBe("2026-12-07T17:12:00.000Z");
     expect(fmtAt("+90m")).toBe("2026-12-07T18:42:00.000Z");
     expect(fmtAt("+2h")).toBe("2026-12-07T19:12:00.000Z");
@@ -555,7 +555,7 @@ describe("advisory CLI helpers", () => {
   });
 });
 
-describe("wrangler-backed store (staging/production through the owner's login)", () => {
+describe("wrangler-backed store (staging/production through a local wrangler login)", () => {
   const target = (env: WranglerTarget["env"]): WranglerTarget => ({
     env,
     bucket: bucketFor(env),

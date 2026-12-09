@@ -229,7 +229,7 @@ private fun Root(vm: AppViewModel) {
         AdvisoryActions(
             onOpenList = { advisoryList = true },
             onDismiss = vm.advisories::dismiss,
-            // `More` opens the owner's https link in the browser; no browser, no harm.
+            // `More` opens the advisory's https link in the browser; no browser, no harm.
             onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
         )
     var shownAdvisory: AdvisoryUi? = null

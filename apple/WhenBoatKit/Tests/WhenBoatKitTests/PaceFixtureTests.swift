@@ -100,7 +100,7 @@ struct PaceFixtureTests {
         #expect(PaceConstants.holdKeepMinutes == c["holdKeepMinutes"] as! Int)
     }
 
-    /// The owner's open choices, each in one table.
+    /// The open choices, each in one table.
     @Test func labelTables() {
         let steps = Fixtures.cases((Self.doc["paces"] as! [String: Any])["steps"])
         #expect(Pace.steps.map(\.id) == steps.map { $0["id"] as! String })

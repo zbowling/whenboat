@@ -232,7 +232,7 @@ class AccessibilityTest {
      * GP4-13: the sheet's first TalkBack stop is its content. There's no
      * "Drag handle" node (the handle is drawn without semantics), and
      * Material's scrim ("Close sheet") is ordered after the sheet. Semantics
-     * only: TalkBack itself is checked on the owner's emulator.
+     * only: TalkBack itself is checked by hand on an emulator.
      */
     @Test
     fun theSheetHasNoDragHandleStopAndItsScrimComesAfterTheContent() {

@@ -1,5 +1,5 @@
 // Driver defaults on the web board (docs/domain/travel-time.md, "Driver
-// defaults", owner decision 2026-12-07, provisional): the commute editor
+// defaults", decision 2026-12-07, provisional): the commute editor
 // starts at an approved terminal's parking, and the plan the board builds for
 // a driver migrated to the commute model keeps the fixtures' leave-by, so the
 // pinned real trip reads `Leave now` with the location switch off. That the bundled numbers are the region
@@ -51,7 +51,7 @@ describe("the bundled driver defaults", () => {
   });
 
   it("the commute editor starts at Seaplane's 12, and at the 5 it always had at every other terminal", () => {
-    // Only a terminal with approved driver defaults (it lists a line) moves the editor: owner question D3.
+    // Only a terminal with approved driver defaults (it lists a line) moves the editor: open question D3.
     expect(commuteUsual(SEAPLANE)).toBe(12);
     expect(parkingDefault(SEAPLANE)).toBe(12);
     for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE)) {

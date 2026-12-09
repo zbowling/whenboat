@@ -76,7 +76,7 @@ public struct TrackScene: Sendable, Hashable {
     /// Off-stage: where a departing boat heads, past the panel's trailing edge.
     static let offStage = 24.0
     /// A departing boat fades out over this many points past the berth, so it
-    /// never passes behind the dock (owner decision 2026-12-06). Fixtures `SAIL_OFF_FADE_POINTS`.
+    /// never passes behind the dock (decision 2026-12-06). Fixtures `SAIL_OFF_FADE_POINTS`.
     public static let sailFade = 12.0
     static let restId = "rest"
 

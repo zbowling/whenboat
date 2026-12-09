@@ -6,8 +6,8 @@
   "name": "whenboat-api",
   "main": "src/api/index.ts",
   "compatibility_date": "2026-11-30",
-  // Workers Logs: on for local/staging (inherited), off in production unless the
-  // owner enables it (it would record request metadata; see docs/privacy/inventory.md).
+  // Workers Logs: on for local/staging (inherited), off in production unless
+  // enabled (it would record request metadata; see docs/privacy/inventory.md).
   "observability": { "enabled": true },
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-local" }],
   // No TELEMETRY binding locally: telemetry becomes a validated no-op.
@@ -18,8 +18,8 @@
   },
   "env": {
     "staging": {
-      // TODO-owner: worker and bucket names. Served on workers.dev until the owner
-      // picks a staging host (like the web's staging); add a custom-domain route then.
+      // TODO: worker and bucket names. Served on workers.dev until a
+      // staging host is picked (like the web's staging); add a custom-domain route then.
       "name": "whenboat-api-staging",
       "workers_dev": true,
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-staging" }],
@@ -27,10 +27,10 @@
       "vars": { "ENVIRONMENT": "staging", "REGIONS": "sfbay", "TELEMETRY_GEO_PRECISION": "city" },
     },
     "production": {
-      // TODO-owner: worker and bucket names. The host is the owner's decision and every
+      // TODO: worker and bucket names. The host is decided and every
       // release client uses it (apple/Config/Base.xcconfig, android/gradle.properties,
       // web/src/data/domains.json); test/unit/config.test.ts fails if they drift apart.
-      // The whenboat.com zone must be on the owner's account; wrangler creates the record.
+      // The whenboat.com zone must be on the deploying account; wrangler creates the record.
       "name": "whenboat-api-production",
       "workers_dev": false,
       "observability": { "enabled": false },

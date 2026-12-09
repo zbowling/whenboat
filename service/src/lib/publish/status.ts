@@ -1,7 +1,7 @@
 // Ingest failure tracking. Written only when the state changes, so a healthy
 // run that finds nothing new performs zero writes. Both writes are
 // compare-and-swap (re-read and redone on a conflict), so overlapping runs
-// (the scheduled import and an owner's `npm run import`) never lose a failure,
+// (the scheduled import and a manual `npm run import`) never lose a failure,
 // and a run's success never clears a failure recorded after it started. The
 // same rules hold for each source's own record (`sources`): a run that
 // published with a source's last good copy counts as a failed run, and names
@@ -64,7 +64,7 @@ export interface SourceOutcomes {
 const NONE: FailureRecord = { consecutiveFailures: 0, firstFailureAt: null, lastFailureAt: null, lastError: null };
 
 // Failures can be recorded out of order: an overlapping run that started earlier, clock skew
-// between a Worker and the owner's machine. Every one counts, but the times only ever widen:
+// between a Worker and a local machine. Every one counts, but the times only ever widen:
 // lastFailureAt never moves back (a success compares a run's start against it, so moving
 // it back let a success clear a newer failure), lastError stays the error of the failure at
 // lastFailureAt, and firstFailureAt is the earliest. The one exception is a stored time more

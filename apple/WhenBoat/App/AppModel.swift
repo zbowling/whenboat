@@ -125,7 +125,7 @@ final class AppModel {
     /// `Reminder set · 5:00 PM`, the rows' bells and the lists follow at once.
     /// Views read this, never `scheduler.armed`, which SwiftUI can't observe.
     private(set) var armedReminders: [ArmedReminder] = []
-    /// The owner's advisories for the pair on screen (docs/domain/advisories.md).
+    /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
 

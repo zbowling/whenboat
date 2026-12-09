@@ -26,7 +26,7 @@ public enum TravelMode: String, Codable, Hashable, Sendable, CaseIterable {
     }
 
     /// The noun after the minutes: `14 min walk`, `18 min drive`, `9 min
-    /// bike ride` (owner question B6).
+    /// bike ride` (open question B6).
     public var word: String { noun("en") }
 
     /// The noun in `lang` (`mode.walk`, …).

@@ -330,7 +330,7 @@ extension NoteLine where Below == EmptyView {
 
 // MARK: Wave and boat
 
-/// The static foot: one wave line, edge to edge, with the owner's mark riding
+/// The static foot: one wave line, edge to edge, with the WhenBoat mark riding
 /// the crest 52 pt from the trailing edge. The boat is dropped below 120 pt of
 /// width. Nothing here moves: widgets, the Live Activity, the watch and Siri's
 /// snippet keep it (the app's answer panel draws `TrackFoot`). `accentable` marks the boat for a

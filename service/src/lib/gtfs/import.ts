@@ -286,7 +286,7 @@ function sourceCoverage(
           `(to ${plain.rules.last}) but not through its last ${STANDING_MIN_RUN_DAYS} days, so they read as an event or a special week`,
       );
     // A weekday holiday the config says nothing about would repeat the plain
-    // weekday pattern. Only a warning: the owner's holiday list decides.
+    // weekday pattern. Only a warning: the configured holiday list decides.
     for (const h of usHolidaysBetween(carriedFrom, through))
       if (isoWeekday(h.date) <= 5 && !holidays.has(h.date))
         issues.warn(
@@ -611,10 +611,10 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
 
   // Terminals and per-trip templates.
   const terminals = new Map<string, TerminalAcc>();
-  const slugOwner = new Map<string, string>();
+  const slugSource = new Map<string, string>();
   const templatesByService = new Map<string, TripTemplate[]>();
   const allTemplates = new Map<string, TripTemplate[]>();
-  const tripOwner = new Map<string, string>();
+  const tripSource = new Map<string, string>();
   const restricted = new Set<string>();
 
   for (const [n, p] of parsed.entries()) {
@@ -658,15 +658,15 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
           slug = mapping.slug;
         } else {
           slug = slugify(station.name || station.id);
-          const owner = slugOwner.get(slug);
-          if (owner !== undefined && owner !== `${cfg.id}/${station.id}`) slug = slugify(`${slug}-${station.id}`);
+          const first = slugSource.get(slug);
+          if (first !== undefined && first !== `${cfg.id}/${station.id}`) slug = slugify(`${slug}-${station.id}`);
           if (!warned.has(station.id))
             sIssues.warn(
               `unmapped stop ${station.id} (${station.name}) published as auto slug "${slug}"; add it to the region config`,
             );
           warned.add(station.id);
         }
-        slugOwner.set(slug, `${cfg.id}/${station.id}`);
+        slugSource.set(slug, `${cfg.id}/${station.id}`);
         let t = terminals.get(slug);
         if (!t) {
           t = {
@@ -717,10 +717,10 @@ export async function importFeeds(opts: ImportOptions): Promise<Snapshot> {
             dropOff: st.dropOff,
           })),
         };
-        const owner = tripOwner.get(tpl.tripId);
-        if (owner !== undefined && owner !== cfg.id)
-          sIssues.error("id_prefix", "trips.txt", `trip id ${tpl.tripId} is also published by source ${owner}`);
-        tripOwner.set(tpl.tripId, cfg.id);
+        const first = tripSource.get(tpl.tripId);
+        if (first !== undefined && first !== cfg.id)
+          sIssues.error("id_prefix", "trips.txt", `trip id ${tpl.tripId} is also published by source ${first}`);
+        tripSource.set(tpl.tripId, cfg.id);
         tplByTrip.set(trip.id, tpl);
         add(trip.serviceId, tpl);
       }

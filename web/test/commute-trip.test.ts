@@ -45,7 +45,7 @@ const inputIn = (i: Json): ChooseTripInput => ({
 const choiceIn = (c: Json): TripChoice | null => (c === null ? null : { ...c, nextChange: inst(c.nextChange) });
 
 describe("trip fixtures: the pinned tuning", () => {
-  it("matches the engine's constants (memoryShape is owner question 4)", () => {
+  it("matches the engine's constants (memoryShape is open question 4)", () => {
     const constants = { ...doc.constants };
     delete constants.note;
     expect(TRIP).toEqual(constants);

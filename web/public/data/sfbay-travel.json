@@ -8206,8 +8206,8 @@
       "passed": false
     }
   },
-  "ownerPending": {
-    "mode": "owner-pending",
+  "fieldChecksOpen": {
+    "mode": "field-checks-open",
     "note": "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
     "groundTruth": {
       "walks": 0,

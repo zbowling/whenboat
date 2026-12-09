@@ -86,7 +86,7 @@ class AppGraphTest {
         writeStore(root, "telemetry.json", """{"sent":["2026-12-05|sfbay|sf-ferry-building|alameda-seaplane"]}""")
     }
 
-    /** Owner decision 2026-12-06: no telemetry in v1 (opt-in later). */
+    /** Decision 2026-12-06: no telemetry in v1 (opt-in later). */
     @Test
     fun v1HasNoRouteCounter() =
         runBlocking {

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// The owner's advisories (and operator alerts) for the pair on screen: one
+/// WhenBoat advisories (and operator alerts) for the pair on screen: one
 /// banner above the answer panel, the rest behind `+N more`
 /// (docs/domain/advisories.md). Selected from the cached `/alerts` list at the
 /// injected instant; fetched only while the main view is visible, never in
@@ -9,8 +9,8 @@ import Observation
 ///
 /// Whenever what it selects from changes outside `update` (a fetch, the full
 /// route ids arriving from the background scan, a dismissal), it calls
-/// `onChange`: the owner selects again at its own instant and wakes at the
-/// new `nextChange`. Without an owner it selects again itself.
+/// `onChange`: the holder selects again at its own instant and wakes at the
+/// new `nextChange`. Without a holder it selects again itself.
 @MainActor
 @Observable
 public final class AdvisoryModel {
@@ -94,7 +94,7 @@ public final class AdvisoryModel {
         changed()
     }
 
-    /// What the selection is made from changed: the owner selects again (and
+    /// What the selection is made from changed: the holder selects again (and
     /// wakes at the new `nextChange`), or, without one, this does.
     private func changed() {
         if let onChange {

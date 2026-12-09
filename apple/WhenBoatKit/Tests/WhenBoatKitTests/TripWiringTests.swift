@@ -401,7 +401,7 @@ struct TripFileTests {
             row.spoken
                 == "Seaplane to Ferry Building, 6:45 to 7:00 AM, boat around 7:15 AM, nearest Seaplane, 12 minute walk away, you picked this."
         )
-        // A floor below the estimate has no unexplained second number (its words are owner copy still to be written).
+        // A floor below the estimate has no unexplained second number (its words are approved copy still to be written).
         var floored = entry
         floored.est = TripEstimate(mode: .walk, hi: 36, floor: 18)
         let f = TripMemoryText.row(floored, index: 3, name: { $0 }, appName: "WhenBoat", timeZone: TripWiring.zone, style: .h12)

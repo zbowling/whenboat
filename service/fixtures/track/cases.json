@@ -8,7 +8,7 @@
     "TRACK_MIN_WINDOW_MINUTES": 60,
     "TRACK_LEAD_ROOM_MINUTES": 20,
     "TRACK_LINGER_MINUTES": 2,
-    "basis": "BOARDING_LEAD_MINUTES is OWNER-STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until the owner answers question 3. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from the owner's `there for a minute or 3 after departure time`, not yet confirmed by the owner."
+    "basis": "BOARDING_LEAD_MINUTES is STATED 2026-12-06 and UNVERIFIED (`Boats usually start boarding ten minutes before departure (not always)`). 77075 has no boarding phase until question 3 is answered. TRACK_LINGER_MINUTES is PROPOSED 2026-12-06 from `there for a minute or 3 after departure time`, not yet confirmed."
   },
   "leads": [
     {
@@ -2609,39 +2609,39 @@
   "pending": [
     {
       "scenario": "evening-delay-keeps-leave-time",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "early-departure-moves-deadline",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "missed-with-delay-estimate",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "expiring-early-estimate-on-the-last-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "expiring-early-estimate-on-the-next-boat",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-cannot-delay-reopens",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-departs-today-by-estimate",
-      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for owner question 10 (spec §4.1, §10.4)."
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
       "scenario": "here-woodstock",
-      "reason": "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
+      "reason": "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
     },
     {
       "scenario": "here-woodstock-other-end",
-      "reason": "Woodstock: waits for owner question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
+      "reason": "Woodstock: waits for open question 3 (77075's boarding lead) and the rule-2 wording (spec §10.3, question 8)."
     }
   ],
   "cases": [
@@ -9315,7 +9315,7 @@
     }
   ],
   "motion": {
-    "description": "What the track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. All three views read this: Apple, Android and the web board's foot. drawOrder is back to front (OWNER DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. Boats are still drawn after the buoy, but none is ever drawn over it: the layout keeps every boat's center TRACK_LEAVE_GAP before the buoy or TRACK_PASS_GAP past it (layout, below). boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
+    "description": "What the track views share (spec §2.4, §3.2, §7, §8, §9): view rules, not engine outputs. All three views read this: Apple, Android and the web board's foot. drawOrder is back to front (DECISION 2026-12-06, the glyph board's rule): the wave up to the docked boat's bow, the buoy, the boats, the pier, then the wave again from the bow on, over the pilings' feet. Boats are still drawn after the buoy, but none is ever drawn over it: the layout keeps every boat's center TRACK_LEAVE_GAP before the buoy or TRACK_PASS_GAP past it (layout, below). boatOrder is back to front among the boats. An outline boat (pastLeave) has no speed dash. A boat that leaves the track within SAIL_OFF_WINDOW_SECONDS of its departsAt sails off, fading over SAIL_OFF_FADE_POINTS past the berth; one gone longer (back from the background) is simply gone. Every boat bobs ±BOB_POINTS × BOB_SCALE[role] over BOB_PERIOD_SECONDS, BOB_LAG_SECONDS[role] behind the primary; the later-sailing mark is drawn at LATER_MARK_SCALE and bobs by as much less. A new panel width puts everything in its place at once. The cold launch's draw-on is kept for the first track that counts down: a first frame in rest (loading, expired) doesn't spend it.",
     "SAIL_OFF_WINDOW_SECONDS": 10,
     "SAIL_OFF_FADE_POINTS": 12,
     "BOB_POINTS": 1.5,
@@ -9402,7 +9402,7 @@
     }
   },
   "layout": {
-    "description": "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. OWNER DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (owner question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
+    "description": "trackLayout(track, width, variant): where the glyphs are and which are drawn at a panel width. xDock = width − 72 (the resting boat's center), xStart = 42, lin(m) = xDock − (m / W) × (xDock − xStart). The buoy is drawn when leaveMarkMinutes (M) isn't null and lin(M) is at least 24 pt from xDock. DECISION 2026-12-06 (the glyph board's pose rules): the buoy is never nearer than 34 pt to the docked boat's center, and at Leave now the boat stops with its bow at the buoy, its center 23 pt before it, never on top of it. Boat and buoy sit side by side, never one on the other (2026-12-06, the same board's rule applied to every minute: the outline of a boat past your leave time used to cover the buoy's lamp for most of its last minutes): once the leave-by passes, the boat hops past the buoy in its one step and is never nearer than TRACK_PASS_GAP = 27 pt past it (its stern clear of the lamp). So, with a buoy: buoyX = max(xStart + 23, min(lin(M), xDock − 34)); leaveX = buoyX − 23 is the boat's center at minutesToDock = M; passX = buoyX + 27; a boat at m ≥ M is at xStart + ((W − m) / (W − M)) × (leaveX − xStart), and a boat at m < M is at xDock − (m / M) × (xDock − passX): one step a minute on each side of the buoy, and no drawn boat's center is ever between leaveX and passX. A pastLeave boat is never short of the buoy (2026-12-07, spec §3.1 pose 5): the buoy is the primary's own mark, so with a boarding line a boat can be past its own leave-by while its minutesToDock is still M or more; it is then at passX, and steps on from there once its minutesToDock is under M. Without a buoy, x = lin(m). Boats are considered in priority order: the primary, then boats whose phase is boarding, then the noted boat, then other pastLeave boats, then the next (ties: latest departure first). A boat is drawn unless its center is less than 44 pt from one already drawn. WhenBoat never draws the next boat (open question 17); Woodstock draws it as a later-sailing mark (question 7). `drawn` lists sailing ids in the track's order; `buoyX` is the buoy's center or null; `xs` is every listed boat's center in the track's order, drawn or not. Points are pinned to 2 decimals; compare within 0.005. Computed on the case's h12 track.",
     "constants": {
       "TRACK_DOCK_INSET": 72,
       "TRACK_X_START": 42,

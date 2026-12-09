@@ -137,7 +137,7 @@ class TrackModelTest {
 
     @Test
     fun atLeaveNowTheBowIsAtTheBuoyNeverOnTopOfIt() {
-        // Owner decision 2026-12-06: the boat stops with its center 23 dp before the buoy.
+        // Decision 2026-12-06: the boat stops with its center 23 dp before the buoy.
         for (width in listOf(288f, 328f, 361f, 448f)) {
             val now = footTarget(main("2026-12-07T16:59:30-08:00").track!!, width, TrackVariant.WhenBoat)
             val buoy = assertNotNull(now.buoyX)

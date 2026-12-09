@@ -115,8 +115,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
             val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending the
-            // owner's decision); outside leave states the engine's own detail.
+            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending a
+            // decision); outside leave states the engine's own detail.
             val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: answer.text.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =

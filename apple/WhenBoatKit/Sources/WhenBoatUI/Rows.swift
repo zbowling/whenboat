@@ -114,7 +114,7 @@ public struct SailingRow: View {
             line
             // The connection line: from the time's leading edge to the bell
             // column, in the size and color of the day under the time. Words
-            // only, no glyph and no accent (the glyph is an open owner question).
+            // only, no glyph and no accent (the glyph is an open open question).
             if let connection = row.connection {
                 Text(connection)
                     .font(.wbFootnote).foregroundStyle(WB.ink2)

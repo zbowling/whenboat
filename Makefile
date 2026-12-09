@@ -44,7 +44,7 @@ bundle-timetable: ## Rebuild the timetable snapshot every app bundles, from the 
 	cd service && npm run bundle
 
 .PHONY: travel-table
-travel-table: ## Build the travel-time table from the owner's LOCAL GraphHopper into service/.data/travel (by hand, never CI): make travel-table ARGS='--terminal oakland'
+travel-table: ## Build the travel-time table from a LOCAL GraphHopper into service/.data/travel (by hand, never CI): make travel-table ARGS='--terminal oakland'
 	cd service && npm run --silent travel -- build $(ARGS)
 
 .PHONY: advisory

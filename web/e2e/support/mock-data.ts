@@ -289,7 +289,7 @@ export function alertsDoc(o: MockOptions = {}): AlertsDoc {
 }
 
 /**
- * Owner advisories for the water shuttle at the screenshot moment (Monday
+ * WhenBoat advisories for the water shuttle at the screenshot moment (Monday
  * 2026-12-07 16:48 PT), from docs/domain/advisories.md. Synthetic.
  */
 export const WOODSTOCK_OUT = {

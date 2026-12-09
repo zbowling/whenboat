@@ -158,7 +158,7 @@ struct HereSourceChecks {
 
     /// When In Use only, with the spec's purpose strings, in the two iPhone
     /// and iPad apps; no other target asks. Only WhenBoat has the `location`
-    /// background mode, for a trip the rider started (owner decision 2026-12-06).
+    /// background mode, for a trip the rider started (decision 2026-12-06).
     @Test func purposeStringsAndNoBackgroundLocation() throws {
         func plist(_ rel: String) throws -> [String: Any] {
             try PropertyListSerialization.propertyList(from: Data(contentsOf: Self.apple.appendingPathComponent(rel)), format: nil)
@@ -179,11 +179,11 @@ struct HereSourceChecks {
             #expect(p["NSLocationWhenInUseUsageDescription"] as? String == words, "\(file)")
             #expect(p["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil && p["NSLocationAlwaysUsageDescription"] == nil)
             #expect(p["NSLocationDefaultAccuracyReduced"] == nil && p["NSLocationTemporaryUsageDescriptionDictionary"] == nil)
-            // Owner decision 2026-12-06 (docs/domain/live-activity.md): WhenBoat reads location in the
+            // Decision 2026-12-06 (docs/domain/live-activity.md): WhenBoat reads location in the
             // background only during a trip the rider starts with On my way; Woodstock never (decision 13b).
             let background = ((p["UIBackgroundModes"] as? [String]) ?? []).contains("location")
             #expect(background == file.hasPrefix("WhenBoat/"), "\(file)")
-            // Woodstock's Live Activity waits for the owner (decision 13a, docs/design/woodstock.md "Not in v1").
+            // Woodstock's Live Activity waits on a decision (13a, docs/design/woodstock.md "Not in v1").
             let activities = p["NSSupportsLiveActivities"] as? Bool == true
             #expect(activities == (file.hasPrefix("WhenBoat/") || LiveFeatures.woodstockCountdown), "\(file)")
         }
@@ -195,7 +195,7 @@ struct HereSourceChecks {
         }
     }
 
-    // MARK: On my way (docs/domain/live-activity.md, owner decision 2026-12-06)
+    // MARK: On my way (docs/domain/live-activity.md, decision 2026-12-06)
 
     /// A trip's continuous updates live in the adapter only, WhenBoat only,
     /// and only `LiveTripController` (started by a rider's tap) asks for them.

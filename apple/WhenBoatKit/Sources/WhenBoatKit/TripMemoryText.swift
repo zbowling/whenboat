@@ -2,7 +2,7 @@ import Foundation
 
 // `Trips WhenBoat remembers` (docs/domain/commute-model.md "Trip memory"):
 // every field of an entry in words, so nothing is stored that the list
-// doesn't show. UI labels (owner copy), kept here so one test can fail when a
+// doesn't show. UI labels (approved copy), kept here so one test can fail when a
 // field is added to `TripEntry` without a word for it.
 
 /// One remembered trip as the list prints it.
@@ -20,7 +20,7 @@ public struct TripMemoryRow: Hashable, Sendable, Identifiable {
     public var spoken: String
 }
 
-/// The list's own words (owner copy) in the app's language: the app builds
+/// The list's own words (approved copy) in the app's language: the app builds
 /// them from its String Catalog (`TripMemoryWords.localized` in the app
 /// target, so WhenBoat and Woodstock each use their own catalog); English
 /// by default. `lang` is the engine language for the times, the way of
@@ -95,7 +95,7 @@ public enum TripMemoryText {
         if let est = e.est {
             // The estimate as it was kept: its minutes and the engine's word for the way of getting
             // there (`12 min walk away`, `12 min bike ride away`, as on Android and the web). Its floor
-            // has no words yet: owner copy still to be written (commute-model.md "Trip memory").
+            // has no words yet: approved copy still to be written (commute-model.md "Trip memory").
             parts.append(words.away(est.hi, est.mode.noun(lang)))
             spokenParts.append(words.awaySpoken(est.hi, est.mode.noun(lang)))
         }

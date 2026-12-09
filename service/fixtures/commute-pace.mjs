@@ -5,7 +5,7 @@
 // worked out from the spec's rules, with the arithmetic in its note. Nothing
 // here is computed by a WhenBoat implementation.
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Owner
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Open
 // questions"): PACES (question 1: label set A, three steps at 80 / 100 / 125),
 // GETTING_THERE (question 6) and CONSTANTS. A later pick edits those tables,
 // not the cases: the arithmetic is pinned per percent in `percent`.
@@ -16,17 +16,17 @@ const at = (hhmm, date = MON, offset = "-08:00") => `${date}T${hhmm.length === 5
 const both = (v) => (v !== null && typeof v === "object" ? v : { h12: v, h24: v });
 const said = (text, spoken) => ({ text: both(text), spoken: both(spoken) });
 
-// Owner question 1. Set A, plain (recommended). The ids are stored; the labels
+// Open question 1. Set A, plain (recommended). The ids are stored; the labels
 // and lines are UI copy, kept here so one table holds the whole choice.
 const PACES = [
   { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
   { id: "unhurried", percent: 125, label: "I need a few more minutes", line: "Stairs, bags, kids or a slow elevator.", default: false },
 ];
-// Owner question 6.
+// Open question 6.
 const GETTING_THERE = [
   { id: "walk", label: "Walk", line: null, default: true },
-  // Bike (travel-time.md "Bike", owner decision B4 default): estimated from the bike layer like walk and drive.
+  // Bike (travel-time.md "Bike", decision B4 default): estimated from the bike layer like walk and drive.
   { id: "bike", label: "Bike", line: null, default: false },
   { id: "auto", label: "Walk or drive", line: "Walk when it's close, drive when it's far.", default: false },
   { id: "drive", label: "Drive", line: null, default: false },
@@ -101,10 +101,10 @@ export function paceFixtures() {
       "The time to the terminal (docs/domain/commute-model.md section 3, DRAFT revision 3, built on the recommended defaults: pace label set A, three steps). Clients: Apple, Android, web. Pure functions that take today's band and plan values as inputs, so they sit beside the built engine without changing it. A band here is { loMinutes, hiMinutes, reachMinutes, floorMinutes, precise, agrees, observedAt }: travelBand's minutes plus the three outputs section 3 adds. A `band: null` input means no usable band (the caller applies maxAge). firm(b) = b.precise AND b.agrees. ⌈a / b⌉ is ceilDiv. Strings are engine strings, with h12, h24 and spoken forms; instants are compared as instants.",
     constants: CONSTANTS,
     paces: {
-      note: "Owner question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
+      note: "Open question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
       steps: PACES,
     },
-    gettingThere: { note: "Owner question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md owner question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged).", options: GETTING_THERE },
+    gettingThere: { note: "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged).", options: GETTING_THERE },
 
     floor: {
       description:
@@ -112,7 +112,7 @@ export function paceFixtures() {
       cases: [
         { id: "walk-floor-keeps-pads", note: "lo 2 + agePad 3 + crossing 0 = 5, under hi 7.", mode: "walk", loMinutes: 2, hiMinutes: 7, reachMinutes: 1, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 5 },
         { id: "walk-office", note: "11 + 3 = 14.", mode: "walk", loMinutes: 11, hiMinutes: 21, reachMinutes: 6, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 14 },
-        { id: "walk-fifteen-really-ten", note: "7 + 3 = 10: the owner's `it only takes me 10 minutes`.", mode: "walk", loMinutes: 7, hiMinutes: 15, reachMinutes: 4, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 10 },
+        { id: "walk-fifteen-really-ten", note: "7 + 3 = 10: `it only takes me 10 minutes`.", mode: "walk", loMinutes: 7, hiMinutes: 15, reachMinutes: 4, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 10 },
         { id: "walk-short-band", note: "11 + 3 = 14, one under hi 15.", mode: "walk", loMinutes: 11, hiMinutes: 15, reachMinutes: 6, crossingDelayMinutes: 0, approachDelayMinutes: 0, parkingMinutes: null, expect: 14 },
         { id: "walk-crossing-delay", note: "11 + 3 + crossing 2 = 16.", mode: "walk", loMinutes: 11, hiMinutes: 21, reachMinutes: 6, crossingDelayMinutes: 2, approachDelayMinutes: 0, parkingMinutes: null, expect: 16 },
         { id: "walk-capped-by-hi", note: "4 + 3 + 2 = 9, but never above hi 6.", mode: "walk", loMinutes: 4, hiMinutes: 6, reachMinutes: 2, crossingDelayMinutes: 2, approachDelayMinutes: 0, parkingMinutes: null, expect: 6 },
@@ -128,7 +128,7 @@ export function paceFixtures() {
 
     percent: {
       description:
-        "scaleMinutes(band, percent) = max(band.floorMinutes, ⌈band.hiMinutes × percent / 100⌉): always rounded up, never below the floor. Pinned per percent, for all three label sets (80, 100, 125 for sets A and B; 70, 85, 115, 135 for set C), so a different owner pick changes only `paces`.",
+        "scaleMinutes(band, percent) = max(band.floorMinutes, ⌈band.hiMinutes × percent / 100⌉): always rounded up, never below the floor. Pinned per percent, for all three label sets (80, 100, 125 for sets A and B; 70, 85, 115, 135 for set C), so a different pick changes only `paces`.",
       cases: [
         { id: "pace-office", note: "11–21, floor 14. 16.8 → 17; 21; 26.25 → 27; 14.7 → 15; 17.85 → 18; 24.15 → 25; 28.35 → 29.", band: { hiMinutes: 21, floorMinutes: 14 }, expect: { 70: 15, 80: 17, 85: 18, 100: 21, 115: 25, 125: 27, 135: 29 } },
         { id: "pace-ten-not-fifteen", note: "7–15, floor 10. 10.5 → 11; 12; 12.75 → 13; 15; 17.25 → 18; 18.75 → 19; 20.25 → 21.", band: { hiMinutes: 15, floorMinutes: 10 }, expect: { 70: 11, 80: 12, 85: 13, 100: 15, 115: 18, 125: 19, 135: 21 } },
@@ -148,7 +148,7 @@ export function paceFixtures() {
         { id: "office-quick", note: "80%: max(14, 17).", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "quick", expect: 17 },
         { id: "office-usual", note: "100%.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "usual", expect: 21 },
         { id: "office-unhurried", note: "125%: 26.25 → 27.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "unhurried", expect: 27 },
-        { id: "ten-not-fifteen-quick", note: "The owner's example: 15 estimated, really 10. 80% gives 12; the floor is 10.", band: { hiMinutes: 15, floorMinutes: 10 }, pace: "quick", expect: 12 },
+        { id: "ten-not-fifteen-quick", note: "The example: 15 estimated, really 10. 80% gives 12; the floor is 10.", band: { hiMinutes: 15, floorMinutes: 10 }, pace: "quick", expect: 12 },
         { id: "floor-wins-quick", note: "max(14, 12) = 14, not 12.", band: { hiMinutes: 15, floorMinutes: 14 }, pace: "quick", expect: 14 },
         { id: "unhurried-fifteen", note: "18.75 → 19: `a few more minutes`.", band: { hiMinutes: 15, floorMinutes: 10 }, pace: "unhurried", expect: 19 },
         { id: "unknown-step-brisk", note: "`brisk` is a five-stop id this build doesn't have: 100%.", band: { hiMinutes: 21, floorMinutes: 14 }, pace: "brisk", expect: 21 },
@@ -212,7 +212,7 @@ export function paceFixtures() {
 
     usual: {
       description:
-        "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; bike: bike; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md owner question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
+        "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; bike: bike; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md open question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is open question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
       cases: [
         usual("usual-default", "Nothing typed, no memory: today's default.", {}, U(10, "default")),
         usual("usual-typed", "Location off and a typed 15: the rider chose a number, whatever the memory holds.", { settings: settings({ locationOn: false, terminals: typed(15) }), memory: FIVE }, U(15, "typed")),
@@ -228,7 +228,7 @@ export function paceFixtures() {
         usual("usual-five-dates-unhurried", "125%: 26.25 → 27.", { settings: settings({ terminals: typed(25) }), memory: FIVE, pace: "unhurried" }, U(27, "learned", "walk", true)),
         usual(
           "usual-five-low-dates-replace",
-          "The spec's rule at its least conservative, pinned so the owner sees it (owner question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
+          "The spec's rule at its least conservative, pinned so it is visible (open question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
           { settings: settings({ terminals: typed(25) }), memory: ["2026-12-04", "2026-12-03", "2026-12-02", "2026-12-01", "2026-11-30"].map((d) => est(d, 4, 4)) },
           U(4, "learned", "walk", true),
         ),
@@ -272,14 +272,14 @@ export function paceFixtures() {
         usual("usual-raise-follows-the-pace-not-enough", "The same over a typed 18: 17 doesn't raise it.", { settings: settings({ terminals: typed(18) }), memory: [est("2026-12-04", 21, 14)], pace: "quick" }, U(18, "typed")),
         usual("usual-bike-learned", "Bike and five dates of bike estimates: the longest, 10 (floor 7).", { settings: settings({ gettingThere: "bike" }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
         usual("usual-bike-learned-quick", "The same at the quick pace: max(7, 8) = 8.", { settings: settings({ gettingThere: "bike" }), memory: BIKE_FIVE, pace: "quick" }, U(8, "learned", "bike", true)),
-        usual("usual-bike-replaces-typed", "Five bike dates replace a typed 20 (owner question 18's rule, as for walk).", { settings: settings({ gettingThere: "bike", terminals: typed(20) }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
+        usual("usual-bike-replaces-typed", "Five bike dates replace a typed 20 (open question 18's rule, as for walk).", { settings: settings({ gettingThere: "bike", terminals: typed(20) }), memory: BIKE_FIVE }, U(10, "learned", "bike", true)),
         usual("usual-bike-one-date-raises", "One bike date of 10 over a typed 8: an estimate may only add time.", { settings: settings({ gettingThere: "bike", terminals: typed(8) }), memory: [est("2026-12-04", 10, 7, "bike")] }, U(10, "learned", "bike", true)),
         usual("usual-bike-ignores-walks", "Bike and five dates of walk estimates: no date counts, the default.", { settings: settings({ gettingThere: "bike" }), memory: FIVE }, U(10, "default")),
         usual("usual-walk-ignores-bikes", "Walk and five dates of bike estimates: no date counts.", { memory: BIKE_FIVE }, U(10, "default")),
         usual("usual-auto-ignores-bikes", "Walk or drive never takes a bike date.", { settings: settings({ gettingThere: "auto", terminals: typed(15) }), memory: BIKE_FIVE }, U(15, "typed")),
         usual(
           "usual-bike-own-time",
-          "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md owner question B4), at every pace.",
+          "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md open question B4), at every pace.",
           { settings: settings({ gettingThere: "bike", terminals: typed(12, true) }), memory: BIKE_FIVE, pace: "quick" },
           U(12, "typed"),
         ),
@@ -364,7 +364,7 @@ export function paceFixtures() {
         one("office-quick", "T 21, quick, firm 11–21 floor 14: 17 from the band.", 21, "quick", OFFICE, 17, "band"),
         one("office-usual", "The same at 100%: a firm tie is the band.", 21, "usual", OFFICE, 21, "band"),
         one("office-unhurried", "125%: 27.", 21, "unhurried", OFFICE, 27, "band"),
-        one("owner-ten-not-fifteen", "T 15, quick, firm 7–15 floor 10: 12.", 15, "quick", band(7, 15, 10), 12, "band"),
+        one("stated-ten-not-fifteen", "T 15, quick, firm 7–15 floor 10: 12.", 15, "quick", band(7, 15, 10), 12, "band"),
         one("floor-keeps-pads", "T 15, quick, firm 11–15 floor 14: 14, not 12.", 15, "quick", band(11, 15, 14), 14, "band"),
         one("not-firm-never-more-time", "Precise, no agreeing previous: 15, the usual time.", 15, "quick", unfirm(7, 15, 10), 15, "T"),
         one("agrees-alone-never-more-time", "At 45 m, agreeing: 15, the usual time.", 15, "quick", band(7, 15, 10, { precise: false }), 15, "T"),
@@ -465,7 +465,7 @@ export function paceFixtures() {
 
     usualLine: {
       description:
-        "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (owner question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
+        "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
       cases: [
         { id: "learned-drive", note: "A learned drive time takes the line.", usual: { source: "learned", mode: "drive", pastDate: true }, gettingThere: "auto", terminal: null, expect: true },
         { id: "learned-walk-under-drive", note: "A learned walk time never does, whatever the setting.", usual: { source: "learned", mode: "walk", pastDate: true }, gettingThere: "drive", terminal: { ownTime: false, drove: true }, expect: false },

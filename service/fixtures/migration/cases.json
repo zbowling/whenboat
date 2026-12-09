@@ -1512,7 +1512,7 @@
     },
     {
       "id": "bike-legs-keep-their-minutes",
-      "note": "Bike estimates (travel-time.md \"Bike\", owner question B4) change nothing here: a commute ridden both ways keeps both typed times as the rider's own (ownTime), so no estimate replaces them until the rider taps `Use WhenBoat's estimate` on a row. No walk or drive leg: walk, not asked (choosing Bike in Getting there is the rider's own step).",
+      "note": "Bike estimates (travel-time.md \"Bike\", open question B4) change nothing here: a commute ridden both ways keeps both typed times as the rider's own (ownTime), so no estimate replaces them until the rider taps `Use WhenBoat's estimate` on a row. No walk or drive leg: walk, not asked (choosing Bike in Getting there is the rider's own step).",
       "input": {
         "commutes": [
           {

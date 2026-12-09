@@ -122,7 +122,7 @@ enum class BoatLook {
     /**
      * Woodstock's later-sailing mark: the whole mark again, small (70 %) and
      * as an `ink2` outline with no fill, so it reads as "the next one coming"
-     * (owner feedback 2026-12-06: a hull alone read as a half-drawn boat).
+     * (feedback 2026-12-06: a hull alone read as a half-drawn boat).
      */
     Later,
 }
@@ -170,7 +170,7 @@ data class FootTarget(
     val departing: Set<String> = emptySet(),
 )
 
-// ---- Poses (owner decision 2026-12-06, the glyph board's rules) ---------------------
+// ---- Poses (decision 2026-12-06, the glyph board's rules) ---------------------
 // Where the buoy and the boats sit is the engine's layout (the boat's bow at the buoy at
 // `Leave now`, the buoy clear of the docked boat). The view adds the departing fade.
 

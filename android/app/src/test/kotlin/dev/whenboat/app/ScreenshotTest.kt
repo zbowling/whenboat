@@ -369,7 +369,7 @@ class ScreenshotTest {
 
     @Test fun reminderSheetDark() = sheet("reminder_sheet_dark", dark = true)
 
-    /** The countdown on its own (owner decision 16) and On my way, under the alert's controls (docs/domain/live-activity.md). */
+    /** The countdown on its own (decision 16) and On my way, under the alert's controls (docs/domain/live-activity.md). */
     @Config(qualifiers = "w393dp-h1100dp-xxhdpi")
     @Test
     fun reminderSheetLive() = sheet("reminder_sheet_live", dark = false, live = LiveOffer(showing = false, onMyWay = true))

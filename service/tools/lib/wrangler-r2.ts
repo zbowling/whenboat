@@ -1,5 +1,5 @@
 // ObjectStore over `wrangler r2 object get/put`, for the advisory CLI. Staging
-// and production go through the owner's own Cloudflare login (`--remote`), so
+// and production go through the local Cloudflare login (`--remote`), so
 // writing an advisory needs no R2 API token and no new secret. Local uses the
 // miniflare state `npm run dev` reads (`--local --persist-to`). Only get/put:
 // that's all the CLI needs.
@@ -84,7 +84,7 @@ export function wranglerArgs(t: WranglerTarget, op: "get" | "put", key: string):
 const wranglerBin = () =>
   join(dirname(createRequire(import.meta.url).resolve("wrangler/package.json")), "bin", "wrangler.js");
 
-/** Runs this package's wrangler with the owner's environment (their login, their account). */
+/** Runs this package's wrangler with the caller's environment (the local login and account). */
 export const runWrangler: Runner = (args, input) =>
   new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [wranglerBin(), ...args], {

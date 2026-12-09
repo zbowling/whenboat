@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
  * boat (the one the number is for), the sailing you're past leaving for as an
  * `ink2` outline, the next sailing as the small later-sailing mark (never the
  * vessel glyph), and no boarding label for the shuttle (B is null for 77075
- * until the owner answers question 3). On the demo shuttle week, 8 min to each
+ * until question 3 is answered). On the demo shuttle week, 8 min to each
  * dock + 2 min margin. Goldens: app/src/testWoodstock/screenshots/track_*.png.
  */
 @RunWith(AndroidJUnit4::class)

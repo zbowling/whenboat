@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// WhenBoat advisory CLI (owner only). Posts, edits, ends and removes the
-// owner-written advisories that GET /v1/regions/{r}/alerts serves as
+// WhenBoat advisory CLI. Posts, edits, ends and removes the
+// WhenBoat advisories that GET /v1/regions/{r}/alerts serves as
 // `source: whenboat` banners (docs/domain/advisories.md). There is no admin
 // endpoint: this writes `regions/{region}/advisories.json` in the API's bucket.
 //

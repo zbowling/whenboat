@@ -2699,7 +2699,7 @@ stated):
 | `office-quick` | 21 · quick · 11–21 floor 14 | 17 band |
 | `office-usual` | 21 · usual · 11–21 floor 14 | 21 band (a firm tie is the band) |
 | `office-unhurried` | 21 · unhurried · 11–21 floor 14 | 27 band |
-| `owner-ten-not-fifteen` | 15 · quick · 7–15 floor 10 | 12 band |
+| `stated-ten-not-fifteen` | 15 · quick · 7–15 floor 10 | 12 band |
 | `floor-keeps-pads` | 15 · quick · 11–15 floor 14 | 14 band |
 | `not-firm-never-more-time` | 15 · quick · 7–15 floor 10, precise, no agreeing previous | 15 T |
 | `agrees-alone-never-more-time` | 15 · quick · 7–15 floor 10, at 45 m, agreeing | 15 T |

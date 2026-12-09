@@ -1192,7 +1192,7 @@ export function liveFixtures(h) {
   const ON_TRACK_BAND = band(6, 11, 4, 9, at("17:03"));
 
   const trips = [
-    cs("trip-no-location", "On my way at 17:00 with location off: You have to be-there-by 17:15 (owner decision, option A), the arrival, and If you miss it; the trip's bar runs from the start to P with the buoy at 17:15; next change at boarding 17:10.", { follow: T0, now: at("17:01") }, { content: plain520(at("17:01")), follow: T0 }),
+    cs("trip-no-location", "On my way at 17:00 with location off: You have to be-there-by 17:15 (decision, option A), the arrival, and If you miss it; the trip's bar runs from the start to P with the buoy at 17:15; next change at boarding 17:10.", { follow: T0, now: at("17:01") }, { content: plain520(at("17:01")), follow: T0 }),
     cs(
       "trip-after-be-there-by",
       "From be-there-by the big row is Departs in to P and the compact glyph turns to the dock, so the number never changes meaning without a visible sign.",
@@ -1614,7 +1614,7 @@ export function liveFixtures(h) {
         ),
         cs(
           "trip-last-boat-cannot-expired",
-          "After that band expires: the claim goes, but the arrival stays gone and the next-day line stays (owner decision 21): the content never offers an arrival for a boat it said can't be reached; Likely boarding from 20:00; stale at midnight.",
+          "After that band expires: the claim goes, but the arrival stays gone and the next-day line stays (decision 21): the content never offers an arrival for a boat it said can't be reached; Likely boarding from 20:00; stale at midnight.",
           { follow: F810("lastBoat", true), now: at("20:00:00.001") },
           {
             content: content({
@@ -1999,7 +1999,7 @@ export function liveFixtures(h) {
     description:
       "The Live Activity and the Android live update, one content object for both layers (docs/domain/live-activity.md, DRAFT revision 4, built on its recommended options and the readings it lists as Pinned). Clients: Apple, Android, web (engine only; the web shows nothing). liveContent(board, follow, now, settings, alert, here, memory) → { status, content, follow, memory }. A case's `input.board` is a key into `boards` (null: no board). settings = { plan: { accessMinutes, marginMinutes, mode }, pace (a step id of pace/cases.json `paces`; it scales the band, never reach), variant (whenboat | woodstock), noun (ferry | shuttle), deviceZone }; the clock is not an input here: run every case in h12 and in h24 and compare each string field's `h12` or `h24` form (every Line is { text: { h12, h24 }, spoken: { h12, h24 }, timer?: { target }, plain?: Line }; `spoken` and an alert's title and body are { h12, h24 } strings). alert = the armed alert { sailingId, fireAt, accessMinutes, marginMinutes } or null. here = null (no location in this call) or travel-time.md's in-memory state without the hold, { mode, status (pending | off | band), offReason, band, other, demo }, each band { loMinutes, hiMinutes, reachMinutes, floorMinutes, observedAt, confident, precise, agrees }. memory = { cannotSeen: { sailingId, observedAt } | null } (process memory only). follow = { picked, sailingId, boats: { [sailingId]: { scheduledDeparture, floor } }, rolls: [{ from, to, reason }], alerted, trip: { startedAt, located, stopped } | null }: pass back what a call returned. status: show | keep (leave the activity as it is; content null) | end (with content: end with that final content, dismissed at content.dismissAt; content null: end at once). Every expected content pins every field; `fallback` is a whole content object without fallback, alert and stopLocation, and with staleAt, nextChangeAt and dismissAt null. Instants are compared as instants, not as text. Marks are listed by time.",
     constants: {
-      note: "Pinned tuning, all UNVERIFIED (live-activity.md owner decision 18). Engines hard-code it; the cases pin each value at its boundary.",
+      note: "Pinned tuning, all UNVERIFIED (live-activity.md decision 18). Engines hard-code it; the cases pin each value at its boundary.",
       lastCallMinutes: 1,
       boardingLeadMinutes: { default: 10, "77075": null },
       windowMinutes: "max(60, ceil10(accessMinutes + marginMinutes + 20))",

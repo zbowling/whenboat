@@ -680,7 +680,7 @@ describe("storage keys", () => {
 });
 
 describe("realtime outage", () => {
-  // The owner's report: the 17:25 SF → Harbor Bay ferry is cancelled at 16:53
+  // A reported case: the 17:25 SF → Harbor Bay ferry is cancelled at 16:53
   // (fixtures/realtime/cancellation.json); at 17:05 511 starts failing.
   const SF_HB = "/v1/regions/sfbay/departures?from=sf-ferry-building&to=harbor-bay&date=2026-12-07&days=2";
   const pollAt = (store: MemoryStore, iso: string, up: ReturnType<typeof fake511>) =>

@@ -2,12 +2,12 @@ import AppIntents
 import Foundation
 import WhenBoatKit
 
-// Woodstock's two App Shortcuts (owner, build 4; docs/design/woodstock.md
+// Woodstock's two App Shortcuts (build 4; docs/design/woodstock.md
 // "Lifted for Siri", docs/domain/siri.md). Its own intents, never WhenBoat's:
 // no controls, no Spotlight terminals, no other phrases; its one entity is a
 // direction to choose between, never indexed. Words are the
 // engine's (`Voice.shuttle`, `Voice.reminded`) with the data's short names and
-// the noun `ferry` until the owner decides otherwise. Spoken only: Woodstock
+// the noun `ferry` until decided otherwise. Spoken only: Woodstock
 // adds no new layouts, so no snippet.
 
 /// "When's the next shuttle?": riders catch whichever boat comes next and

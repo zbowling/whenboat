@@ -34,7 +34,7 @@ enum class TravelMode(
      */
     val estimated: Boolean get() = this == Walk || this == Bike || this == Drive
 
-    /** The noun after the minutes: `14 min walk`, `18 min drive`, `9 min bike ride` (owner question B6). */
+    /** The noun after the minutes: `14 min walk`, `18 min drive`, `9 min bike ride` (open question B6). */
     val word: String get() = if (this == Bike) "bike ride" else wire
 
     companion object {

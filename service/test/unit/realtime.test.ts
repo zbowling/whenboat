@@ -818,7 +818,7 @@ describe("overlapping polls", () => {
     expect(published!.observedAt).toBe("2026-12-07T16:45:00-08:00"); // GG's, the older one
     expect(sbCancelled(published)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
 
-    await store.delete([keys.realtimeBudget("511")]); // the owner resets the budget file
+    await store.delete([keys.realtimeBudget("511")]); // the budget file is reset by hand
     await both(t("16:54:00"), "delay"); // SB's 16:50 feed: older than SB's 16:53 entries
     expect(sbCancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
     expect(await doc(store)).toEqual(published);

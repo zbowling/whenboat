@@ -131,7 +131,7 @@ struct TrackDrawingTests {
         #expect(try Self.color(f, at: dashPoint(past)) == Self.color(none, at: dashPoint(past)), "the outline has none")
     }
 
-    /// Woodstock's later-sailing mark is a whole small boat (owner feedback
+    /// Woodstock's later-sailing mark is a whole small boat (feedback
     /// 2026-12-06: a hull alone read as half drawn): the mark's silhouette
     /// at 70 %, on the same waterline as the other boats, with its cabin and
     /// funnel, an outline with nothing filled.
@@ -217,7 +217,7 @@ struct TrackDrawingTests {
         }
     }
 
-    /// The label draws the engine's glyph before its words (owner,
+    /// The label draws the engine's glyph before its words (decision
     /// 2026-12-07): the warning triangle, as wide as about one em, and the
     /// lane's `glyphEms` allowance covers it and the space after it at the
     /// default size and at the AX2 cap, so the reserved lane is never short.
@@ -302,7 +302,7 @@ struct TrackSourceChecks {
 
     /// Spec §10.3: the word `live` must never sit under a moving boat. The
     /// apps' realtime footnote still says `live estimates` (latent: the
-    /// service publishes no realtime in v1, and renaming it is owner
+    /// service publishes no realtime in v1, and renaming it is open
     /// question 9). While that word is in the sources of a screen that draws
     /// the track, the release checklist's realtime item must say to rename
     /// it before realtime is switched on.

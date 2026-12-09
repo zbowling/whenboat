@@ -12,19 +12,19 @@ import type { Here } from "./travel";
 import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
 
 /**
- * Boarding usually starts this long before departure. OWNER-STATED
+ * Boarding usually starts this long before departure. STATED
  * 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
  * departure (not always)". Every word built on it is hedged (`likely`).
  */
 export const BOARDING_LEAD_MINUTES = 10;
-/** Routes that differ. 77075 (the water shuttle) has no boarding phase until the owner answers spec question 3. */
+/** Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered. */
 export const BOARDING_LEAD_MINUTES_BY_ROUTE: Readonly<Record<string, number | null>> = { "77075": null };
 export const TRACK_MIN_WINDOW_MINUTES = 60;
 /** At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)). */
 export const TRACK_LEAD_ROOM_MINUTES = 20;
 /**
  * A departed boat lingers on the track this long after its departsAt (spec
- * §17.2). PROPOSED 2026-12-06 from the owner's "there for a minute or 3 after
+ * §17.2). PROPOSED 2026-12-06 from the brief's "there for a minute or 3 after
  * departure time"; not yet confirmed. It is a look only: a lingering boat has
  * left and can't be caught.
  */
@@ -81,7 +81,7 @@ export type TrackBoardingGlyph = "warning";
 
 export interface TrackBoarding {
   sailingId: string;
-  /** A small warning sign before the label (owner, 2026-12-07: no time in the caption). */
+  /** A small warning sign before the label (2026-12-07: no time in the caption). */
   glyph: TrackBoardingGlyph;
   /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
   label: string;
@@ -141,7 +141,7 @@ function phaseOf(e: Evaluated, now: number): BoatPhase | null {
   const t = timing(e);
   if (now >= t.departsAt) return "departed";
   if (now < t.dockAt) return "approaching";
-  // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, owner question 10).
+  // A fresh later estimate: the boat may not be there yet, so no boarding claim (spec §4.1, open question 10).
   const later = e.estimate === "fresh" && e.predicted !== null && e.predicted > e.scheduled;
   if (t.boardingEnd !== null && now < t.boardingEnd && !later) return "boarding";
   return "atDock";
@@ -328,9 +328,9 @@ export const TRACK_X_START = 42;
 export const TRACK_OVERLAP = 44;
 /** The buoy is hidden this close to the berth, where the pier is the mark. */
 export const TRACK_BUOY_CLEARANCE = 24;
-/** The buoy is never nearer than this to the docked boat's center (owner decision 2026-12-06). */
+/** The buoy is never nearer than this to the docked boat's center (decision 2026-12-06). */
 export const TRACK_BUOY_MIN_GAP = 34;
-/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (owner decision 2026-12-06). */
+/** At Leave now the boat's center is this far before the buoy: its bow at the buoy, never on top of it (decision 2026-12-06). */
 export const TRACK_LEAVE_GAP = 23;
 /** A boat past the leave mark is never nearer than this past the buoy: side by side with it, its stern clear of the lamp, never on top of it. */
 export const TRACK_PASS_GAP = 27;

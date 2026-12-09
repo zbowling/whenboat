@@ -4,11 +4,11 @@ import Foundation
 // Pinned by service/fixtures/advisories/cases.json (`hashVectors`,
 // `dismissKeys`, `routeIds`, `cases`).
 //
-// The input is the cached GET /alerts list exactly as received: owner-written
+// The input is the cached GET /alerts list exactly as received: hand-written
 // WhenBoat advisories (`source: "whenboat"`) and operator alerts. Items are
 // validated one by one here, so one bad item never hides the others. An
 // advisory is a banner only: nothing here touches the answer, the rows or
-// reminders. Header and description are the owner's words, shown verbatim;
+// reminders. Header and description are the author's words, shown verbatim;
 // every other string comes from this file.
 
 /// Any JSON value, decoded without assuming a shape. The cached `/alerts`
@@ -92,7 +92,7 @@ public struct AdvisoryItem: Hashable, Sendable {
     public var source: AdvisorySource
     public var id: String
     public var glyph: AdvisoryGlyph
-    /// The owner's (or operator's) sentence, verbatim.
+    /// The author's (or operator's) sentence, verbatim.
     public var header: String
     /// Verbatim, or nil (list only).
     public var description: String?

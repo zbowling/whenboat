@@ -4719,7 +4719,7 @@
     ]
   },
   "distanceUnits": {
-    "description": "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (owner question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
+    "description": "distanceUnits(region) → `mi` | `km`: the units the journey line's distance is shown in. No app has a units setting (open question 5 of the study: the device's region decides). region is the device's region code (ISO 3166-1 alpha-2, or a UN M.49 number), case-insensitive. Miles for US, GB, LR and MM; kilometres for every other region. null or empty (no region known) reads as miles: every terminal WhenBoat serves is in the United States. Apple may use `Locale.current.measurementSystem` instead (`.us` and `.uk` are miles), which agrees with this table.",
     "cases": [
       {
         "id": "us",
@@ -6403,7 +6403,7 @@
       },
       {
         "id": "at-the-other-end",
-        "note": "Standing at TO: today's route until owner decision 16.",
+        "note": "Standing at TO: today's route until decision 16.",
         "input": {
           "location": "fresh",
           "atFrom": false,

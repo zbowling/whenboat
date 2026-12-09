@@ -154,7 +154,7 @@ export function tripFixtures(h) {
     description:
       "Which trip is on screen (docs/domain/commute-model.md sections 1 and 2, DRAFT revision 3, built on the recommended defaults: the trip memory keeps `near` and `est`). Clients: Apple, Android, web. All pure, with the injected `now`; every date and time of day is the terminal's (timeZone), never the device's. Instants are compared as instants. Terminal ids are followed through catalog.replacedBy wherever a stored id is read. `catalogs` and `boards` hold the shared inputs: a case's `catalog` and `boards` are keys into them.",
     constants: {
-      note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary. memoryShape is owner question 4: `nearAndEst` (recommended) keeps the terminal the rider was nearest and the estimate's minutes; the stricter `pairsAndTimes` would drop both.",
+      note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary. memoryShape is open question 4: `nearAndEst` (recommended) keeps the terminal the rider was nearest and the estimate's minutes; the stricter `pairsAndTimes` would drop both.",
       memoryShape: "nearAndEst",
       keepHours: 2,
       pickGraceMinutes: 15,
@@ -563,7 +563,7 @@ export function tripFixtures(h) {
         ct("woodstock-tap-then-other-dock", "At 5:30 the rider is confirmed at Bohol Circle, the pick's own FROM: not moved.", at("17:30", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00:08", TUE))),
         ct("woodstock-first-launch", "Nothing but the seed, `Towards Oakland`.", at("09:00", TUE), { catalog: DOCKS, boards: SHUTTLE, seed: pair(BOHOL, JLS) }, shows(BOHOL, JLS, "timeOfDay", "none")),
 
-        // Rule 5: never towards where the rider is (owner reports 2026-12-08).
+        // Rule 5: never towards where the rider is (field reports 2026-12-08).
         // The fix's straight lines (near.ts journeyCrowMm, in mm) from the
         // freshest fix, before it confirms any terminal. Indoors at the West End
         // library in Alameda, 1.4 mi (2.3 km) from Seaplane Lagoon and 6.6 mi
@@ -571,7 +571,7 @@ export function tripFixtures(h) {
         // nearHold counts for nothing, so nothing is located).
         ct(
           "turn-seed-towards-here",
-          "WhenBoat, fresh launch indoors in Alameda, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed San Francisco → Alameda Seaplane). Nothing located, nothing remembered, the seed F → S. F is 10.6 km away and S 2.3 km: S is nearer by 8.3 km, over the margin (3 × 65 m = 195 m). Turned: S → F, source near; no caption (nothing is confirmed) and the seed's nextChange (none).",
+          "WhenBoat, fresh launch indoors in Alameda, at the West End library (field report 2026-12-08: a fresh launch in Alameda showed San Francisco → Alameda Seaplane). Nothing located, nothing remembered, the seed F → S. F is 10.6 km away and S 2.3 km: S is nearer by 8.3 km, over the margin (3 × 65 m = 195 m). Turned: S → F, source near; no caption (nothing is confirmed) and the seed's nextChange (none).",
           at("17:30"),
           { seed: pair(F, S), fix: LIBRARY_FIX(at("17:29:58")) },
           shows(S, F, "near", "none"),
@@ -761,7 +761,7 @@ export function tripFixtures(h) {
         ),
         ct(
           "woodstock-turn-fresh-launch-afternoon",
-          "Woodstock, fresh launch indoors in Alameda at 5 PM, at the West End library (owner report 2026-12-08: a fresh launch in Alameda showed `Towards Alameda`). Mornings bohol → jls on Dec 3, 4 and 7. The docks are close, so the first fix waits for a second precise one and nothing is located; indoors at 65 m it never confirms. The time of day shows the way back jls → bohol; Bohol Circle is 2,151 m away and Jack London 2,380 m (the bundled travel table, 2.2 km south-south-east of the dock; the two docks are 254 m apart): 229 m nearer, over the 195 m margin (3 × 65 m). Turned: bohol → jls (`Towards Oakland`), with the time of day's nextChange (8 PM).",
+          "Woodstock, fresh launch indoors in Alameda at 5 PM, at the West End library (field report 2026-12-08: a fresh launch in Alameda showed `Towards Alameda`). Mornings bohol → jls on Dec 3, 4 and 7. The docks are close, so the first fix waits for a second precise one and nothing is located; indoors at 65 m it never confirms. The time of day shows the way back jls → bohol; Bohol Circle is 2,151 m away and Jack London 2,380 m (the bundled travel table, 2.2 km south-south-east of the dock; the two docks are 254 m apart): 229 m nearer, over the 195 m margin (3 × 65 m). Turned: bohol → jls (`Towards Oakland`), with the time of day's nextChange (8 PM).",
           at("17:00", TUE),
           { catalog: DOCKS, boards: SHUTTLE, memory: ["2026-12-03", "2026-12-04", MON].map((d) => entry(d, null, BOHOL, JLS, "08:00")), fix: fixOf(at("16:59:58", TUE), 65, { [BOHOL]: 2_151_000, [JLS]: 2_380_000 }) },
           shows(BOHOL, JLS, "near", "none", at("20:00", TUE)),

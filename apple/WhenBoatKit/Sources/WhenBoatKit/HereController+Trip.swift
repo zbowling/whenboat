@@ -65,7 +65,7 @@ public enum FindingWait {
     /// (at worst 15 + 15 + 20 + 15 + 15 = 80 s); `Couldn't find you just now`
     /// then shows first and a fix that lands later still moves to the main
     /// screen (`AppModel.resolveFinding`). Whether Apple's cap should grow is
-    /// open (commute-model.md owner question F).
+    /// open (commute-model.md open question F).
     public static let maxSeconds = 55
 
     /// Whether to stop waiting `elapsed` seconds after the OS answered.

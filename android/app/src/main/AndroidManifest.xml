@@ -26,10 +26,10 @@
          ("Precise Location is off"). Play's precise-location declaration:
          docs/release/store-worksheet.md. Never ACCESS_BACKGROUND_LOCATION. The one location
          foreground service (below) runs only during a WhenBoat trip the rider started with
-         On my way (owner decision 2026-12-06, docs/domain/live-activity.md "Layer 2"). -->
+         On my way (decision 2026-12-06, docs/domain/live-activity.md "Layer 2"). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- On my way (WhenBoat; owner decision 2026-12-06): the trip's `location` foreground
+    <!-- On my way (WhenBoat; decision 2026-12-06): the trip's `location` foreground
          service, started from the visible app after the rider's tap, ending at the gate
          (departure, 90 minutes, arrival, the switch or grant going, exact alarms withdrawn,
          the notification gone). Woodstock's manifest removes both. -->

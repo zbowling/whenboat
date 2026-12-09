@@ -7,7 +7,7 @@
 //
 // It starts when a leave alert is armed (three hours before leave-by for a
 // later one, WhenBoat only), or from `Show on Lock Screen` with no alert
-// (owner decision 16; Woodstock's next shuttle, 13a). It follows the engine:
+// (decision 16; Woodstock's next shuttle, 13a). It follows the engine:
 // `Leave in` to leave-by, `Leave now` until last call, then the next boat
 // with the old one named until it leaves; a cancelled boat rolls with its
 // note; the last boat says `No more boats today`. The horn alert and a
@@ -78,7 +78,7 @@ object LiveUpdate {
     /** The countdown's notification tag: its id may be the reminder's, shared with the alert, which has no tag. */
     internal const val TAG = "countdown"
 
-    /** The noun every engine string uses (WhenBoat; Woodstock until the owner decides on `shuttle`). */
+    /** The noun every engine string uses (WhenBoat; Woodstock until `shuttle` is decided). */
     const val NOUN = "ferry"
 
     /** The class name of the non-exported activity alias that starts a trip (AndroidManifest.xml). */

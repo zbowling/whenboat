@@ -34,10 +34,10 @@ public struct DriverDefaults: Codable, Hashable, Sendable {
     }
 
     /// The terminal's usual parking as a commute editor may use it, or nil.
-    /// Only a terminal whose driver defaults the owner approved counts, which
+    /// Only a terminal whose driver defaults were approved counts, which
     /// for now reads as: it lists a boarding line (Alameda Seaplane alone).
     /// Every other terminal's number is still the band's estimate and nothing
-    /// more, so its editor keeps the 5 it always had (owner question D3).
+    /// more, so its editor keeps the 5 it always had (open question D3).
     public static func commuteUsual(_ defaults: Self?, terminal: String) -> Int? {
         guard let defaults, lineMinutes(defaults, terminal: terminal) != nil else { return nil }
         return defaults.parking[terminal]
@@ -58,7 +58,7 @@ public struct DriverDefaults: Codable, Hashable, Sendable {
     }
 
     /// The commute editor's help lines under a drive's `Parking and walk`
-    /// (the same words on every platform; draft copy, owner to confirm).
+    /// (the same words on every platform; draft copy, to confirm).
     /// `parking` is the drive's own parking, kept apart, or nil when its
     /// minutes are the rider's own total. `name` is the terminal's short name.
     /// - `usual`: the terminal's usual parking, only while the rider's own

@@ -1,7 +1,7 @@
 // Where the rider is, once (docs/domain/travel-time.md, "Opt-in and
 // permissions" and "Lookup: fix → band", Input). A one-shot fix from the
 // platform LocationManager, never from Play services. The one exception to
-// "never continuous, never in the background" (owner decision 2026-12-06,
+// "never continuous, never in the background" (decision 2026-12-06,
 // docs/domain/live-activity.md "Layer 2"): continuous updates during a
 // WhenBoat trip the rider started with On my way, while the trip's location
 // foreground service runs (live/TripService.kt), until the gate stops it.
@@ -181,7 +181,7 @@ class AndroidLocationAccess(
  * `getCurrentLocation` (used until 2026-12-07) hands back the provider's last
  * location while it is under 30 s old on API 31+ (10 s on API 29), so the
  * commute model's confirming fix, asked for 20 s after the first, came back
- * as the first reading again and could never confirm a terminal: the owner's
+ * as the first reading again and could never confirm a terminal: the reported
  * `Finding your terminal…`, then `Couldn't find you just now`. The update
  * request's interval is 0, so the platform delivers no historical reading
  * either (it only does so for intervals over 30 s); any it did would be
@@ -317,7 +317,7 @@ class AndroidLocationSource(
             .build()
 }
 
-/** A fix every 15 s on a trip (UNVERIFIED tuning, owner decision 18); the engine looks at most every 20 s. */
+/** A fix every 15 s on a trip (UNVERIFIED tuning, decision 18); the engine looks at most every 20 s. */
 private const val TRIP_INTERVAL_MILLIS = 15_000L
 
 /** Continuous fixes during a trip, behind an interface so tests and the demo never reach the OS. */

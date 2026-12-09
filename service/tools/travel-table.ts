@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Builds the travel-time table (docs/domain/travel-time.md "Precompute
-// pipeline") from the owner's local GraphHopper 11.1. Run by hand, never in CI
+// pipeline") from a local GraphHopper 11.1. Run by hand, never in CI
 // or a Worker; it refuses any GraphHopper not on this machine.
 //
 //   npm run travel -- build    [--terminal SLUG]… [--out DIR] [--skip-validate]
 //   npm run travel -- validate [--dir DIR]
 //   npm run travel -- snaps    [--terminal SLUG]…
 //   npm run travel -- check    [--dir DIR]
-//   npm run travel -- ship     [--dir DIR] [--owner-pending]
+//   npm run travel -- ship     [--dir DIR] [--field-checks-open]
 //
 //   common: [--region sfbay] [--gh http://localhost:8989] [--routing DIR] [--concurrency 8]
 //
@@ -23,13 +23,13 @@
 // snaps    prints every access point's snaps (step 3) without building.
 // check    the CI checks on one folder (no routing).
 // ship     copies a checked, validated, complete build into the app and web folders. It first
-//          re-runs the owner's checks that need no router (ground truth, landmarks) against the
-//          committed files. --owner-pending ships a build whose validation fails only because
-//          the owner's ground truth or landmarks are still open: every automated check (format,
+//          re-runs the field checks that need no router (ground truth, landmarks) against the
+//          committed files. --field-checks-open ships a build whose validation fails only because
+//          the ground truth or landmarks are still open: every automated check (format,
 //          size, checksums, ferry, snaps, gate walks, graph consistency at every terminal and
-//          mode) must pass, no ground-truth entry may fail without the owner's exception and no
+//          mode) must pass, no ground-truth entry may fail without a recorded exception and no
 //          placed, set landmark may fail. It records what is open in the sidecar and in the
-//          committed provenance (`ownerPending`); CI accepts exactly that record and nothing else.
+//          committed provenance (`fieldChecksOpen`); CI accepts exactly that record and nothing else.
 //
 // Start GraphHopper first, from service/.data/routing:
 //   java -Xmx8g -jar graphhopper/graphhopper-web-11.1.jar server ../../travel/graphhopper.yml
@@ -70,8 +70,8 @@ import {
   travelFileName,
   travelSidecarName,
   travelTableName,
-  ownerPendingRecord,
-  ownerItemsOpen,
+  fieldChecksRecord,
+  fieldChecksOutstanding,
   validationProblems,
   type GateWalk,
   type SnapRecord,
@@ -99,7 +99,7 @@ const { values, positionals } = parseArgs({
     routing: { type: "string" },
     concurrency: { type: "string", default: "8" },
     "skip-validate": { type: "boolean", default: false },
-    "owner-pending": { type: "boolean", default: false },
+    "field-checks-open": { type: "boolean", default: false },
   },
 });
 
@@ -176,8 +176,8 @@ function boardMetres(walks: readonly GateWalk[]): Map<string, number[]> {
   return out;
 }
 
-/** The owner's checks that need no router, against the committed ground truth and landmarks. */
-function ownerChecks(table: TravelTable): Pick<ValidationReport, "groundTruth" | "landmarks"> {
+/** The field checks that need no router, against the committed ground truth and landmarks. */
+function fieldChecks(table: TravelTable): Pick<ValidationReport, "groundTruth" | "landmarks"> {
   return {
     groundTruth: checkGroundTruth(
       table,
@@ -211,7 +211,7 @@ async function validate(gh: GraphHopper, table: TravelTable, walks: readonly Gat
       );
       graph.push(r);
     }
-  const { groundTruth, landmarks } = ownerChecks(table);
+  const { groundTruth, landmarks } = fieldChecks(table);
   return {
     passed: graph.every((g) => g.passed) && groundTruth.passed && landmarks.passed,
     graph,
@@ -257,7 +257,7 @@ function summary(sidecar: TravelSidecar, written: string): Record<string, unknow
       },
     },
     gateWalks: (sidecar.checks.gateWalks ?? []).map((w) => `${w.terminal} ${w.point}: ${w.metres} m to ${w.boardRef}`),
-    ownerPending: sidecar.ownerPending ?? null,
+    fieldChecksOpen: sidecar.fieldChecksOpen ?? null,
     written,
   };
 }
@@ -362,8 +362,8 @@ async function revalidate(): Promise<void> {
   const { table, sidecar } = readBuild(dir);
   const gh = await connect();
   sidecar.validation = await validate(gh, table, sidecar.checks.gateWalks ?? []);
-  // Shipping decides whether a build goes out with owner checks open; a new validation clears that.
-  delete sidecar.ownerPending;
+  // Shipping decides whether a build goes out with field checks open; a new validation clears that.
+  delete sidecar.fieldChecksOpen;
   writeAtomic(join(dir, travelSidecarName(region.id)), sidecarText(sidecar));
   if (!sidecar.partial) writeAtomic(provenancePath(), sidecarText(sidecar));
   console.log(JSON.stringify(summary(sidecar, dir), null, 2));
@@ -402,28 +402,28 @@ function ship(): void {
   const { table, sidecar } = readBuild(dir);
   const v = sidecar.validation;
   if (!v) fail("refusing to ship: the build was not validated (run npm run travel -- validate)");
-  // The owner's files may have changed since the build: re-run their pure checks.
-  const owner = ownerChecks(table);
-  v.groundTruth = owner.groundTruth;
-  v.landmarks = owner.landmarks;
-  v.passed = v.graph.every((g) => g.passed) && owner.groundTruth.passed && owner.landmarks.passed;
-  delete sidecar.ownerPending;
-  if (!v.passed && values["owner-pending"]) {
-    if (!ownerItemsOpen(v)) fail("refusing to ship: validation failed, and nothing is open for the owner");
-    sidecar.ownerPending = ownerPendingRecord(v);
+  // The ground truth and landmark files may have changed since the build: re-run their pure checks.
+  const field = fieldChecks(table);
+  v.groundTruth = field.groundTruth;
+  v.landmarks = field.landmarks;
+  v.passed = v.graph.every((g) => g.passed) && field.groundTruth.passed && field.landmarks.passed;
+  delete sidecar.fieldChecksOpen;
+  if (!v.passed && values["field-checks-open"]) {
+    if (!fieldChecksOutstanding(v)) fail("refusing to ship: validation failed, and no field check is open");
+    sidecar.fieldChecksOpen = fieldChecksRecord(v);
   }
   const blocking = validationProblems(sidecar, table);
   if (blocking.length > 0)
     fail(
-      `refusing to ship:\n  ${blocking.join("\n  ")}${values["owner-pending"] || v.passed ? "" : "\n(--owner-pending ships a beta while only the owner's ground truth and landmarks are open)"}`,
+      `refusing to ship:\n  ${blocking.join("\n  ")}${values["field-checks-open"] || v.passed ? "" : "\n(--field-checks-open ships a beta while only the ground truth and landmarks are open)"}`,
     );
   writeAtomic(join(dir, travelSidecarName(region.id)), sidecarText(sidecar));
   const problems = checkTravelDir(dir, region.id, { plainTable: true });
   if (problems.length > 0) fail(`refusing to ship:\n  ${problems.join("\n  ")}`);
   if (!sidecar.partial) writeAtomic(provenancePath(), sidecarText(sidecar));
-  if (sidecar.ownerPending)
+  if (sidecar.fieldChecksOpen)
     log(
-      `shipping with owner checks open: ground truth ${v.groundTruth.walks}/${VALIDATION.groundTruthWalks} walks, ${v.groundTruth.drives}/${VALIDATION.groundTruthDrives} drives, ${v.groundTruth.rides}/${VALIDATION.groundTruthRides} rides; landmarks unplaced ${sidecar.ownerPending.landmarks.unplaced.join(", ") || "none"}; unset ${sidecar.ownerPending.landmarks.unset.map((u) => u.id).join(", ") || "none"}`,
+      `shipping with field checks open: ground truth ${v.groundTruth.walks}/${VALIDATION.groundTruthWalks} walks, ${v.groundTruth.drives}/${VALIDATION.groundTruthDrives} drives, ${v.groundTruth.rides}/${VALIDATION.groundTruthRides} rides; landmarks unplaced ${sidecar.fieldChecksOpen.landmarks.unplaced.join(", ") || "none"}; unset ${sidecar.fieldChecksOpen.landmarks.unset.map((u) => u.id).join(", ") || "none"}`,
     );
   const root = join(SERVICE_ROOT, "..");
   for (const d of TRAVEL_DESTINATIONS) {

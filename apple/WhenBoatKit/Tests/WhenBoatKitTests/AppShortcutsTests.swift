@@ -41,7 +41,7 @@ struct AppShortcutsTests {
         let whenBoat = try #require(p["WhenBoatShortcuts"])
         let woodstock = try #require(p["WoodstockShortcuts"])
         #expect(whenBoat.file.hasPrefix("WhenBoat/Intents/") && woodstock.file.hasPrefix("Woodstock/Intents/"))
-        // Apple: at most ten App Shortcuts per app. WhenBoat five, Woodstock the owner's two.
+        // Apple: at most ten App Shortcuts per app. WhenBoat five, Woodstock two.
         #expect(whenBoat.shortcuts == 5 && woodstock.shortcuts == 2)
         for provider in [whenBoat, woodstock] {
             #expect(provider.shortcuts <= 10)

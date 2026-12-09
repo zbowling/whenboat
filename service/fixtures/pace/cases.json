@@ -25,7 +25,7 @@
     "holdKeepMinutes": 15
   },
   "paces": {
-    "note": "Owner question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
+    "note": "Open question 1, set A (recommended). Step ids are stored; `percent` scales the estimate; label and line are UI copy. The default is the step a rider who never opens Settings has.",
     "steps": [
       {
         "id": "quick",
@@ -51,7 +51,7 @@
     ]
   },
   "gettingThere": {
-    "note": "Owner question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md owner question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged).",
+    "note": "Open question 6 (recommended: start at walk, never assume a car). label and line are UI copy. `bike` is travel-time.md open question B4 (built as the default: Bike second, its own estimate; `other` relabelled `Bus or another way`, its stored id unchanged).",
     "options": [
       {
         "id": "walk",
@@ -114,7 +114,7 @@
       },
       {
         "id": "walk-fifteen-really-ten",
-        "note": "7 + 3 = 10: the owner's `it only takes me 10 minutes`.",
+        "note": "7 + 3 = 10: `it only takes me 10 minutes`.",
         "mode": "walk",
         "loMinutes": 7,
         "hiMinutes": 15,
@@ -250,7 +250,7 @@
     ]
   },
   "percent": {
-    "description": "scaleMinutes(band, percent) = max(band.floorMinutes, ⌈band.hiMinutes × percent / 100⌉): always rounded up, never below the floor. Pinned per percent, for all three label sets (80, 100, 125 for sets A and B; 70, 85, 115, 135 for set C), so a different owner pick changes only `paces`.",
+    "description": "scaleMinutes(band, percent) = max(band.floorMinutes, ⌈band.hiMinutes × percent / 100⌉): always rounded up, never below the floor. Pinned per percent, for all three label sets (80, 100, 125 for sets A and B; 70, 85, 115, 135 for set C), so a different pick changes only `paces`.",
     "cases": [
       {
         "id": "pace-office",
@@ -442,7 +442,7 @@
       },
       {
         "id": "ten-not-fifteen-quick",
-        "note": "The owner's example: 15 estimated, really 10. 80% gives 12; the floor is 10.",
+        "note": "The example: 15 estimated, really 10. 80% gives 12; the floor is 10.",
         "band": {
           "hiMinutes": 15,
           "floorMinutes": 10
@@ -1017,7 +1017,7 @@
     ]
   },
   "usual": {
-    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; bike: bike; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md owner question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is owner question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
+    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; auto: walk or drive; drive: drive; bike: bike; a setting this build doesn't know counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md open question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is open question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
     "cases": [
       {
         "id": "usual-default",
@@ -1865,7 +1865,7 @@
       },
       {
         "id": "usual-five-low-dates-replace",
-        "note": "The spec's rule at its least conservative, pinned so the owner sees it (owner question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
+        "note": "The spec's rule at its least conservative, pinned so it is visible (open question 18): five dates of looks from about 200 m out (2–4, floor 4) replace a typed 25 with 4. Looks made AT the terminal never get here: they carry no estimate.",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -4407,7 +4407,7 @@
       },
       {
         "id": "usual-bike-replaces-typed",
-        "note": "Five bike dates replace a typed 20 (owner question 18's rule, as for walk).",
+        "note": "Five bike dates replace a typed 20 (open question 18's rule, as for walk).",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -4884,7 +4884,7 @@
       },
       {
         "id": "usual-bike-own-time",
-        "note": "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md owner question B4), at every pace.",
+        "note": "A migrated bike leg (ownTime, typed 12) under the Bike setting with five bike dates: the rider's own 12 stays until they opt in to the estimate (travel-time.md open question B4), at every pace.",
         "terminal": "sf-ferry-building",
         "settings": {
           "locationOn": true,
@@ -6360,7 +6360,7 @@
         ]
       },
       {
-        "id": "owner-ten-not-fifteen",
+        "id": "stated-ten-not-fifteen",
         "note": "T 15, quick, firm 7–15 floor 10: 12.",
         "start": null,
         "steps": [
@@ -8434,7 +8434,7 @@
     ]
   },
   "usualLine": {
-    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (owner question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
+    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive or auto). A rider who has said they may drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
     "cases": [
       {
         "id": "learned-drive",

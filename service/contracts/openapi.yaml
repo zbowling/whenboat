@@ -239,7 +239,7 @@ paths:
         - `source: operator` — alerts from the operator's realtime feed, the
           same items as `/realtime` `alerts`. Present only when realtime is
           configured.
-        - `source: whenboat` — advisories written by the WhenBoat owner, for
+        - `source: whenboat` — advisories WhenBoat publishes itself, for
           example an outage the timetable can't show. They are WhenBoat's
           words, not the operator's, and clients label them that way.
 
@@ -712,7 +712,7 @@ components:
         source:
           enum: [whenboat, operator]
           description: |
-            `whenboat`: an advisory written by the WhenBoat owner (shown as
+            `whenboat`: an advisory WhenBoat publishes (shown as
             "WhenBoat advisory", never as the operator's words). `operator`: an
             alert from the operator's realtime feed. Optional for backward
             compatibility: absent means `operator`. Boards (`/departures`) never
@@ -720,7 +720,7 @@ components:
         updatedAt:
           type: [string, "null"]
           format: date-time
-          description: "When the WhenBoat owner last edited this advisory. Present on `source: whenboat`; operator alerts omit it."
+          description: "When this advisory was last edited. Present on `source: whenboat`; operator alerts omit it."
 
     RealtimeAlert:
       allOf:

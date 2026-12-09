@@ -101,7 +101,7 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// The owner's advisory banner over the panel, and its list.
+    /// the WhenBoat advisory banner over the panel, and its list.
     func testMainAdvisory() throws {
         for v in variants {
             let app = launch(v, ["-WBDemoAdvisory", "YES"])

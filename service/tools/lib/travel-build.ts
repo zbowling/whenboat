@@ -2,7 +2,7 @@
 // and "Routing and the precompute (bike)"): inputs and provenance, the snap
 // check, one `/spt` tree per access point and profile, the ferry check,
 // samples, presence, the lattice fill and the walk, drive and bike cell rules.
-// Talks only to the owner's local GraphHopper (travel-gh.ts).
+// Talks only to a local GraphHopper (travel-gh.ts).
 
 import { createHash } from "node:crypto";
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
@@ -70,7 +70,7 @@ import { pool, type GraphHopper } from "./travel-gh.ts";
 export const GRAPHHOPPER_VERSION = "11.1";
 /** UNVERIFIED against Maven Central's .sha1 (not downloaded): the local jar's sha1 on 2026-12-06. */
 export const GRAPHHOPPER_JAR_SHA1 = "6e6c173c2b46cb0a3c1df124b2144d557931597e";
-/** Geofabrik's Northern California extract (the file the owner downloaded). */
+/** Geofabrik's Northern California extract (the file downloaded for the build). */
 export const EXTRACT_URL = "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf";
 
 export interface RoutingPaths {

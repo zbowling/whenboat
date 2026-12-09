@@ -38,13 +38,13 @@ enum class Variant(
      * The timetable arrival on main rows and timetable rows (`leave 5:00 ·
      * arrives 5:45`) and the boat you're on (`departed · arrives 5:45`),
      * docs/domain/commute-model.md section 4. Woodstock leaves both out by
-     * layout: its ride is 7 minutes (owner question 9).
+     * layout: its ride is 7 minutes (open question 9).
      */
     val arrivals: Boolean,
     /**
      * `Arrive early` for a rider with nothing stored (a new install, Reset, an
      * unreadable file, a file without the key): WhenBoat's 5; Woodstock has
-     * its own 2 (owner decision 2026-12-07; docs/domain/commute-model.md, "The buffer").
+     * its own 2 (decision 2026-12-07; docs/domain/commute-model.md, "The buffer").
      */
     val bufferDefaultMinutes: Int,
 ) {

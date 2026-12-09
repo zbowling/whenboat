@@ -328,7 +328,7 @@ struct TrackSplashTests {
                 "if gate.play(at: .now, sound: sound, surface: popover ? .menuBarPopover : .screen) { SplashPlayer.shared.play() }"))
         #expect(feedback.contains("UIImpactFeedbackGenerator(style: .light).impactOccurred()"))
         #expect(feedback.contains("player?.volume = Float(TrackPlayful.splashGain)"))
-        // One owner of the audio session, shared with the horn preview: the splash never plays
+        // One holder of the audio session, shared with the horn preview: the splash never plays
         // over a preview, and only the latest clip of either kind ends the session.
         let horn = Src.code(try Src.read("WhenBoat/Services/HornPreview.swift"))
         #expect(horn.contains("setCategory(.ambient)") && !horn.contains(".playback"))

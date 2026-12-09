@@ -9,7 +9,7 @@
 // stored in D1 (whenboat-beta) and welcomed through Cloudflare Email Service
 // (the send_email binding). Runbook: ../docs/marketing/beta-signup.md.
 //
-// Config only. Deploying is an owner step (docs/release/checklist.md):
+// Config only. Deploying is a manual step (docs/release/checklist.md):
 //   npx wrangler d1 migrations apply whenboat-beta --remote -c wrangler.site.jsonc --env production
 //   npm run build:site && npx wrangler deploy -c wrangler.site.jsonc --env production
 // After changing a binding, run `npm run types:site` (wrangler types) and
@@ -59,7 +59,7 @@
       "name": "whenboat-site",
       "workers_dev": false,
       // The apex is canonical (every page's <link rel="canonical">); www
-      // serves the same files. The zone must be on the owner's account;
+      // serves the same files. The zone must be on the deploying account;
       // wrangler creates the DNS records for custom domains.
       "routes": [
         { "pattern": "whenboat.com", "custom_domain": true },

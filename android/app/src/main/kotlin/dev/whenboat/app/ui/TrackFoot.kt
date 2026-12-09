@@ -1,7 +1,7 @@
 // The answer panel's foot as a track (DRAFT motion spec, revision 2:
 // docs/design/studies/motion/spec-draft.md). Study C "Little voyage",
 // trimmed as §16 recommends, with study B's outline boats and study A's
-// fade-in-place at the switch. The pier and the buoy are the owner's picks of
+// fade-in-place at the switch. The pier and the buoy are the picks of
 // 2026-12-06: Dock 1 "Plank pier to shore" and Buoy 1 "Lamp buoy". Time runs
 // left to right: each boat is a sailing in the timetable, stepping once a
 // minute toward the pier on the frame the number changes; a lamp buoy marks
@@ -147,7 +147,7 @@ private const val BOW = 19f
 private const val OFF_STAGE = 24f
 
 /**
- * The widest label the engine can give, `Likely boarding` in both clocks (owner, 2026-12-07: no time),
+ * The widest label the engine can give, `Likely boarding` in both clocks (decision 2026-12-07: no time),
  * in the engine's language (`track.likelyBoarding`), measured with its glyph before it: it decides
  * whether the lane holds one line or two.
  */
@@ -171,7 +171,7 @@ private const val DOCKED_TOP = -9f
 /** A fading glyph's layer reaches this far past its box (the tilt and the outline's stroke). */
 private const val LAYER_PAD = 4f
 
-// Woodstock's later-sailing mark (spec §2.4, owner feedback 2026-12-06): the whole mark again at
+// Woodstock's later-sailing mark (spec §2.4, feedback 2026-12-06): the whole mark again at
 // LATER_SCALE (70 %, 28 × 14 dp), an `ink2` outline with no fill, on the same waterline as the
 // other boats. Its windows are left out: at this size they would close up under the stroke.
 
@@ -185,7 +185,7 @@ private const val MARK_EDGE = 2.4f
 private const val DASH_ON = 2.5f
 private const val DASH_OFF = 2f
 
-// The pier and the buoy (owner decision 2026-12-06: Dock 1 "Plank pier to shore", Buoy 1 "Lamp buoy").
+// The pier and the buoy (decision 2026-12-06: Dock 1 "Plank pier to shore", Buoy 1 "Lamp buoy").
 // The path data is the glyph board's, unchanged; units are dp.
 
 /**

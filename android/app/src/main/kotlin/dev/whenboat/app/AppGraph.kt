@@ -690,7 +690,7 @@ class AppGraph(
     val onTheWay: LiveTrips by lazy { LiveTrips(app, this, liveLocationUpdates ?: AndroidLocationUpdates(app, ::elapsedMillis)) }
 
     /**
-     * `Show on Lock Screen`: the countdown with no alert (owner decision 16;
+     * `Show on Lock Screen`: the countdown with no alert (decision 16;
      * Woodstock's next shuttle, 13a). False when nothing was shown
      * (notifications not allowed, or a trip owns the notification).
      */

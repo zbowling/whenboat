@@ -148,13 +148,13 @@
 <div class="page">
 <div class="intro">
   <h1>Words on the way</h1>
-  <p>For <span class="s">docs/domain/commute-model.md</span> §5 (draft revision 2, 2026-12-06, not approved). The owner: on the way it's "less about leave by time because you are leaving", and "you're either beating or not beating that estimate". Once you tap <b>On my way</b>, the app draws the same engine output as the Lock Screen (live-activity.md's <span class="s">liveContent</span>): one big number, two lines and the arrival. One question is left, for both surfaces: the lead before the number. One instant per frame; nothing here moves.</p>
+  <p>For <span class="s">docs/domain/commute-model.md</span> §5 (draft revision 2, 2026-12-06, not approved). The brief: on the way it's "less about leave by time because you are leaving", and "you're either beating or not beating that estimate". Once you tap <b>On my way</b>, the app draws the same engine output as the Lock Screen (live-activity.md's <span class="s">liveContent</span>): one big number, two lines and the arrival. One question is left, for both surfaces: the lead before the number. One instant per frame; nothing here moves.</p>
   <p><b>WhenBoat:</b> your route is Alameda Seaplane (home) and San Francisco Ferry Building, Mon Dec 7, demo timetable (4:35 arrives 5:00, 5:20 arrives 5:45, 6:05 arrives 6:30, 7:00 arrives 7:25, 8:10 arrives 8:35). Location is on. From the office WhenBoat estimates 11–21 min walk, you set +3 min for the elevator, and the margin is 5 min. <b>Woodstock:</b> Alameda Landing to Jack London Square, Tue, demo timetable (8:48, then a break until 10:26), a 4–9 min walk from the shops near the dock, adjustment set to 0, 2 min margin.</p>
 </div>
 
 <div class="grid">
   <div class="colhead"><h3>A · <span class="s">Be there in 14 min</span> (recommended)</h3><p>The Live Activity's lead, written as words in the app. On the Lock Screen it reads <span class="s">Be there in 14:00</span> before the ticking timer.</p></div>
-  <div class="colhead"><h3>B · <span class="s">You have 14 min</span></h3><p>The owner's own words ("you have this many minutes to get to the ferry"). Before a ticking timer it reads <span class="s">You have 14:00</span>.</p></div>
+  <div class="colhead"><h3>B · <span class="s">You have 14 min</span></h3><p>The brief's own words ("you have this many minutes to get to the ferry"). Before a ticking timer it reads <span class="s">You have 14:00</span>.</p></div>
   <div class="colhead"><h3>Both · the same lines</h3><p>Under the number, A and B draw the Live Activity's two lines and the arrival, from one engine function, so the phone and the Lock Screen never disagree. No spare minutes: a padded estimate shouldn't read like a promise.</p></div>
   <div class="colhead"><h3>Woodstock · "do I wrap up quickly?"</h3><p>Harbor night. Before you go it's the leave answer plus the break line. On the way it uses the same lines, and its next line gives the next shuttle's arrival.</p></div>
 
@@ -287,7 +287,7 @@
   <div class="rows num"><div class="r sel"><b>8:48</b><span><span class="nw">be there by 8:46</span></span></div><div class="r"><b>10:26</b><span><span class="nw">be there by 10:24</span></span></div><div class="r"><b>11:34</b><span><span class="nw">be there by 11:32</span></span></div></div>
   <div class="more">Full timetable <svg class="" width="8" height="13" viewBox="0 0 8 13" aria-hidden="true"><use href="#chev"/></svg></div>
   <div class="foot num"><div>2–4 min walk from here + 2 min margin</div><div>Demo timetable · © OpenStreetMap contributors</div></div>
-</div><figcaption><b>Woodstock — 8:40 AM</b><span>Heard: “Be there in 6 minutes. On track for the 8:48 AM ferry. Be there by 8:46 AM. Arrives at 8:55 AM. Then the 10:26 AM ferry arrives at 10:33 AM.”</span><span>Only if the owner brings trips to Woodstock (live-activity.md decision 13). The next line says how long the break is.</span></figcaption></figure>
+</div><figcaption><b>Woodstock — 8:40 AM</b><span>Heard: “Be there in 6 minutes. On track for the 8:48 AM ferry. Be there by 8:46 AM. Arrives at 8:55 AM. Then the 10:26 AM ferry arrives at 10:33 AM.”</span><span>Only if trips come to Woodstock (live-activity.md decision 13). The next line says how long the break is.</span></figcaption></figure>
 
   <div class="moment"><h2>4 · On the way, cutting it close: do I need to call ahead?</h2>
     <p>5:07 PM. A fix says 4–6 min to go. With your 3 min that's 5:16, a minute past 5:15, so the claim is <span class="s">Might make the 5:20 ferry</span>. The second line is the answer to "do I need to call ahead?": if you miss it, the 6:05 arrives at 6:30.</p></div>
@@ -322,7 +322,7 @@
   <div class="textcell">
     <h4>← Two pickup times, and no promise</h4>
     <p><span class="s">Arrives 5:45</span> is the boat you're aiming for; <span class="s">If you miss it: 6:05 ferry · arrives 6:30</span> is the fallback. WhenBoat never says how far behind you are: between the green line and the red line it doesn't know.</p>
-    <p>The +3 is for the office elevator, yet it still counts on the street: without it, this fix gets you there at 5:13, on track. One number per terminal keeps setup simple; whether it applies on the way is owner question 5.</p>
+    <p>The +3 is for the office elevator, yet it still counts on the street: without it, this fix gets you there at 5:13, on track. One number per terminal keeps setup simple; whether it applies on the way is open question 5.</p>
   </div>
 
   <div class="moment"><h2>5 · On the way, behind it (the red line): you'll miss this one</h2>
@@ -384,8 +384,8 @@
     <li><b>Whole minutes in the app.</b> Where the Lock Screen has an OS timer, the app needs words: a new <span class="s">minutesText</span> in the engine (an amendment to live-activity.md), with <span class="s">Be there by 8:05</span> from three hours, as <span class="s">Leave at</span> works today.</li>
     <li><b>The arrival answers both questions.</b> <span class="s">Arrives 5:45</span> for the pickup, and <span class="s">If you miss it: 6:05 ferry · arrives 6:30</span> for "do I need to call ahead?". The departed row keeps the boat you're on until it arrives.</li>
     <li><b>The marks follow the Live Activity.</b> On the way the tick is be-there-by and the hollow buoy is you. On Woodstock's long axis across the break (8:47) the buoy lands near the boat and the tick near the pier: the marks need a spacing rule, as the motion draft has for boats (44 pt).</li>
-    <li><b>Woodstock's <span class="s">NEAR YOU</span></b> sits above the switch when location picked the dock (owner question 6, recommended), so a remembered direction reads differently from a located one. During a trip it goes.</li>
-    <li><b>The elevator's +3 on the street</b> (frame 4) turns an on-track walk into <span class="s">Might make the 5:20 ferry</span>. Separate overhead and pace numbers are deferred; owner question 5.</li>
+    <li><b>Woodstock's <span class="s">NEAR YOU</span></b> sits above the switch when location picked the dock (open question 6, recommended), so a remembered direction reads differently from a located one. During a trip it goes.</li>
+    <li><b>The elevator's +3 on the street</b> (frame 4) turns an on-track walk into <span class="s">Might make the 5:20 ferry</span>. Separate overhead and pace numbers are deferred; open question 5.</li>
     <li><b>New layout, study only:</b> the claim line (17 semibold ink), the arrival line (16, ink2), two text actions on one line (<span class="s">Remind me to leave</span> beside <span class="s">On my way</span>, then <span class="s">Stop</span> on the way), and 4 rows before you go (the main screen shows 3 today; plan-ahead's final shows 4), 3 on the way.</li>
     <li><b>UNVERIFIED:</b> the bands and fixes are illustrative. The beta travel table gives <span class="s">noRoute</span> for walk lookups at the Bohol Circle dock, so Woodstock's from-here estimate there isn't real yet. Woodstock's arrival times are synthetic (a 7-minute ride), and its boarding lead of 4 min (motion draft) is proposed. Frames are 390 × 900 so the footnote shows; on a 390 × 844 phone it scrolls.</li>
   </ol>

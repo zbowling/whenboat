@@ -313,7 +313,7 @@ test("settings, top", async ({ page }) => {
   await shot(page, "mobile-settings-dark");
 });
 
-// The water shuttle with its one boat out: an owner advisory (NO_SERVICE,
+// The water shuttle with its one boat out: a WhenBoat advisory (NO_SERVICE,
 // with a link) plus a region-wide one, so the banner shows `More` and
 // `+1 more`. The answer itself is unchanged (banner only).
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";

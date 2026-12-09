@@ -16,8 +16,8 @@
 // Build flags:
 //   SHOW_OSS=true   render the "Open source" block and a footer link to
 //                   SOURCE_URL (required with it). Default: off; the code is
-//                   Apache-2.0, but the repository stays private until the
-//                   owner publishes it (docs/release/open-source.md).
+//                   Apache-2.0, but the repository stays private until it is
+//                   published (docs/release/open-source.md).
 //   SHOW_PLAY=true  link both apps' Google Play listings (site/lib/stores.ts).
 //                   Default: off, while the Play listings aren't live yet;
 //                   Android then reads "coming soon to Google Play".

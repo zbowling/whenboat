@@ -4,7 +4,7 @@ import WhenBoatKit
 
 // The Live Activity (docs/domain/live-activity.md), iOS only: the app model's
 // side of `LiveActivities` (Shared/App). WhenBoat, and Woodstock's next shuttle
-// (decision 13a, countdown only), which stays off until the owner approves it
+// (decision 13a, countdown only), which stays off until approved
 // (`LiveFeatures.woodstockCountdown`). Every update is made here on the phone:
 // no push. On my way and a trip's location are WhenBoat's `LiveTripController`.
 

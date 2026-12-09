@@ -69,7 +69,7 @@ struct DriverDefaultsTests {
 
     /// The commute editor's `Parking and walk` starts at the terminal's usual
     /// minutes only where its driver defaults are approved (it lists a line:
-    /// owner question D3), never under the 5 it started at before, and at 5
+    /// open question D3), never under the 5 it started at before, and at 5
     /// at every other terminal.
     @Test func theEditorsParkingStartsAtAnApprovedTerminalsAndNeverUnderFive() {
         #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "alameda-seaplane") == 12)

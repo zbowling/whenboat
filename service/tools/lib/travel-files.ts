@@ -112,15 +112,15 @@ export interface GateWalk {
 }
 
 /**
- * Recorded by `ship --owner-pending` (docs/data-pipeline.md "Travel-time
+ * Recorded by `ship --field-checks-open` (docs/data-pipeline.md "Travel-time
  * table"): the table shipped as a beta with every automated check passed
  * (format, size, checksums, ferry, snaps, gate walks, graph consistency at
- * every terminal and mode) while the owner's own checks are still open. It
+ * every terminal and mode) while the field checks are still open. It
  * names exactly what is open; CI accepts the build only while what is open
  * matches this record and nothing else failed.
  */
-export interface OwnerPending {
-  mode: "owner-pending";
+export interface FieldChecksOpen {
+  mode: "field-checks-open";
   note: string;
   groundTruth: {
     walks: number;
@@ -133,14 +133,14 @@ export interface OwnerPending {
     uncoveredTerminals: string[];
   };
   landmarks: {
-    /** Landmarks the owner hasn't placed. */
+    /** Landmarks not placed yet. */
     unplaced: string[];
-    /** Placed landmarks whose expectation the owner hasn't set, with what the table gives today. */
+    /** Placed landmarks whose expectation isn't set yet, with what the table gives today. */
     unset: { id: string; problem: string | null }[];
   };
 }
 
-export const OWNER_PENDING_NOTE =
+export const FIELD_CHECKS_NOTE =
   "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.";
 
 export interface TravelSidecar {
@@ -175,8 +175,8 @@ export interface TravelSidecar {
     gateWalks?: GateWalk[];
   };
   validation: ValidationReport | null;
-  /** Present only when shipped with `--owner-pending`; see OwnerPending. */
-  ownerPending?: OwnerPending;
+  /** Present only when shipped with `--field-checks-open`; see FieldChecksOpen. */
+  fieldChecksOpen?: FieldChecksOpen;
 }
 
 export function sidecarFor(
@@ -441,11 +441,11 @@ function graphProblems(v: ValidationReport, table: TravelTable, access: Recorded
   return out;
 }
 
-/** The owner-pending record a validation implies (what is open for the owner). */
-export function ownerPendingRecord(v: ValidationReport): OwnerPending {
+/** The field-checks-open record a validation implies (which field checks are open). */
+export function fieldChecksRecord(v: ValidationReport): FieldChecksOpen {
   return {
-    mode: "owner-pending",
-    note: OWNER_PENDING_NOTE,
+    mode: "field-checks-open",
+    note: FIELD_CHECKS_NOTE,
     groundTruth: {
       walks: v.groundTruth.walks,
       drives: v.groundTruth.drives,
@@ -463,36 +463,36 @@ export function ownerPendingRecord(v: ValidationReport): OwnerPending {
   };
 }
 
-/** Whether the validation leaves anything open for the owner (incomplete ground truth, unplaced or unset landmarks). */
-export const ownerItemsOpen = (v: ValidationReport): boolean =>
+/** Whether the validation leaves any field check open (incomplete ground truth, unplaced or unset landmarks). */
+export const fieldChecksOutstanding = (v: ValidationReport): boolean =>
   !v.groundTruth.complete || v.landmarks.pending.length > 0 || v.landmarks.unset.length > 0;
 
 /**
  * The validation part of the CI checks. A validated build passes. A build
- * shipped with `--owner-pending` passes only when every automated check
+ * shipped with `--field-checks-open` passes only when every automated check
  * passed (graph consistency at every terminal and mode), no ground-truth
- * entry fails without the owner's exception, no placed landmark with a set
- * expectation fails, something really is open for the owner, and the record
+ * entry fails without a recorded exception, no placed landmark with a set
+ * expectation fails, some field check really is open, and the record
  * says exactly what that is. Anything else is damage.
  */
 export function validationProblems(sidecar: TravelSidecar, table: TravelTable): string[] {
   const v = sidecar.validation;
   if (!v) return ["validation did not pass (not validated)"];
   const out = graphProblems(v, table, recordedAccess(sidecar));
-  const rec = sidecar.ownerPending;
+  const rec = sidecar.fieldChecksOpen;
   if (v.passed) {
-    if (rec) out.push("records owner checks as pending, but validation passed");
+    if (rec) out.push("records field checks as pending, but validation passed");
     return out;
   }
   if (!rec) return [...out, "validation did not pass"];
-  if ((rec.mode as string) !== "owner-pending") out.push(`unknown ship mode ${rec.mode}`);
+  if ((rec.mode as string) !== "field-checks-open") out.push(`unknown ship mode ${rec.mode}`);
   for (const f of v.groundTruth.failures)
-    if (f.excepted === null) out.push(`ground truth ${f.id}: ${f.problem} (no owner exception)`);
+    if (f.excepted === null) out.push(`ground truth ${f.id}: ${f.problem} (no exception recorded)`);
   for (const f of v.landmarks.failures) out.push(`landmark ${f.id}: ${f.problem}`);
-  if (!ownerItemsOpen(v)) out.push("validation did not pass, and nothing is open for the owner");
-  const want = ownerPendingRecord(v);
-  const open = (r: OwnerPending) => JSON.stringify({ groundTruth: r.groundTruth, landmarks: r.landmarks });
+  if (!fieldChecksOutstanding(v)) out.push("validation did not pass, and no field check is open");
+  const want = fieldChecksRecord(v);
+  const open = (r: FieldChecksOpen) => JSON.stringify({ groundTruth: r.groundTruth, landmarks: r.landmarks });
   if (open(rec) !== open(want))
-    out.push("the owner-pending record does not match the validation (re-run ship --owner-pending)");
+    out.push("the field-checks-open record does not match the validation (re-run ship --field-checks-open)");
   return out;
 }

@@ -59,7 +59,7 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
     expect(migratePrefs({ ...defaultPrefs(), bufferMinutes: "x" }).bufferMinutes).toBe(5);
   });
   it("Arrive early: schema 6's 0 (its untouched default) becomes 5 once; a 0 chosen afterwards stays", () => {
-    // Owner decision 2026-12-08: "reset 0 to 5 for beta 3 users".
+    // Decision 2026-12-08: "reset 0 to 5 for beta 3 users".
     expect(migratePrefs({ schema: 6, bufferMinutes: 0, pace: "quick" })).toMatchObject({
       schema: 7,
       bufferMinutes: 5,

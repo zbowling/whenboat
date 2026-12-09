@@ -54,7 +54,7 @@
 
   .status { height: 54px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 30px 6px; font-weight: 600; font-size: 16px; }
 
-  /* Masthead: the owner's mark in solid ink (as in v3), "Where's Woodstock",
+  /* Masthead: the WhenBoat mark in solid ink (as in v3), "Where's Woodstock",
      a quiet "by WhenBoat", and the gear (44 pt target, glyph on the gutter). */
   .top { display: flex; align-items: center; justify-content: space-between; padding: 10px 24px 0; }
   .brand { display: flex; align-items: center; gap: 8px; }
@@ -64,7 +64,7 @@
   .brand em { font-style: normal; font-size: 13px; color: var(--ink2); }
   .gear { width: 44px; height: 44px; margin-right: -13px; display: grid; place-items: center; color: var(--ink2); }
 
-  /* The yellow boat in the panel: the owner's silhouette, hull in sun with
+  /* The yellow boat in the panel: the WhenBoat silhouette, hull in sun with
      a centred ink outline (~1.4 pt visible), ink windows, amber speed dash. */
   .yboat .hull { fill: var(--sun); stroke: var(--ink); stroke-width: 3.4; stroke-linejoin: round; }
   .yboat .win  { fill: var(--ink); }
@@ -132,7 +132,7 @@
 </head>
 <body>
 <div class="row" id="row"></div>
-<!-- The owner's mark (calm.html), kept verbatim: the masthead uses it as is. -->
+<!-- The WhenBoat mark (calm.html), kept verbatim: the masthead uses it as is. -->
 <template id="mark"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--accent)" d="M7 74h17l-2 3H5z"/></svg></template>
 <script>
 const mark = document.getElementById('mark').innerHTML;

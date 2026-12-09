@@ -1,10 +1,7 @@
-# The placeholder owner and repository in the security URL below are
-# replaced with the public repository's path at the publish step
-# (docs/release/open-source.md, "Repository URLs").
 blank_issues_enabled: false
 contact_links:
   - name: Report a security problem
-    url: https://github.com/OWNER/REPO/security/advisories/new
+    url: https://github.com/zbowling/whenboat/security/advisories/new
     about: Please report vulnerabilities privately. See SECURITY.md.
   - name: Wrong time from an operator
     url: https://whenboat.com/support

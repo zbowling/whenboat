@@ -445,7 +445,7 @@ dialog.sheet::backdrop {
   font-weight: 600;
 }
 
-/* The owner's words, verbatim: line breaks in a description are kept. */
+/* The advisory's own words, verbatim: line breaks in a description are kept. */
 .adv-desc {
   margin-top: 4px;
   white-space: pre-line;

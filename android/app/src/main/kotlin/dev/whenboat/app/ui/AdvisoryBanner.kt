@@ -2,7 +2,7 @@
 // "Presentation"): the existing Notice style, one banner per view directly
 // above the answer panel (and above the timetable's list). No surface, no new
 // colour, no badge: NO_SERVICE differs only by its glyph's shape. Header and
-// description are the owner's words, verbatim; every other word comes from
+// description are the author's words, verbatim; every other word comes from
 // :core (advisoryLabels in the engine's language, the attribution, `+1 more`). Never on widgets, the
 // tile, the live update or notifications.
 package dev.whenboat.app.ui
@@ -203,7 +203,7 @@ private fun ListItem(
                 style = WB.type.note.copy(fontWeight = FontWeight.SemiBold),
                 color = WB.colors.ink,
             )
-            // The owner's words, verbatim: line breaks in a description are kept.
+            // The author's words, verbatim: line breaks in a description are kept.
             item.description?.let { Text(it, Modifier.padding(top = 4.dp), style = WB.type.note, color = WB.colors.ink) }
             Links(item.url, moreLabel = null, actions)
             Text(

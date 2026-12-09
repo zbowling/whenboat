@@ -6,7 +6,7 @@
 // engine without changing it. Pinned by service/fixtures/pace/cases.json
 // (floor, percent, pace, paceEffect, mode, beyondWalk, usual).
 //
-// THE OPEN OWNER CHOICES LIVE IN ONE PLACE EACH: [PaceSteps] (owner question
+// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: [PaceSteps] (open question
 // 1: label set A, three steps), [GettingThere] (question 6) and [PaceTuning].
 // A later pick edits those, not the rules.
 package dev.whenboat.core.engine
@@ -36,7 +36,7 @@ object PaceTuning {
      */
     const val BUFFER_DEFAULT_MINUTES = 5
 
-    /** Woodstock's own: its short shuttle needs little, so 2 (owner decision 2026-12-07). */
+    /** Woodstock's own: its short shuttle needs little, so 2 (decision 2026-12-07). */
     const val WOODSTOCK_BUFFER_DEFAULT_MINUTES = 2
     const val BUFFER_MIN_MINUTES = 0
     const val BUFFER_MAX_MINUTES = 30
@@ -57,7 +57,7 @@ data class PaceStep(
 )
 
 /**
- * Owner question 1, label set A, plain (recommended): three steps. The whole
+ * Open question 1, label set A, plain (recommended): three steps. The whole
  * choice is this one table; the arithmetic is pinned per percent, so another
  * set (B's labels, C's five stops) is an edit here.
  */
@@ -81,8 +81,8 @@ object PaceSteps {
 }
 
 /**
- * Owner question 6 (recommended: start at walk, never assume a car); [Bike]
- * is travel-time.md owner question B4. [label] and [line] are UI copy. A
+ * Open question 6 (recommended: start at walk, never assume a car); [Bike]
+ * is travel-time.md open question B4. [label] and [line] are UI copy. A
  * stored value this build doesn't know is [Walk].
  */
 enum class GettingThere(
@@ -385,6 +385,6 @@ fun usualMinutes(
     val past = longestOf(entries.filter { it.date < today })
     val pastGives = past != null && past.mode == est.mode && pacedMinutes(PaceEstimate(past.hi, past.floor), pace) == minutes
     val learned = UsualTime(minutes, UsualSource.Learned, est.mode, pastDate = pastGives)
-    // Owner question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+    // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
     return if (dates.size >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
 }
