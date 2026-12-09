@@ -11,7 +11,7 @@ import SwiftUI
 ///
 /// The menu-bar window: the status item's button is clicked first, as a
 /// rider's click (and an accessibility press) does. In the headless launch
-/// on macOS 27 that opens no window (2026-12-09: with the app activated
+/// on macOS 27 that opens no window (with the app activated
 /// first too), so the shot then draws the very view `MenuBarExtra` shows
 /// (`MenuBarPopover`, 340 pt wide, on the same model) in a borderless window
 /// of its own, and says so in `popover-source.txt` (`menu-bar-window` or
@@ -34,7 +34,7 @@ enum StoreShot {
         started = true
         let delay = Double(UserDefaults.standard.string(forKey: "WBStoreShotDelay") ?? "") ?? 6
         // `-WBStoreShotLook light|dark`: the app's look, whatever the Mac's (a Mac in dark
-        // mode drew the light shots dark, 2026-12-09).
+        // mode drew the light shots dark).
         switch UserDefaults.standard.string(forKey: "WBStoreShotLook") {
         case "light": NSApp.appearance = NSAppearance(named: .aqua)
         case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
@@ -69,7 +69,7 @@ enum StoreShot {
                     write(pop.contentView?.superview ?? pop.contentView, to: folder.appendingPathComponent("popover.png"))
                     note("menu-bar-window", to: folder, as: "popover-source.txt")
                 } else {
-                    // On 2026-12-09 (macOS 27, headless) the click opened no window, also with
+                    // In a headless launch on macOS 27 the click opens no window, also with
                     // the app activated first. The list says what there was; the stand-in follows.
                     let seen = NSApp.windows.map { "\(type(of: $0)) \($0.identifier?.rawValue ?? "-") visible=\($0.isVisible) \($0.frame)" }
                     print("StoreShot: no menu-bar window among \(seen): drawing the stand-in")

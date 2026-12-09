@@ -42,8 +42,8 @@ private const val WORD_JOINER = '\u2060'
  * A headline of words (`09:35 出发`, the glance title in a language whose time
  * comes first) wraps only at its spaces: a Chinese word's characters are held
  * together with word joiners (U+2060, invisible, never a break), so the small
- * widget never shows `09:35 出` / `发` (zh-Hans on a 24-hour clock,
- * 2026-12-09). A headline with no space (`今天没有更多渡轮`) is a sentence and
+ * widget never shows `09:35 出` / `发` (zh-Hans on a 24-hour clock).
+ * A headline with no space (`今天没有更多渡轮`) is a sentence and
  * still wraps between any two characters, and a word too wide for the line
  * still breaks. The words are the engine's; TalkBack reads the widget's
  * spoken text, not this.
@@ -365,7 +365,7 @@ object WidgetUpdater {
      * The leave time's size (dp) in a small widget [widthDp] wide: [sizeDp] when the time
      * fits its line, else the size at which it does. A five-character time (`09:35` on a
      * 24-hour clock, `10:10` on any) is wider than a phone's 2×2 small stack at 52 sp, and
-     * its single line lost its end (`09:3`, vi store screenshots, 2026-12-09). The medium
+     * its single line lost its end (`09:3`, vi store screenshots). The medium
      * layout, and a widget whose width isn't known, keep [sizeDp].
      */
     internal fun fitTime(

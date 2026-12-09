@@ -221,7 +221,7 @@ final class StoreScreenshots: XCTestCase {
                 // The list's own 28 pt fade at its bottom (`BottomFade`, there's more below).
                 // And no row's text within 12 pt of the screen's bottom (9 pt of ink with a line's
                 // leading): whole but 4 pt from it, Woodstock's last row read as running off the
-                // screen (2026-12-09). More can't be had: under the fade's sharp bottom (34 pt above
+                // screen. More can't be had: under the fade's sharp bottom (34 pt above
                 // the screen's) a 20 pt line fits only in a 22 pt strip with 12, and none with 20.
                 settleEdges(
                     app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true,
@@ -270,8 +270,8 @@ final class StoreScreenshots: XCTestCase {
     /// iOS draws a location arrow beside the status bar's clock while a
     /// `requestLocation()` is open and fades it out after, and keeps the
     /// clock moved left for it a while longer, so some shots of a set had the
-    /// arrow, a ghost of it, or the clock off its place, and some didn't
-    /// (2026-12-09). A request stays open while the simulator's location
+    /// arrow, a ghost of it, or the clock off its place, and some didn't.
+    /// A request stays open while the simulator's location
     /// stands still (Core Location answers from its cache, older than the
     /// ask, and the app asks again each second until its timeout). So the
     /// shot is the first screenshot with no arrow (`locationArrowShows`, read
@@ -358,7 +358,7 @@ final class StoreScreenshots: XCTestCase {
     /// whole at the top, never a blurred ghost behind `Close`), and nothing
     /// cut at the bottom edge: the notification footnote is either whole and
     /// clear of the screen's bottom by the timetable's margin, or wholly below
-    /// the fold (Woodstock es, 2026-12-09: its last line, `aplicando.`, ended 3
+    /// the fold (Woodstock es: its last line, `aplicando.`, ended 3
     /// to 5 pt above the bottom and read as running off the screen).
     private func settleSheet(_ app: XCUIApplication) {
         let form = app.descendants(matching: .any).matching(
@@ -370,7 +370,7 @@ final class StoreScreenshots: XCTestCase {
         let buttons = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"].filter { app.buttons[$0].exists }
         // The form's cards (its cells) count by their own frame at the top: a card whose
         // rounded top is under the bar reads as cut even with its text whole below it
-        // (Woodstock es, 2026-12-09: the From card's fill ran up to the bar's divider).
+        // (Woodstock es: the From card's fill ran up to the bar's divider).
         settleEdges(
             app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) }, bottomMargin: Self.bottomMargin,
             cards: true)
@@ -449,7 +449,7 @@ final class StoreScreenshots: XCTestCase {
             let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
             // A text with texts or links inside counts by them: the footnote's
             // `© OpenStreetMap contributors` is a 42 pt text around a 14 pt link
-            // (Woodstock, 2026-12-09: wholly below the fold, but its frame
+            // (Woodstock: wholly below the fold, but its frame
             // straddled the bottom and no position was clean).
             let wrapper = e.elementType == .staticText && hasText(e)
             if kinds.contains(e.elementType) || labelled, piece, !rowButton, !wrapper {
@@ -508,7 +508,7 @@ final class StoreScreenshots: XCTestCase {
         }
         let bottom = app.frame.height
         // The fade sits on the bottom safe area's top (the home indicator's 34 pt on
-        // iPhone, 20 on iPad; seen at 873-898 pt on a 932 pt iPhone, 2026-12-09):
+        // iPhone, 20 on iPad; seen at 873-898 pt on a 932 pt iPhone):
         // rows below it, under the home indicator, show whole.
         let safeBottom = min(root.frame.maxY, bottom - (app.frame.width > 600 ? 20 : 34))
         let band: ClosedRange<CGFloat>? = fade > 0 ? (safeBottom - fade)...safeBottom : nil
@@ -517,7 +517,7 @@ final class StoreScreenshots: XCTestCase {
         var offset: CGFloat = 0
         // After a scroll the list's scroll indicator fades out slowly: a shot
         // taken 2 s after a 5 pt move still had a faint bar down the right edge
-        // (2026-12-09, en answer). Wait it out before the scene's checks and shot.
+        // (en answer). Wait it out before the scene's checks and shot.
         var scrolled = false
         defer { if scrolled { sleep(4) } }
         // UIKit keeps the first points of a drag (touch slop, about 10 pt): learned below.
@@ -552,7 +552,7 @@ final class StoreScreenshots: XCTestCase {
                 ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
             // A clean position within what this snapshot shows first (`seenBottom`: rows below
             // the last one reported may come in and break it); else one past it, a step that
-            // shows more of the list (Woodstock's Spanish timetable, 2026-12-09, stepped on into
+            // shows more of the list (Woodstock's Spanish timetable, stepped on into
             // new rows each try until its tries ran out).
             func shift(_ seenBottom: CGFloat?) -> CGFloat? {
                 options.lazy.compactMap {
@@ -662,7 +662,7 @@ final class StoreScreenshots: XCTestCase {
         // it reports): moved down, content above it (a list reports only the cells on
         // screen) would come in under the top, so a shift back toward the content's top
         // stops where that unseen content would still be hidden under the top (Woodstock's
-        // timetable, 2026-12-09: a shift back predicted clean met the row above, and the
+        // timetable: a shift back predicted clean met the row above, and the
         // solver went back and forth until its tries ran out).
         var lo = max(minShift, min(0, (seenTop ?? -.infinity) - top))
         // Never past the end of what's there (the content can't scroll further).
@@ -688,14 +688,14 @@ final class StoreScreenshots: XCTestCase {
     static let inkless: CGFloat = 3
 
     /// How far a text's bottom may hang below a pinned header with nothing showing: none,
-    /// a descender reaches its frame's bottom (Woodstock's Spanish timetable, 2026-12-09:
+    /// a descender reaches its frame's bottom (Woodstock's Spanish timetable:
     /// the `p` of `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
     /// sliver of it with 1).
     static let inklessBelow: CGFloat = 0
 
     /// How far a card's top (a form's cell, its fill) may pass under the top edge: none.
     /// It has no leading, so any of it under the bar hides fill and the start of its
-    /// rounded corner (Woodstock's Spanish reminder, 2026-12-09: the From card's top met
+    /// rounded corner (Woodstock's Spanish reminder: the From card's top met
     /// the bar's divider with the text's 3 pt allowed).
     static let cardInkless: CGFloat = 0
 
@@ -1129,7 +1129,7 @@ final class StoreEdgeChecks: XCTestCase {
             Piece(key: "48|Full timetable", frame: CGRect(x: 10, y: 70, width: 120, height: 22), block: CGRect(x: 10, y: 70, width: 120, height: 22)),
         ]
         if !StoreScreenshots.pinnedTop(button, top: 59).pinned.isEmpty { return "a button over its own text counts as a pinned header" }
-        // The list's bottom fade (Woodstock's timetable, 2026-12-09: a two-line note half faded, half
+        // The list's bottom fade (Woodstock's timetable: a two-line note half faded, half
         // sharp): a row across its bottom is cut, and the solver finds a position with none across it.
         let fade: CGFloat = 870
         let band = fade...(fade + 28)
@@ -1146,7 +1146,7 @@ final class StoreEdgeChecks: XCTestCase {
         if let left = StoreScreenshots.cutPiece(timetable(rowShift: -10 + u), top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band) {
             return "after a shift of \(u) pt, \(left) is still cut or across the fade's bottom"
         }
-        // A row whole but 4 pt from the screen's bottom (Woodstock's timetable, 2026-12-09:
+        // A row whole but 4 pt from the screen's bottom (Woodstock's timetable:
         // `10:26 leave 9:53` read as running off the screen): cut within the margin, and the
         // solver finds a position with no text that close.
         let margin = StoreScreenshots.bottomMargin
@@ -1169,7 +1169,7 @@ final class StoreEdgeChecks: XCTestCase {
             return "after a shift of \(v) pt, \(left) is still within the bottom margin or cut"
         }
         // A sheet's first card (a form's cell, its fill) with its top under the bar and its
-        // text whole below it (Woodstock es reminder, 2026-12-09): cut; and the solver shows
+        // text whole below it (Woodstock es reminder): cut; and the solver shows
         // the card whole (the content starts 40 pt above, at its top).
         let bar: CGFloat = 110
         func sheet(_ shift: CGFloat) -> [Piece] {

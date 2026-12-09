@@ -183,7 +183,7 @@ case "mac-menubar":
     m.c.setFillColor(rgb(0x000000, 0.10))
     m.c.fillPath()
     // The label is a template (the mark and the minutes), drawn white for the menu bar's
-    // vibrancy in the headless launch (2026-12-09): ink it as a light menu bar draws it.
+    // vibrancy in the headless launch: ink it as a light menu bar draws it.
     m.c.draw(tinted(label, rgb(0x1C1C1E)), in: m.rect(labelX, (barH - lh) / 2, lw, lh))
     let pw = CGFloat(pop.width), ph = CGFloat(pop.height)
     let px = min(labelX + lw / 2 - pw / 2, CGFloat(Mac.W) - 24 - pw)

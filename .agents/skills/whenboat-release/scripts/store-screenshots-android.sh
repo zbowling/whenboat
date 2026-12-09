@@ -199,7 +199,7 @@ demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev
 # statusBars frames (63 or 74 here, and it changes with the device language).
 # Read once at boot, it came out larger than the bar on one emulator: the
 # timetable's Back icon (117-180) counted as under the status bar and that
-# scene had no clean place (2026-12-09). Read again before every scene.
+# scene had no clean place. Read again before every scene.
 status_bottom() {
   local v
   v=$(A shell dumpsys window | grep -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]*\]$' | tr -d ']' | awk '$1 >= 40' | sort -n | head -1)
@@ -209,7 +209,7 @@ STATUS_BOTTOM=$(status_bottom)
 # The sheet's last button's own box (not just its text) ends above it: 6 px
 # above the gesture bar's inset (2097). It was 2040 for the button's text, which
 # left Woodstock's zh-Hans sheet no place: `From` 4 px under the sheet's top at
-# its end, or the text at 2046 with its button whole at 2077 (2026-12-09).
+# its end, or the text at 2046 with its button whole at 2077.
 REQUIRED_BOTTOM=2091
 
 # epoch <ISO instant>: seconds since 1970.
@@ -240,7 +240,7 @@ status_demo() {
   demo network -e mobile hide
   demo notifications -e visible false
   # The Wi-Fi icon once more, after a pause: sent once, it was dropped from a
-  # Woodstock shot's status bar (2026-12-09), the battery alone at the right.
+  # Woodstock shot's status bar, the battery alone at the right.
   sleep 0.5
   demo network -e wifi show -e level 4 -e fully true
 }
@@ -372,7 +372,7 @@ shot() { # <file> <scene>: its surface's words, then the screenshot
     sleep 1
     A exec-out screencap -p >"$1.raw.png"
     # The status bar's Wi-Fi icon (x 925-975, y 10-60): SystemUI sometimes drops
-    # it from demo mode, the battery alone at the right (2026-12-09). The shade
+    # it from demo mode, the battery alone at the right. The shade
     # (live-update) draws its own status bar.
     [ "$2" = live-update ] && break
     "$IMG" blank "$1.raw.png" 925 10 50 50 || break
@@ -466,7 +466,7 @@ nudge() { # <start y> <-1 up | 1 down> <px>
   moved=$((moved * -d))
   # Learn the slop from a short move that went somewhere (a stuck end moves
   # nothing; a long one may stop at the end of the content: a 500 px move that
-  # went 293 taught a slop of 80, and the next 45 px move went 104, 2026-12-09).
+  # went 293 taught a slop of 80, and the next 45 px move went 104).
   if [ "$moved" -gt 0 ] && [ "$px" -le 200 ]; then
     SLOP=$((SLOP + px - moved))
     [ "$SLOP" -lt 0 ] && SLOP=0
@@ -629,7 +629,7 @@ tap_id() {
 # (Widgets: Wallpaper & style, Widgets, Apps list, Home settings), the app's
 # entry by its title, scrolled to (the picker's search goes through the
 # keyboard, and in Chinese Pinyin took the typed name as a composition, so
-# the first entry, Battery, was added instead: 2026-12-09), the widget's
+# the first entry, Battery, was added instead), the widget's
 # preview, then Add.
 pick_widget() {
   local i xy=""
@@ -738,7 +738,7 @@ scene() {
       tap_str action_remind 20 && sleep 2
       # Slow drags, then a tap on a settled sheet. With flings (the button starts
       # below the fold in Spanish and Chinese) the shade showed a `Time to leave`
-      # alert instead of the countdown (2026-12-08; the cause isn't pinned down).
+      # alert instead of the countdown (the cause isn't pinned down).
       reveal_str set_reminder
       sleep 1
       tap_str set_reminder 10
@@ -767,7 +767,7 @@ scene() {
       # (any language), for both apps: the launcher places it on its first
       # free row, under the date (At a Glance). WhenBoat's `Add the widget`
       # row in Settings pinned it on the top row instead, right under the
-      # status bar and with no date (2026-12-09); Woodstock has no such row.
+      # status bar and with no date; Woodstock has no such row.
       A shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
       A shell input keyevent HOME
       sleep 4
@@ -801,7 +801,7 @@ scene() {
       # Then back to the top (the title, the connections caveat and today's
       # header), so the solver's nearest clean place is the one nearest the
       # top in every language: en, es, vi and tl had scrolled the caveat and
-      # header away while zh-Hant and zh-Hans showed them (2026-12-09).
+      # header away while zh-Hant and zh-Hans showed them.
       to_top
       SETTLE_SOLVE=1 settle_edges
       shot "$file" timetable
@@ -839,7 +839,7 @@ for app in ${APPS//,/ }; do
     # Each language's own clock, as on Apple, set explicitly (store-expect.py's
     # `clock`): 12-hour in en, es, zh-Hant and tl, 24-hour in zh-Hans and vi
     # (`09:28`, `09:35`), for the status bar and the app (`Clock: System`).
-    # (Forced to 12 hours in every language, 2026-12-09, it disagreed with the
+    # (Forced to 12 hours in every language, it disagreed with the
     # iPhone's 24-hour status bar in those two.)
     A shell settings put system time_12_24 "$([ "$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" clock)" = h24 ] && echo 24 || echo 12)"
     # A fresh install, in this language, location and notifications allowed. A
@@ -855,8 +855,7 @@ for app in ${APPS//,/ }; do
     # fresh install on Android 14+ doesn't have it, so the leave alert was
     # inexact: its window opens 10 minutes before the leave time (9:25 for
     # 9:35), and the system could deliver `Time to leave` right after the alert
-    # was set, in place of the live countdown (live-update, es and zh-Hant,
-    # 2026-12-08).
+    # was set, in place of the live countdown (live-update, es and zh-Hant).
     A shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
     A shell appops get "$PKG" SCHEDULE_EXACT_ALARM | grep -q allow \
       || FAILED+=("$TAG: exact alarms not allowed (live-update would get an inexact alert)")
@@ -890,7 +889,7 @@ for app in ${APPS//,/ }; do
       # The app's own place for every scene that doesn't set one: Woodstock's
       # reminder, widget, timetable and dark walk from Alameda Landing, never
       # from the dock towards-alameda left the rider at (their place check
-      # failed, 2026-12-09).
+      # failed).
       place "$HOME_PLACE"
       rm -f "$OUT/raw/.failed"
       STATUS_BOTTOM=$(status_bottom)

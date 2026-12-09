@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
  * The small widget's leave time is one line that must show whole: a
  * five-character time (`09:35` on a 24-hour clock, `10:10` on any) was wider
  * than a phone's 2×2 at 52 sp and lost its end (`09:3`, the vi store
- * screenshots, 2026-12-09). Laid out by the platform (native graphics) at the
+ * screenshots). Laid out by the platform (native graphics) at the
  * widths a launcher gives the small stack.
  */
 @RunWith(AndroidJUnit4::class)

@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 /**
  * The widget's headline of words wraps at its spaces, never inside a Chinese
  * word: zh-Hans on a 24-hour clock drew `09:35 出` / `发` on the small widget
- * (store screenshots, 2026-12-09). Laid out by the platform's own line
+ * (store screenshots). Laid out by the platform's own line
  * breaker (native graphics), at a width that fits `09:35 出` and not the whole.
  */
 @RunWith(AndroidJUnit4::class)

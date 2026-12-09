@@ -25,7 +25,7 @@ time to its period with a no-break space; the check reads it as a space.
 
 The figures are the store instant's (docs/release/ship-a-build.md section
 7), worked out with the engine on the bundled timetable and travel table
-(2026-12-08, travel table tt-261205-d59d4878; re-derived on main after the
+(travel table tt-261205-d59d4878; re-derived on main after the
 way of getting there became per departure terminal: the bands are the FROM
 terminal's way's, Walk from Seaplane Lagoon and Larkspur, Bike from Seaplane
 Lagoon in the mode-picker scene, which taps Walk again after its shot):
@@ -53,12 +53,12 @@ The clock is each language's own default on both platforms (the app's
 `Clock: System`, and the status bar, which follows the device): 12-hour in
 en, es, zh-Hant and tl (`9:35 AM`, `上午9:35`), 24-hour in zh-Hans and vi,
 whose regions (zh_CN, vi_VN; Android's zh-Hans-CN, vi-VN) default to it
-(`09:35`; CLDR's hour cycle, as iOS, macOS and Android read it, 2026-12-09).
+(`09:35`; CLDR's hour cycle, as iOS, macOS and Android read it).
 H24 lists them; the figures are written in the language's clock, and the
 scripts set that clock explicitly (`store-expect.py <repo> <lang> clock`:
 the app's -WBClock on Apple, `time_12_24` on Android), so no setting on the
 Mac or the emulator leaks in (the Mac app, launched with -AppleLocale
-zh_CN, still drew 12 hours on a Mac set to 12, 2026-12-09).
+zh_CN, still drew 12 hours on a Mac set to 12).
 """
 
 import json

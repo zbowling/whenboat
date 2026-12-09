@@ -46,9 +46,9 @@ struct BundledTimetableTests {
         #expect(doc.terminals.terminals.contains { $0.id == "sf-ferry-building" })
     }
 
-    /// The bundle carries all four operators the service publishes (2026-12-08:
-    /// Angel Island Tiburon Ferry and Treasure Island Ferry joined San Francisco
-    /// Bay Ferry and Golden Gate Ferry), with their terminals. The store
+    /// The bundle carries all four operators the service publishes (San
+    /// Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry and
+    /// Treasure Island Ferry), with their terminals. The store
     /// listings name the same four.
     @Test func carriesEveryOperatorAndItsTerminals() throws {
         let doc = try BundledTimetable.decode(Data(contentsOf: Self.dataURL))

@@ -30,7 +30,7 @@
 # and Android's), APPLE_LOCK (as the iOS script), STORE_ALLOW_MIXED.
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
 # the group's container (the bundled timetable failed to install and every
-# window read "Couldn't download the timetable", 2026-12-09), so its files go
+# window read "Couldn't download the timetable"), so its files go
 # to the scratch home's Application Support. Its settings don't: the scratch
 # home (CFFIXED_USER_HOME) doesn't move UserDefaults, which cfprefsd keeps in
 # the Mac's own ~/Library/Preferences under the build's bundle id
@@ -41,14 +41,14 @@
 # build's own domains, never the installed WhenBoat's). Each look is named to the app
 # (-WBStoreShotLook), so a Mac in dark mode doesn't draw the light shots dark.
 # The menu-bar window: the label's click opens no window in the headless
-# launch on macOS 27 (2026-12-09), so StoreShot draws the same view
+# launch on macOS 27, so StoreShot draws the same view
 # (MenuBarPopover, on the same model) in a window of its own; the run's log
 # says which (popover: menu-bar-window or stand-in), and so do the manifest
 # and set.tsv (source=stand-in on the shot's entry). 01-menu-bar is a failure
 # (no-menu-bar-window) only when neither drew. The popover's screen is a
 # 640 pt scroller (MenuBarPopover), so its last row shows where the
-# scroller ends, as a rider sees it on opening. UNVERIFIED: the Mac's shots
-# don't check their words or edges yet.
+# scroller ends, as a rider sees it on opening. The Mac's shots
+# check no words or edges.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)

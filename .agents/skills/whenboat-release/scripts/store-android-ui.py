@@ -57,7 +57,7 @@ labelled node of the app may straddle `top` (the status bar's bottom: or sit abo
 bar) or `bottom`. `required`: a node (a string's text) that must show whole,
 its button's own box (its clickable parent) ending above <required bottom>
 (the gesture bar); "required" with y -1 when
-it isn't on screen yet.
+it isn't on screen.
 """
 
 import os
@@ -276,7 +276,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
         scene; else, where its siblings (the same class, left edge and width, wholly
         inside the list) all share one height, that one (a node shorter is clipped,
         one as tall whole); else (rows of one, two or three lines, whose clipped
-        three-line row can look like a whole one-line row: 2026-12-09) unknown."""
+        three-line row can look like a whole one-line row) unknown."""
         h = b[3] - b[1]
         if key(n) in seen:
             return seen[key(n)], True
@@ -295,7 +295,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
     # segment's pill, a button's frame) around labelled nodes, clipped to the top
     # of the screen's scroller (the status bar's bottom) while its text still
     # shows whole below it (Woodstock's `Towards Oakland` pill, cut flat under
-    # the status bar, 2026-12-09, passed). Its whole height is unknown (a clip
+    # the status bar, passed). Its whole height is unknown (a clip
     # cuts its own frame and background the same), so one that starts on that
     # edge with no sibling of its class, left edge and width is cut; rows with
     # siblings of their own height that merely start there are whole.
@@ -359,7 +359,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
             # text: up to ROW_PAD of a row (a node of its siblings' height, at least 70%
             # of the container's width, 100 to 260 px tall) whose text sits 30 px or
             # more inside it. Woodstock's timetable rows differ in height (one, two or
-            # three lines), so no place showed every row to the last pixel (2026-12-09).
+            # three lines), so no place showed every row to the last pixel.
             pad = ROW_PAD if exact and full and 100 <= full <= 260 and (b[2] - b[0]) >= 0.7 * (c[2] - c[0]) else 0
             # Half under a sticky header at the container's top (its bottom is the edge there).
             ct = tops[ci]
@@ -372,7 +372,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
                 return ("bottom", b[3], 0, h, text)
             # Its whole box: a clipped node reaches its whole height past the edge it's
             # clipped at (Compose may clip it short of the list's own edge, or not at all:
-            # a 153 px row reported [1991, 2117] under a list ending at 2097, 2026-12-09).
+            # a 153 px row reported [1991, 2117] under a list ending at 2097).
             y0, y1 = b[1], b[3]
             if full and h < full - 2:
                 if b[1] <= c[1] + 1:
@@ -395,7 +395,7 @@ def widget_top(ui, wanted):
     of `wanted` (a check's alternatives; a string is one), case ignored: the outermost of its
     ancestors (itself included) under 1200 px tall, so the launcher's page (a screen's
     height) isn't taken for it. None when no node shows one. Spanish writes `inicio de viaje
-    a las 10:10` capitalized at a line's start, as the widget's ferry line does (2026-12-09)."""
+    a las 10:10` capitalized at a line's start, as the widget's ferry line does."""
     tree = ET.parse(ui)
     parent = {c: p for p in tree.iter() for c in p}
     if isinstance(wanted, str):
@@ -422,7 +422,7 @@ def solve(ui, package, top, bottom):
     sees it, moved within what the dump knows (never so far that a row it hasn't seen
     comes in). None when there's no such place within it. A list of rows of three
     heights rarely meets both edges at once; the step-by-step search went past every
-    place in 40 moves (Woodstock's zh-Hans timetable, 2026-12-09)."""
+    place in 40 moves (Woodstock's zh-Hans timetable)."""
     boxes = []
     edges(ui, package, top, bottom, boxes=boxes)
     if not boxes:
@@ -482,7 +482,7 @@ def selftest():
         return f"a clear list is cut: {cut}"
 
     def main_screen(pill_top):
-        # Woodstock's main screen (2026-12-09): the scroller from the status bar's bottom (74),
+        # Woodstock's main screen: the scroller from the status bar's bottom (74),
         # the selected segment's pill (126 px, unlabelled) around its text, then the route.
         pill = [pill_top, pill_top + 126]
         clip = [max(pill[0], 74), pill[1]]
@@ -501,7 +501,7 @@ def selftest():
         return f.name
 
     def rows(heights, top):
-        # Woodstock's timetable (2026-12-09): the list from 211 to 2097, rows of one, two or
+        # Woodstock's timetable: the list from 211 to 2097, rows of one, two or
         # three lines starting at `top`; the last row's padding past the bottom.
         out = ['<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">',
                '<node package="p" class="android.view.View" scrollable="true" bounds="[0,211][1080,2097]">']
@@ -537,7 +537,7 @@ def selftest():
         if not cut or cut[4] != "row 11":
             return f"a seen three-line row clipped to one line passes: {cut}"
         # A two-line row reported 126 of its 153 px, to 20 px past the list's end (2097): its
-        # whole box reaches 47 px past it, its note's line cut (2026-12-09): cut.
+        # whole box reaches 47 px past it, so its note's line is cut.
         f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
         f.write('<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">'
                 '<node package="p" class="android.view.View" scrollable="true" bounds="[0,200][1080,2097]">'

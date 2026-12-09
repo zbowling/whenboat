@@ -38,7 +38,7 @@
 #                        size the store worksheet plans); "iPhone 16 Plus" gives 1290x2796, also
 #                        accepted, but its 932 pt can't hold Woodstock's Spanish reminder sheet
 #                        whole (its first card under no bar and its footnote 12 pt clear of the
-#                        bottom: 5 pt short, 2026-12-09); 956 pt can
+#                        bottom: 5 pt short); 956 pt can
 #   IPAD_TYPE            default "iPad Pro (12.9-inch) (6th generation)" (2048x2732, APP_IPAD_PRO_3GEN_129)
 #   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
 #   STORE_LEAD           seconds the app's clock runs before it stops at the instant (default 60)
