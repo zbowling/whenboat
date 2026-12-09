@@ -1165,8 +1165,11 @@ button.adv-header:hover {
   outline: none;
 }
 
-.rows tr:has(.row-btn:focus-visible),
-.tt tbody:has(.row-btn:focus-visible) {
+/* Not after a pointer: where a tap focuses the button, the closing sheet
+   hands the focus back to it, and WebKit then matches :focus-visible
+   (main.ts sets data-input on the root from the last pointerdown or keydown). */
+:root:not([data-input="pointer"]) .rows tr:has(.row-btn:focus-visible),
+:root:not([data-input="pointer"]) .tt tbody:has(.row-btn:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
   border-radius: 6px;

@@ -131,17 +131,45 @@ test("in the two-column layout, where the timetable list takes focus, its rows a
   expect(problems).toEqual([]);
 });
 
-test("a row's tap leaves no focus ring around the row once its sheet closes", async ({ page }) => {
+test("a row's tap leaves no focus ring around the row once its sheet closes; the keyboard's focus has one", async ({
+  page,
+}) => {
   await openBoard(page);
-  const row = page.locator("#rows tbody tr:has(.row-btn)").first();
+  const ROW = "#rows tbody tr:has(.row-btn)";
+  const row = page.locator(ROW).first();
+  const btn = row.locator(".row-btn");
+  // The ring is the row's outline. Found and read in one go: the sheet's
+  // close redraws the rows, and a replaced row has no computed style.
+  const ring = () => page.evaluate((sel) => getComputedStyle(document.querySelector(sel)!).outlineStyle, ROW);
   for (const part of ["td.l", ".row-btn"]) {
+    if (part === ".row-btn")
+      // Whether a tap on a button focuses it is the engine's: WebKit on Linux
+      // and Chromium do, macOS and iOS WebKit don't. Focused, the closing sheet
+      // hands the focus back to it, and in WebKit that focus matches
+      // :focus-visible (CI's Linux WebKit drew the ring here). Focus it as its
+      // tap opens the sheet (before the rows' handler sees the click) in every
+      // engine, so each one runs that case.
+      await page.evaluate(() =>
+        document.addEventListener("click", (e) => (e.target as Element).closest<HTMLElement>(".row-btn")?.focus(), {
+          capture: true,
+          once: true,
+        }),
+      );
     await tapAt(page, row.locator(part));
     await expect(reminder(page), part).toBeVisible();
     await tapAt(page, page.locator("#reminder [data-close]").first());
     await expect(reminder(page), part).toBeHidden();
-    // The ring is the row's outline while its button matches :focus-visible.
-    expect(await row.evaluate((tr) => getComputedStyle(tr).outlineStyle), part).toBe("none");
+    expect(await ring(), part).toBe("none");
   }
+
+  // The keyboard: Enter opens the sheet, Escape closes it, and the ring is back around the row.
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  await expect(reminder(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(reminder(page)).toBeHidden();
+  await expect(btn).toBeFocused();
+  expect(await ring()).toBe("solid");
 });
 
 test("the row's button is still the control: a tap on it opens its sheet, and it takes the keyboard", async ({
@@ -157,6 +185,14 @@ test("the row's button is still the control: a tap on it opens its sheet, and it
   await btn.focus();
   await page.keyboard.press("Enter");
   await expect(reminder(page)).toBeVisible();
+  await closeReminder(page);
+  await expect(btn).toBeFocused();
+
+  // A redraw while the sheet is open (here the window's focus) replaces the
+  // row and its button: the close still hands the focus back to the row.
+  await page.keyboard.press("Enter");
+  await expect(reminder(page)).toBeVisible();
+  await page.evaluate(() => dispatchEvent(new Event("focus")));
   await closeReminder(page);
   await expect(btn).toBeFocused();
 });

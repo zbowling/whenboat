@@ -1871,7 +1871,12 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   anywhere else on the row (in the timetable, its `<tbody>`) to it without
   focusing it (a scripted focus would leave Safari's focus ring on the row),
   and the focus ring is drawn on the row or row group
-  (`:has(:focus-visible)`). In the two-column layout the timetable list is
+  (`:has(:focus-visible)`), only while the last input was a key
+  (`data-input` on the root, from the last `pointerdown` or `keydown`):
+  where a tap focuses the button itself (WebKit on Linux, Chromium), the
+  closing sheet hands the focus back to it, and WebKit then matches
+  `:focus-visible`. If a redraw replaced the row while its sheet was open,
+  the close hands the focus to the row's new button. In the two-column layout the timetable list is
   itself focusable, and a tap inside it is still a row's. Not
   a button stretched over the row with `::after`: WebKit doesn't make a
   `<tbody>` the containing block of an absolutely positioned box, so on

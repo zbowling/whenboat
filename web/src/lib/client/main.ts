@@ -2422,11 +2422,34 @@ export function boot() {
     const group = target.closest(list.id === "rows" ? "tr" : ".tt tbody");
     return group && list.contains(group) ? group.querySelector<HTMLElement>(".row-btn") : null;
   };
+  // The ring around a row is the keyboard's. Where a tap focuses the row's
+  // button (WebKit on Linux, Chromium), the closing sheet hands the focus back
+  // to it, and in WebKit that focus matches :focus-visible, so the ring would
+  // stay after a tap. The last input says whose focus it is (board.css).
+  const root = document.documentElement;
+  document.addEventListener("pointerdown", () => (root.dataset.input = "pointer"), { capture: true, passive: true });
+  document.addEventListener("keydown", () => (root.dataset.input = "key"), { capture: true });
+  // The focused row button that opened the sheet. A redraw while the sheet is
+  // open (the window's focus, a sync, the last close's late event) replaces
+  // it, and the dialog's own return of the focus then finds it gone: the
+  // close hands the focus to the row's new button instead of dropping it to
+  // the page.
+  let opener: { list: HTMLElement; sailing: string } | null = null;
+  const reminderDlg = $("reminder", HTMLDialogElement);
+  reminderDlg.addEventListener("close", () => {
+    // Chromium can fire a close's event after the next showModal: not this sheet's.
+    if (reminderDlg.open) return;
+    const a = document.activeElement;
+    if (opener && (!a || a === document.body || reminderDlg.contains(a)))
+      opener.list.querySelector<HTMLElement>(`.row-btn[data-sailing="${CSS.escape(opener.sailing)}"]`)?.focus();
+    opener = null;
+  });
   for (const id of ["rows", "tt-days"]) {
     const list = $(id);
     list.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
       if (!btn?.dataset.sailing) return;
+      const focused = document.activeElement === btn;
       // A tap on the row doesn't focus the button: in Safari a scripted
       // focus matches :focus-visible, so the ring would stay around the row
       // after the sheet closes (a tap on the button itself doesn't focus it there).
@@ -2434,6 +2457,7 @@ export function boot() {
       if (alert?.state === "armed" && alert.sailingId === btn.dataset.sailing)
         openSheetFor(alert.sailingId, alert.from, alert.to);
       else openSheetFor(btn.dataset.sailing);
+      opener = focused && reminderDlg.open ? { list, sailing: btn.dataset.sailing } : null;
     });
   }
   $("armed-line").addEventListener("click", (e) => {
