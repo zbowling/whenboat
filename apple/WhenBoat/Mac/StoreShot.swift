@@ -8,6 +8,17 @@ import SwiftUI
 /// draws each in-process at 2x (no Screen Recording permission, nothing else
 /// from the desktop) into `window.png`, `popover.png` and `label.png` in the
 /// folder, and quits. The script composes the App Store images from them.
+///
+/// The menu-bar window: the status item's button is clicked first, as a
+/// rider's click (and an accessibility press) does. In the headless launch
+/// on macOS 27 that opens no window (2026-12-09: with the app activated
+/// first too), so the shot then draws the very view `MenuBarExtra` shows
+/// (`MenuBarPopover`, 340 pt wide, on the same model) in a borderless window
+/// of its own, and says so in `popover-source.txt` (`menu-bar-window` or
+/// `stand-in`). `-WBStoreShotTravel <minutes>`: the rider's own minutes to
+/// the trip's FROM, set before the shots, so the Mac (which has no location)
+/// shows the story's answer (`Leave in 7 min` at 9:28 with 30, as the iPhone
+/// and Android walk it), not the default 10 minutes' `Leave in 27 min`.
 @MainActor
 enum StoreShot {
     static var folder: URL? {
@@ -16,7 +27,7 @@ enum StoreShot {
     private static var started = false
 
     /// Called from the menu-bar label's first appearance.
-    static func start(openWindow: OpenWindowAction) {
+    static func start(openWindow: OpenWindowAction, model: AppModel) {
         guard let folder, !started else { return }
         started = true
         let delay = Double(UserDefaults.standard.string(forKey: "WBStoreShotDelay") ?? "") ?? 6
@@ -27,7 +38,17 @@ enum StoreShot {
         case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
         default: break
         }
+        let travel = Int(UserDefaults.standard.string(forKey: "WBStoreShotTravel") ?? "")
         Task { @MainActor in
+            if let travel {
+                // The board link opens the trip at launch: wait for its answer, then the minutes.
+                for _ in 0..<20 where model.state == nil { try? await Task.sleep(for: .milliseconds(250)) }
+                if let from = model.state?.from.id {
+                    model.setTypedMinutes(travel, terminal: from)
+                } else {
+                    print("StoreShot: no trip yet: -WBStoreShotTravel not applied")
+                }
+            }
             MenuBarPopover.showMainWindow(openWindow)
             try? await Task.sleep(for: .seconds(delay))
             if let window = mainWindow() {
@@ -42,16 +63,40 @@ enum StoreShot {
                 try? await Task.sleep(for: .seconds(3))
                 if let pop = popoverWindow() {
                     write(pop.contentView?.superview ?? pop.contentView, to: folder.appendingPathComponent("popover.png"))
+                    note("menu-bar-window", to: folder)
                 } else {
-                    // UNVERIFIED how to open it here: on 2026-12-09 (macOS 27) the click opened no window,
-                    // also with the app activated first. The list says what there was.
+                    // On 2026-12-09 (macOS 27, headless) the click opened no window, also with
+                    // the app activated first. The list says what there was; the stand-in follows.
                     let seen = NSApp.windows.map { "\(type(of: $0)) \($0.identifier?.rawValue ?? "-") visible=\($0.isVisible) \($0.frame)" }
-                    print("StoreShot: no menu-bar window among \(seen)")
+                    print("StoreShot: no menu-bar window among \(seen): drawing the stand-in")
+                    let standIn = await standInPopover(model)
+                    write(standIn.contentView, to: folder.appendingPathComponent("popover.png"))
+                    note("stand-in", to: folder)
+                    standIn.close()
                 }
             }
             FileManager.default.createFile(atPath: folder.appendingPathComponent("done").path, contents: Data())
             NSApp.terminate(nil)
         }
+    }
+
+    /// The menu-bar window's view, as `MenuBarExtra` builds it (WhenBoatApp), in a
+    /// borderless window of its own: the same view, model, width and look.
+    private static func standInPopover(_ model: AppModel) async -> NSWindow {
+        let host = NSHostingView(rootView: MenuBarPopover().environment(model).frame(width: 340))
+        let size = host.fittingSize
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: max(size.height, 1)), styleMask: [.borderless], backing: .buffered,
+            defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        window.orderFrontRegardless()
+        try? await Task.sleep(for: .seconds(3))
+        return window
+    }
+
+    private static func note(_ source: String, to folder: URL) {
+        try? Data((source + "\n").utf8).write(to: folder.appendingPathComponent("popover-source.txt"))
     }
 
     private static func mainWindow() -> NSWindow? {

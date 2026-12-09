@@ -34,7 +34,7 @@ struct MenuBarLabel: View {
             }
             #if DEBUG
             // `-WBStoreShot <folder>`: the store screenshots' in-process capture.
-            StoreShot.start(openWindow: openWindow)
+            StoreShot.start(openWindow: openWindow, model: model)
             #endif
         }
     }

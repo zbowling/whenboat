@@ -9,7 +9,9 @@
 # (apple/WhenBoat/Mac/StoreShot.swift) and quits; store-image composes them.
 # The Mac has no location: the first run counts as answered (-WBSetup done)
 # and the trip is Alameda Seaplane Lagoon to San Francisco, opened as a
-# board link (-WBOpenURL whenboat://board?…), as a widget tap would.
+# board link (-WBOpenURL whenboat://board?…), as a widget tap would, with the
+# rider's own 30 minutes to Seaplane Lagoon (-WBStoreShotTravel 30: the
+# story's walk), so the answer is the iPhone's and Android's `Leave in 7 min`.
 #
 #   store-screenshots-mac.sh [--languages en,es,...] [--skip-build] <out-dir>
 #
@@ -29,10 +31,12 @@
 # window read "Couldn't download the timetable", 2026-12-09), so its files go
 # to the scratch home's Application Support. Each look is named to the app
 # (-WBStoreShotLook), so a Mac in dark mode doesn't draw the light shots dark.
-# UNVERIFIED: the Mac's shots don't check their words or edges yet, and the
-# menu-bar shot fails: the label's click opens no menu-bar window in the
-# headless launch (2026-12-09), so 01-menu-bar is recorded as a failure
-# (no-menu-bar-window) and the set has the two window shots only.
+# The menu-bar window: the label's click opens no window in the headless
+# launch on macOS 27 (2026-12-09), so StoreShot draws the same view
+# (MenuBarPopover, on the same model) in a window of its own; the run's log
+# says which (popover: menu-bar-window or stand-in). 01-menu-bar is a failure
+# (no-menu-bar-window) only when neither drew. UNVERIFIED: the Mac's shots
+# don't check their words or edges yet.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -124,7 +128,7 @@ for lang in "${langs[@]}"; do
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
     # (The light run's empty array expands to nothing: bash 3.2 under set -u needs the + form.)
     CFFIXED_USER_HOME="$home" "$BIN" -AppleLanguages "($lang)" -AppleLocale "$locale" ${appearance[@]+"${appearance[@]}"} \
-      -WBFixedNow "$NOW" -WBClock h12 -WBSetup done -WBStoreShot "$shots" \
+      -WBFixedNow "$NOW" -WBClock h12 -WBSetup done -WBStoreShot "$shots" -WBStoreShotTravel "${STORE_MAC_TRAVEL:-30}" \
       -WBOpenURL "whenboat://board?from=alameda-seaplane&to=sf-ferry-building" \
       >"$OUT/logs/mac-$lang-$look.log" 2>&1 &
     pid=$!
@@ -132,6 +136,7 @@ for lang in "${langs[@]}"; do
     kill "$pid" 2>/dev/null || true
     if [ $look = light ]; then
       if [ -f "$shots/window.png" ] && [ -f "$shots/popover.png" ] && [ -f "$shots/label.png" ]; then
+        echo "   popover: $(cat "$shots/popover-source.txt" 2>/dev/null || echo unknown)"
         "$IMG" mac-menubar "$shots" "$OUT/$runs/01-menu-bar.png" "$clock" || true
         record "$lang" 01 menu-bar "$runs/01-menu-bar.png"
       else
