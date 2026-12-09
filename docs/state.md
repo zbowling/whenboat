@@ -85,6 +85,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Shuttle-to-ferry connections (timetable only) | yes | yes | yes | yes | yes |
 | Advisory banner | yes | yes | yes | yes | yes |
 | `Getting there` row on the main screen ([mode-picker.md](design/mode-picker.md); replaces `Not walking?`) | iPhone, iPad | yes | yes | yes | yes |
+| Directions to the terminal ([directions.md](design/directions.md); after 1.1 (5): in no shipped build, and whenboat.app isn't redeployed with it) | iPhone, iPad, Mac window (Apple Maps only) | yes | yes | yes | yes |
 | Boat progress (the track) and playful touches; `Likely boarding` with the warning glyph | yes | yes | yes | yes | yes |
 | Side timetable that scrolls in place and follows the next boat | iPad, Mac window | iPad | — (full-screen timetable) | — | yes |
 | Leave alert with the horn | yes | yes | yes | yes | while the page is open |
@@ -147,6 +148,7 @@ whether that happened is UNVERIFIED.
 | 1.1 (5) | 2026-12-08 (Apple 1.1.0 build 5, Android 1.1.0 `versionCode` 5; integrated, not shipped) | The app in Spanish, Chinese (Traditional and Simplified), Tagalog and Vietnamese with a language setting; the Getting there row on the main screen (walk, bike, drive, bus or another way; `Walk or drive` removed, see below) on iPhone, iPad, Android and the web board; an automatic trip never heads toward where the rider clearly is ([rule 5](domain/commute-model.md#never-towards-where-you-are-rule-5), owner reports 2026-12-08: a fresh launch showed a trip heading toward where the rider already was, in WhenBoat and Woodstock, because nothing was located yet; now, before any terminal is confirmed, the freshest fix's straight lines turn such a trip round, margin max(3 × accuracy, 150 m), the nearer end within 20 km, only from a fix on land at walking pace or slower, 2 m/s, never one from the boat mid-crossing or a car; the located terminal, its hold and a live pick are unchanged; in all three engines, trip/cases.json); the Android launch-crash fix for the translated engine; remembered-trip and advisory wording in every language |
 | after 4, on `main` | 2026-12-08 | `Getting there` on the main screen: a row of five mode glyphs under the route on iPhone, iPad, Android and the web board, in WhenBoat and Woodstock and every language, replacing `Not walking?` ([design/mode-picker.md](design/mode-picker.md)) |
 | after 1.1 (5), on `main` | 2026-12-08 | The automatic `Walk or drive` way of getting there removed everywhere (owner decision 2026-12-08), so `Getting there` is four explicit choices (Walk, Bike, Drive, Bus or another way) in Settings and the main screen's row, on iPhone, iPad, Android and the web board, WhenBoat and Woodstock; fixtures first (`pace/cases.json`, `migration/cases.json`, the engine strings in six languages), and the engines' `askMode` and the 25-minute line went with it. **Remembered per terminal** (owner decision 2026-12-08, "Yes, per terminal": a rider may drive to Alameda Seaplane and walk on the San Francisco side): `terminals[id].gettingThere`, with the app-wide choice as the default for a terminal with none; the row and Settings set the trip's FROM's only, Settings names it (`From {terminal}`, a new engine string in six languages), and every reader (answer, journey line, estimate, line, `Your usual`, `refixAt`, On my way, widgets, Live Activity, watch, web board) reads the FROM's way (pace/cases.json `gettingThereFor`). A stored `auto` becomes per-terminal choices once: Drive at every terminal the rider drove to (`drove`, or a drive in the trip memory), the default walk (Apple settings schema 6, Android v10, web `wb:prefs` 9; migration/cases.json `gettingThere` and `notLater`). A smarter version is an idea: [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter). Also: `Near you` as the engine's `nearYou` (row above); the web board's row tap through one click handler; Spanish wording from its first native review ([localization.md](localization.md)) |
+| after 1.1 (5), on `main` | 2026-12-08 | Directions to the terminal: one quiet glyph ending the journey line or after FROM's name opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web board's link) with the FROM terminal's point in the way they get there, on iPhone, iPad, the Mac window, Android and the web board, in WhenBoat and Woodstock and every language; iPhone and iPad ask `Open directions in` and remember it (Settings → Your timing → `Directions open in`, also on the web) ([design/directions.md](design/directions.md)) |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
@@ -188,6 +190,10 @@ platform pages:
   row once its sheet closes" (GitHub Actions, checked 2026-12-08).
 - The playful splash sound hasn't been heard by anyone; don't ship it
   unheard.
+- Directions to the terminal: no tap has opened a real Google Maps or
+  Waze install or Android's maps app on a device or emulator (Apple UI
+  tests fake the installed apps, Android is Robolectric only, the web
+  headless Chromium only).
 - Copy for the owner to approve before it ships: whenboat.com, the
   privacy page and the apps page now say location is used "while it's
   open and during a trip you start with On my way" (deployed 2026-12-08;

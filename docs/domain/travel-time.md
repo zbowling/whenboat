@@ -169,7 +169,11 @@ major point is fixed below. Where a fix was changed or narrowed, a
   - Fetching the table per tile or per nearby terminal would reveal the
     rider's area, so it is never allowed.
 - No reverse geocoding, maps SDK, MapKit, Geocoder, map tiles or routing
-  API, on the device or off it.
+  API, on the device or off it, for an estimate. The one exception is not
+  an estimate: the directions button
+  ([directions.md](../design/directions.md)) uses MapKit's
+  `MKMapItem.openInMaps` on a tap to hand Apple Maps the terminal's public
+  point, never the rider's position.
 - Settings store only the switch, the browsing mode and the parking
   minutes.
 - **The operating system.** When WhenBoat asks for a fix, the OS location

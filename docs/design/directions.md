@@ -1,15 +1,19 @@
 # Directions to the terminal
 
 > **Design spec, 2026-12-08, owner-approved ("Yes, build it"). Ships in
-> 1.2.** Built so far: step 1, this page, the engine functions in all
-> three engines (`directions.ts`, `Directions.swift`, `Directions.kt`), the
-> fixtures (`service/fixtures/directions/cases.json`) and the catalog
-> strings (`directions.*`, all six languages); step 2, **Apple** (iPhone,
-> iPad and the Mac window, WhenBoat and Woodstock: the button, the sheet,
-> the Settings row; as built in
-> [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal-built-2026-12-08-unverified-on-a-device)).
-> **Not built yet:** Android and the web board. Items marked UNVERIFIED
-> haven't been checked on a device.
+> 1.2. Built on all platforms (2026-12-08):** this page, the engine
+> functions in all three engines (`directions.ts`, `Directions.swift`,
+> `Directions.kt`), the fixtures (`service/fixtures/directions/cases.json`)
+> and the catalog strings (`directions.*`, all six languages); **Apple**
+> (iPhone, iPad and the Mac window, WhenBoat and Woodstock: the button, the
+> sheet, the Settings row;
+> [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal-built-2026-12-08-unverified-on-a-device));
+> **Android** (WhenBoat and Woodstock: the button and the intent chain;
+> [platforms/android.md](../platforms/android.md#directions-to-the-terminal-built-2026-12-08-robolectric-only));
+> the **web board** (the link and the Settings row;
+> [platforms/web.md](../platforms/web.md#directions-to-the-terminal-built-2026-12-08-unverified-beyond-headless-chromium)).
+> In no shipped build yet. Items marked UNVERIFIED haven't been checked on
+> a device.
 
 ## The ask
 
@@ -344,6 +348,14 @@ breaks before an inline placeholder. Detail and tests:
 - No JavaScript on the click: the `href` is the link, so middle-click,
   long-press and "copy link" work.
 
+**Built on the web board (step 2, 2026-12-08, headless Chromium only):**
+`client/directions-ui.ts` (the markup and the app), `drawDirections` in
+`client/main.ts` (both placements, on every render), the Settings row in
+`SettingsDialog.astro` and `settings-ui.ts`, `prefs.directionsApp`, and one
+travel-table loader shared with the location session (`travel-table.ts`).
+Detail and tests:
+[web.md](../platforms/web.md#directions-to-the-terminal-built-2026-12-08-unverified-beyond-headless-chromium).
+
 ## Woodstock
 
 Same on both platforms: the button, the sheet, the Settings row (Apple),
@@ -351,8 +363,8 @@ the Android chain. The docks are in the travel table
 (`jack-london-water-shuttle`, `alameda-bohol-circle`), and the dock route's
 FROM name takes placement B. The words are the same in both apps (the
 strings say "where the boat leaves from", not terminal or dock). Woodstock
-Apple needs the same `LSApplicationQueriesSchemes`. Write the outcome in
-[woodstock.md](woodstock.md) when built.
+Apple needs the same `LSApplicationQueriesSchemes`. Built on both
+(2026-12-08); the outcome is in [woodstock.md](woodstock.md).
 
 ## Accessibility
 
@@ -419,9 +431,10 @@ existing `settings.automaticIs`.
   device to WhenBoat or its partners; nothing is. Play Data safety: a
   user-initiated hand-off of public data the rider expects to share
   (UNVERIFIED that Google reads intents this way, but the data is ours and
-  public). Flag both for the owner in
+  public). Both are flagged for the owner in
   [store-worksheet.md](../release/store-worksheet.md) as "no change".
-- **To add when built** (the privacy page, `web/src/pages/privacy.md`):
+- **On the privacy page** (`web/src/pages/privacy.md`, `### Directions`,
+  added 2026-12-08):
 
   > **Directions.** If you tap the directions button, WhenBoat opens the
   > map app you chose (Apple Maps, Google Maps or Waze; on Android, your
@@ -431,7 +444,8 @@ existing `settings.automaticIs`.
   > out the route from your position under its own privacy policy. Your
   > choice of map app is stored only on your device.
 
-  And in [privacy/inventory.md](../privacy/inventory.md): a row in the
+  And in [privacy/inventory.md](../privacy/inventory.md) (added
+  2026-12-08): a row in the
   on-device table for `directionsApp` (Apple settings file, `wb:prefs`;
   Android stores nothing), a note under Location that directions hand the
   terminal's coordinates (never the rider's) to the chosen app, the
@@ -460,7 +474,10 @@ Tests: `web/test/directions.test.ts`,
 `apple/WhenBoatKit/Tests/WhenBoatKitTests/DirectionsFixtureTests.swift`,
 `android/core/src/test/kotlin/dev/whenboat/core/DirectionsFixtureTest.kt`.
 
-## Tests to add with the screens (steps 2 and 3)
+## Tests with the screens (step 2)
+
+Planned before the build; what each platform built and what it doesn't
+test is in its platform page (linked at the top).
 
 - **Apple:** a unit test for `MapAppAvailability` with a fake opener; the
   tap flow (`.open` opens without a sheet, `.ask` shows it, a pick saves,
