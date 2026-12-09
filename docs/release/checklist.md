@@ -8,7 +8,7 @@ reviewed 2026-12-06 against the builds and
 **Woodstock by WhenBoat** (`com.whenboat.woodstock`), the water-shuttle
 variant built from the same code, has its own section:
 [Woodstock by WhenBoat](#woodstock-by-whenboat). Everything else here
-(identity, data rights, legal pages, Cloudflare, policy) applies to it too.
+(identity, data sources, legal pages, Cloudflare, policy) applies to it too.
 
 **Production is deployed** (2026-12-06): the API (`api.whenboat.com`), the
 ingest Worker and the production R2 bucket, seeded with the real feed; the
@@ -35,7 +35,7 @@ or production also need the owner's Cloudflare login.
   legal page reads "Last updated: December 6, 2026". Both sites were
   redeployed with these values on 2026-12-06. The Woodstock and ZIP
   additions to the legal pages came after that deploy and still need a
-  redeploy of both sites. Still open: a legal review (below).
+  redeploy of both sites.
 - [x] **Support email address:** `hello@whenboat.com` (owner, 2026-12-06),
   filled in on `/privacy`, `/terms` and `/support`. The apps link to
   `whenboat.com/support`.
@@ -52,25 +52,16 @@ or production also need the owner's Cloudflare login.
   is true today, and the open question behind it is an item here instead:
   - `/privacy`, "Your choices and rights": a plain paragraph (no account,
     no server-side profile, settings stay on the device, location never
-    sent, `hello@whenboat.com`) that names no specific law. **Open:**
-    whether the EU/UK GDPR or US state privacy laws apply to you as
-    publisher; if they do, the legal bases, the controller's details,
-    transfer safeguards for Cloudflare and how to reach a supervisory
-    authority still need adding (legal review).
+    sent, `hello@whenboat.com`). Any change to it is yours.
   - `/privacy`, Workers Logs: "turned off in WhenBoat's production
     configuration. If that changes, this page will say so first, with how
     long the logs are kept." **Open:** the [log retention](#policy-decisions)
     item below.
-  - `/terms` and `/licenses`, the SF Bay Ferry license: "reported by the
-    Mobility Database as licensed under the Open Data Commons Attribution
-    License (ODC-By)". **Open:** the [GTFS license](#data-rights-verify-before-any-public-release)
-    item below.
   - `/terms`, 511: "Realtime from 511 is not enabled in this release."
-    **Open:** the [511.org realtime](#data-rights-verify-before-any-public-release)
-    item below.
+    **Open:** the [511.org realtime](#data-sources-and-names) item below.
   - `/licenses`, the horn, the logo and the travel-time method: the
     Pixabay and logo lines state the source without a bracket. **Open:** the
-    horn, logo and travel-table (ODbL §4.6) items below.
+    logo and travel-table items below.
   - `/apps`: the App Store link is set (2026-12-08); Google Play still
     reads "not yet available". **Open:** set `googlePlay.url` in
     `web/src/data/store-links.json`, and build whenboat.com with
@@ -85,24 +76,26 @@ or production also need the owner's Cloudflare login.
   listings will too). Add it (iPhone, iPad, Android) to their scope before
   submitting it. It collects and sends the same data, so nothing else on
   them changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
-- [ ] **Legal review** of `/privacy`, `/terms`, `/licenses` and `/support`,
-  including the open questions in the item above. The pages read as final
-  now, so a change after review needs a new "Last updated" date.
+- [ ] **Any change to `/privacy`, `/terms`, `/licenses` or `/support`** is
+  yours. The pages read as final now, so a change needs a new "Last
+  updated" date.
 
-## Data rights (verify before any public release)
+## Data sources and names
 
-- [ ] **SF Bay Ferry GTFS license.** Mobility Database lists it as Open
-  Data Commons Attribution (ODC-By). This was **not verified on
-  sfbayferry.com**, because the site blocks automated reads. Confirm the
-  terms with the operator, including that the timetable snapshot may ship
-  inside each app and on both websites.
-- [ ] **Attribution wording.** Everything rider-facing uses one wording,
-  **"Timetable data from San Francisco Bay Ferry."** (the service manifest
-  in `service/src/regions/sfbay.ts`, the board's footer, whenboat.com's
-  footer, `/licenses`, `/terms` and the apps' snapshot sidecars). Confirm
-  that wording satisfies the license, or give the required one.
+Timetables are published facts, and the operators are public agencies
+(owner, 2026-12-08). Each source is the operator's own published GTFS feed:
+San Francisco Bay Ferry's (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`)
+and Golden Gate Ferry's
+(`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), fetched
+by the daily import and bundled in each app and on both websites.
+
+- [x] **Attribution wording.** Everything rider-facing uses one wording per
+  operator, **"Timetable data from San Francisco Bay Ferry."** and
+  **"Timetable data from Golden Gate Ferry."** (the service manifest in
+  `service/src/regions/sfbay.ts`, the board's footer, whenboat.com's
+  footer, `/licenses`, `/terms` and the apps' snapshot sidecars).
 - [ ] **Golden Gate Ferry: confirm, deploy, then publish.** Your decision
-  of 2026-12-06 (go; a set schedule; "Timetable data from Golden Gate
+  of 2026-12-06 (in WhenBoat; a set schedule; "Timetable data from Golden Gate
   Ferry."; no logos; never 511) is in the config since 2026-12-07, in one
   commit that can be reverted alone ("Golden Gate Ferry: on in staging and
   production"). Nothing is deployed and nothing is published.
@@ -142,18 +135,17 @@ or production also need the owner's Cloudflare login.
   - **To turn it off:** revert the commit on `main`. It takes effect at
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
-- [ ] **511.org realtime.** 511's terms allow non-commercial, non-automated
-  personal use; redistribution needs **written MTC authorization**. Get it,
-  then a token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging), and
-  confirm SF Bay Ferry's 511 operator ID (Transitland says `SB`,
-  unconfirmed). Realtime stays off until then; enabling it is your call.
+- [ ] **511.org realtime.** Off. Turning it on is your call. It needs a
+  token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging), and SF Bay
+  Ferry's 511 operator ID confirmed (Transitland says `SB`, unconfirmed).
+  Realtime stays off until you turn it on.
   **Before enabling it**, rename the apps' `live estimates` footnote: the
   answer panel now draws boat progress, and the word `live` must never sit
   under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit
   source check, `TrackSourceChecks`, holds this line and that word together).
 - [ ] **Swiftly.** There is no Swiftly key and no Swiftly integration; live
-  operator alerts reach riders only after 511 is authorized (or a Swiftly
-  agreement and key exist). Until then the only advisories are the ones you
+  operator alerts reach riders only once 511 is on (or a Swiftly key
+  exists). Until then the only advisories are the ones you
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped on 2026-12-06
   with `npm run travel -- ship --owner-pending`, and again on 2026-12-07
@@ -175,25 +167,18 @@ or production also need the owner's Cloudflare login.
   - then run `npm run travel -- validate` and `npm run travel -- ship`
     without the flag.
 
-  Also confirm the ODbL reading
-  ([../domain/travel-time.md](../domain/travel-time.md) "License and
-  attribution"), and publish the build script, GraphHopper configuration
-  and custom models with the method (ODbL §4.6), or confirm that offering
-  the whole table at `/licenses#travel` is enough; open source is
-  undecided.
-- [ ] **Horn sound.** Confirm the Pixabay Content License on the item's page
-  (ID 103003) at publication.
-- [ ] **Logo.** Confirm ownership of, or the license for, the mark.
-- [ ] **"Woodstock" trademark.** The name is decided: the owner accepted
-  the store name **"Woodstock by WhenBoat"** (home-screen name
-  "Woodstock") on 2026-12-05, knowing an iOS app called "Woodstock Water
-  Shuttle" already exists, and isn't worried about confusion. The name is
-  the shuttle boat's (MV Woodstock); whenboat.com shows "Meet Woodstock by
-  WhenBoat.", and the advisory example text uses it only as the boat's
-  name. Still yours before submission: a trademark clearance check on
-  "Woodstock" (it is also a well-known cartoon character and a festival;
-  the apps never use bird imagery), and reserving the name in App Store
-  Connect (app names must be unique there) and Play Console.
+  The method is public with the repository: the build script
+  (`service/tools/travel-table.ts`), the GraphHopper configuration and the
+  custom models (`service/travel/`). The whole table is offered at
+  `/licenses#travel`.
+- [ ] **Logo.** Record who made the mark (`web/brand/PROVENANCE.md`).
+- [ ] **"Woodstock" name.** The name is decided: the owner accepted the
+  store name **"Woodstock by WhenBoat"** (home-screen name "Woodstock") on
+  2026-12-05. The name is the shuttle boat's (MV Woodstock); whenboat.com
+  shows "Meet Woodstock by WhenBoat.", and the advisory example text uses
+  it only as the boat's name. Still yours before submission: reserving the
+  name in App Store Connect (app names must be unique there) and Play
+  Console.
 - [ ] **No operator endorsement.** Store text and the sites say WhenBoat is
   independent. Don't use operator logos. Woodstock's About says `Not
   affiliated with San Francisco Bay Ferry.` right next to the attribution.
@@ -353,7 +338,7 @@ Record each result in [../testing.md](../testing.md).
 - [ ] **TalkBack and VoiceOver** used by a person on hardware.
 - [ ] **Android Doze and a real reboot** on hardware: inexact alerts, the
   idle backup alarm, re-arming after `BOOT_COMPLETED`.
-- [ ] **Live 511** against the real feed (after MTC authorization).
+- [ ] **Live 511** against the real feed (once you turn 511 on).
 - [ ] **The advisory CLI against staging and production**
   (`npm run advisory -- … --env staging|production`), which writes to
   remote R2 under your login. Only `--env local` and the directory store
@@ -435,8 +420,7 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   home-screen name `Woodstock`. Apple: `com.whenboat.woodstock` and
   `com.whenboat.woodstock.widgets`, App Group `group.com.whenboat.woodstock`
   (its own, so nothing is shared with WhenBoat's store). Android:
-  `com.whenboat.woodstock`. The name is accepted; the trademark check is
-  open ([above](#data-rights-verify-before-any-public-release)).
+  `com.whenboat.woodstock`. The name is accepted ([above](#data-sources-and-names)).
 - [ ] **Register Woodstock's App IDs** (the Woodstock rows in the Apple
   table above) before any signed device or release build. Every Woodstock
   run so far was on a simulator or emulator.
@@ -483,8 +467,7 @@ the builds keep the engine's wording and the shared behaviour):
   8 + 2 appear only in demo mode.
 - [ ] Attribution in About only (`Timetable data from San Francisco Bay
   Ferry.` next to `Not affiliated with San Francisco Bay Ferry.`): the
-  approved footer drops WhenBoat's operator segment. Whether that is enough
-  depends on the feed's license, still unverified (above).
+  approved footer drops WhenBoat's operator segment.
 - [ ] Dock labels in notification bodies. Engine strings keep the data's
   short names (`from Alameda Bohol Circle to Jack London Water Shuttle`);
   using `Alameda Landing` / `Jack London Square` there would be an engine
@@ -539,7 +522,7 @@ Not owner inputs, but they block a release:
   `/licenses` says Android's row links to the page (it now opens the texts
   first), and whether the Apple apps (no third-party code) need more than
   their link. `/licenses` also has to name Woodstock (see the identity item
-  above). Decide with your legal review.
+  above).
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
 - [ ] **Fixture gaps** that only some implementations check today belong
   in `service/fixtures/build.mjs` so every client runs them. The reconcile
@@ -552,7 +535,7 @@ Not owner inputs, but they block a release:
 
 | Secret | Where |
 |---|---|
-| `API_KEY_511` | `whenboat-ingest` production Worker (only after MTC authorization) |
+| `API_KEY_511` | `whenboat-ingest` production Worker (only once you turn 511 on) |
 | `API_KEY_511_NONPROD` | `whenboat-ingest` staging and other environments (511's quota is per token) |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`, `R2_BUCKET` | GitHub Actions, for the import job if the fallback is used. Use a bucket-scoped token. |
 | `CLOUDFLARE_API_TOKEN` | GitHub Actions deploy job (not created; deploys need your approval) |

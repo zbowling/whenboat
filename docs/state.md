@@ -37,8 +37,8 @@
   ([operations.md](operations.md), "Operators and standing schedules").
   The owner's sign-off still lists unconfirmed items
   (`service/src/regions/sfbay.ts`).
-- **Realtime (511 GTFS-RT): off in production.** It needs MTC's written
-  authorization and a token; owner-only.
+- **Realtime (511 GTFS-RT): off in production.** Turning it on is the
+  owner's call, and it needs a token.
 - **Bundled timetable** (every app and the web board): version
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators.
 - **Travel-time table** (from where you are): shipped as a beta with the

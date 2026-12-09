@@ -378,7 +378,7 @@ fromFerry (F feeds S):
   the Oakland stop. The fix is a contract change: an arrival estimate at
   `to` on board sailings, then `delay` as the larger of the departure and
   arrival delays, with a fixture whose only delay is at arrival. It isn't
-  in v1, because realtime is off in production today (511's terms) and this
+  in v1, because realtime is off in production today and this
   direction is off by default (Q5). It's the first follow-up if either
   changes.
 - Realtime being off in production means v1 works from the timetable alone

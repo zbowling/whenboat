@@ -21,4 +21,4 @@ Bundled timetable: `npm run bundle` (or `make bundle-timetable`) downloads the l
 `sfbay-snapshot.deflate` (raw DEFLATE JSON: manifest, terminals, day files from yesterday to coverage end) plus a
 provenance sidecar into each app, so they work before reaching the API. Format: [tools/lib/bundle.ts](tools/lib/bundle.ts).
 
-Timetable data: San Francisco Bay Ferry (license UNVERIFIED — see operations.md). Fixture feeds in `fixtures/feeds/` are synthetic.
+Timetable data: San Francisco Bay Ferry and Golden Gate Ferry, from each operator's published GTFS feed (sources in `src/regions/sfbay.ts`). Fixture feeds in `fixtures/feeds/` are synthetic.

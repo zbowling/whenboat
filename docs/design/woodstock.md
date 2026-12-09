@@ -647,13 +647,10 @@ These are noted here and not decided:
   decided, keep the engine's wording.
 - **Light or dark by default.** Woodstock follows the system setting until
   the owner decides.
-- **The name and trademark** (`docs/release/checklist.md`, "Woodstock" name
-  and trademark) and **no operator endorsement** (the About line covers the
-  app side).
+- **The name** (`docs/release/checklist.md`, "Woodstock" name) and **no
+  operator endorsement** (the About line covers the app side).
 - **Attribution placement.** WhenBoat's footnote names the operator; the
   approved Woodstock footer doesn't, and the attribution sits in About.
-  Whether that satisfies the feed's terms depends on the license, which is
-  still UNVERIFIED (`docs/operations.md`, GTFS license).
 - **Dock labels in engine strings** (notification bodies) would need an
   engine change; today they keep the data's short names.
 - **The next shuttle on the Lock Screen** (live-activity.md decision 13a,

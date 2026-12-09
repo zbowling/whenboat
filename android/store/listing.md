@@ -75,7 +75,8 @@ for service changes.
 
 - The listing describes only shipped features. Before publishing, set the
   real application id, API host, web host (Privacy/Terms/Support), and the
-  operator attribution text the data licence requires.
+  operator attribution text ("Timetable data from San Francisco Bay
+  Ferry.", "Timetable data from Golden Gate Ferry.").
 - Store icon: `android/store/play-icon-512.png` (generated; don't hand-edit).
 - Screenshots: `docs/screenshots/android/` show the debug **demo** timetable
   with its "Demo timetable" marker. Capture store screenshots from a release

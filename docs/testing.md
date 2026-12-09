@@ -595,7 +595,7 @@ were not re-rendered.
 - **Production R2**: S3 conditional writes and publish/rollback against
   real R2, and any staging or production deploy. Both need the owner's
   account and approval.
-- **511 realtime against the live feed.** Needs MTC's written authorization
+- **511 realtime against the live feed.** Needs the owner to turn 511 on,
   and a token.
 - **The advisory CLI against staging or production**
   (`--env staging|production`, remote R2 under the owner's login), and

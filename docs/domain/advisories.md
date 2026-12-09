@@ -29,7 +29,7 @@ Some outages never reach the timetable. The Oakland Alameda Water Shuttle
 (route `77075`, terminals `alameda-bohol-circle` and
 `jack-london-water-shuttle`) has one boat, MV Woodstock, and when it's out
 the static GTFS still lists every trip. Live operator alerts are off in
-production (511 terms, no Swiftly key). So the owner writes the advisory
+production (511 realtime is off, and there is no Swiftly key). So the owner writes the advisory
 himself, for example "Woodstock is out of service today. SF Bay Ferry expects
 it back Thursday.", and every WhenBoat client (including Woodstock by
 WhenBoat) shows it as a banner on the affected routes.

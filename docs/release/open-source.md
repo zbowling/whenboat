@@ -12,9 +12,8 @@ What publishing as is left open (each is the owner's call):
 
 - D1 is moot unless the owner later moves to a fresh public repo; the
   history items that D1 would have dropped (M1, L1, M14) are public.
-- D4 (M5, the operators' timetable terms) and D10 (L5, the test and demo
-  coordinates, still to check on a map) were listed as blocking a public
-  push.
+- D10 (L5, the test and demo coordinates, still to check on a map) was
+  listed as blocking a public push.
 - GitHub-side settings, turned on 2026-12-08 with the owner's OK: secret
   scanning, push protection, private vulnerability reporting (SECURITY.md's
   preferred route), Dependabot alerts (alerts only, no automatic PRs), and
@@ -74,12 +73,12 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 | D1 | How to publish | **Overtaken 2026-12-08:** the owner made this repo public with its full history. (The draft recommended a new public repo with one squashed commit; see [History](#history-fresh-squashed-history-or-git-filter-repo).) | Done |
 | D2 | Source license | **Decided 2026-12-08: Apache-2.0**, with NOTICE and TRADEMARKS.md carve-outs (REUSE.toml still to add). See [License structure](#license-structure). | Done |
 | D3 | Inbound contributions | DCO sign-off (inbound = outbound), as written in `CONTRIBUTING.md` (2026-12-08). Switch to a CLA only if you want to keep the option to relicense. | Before accepting PRs |
-| D4 | Timetable snapshot ([M5](#medium)) | Confirm the operator's terms in a form you can cite. If you can't, publish without the snapshot copies. | Yes |
+| D4 | Timetable snapshot ([M5](#medium)) | **Settled:** the snapshot ships. Timetables are published facts and the operators are public agencies (owner, 2026-12-08). | Done |
 | D5 | Personal material in docs ([M3, M4](#medium), [L2, L3](#low)) | Keep the approved one-liner (L2) only if you still want it public. The transcript is out of the repo (M4, done) and the worked examples are generic (M3, done). | No; decide L2 and L3 before the first push |
 | D6 | A personal detail in a committed comment ([M1](#medium)) | Reworded in the 2026-12-06 commit; older commits still carry it, and a fresh-history publish drops it. | Yes, if it should stay private (D1 covers it) |
 | D7 | Commit identity ([L1](#low)) | Publish under a GitHub noreply address or `hello@whenboat.com`. | Decide before the first push |
 | D8 | Horn sound ([M6](#medium)) | Keep the edit under a Pixabay carve-out, or replace it with an original recording. | Carve-out at minimum |
-| D9 | Logo provenance and the Woodstock name ([L18](#low)) | Record who made the mark; finish the name clearance. | Before promoting the repo |
+| D9 | Logo provenance ([L18](#low)) | Record who made the mark. | Before promoting the repo |
 | D10 | Test and demo coordinates ([L5](#low)) | Look at them on a map; move any that are a home, an office or a neighbour's house. | Yes, if any are |
 | D11 | Daily ingest in a public repo ([M15](#medium)) | Move the daily import to the Worker cron, or add a data-age alert outside GitHub. | Before relying on it |
 
@@ -87,10 +86,8 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 
 1. Settle the remaining personal items. M1 to M4 are done; L2, L3 and L5
    are left, as you decide.
-2. Clear the data gates: M5 (operator terms), M8 (ODbL carve-out), M6
-   (horn).
-3. Add the license files ([License structure](#license-structure)) and fix
-   the EULA sentence (M9).
+2. Add the carve-outs: M8 (ODbL) and M6 (horn).
+3. Add the license files ([License structure](#license-structure)).
 4. Slim the binaries ([Size plan](#size-plan)).
 5. Harden the workflows (L8). `.gitignore` is done (M11, L7).
 6. Publish with a fresh history to a new public repo (D1), then apply the
@@ -213,42 +210,28 @@ Status: **done**.
   the short attributed quotes the owner approved, and a neutral note that
   the transcript is kept privately.
 
-**M5. The operator timetable snapshot's redistribution license is
-unverified.**
+**M5. Operator timetable data in the repository.** Status: **settled**
+(owner, 2026-12-08): timetables are published facts, and the operators
+are public agencies.
 
 - Where: `**/sfbay-snapshot.{deflate,json}` in
   `apple/WhenBoat/Resources/Timetable/`, `apple/WhenBoatWatch/Timetable/`,
   `android/app/src/main/assets/timetable/` and `web/public/data/`; the
   study slices `web/brand/studies/marketing/demo-data.json` and the inline
   JSON in `a-quiet-billboard.html`, `b-app-first.html` and
-  `c-every-surface.html`. History: commits `a8a156e` and `17c1e2e`.
-- What: the snapshot sidecars and `web/src/pages/terms.md` say the
-  Mobility Database lists the feed as ODC-By (the sidecars' own "owner to
-  verify" note was reworded on 2026-12-06, since they are published at
-  `/data/` and linked from `/licenses`; the license itself is still
-  unconfirmed on the operator's site). A public repo adds a source-code redistribution channel that
-  can't be taken back. If the terms don't allow redistribution, this
-  becomes a high-severity problem that needs a history rewrite. Lead: the
-  untracked `docs/data/golden-gate-ferry.md` (around lines 184 and 1609)
-  records that the owner read the operator's developer page on 2026-12-05
-  and that it states ODC-BY. An automated re-fetch got HTTP 403, so it is
-  still **UNVERIFIED**. The hand-written fixture feeds are synthetic,
+  `c-every-surface.html`. The hand-written fixture feeds are synthetic,
   except the connections fixtures' real times: the operator-validation
   block in `service/fixtures/build.mjs` (copied from San Francisco Bay
   Ferry's feed and the water shuttle's printed schedule), the cases built
   from it and those marked "Real times" in
   `service/fixtures/connections/cases.json`, and the tables under
-  "Against the operator's marks" in `docs/domain/connections.md`. NOTICE
-  carves these out with the snapshot; replacing them with synthetic times
-  would remove them from the gate.
-- Scope: WT, IDX, HIST, GH (inside the debug-APK artifacts).
-- Fix (gate): open the operator's developer page in a browser and save a
-  dated copy outside the repo. Then replace the "Mobility Database lists"
-  wording with the confirmed wording and attribution in `THIRD_PARTY_NOTICES.md`,
-  `web/src/pages/terms.md` and the bundle tool that writes the sidecar
-  `license` string, and carve the paths out in NOTICE/REUSE.toml. If it
-  can't be confirmed, stop committing the snapshot, build it in CI
-  (`bundle-timetable.yml` exists) and publish without these paths.
+  "Against the operator's marks" in `docs/domain/connections.md`.
+- Sources: San Francisco Bay Ferry's feed
+  (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`) and Golden Gate
+  Ferry's (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`),
+  built by `service/tools/bundle-snapshot.ts`. NOTICE and
+  `THIRD_PARTY_NOTICES.md` list the paths, the sources and the
+  attribution lines.
 
 **M6. The Pixabay horn edit can't go under the code license.**
 
@@ -258,15 +241,13 @@ unverified.**
   `apple/WhenBoat/Resources/horn.caf` (in history since `0233f44`).
 - What: the unaltered download is not in the repo or history (all 2,586
   blobs checked by magic bytes; no MP3 at all). The edit (two cuts with
-  fades) becomes a standalone download in 4 places. MIT or Apache-2.0 would
-  grant rights WhenBoat doesn't hold, and Pixabay's terms forbid use in a
-  trademark or service mark.
+  fades) is a file in 4 places, and it isn't WhenBoat's own work, so it
+  stays out of the code license.
 - Scope: WT, IDX, HIST, GH (inside the APKs).
 - Fix: list the horn files in NOTICE/REUSE.toml as "Pixabay Content
   License (item 103003); not covered by LICENSE; not for reuse outside
   WhenBoat builds". Keep `edit.py` and `PROVENANCE.md` under LICENSE. Don't
   list the horn as a trademark. Add `*.mp3` to `.gitignore`. Optional:
-  check whether the item is a CC0 Freesound import (**UNVERIFIED**), or
   replace it with an original recording. The synthesized horns in early
   history need nothing.
 
@@ -305,21 +286,14 @@ yet.**
   `service/travel/*` closes the open owner item about publishing the build
   script and routing configuration.
 
-**M9. The Android EULA contradicts an open-source license.**
-
-- Where: `web/src/pages/terms.md:54` (Restrictions: no reverse engineering,
-  no sublicensing). Also deployed on whenboat.com.
-- Scope: WT, IDX, HIST, the live site.
-- Fix: once the license is chosen, add "The source code is available under
-  Apache-2.0 at <repo URL>; nothing in this EULA limits your rights under
-  that license." Keep the restrictions for the store binary and the brand
-  only. Include it in the legal review.
+**M9. The terms page and the source license.** `web/src/pages/terms.md`
+is the owner's page; the owner has the note on it.
 
 **M10. Actions artifacts become public with the repo.**
 
 - What: 36 unexpired artifacts, 180.8 MB: 7 `whenboat-debug-apk` (88.7
   MB), 2 `woodstock-debug-apk` (25.8 MB), 13 `web-screenshots` (57.1 MB),
-  11 `android-reports`, 3 `playwright-report`. The APKs redistribute the
+  11 `android-reports`, 3 `playwright-report`. The APKs carry the
   snapshot (M5), the horn edit (M6), Arimo and AndroidX as unreviewed debug
   builds. Contents were not downloaded or scanned (**UNVERIFIED**; they are
   built from the committed tree). The `android.yml` and `web.yml` uploads
@@ -507,8 +481,9 @@ GH. Fix: optional `gh cache delete --all` before a flip.
 `bundle-timetable.yml` (artifact `bundled-timetable`, 30 days, weekly)
 would publish a new downloadable copy of the operator-derived snapshot
 every week; `feed-smoke.yml` (`feed-provenance`, 90 days) holds only small
-provenance JSON. Neither has run yet. Scope: GH, workflows. Fix: under the
-M5 gate, upload only on `workflow_dispatch` or set `retention-days` to 1-7.
+provenance JSON. Neither has run yet. Scope: GH, workflows. Fix: upload only
+on `workflow_dispatch` or set `retention-days` to 1-7, to keep the
+artifact list short.
 
 **L13. Local-only refs, worktrees and dangling objects.** Two Codex
 checkpoint refs (one live under `refs/codex/`, one deleted but still named
@@ -527,12 +502,10 @@ tracked doc links to it (`docs/README.md`, `docs/product.md` and
 `docs/marketing/pitch.md` name the plan in plain text).
 `docs/data/golden-gate-ferry.md`
 (111 KB) holds stop IDs, names and coordinates extracted from that
-operator's feed, which records "no data license or developer terms found"
-and "All rights reserved", plus verbatim owner quotes. A `git add -A` would
-publish it. Scope: WT. Fix: keep it out of git until the operator gives
-written permission (store it privately, or add it to `.git/info/exclude`).
-If it is committed later, drop the feed-extracted tables and the owner
-quotes.
+operator's feed, plus verbatim owner quotes. A `git add -A` would publish
+it. Scope: WT. Fix: keep it out of git (store it privately, or add it to
+`.git/info/exclude`). If it is committed later, drop the owner quotes and
+any legal notes (rule 7 of [Keep it clean](#keep-it-clean)).
 
 **L15. Screenshots show Apple and Google system UI.** Home-screen, Lock
 Screen, Control Center and quick-settings shots in `docs/screenshots/ios/`
@@ -557,15 +530,12 @@ BlueOak and EPL appear only in dev and build tools that are neither
 vendored nor shipped. Fix: add `"license"` to `service/package.json` and
 `web/package.json`, keeping `"private": true`.
 
-**L18. Logo provenance and the Woodstock name.** `web/brand/whenboat-wake.svg`
+**L18. Logo provenance.** `web/brand/whenboat-wake.svg`
 (and everything `sync-assets.mjs` generates from it) and
 `web/brand/woodstock-harbor.svg` are described only as "supplied by the
-owner"; the SVGs themselves are clean. The Woodstock name clearance is
-still open (`docs/release/store-worksheet.md`), and "Woodstock" is a
-well-known mark held by others. Fix (D9): add `web/brand/PROVENANCE.md`
-saying who drew the mark and when (keep an assignment if someone else
-did), list the marks in TRADEMARKS.md, and finish the clearance before the
-store listing and before the repo promotes the name.
+owner"; the SVGs themselves are clean. Fix (D9): add
+`web/brand/PROVENANCE.md` saying who drew the mark and when, and list the
+marks in TRADEMARKS.md.
 
 **L19. Generated, non-deterministic screenshots are tracked.**
 `docs/screenshots/site/*.png` and `docs/screenshots/web/*.png` come from
@@ -594,7 +564,7 @@ paths are carved out (`NOTICE` and `TRADEMARKS.md` say so):
 | Paths | Terms | Notes |
 |---|---|---|
 | Everything not listed below, including `service/fixtures/**` except the real times in the next row | `LICENSE` (Apache-2.0) | |
-| `**/sfbay-snapshot.*` (4 copies); the marketing-study slices (`web/brand/studies/marketing/demo-data.json` and the inline JSON in `a-quiet-billboard.html`, `b-app-first.html`, `c-every-surface.html`); the connections fixtures' real times (M5) | Not Apache-2.0. San Francisco Bay Ferry: ODC-By 1.0 as listed by the Mobility Database (**UNVERIFIED** on the operator's site, M5). Golden Gate Ferry (in the snapshot): no published license; used with attribution only (owner decision 2026-12-06) | Attribution: "Timetable data from San Francisco Bay Ferry." and "Timetable data from Golden Gate Ferry." |
+| `**/sfbay-snapshot.*` (4 copies); the marketing-study slices (`web/brand/studies/marketing/demo-data.json` and the inline JSON in `a-quiet-billboard.html`, `b-app-first.html`, `c-every-surface.html`); the connections fixtures' real times (M5) | Not under LICENSE: the operators' published timetables, from their GTFS feeds (sources in `THIRD_PARTY_NOTICES.md`) | Attribution: "Timetable data from San Francisco Bay Ferry." and "Timetable data from Golden Gate Ferry." |
 | `**/sfbay-travel*`, `service/travel/sfbay-travel.json`, `service/travel/landmarks.json` | ODbL-1.0, © OpenStreetMap contributors | Share-alike; never under the code license (M8) |
 | `android/app/src/main/res/font/arimo_variable.ttf` | OFL-1.1 | Never relicensed |
 | `web/site/components/ui/*`, `web/site/lib/utils.ts` | MIT © shadcn | |
@@ -625,10 +595,10 @@ and the GitHub issue and PR templates):
 
 Files to change at the same time (done 2026-12-08: the README License
 section, the `"license"` fields and the checklist item; still open: the
-flag, the EULA sentence and `THIRD_PARTY_NOTICES.md`): the `README.md` License section;
+flag and `THIRD_PARTY_NOTICES.md`): the `README.md` License section;
 `SHOW_OSS=true` and `SOURCE_URL` in `web/site/lib/flags.ts`; `"license"` in
-`service/package.json` and `web/package.json`; the EULA sentence (M9);
-`THIRD_PARTY_NOTICES.md` (M5, M8); and close the checklist's "License for
+`service/package.json` and `web/package.json`;
+`THIRD_PARTY_NOTICES.md` (M8); and close the checklist's "License for
 this repository's source" item.
 
 ## History: fresh squashed history or git filter-repo
@@ -677,8 +647,6 @@ git config user.name "Zac Bowling"
 git config user.email "<public address>"   # GitHub noreply or hello@whenboat.com (D7)
 
 git checkout --orphan public               # index and files = main's tree, no history
-# Only if the M5 gate isn't cleared: drop the snapshot copies before committing.
-#   git rm -r --cached -- ':(glob)**/sfbay-snapshot.*' <study slices>
 # Point the GitHub templates at the public repo (they carry an OWNER/REPO placeholder).
 git grep -l 'OWNER/REPO' -- .github | xargs sed -i.bak 's|OWNER/REPO|<owner>/<public-repo>|g'
 find .github -name '*.bak' -delete && git add .github

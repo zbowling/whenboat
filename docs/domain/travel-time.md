@@ -3,8 +3,8 @@
 > **Approved 2026-12-06: build as recommended.** The owner accepted every
 > "(recommended)" choice under [Open owner decisions](#open-owner-decisions),
 > including the v1 surfaces (iPhone, iPad and Android phones), Android
-> precise location, the ODbL derivative-database path with the table
-> published on whenboat.com, and "location only moves leave-by earlier".
+> precise location, publishing the table under ODbL 1.0 on
+> whenboat.com, and "location only moves leave-by earlier".
 > They also approved downloading the operator GTFS ZIP for stop coordinates.
 > Tuning numbers stay UNVERIFIED until real data replaces them.
 >
@@ -190,9 +190,9 @@ lower and upper bounds, bundled as its own ODbL-licensed file.**
 | **GraphHopper 11.1** (Apache-2.0), one jar on the JDK 21 already installed with mise | **Recommended; already running locally** | One import serves foot and car. The open-source `/spt` endpoint with `reverse_flow=true` gives time and distance from every reachable node to one point in one call: about 52 localhost calls in all (gates × 2 walk profiles, terminals × 2 drive profiles). No Docker, no Homebrew, no Python. |
 | Valhalla 3.9.3 (MIT) | Runner-up | Not in homebrew-core; the `pyvalhalla` wheel works but adds Python packaging and its own tile config. |
 | OSRM 26.11.0 (BSD-2) | Works, heavier | Brew pulls boost, tbb, lua and libarchive (sizes UNVERIFIED); one dataset and server per profile. |
-| Google Routes / Distance Matrix | **Not allowed** | GMP Terms §3.2.3(a–c) forbid pre-fetching, storing, rehosting or creating content from directions and distance-matrix results; Service Specific Terms allow caching only lat/lng for 30 days. Runtime use would also send rider coordinates to Google. |
-| OSRM / FOSSGIS / `valhalla1.openstreetmap.de` demo servers | **Not allowed** | Their terms ban scraping, heavy use and mass downloading. A shipped table built from them is exactly that. |
-| openrouteservice (HeiGIT) | Fallback only | Needs an account and key only the owner can create; whether results may be stored is UNVERIFIED (the current ToS sits behind a JavaScript app). |
+| Google Routes / Distance Matrix | **Not used** | The table is built from OpenStreetMap only. Runtime use would also send rider coordinates to Google. |
+| OSRM / FOSSGIS / `valhalla1.openstreetmap.de` demo servers | **Not used** | Shared public demo servers; WhenBoat runs its own router instead. |
+| openrouteservice (HeiGIT) | Fallback only | Needs an account and key only the owner can create. |
 | Apple MapKit ETA or any runtime API | **Not allowed** | It sends the rider's position off the device (invariant 5). |
 
 ## The travel table
@@ -277,11 +277,9 @@ All coordinates above are placeholders.
   - `gtfs`: the operator's `stops.txt`. Gates are seeded from the platform
     stops (`location_type` 0) under each terminal's parent station.
 - **Never** digitise points from Google, Apple, Bing or any other
-  commercial map imagery. Their terms forbid deriving data, and the result
-  couldn't be relicensed under ODbL.
+  commercial map imagery: points come only from the three sources above.
 - If any point comes from GTFS, add the operator's credit to the table's
-  attribution and sidecar ("Terminal locations: San Francisco Bay Ferry";
-  ODC-By per the Mobility Database, UNVERIFIED). **Built:** the table's
+  attribution and sidecar ("Terminal locations: San Francisco Bay Ferry"). **Built:** the table's
   `attribution` stays one string, because every reader decodes it as one:
   the credits joined with "; " (`© OpenStreetMap contributors; Terminal
   locations: San Francisco Bay Ferry; Terminal locations: Golden Gate
@@ -340,7 +338,7 @@ Everything here is UNVERIFIED and owner-pending like the rest of the table.
   OpenStreetMap graph. Each point read from that feed carries
   `feed: "goldengateferry"` in the region config, and the table's
   attribution gains "Terminal locations: Golden Gate Ferry" (a name, no
-  logo). The feed publishes no license.
+  logo).
 - **Larkspur and Sausalito** board out on a pier that OSM tags private or
   customers-only past the fare gates. `foot` snaps the stop 32 m and 70 m
   away, over the 25 m limit, so the walk routes to that snap (an `osm`
@@ -565,13 +563,11 @@ switch is on, and keep it in memory.
 
 ### License and attribution
 
-- **Treat the table as an ODbL Derivative Database.** This is recommended:
-  there is no OSMF ruling on travel-time grids, so either reading is
-  UNVERIFIED, and this one costs almost nothing.
+- **The table is published under ODbL 1.0**, as data derived from
+  OpenStreetMap (owner decision 2026-12-06).
   - License the file under ODbL 1.0, with the license, attribution and
     notice inside it and in the sidecar (§4.2, §4.4a).
-  - Keep it a **separate file**, never merged into `sfbay-snapshot`, so the
-    ODC-By timetable stays ODC-By (§4.5a, collective database).
+  - Keep it a **separate file**, never merged into `sfbay-snapshot`.
   - **Offer it to the people who see the estimates** (§4.6). The Produced
     Work is the estimate on screen, so the offer has to reach riders, not
     only sit at a URL:
@@ -587,11 +583,8 @@ switch is on, and keep it in memory.
       contains the paragraph.
     - `THIRD_PARTY_NOTICES.md` gets the same paragraph.
   - Publish the method: the script, GraphHopper config, custom models and
-    provenance (§4.6). It matters while open source is undecided.
-  - A FairPlay-protected App Store binary is restricted distribution, so
-    the unrestricted copy goes alongside it (§4.7b). That the App Store
-    needs this is an interpretation (UNVERIFIED), but the copy covers it
-    either way.
+    provenance (§4.6).
+  - An unrestricted copy is served alongside the app-store builds (§4.7b).
 - **Attribution text:** `© OpenStreetMap contributors`, linked to
   `https://www.openstreetmap.org/copyright` (the URL is pinned in
   fixtures). It is shown:
@@ -2866,14 +2859,12 @@ unless noted. `held` is given when it's not simply the band's candidate.
    - Still needed either way: the operator GTFS ZIP (31,590 B) to read the
      gates from `stops.txt`.
 3. **License path.**
-   - Treat the table as an ODbL Derivative Database (recommended).
+   - Publish the table under ODbL 1.0 (recommended).
    - Serve plain copies at whenboat.com/data/ and whenboat.app/data/,
      including the inflated JSON.
    - State the offer on `/licenses#travel` and link it from Settings.
-   - Publish the method (script, config, provenance) even if the repo
-     stays closed.
-   - Accept the parallel copy as covering §4.7b for the App Store
-     (interpretation, UNVERIFIED).
+   - Publish the method (script, config, provenance).
+   - Serve the unrestricted parallel copy (§4.7b).
    - Accept that the Mac app carries the file unread (recommended), or ask
      for exclusion from the macOS slice.
 4. **Commit derived data.** Extend the bundled-snapshot exception to
@@ -2961,7 +2952,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
       owner questions B1 to B11).
     - Another estimated mode (a scooter) needs its own `maxAge`,
       `maxRadius`, `maxSpread`, `noNetPad` and `moving` rule, as bike got,
-      plus a routing profile with a license review and a table-size check;
+      plus a routing profile with its data sources listed and a table-size check;
       the agent-side steps are in
       [guides/travel-mode.md](../guides/travel-mode.md).
     - An in-app "move alert earlier" notice for an armed reminder when the

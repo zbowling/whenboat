@@ -205,8 +205,7 @@ Deferred on purpose for v1 ([product.md](product.md) §6: ship the timetable
 first). Researched **2026-12-06**.
 
 Using VHF Automatic Identification System (AIS) broadcasts could give
-WhenBoat independent vessel awareness without waiting on 511/Swiftly
-redistribution permission:
+WhenBoat independent vessel awareness without 511 or Swiftly:
 
 - **Assigned vessel → bike capacity:** identify which boat is inbound (e.g.
   *Hydrus*, 50 bikes, vs *Peralta*, 20 bikes) for bike commuters.
@@ -219,14 +218,14 @@ redistribution permission:
 
 ### Data sources & exchanges (checked 2026-12-06)
 
-| Source | Access model | App / commercial use | Notes |
+| Source | Access model | Access terms (see each site) | Notes |
 |---|---|---|---|
-| **Own SDR station (`AIS-catcher`)** | Passive receive-only VHF on **161.975 / 162.025 MHz** | **Clean rights** — you own your own reception (47 U.S.C. § 605(a) explicitly exempts ship-related radio broadcasts; receive-only needs no FCC license; never transmit) | One TCXO RTL-SDR monitors both AIS channels simultaneously and HTTP-POSTs filtered JSON to a Cloudflare Worker (~2–10 s latency, no rate limits). Indoor/attic 162 MHz dipole: ~5–15 NM LOS; rooftop marine whip: ~30–50+ NM LOS. |
-| **AISHub (`aishub.net`)** | **Free barter exchange** (contribute a local SDR feed → receive aggregated REST JSON/XML/CSV or NMEA) | **Allowed** in commercial/public apps with attribution (`Data: AISHub contributors` + link to `https://www.aishub.net`). **No reselling/forwarding raw feeds.** | ~1 req/min API polling. Pairs well with an own SDR for redundancy and North Bay / Vallejo coverage behind terrain. |
-| **Open Waters AIS (`openwaters.io`)** | Open replacement for AISStream (`wss://ais.openwaters.io/v1/stream`, GeoJSON bbox API; `aiscast` is AGPL-3.0) | Free for personal use; commercial app use requires contributing a receiver (within volume limits) or a paid plan | SF Bay coverage depends on active local feeders. |
+| **Own SDR station (`AIS-catcher`)** | Passive receive-only VHF on **161.975 / 162.025 MHz** | WhenBoat's own receiver; receive only, never transmit | One TCXO RTL-SDR monitors both AIS channels simultaneously and HTTP-POSTs filtered JSON to a Cloudflare Worker (~2–10 s latency, no rate limits). Indoor/attic 162 MHz dipole: ~5–15 NM LOS; rooftop marine whip: ~30–50+ NM LOS. |
+| **AISHub (`aishub.net`)** | **Free barter exchange** (contribute a local SDR feed → receive aggregated REST JSON/XML/CSV or NMEA) | Members contribute a feed; attribution line `Data: AISHub contributors` with a link to `https://www.aishub.net` | ~1 req/min API polling. Pairs well with an own SDR for redundancy and North Bay / Vallejo coverage behind terrain. |
+| **Open Waters AIS (`openwaters.io`)** | Open replacement for AISStream (`wss://ais.openwaters.io/v1/stream`, GeoJSON bbox API; `aiscast` is AGPL-3.0) | Free tier, contributor tier and paid plans (openwaters.io) | SF Bay coverage depends on active local feeders. |
 | **AISStream (`aisstream.io`)** | Previously free WebSocket | **Do not use** — shutting down permanently **2026-12-31**; new signups and API keys already disabled | — |
-| **MarineTraffic / VesselFinder / Spire** | Commercial paid APIs | Paid license only (scraping violates ToS) | — |
-| **Digitraffic / NOAA MarineCadastre** | Open government data | Free / CC-BY | Digitraffic is Northern Europe only; MarineCadastre is historical only (USCG NAIS has no public live stream). |
+| **MarineTraffic / VesselFinder / Spire** | Commercial paid APIs | Paid plans | — |
+| **Digitraffic / NOAA MarineCadastre** | Open government data | Free, published under CC-BY | Digitraffic is Northern Europe only; MarineCadastre is historical only (USCG NAIS has no public live stream). |
 
 ### What SF Bay ferries broadcast & technical catches
 

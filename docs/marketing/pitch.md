@@ -54,9 +54,9 @@ Everything that isn't built yet is labelled **Coming**
 - **Don't promise "never miss a boat".** We can't keep that promise. Also
   avoid "real-time", "live", "smart", "AI", "seamless" and "revolutionary".
 - **Don't say "Bay Area ferries" or "every ferry".** Only San Francisco Bay
-  Ferry routes are covered. Golden Gate Ferry isn't: its spec is being
-  written and its data terms are unverified. Don't write "yet" or "coming"
-  for it until the owner says so.
+  Ferry and Golden Gate Ferry routes are covered (Golden Gate Ferry since
+  2026-12-07; see #8). Don't write "yet" or "coming" for any other operator
+  until the owner says so.
 - **No "notify me" email box** for the store launch. Collecting an email
   address would break "no accounts, nothing about you" and would need a
   privacy-policy change.
@@ -472,9 +472,10 @@ What it would mean, in plain terms:
 
 What it would *not* cover (for the owner):
 
-- The timetable stays under the operator's terms, which aren't verified yet.
-- The horn is our edit of a Pixabay sound. Its license doesn't allow
-  redistributing the unaltered sound. Only our edit ships.
+- The timetable data: the operators' published timetables, with their
+  attribution lines.
+- The horn is our edit of a Pixabay sound (Pixabay Content License). Only
+  our edit ships.
 - The name, the mark and the icons. Consider keeping them under a separate
   trademark note so that forks rename themselves.
 - Before inviting contributors: add `CONTRIBUTING.md`, a code of conduct and
@@ -644,14 +645,14 @@ line.
 | 3 | Rounds down; a late boat never adds time | docs/domain/leave-time.md; [AGENTS.md](../../AGENTS.md) invariant 4 | OK |
 | 4 | Says `Timetable expired` instead of guessing | docs/domain/leave-time.md (Boards); [docs/architecture.md](../architecture.md) | OK |
 | 5 | Computed on your device | docs/architecture.md (Principles) | OK |
-| 6 | Times come from SF Bay Ferry's published timetable, unchanged | [docs/data-pipeline.md](../data-pipeline.md); `service/src/regions/sfbay.ts`; [web/src/pages/licenses.md](../../web/src/pages/licenses.md) | OK, caveat: the data license is unverified ([checklist](../release/checklist.md), Data rights). Confirm the attribution wording. |
+| 6 | Times come from SF Bay Ferry's published timetable, unchanged | [docs/data-pipeline.md](../data-pipeline.md); `service/src/regions/sfbay.ts`; [web/src/pages/licenses.md](../../web/src/pages/licenses.md) | OK. The attribution is "Timetable data from San Francisco Bay Ferry." |
 | 7 | Covers every SF Bay Ferry route, including the named terminals and the water shuttle | `service/src/regions/sfbay.ts` (terminal catalog) | OK |
 | 8 | Other ferry operators aren't included | `service/src/regions/sfbay.ts` (two operators since 2026-12-07) | OK: the page names San Francisco Bay Ferry and Golden Gate Ferry, and no other. See #55. |
 | 9 | Timetable built into the apps; answers from the first launch, offline | [docs/platforms/apple.md](../platforms/apple.md) (Data flow, step 0); [docs/platforms/android.md](../platforms/android.md) (Bundled snapshot) | OK, caveat: the watch carries 8 days and the phone the full bundle (87 days when written). Once it runs out, it says expired. |
 | 10 | The web board keeps working after load and remembers about a week | [docs/platforms/web.md](../platforms/web.md) (Offline cache); [web/src/pages/support.md](../../web/src/pages/support.md) | OK, caveat: there's no service worker, so a reload with the site itself unreachable won't load the page. |
 | 11 | Commute mode: morning points to work, evening points home, automatically; one tap flips it | docs/domain/leave-time.md (Direction) | OK today. Changes with [commute-model.md](../domain/commute-model.md) (direction from where you are, owner decision 2026-12-06): swap the line when that ships ([C1](#c-when-the-commute-model-ships)), not before. |
 | 12 | In the apps you can time your walk | [docs/privacy/inventory.md](../privacy/inventory.md) (Stopwatch samples); web/src/pages/apps.astro | OK. Re-check against commute-model.md when it's approved. |
-| 13 | Leave alerts play a real boat-horn recording, "toot-toot"; Quiet option | [web/brand/horn/PROVENANCE.md](../../web/brand/horn/PROVENANCE.md); docs/domain/leave-time.md (Catch this boat) | OK, caveat: confirm the Pixabay license at publication. |
+| 13 | Leave alerts play a real boat-horn recording, "toot-toot"; Quiet option | [web/brand/horn/PROVENANCE.md](../../web/brand/horn/PROVENANCE.md); docs/domain/leave-time.md (Catch this boat) | OK |
 | 14 | Alerts go off with the app closed and no signal | docs/platforms/apple.md (Reminders); docs/platforms/android.md (`RECEIVE_BOOT_COMPLETED`, exact alarms) | OWNER TO CONFIRM: built, but the audible horn on real hardware isn't tested yet ([docs/testing.md](../testing.md)). Test before launch. |
 | 15 | Says `Boat horn set…` only after the phone accepted it | docs/domain/leave-time.md; docs/platforms/apple.md; docs/platforms/android.md | OK |
 | 16 | Your watch gets a tap (not the horn) | docs/platforms/apple.md (the horn plays on the phone; the watch uses a haptic) | OK |
@@ -677,11 +678,11 @@ line.
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live data needs written MTC authorization. |
 | 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
 | 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
-| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built; on the App Store for iPhone and iPad since 2026-12-08, Android coming soon to Google Play. OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"), and clear "Woodstock" for trademark (it's also a well-known cartoon character and a festival). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
+| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built; on the App Store for iPhone and iPad since 2026-12-08, Android coming soon to Google Play. OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. Still not on the page. |
 | 42 | Open source (optional block) | [LICENSE](../../LICENSE) (Apache-2.0); README; checklist | License chosen (Apache-2.0, 2026-12-08). Publish the block only once the repository is public. |
-| 43 | Footer attribution "Timetable data from San Francisco Bay Ferry" | `OPERATOR_ATTRIBUTION` in web/src/lib/config.ts (the service manifest's words, `service/src/regions/sfbay.ts`); web/src/pages/licenses.md; web/src/pages/terms.md (Attribution line) | OK, caveat: wording depends on the unverified data license (#6). The built footer takes the board's constant, so the two sites can't drift. terms.md still gives "Schedule data: San Francisco Bay Ferry" as an example in its reuse rules. |
+| 43 | Footer attribution "Timetable data from San Francisco Bay Ferry" | `OPERATOR_ATTRIBUTION` in web/src/lib/config.ts (the service manifest's words, `service/src/regions/sfbay.ts`); web/src/pages/licenses.md; web/src/pages/terms.md (Attribution line) | OK. The built footer takes the board's constant, so the two sites can't drift. terms.md still gives "Schedule data: San Francisco Bay Ferry" as an example in its reuse rules. |
 | 44 | Trip planners look for the quickest door-to-door trip; many don't plan for driving and parking; a poor bus connection can drop the ferry | The owner's experience ([product.md](../product.md#1-the-problem-ferry-first-commuters), owner direction 2026-12-06) | OK, caveat: an opinion, not a measured claim. Keep it general and hedged ("don't always", "many", "can"), and never name an app. |
 | 45 | A boat every 30 to 60 minutes (at commute times, depending on the route) | Bundled timetable `sb-2026-12-04-e226a46c`, weekday Tue 2026-12-08: median gap between departures 6–10 AM and 4–8 PM. Seaplane → SF 30 / 42, SF → Seaplane 55 / 50, Oakland → SF 40 / 65, SF → Oakland 35 / 65, Harbor Bay → SF 60 / 60, Richmond → SF 58 / 60, Vallejo → SF 75 / 40. | OK, caveat: true of most routes at commute times. Vallejo's morning and some evening gaps are longer, and outside commute hours gaps reach 1.5 to 3 hours. Never write "every 30 minutes". Re-check when the timetable changes. |
 | 46 | WhenBoat assumes you're taking the boat; it doesn't compare modes or route around the ferry | [product.md](../product.md#1-the-problem-ferry-first-commuters) ("What follows for the product"); the engine has no trip planner | OK |
@@ -706,7 +707,7 @@ line.
    Done 2026-12-06.
 4. **Telemetry** (#29): decided 2026-12-06, none in v1 and opt-in later.
 5. **Open source and a license** (#42).
-6. **Woodstock:** the name, a trademark check, and the fare claim (#39, #41).
+6. **Woodstock:** the name and the fare claim (#39, #41).
 7. **Horn and alerts on real devices** (#14).
 8. **The marketing page's own stack.** Adding React, shadcn or Tailwind
    makes `/licenses` wrong ("no third-party code", "no web fonts"). List the

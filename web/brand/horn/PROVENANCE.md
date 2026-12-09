@@ -7,15 +7,9 @@
 - **Source recording:** "boat horn", Pixabay sound effect ID **103003**,
   uploaded by the **freesound_community** account. The owner supplied the
   download (`freesound_community-boat-horn-103003.mp3`, 4.2 s, 24 kHz MP3).
-- **License:** Pixabay Content License.
-  - Allows free commercial and non-commercial use with no attribution
-    required, including inside an app or product.
-  - Prohibits selling or redistributing the sound unaltered as a standalone
-    file.
-  - **Owner to confirm** the license on the item's Pixabay page at release
-    time, and keep a copy of the original download with the date for
-    records. This repo does not include the original recording, only our
-    edit.
+- **License:** Pixabay Content License
+  (`https://pixabay.com/service/license-summary/`). This repo does not
+  include the original recording, only our edit.
 - **Our edit:** `edit.py` (Python standard library only) takes the
   recording converted to 44.1 kHz mono WAV and produces the edit:
   - First blast: 0.42 s starting at the horn's onset (0.40 s into the

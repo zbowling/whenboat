@@ -217,7 +217,7 @@ tried on a device).
   UNVERIFIED). WhenBoat sends nothing itself and can't see or control
   that.
 - **Upstream data:** San Francisco Bay Ferry GTFS (operator-direct). 511.org
-  GTFS-Realtime is disabled until MTC authorizes redistribution. There is no
+  GTFS-Realtime is disabled; turning it on is the owner's call. There is no
   Swiftly integration or key. Advisories are written by the owner.
 
 ## Woodstock by WhenBoat

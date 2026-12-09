@@ -614,7 +614,7 @@ owner wording change, listed below).
 
 These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 
-- Woodstock: the name, a trademark check, and the fare claim. The aside now
+- Woodstock: the name and the fare claim. The aside now
   shows the built app (`woodstock/ios/main-dark.png`).
 - The hero's default route. San Francisco Ferry Building → Alameda
   Seaplane has no weekend service, so on the real time the hero reads `No

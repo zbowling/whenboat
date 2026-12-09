@@ -5,16 +5,15 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The Apache License covers the source code, scripts, documentation and the
 hand-written fixtures in this repository. It does NOT cover the material
-listed below, which keeps its own terms or has none granted. Full details,
-sources and attributions are in THIRD_PARTY_NOTICES.md.
+listed below. Full details, sources and attributions are in
+THIRD_PARTY_NOTICES.md.
 
-Timetable data (not Apache-2.0; each operator's own terms)
-  San Francisco Bay Ferry: Open Data Commons Attribution (ODC-By), as
-  listed by the Mobility Database; not yet confirmed on the operator's
-  site. Timetable data from San Francisco Bay Ferry.
-  Golden Gate Ferry: the operator publishes no license for its feed; its
-  times are used with attribution only. Timetable data from Golden Gate
-  Ferry.
+Timetable data
+  The operators' published timetables, from their GTFS feeds:
+  Timetable data from San Francisco Bay Ferry.
+    https://gtfs.sanfranciscobayferry.com/gtfs.zip
+  Timetable data from Golden Gate Ferry.
+    https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip
   Paths:
     **/sfbay-snapshot.* (both operators)
     web/brand/studies/marketing/demo-data.json and the inline timetable

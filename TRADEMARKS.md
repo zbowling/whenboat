@@ -37,10 +37,10 @@ must:
 
 1. Use a different product name that won't be confused with WhenBoat.
 2. Replace the icons and mark: edit `web/brand/*` and run `make assets`.
-3. Replace the horn sound (`web/brand/horn/*`) with one you have the
-   rights to and run `make assets`, which copies it into the apps and the
-   web board (or remove it and those copies). It is under the Pixabay
-   Content License and isn't licensed for your build ([NOTICE](NOTICE)).
+3. Replace the horn sound (`web/brand/horn/*`) with your own and run
+   `make assets`, which copies it into the apps and the web board (or
+   remove it and those copies). WhenBoat's horn is an edit of a Pixabay
+   sound and isn't part of the code license ([NOTICE](NOTICE)).
 4. Change the bundle and application ids (`apple/project.yml`,
    `android/app/build.gradle.kts`) and the domains it talks to.
 5. Not suggest that it is endorsed by WhenBoat or by any ferry operator.

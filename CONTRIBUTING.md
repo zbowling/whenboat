@@ -119,5 +119,7 @@ have in public history (a GitHub `noreply` address works).
 
 Code, docs and fixtures you contribute are licensed under
 [Apache-2.0](LICENSE). Data, fonts, the horn sound and the WhenBoat names
-and icons have their own terms ([NOTICE](NOTICE), [TRADEMARKS.md](TRADEMARKS.md));
-don't mix new material into those paths without checking first.
+and icons aren't under Apache-2.0 ([NOTICE](NOTICE), [TRADEMARKS.md](TRADEMARKS.md));
+don't mix new material into those paths without asking first.
+Docs and comments state facts about data sources (where, how, when
+checked) and never legal opinions ([AGENTS.md](AGENTS.md)).

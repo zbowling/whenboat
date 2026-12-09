@@ -23,7 +23,7 @@ The local static cron replaces the demo pointer with real (non-synthetic) data. 
 1. Cloudflare: R2 buckets `whenboat-data-staging` / `whenboat-data-production`; Analytics Engine datasets are created on first write. Decide the plan (see "Free plan" below).
 2. Custom domain for the production API: `api.whenboat.com`, the route in `wrangler.api.jsonc` (`env.production`, `custom_domain: true`, `workers_dev: false`). The `whenboat.com` zone must be on your Cloudflare account; wrangler creates the DNS record on the first production deploy. Every release client already points there (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`), and `test/unit/config.test.ts` fails if the route, the contract's `servers` or any of those drift apart: change them together. Staging has no custom domain yet and is served on its workers.dev URL (`workers_dev: true`), like the web's staging; add a route there once you pick a staging host.
 3. R2 API token for GitHub Actions: *Object Read & Write*, **scoped to the one bucket**. Add repository secrets `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. Without them `ingest.yml` skips with a notice.
-4. Optional, after MTC authorization (release blocker): one 511 token **per environment**, because 511's 60 calls/hour quota is per token while each environment keeps its own call budget (arithmetic in [data-pipeline.md](data-pipeline.md#budget-arithmetic)).
+4. Optional, once the owner turns 511 on: one 511 token **per environment**, because 511's 60 calls/hour quota is per token while each environment keeps its own call budget (arithmetic in [data-pipeline.md](data-pipeline.md#budget-arithmetic)).
    - Production: `npx wrangler secret put API_KEY_511 -c wrangler.ingest.jsonc --env production`.
    - Staging (optional): a **different** token, `npx wrangler secret put API_KEY_511_NONPROD -c wrangler.ingest.jsonc --env staging`. Without it staging never polls; it ignores `API_KEY_511`, so the production token can't end up spending staging's budget too.
    The API Worker has no secrets.
@@ -227,8 +227,8 @@ Free allowances (checked 2026-12-05): Workers 100k requests/day, 10 ms CPU/invoc
 
 ## Release blockers (owner input needed)
 
-1. **511 redistribution**: written MTC authorization before serving 511-derived realtime publicly; a 511 token for production (and a separate one if staging should poll); confirm SF Bay Ferry's 511 operator id (`SB`, UNVERIFIED) and that `https://api.511.org/transit` works (UNVERIFIED; docs show http).
-2. **GTFS license**: confirm ODC-By (UNVERIFIED) and attribution text; the manifest publishes `license: null` until `verified: true` in `src/regions/sfbay.ts`.
+1. **511 realtime**: off until the owner turns it on; a 511 token for production (and a separate one if staging should poll); confirm SF Bay Ferry's 511 operator id (`SB`, UNVERIFIED) and that `https://api.511.org/transit` works (UNVERIFIED; docs show http).
+2. **Attribution text**: "Timetable data from San Francisco Bay Ferry." and "Timetable data from Golden Gate Ferry." (`src/regions/sfbay.ts`). The manifest publishes `license: null` while a source's `verified` is `false` there.
 3. **Names and domains**: worker/bucket names (TODO-owner) and a staging API host (none yet; staging uses workers.dev). Production hosts are decided (`whenboat.com`, `api.whenboat.com`, the contract's terms link `https://whenboat.com/terms`); the zones exist, the first production deploy was made on 2026-12-06 and `/terms` is live (its Woodstock and ZIP additions since then still need a site redeploy).
 4. **Plan choice** (Free + GitHub Actions import, or Paid + in-Worker import) and the R2/GitHub secrets above.
 5. **Verify R2 S3 conditional PUT** on a real bucket (step 5 of setup).

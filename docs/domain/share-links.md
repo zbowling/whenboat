@@ -428,7 +428,7 @@ Evaluate in order. The first match wins.
   - Apple's `appclip.apple.com` default link: what it shows on Android and
     desktop is UNVERIFIED, and a whenboat.app link works everywhere.
 
-  The first two need the operator's permission and would risk implying
+  The first two involve the operator's own places and could read as
   endorsement.
 
 ### The installed app (universal link or App Link)
@@ -1386,8 +1386,8 @@ the no-slash form; production is UNVERIFIED):
    counts on a device; test `SharePreview` against a plain URL item; run
    App Clips Diagnostics; produce an App Thinning report from a signed
    archive.
-10. **Checklist.** Add "inside App Clips" to the SF Bay Ferry license item
-    (the clip is a new place the snapshot is redistributed).
+10. **Notices.** Add App Clips to the places that carry the snapshot
+    (`THIRD_PARTY_NOTICES.md` and `/licenses`).
 11. **Advanced experiences** aren't needed in v1, and never for measuring
     routes ([Privacy](#who-learns-what)). They're only for App Clip Codes,
     Maps, iOS 16.3 and earlier, or a second card. Whether two apps can
@@ -1691,7 +1691,7 @@ The service passes nothing: it serves no link.
    - platforms/web.md, android.md and apple.md (deep links, owner inputs,
      the offline wording);
    - release/checklist.md (App IDs and prefix, link host, assetlinks, Bot
-     Fight Mode for the zone, "inside App Clips" on the license item) and
+     Fight Mode for the zone) and the notices (App Clips carry the snapshot), and
      store-worksheet.md (both reviewer notes, the App Clip URLs);
    - the AGENTS.md summaries (web: "URLs carry from/to only");
    - the `android/gradle.properties` and `Base.xcconfig` comments;
@@ -1869,7 +1869,7 @@ reason is given.
 | 19 | "Never carries anything about the sharer" overstated (minor) | Reworded everywhere; the trade-off in decision 5; the fragment form as an option, UNVERIFIED until devices prove it. |
 | 20 | Server table incomplete (minor) | Preview fetch row, 102093 for the launch request, App Clip analytics, the no-measurement rule, the label item rewritten from Apple's pages. |
 | 21 | Reviewer note says "sends nothing" (minor) | Both notes rewritten per guideline 2.3.1(a), with Woodstock's Monday case; added to store-worksheet.md in the docs step. |
-| 22 | The size probe wasn't the v1 clip (minor) | Stated as an upper bound; the linkage check; "inside App Clips" on the license item. |
+| 22 | The size probe wasn't the v1 clip (minor) | Stated as an upper bound; the linkage check; App Clips added to the places that carry the snapshot. |
 | 23 | Clip alerts go stale silently (minor) | The confirmation caption and the sheet footer, pinned in the clip UI test. |
 | 24 | Arrival given as fact in share text (minor) | Three wordings under decision 6, `scheduled to arrive` recommended, pinned for h12 and h24. |
 | 25 | `SharePreview` may stop the clip launch (minor) | UNVERIFIED with a device test; the plain URL item as the fallback. |

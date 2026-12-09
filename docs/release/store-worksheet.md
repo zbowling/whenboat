@@ -33,7 +33,7 @@ estimates" below, stop being true) and adds the journey line
 - **Operators by name only.** San Francisco Bay Ferry and Golden Gate
   Ferry are named as the timetables' publishers, always with the
   not-affiliated line; no operator logo or colour in any screenshot.
-  Keywords carry no operator names (other parties' trademarks).
+  Keywords carry no operator names.
 - **Keywords** don't repeat the app name, the category or a word already in
   the name or subtitle (Apple indexes those already).
 - Engine strings (`Leave in 12 min`, `Timetable expired`) are quoted
@@ -491,9 +491,9 @@ the 1.0 submission; the Play copy is a draft.
 | Category | Travel (`LSApplicationCategoryType`); owner to confirm | Travel & Local; owner to confirm |
 | Icon | generated, `apple/Woodstock/Resources/Assets.xcassets` | `android/store/woodstock/play-icon-512.png` (generated) |
 
-The owner accepted the name "Woodstock by WhenBoat" on 2026-12-05; the
-trademark check and reserving the name are still open
-([checklist.md](checklist.md#data-rights-verify-before-any-public-release)).
+The owner accepted the name "Woodstock by WhenBoat" on 2026-12-05;
+reserving the name is still open
+([checklist.md](checklist.md#data-sources-and-names)).
 The name is the shuttle boat's, never a bird: no bird imagery anywhere,
 and no operator logos or colours.
 
@@ -502,7 +502,7 @@ and no operator logos or colours.
 Listing copy isn't engine text. The apps still say `ferry` in engine strings
 (an open owner decision); the listing says `boat` and `shuttle`, with no
 commute words ([woodstock.md](../design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
-"Woodstock" is the shuttle boat's name; the trademark check is still open.
+"Woodstock" is the shuttle boat's name.
 
 - **Subtitle (Apple)** (29/30): `Oakland–Alameda water shuttle`. It puts
   the route people search for next to a name that doesn't say it. The

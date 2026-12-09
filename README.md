@@ -79,9 +79,10 @@ warranties or conditions of any kind; see sections 7 and 8 of the license.
 A departure time from WhenBoat is an estimate from a published timetable:
 always check the operator's own notices before you rely on it.
 
-Some files keep their own terms and aren't covered by Apache-2.0: the
-timetable and travel-time data, the Arimo font, the horn sound, and the
-WhenBoat names, mark and icons. [NOTICE](NOTICE) lists them,
+Some files aren't covered by Apache-2.0: the timetable data (the
+operators' published timetables), the OpenStreetMap travel-time table
+(ODbL 1.0), the Arimo font (OFL 1.1), the horn sound, and the WhenBoat
+names, mark and icons. [NOTICE](NOTICE) lists them,
 [TRADEMARKS.md](TRADEMARKS.md) says what forks must change, and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the sources and
 attributions. WhenBoat is independent and isn't affiliated with any ferry

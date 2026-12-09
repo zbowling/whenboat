@@ -140,7 +140,7 @@ Tests: `service/test/unit/source-copies.test.ts`, hand-written feeds only: each 
 
 Built in the service on 2026-12-06 (`IMPORTER_VERSION` 4) for Golden Gate Ferry, the second source in `sfbay`. **It is on in staging and production since 2026-12-07** (one commit, which can be reverted alone; below). Nothing a deployed Worker or the scheduled import does changes until the owner publishes it with `import --add-sources` (below); from that run on, the published version id is `sfbay-<sha8>` and SF Bay Ferry's trips, ids and times are what they were ("Versions are content-derived", "Before production"). The engines' per-operator rules are built in the apps, the web board and `/departures` ([leave-time.md](domain/leave-time.md#several-operators), pinned by `service/fixtures/operators/cases.json`). The travel table holds the new terminals since 2026-12-07 ("Travel-time table" below). Not built yet: the items under "Deferred". Tests: `service/test/unit/operators.test.ts` (hand-written inputs; the feed fixture is `fixtures/feeds/golden-gate`) and `golden-gate-feed.test.ts` (the District's real ZIP from a local copy, skipped without one).
 
-Owner decision, 2026-12-06: Golden Gate Ferry is a go. The District is a public agency with public timetables, and its name is used only to say whose times these are. Data comes from the District's own feed (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), never 511. The attribution is "Timetable data from Golden Gate Ferry." No logos. The feed publishes no license (`license: null`).
+Owner decision, 2026-12-06: Golden Gate Ferry's timetable is in WhenBoat. The District is a public agency, its timetables are published, and its name is used only to say whose times these are. Data comes from the District's own feed (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), never 511. The attribution is "Timetable data from Golden Gate Ferry." No logos. Its manifest entry has `license: null`.
 
 ### Sources a deployment sees
 
@@ -363,7 +363,7 @@ Disabled unless the ingest Worker has **its environment's** 511 token; without i
 
 `REALTIME_MAX_CALLS_PER_HOUR = "0"` also turns polling off (an explicit 0 is honored; only an unset or unparsable value falls back to 40).
 
-511's terms restrict redistribution without written MTC authorization, so this stays off in production until that is resolved (release blocker, see operations.md).
+Realtime stays off in production until the owner turns it on (see operations.md).
 
 Per poll, during the region's service hours (SF Bay: 05:00–00:30 local):
 
@@ -413,7 +413,7 @@ Adding operators on the same token scales linearly: N operators × 2 feeds × 60
 - `service/fixtures/realtime/*.json`: GTFS-RT scenarios encoded to protobuf at test time (`test/shared/gtfsrt-encode.ts`), including future and millisecond header timestamps, a future per-trip timestamp, a `stop_sequence`-only SKIPPED update, and the stay-aboard fan-out inputs (`stay-aboard-cancelled`, `stay-aboard-estimates`).
 - `service/fixtures/stay-aboard/cases.json` (from `build.mjs`): the junction config, the expected day-file trips and destinations for `feeds/stay-aboard`, and the expected realtime trips for the fan-out inputs, including two outage polls.
 - `service/test/unit/source-copies.test.ts`: last good copies (one source failing, a feed that starts tomorrow, overlapping runs) and a standing schedule whose `through` date has passed, on hand-written edits of `demo` and `golden-gate` served by a fake upstream.
-- The real feed ZIP is never committed; `npm run test:feed` downloads it and writes provenance to `service/.data/feed-smoke/provenance.json` (untracked). The one exception for derived data is the bundled timetable snapshot (owner decision: the apps ship a real precached timetable): `npm run bundle` builds `sfbay-snapshot.deflate` + `.json` from the live feed into the four app folders listed in `service/AGENTS.md`, and those files are committed. The board serves `web/public/data/` and the marketing site (whenboat.com) copies the same two files for its live clock. Attribution is required, and the feed license is still UNVERIFIED (see `THIRD_PARTY_NOTICES.md`; `test/unit/notices.test.ts` fails if a destination or website is missing there).
+- The real feed ZIP is never committed; `npm run test:feed` downloads it and writes provenance to `service/.data/feed-smoke/provenance.json` (untracked). The one exception for derived data is the bundled timetable snapshot (owner decision: the apps ship a real precached timetable): `npm run bundle` builds `sfbay-snapshot.deflate` + `.json` from the live feed into the four app folders listed in `service/AGENTS.md`, and those files are committed. The board serves `web/public/data/` and the marketing site (whenboat.com) copies the same two files for its live clock. The attribution is shown wherever its times are (see `THIRD_PARTY_NOTICES.md`; `test/unit/notices.test.ts` fails if a destination or website is missing there).
 
 ## Travel-time table (`npm run travel`)
 
