@@ -1,5 +1,6 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.Variant
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereTravel
@@ -19,15 +20,18 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Noun
 import dev.whenboat.core.engine.PaceEstimate
 import dev.whenboat.core.engine.Plan
+import dev.whenboat.core.engine.RailCaption
 import dev.whenboat.core.engine.ReminderSound
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.Track
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.VehicleForm
 import dev.whenboat.core.engine.alternativeLabel
 import dev.whenboat.core.engine.clockTime
 import dev.whenboat.core.engine.computeAnswer
+import dev.whenboat.core.engine.continuum
 import dev.whenboat.core.engine.countdownLayout
 import dev.whenboat.core.engine.dayVehicle
 import dev.whenboat.core.engine.evaluate
@@ -37,9 +41,11 @@ import dev.whenboat.core.engine.localDate
 import dev.whenboat.core.engine.nextTextChange
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.rowDay
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.track
 import dev.whenboat.core.engine.vehicle
 import dev.whenboat.core.model.DepartureBoard
+import java.time.Duration
 import java.time.Instant
 
 /** The design shows up to three upcoming boats under the answer panel. */
@@ -168,7 +174,7 @@ data class MainUiState(
      * note while a boat is likely boarding (motion spec §4.6), else [spoken].
      */
     val panelSpoken: String = spoken,
-    /** The panel's track: which boats, where, the buoy and the boarding label (null: the v3 static foot). */
+    /** The panel's rail: every boat on the timetable in the window, the buoy, the captions (null: the v3 static foot). */
     val track: TrackUi? = null,
     val rows: List<RowUi> = emptyList(),
     /**
@@ -505,26 +511,98 @@ private fun departedChanges(
     return listOfNotNull(arrival) + board.sailings.map { evaluate(it, inputs.now, plan).retainUntil }
 }
 
+/** The rail's words name the route's vehicle: Woodstock's shuttle, else the ferry. */
+private fun railNoun(): Noun = if (Variant.current == Variant.Woodstock) Noun.SHUTTLE else Noun.FERRY
+
+/** Widest time the lane is sized for (the engine's captionWidest uses the same). */
+private const val WIDEST_TIME = "12:58"
+
 /**
- * The panel's track: the same answer, board, plan and location state, so the
- * track never disagrees with the words. Valid until the earlier of the text's
- * and the track's next change.
+ * What the answer would be in each mode the main screen's `Getting there` row
+ * offers (docs/design/mode-picker.md), on the same pair: the rail's W comes
+ * from the slowest of them, so a mode switch never rescales it, and the lane
+ * is sized for every one of their buoy captions (track-continuum.md §3.1, §5).
+ * Empty when the row isn't shown (location off or not precise, browsing, a
+ * commute-era route) and in Woodstock: the plan's own then.
  */
+private class Offered(
+    val answer: Answer,
+    val routed: Routed,
+    val here: Here?,
+)
+
+private fun offered(
+    inputs: UiInputs,
+    browse: BrowseRoute?,
+    shown: RouteContext,
+): List<Offered> {
+    if (shown.trip == null || !inputs.trips.locationOn || Variant.current == Variant.Woodstock) return emptyList()
+    return GettingThere.entries.mapNotNull { g ->
+        val alt = inputs.copy(settings = inputs.settings.choosingGettingThere(g, shown.from.id))
+        val r = routed(alt, browse)?.takeIf { it.route.from.id == shown.from.id && it.route.to.id == shown.to.id }
+        r?.let {
+            val here = it.travel?.second?.here
+            val a = computeAnswer(it.board, inputs.now, it.route.plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang)
+            Offered(a, it, here)
+        }
+    }
+}
+
+/** `T_eff` for [answer]: its boat's leave-by to its effective departure (the line included), else the plan's own. */
+private fun effectiveMinutes(
+    answer: Answer,
+    plan: Plan,
+    now: Instant,
+): Int {
+    val p = answer.primary ?: return plan.accessMinutes + plan.marginMinutes
+    val departs = evaluate(p.sailing, now, plan).effectiveDeparture
+    return -Math.floorDiv(-Duration.between(p.leaveBy, departs).toMillis(), MINUTE_MS).toInt()
+}
+
+private const val MINUTE_MS = 60_000L
+
+/**
+ * The panel's rail (docs/design/track-continuum.md): the same answer, board,
+ * plan and location state, so the rail never disagrees with the words. The
+ * engine's older track still gives the panel's spoken summary and the
+ * resting `Likely boarding` label. Valid until the earlier of the text's and
+ * the rail's next change.
+ */
+@Suppress("LongParameterList") // The shown answer and route, and every mode the row offers.
 private fun trackUi(
     answer: Answer,
     board: DepartureBoard,
     route: RouteContext,
     inputs: UiInputs,
     here: Here?,
-): TrackUi {
+    modes: List<Offered>,
+): Pair<TrackUi, Track> {
     val now = inputs.now
     val boats = track(answer, board, route.plan, now, inputs.clock, here, inputs.lang)
-    return TrackUi(
-        track = boats,
-        routeKey = "${route.from.id}|${route.to.id}",
-        at = now,
-        validUntil = listOfNotNull(nextTextChange(answer, now), boats.nextChange).filter { it > now }.minOrNull(),
-    )
+    val noun = railNoun()
+    val slowest = modes.maxOfOrNull { effectiveMinutes(it.answer, it.routed.route.plan, now) }
+    val rail = continuum(answer, board, route.plan, now, inputs.clock, here, inputs.lang, noun, slowest)
+    // The buoy's caption in every offered mode (the shown one's with no row), with the widest time.
+    val buoyTitle = tr(inputs.lang, "track.buoy.title", "time" to WIDEST_TIME)
+    val buoys =
+        if (modes.isEmpty()) {
+            listOf(rail)
+        } else {
+            modes.map { m ->
+                continuum(m.answer, m.routed.board, m.routed.route.plan, now, inputs.clock, m.here, inputs.lang, noun, slowest)
+            }
+        }.mapNotNull { r -> r.marks.firstOrNull { it.id == BUOY_SPOT }?.let { RailCaption(buoyTitle, it.status) } }
+    val typed = inputs.settings.typedTime(route.from.id)?.typedMinutes
+    val ui =
+        TrackUi(
+            rail = rail,
+            boarding = boats.boarding,
+            railKey = "${route.from.id}|${route.to.id}|${rail.windowMinutes}|${route.plan.marginMinutes}|$typed",
+            at = now,
+            validUntil = listOfNotNull(nextTextChange(answer, now), boats.nextChange, rail.nextChange).filter { it > now }.minOrNull(),
+            laneCaptions = rail.captionWidest + buoys,
+        )
+    return ui to boats
 }
 
 /** The route, its board, and with the commute model the in-memory state's travel for it. */
@@ -563,9 +641,8 @@ fun mainUiState(
     // Location only with the switch on (and only on this screen): otherwise here = null, the typed answer.
     val located = if (travel != null) travel.first to travel.second?.here else hereOf(inputs, route, board)
     val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, here = located.second, lang = inputs.lang)
-    val trackUi = trackUi(answer, board, route, inputs, located.second)
+    val (trackUi, boats) = trackUi(answer, board, route, inputs, located.second, offered(inputs, browse, route))
     val journey = travel?.let { journeyUi(inputs, route, answer, it.first, it.second) }
-    val boats = trackUi.track
     val armedForAnswer = answer.primary?.let { p -> inputs.reminders.firstOrNull { it.sailingId == p.sailingId } }
     val advisory =
         advisoryPick(snapshot, inputs.advisories, BrowseRoute(route.from.id, route.to.id), now, inputs.clock, inputs.words, inputs.lang)
@@ -611,7 +688,7 @@ fun mainUiState(
         nextChange =
             nextChange(
                 answer,
-                boats.nextChange,
+                listOfNotNull(boats.nextChange, trackUi.rail.nextChange).minOrNull(),
                 route,
                 advisory,
                 now,

@@ -2,17 +2,6 @@ package dev.whenboat.app
 
 import dev.whenboat.app.data.WireJson
 import dev.whenboat.app.ui.BOB_PERIOD
-import dev.whenboat.app.ui.BUOY_SPOT
-import dev.whenboat.app.ui.BoatLook
-import dev.whenboat.app.ui.FootLinger
-import dev.whenboat.app.ui.LINGER_DRIFT
-import dev.whenboat.app.ui.LINGER_DRIFT_SECONDS
-import dev.whenboat.app.ui.LINGER_FADE
-import dev.whenboat.app.ui.LINGER_HIDDEN_FADE_MS
-import dev.whenboat.app.ui.LINGER_OPACITY
-import dev.whenboat.app.ui.LINGER_TURN
-import dev.whenboat.app.ui.Leaving
-import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.SPLASH_ALERT_QUIET_MS
 import dev.whenboat.app.ui.SPLASH_GAIN
 import dev.whenboat.app.ui.SPLASH_MIN_INTERVAL_MS
@@ -23,64 +12,28 @@ import dev.whenboat.app.ui.TAP_EASE
 import dev.whenboat.app.ui.TAP_HOLD
 import dev.whenboat.app.ui.TAP_ROCK_DEGREES
 import dev.whenboat.app.ui.TAP_ROCK_PERIOD
-import dev.whenboat.app.ui.TAP_TARGET
-import dev.whenboat.app.ui.TapSpot
-import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.Wobble
 import dev.whenboat.app.ui.bobOf
-import dev.whenboat.app.ui.footLinger
-import dev.whenboat.app.ui.footTarget
-import dev.whenboat.app.ui.leaving
-import dev.whenboat.app.ui.lingerPose
-import dev.whenboat.app.ui.mainUiState
-import dev.whenboat.app.ui.restTarget
 import dev.whenboat.app.ui.splashAllowed
 import dev.whenboat.app.ui.tapArea
 import dev.whenboat.app.ui.tapEnvelope
-import dev.whenboat.app.ui.tapped
-import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
-import dev.whenboat.core.engine.TRACK_LINGER_MINUTES
-import dev.whenboat.core.engine.TRACK_OVERLAP
-import dev.whenboat.core.engine.TRACK_PASS_GAP
-import dev.whenboat.core.engine.TrackVariant
-import dev.whenboat.core.engine.parseInstant
 import kotlinx.serialization.json.float
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import java.io.File
-import java.time.Duration
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The track's playful touches (DRAFT motion spec §17) as the app builds them:
- * the tap's wobble and its targets, when the splash may sound, and the boat
- * that left, lingering turned away and gone after its window. The engine's
- * `departing` is pinned by :core TrackFixtureTest; these pin what the view
- * adds. The demo evening: the 5:20 sails, the 6:05 is next (walk 15 + 5).
+ * The tap's wobble and splash (motion spec §17.1, kept by the stable rail):
+ * the wobble's envelope and bob, and when the splash may sound. The rail's
+ * tap targets and caption are TrackModelTest's and TrackTapTest's.
  */
 class TrackPlayfulTest {
-    private val tz = "America/Los_Angeles"
-    private val snap = Demo.snapshot()
-
-    private fun main(at: String): MainUiState =
-        mainUiState(UiInputs(snap, Demo.settings, emptyList(), parseInstant(at), tz, ClockFormat.H12), null)
-
-    private fun target(
-        at: String,
-        width: Float = WIDTH,
-    ) = footTarget(assertNotNull(main(at).track), width, TrackVariant.WhenBoat)
-
-    private val departed = parseInstant("2026-12-07T17:20:00-08:00")
-    private val until = parseInstant("2026-12-07T17:22:00-08:00")
-
     // ---- The numbers ----
 
     /** The view's numbers are the fixtures' `motion.playful`, the same ones Apple reads. */
@@ -99,27 +52,10 @@ class TrackPlayfulTest {
         assertEquals(number("TAP_ROCK_PERIOD_SECONDS"), TAP_ROCK_PERIOD)
         assertEquals(number("TAP_HOLD_SECONDS"), TAP_HOLD)
         assertEquals(number("TAP_EASE_SECONDS"), TAP_EASE)
-        assertEquals(number("TAP_TARGET_POINTS"), TAP_TARGET)
         assertEquals(number("SPLASH_MIN_INTERVAL_SECONDS") * 1000, SPLASH_MIN_INTERVAL_MS.toFloat())
         assertEquals(number("SPLASH_GAIN"), SPLASH_GAIN)
         assertEquals(number("SPLASH_ALERT_QUIET_SECONDS") * 1000, SPLASH_ALERT_QUIET_MS.toFloat())
-        assertEquals(number("LINGER_TURN_SECONDS") * 1000, LINGER_TURN.toMillis().toFloat())
-        assertEquals(number("LINGER_DRIFT_POINTS"), LINGER_DRIFT)
-        assertEquals(number("LINGER_FADE_SECONDS"), LINGER_FADE.seconds.toFloat())
         assertEquals(number("TAP_ATTACK_SECONDS"), TAP_ATTACK)
-        assertEquals(number("LINGER_DRIFT_SECONDS"), LINGER_DRIFT_SECONDS)
-        assertEquals(number("LINGER_OPACITY"), LINGER_OPACITY)
-        assertEquals(number("LINGER_HIDDEN_FADE_SECONDS") * 1000, LINGER_HIDDEN_FADE_MS.toFloat())
-        // The fixtures' hand-worked poses: how far out and how dim, by the seconds since it left.
-        val l = FootLinger("s", departed, until, 289f, LINGER_DRIFT)
-        val poses = playful["lingerPoses"]!!.jsonArray
-        assertTrue(poses.size >= 7)
-        for (p in poses) {
-            val seconds = p.jsonObject["seconds"]!!.jsonPrimitive.float
-            val pose = assertNotNull(lingerPose(l, departed.plusMillis((seconds * 1000).toLong()), false))
-            assertEquals(p.jsonObject["out"]!!.jsonPrimitive.float, 289f - pose.x, 0.005f, "$seconds s")
-            assertEquals(p.jsonObject["opacity"]!!.jsonPrimitive.float, pose.alpha, 1e-5f, "$seconds s")
-        }
     }
 
     // ---- The tap ----
@@ -205,22 +141,6 @@ class TrackPlayfulTest {
         assertEquals(0f, bobOf(0f, 3f, 0f, still), 0f)
     }
 
-    /** 44 dp squares centered on the glyphs; the nearer center wins an overlap; a tap that hits nothing does nothing. */
-    @Test
-    fun theTapTargets() {
-        val boat = TapSpot("boat", 200f, 20f)
-        val buoy = TapSpot(BUOY_SPOT, 177f, 24f)
-        val spots = listOf(boat, buoy)
-        assertEquals("boat", tapped(200f, 20f, spots))
-        assertEquals("boat", tapped(222f, 42f, spots), "the square's corner")
-        assertNull(tapped(222.5f, 20f, spots))
-        assertEquals(BUOY_SPOT, tapped(156f, 24f, spots))
-        assertEquals(BUOY_SPOT, tapped(187f, 22f, spots), "inside both: nearer the buoy")
-        assertEquals("boat", tapped(190f, 22f, spots), "inside both: nearer the boat")
-        assertNull(tapped(100f, 20f, spots))
-        assertNull(tapped(200f, 20f, emptyList()))
-    }
-
     // ---- The splash ----
 
     /** The existing sound setting gates it: `Quiet alert` means no splash. No new setting. */
@@ -273,150 +193,7 @@ class TrackPlayfulTest {
         assertTrue(seconds <= 0.25f, "$seconds s")
     }
 
-    // ---- The lingering boat ----
-
-    /** For 2 minutes after the 5:20 sails it lingers; the next boat is the one the number is for, exactly as without it. */
-    @Test
-    fun theBoatThatLeftLingersAndTheNextBoatIsNeverDelayed() {
-        assertNull(target("2026-12-07T17:19:59-08:00").linger, "not before it departs")
-        val t = target("2026-12-07T17:21:00-08:00")
-        val l = assertNotNull(t.linger)
-        assertEquals("sfbay:2026-12-07:T1720:sf-ferry-building:alameda-seaplane", l.id)
-        assertEquals(departed, l.departedAt)
-        assertEquals(until, l.lingerUntil)
-        assertEquals(Duration.ofMinutes(TRACK_LINGER_MINUTES.toLong()), Duration.between(l.departedAt, l.lingerUntil))
-        assertEquals(t.xDock, l.xDock)
-        // It is never one of the boats: no look, no label, not a tap target, and the 6:05 is the solid boat.
-        assertTrue(t.boats.none { it.id == l.id })
-        assertNull(t.label)
-        assertEquals(BoatLook.Solid, t.boats.single().look)
-        val ui = assertNotNull(main("2026-12-07T17:21:00-08:00").track)
-        val without = footTarget(ui.copy(track = ui.track.copy(departing = emptyList())), WIDTH, TrackVariant.WhenBoat)
-        assertEquals(
-            without,
-            t.copy(linger = null, departing = emptySet()),
-            "the boats, the buoy and the label are what they were without it",
-        )
-        assertEquals("Leave in 24 min", main("2026-12-07T17:21:00-08:00").answer?.text?.headline)
-        // Gone after the window, and never at rest.
-        assertNull(target("2026-12-07T17:22:00-08:00").linger)
-        assertNull(target("2026-12-07T17:23:00-08:00").linger)
-        assertNull(restTarget(assertNotNull(main("2026-12-07T17:21:00-08:00").track), WIDTH).linger)
-    }
-
-    /**
-     * It pulls out to open water at once, away from the pier, never toward it, and never nearer than 27 dp to
-     * the buoy: seven eighths of the way within 2 s, all of it by 4 s.
-     */
-    @Test
-    fun itDriftsAwayFromThePierAndKeepsClearOfTheBuoy() {
-        for (width in listOf(288f, 308f, 345f, 361f, 448f)) {
-            val t = target("2026-12-07T17:21:00-08:00", width)
-            val l = assertNotNull(t.linger, "at $width")
-            assertTrue(l.drift in 0f..LINGER_DRIFT, "at $width")
-            val buoy = t.buoyX
-            if (buoy != null) assertTrue(l.xDock - l.drift >= buoy + TRACK_PASS_GAP.toFloat() - 1e-3f, "clear of the buoy at $width")
-            val start = assertNotNull(lingerPose(l, departed, false))
-            assertEquals(l.xDock, start.x, "it starts at the berth")
-            var last = start.x
-            for (s in 1 until 120) {
-                val p = assertNotNull(lingerPose(l, departed.plusSeconds(s.toLong()), false))
-                assertTrue(p.x <= last && p.x >= l.xDock - l.drift - 1e-3f, "away from the pier, $s s at $width")
-                last = p.x
-            }
-            assertEquals(l.drift * 0.875f, l.xDock - assertNotNull(lingerPose(l, departed.plusSeconds(2), false)).x, 1e-3f, "2 s at $width")
-            assertEquals(l.drift, l.xDock - assertNotNull(lingerPose(l, departed.plusSeconds(4), false)).x, 1e-3f, "4 s at $width")
-            // No drawn boat is ever within 44 dp of where it goes.
-            assertTrue(t.boats.all { it.x <= l.xDock - l.drift - TRACK_OVERLAP.toFloat() || it.x >= l.xDock + TRACK_OVERLAP.toFloat() })
-        }
-    }
-
-    /**
-     * It turns in over 0.6 s, is never drawn above 55 % (a boat that has left never looks like one in port),
-     * fades over its last minute, and is gone at lingerUntil: wherever the clock puts it.
-     */
-    @Test
-    fun itTurnsFadesAndIsGoneAfterItsWindow() {
-        val l = FootLinger("s", departed, until, 289f, LINGER_DRIFT)
-        assertNull(lingerPose(l, departed.minusMillis(1), false))
-        assertEquals(0f, assertNotNull(lingerPose(l, departed, false)).turn)
-        assertEquals(0.5f, assertNotNull(lingerPose(l, departed.plusMillis(300), false)).turn, 1e-4f)
-        val soon = assertNotNull(lingerPose(l, departed.plusSeconds(5), false))
-        assertEquals(1f, soon.turn)
-        assertEquals(0.55f, soon.alpha)
-        assertEquals(289f - LINGER_DRIFT, soon.x, 1e-3f, "open water between it and the pier within seconds")
-        val minute = assertNotNull(lingerPose(l, departed.plusSeconds(60), false))
-        assertEquals(0.55f, minute.alpha, "the fade starts here")
-        assertEquals(289f - LINGER_DRIFT, minute.x, 1e-3f)
-        assertEquals(0.275f, assertNotNull(lingerPose(l, until.minusSeconds(30), false)).alpha, 1e-4f)
-        assertEquals(0.1375f, assertNotNull(lingerPose(l, until.minusSeconds(15), false)).alpha, 1e-4f)
-        assertTrue(assertNotNull(lingerPose(l, until.minusMillis(1), false)).alpha < 0.001f)
-        for (ms in 0L until 120_000L step 250L) {
-            assertTrue(assertNotNull(lingerPose(l, departed.plusMillis(ms), false)).alpha <= LINGER_OPACITY, "$ms ms")
-        }
-        assertNull(lingerPose(l, until, false), "gone at lingerUntil")
-        assertNull(lingerPose(l, until.plusSeconds(600), false), "back from the background later: simply not there")
-    }
-
-    /** Remove animations: no turn, no drift, no fade. It stands at its full drift, dimmed, and is gone at once. */
-    @Test
-    fun underRemoveAnimationsItStandsStillThenIsGone() {
-        val l = FootLinger("s", departed, until, 289f, 7f)
-        for (s in listOf(0L, 1L, 60L, 110L, 119L)) {
-            val p = assertNotNull(lingerPose(l, departed.plusSeconds(s), true))
-            assertEquals(282f, p.x)
-            assertEquals(LINGER_OPACITY, p.alpha)
-            assertEquals(1f, p.turn)
-        }
-        assertNull(lingerPose(l, until, true))
-    }
-
-    /** The lowest priority: with the next boat in at the berth beside it, it isn't drawn at all. */
-    @Test
-    fun itIsNotDrawnBesideTheNextBoatIn() {
-        // 7:00 has just sailed; the 8:10 is far out: it lingers.
-        assertNotNull(target("2026-12-07T19:01:00-08:00").linger)
-        val t = target("2026-12-07T17:21:00-08:00")
-        val l = assertNotNull(t.linger)
-        // The same track with a boat at the berth: within 44 dp anywhere on its way.
-        val track = assertNotNull(main("2026-12-07T17:21:00-08:00").track).track
-        val docked = t.boats.single().copy(x = t.xDock)
-        assertNull(footLinger(track, listOf(docked), t.buoyX, t.xDock))
-        val near = docked.copy(x = l.xDock - l.drift - TRACK_OVERLAP.toFloat() + 1f)
-        assertNull(footLinger(track, listOf(near), t.buoyX, t.xDock))
-    }
-
-    /**
-     * How the boat that left goes (the fixtures' `linger-beside-the-next-boat-in`: no outline is drawn
-     * beside the next boat in). It turns into the outline at its departure; with none drawn for it, or
-     * found later, it fades where it is. Nothing the timetable has on `departing` ever sails off toward
-     * the pier, the same as Apple's `TrackScene.leave`.
-     */
-    @Test
-    fun aDepartedBoatNeverSailsOff() {
-        val t = target("2026-12-07T17:20:00-08:00")
-        val id = assertNotNull(t.linger).id
-        assertEquals(setOf(id), t.departing)
-        assertEquals(Leaving.Turn, leaving(id, departed, t, swap = false))
-        // The next boat in beside the berth: no outline, so it fades in place.
-        val beside = t.copy(linger = null)
-        assertEquals(Leaving.Departed, leaving(id, departed, beside, swap = false))
-        // Back from the background a minute on: no replay of the turn.
-        val later = target("2026-12-07T17:21:00-08:00")
-        assertEquals(Leaving.Departed, leaving(id, departed, later, swap = false))
-        // After its window (back from the background): it left the board long ago.
-        assertEquals(Leaving.Board, leaving(id, departed, target("2026-12-07T17:23:00-08:00"), swap = false))
-        // A flip or another route cross-fades everything.
-        assertEquals(Leaving.Swap, leaving(id, departed, t, swap = true))
-        // The old sail-off is left only for a track with no `departing` for a boat that just left.
-        assertEquals(Leaving.SailOff, leaving(id, departed, t.copy(linger = null, departing = emptySet()), swap = false))
-        // Cancelled while still in port: it left the board.
-        val before = target("2026-12-07T17:19:00-08:00")
-        assertEquals(Leaving.Board, leaving(id, departed, before.copy(boats = emptyList()), swap = false))
-    }
-
     private companion object {
-        const val WIDTH = 345f
         const val WAV_HEADER = 44
         const val SAMPLE_RATE = 44_100f
     }

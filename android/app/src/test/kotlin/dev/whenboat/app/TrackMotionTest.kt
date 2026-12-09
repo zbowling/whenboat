@@ -20,10 +20,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,6 +39,7 @@ import dev.whenboat.app.ui.AnswerPanel
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainScreen
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.RAIL_ELEMENT_TAG
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.WAVE_TAG
@@ -49,7 +52,6 @@ import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.ClockFormat
-import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
@@ -64,10 +66,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The track's motion and what TalkBack gets (DRAFT motion spec §4.6, §7):
- * the ambient drifts only while every run condition holds, Remove animations
- * and Wave motion off keep it still, Battery Saver and Remove animations are
- * watched, and the foot is decorative while the panel speaks track.panelSpoken.
+ * The rail's motion and what TalkBack gets (track-continuum.md §4, §6; the
+ * motion spec's ambient): the ambient drifts only while every run condition
+ * holds, Remove animations and Wave motion off keep it still, Battery Saver
+ * and Remove animations are watched, a stale answer rests, and the rail is a
+ * group of buttons while the panel speaks track.panelSpoken.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -236,15 +239,13 @@ class TrackMotionTest {
     }
 
     /**
-     * Boat and buoy sit side by side, never one on the other (the glyph
-     * board's rule; fixtures `layout`, `TRACK_PASS_GAP`, the same on Apple):
-     * a boat past your leave time has hopped the buoy. In its first step past
-     * (5:00:00.001), at 5:04 (where the outline used to cover the lamp) and in
-     * its last step in (5:09), every `ink` pixel the buoy has with no boat
-     * near it (4:48) still shows.
+     * The buoy is drawn in front of a missed boat on its `panel` halo (owner
+     * decision A, 2026-12-08): the missed 5:20 keeps its own time and passes
+     * under it. In its first step past (5:00:00.001), at 5:04 and at 5:09,
+     * every `ink` pixel the buoy has with no boat near it (4:48) still shows.
      */
     @Test
-    fun aBoatPastYourLeaveTimeIsNeverOnTheBuoy() {
+    fun theBuoyIsDrawnInFrontOfAMissedBoat() {
         var shown by mutableStateOf(state("2026-12-07T16:48:00-08:00"))
         panel { AnswerPanel(shown, false, Space.gutter, reduceMotion = true, actions = MainActions()) }
 
@@ -252,9 +253,10 @@ class TrackMotionTest {
             shown = state(at)
             // A paused clock doesn't deliver a write made from the test: send it, then draw the frames.
             Snapshot.sendApplyNotifications()
-            compose.mainClock.advanceTimeBy(10 * FRAME)
+            // Remove animations still cross-fades looks over 200 ms.
+            compose.mainClock.advanceTimeBy(30 * FRAME)
             val (box, width, density) = foot()
-            val t = footTarget(shown.track!!, width, TrackVariant.WhenBoat)
+            val t = footTarget(shown.track!!, width, woodstock = false)
             val x = (box.left + t.buoyX!! * density).roundToInt()
             val y = (box.top + WaveAt(width, 0f).y(t.buoyX!!) * density).roundToInt()
             val bitmap = frame()
@@ -282,22 +284,23 @@ class TrackMotionTest {
     }
 
     /**
-     * A route swap (a flip, the picker): the buoy cross-fades with the boats.
-     * The old one fades where it was while the new one fades in at its place;
-     * it never jumps there at full ink. Then only the new one is left.
+     * Another pair or a plan change (a flip, a margin edit): the whole rail
+     * cross-fades, the buoy with it. The old one fades where it was while the
+     * new one fades in at its place; it never slides or jumps there at full
+     * ink. Then only the new one is left.
      */
     @Test
-    fun aRouteSwapCrossFadesTheBuoy() {
+    fun aPlanChangeCrossFadesTheBuoy() {
         val first = state(leaveSoon)
         val ui = first.track!!
-        // Another pair, whose leave mark is 15 of the 60 minutes from the pier (here it is 10).
-        val other = first.copy(track = ui.copy(routeKey = "other", track = ui.track.copy(leaveMarkMinutes = 15, leaveMark = 0.75)))
+        // Another rail, whose buoy is 15 minutes further from the pier.
+        val other = first.copy(track = ui.copy(railKey = "other", rail = ui.rail.copy(buoyMinutes = ui.rail.buoyMinutes!! + 15)))
         var shown by mutableStateOf(first)
         panel { AnswerPanel(shown, false, Space.gutter, reduceMotion = false, actions = MainActions()) }
         compose.mainClock.advanceTimeBy(10 * FRAME)
         val width = foot().second
-        val from = footTarget(ui, width, TrackVariant.WhenBoat).buoyX!!
-        val to = footTarget(other.track!!, width, TrackVariant.WhenBoat).buoyX!!
+        val from = footTarget(ui, width, woodstock = false).buoyX!!
+        val to = footTarget(other.track!!, width, woodstock = false).buoyX!!
         assertTrue(from - to > 15f, "the two buoys are apart ($from, $to)")
         val ink = lamp(from)
         val clear = lamp(to)
@@ -390,20 +393,29 @@ class TrackMotionTest {
 
     /**
      * TalkBack: the panel is one element whose label is track.panelSpoken (the
-     * boarding sentence after the notes); the foot has no text, no focusable
-     * node and never progress semantics.
+     * boarding sentence after the notes). The rail is a group labelled
+     * `Today's boats on the timetable. Their places aren't tracked.`, one
+     * button per drawn glyph with the engine's sentence, in departure order
+     * with the buoy right after your boat; never progress semantics, and the
+     * resting label and the caption are never heard on their own.
      */
     @Test
-    fun thePanelSaysBoardingAndTheTrackIsDecorative() {
+    fun thePanelSaysBoardingAndTheRailIsAGroupOfButtons() {
         val s = state("2026-12-07T17:12:00-08:00")
         assertTrue(s.panelSpoken.endsWith("Past your usual leave time for the 5:20 PM ferry. The 5:20 PM ferry is likely boarding."))
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { MainScreen(s, false, true, MainActions()) } }
         compose.onNodeWithContentDescription(s.panelSpoken).assertExists()
-        // TalkBack reads the merged tree, where the foot's label is cleared: the panel says it in words.
         compose.onAllNodesWithText("Likely boarding").assertCountEquals(0)
         compose
             .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo), useUnmergedTree = true)
             .assertCountEquals(0)
+        val rail = s.track!!.rail
+        compose.onNodeWithContentDescription(rail.groupLabel).assertExists()
+        val elements = compose.onAllNodesWithTag(RAIL_ELEMENT_TAG).fetchSemanticsNodes()
+        val drawn = footTarget(s.track!!, foot().second, woodstock = false).marks
+        assertEquals(drawn.map { it.spoken }, elements.map { it.config[SemanticsProperties.ContentDescription].single() })
+        elements.forEach { assertEquals(Role.Button, it.config[SemanticsProperties.Role]) }
+        assertEquals(drawn.indices.map { it.toFloat() }, elements.map { it.config[SemanticsProperties.TraversalIndex] })
     }
 
     @Test

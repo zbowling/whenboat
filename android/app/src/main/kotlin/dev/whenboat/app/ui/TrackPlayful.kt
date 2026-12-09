@@ -1,13 +1,11 @@
-// The track's playful touches (DRAFT motion spec §17,
-// docs/design/studies/motion/spec-draft.md): a tapped boat or buoy bobs
-// faster and rocks a little for 2 s, and a boat that has departed lingers for
-// TRACK_LINGER_MINUTES as a dimmed, mirrored outline that pulls clear of the
-// pier within seconds and then fades: on its way out the whole time, never a
-// boat at the dock.
-// Easter eggs: none carries information or changes what the track says about
-// the timetable. Pure, like TrackModel: the numbers are the fixtures'
-// `motion.playful` (TrackPlayfulTest checks them), and nothing here reads a
-// clock. A lingering boat is a sailing that left, never a vessel's position.
+// The tap on the rail (docs/design/track-continuum.md §5, §6): what a tap
+// lands on, what it does to the caption and where the caption sits, where the
+// accessibility elements go, and the tapped glyph's wobble and splash (motion
+// spec §17.1): it bobs faster and rocks a little for 2 s while its caption
+// shows, with one light haptic and a quiet splash. The wobble changes nothing
+// the rail says; the caption does the telling. Pure, like TrackModel: the
+// numbers are the fixtures' (`continuum.json` and `cases.json`
+// `motion.playful`), and nothing here reads a clock.
 package dev.whenboat.app.ui
 
 import androidx.compose.runtime.Stable
@@ -15,11 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import dev.whenboat.core.engine.ReminderSound
-import dev.whenboat.core.engine.TRACK_OVERLAP
-import dev.whenboat.core.engine.TRACK_PASS_GAP
-import dev.whenboat.core.engine.Track
-import java.time.Duration
-import java.time.Instant
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -41,9 +34,6 @@ const val TAP_ATTACK = 0.15f
 /** The wobble holds until this long after the tap, then eases back over [TAP_EASE]: 2 s in all. */
 const val TAP_HOLD = 1.4f
 const val TAP_EASE = 0.6f
-
-/** The hit target: a square this many dp wide, centered on the glyph, inside the foot. */
-const val TAP_TARGET = 44f
 
 /** The splash plays at most once in this long; a faster tap still wobbles, silently. */
 const val SPLASH_MIN_INTERVAL_MS = 1_000L
@@ -164,32 +154,6 @@ fun bobOf(
     return ambient + (1f - k) * wobble.envelope * sin(2 * PI.toFloat() * wobble.ownT / BOB_PERIOD)
 }
 
-/** Something a tap can land on: a drawn boat (its sailing id) or the buoy ([BUOY_SPOT]), at its center in the foot, dp. */
-data class TapSpot(
-    val id: String,
-    val x: Float,
-    val y: Float,
-)
-
-const val BUOY_SPOT = "buoy"
-
-/**
- * What a tap at ([x], [y]) dp in the foot lands on: the spot whose
- * [TAP_TARGET] square holds it, the nearer center where two overlap, or null
- * (a tap that hits nothing does nothing). The foot clips the squares: it only
- * hears taps inside itself.
- */
-fun tapped(
-    x: Float,
-    y: Float,
-    spots: List<TapSpot>,
-): String? {
-    val half = TAP_TARGET / 2
-
-    fun distance(s: TapSpot) = (s.x - x) * (s.x - x) + (s.y - y) * (s.y - y)
-    return spots.filter { abs(it.x - x) <= half && abs(it.y - y) <= half }.minByOrNull(::distance)?.id
-}
-
 /**
  * Whether a tap may splash (spec §17.1): the rider's `Default sound` isn't
  * `Quiet alert`, the ringer is on (never on vibrate or silent) and Do Not
@@ -210,120 +174,69 @@ fun splashAllowed(
         (sinceSplashMs == null || sinceSplashMs >= SPLASH_MIN_INTERVAL_MS) &&
         (sinceAlertMs == null || sinceAlertMs >= SPLASH_ALERT_QUIET_MS)
 
-// ---- The lingering departed boat (spec §17.2) ----------------------------------------
-
-/** At its departure the boat cross-fades into the mirrored outline, in place, over this long. */
-val LINGER_TURN: Duration = Duration.ofMillis(LINGER_TURN_MILLIS)
-
-const val LINGER_TURN_MILLIS = 600L
-
-/** Its center pulls this many dp out from the berth, where the buoy leaves room. */
-const val LINGER_DRIFT = 18f
-
-/** The pull-away, seconds: an ease-out, most of it in the first two. */
-const val LINGER_DRIFT_SECONDS = 4f
-
-/** The pull-away as a duration: the foot draws every frame until it is over. */
-val LINGER_PULL: Duration = Duration.ofSeconds(LINGER_DRIFT_SECONDS.toLong())
-
-/** The most it is ever drawn at: a boat that has left never looks like one in port. */
-const val LINGER_OPACITY = 0.55f
-
-/** It fades out over the last 60 s and is gone at lingerUntil. */
-val LINGER_FADE: Duration = Duration.ofSeconds(LINGER_FADE_SECONDS)
-
-const val LINGER_FADE_SECONDS = 60L
-
-/** A departed boat with no lingering outline drawn for it (another boat is beside the berth) fades in place, ms. */
-const val LINGER_HIDDEN_FADE_MS = 200
-
-/** 0…1: how much of its drift the boat has made [seconds] after it left (ease-out cubic over [LINGER_DRIFT_SECONDS]). */
-fun lingerOut(seconds: Float): Float {
-    val p = (seconds / LINGER_DRIFT_SECONDS).coerceIn(0f, 1f)
-    return 1f - (1f - p) * (1f - p) * (1f - p)
-}
-
-/** The boat that left, as the foot draws it: the engine's `track.departing` (the latest), with its room to drift. */
-data class FootLinger(
-    val id: String,
-    val departedAt: Instant,
-    /** Exclusive: it is gone at this instant. */
-    val lingerUntil: Instant,
-    /** The berth: where it was when it left. */
-    val xDock: Float,
-    /** How far out it goes: [LINGER_DRIFT], or less so it is never nearer than TRACK_PASS_GAP to the buoy. */
-    val drift: Float,
-)
-
-/** Where the lingering boat is at an instant. */
-data class LingerPose(
-    /** Its center, dp: between the berth and [FootLinger.drift] out toward open water, never toward the pier. */
-    val x: Float,
-    /** [LINGER_OPACITY] until the last [LINGER_FADE], then down to 0 at lingerUntil: never a boat in port. */
-    val alpha: Float,
-    /** 0 → 1 over [LINGER_TURN]: how far the cross-fade into the mirrored outline has come. */
-    val turn: Float,
-)
-
-/**
- * The boat to draw lingering, or null: the latest of the engine's
- * `departing`, unless it would be within TRACK_OVERLAP of a drawn boat
- * anywhere on its way (the next boat in at the berth: the lowest priority on
- * the track). [boats] are the drawn boats, [buoyX] the buoy's center.
- */
-fun footLinger(
-    track: Track,
-    boats: List<FootBoat>,
-    buoyX: Float?,
-    xDock: Float,
-): FootLinger? {
-    val room = buoyX?.let { xDock - (it + TRACK_PASS_GAP.toFloat()) } ?: LINGER_DRIFT
-    val drift = room.coerceIn(0f, LINGER_DRIFT)
-    val overlap = TRACK_OVERLAP.toFloat()
-    val beside = boats.any { it.x > xDock - drift - overlap && it.x < xDock + overlap }
-    return track.departing
-        .lastOrNull()
-        ?.takeIf { !beside }
-        ?.let { FootLinger(it.sailingId, it.departedAt, it.lingerUntil, xDock, drift) }
-}
-
-/**
- * Where [l] is at the clock provider's [now], or null outside its window: it
- * pulls out from the berth over its first [LINGER_DRIFT_SECONDS] (so open
- * water shows between it and the pier almost at once), is never drawn above
- * [LINGER_OPACITY], and fades over its last minute. Back from the background
- * it is wherever [now] puts it, with no replay. Under Remove animations
- * ([reduce]) it stands at its full drift, already turned and dimmed, and is
- * gone at once at lingerUntil.
- */
-fun lingerPose(
-    l: FootLinger,
-    now: Instant,
-    reduce: Boolean,
-): LingerPose? {
-    val window = Duration.between(l.departedAt, l.lingerUntil).toMillis().toFloat()
-    val gone = Duration.between(l.departedAt, now).toMillis().toFloat()
-    val left = window - gone
-    return when {
-        now < l.departedAt || now >= l.lingerUntil -> {
-            null
-        }
-
-        reduce -> {
-            LingerPose(l.xDock - l.drift, LINGER_OPACITY, 1f)
-        }
-
-        else -> {
-            LingerPose(
-                x = l.xDock - l.drift * lingerOut(gone / MILLIS),
-                alpha = LINGER_OPACITY * (left / LINGER_FADE.toMillis()).coerceIn(0f, 1f),
-                turn = (gone / LINGER_TURN.toMillis()).coerceIn(0f, 1f),
-            )
-        }
-    }
-}
-
-private const val MILLIS = 1000f
-
 /** The integral of the ease's (1 − p)² is a cube over this. */
 private const val CUBE = 3f
+
+// ---- Taps and the caption (spec §5) --------------------------------------------------
+
+/** Something a tap can land on: a drawn glyph (its sailing id) or the buoy ([BUOY_SPOT]), at its center, dp. */
+data class TapSpot(
+    val id: String,
+    val x: Float,
+)
+
+const val BUOY_SPOT = "buoy"
+
+/** What a tap [x] dp along the track lands on: the nearest spot within [TAP_REACH], across the whole foot's height; null is open water. */
+fun tapped(
+    x: Float,
+    spots: List<TapSpot>,
+): String? = spots.filter { abs(it.x - x) <= TAP_REACH }.minByOrNull { abs(it.x - x) }?.id
+
+/** The caption after a tap that hit [hit] while [shown] showed: another glyph replaces it, the same one or open water dismisses it. */
+fun captionAfterTap(
+    shown: String?,
+    hit: String?,
+): String? = hit?.takeIf { it != shown }
+
+/** Where a caption [w] wide sits under a glyph at [x] on a panel [width] wide: centred, clamped to the inset. */
+fun captionLeft(
+    x: Float,
+    w: Float,
+    width: Float,
+): Float = (x - w / 2).coerceAtMost(width - CAPTION_INSET - w).coerceAtLeast(CAPTION_INSET)
+
+/** An accessibility element's width along the rail, dp. */
+const val ELEMENT_WIDTH = 48f
+
+/**
+ * Where each accessibility element sits (its center, dp) for glyphs at [xs]
+ * on a foot [width] wide: on its glyph, nudged apart where glyphs are closer
+ * than 48 dp so no element covers another (a covered element would lose part
+ * of its 48 dp), and kept inside the foot. Taps don't use these: a tap goes to
+ * the nearest glyph ([tapped]).
+ */
+fun elementCenters(
+    xs: List<Float>,
+    width: Float,
+): List<Float> {
+    if (xs.isEmpty()) return xs
+    val half = ELEMENT_WIDTH / 2
+    val order = xs.indices.sortedBy { xs[it] }
+    val c = FloatArray(xs.size)
+    var last = Float.NEGATIVE_INFINITY
+    for (i in order) {
+        c[i] = maxOf(xs[i], half, last + ELEMENT_WIDTH)
+        last = c[i]
+    }
+    var next = Float.POSITIVE_INFINITY
+    for (i in order.reversed()) {
+        c[i] = minOf(c[i], width - half, next - ELEMENT_WIDTH)
+        next = c[i]
+    }
+    // Too many for the width: then they share it evenly from the start.
+    val step = (width - 2 * half) / maxOf(1, xs.size - 1)
+    return if (c.min() >= half - ELEMENT_EPSILON) c.toList() else xs.indices.map { half + order.indexOf(it) * step }
+}
+
+private const val ELEMENT_EPSILON = 0.01f

@@ -121,10 +121,11 @@ class AccessibilityAuditTest {
     ) = UiInputs(Demo.snapshot(config), settings, if (reminders) listOf(Demo.reminder) else emptyList(), now, tz, ClockFormat.H12)
 
     /**
-     * The main screen's own rules (motion-accessibility.md, "Screen readers"):
-     * the track's words are never a stop, there is no progress semantics, the
-     * answer is one stop that is never a live region, and at 200 % text it
-     * comes before the route.
+     * The main screen's own rules (motion-accessibility.md, "Screen readers";
+     * track-continuum.md §6): the rail speaks through its elements, so its
+     * resting label and caption are never stops of their own; there is no
+     * progress semantics, the answer is one stop that is never a live region,
+     * and at 200 % text it comes before the route.
      */
     private fun mainRules(state: MainUiState): (Look) -> List<Finding> =
         { look ->
@@ -132,7 +133,7 @@ class AccessibilityAuditTest {
             val screen = "rules"
             val nodes = AccessibilityAudit.depthFirst(compose.onRoot().fetchSemanticsNode())
             val texts =
-                nodes.flatMap { n ->
+                nodes.filter { SemanticsProperties.HideFromAccessibility !in it.config }.flatMap { n ->
                     n.config
                         .getOrNull(SemanticsProperties.Text)
                         .orEmpty()

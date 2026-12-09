@@ -99,6 +99,7 @@ import dev.whenboat.app.ui.WithDirections
 import dev.whenboat.app.ui.YOU_TO_FROM
 import dev.whenboat.app.ui.YouLineText
 import dev.whenboat.app.ui.noServiceToday
+import dev.whenboat.app.ui.rememberTrackCaption
 import dev.whenboat.app.ui.theme.MAX_COLUMN
 import dev.whenboat.app.ui.theme.NARROW_WIDTH
 import dev.whenboat.app.ui.theme.Space
@@ -163,6 +164,8 @@ fun WoodstockMainScreen(
     motion: TrackMotion = TrackMotion.Still,
 ) {
     val openers = remember { WoodstockOpeners() }
+    // The rail's caption (track-continuum.md §5): the panel shows it, the rows echo it.
+    val caption = rememberTrackCaption()
     val state = ui.main
     ReturnFocus(returnedFrom, onFocusReturned) { screen ->
         when (screen) {
@@ -208,7 +211,16 @@ fun WoodstockMainScreen(
                             AdvisoryBanner(it, gutter, advisoryActions)
                             Spacer(Modifier.height(Space.bannerToPanel))
                         }
-                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
+                        AnswerPanel(
+                            state,
+                            narrow,
+                            gutter,
+                            reduceMotion,
+                            actions,
+                            quietWithoutService = true,
+                            motion = motion,
+                            caption = caption,
+                        )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                         Spacer(Modifier.height(ROUTE_TO_PANEL))
                         RouteBlock(ui, gutter, actions.onDirections)
@@ -224,7 +236,16 @@ fun WoodstockMainScreen(
                         } else {
                             Spacer(Modifier.height(ROUTE_TO_PANEL))
                         }
-                        AnswerPanel(state, narrow, gutter, reduceMotion, actions, quietWithoutService = true, motion = motion)
+                        AnswerPanel(
+                            state,
+                            narrow,
+                            gutter,
+                            reduceMotion,
+                            actions,
+                            quietWithoutService = true,
+                            motion = motion,
+                            caption = caption,
+                        )
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                     }
                     state.notices.forEach { n -> Notice(n, gutter, actions) }
@@ -232,7 +253,7 @@ fun WoodstockMainScreen(
                     // the panel names the next boat and the link sits right under it.
                     if (!state.noServiceToday) {
                         Spacer(Modifier.height(Space.panelToRows))
-                        Rows(state.rows, gutter, actions.onRow)
+                        Rows(state.rows, gutter, actions.onRow, washed = caption.washed)
                     }
                     TimetableLink(
                         actions.onTimetable,

@@ -37,11 +37,14 @@ cross-platform recipe is
   shuttle-to-ferry labels), Here (`holdBasis`,
   `nearDeparture`, `sheetAccessMinutes`, `remindTarget`, `sheetCannotLine`: the
   sheet's words for a boat a row says can't be reached; the answer's
-  optional `here`; Fix, Band, Held and Here print redacted), Track (boat
-  progress, DRAFT spec `docs/design/studies/motion/spec-draft.md`: `track`,
-  `boatPhase`, `boardingLeadMinutes`, `trackLayout`, pinned by
-  `track/cases.json` in `TrackFixtureTest`; the app draws it in
-  `ui/TrackFoot.kt`)). No Android imports.
+  optional `here`; Fix, Band, Held and Here print redacted), TrackContinuum
+  (the stable rail, `docs/design/track-continuum.md`: `continuum`,
+  `continuumLayout`, `continuumLookDelay`, `continuumLightHop`, pinned by
+  `track/continuum.json` in `TrackContinuumFixtureTest`; the app draws it in
+  `ui/TrackFoot.kt`) and Track (the older model: `track`, `boatPhase`,
+  `boardingLeadMinutes`, `trackLayout`, `track/cases.json`; the app still
+  reads its `panelSpoken` and resting `boarding` label, and the engine
+  cleanup removes the rest)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
   `DriverDefaults.kt`: each terminal's usual parking and boarding-line
@@ -86,14 +89,19 @@ cross-platform recipe is
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
   filter (no flavor claims an https link in v1), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
-- The answer panel's foot is the motion track (DRAFT spec, both flavors):
-  `ui/TrackModel.kt` (pure: `TrackUi`, the wave, `footTarget`,
-  `ambientRuns`), `ui/TrackFoot.kt` (the Canvas, the per-boat `Animatable`s,
-  the ambient loop), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and
-  Remove animations watched), and the playful touches of spec §17:
-  `ui/TrackPlayful.kt` (pure: the tap's `Wobble`, `tapped`, `splashAllowed`,
-  `FootLinger`, `lingerPose`) and `ui/Splash.kt` (`SplashGate`,
-  `SplashPlayer`). `../docs/platforms/android.md`, "The track".
+- The answer panel's foot is the stable rail (docs/design/track-continuum.md,
+  approved 2026-12-08, both flavors): `ui/TrackModel.kt` (pure: `TrackUi`
+  with the engine's `continuum`, the rail key and the lane captions;
+  `footTarget` from `continuumLayout`; how it moves: `footChange`,
+  `glyphMotion`, `slideBeat`, `buoyMove`; taps and captions: `tapped`,
+  `captionAfterTap`, `captionLeft`, `elementCenters`; the wave and
+  `ambientRuns`), `ui/TrackRules.kt` (the draw order and the bob, pinned by
+  the fixtures), `ui/TrackFoot.kt` (the Canvas, the per-glyph `Animatable`s,
+  the caption lane, `TrackCaption`, the accessibility elements, the
+  ambient), `ui/TrackMotion.kt` (`TrackMotion`, Battery Saver and Remove
+  animations watched), `ui/TrackPlayful.kt` (the tap's `Wobble`,
+  `splashAllowed`) and `ui/Splash.kt`. `../docs/platforms/android.md`, "The
+  track".
 
 ## Commands (from `android/`)
 ```bash
@@ -129,31 +137,36 @@ banner on a device, serve `/alerts` to the debug build (see
 advisory banner").
 
 ## Invariants
-- The track never implies live tracking: each boat is a sailing, x moves
-  only in the engine's minute steps (or a sail-off at `departsAt`), and the
+- The rail never implies live tracking: each boat is a sailing, its x moves
+  only in the engine's minute steps (and the departed boat's glide past the
+  berth and 10 dp drift from the clock provider), and **a mode switch moves
+  only the buoy** (a catchable bow held at the buoy's float slides with it):
+  no boat appears, vanishes or moves because of a mode switch
+  (`noBoatMovesOnAModeSwitch`, and on screen in `TrackTapTest`). W comes
+  from the slowest offered mode (`offered` in `MainModel.kt`); a plan change
+  (`railKey`: pair, W, margin, typed time) cross-fades the whole rail. The
   ambient (drift and bob, ≤ 15 fps from the frame clock, never a decision)
-  runs only while `ambientRuns` holds: counting down, animations not removed,
-  `Wave motion` on, no sheet or dialog, not Battery Saver, RESUMED, the foot
-  on screen and the answer current on the clock provider (`validUntil + 2 s`).
-  The foot is decorative (no text in the merged tree, never progress
-  semantics); the panel says `track.panelSpoken`. Widgets, tile, countdown
-  and notifications stay static with `answer.spoken`.
-- Playful touches (spec §17) are easter eggs and change nothing the track
-  says. A tap moves only the tapped glyph's bob and tilt for 2 s, never its
-  x, and adds no semantics: no click action, focus or label in the foot.
-  Under Remove animations there is no wobble (the haptic and the splash still
-  answer). The splash goes through `SplashGate` only (`Default sound` not
-  `Quiet alert`, ringer normal, no Do Not Disturb, 1 s apart, 3 s after a
-  leave alert); no new setting. The boat that left (`FootTarget.linger`, the
-  engine's `track.departing`) is a mirrored outline with no label, drawn
-  behind every boat, placed by `lingerPose` from the clock provider, never
-  tappable, never solid or yellow, and never changes a boat, the buoy, the
-  label or the answer: a departed boat must not look catchable (never
-  above `LINGER_OPACITY`, clear of the pier within 2 to 4 s, and nothing in
-  `FootTarget.departing` sails off: `leaving`). The splash has been heard
-  by nobody: don't ship it unheard.
-  `res/raw/whenboat_splash.wav` is `web/brand/splash/splash.wav` (`make
-  assets`; `TrackPlayfulTest` compares the bytes).
+  runs only while `ambientRuns` holds: counting down, animations not
+  removed, `Wave motion` on, no sheet or dialog, not Battery Saver, RESUMED,
+  the foot on screen and the answer current on the clock provider
+  (`validUntil + 2 s`). Widgets, tile, countdown and notifications stay
+  static with `answer.spoken`.
+- Every word the rail shows or speaks is the engine's (`RailMark` title,
+  status and spoken, `groupLabel`, `captionWidest`), in the engine's
+  language; the view only joins title and status with ` · `. TalkBack gets
+  a traversal group labelled `groupLabel`, then one `Role.Button` per drawn
+  glyph in the engine's order (`traversalIndex`), 48 dp wide across the
+  foot (`elementCenters`: never covering each other); activating one shows
+  its caption. The caption (hidden from accessibility: the element said
+  it) lasts 4 s, follows its sailing across a mode switch, hides the
+  resting label, and washes its row (`Rows(washed)`, `TrackCaption`
+  hoisted by the screen). The panel above stays one stop with
+  `track.panelSpoken`; never progress semantics. A tap wobbles the glyph
+  (never its x; none under Remove animations) with the haptic and the
+  splash request. The splash goes through `SplashGate` only and has been
+  heard by nobody: don't ship it unheard. `res/raw/whenboat_splash.wav` is
+  `web/brand/splash/splash.wav` (`make assets`; `TrackPlayfulTest` compares
+  the bytes).
 - App chrome is in strings.xml in six languages (`values`, `-es`,
   `-b+zh+Hant`, `-zh`, `-tl` = `-fil`, `-vi`; the Woodstock flavor too). A
   new string goes into every folder with the same name and placeholders

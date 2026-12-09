@@ -19,16 +19,20 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.whenboat.app.ui.AnswerPanel
+import dev.whenboat.app.ui.BUOY_SPOT
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.MainActions
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.TrackCaption
 import dev.whenboat.app.ui.TrackMotion
 import dev.whenboat.app.ui.UiInputs
+import dev.whenboat.app.ui.footTarget
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
@@ -37,13 +41,13 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The answer panel's track (DRAFT motion spec, revision 2; study C "Little
- * voyage", trimmed) at its key states, on the demo timetable with the demo
- * commute (walk 15 + 5). Stills freeze the ambient at phase 0, as Remove
- * animations does; the `_ms` frames are mid-motion on the test clock, and each
- * has its Remove-animations twin, which is already at the end state. The
- * `linger` frames are the boat that left (spec §17.2): a mirrored outline.
- * Goldens: app/src/test/screenshots/track_*.png.
+ * The answer panel's rail (docs/design/track-continuum.md) at its key states,
+ * on the demo timetable with the demo commute (walk 15 + 5), and on the
+ * commute model with location on for the mode switch. Stills freeze the
+ * ambient at phase 0, as Remove animations does; the `_ms` frames are
+ * mid-motion on the test clock, each with a Remove-animations twin. The
+ * `tapped` frames show a caption in the lane, tied to its glyph. Goldens:
+ * app/src/test/screenshots/track_*.png.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,8 +62,18 @@ class TrackScreenshotTest {
         at: String,
         browse: BrowseRoute? = null,
         clock: ClockFormat = ClockFormat.H12,
+        lang: String = "en",
     ): MainUiState =
-        mainUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), parseInstant(at), "America/Los_Angeles", clock), browse)
+        mainUiState(
+            UiInputs(Demo.snapshot(), Demo.settings, emptyList(), parseInstant(at), "America/Los_Angeles", clock, lang = lang),
+            browse,
+        )
+
+    /** The commute model with location on, 1.4 km from the Ferry Building, in [mode] (the `Getting there` row's choice). */
+    private fun located(mode: GettingThere): MainUiState {
+        val settings = TripDemo.located.copy(gettingThere = mode.wire, gettingThereAsked = true)
+        return mainUiState(TripDemo.inputs(Demo.now, settings = settings, spot = TripDemo.downtown), null)
+    }
 
     private fun capture(name: String) =
         compose.onNodeWithTag(PANEL).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
@@ -74,8 +88,13 @@ class TrackScreenshotTest {
         fontScale: Float = 1f,
         narrow: Boolean = false,
         reduce: Boolean = true,
+        lang: String = "en",
+        tapped: ((MainUiState) -> String)? = null,
+        given: MainUiState? = null,
     ) {
-        val s = state(at, browse, clock)
+        val s = given ?: state(at, browse, clock, lang)
+        val caption = TrackCaption()
+        tapped?.let { caption.show(it(s)) }
         compose.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
@@ -88,7 +107,7 @@ class TrackScreenshotTest {
                             .testTag(PANEL),
                     ) {
                         val gutter = if (narrow) Space.gutterNarrow else Space.gutter
-                        AnswerPanel(s, narrow, gutter, reduceMotion = reduce, actions = MainActions())
+                        AnswerPanel(s, narrow, gutter, reduceMotion = reduce, actions = MainActions(), caption = caption)
                     }
                 }
             }
@@ -96,7 +115,7 @@ class TrackScreenshotTest {
         capture(name)
     }
 
-    /** 6:55 PM: the 8:10 is parked at the start (Leave in 55 min), the 7:00 waits at the pier: `⚠ Likely boarding`. */
+    /** 6:55 PM: your 8:10 far out (Leave in 55 min), the 7:00 waits at the pier: `⚠ Likely boarding`. */
     @Test fun parkedAndBoarding() = panel("track_parked_boarding", "2026-12-07T18:55:00-08:00")
 
     /** 4:59:30 PM, `Leave now`: the 5:20 has stopped with its bow at the buoy. */
@@ -104,15 +123,15 @@ class TrackScreenshotTest {
 
     @Test fun leaveNowDark() = panel("track_leave_now_dark", "2026-12-07T16:59:30-08:00", dark = true)
 
-    /** The tightest case, a 320 dp phone: the buoy is held 34 dp before the docked boat's center, the bow still at it. */
+    /** The tightest case, a 320 dp phone: the bow at the buoy's float. */
     @Config(qualifiers = "w320dp-h852dp-xxhdpi")
     @Test
     fun leaveNowNarrow() = panel("track_leave_now_w320", "2026-12-07T16:59:30-08:00", narrow = true)
 
-    /** 5:00:00.001 PM, the switch: the 5:20 is an outline, its bow just past the buoy; the 6:05 is where the timetable puts it. */
+    /** 5:00:00.001 PM, the leave-by passes: the 5:20 is dashed in its own time place under the buoy; the 6:05 is your boat. */
     @Test fun pastLeaveTimeNextBoat() = panel("track_switch", "2026-12-07T17:00:00.001-08:00")
 
-    /** 5:12 PM: the outlined 5:20 at the berth with `⚠ Likely boarding` (an `ink2` glyph, no time) in the lane. */
+    /** 5:12 PM: the dashed 5:20 at the berth with `⚠ Likely boarding` (an `ink2` glyph, no time) in the lane. */
     @Test fun boarding() = panel("track_boarding", "2026-12-07T17:12:00-08:00")
 
     @Test fun boardingDark() = panel("track_boarding_dark", "2026-12-07T17:12:00-08:00", dark = true)
@@ -124,7 +143,7 @@ class TrackScreenshotTest {
     @Test
     fun boardingLargeTextNarrow() = panel("track_boarding_font_200_w320", "2026-12-07T17:12:00-08:00", fontScale = 2f, narrow = true)
 
-    /** 9:00 PM, `No more boats today`: the last boat still in port at the pier, no label (no reach class), no buoy. */
+    /** 9:00 PM, `No more boats today`: the last boat still in port at the pier, dashed, no label (no reach class), no buoy. */
     @Test fun lastBoatInPort() = panel("track_last_boat_in_port", "2026-12-07T21:00:00-08:00", browse = sfToAlameda)
 
     /** 9:30 PM: only the pier and the wave; never a boat for another day. */
@@ -150,7 +169,7 @@ class TrackScreenshotTest {
         val a = state(from)
         val b = state(to)
         var shown by mutableStateOf(a)
-        // The clock provider, for what is read from it (the lingering boat): it runs with the test clock.
+        // The clock provider, for what is read from it (a departed boat's drift): it runs with the test clock.
         var now = parseInstant(from)
         val motion = TrackMotion(ambient = false, now = { now })
         compose.mainClock.autoAdvance = false
@@ -180,71 +199,115 @@ class TrackScreenshotTest {
         capture(name)
     }
 
-    /** 300 ms into the switch: the 5:20 half way to its outline, the 6:05 fading in where it is; the text cross-fade done. */
+    /** 300 ms into the leave-by passing: the 5:20 half way to dashed, the 6:05 half way to solid, where they are. */
     @Test fun switchMidway() = transition("track_switch_300ms", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", 300, false)
 
     @Test fun switchRemoveAnimations() =
         transition("track_switch_remove_animations", "2026-12-07T16:59:30-08:00", "2026-12-07T17:00:00.001-08:00", SETTLED, true)
 
-    // ---- The boat that left lingers (spec §17.2) ----
+    // ---- The boat that left, under the pier ----
 
-    /**
-     * 5:20:00 PM, 0.3 s on: the label going, the outlined 5:20 half way
-     * through its cross-fade into the mirrored outline, in place at the berth.
-     */
-    @Test fun lingerTurnMidway() =
-        transition(
-            "track_linger_turn_300ms",
-            "2026-12-07T17:19:59-08:00",
-            "2026-12-07T17:20:00-08:00",
-            300,
-            false,
-        )
+    /** 5:20:30 PM: the 5:20 sailed on past the berth, under the pier, dashed at 55 %; the 6:05 is your boat. */
+    @Test fun departedUnderThePier() = panel("track_departed", "2026-12-07T17:20:30-08:00", reduce = false)
 
-    /** 1.5 s on: turned, dimmed, its bow away from the pier and most of the way out; no label; the 6:05 is the solid boat. */
-    @Test fun lingerTurned() =
-        transition(
-            "track_linger_turned_1500ms",
-            "2026-12-07T17:19:59-08:00",
-            "2026-12-07T17:20:00-08:00",
-            1500,
-            false,
-        )
+    @Test fun departedUnderThePierDark() = panel("track_departed_dark", "2026-12-07T17:20:30-08:00", dark = true, reduce = false)
 
-    /** 5 s on: open water between it and the pier. It has pulled all the way out and is never drawn above 55 %. */
-    @Test fun lingerPulledAway() =
-        transition(
-            "track_linger_pulled_away_5s",
-            "2026-12-07T17:19:59-08:00",
-            // A millisecond past the minute, so the answer is still current 5 s on (at 5:20:00.000 it is valid for 1 ms).
-            "2026-12-07T17:20:00.001-08:00",
-            5000,
-            false,
-        )
+    /** 5:21:30: its second minute, at 32 %. */
+    @Test fun departedSecondMinute() = panel("track_departed_2min", "2026-12-07T17:21:30-08:00", reduce = false)
 
-    /** Opened at the very instant of departure, with no boat to cross-fade from: it is there, already turned, at the berth. */
-    @Test fun lingerAtTheInstantOfDeparture() = panel("track_linger_at_departure", "2026-12-07T17:20:00-08:00", reduce = false)
+    /** 5:19:59 → 5:20:00, 600 ms into the departure: it glides past the berth, under the pier. */
+    @Test fun departingMidway() = transition("track_departing_600ms", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", 600, false)
 
-    /** Remove animations: at departure it stands turned and dimmed at its full drift at once, with no cross-fade. */
+    // ---- A tap: the caption in the lane, tied to its glyph ----
+
+    private fun mine(s: MainUiState) = s.answer!!.primary!!.sailingId
+
+    /** 4:48: your boat tapped: `5:20 ferry · your boat · leave by 5:00`, its tie to the hull. */
+    @Test fun tappedBoat() = panel("track_tapped_boat", "2026-12-07T16:48:00-08:00", tapped = ::mine)
+
+    @Test fun tappedBoatDark() = panel("track_tapped_boat_dark", "2026-12-07T16:48:00-08:00", dark = true, tapped = ::mine)
+
+    /** The buoy tapped: the leave-by and the plan in the footnote's form. */
+    @Test fun tappedBuoy() = panel("track_tapped_buoy", "2026-12-07T16:48:00-08:00", tapped = { BUOY_SPOT })
+
+    /** A later boat tapped: `next option, leave 5:45`. */
     @Test
-    fun lingerRemoveAnimations() =
-        transition("track_linger_remove_animations", "2026-12-07T17:19:59-08:00", "2026-12-07T17:20:00-08:00", SETTLED, true)
+    fun tappedLater() =
+        panel(
+            "track_tapped_later",
+            "2026-12-07T16:48:00-08:00",
+            tapped = { s -> footTarget(s.track!!, 345f, woodstock = false).glyphs.first { !it.primary }.id },
+        )
 
-    /** 5:21: a minute out, clear of the pier, at 55 %. `Leave in 24 min` is for the 6:05, as without it. */
-    @Test fun lingerOneMinuteOut() = panel("track_linger_1min", "2026-12-07T17:21:00-08:00", reduce = false)
+    /** 5:12: the boarding boat tapped: its caption takes the lane and the resting label hides. */
+    @Test fun tappedBoarding() =
+        panel("track_tapped_boarding", "2026-12-07T17:12:00-08:00", tapped = {
+            "sfbay:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+        })
 
-    @Test fun lingerOneMinuteOutDark() = panel("track_linger_1min_dark", "2026-12-07T17:21:00-08:00", dark = true, reduce = false)
-
-    /** 5:21:45: 15 s left, a quarter of the way through its fade's last half (the fade is the last 60 s). */
-    @Test fun lingerFading() = panel("track_linger_fading", "2026-12-07T17:21:45-08:00", reduce = false)
-
-    /** 5:22: gone. Only the 6:05, the buoy and the pier. */
-    @Test fun lingerGone() = panel("track_linger_gone", "2026-12-07T17:22:00-08:00", reduce = false)
-
-    /** The tightest case, a 320 dp phone: the buoy caps its drift at 7 dp, so it is never on the lamp. */
+    /** 320 dp: the caption is clamped 16 dp in and the lane holds it. */
     @Config(qualifiers = "w320dp-h852dp-xxhdpi")
     @Test
-    fun lingerNarrow() = panel("track_linger_w320", "2026-12-07T17:21:00-08:00", narrow = true)
+    fun tappedNarrow() = panel("track_tapped_w320", "2026-12-07T16:48:00-08:00", narrow = true, tapped = { BUOY_SPOT })
+
+    /** The largest text on a 320 dp phone: the glyphs don't scale and the lane holds the wrapped caption. */
+    @Config(qualifiers = "w320dp-h852dp-xxhdpi")
+    @Test
+    fun tappedLargestTextNarrow() =
+        panel("track_tapped_font_200_w320", "2026-12-07T16:48:00-08:00", fontScale = 2f, narrow = true, tapped = ::mine)
+
+    /** Spanish: the engine's caption, `Ferry de las 5:20 · …`. */
+    @Config(qualifiers = "es-w393dp-h852dp-xxhdpi")
+    @Test
+    fun tappedSpanish() = panel("track_tapped_es", "2026-12-07T16:48:00-08:00", lang = "es", tapped = ::mine)
+
+    /** Traditional Chinese: `5:20 的渡輪 · …`. */
+    @Config(qualifiers = "b+zh+Hant-w393dp-h852dp-xxhdpi")
+    @Test
+    fun tappedTraditionalChinese() = panel("track_tapped_zh_hant", "2026-12-07T16:48:00-08:00", lang = "zh-Hant", tapped = { BUOY_SPOT })
+
+    // ---- A mode switch: only the buoy moves ----
+
+    /** Drive, before the switch (commute model, location on). */
+    @Test fun modeDrive() = panel("track_mode_drive", "", given = located(GettingThere.Drive))
+
+    /** Walk, after it: the same boats in the same places; the buoy further out, the light on another boat if it crossed. */
+    @Test fun modeWalk() = panel("track_mode_walk", "", given = located(GettingThere.Walk))
+
+    /** 300 ms into Drive → Walk: the buoy half way; each boat it crossed changed its look as it passed. */
+    @Test fun modeSwitchMidway() = switchModes("track_mode_switch_300ms", 300, reduce = false)
+
+    /** Remove animations: the buoy fades in at its new place and the looks cross-fade, 200 ms; no slide. */
+    @Test fun modeSwitchRemoveAnimations() = switchModes("track_mode_switch_remove_animations_100ms", 100, reduce = true)
+
+    private fun switchModes(
+        name: String,
+        ms: Long,
+        reduce: Boolean,
+    ) {
+        val a = located(GettingThere.Drive)
+        val b = located(GettingThere.Walk)
+        var shown by mutableStateOf(a)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(WB.colors.bg)
+                        .padding(vertical = 16.dp)
+                        .testTag(PANEL),
+                ) {
+                    AnswerPanel(shown, false, Space.gutter, reduceMotion = reduce, actions = MainActions())
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(FRAME)
+        shown = b
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(ms)
+        capture(name)
+    }
 
     /** 4:47 → 4:48: 0.6 s into a minute step, the boat half way (the glide lands with the number). */
     @Test fun minuteStepMidway() = transition("track_step_600ms", "2026-12-07T16:47:00-08:00", "2026-12-07T16:48:00-08:00", 600, false)
@@ -284,8 +347,8 @@ class TrackScreenshotTest {
         const val PANEL = "panel"
         const val FRAME = 16L
 
-        /** Under Remove animations the text's snap and the label take a few frames to land after the track's. */
-        const val SETTLED = 100L
+        /** Under Remove animations the looks still cross-fade over 200 ms. */
+        const val SETTLED = 300L
         const val COLD_LAUNCH_MS = 350L
     }
 }

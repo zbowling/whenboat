@@ -10,6 +10,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -166,6 +168,8 @@ private fun MainContent(
     advisoryActions: AdvisoryActions,
     openers: Openers,
 ) {
+    // The rail's caption (track-continuum.md §5): the panel shows it, the rows echo it.
+    val caption = rememberTrackCaption()
     Column {
         Masthead(gutter, actions.onSettings, openers.settings)
         if (state == null || !state.hasData) {
@@ -181,7 +185,7 @@ private fun MainContent(
                 AdvisoryBanner(it, gutter, advisoryActions)
                 Spacer(Modifier.height(16.dp))
             }
-            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
+            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
             Spacer(Modifier.height(Space.mastheadToRoute))
             Route(state, gutter, actions)
             ModeRow(state, gutter, actions)
@@ -196,11 +200,11 @@ private fun MainContent(
             } else {
                 Spacer(Modifier.height(if (row) ROW_TO_PANEL else Space.routeToPanel))
             }
-            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion)
+            AnswerPanel(state, narrow, gutter, reduceMotion, actions, motion = motion, caption = caption)
         }
         state.notices.forEach { n -> Notice(n, gutter, actions) }
         Spacer(Modifier.height(Space.panelToRows))
-        Rows(state.rows, gutter, actions.onRow, departed = state.departed)
+        Rows(state.rows, gutter, actions.onRow, departed = state.departed, washed = caption.washed)
         Column(Modifier.padding(horizontal = gutter).padding(top = Space.rowsToLink - 12.dp)) {
             TextLink(stringResource(R.string.full_timetable), actions.onTimetable, Modifier.focusRequester(openers.timetable))
             if (!state.hasCommute && !state.tripModel) {
@@ -444,6 +448,7 @@ internal fun AnswerPanel(
     actions: MainActions,
     quietWithoutService: Boolean = false,
     motion: TrackMotion = TrackMotion.Still,
+    caption: TrackCaption = rememberTrackCaption(),
 ) {
     fun MainUiState.quiet() = quietWithoutService && noServiceToday
 
@@ -520,8 +525,9 @@ internal fun AnswerPanel(
                 }
             Spacer(Modifier.height(waveTop))
         }
-        // Decorative and hidden from TalkBack (never a progress bar): the panel above speaks for it.
-        TrackFoot(state.track, reduceMotion, motion)
+        // The rail: a group of the day's boats on the timetable, each a button that shows its caption (never a
+        // progress bar). The panel above still speaks the answer.
+        TrackFoot(state.track, reduceMotion, motion, caption)
     }
 }
 
@@ -597,13 +603,17 @@ internal fun Rows(
     gutter: Dp,
     onRow: (String) -> Unit,
     departed: RowUi? = null,
+    washed: String? = null,
 ) {
     val all = listOfNotNull(departed) + rows
     val timeWidth = timeColumnWidth(all.map { it.departs }, all.mapNotNull { it.day })
     Column(Modifier.padding(horizontal = gutter)) {
-        all.forEach { row -> UpcomingRow(row, timeWidth) { onRow(row.sailingId) } }
+        all.forEach { row -> UpcomingRow(row, timeWidth, row.sailingId == washed) { onRow(row.sailingId) } }
     }
 }
+
+/** The wash's corners: the row's own box, softened. */
+private val ROW_WASH_SHAPE = RoundedCornerShape(8.dp)
 
 /** The time column: 64 dp, or wider when large text (or a day such as `Mon Dec 14`) needs it, the same for every row. */
 @Composable
@@ -644,6 +654,7 @@ fun RowTime(
 private fun UpcomingRow(
     row: RowUi,
     timeWidth: Dp,
+    washed: Boolean,
     onClick: () -> Unit,
 ) {
     val words = rememberChromeWords()
@@ -653,9 +664,12 @@ private fun UpcomingRow(
     // Rows.md: past leave time is bold ink2; cancelled / skips stop is ink2 struck through; the word always shows.
     val muted = row.state != RowState.Catchable
     val struck = row.state == RowState.Cancelled || row.state == RowState.SkipsStop
+    // The rail's caption names this sailing: an 8 % `blue` wash, fading with the caption (track-continuum.md §5).
+    val wash by animateFloatAsState(if (washed) ROW_ECHO_ALPHA else 0f, tween(CAPTION_FADE_MS, easing = EaseInOut), label = "wash")
     Column(
         Modifier
             .fillMaxWidth()
+            .background(WB.colors.blue.copy(alpha = wash), ROW_WASH_SHAPE)
             .rowAction(row.enabled, spoken, clickLabel, onClick),
     ) {
         Row(

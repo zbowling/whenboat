@@ -1,19 +1,21 @@
-// The answer panel's foot as a track (DRAFT motion spec, revision 2:
-// docs/design/studies/motion/spec-draft.md). Study C "Little voyage",
-// trimmed as §16 recommends, with study B's outline boats and study A's
-// fade-in-place at the switch. The pier and the buoy are the picks of
-// 2026-12-06: Dock 1 "Plank pier to shore" and Buoy 1 "Lamp buoy". Time runs
-// left to right: each boat is a sailing in the timetable, stepping once a
-// minute toward the pier on the frame the number changes; a lamp buoy marks
-// your leave-by, and the boat's bow reaches it at `Leave now`; a boat likely
-// boarding waits at the berth over its label, then pulls away and fades
-// before it reaches the pier. While the answer is current the wave drifts
-// toward the pier and the boats bob a little: the clock is running, never a
-// boat's position. Decorative: TalkBack hears the panel's track.panelSpoken.
-// Playful touches (spec §17, TrackPlayful.kt): a tapped boat or buoy wobbles
-// for 2 s with a light haptic and a quiet splash, and a boat that has departed
-// lingers as a mirrored outline, bow away from the pier, drifting out and
-// fading: it has left, and nothing about it says it can still be caught.
+// The answer panel's foot: the stable rail (docs/design/track-continuum.md,
+// approved by the owner 2026-12-08). The wave is a ruler of time that never
+// depends on the mode: every sailing in the window sits where its timetable
+// puts it and steps one minute toward the pier each minute; the lamp buoy is
+// your cut-off for the way you're getting there. A mode switch moves only the
+// buoy (a 600 ms slide): each boat it crosses changes its look as it passes,
+// and the light hops to your boat in one beat. No boat appears, vanishes or
+// moves because of a mode switch. A missed boat keeps its own time, under the
+// buoy drawn in front on its halo (owner decision A); a boat that left sails
+// on past the berth, under the pier, and fades. The pier and buoy are the
+// owner's picks of 2026-12-06 (Dock 1 "Plank pier to shore", Buoy 1 "Lamp
+// buoy").
+// A tap on any glyph (or a TalkBack activation) shows the engine's caption in
+// the reserved lane under the wave, tied to the glyph by a hairline and a dot,
+// and washes its row; the glyph wobbles with a light haptic. TalkBack reads
+// the rail as a group, one element per drawn glyph with the engine's sentence.
+// While the answer is current the wave drifts and the boats bob: the clock is
+// running, never a boat's position.
 package dev.whenboat.app.ui
 
 import android.view.HapticFeedbackConstants
@@ -27,7 +29,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
@@ -41,10 +43,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -55,14 +61,15 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +97,7 @@ import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.toPath
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -97,10 +105,26 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -109,47 +133,44 @@ import dev.whenboat.app.R
 import dev.whenboat.app.Variant
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.ui.theme.capped
-import dev.whenboat.core.engine.TRACK_DOCK_INSET
+import dev.whenboat.core.engine.RailCaption
+import dev.whenboat.core.engine.RailMark
 import dev.whenboat.core.engine.TRACK_MIN_WIDTH
 import dev.whenboat.core.engine.TrackBoardingGlyph
-import dev.whenboat.core.engine.TrackVariant
 import dev.whenboat.core.engine.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
 
-// ---- Geometry (spec §2.1, §3, §4.4), dp ------------------------------------------
+// ---- Geometry, dp -----------------------------------------------------------------
 
-/** The label's top, in the wave's box (6 dp under the lowest the drifting wave reaches). */
+/** The lane's top, in the wave's box (6 dp under the lowest the drifting wave reaches). */
 private val LABEL_TOP = 28.dp
 
-/** Under the label's lane. */
+/** Under the lane. */
 private val LANE_BOTTOM = 5.dp
 
 /** The wave's box height (tokens.md: 390 × 34). */
 private val WAVE_BOX = 34.dp
 
-/** The panel's text inset: the label never runs left of it. */
+/** The panel's text inset: the boarding label never runs left of it. */
 private const val TEXT_INSET = 22f
 
 /** The docked boat's bow is this far ahead of its center (the mark's bow is at 97 of its 100 units). */
 private const val BOW = 19f
 
-/** Where a departing boat heads: its center this far past the panel's trailing edge. It is gone 12 dp past the berth. */
-private const val OFF_STAGE = 24f
-
 /**
- * The widest label the engine can give, `Likely boarding` in both clocks (decision 2026-12-07: no time),
- * in the engine's language (`track.likelyBoarding`), measured with its glyph before it: it decides
- * whether the lane holds one line or two.
+ * The widest resting label the engine can give, `Likely boarding` (no time),
+ * in the engine's language (`track.likelyBoarding`), measured with its glyph
+ * before it: one line or two at the berth.
  */
 private const val WIDEST_LABEL_KEY = "track.likelyBoarding"
 
@@ -160,9 +181,6 @@ private const val GLYPH_GAP_EM = 0.3f
 /** The mark is drawn 40 × 20 dp from its 100 × 50 grid; it pivots at its waterline. */
 private const val MARK_SCALE = 0.4f
 private const val MARK_HALF = 20f
-
-/** The mark's middle is this far under its top: where a tap's target is centered. */
-private const val MARK_MIDDLE = 10f
 private const val WATERLINE = 19f
 
 /** The mark's top sits 9 dp above the wave's box when docked at phase 0, exactly the v3 pose. */
@@ -171,9 +189,26 @@ private const val DOCKED_TOP = -9f
 /** A fading glyph's layer reaches this far past its box (the tilt and the outline's stroke). */
 private const val LAYER_PAD = 4f
 
-// Woodstock's later-sailing mark (spec §2.4, feedback 2026-12-06): the whole mark again at
-// LATER_SCALE (70 %, 28 × 14 dp), an `ink2` outline with no fill, on the same waterline as the
-// other boats. Its windows are left out: at this size they would close up under the stroke.
+/** An accessibility element's width along the rail: 48 dp, across the whole foot. */
+private val TARGET_WIDTH = ELEMENT_WIDTH.dp
+
+// A crowded boat (spec §3.5): a bead (an `ink2` dot) or a dashed ring, centred on the wave line.
+private const val BEAD_RADIUS = 3f
+private const val RING_STROKE = 1.4f
+private const val RING_DASH_ON = 2f
+private const val RING_DASH_OFF = 1.4f
+
+// The caption's tie (spec §5): a 1 dp `ink2` hairline from the glyph down to the lane, a 1.5 dp dot at the glyph.
+private const val TIE_STROKE = 1f
+private const val TIE_DOT = 1.5f
+
+/** Where the tie starts under the wave line: a hull's foot, a bead's or ring's edge, the buoy's float. */
+private const val TIE_HULL = 1f
+private const val TIE_BEAD = 4.5f
+private const val TIE_BUOY = 3.5f
+
+// Woodstock's later-sailing mark: the whole mark again at LATER_SCALE (70 %, 28 × 14 dp), an `ink2`
+// outline with no fill, on the same waterline as the other boats. Its windows are left out.
 
 /** Its outline, dp: a little lighter than a full-size outline (1.5), so the small shape stays open. */
 private const val LATER_STROKE = 1.25f
@@ -185,14 +220,9 @@ private const val MARK_EDGE = 2.4f
 private const val DASH_ON = 2.5f
 private const val DASH_OFF = 2f
 
-// The pier and the buoy (decision 2026-12-06: Dock 1 "Plank pier to shore", Buoy 1 "Lamp buoy").
-// The path data is the glyph board's, unchanged; units are dp.
+// The pier and the buoy (owner decision 2026-12-06). The path data is the glyph board's; units are dp.
 
-/**
- * The pier, x from the docked boat's bow and y in the wave's box: a plank deck
- * that runs off the panel's trailing edge to the shore (the panel clips it),
- * and one low bollard at the berth end. Round caps and joins.
- */
+/** The pier, x from the berth (the docked boat's bow) and y in the wave's box. Round caps and joins. */
 private const val DOCK_DECK = "M3 5H62"
 private const val DOCK_DECK_STROKE = 3.25f
 private const val DOCK_BOLLARD = "M8 2.2V3"
@@ -223,27 +253,13 @@ private val BUOY_SHAPES =
 /** It leans this many degrees clockwise about the wave line. */
 private const val BUOY_TILT = 6f
 
-/** Every buoy shape is first drawn in `panel` with this stroke (1 dp each side), round joins. */
-private const val BUOY_HALO = 2f
-
-/** The buoy's box about its origin, for the layer it fades in. */
+/** The buoy's box about its origin (with its halo), for the layer it fades in. */
 private const val BUOY_HALF_WIDTH = 9f
 private const val BUOY_ABOVE = 18f
 private const val BUOY_BELOW = 5f
 
-/** The buoy's middle is this far above the wave line (it is 15.8 above, 2.4 below): where a tap's target is centered. */
-private const val BUOY_MIDDLE = 6.7f
+// ---- Motion, ms ---------------------------------------------------------------------
 
-// ---- Motion (spec §9), ms ---------------------------------------------------------
-
-private const val STEP_MS = 1200
-private const val CATCH_UP_MS = 200
-private const val LOOK_MS = 600
-private const val LATER_TO_SOLID_MS = 300
-private const val APPEAR_MS = 300
-private const val SWAP_MS = 200
-private const val LEAVE_BOARD_MS = 200
-private const val SAIL_OFF_MS = 2400
 private const val LABEL_IN_MS = 300
 private const val LABEL_OUT_MS = 200
 private const val LABEL_RISE = 3
@@ -251,21 +267,16 @@ private const val DRAW_ON_MS = 700
 private const val MARKERS_IN_MS = 400
 private const val MARKERS_DELAY_MS = 300
 private const val PIER_MS = 250
-private const val BUOY_MOVE_MS = 600
-private const val BUOY_FADE_MS = 200
 private const val SETTLE_MS = 1200
 
-/** The departed boat's cross-fade into the lingering outline (spec §17.2), ms. */
-private val LINGER_TURN_MS = LINGER_TURN.toMillis().toInt()
-
-/** The lingering boat's clock is read this often with the ambient off, once it has pulled away (it only fades), ms. */
-private const val LINGER_SLOW_MS = 250L
-
-/** The foot's frame rate while a step, sail-off or fade runs. */
+/** The foot's frame rate while a step, slide or fade runs. */
 private const val MAX_FPS = 60f
 
-/** Ambient frames are at least this far apart: at most 15 fps (spec §7). */
+/** Ambient frames are at least this far apart: at most 15 fps. */
 private const val AMBIENT_FRAME_MS = 67L
+
+/** A departed boat's drift (10 dp in 2 minutes) is read from the clock this often. */
+private const val DRIFT_READ_MS = 250L
 private const val NANOS = 1e9f
 
 /** A frame after a long stall (debugger, a dropped window) advances the drift by at most this. */
@@ -281,72 +292,155 @@ private const val CURRENT_SLACK_MS = 50L
 @Suppress("MagicNumber")
 private val StepEasing = CubicBezierEasing(.45f, 0f, .55f, 1f)
 
-/** The sail-off accelerates: `cubic-bezier(.4, 0, 1, 1)`. */
-@Suppress("MagicNumber")
-private val SailEasing = CubicBezierEasing(.4f, 0f, 1f, 1f)
+/** The buoy's slide: sine ease-in-out, the curve continuumLookDelay inverts. */
+private val SineInOut = Easing { HALF - HALF * cos(PI.toFloat() * it) }
 
 /**
- * The panel's foot: the track for [ui], or the v3 static wave and boat when
- * there is none or the panel is narrower than the track needs (240 dp).
- * [reduceMotion] (Remove animations) gives static positions and immediate
- * changes; [motion] says whether the ambient may run and whether this is the
- * activity's first track (it draws on).
+ * Which caption the rail shows (spec §5), shared with the rows below the
+ * panel, whose captioned sailing gets the 8 % wash. A tap or a TalkBack
+ * activation shows a glyph's caption for 4 s; a second tap on it or a tap on
+ * open water dismisses it, and a tap on another replaces it. It follows its
+ * sailing: a mode switch re-words it and starts its 4 s again.
+ */
+@Stable
+class TrackCaption {
+    /** The mark whose caption shows: a sailing id or [BUOY_SPOT]; null: none. */
+    var shown by mutableStateOf<String?>(null)
+        private set
+
+    /** Bumped by every show and every re-word: the 4 s start again. */
+    var started by mutableIntStateOf(0)
+        private set
+
+    /** The sailing whose row gets the wash (never the buoy). */
+    val washed: String? get() = shown?.takeIf { it != BUOY_SPOT }
+
+    /** A tap that hit [hit] (null: open water). */
+    fun tap(hit: String?) {
+        val next = captionAfterTap(shown, hit)
+        if (next != null) show(next) else dismiss()
+    }
+
+    fun show(id: String) {
+        shown = id
+        started++
+    }
+
+    fun dismiss() {
+        shown = null
+    }
+
+    /** It re-words for its sailing (a mode switch): its 4 s start again. */
+    fun restart() {
+        if (shown != null) started++
+    }
+}
+
+/** The caption state for one screen: the panel shows it, its rows echo it. */
+@Composable
+fun rememberTrackCaption(): TrackCaption = remember { TrackCaption() }
+
+/**
+ * The panel's foot: the rail for [ui], or the v3 static wave and boat when
+ * there is none or the panel is narrower than the rail needs (240 dp).
+ * [reduceMotion] (Remove animations) gives jumps and 200 ms cross-fades;
+ * [motion] says whether the ambient may run and whether this is the activity's
+ * first rail (it draws on). [caption] is the caption the rows echo.
  */
 @Composable
 internal fun TrackFoot(
     ui: TrackUi?,
     reduceMotion: Boolean,
     motion: TrackMotion,
+    caption: TrackCaption,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val width = maxWidth.value
         if (ui == null || width < TRACK_MIN_WIDTH.toFloat()) {
+            LaunchedEffect(Unit) { caption.dismiss() }
             WaveWithBoat()
             return@BoxWithConstraints
         }
-        val variant = if (Variant.current == Variant.Woodstock) TrackVariant.Woodstock else TrackVariant.WhenBoat
+        val woodstock = Variant.current == Variant.Woodstock
         // Once the shown answer is no longer current (a stalled timer), the foot rests: no boat stays at the
-        // pier under `Likely boarding` beside a stale number. A fresh answer brings the track back.
+        // pier beside a stale number. A fresh answer brings the rail back.
         val current = rememberCurrent(ui, motion)
         val target =
-            remember(ui, width, variant, current.value) { if (current.value) footTarget(ui, width, variant) else restTarget(ui, width) }
-        TrackCanvas(target, current, width, reduceMotion, motion)
+            remember(ui, width, woodstock, current.value) { if (current.value) footTarget(ui, width, woodstock) else restTarget(ui, width) }
+        TrackCanvas(target, ui.laneCaptions, current, width, reduceMotion, motion, caption)
     }
 }
 
+/** The caption as drawn: the mark it holds (kept while it fades out) and its alpha, which the tie shares. */
+@Stable
+private class CaptionLook {
+    var held by mutableStateOf<RailMark?>(null)
+    val alpha = Animatable(0f)
+}
+
+@Suppress("LongMethod", "LongParameterList") // One foot: the canvas, the lane, the tap and the accessibility elements.
 @Composable
 private fun TrackCanvas(
     target: FootTarget,
+    laneCaptions: List<RailCaption>,
     current: Currency,
     width: Float,
     reduce: Boolean,
     motion: TrackMotion,
+    caption: TrackCaption,
 ) {
     val scope = rememberCoroutineScope()
-    // The cold launch's entrance is owed until a track has counted down in this activity: a first
-    // foot at rest (`Getting the timetable…`, `Timetable expired`) doesn't spend it (spec §8).
+    // The cold launch's entrance is owed until a rail has counted down in this activity: a first
+    // foot at rest (`Getting the timetable…`, `Timetable expired`) doesn't spend it.
     val entrance = remember { motion.entered?.value == false }
     val animator = remember { TrackAnimator(scope, target, reduce, entrance) }
     LaunchedEffect(target.countdown) { if (target.countdown) motion.entered?.value = true }
-    LaunchedEffect(target, reduce) { animator.update(target, reduce) }
+    LaunchedEffect(target, reduce) {
+        val change = animator.update(target, reduce)
+        // The caption follows its sailing: gone with its glyph, re-worded (and its 4 s again) on a mode switch.
+        val id = caption.shown
+        if (id != null && target.mark(id) == null) {
+            caption.dismiss()
+        } else if (change == FootChange.Slide) {
+            caption.restart()
+        }
+    }
+    LaunchedEffect(caption.shown, caption.started) {
+        if (caption.shown == null) return@LaunchedEffect
+        delay(CAPTION_MS)
+        caption.dismiss()
+    }
     val ambient = rememberAmbient(target.countdown, current, reduce, motion)
-    val lingerAt = rememberLingerClock(target, reduce, motion)
+    val clock = rememberDriftClock(target, reduce, motion)
     Wobbling(animator)
 
     val labelStyle = capped(WB.type.trackLabel, WB.type.trackLabelMax)
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val bow = target.xDock + BOW
+    val bow = target.xBerth
     val room = (bow - TEXT_INSET).dp
-    // One line, or two when the widest label can't fit between the text inset and the bow at this width and
-    // text size. It never depends on whether a label is showing, so nothing below ever moves.
+    // The lane holds the widest caption this plan can show (every boat state, and the buoy in every offered mode)
+    // at this width, text size and language, and the resting label: a tap, a mode switch or a minute step never
+    // changes its height, so nothing below ever moves.
     val widest = tr(rememberEngineLanguage(), WIDEST_LABEL_KEY)
+    val laneWidth = (width - 2 * CAPTION_INSET).dp
     val lines =
-        remember(labelStyle, room, density, widest) {
+        remember(labelStyle, room, laneWidth, density, widest, laneCaptions) {
             val words = measurer.measure(widest, labelStyle, softWrap = false).size.width
             val glyph = with(density) { labelStyle.fontSize.toPx() } * (GLYPH_EM + GLYPH_GAP_EM)
-            if (words + glyph > with(density) { room.toPx() }) 2 else 1
+            val label = if (words + glyph > with(density) { room.toPx() }) 2 else 1
+            val max = Constraints(maxWidth = with(density) { laneWidth.roundToPx() }.coerceAtLeast(1))
+            val captions =
+                laneCaptions.maxOfOrNull {
+                    measurer
+                        .measure(
+                            captionText(it.title, it.status),
+                            labelStyle,
+                            constraints = max,
+                        ).lineCount
+                }
+            maxOf(label, captions ?: 1)
         }
     val lane = with(density) { labelStyle.lineHeight.toDp() } * lines
     val colors =
@@ -366,38 +460,44 @@ private fun TrackCanvas(
     val glyphs = remember { TrackGlyphs() }
     val view = LocalView.current
     val live = rememberUpdatedState(TapContext(target, reduce, motion))
+    val look = remember { CaptionLook() }
+    val shownMark = caption.shown?.let { target.mark(it) }
+    CaptionFade(look, shownMark, reduce)
+    val laneTop = BOAT_RISE + LABEL_TOP
     Box(
         Modifier
             .fillMaxWidth()
-            .height(BOAT_RISE + LABEL_TOP + lane + LANE_BOTTOM)
+            .height(laneTop + lane + LANE_BOTTOM)
             // The foot itself, not the panel: at large text it can scroll away while the panel's top stays.
             .onVisibilityChanged(minFractionVisible = MIN_VISIBLE) { ambient.onScreen = it }
-            // The easter egg (spec §17.1): a tap on a drawn boat or the buoy. A pointer filter only: no
-            // click semantics, no focus, no label, so TalkBack, Switch Access and a keyboard never find it,
-            // and it hears nothing outside the foot (the panel's button and `Remind me to leave` are above).
-            .pointerInput(animator, ambient, width, rtl) {
+            // A tap anywhere in the foot goes to the nearest glyph along the rail within 36 dp, or dismisses
+            // the caption on open water (spec §5). A pointer filter: the accessibility elements below act through
+            // their own semantics.
+            .pointerInput(animator, width, rtl) {
                 detectTapGestures { at ->
                     val now = live.value
-                    // Where nothing may move, nothing does: the foot at rest has no targets.
+                    // At rest there is nothing to name.
                     if (!now.target.countdown) return@detectTapGestures
                     val x =
                         at.x
                             .toDp()
                             .value
                             .let { if (rtl) width - it else it }
-                    val id = tapped(x, at.y.toDp().value, tapSpots(animator, ambient, width, now.target.xDock)) ?: return@detectTapGestures
-                    // The haptic and the splash aren't motion: they answer the tap under Remove animations too,
-                    // each by its own system switch (touch feedback; the ringer and the sound setting).
-                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                    now.motion.splash()
-                    if (!now.reduce) animator.tap(id)
+                    val hit = tapped(x, tapSpots(animator, clock()))
+                    if (hit != null) {
+                        // The haptic isn't motion: it answers the tap under Remove animations too (touch feedback).
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        now.motion.splash()
+                        if (!now.reduce) animator.tap(hit)
+                    }
+                    caption.tap(hit)
                 }
             },
     ) {
-        // Never above 60 fps, even on a faster display (spec §7); the ambient's own frames are at most 15.
-        Canvas(Modifier.fillMaxWidth().height(BOAT_RISE + WAVE_BOX).preferredFrameRate(MAX_FPS)) {
-            val linger = animator.linger?.let { lingerPose(it, lingerAt(), reduce) }
-            drawTrack(animator, ambient, colors, marks, glyphs, width, target.xDock, rtl, wavePath, layer, linger)
+        // Never above 60 fps, even on a faster display; the ambient's own frames are at most 15.
+        Canvas(Modifier.fillMaxSize().preferredFrameRate(MAX_FPS)) {
+            val tie = look.held?.let { m -> Tie(m.id, look.alpha.value, laneTop.toPx()) }
+            drawTrack(animator, ambient, colors, marks, glyphs, width, target.xBerth, rtl, wavePath, layer, clock(), tie)
         }
         // The wave's box, for tests that measure the panel: a test tag only, nothing for TalkBack to read.
         Spacer(
@@ -414,10 +514,157 @@ private fun TrackCanvas(
             animator.entering,
             Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = BOAT_RISE + LABEL_TOP, end = (width - bow).dp)
-                .widthIn(max = room),
+                .padding(top = laneTop, end = (width - bow).dp)
+                .widthIn(max = room)
+                // While a caption shows, the resting label hides: the berth boat's caption carries the same words.
+                .graphicsLayer { alpha = 1f - look.alpha.value },
         )
+        CaptionText(look, labelStyle, width, Modifier.padding(top = laneTop)) { id -> placeOf(animator, id, clock()) }
+        if (target.countdown && target.marks.isNotEmpty()) {
+            RailElements(target, width, caption) { id -> placeOf(animator, id, clock()) }
+        }
     }
+}
+
+/**
+ * The rail for TalkBack and Switch Access (spec §6): a group labelled with the
+ * engine's `Today's boats on the timetable. Their places aren't tracked.`, and
+ * one button per drawn glyph in the engine's order (departure order, the buoy
+ * right after your boat), 48 dp wide across the whole foot ([elementCenters]), each labelled with
+ * its spoken sentence. Activating one shows its caption; nothing is announced,
+ * since the label already said it.
+ */
+@Composable
+private fun RailElements(
+    target: FootTarget,
+    width: Float,
+    caption: TrackCaption,
+    placeOf: (String) -> Float?,
+) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .semantics {
+                isTraversalGroup = true
+                contentDescription = target.groupLabel
+            },
+    ) {
+        // Each on its glyph, nudged apart where glyphs are closer than 48 dp, following the glyphs as they move.
+        val centers by remember(target, width) { derivedStateOf { elementCenters(target.marks.map { placeOf(it.id) ?: 0f }, width) } }
+        target.marks.forEachIndexed { i, m ->
+            key(m.id) {
+                Box(
+                    Modifier
+                        .offset { IntOffset((centers.getOrElse(i) { 0f }.dp - TARGET_WIDTH / 2).roundToPx(), 0) }
+                        .width(TARGET_WIDTH)
+                        .fillMaxHeight()
+                        .testTag(RAIL_ELEMENT_TAG)
+                        .semantics(mergeDescendants = true) {
+                            traversalIndex = i.toFloat()
+                            this[RailGlyphX] = placeOf(m.id) ?: 0f
+                            role = Role.Button
+                            contentDescription = m.spoken
+                            onClick {
+                                caption.show(m.id)
+                                true
+                            }
+                        },
+                )
+            }
+        }
+    }
+}
+
+/** Where an element's glyph is drawn now, dp from the leading edge: for tests (no accessibility service reads it). */
+internal val RailGlyphX = SemanticsPropertyKey<Float>("RailGlyphX")
+
+/** Each glyph's accessibility element, for tests: one per drawn glyph and the buoy. */
+internal const val RAIL_ELEMENT_TAG = "railElement"
+
+/** The caption's own text, for tests. */
+internal const val CAPTION_TAG = "railCaption"
+
+/**
+ * `5:20 ferry · your boat · leave by 5:01`: the title bold in `ink`, the
+ * status in `ink2`. A no-break space keeps the dot with the title.
+ */
+private fun captionText(
+    title: String,
+    status: String,
+    ink: Color = Color.Unspecified,
+    ink2: Color = Color.Unspecified,
+): AnnotatedString =
+    buildAnnotatedString {
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = ink)) { append(title) }
+        withStyle(SpanStyle(color = ink2)) { append(" · $status") }
+    }
+
+/**
+ * The caption fades in over 200 ms and out over 200 ms. Re-worded for the
+ * same sailing (a mode switch) its text swaps with a 250 ms fade from 25 %,
+ * at once under Remove animations; another glyph's caption replaces it.
+ */
+@Composable
+private fun CaptionFade(
+    look: CaptionLook,
+    mark: RailMark?,
+    reduce: Boolean,
+) {
+    LaunchedEffect(mark) {
+        val held = look.held
+        if (mark == null) {
+            look.alpha.animateTo(0f, tween(CAPTION_FADE_MS, easing = EaseInOut))
+            look.held = null
+            return@LaunchedEffect
+        }
+        val reworded = held != null && held.id == mark.id && look.alpha.value > 0f
+        look.held = mark
+        when {
+            reworded && reduce -> {
+                look.alpha.snapTo(1f)
+            }
+
+            reworded -> {
+                look.alpha.snapTo(CAPTION_REWORD_FROM)
+                look.alpha.animateTo(1f, tween(CAPTION_REWORD_MS, easing = EaseInOut))
+            }
+
+            else -> {
+                look.alpha.animateTo(1f, tween(CAPTION_FADE_MS, easing = EaseInOut))
+            }
+        }
+    }
+}
+
+/** The caption in the lane: centred under its glyph, clamped 16 dp in from the panel's sides, never heard (the element said it). */
+@Composable
+private fun CaptionText(
+    look: CaptionLook,
+    style: TextStyle,
+    width: Float,
+    modifier: Modifier,
+    placeOf: (String) -> Float?,
+) {
+    val m = look.held ?: return
+    val text = captionText(m.title, m.status, WB.colors.ink, WB.colors.ink2)
+    Text(
+        text,
+        style = style,
+        modifier =
+            modifier
+                .testTag(CAPTION_TAG)
+                // Never heard on its own: the element TalkBack is on already said it.
+                .semantics { hideFromAccessibility() }
+                .graphicsLayer { alpha = look.alpha.value }
+                .layout { measurable, constraints ->
+                    val inset = CAPTION_INSET.dp.roundToPx()
+                    val max = (constraints.maxWidth - 2 * inset).coerceAtLeast(0)
+                    val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = max))
+                    val x = placeOf(m.id) ?: (width / 2)
+                    val left = captionLeft(x, p.width.toDp().value, width).dp.roundToPx()
+                    layout(constraints.maxWidth, p.height) { p.placeRelative(left, 0) }
+                },
+    )
 }
 
 /** What a tap reads when it lands: the foot as it is now. */
@@ -428,32 +675,32 @@ private class TapContext(
     val motion: TrackMotion,
 )
 
-/**
- * The tap targets (spec §17.1): every drawn boat that is one of the track's
- * (not one fading or sailing away, not the resting boat) and the buoy, each
- * where it is drawn now. The lingering boat and the pier aren't targets.
- */
+/** Where the glyph [id] (or the buoy) is drawn now, dp from the leading edge; null when it isn't. */
+private fun placeOf(
+    a: TrackAnimator,
+    id: String,
+    now: Instant,
+): Float? =
+    if (id == BUOY_SPOT) {
+        a.buoyX.value.takeIf { a.buoy.targetValue > 0f }
+    } else {
+        a.glyphs.firstOrNull { it.id == id && it.leaving == null }?.drawnX(now)
+    }
+
+/** The tap targets (spec §5): every drawn glyph (hulls, beads, the departed boat) and the buoy, where each is drawn now. */
 private fun tapSpots(
     a: TrackAnimator,
-    amb: AmbientState,
-    width: Float,
-    xDock: Float,
+    now: Instant,
 ): List<TapSpot> {
-    val wave = WaveAt(width, amb.phase)
-    val docked0 = WaveAt(width, 0f).y(xDock)
-    val boats =
-        a.boats.filter { it.leaving == null && it.id != REST_BOAT }.map { b ->
-            val x = b.x.value
-            TapSpot(b.id, x, BOAT_RISE.value + DOCKED_TOP + (wave.y(x) - docked0) + MARK_MIDDLE)
-        }
+    val boats = a.glyphs.filter { it.leaving == null && it.id != REST_BOAT }.map { TapSpot(it.id, it.drawnX(now)) }
     val buoy =
         a.buoyX.value
             .takeIf { a.buoy.targetValue > 0f }
-            ?.let { TapSpot(BUOY_SPOT, it, BOAT_RISE.value + wave.y(it) - BUOY_MIDDLE) }
+            ?.let { TapSpot(BUOY_SPOT, it) }
     return boats + listOfNotNull(buoy)
 }
 
-/** Runs the wobbles' frames while any glyph is wobbling: 2 s after the last tap, then nothing (spec §17.1). */
+/** Runs the wobbles' frames while any glyph is wobbling: 2 s after the last tap, then nothing. */
 @Composable
 private fun Wobbling(animator: TrackAnimator) {
     val wobbling = animator.wobbling
@@ -469,36 +716,37 @@ private fun Wobbling(animator: TrackAnimator) {
 }
 
 /**
- * The clock provider's instant the lingering boat is drawn at (spec §17.2):
- * its drift and its fade are read from the injected clock, never from an
- * animation's own time, so back from the background it is wherever the
- * timetable puts it. Frames run only while a boat lingers: every frame while
- * it turns and pulls away, then at the ambient's 15 fps, or 4 a second with the ambient off
- * (Wave motion off and Battery Saver stop its bob, never the linger). Under
- * Remove animations it stands still, so the clock isn't followed at all.
- * Never earlier than the shown answer's own instant (a still foot in a test
- * or a preview has no running clock).
+ * The clock provider's instant a departed boat's drift is drawn at: read from
+ * the injected clock, never from an animation's own time, so back from the
+ * background it is wherever the timetable puts it. Read four times a second
+ * while a departed boat is drawn (10 dp in 2 minutes needs no more), never
+ * under Remove animations (it is placed). Never earlier than the shown
+ * answer's own instant (a still foot in a test or a preview has no running
+ * clock).
  */
 @Composable
-private fun rememberLingerClock(
+private fun rememberDriftClock(
     target: FootTarget,
     reduce: Boolean,
     motion: TrackMotion,
 ): () -> Instant {
     val live = rememberUpdatedState(TapContext(target, reduce, motion))
     val read = remember { mutableStateOf(Instant.MIN) }
-    val linger = target.linger
-    LaunchedEffect(linger, reduce) {
-        if (linger == null || reduce) return@LaunchedEffect
+    val drifting = target.glyphs.any { it.departed }
+    LaunchedEffect(drifting, reduce) {
+        if (!drifting || reduce) return@LaunchedEffect
         while (true) {
             read.value = live.value.motion.now()
-            if (read.value >= linger.lingerUntil) break
             withInfiniteAnimationFrameNanos { }
-            val pulling = Duration.between(linger.departedAt, read.value) < LINGER_PULL
-            if (!pulling) delay(if (live.value.motion.ambient) AMBIENT_FRAME_MS else LINGER_SLOW_MS)
+            delay(DRIFT_READ_MS)
         }
     }
-    return remember { { maxOf(read.value, live.value.target.at) } }
+    return remember {
+        {
+            val t = live.value.target.at
+            if (live.value.reduce) t else maxOf(read.value, t)
+        }
+    }
 }
 
 /** The engine's caption and its glyph, shown and faded together. */
@@ -511,7 +759,7 @@ private data class BoardingCaption(
 /**
  * `⚠ Likely boarding`, at the berth in the always-reserved lane: fades in with a 3 dp rise, fades out.
  * The glyph is the caption's own `ink2` at the caption's size (never a colour emoji), before the words
- * in reading order, beside the first line when the words wrap.
+ * in reading order, beside the first line when the words wrap. TalkBack hears it in the panel.
  */
 @Composable
 private fun BoardingLabel(
@@ -524,7 +772,6 @@ private fun BoardingLabel(
     val rise = with(LocalDensity.current) { LABEL_RISE.dp.roundToPx() }
     // On a cold launch the label is part of the staged entrance: it fades in with the boats and the
     // markers (400 ms from 300 ms), never ahead of the boat it names.
-    // (The entrance can also start later, with the first track that counts down after a foot at rest.)
     val entrance = remember { Animatable(if (entering) 0f else 1f) }
     LaunchedEffect(entering) {
         if (entering) {
@@ -534,7 +781,7 @@ private fun BoardingLabel(
     }
     AnimatedContent(
         targetState = label,
-        // The foot is hidden from TalkBack: the panel speaks the boarding sentence (track.panelSpoken).
+        // The panel speaks the boarding sentence (track.panelSpoken).
         modifier = modifier.graphicsLayer { alpha = entrance.value }.clearAndSetSemantics {},
         transitionSpec = {
             if (reduce) {
@@ -562,7 +809,6 @@ private fun BoardingCaptionRow(
     val line = with(density) { style.lineHeight.toDp() }
     Row(verticalAlignment = Alignment.Top) {
         if (caption.glyph != null) {
-            // Decorative: the panel speaks `The 5:20 PM ferry is likely boarding` (track.panelSpoken).
             Icon(
                 glyphIcon(caption.glyph),
                 contentDescription = null,
@@ -588,7 +834,7 @@ private fun glyphIcon(glyph: TrackBoardingGlyph): ImageVector =
         TrackBoardingGlyph.Warning -> WhenBoatIcons.Warning
     }
 
-// ---- The ambient: "the clock is running" (spec §7) ---------------------------------
+// ---- The ambient: "the clock is running" ---------------------------------------------
 
 @Stable
 private class AmbientState {
@@ -611,11 +857,11 @@ private class AmbientState {
 
 /**
  * The drift and the bob, from the frame clock (frame timestamps, never a
- * decision; spec §1) at most 15 fps, while [ambientRuns]: paused below
- * RESUMED, with a sheet or dialog open, in Battery Saver, with Wave motion
- * off, off screen, or once the shown answer is no longer current. Under
- * Remove animations it never runs (phase 0, no bob). Compose tests cancel infinite
- * animations (their InfiniteAnimationPolicy), so screenshots freeze it at phase 0.
+ * decision) at most 15 fps, while [ambientRuns]: paused below RESUMED, with a
+ * sheet or dialog open, in Battery Saver, with Wave motion off, off screen, or
+ * once the shown answer is no longer current. Under Remove animations it never
+ * runs (phase 0, no bob). Compose tests cancel infinite animations (their
+ * InfiniteAnimationPolicy), so screenshots freeze it at phase 0.
  */
 @Composable
 private fun rememberAmbient(
@@ -655,8 +901,8 @@ private fun rememberAmbient(
 }
 
 /**
- * Whether the shown answer is still current on the clock provider (spec §7):
- * read when a new answer arrives (the update at validUntil, a return to the
+ * Whether the shown answer is still current on the clock provider: read when
+ * a new answer arrives (the update at validUntil, a return to the
  * foreground), once more just after `validUntil + 2 s`, and with each ambient
  * frame while frames run anyway. No polling otherwise. False settles the
  * ambient and rests the foot.
@@ -691,50 +937,53 @@ private class Currency(
     }
 }
 
-// ---- Boats and markers ---------------------------------------------------------------
+// ---- Glyphs and the buoy -------------------------------------------------------------
 
 @Stable
-private class BoatAnim(
-    first: FootBoat,
+private class GlyphAnim(
+    first: FootGlyph,
     alpha: Float,
 ) {
     val id = first.id
+
+    /** Its center: x belongs to the timetable, never to the ambient or the mode. */
     val x = Animatable(first.x)
+
+    /** Its own fade in and out (entering, leaving, a plan change). */
     val alpha = Animatable(alpha)
+
+    /** The engine's opacity: 1, or a departed boat's 0.55 then 0.32. */
+    val opacity = Animatable(first.opacity)
 
     /** The look it is cross-fading from and to ([mix] 0 → 1). */
     var from by mutableStateOf(first.look)
     var to by mutableStateOf(first.look)
     val mix = Animatable(1f)
-    var dashed by mutableStateOf(first.dashed)
-    var bobLag by mutableFloatStateOf(first.bobLag)
+
+    /** Where the look it fades from stays, when the change moves its center (a bead becoming a hull); null: with [x]. */
+    var fromX by mutableStateOf<Float?>(null)
+
+    var departed by mutableStateOf(first.departed)
     var departsAt: Instant = first.departsAt
 
-    /** The engine's minutes from the pier it was last given: the next one decides a glide or a cross-fade. */
-    var minutes = first.minutes
+    /** The target it was last given: the next decides a glide, a slide or a cross-fade. */
+    var glyph: FootGlyph = first
 
-    /** Where the timetable puts it now. */
-    var target = first.x
-
-    /** A sail-off or fade in progress; it is removed when done. */
+    /** A fade out in progress; it is removed when done. */
     var leaving: Job? = null
-
-    /** Where its sail-off began (the berth); it fades with the distance it has pulled away. Null: not sailing off. */
-    var sailFrom by mutableStateOf<Float?>(null)
-
-    /** 1 at the berth … 0 once it is [SAIL_OFF_FADE] past it: it never passes opaque behind the pier. */
-    val sailFade: Float
-        get() = sailFrom?.let { sailOffAlpha(x.value - it) } ?: 1f
 
     /** A catch-up: the old place fades as the new one fades in. */
     var ghostX by mutableFloatStateOf(first.x)
     val ghost = Animatable(0f)
 
-    /** The tap's 2 s (spec §17.1): its bob and its rock, never its x. */
+    /** The tap's 2 s: its bob and its rock, never its x. */
     val wobble = Wobble()
+
+    /** Where it is drawn at the clock provider's [now]: a departed boat drifts out under the pier. */
+    fun drawnX(now: Instant): Float = x.value + if (departed) departedDrift(departsAt, now) else 0f
 }
 
-/** Every motion on the track, from the engine's targets: x belongs to the timetable, never to the ambient. */
+/** Every motion on the rail, from the engine's targets: x belongs to the timetable, the buoy to the mode. */
 @Stable
 private class TrackAnimator(
     private val scope: CoroutineScope,
@@ -742,17 +991,13 @@ private class TrackAnimator(
     reduce: Boolean,
     entrance: Boolean,
 ) {
-    val boats = mutableStateListOf<BoatAnim>()
+    val glyphs = mutableStateListOf<GlyphAnim>()
 
     /** Every transition in flight is a child of this, so a new width or Remove animations can end them all. */
     private val motions = SupervisorJob(scope.coroutineContext[Job])
     private val fadeIn = entrance && first.countdown && !reduce
 
-    /**
-     * The cold launch's entrance is still owed: this activity has shown no
-     * track that counts down yet (the first foot was at rest). The first
-     * track that does draws on (spec §8).
-     */
+    /** The cold launch's entrance is still owed: this activity has shown no rail that counts down yet. */
     private var owed = entrance && !first.countdown
 
     /** The cold launch's staged entrance: the label fades in with the boats and the markers. */
@@ -763,48 +1008,30 @@ private class TrackAnimator(
     val buoyX = Animatable(first.buoyX ?: 0f)
     val buoy = Animatable(if (first.buoyX != null && !fadeIn) 1f else 0f)
 
-    /** A route swap: the old buoy fades where it was while the new one fades in at its place. */
+    /** A plan change or another pair: the old buoy fades where it was while the new one fades in at its place. */
     var buoyGhostX by mutableFloatStateOf(first.buoyX ?: 0f)
     val buoyGhost = Animatable(0f)
 
-    /** The buoy's tap (spec §17.1): it borrows a bob for its 2 s. */
+    /** The buoy's tap: it borrows a bob for its 2 s. */
     val buoyWobble = Wobble()
 
     /** Some glyph is wobbling: the foot runs frames for it. */
     var wobbling by mutableStateOf(false)
         private set
-
-    /** The boat that left, lingering (spec §17.2); where it is and how far it has faded come from the clock. */
-    var linger by mutableStateOf(first.linger)
-        private set
-
-    /**
-     * Whether it is cross-fading in from the boat that just left (the turn, on the clock). False when there
-     * was no boat to turn from (a first frame at the instant of departure, back from the background): it is
-     * then simply there, already turned.
-     */
-    var lingerTurning by mutableStateOf(false)
-        private set
-
-    /** Its own fade when the track brings it in or takes it away other than by its clock (another route, the next boat in). */
-    val lingerAlpha = Animatable(if (fadeIn) 0f else 1f)
-    private var lingerJob: Job? = null
     private var last = first
 
     init {
-        first.boats.forEach { boats += it.anim(if (fadeIn) 0f else 1f) }
+        first.glyphs.forEach { glyphs += GlyphAnim(it, if (fadeIn) 0f else 1f) }
         if (fadeIn) enter(first)
     }
-
-    private fun FootBoat.anim(alpha: Float) = BoatAnim(this, alpha)
 
     /** Starts one transition, as a child of [motions]. */
     private fun start(block: suspend CoroutineScope.() -> Unit): Job = scope.launch(motions, block = block)
 
     /**
-     * The cold launch: the wave draws on, then the boats, buoy and pier fade
-     * in where they are. Nothing glides in. [t]'s boats are already in
-     * [boats] at alpha 0; the pier, buoy and wave start from nothing.
+     * The cold launch: the wave draws on, then the glyphs, buoy and pier fade
+     * in where they are. Nothing glides in. [t]'s glyphs are already in
+     * [glyphs] at alpha 0; the pier, buoy and wave start from nothing.
      */
     private fun enter(t: FootTarget) {
         entering = true
@@ -824,24 +1051,13 @@ private class TrackAnimator(
             buoyX.snapTo(x)
             buoy.animateTo(1f, markers)
         }
-        val ids = t.boats.map { it.id }.toSet()
-        boats.filter { it.id in ids }.forEach { b -> start { b.alpha.animateTo(1f, markers) } }
-        lingerJob?.cancel()
-        lingerTurning = false
-        linger = t.linger
-        lingerJob =
-            start {
-                lingerAlpha.snapTo(0f)
-                lingerAlpha.animateTo(1f, markers)
-            }
+        val ids = t.glyphs.map { it.id }.toSet()
+        glyphs.filter { it.id in ids }.forEach { g -> start { g.alpha.animateTo(1f, markers) } }
     }
 
-    /**
-     * A tap on the boat [id] or the buoy ([BUOY_SPOT]): its 2 s of wobble,
-     * restarted by another tap. Only that glyph, and never its x.
-     */
+    /** A tap on the glyph [id] or the buoy ([BUOY_SPOT]): its 2 s of wobble, restarted by another tap. Never its x. */
     fun tap(id: String) {
-        val w = if (id == BUOY_SPOT) buoyWobble else boats.firstOrNull { it.id == id && it.leaving == null }?.wobble
+        val w = if (id == BUOY_SPOT) buoyWobble else glyphs.firstOrNull { it.id == id && it.leaving == null }?.wobble
         w ?: return
         w.tap()
         wobbling = true
@@ -850,102 +1066,42 @@ private class TrackAnimator(
     /** One frame of every wobble; false once none is left. */
     fun wobble(seconds: Float): Boolean {
         buoyWobble.advance(seconds)
-        boats.forEach { it.wobble.advance(seconds) }
-        wobbling = buoyWobble.active || boats.any { it.wobble.active }
+        glyphs.forEach { it.wobble.advance(seconds) }
+        wobbling = buoyWobble.active || glyphs.any { it.wobble.active }
         return wobbling
     }
-
-    /**
-     * The lingering boat follows the target: the one that just left turns in
-     * with its clock (no fade of its own), one found already out there (back
-     * from the background, another route) fades in where the clock puts it,
-     * and one the track no longer draws before its time (the next boat came
-     * in beside it, another route, the foot at rest) fades in place.
-     */
-    private fun linger(
-        t: FootTarget,
-        reduce: Boolean,
-    ) {
-        val now = t.linger
-        val shown = linger
-        if (now == null && shown == null) return
-        lingerJob?.cancel()
-        when {
-            now == null -> {
-                val over = shown == null || !t.at.isBefore(shown.lingerUntil)
-                if (reduce || over) {
-                    linger = null
-                } else {
-                    lingerJob =
-                        start {
-                            lingerAlpha.animateTo(0f, tween(LEAVE_BOARD_MS, easing = EaseInOut))
-                            linger = null
-                        }
-                }
-            }
-
-            else -> {
-                val same = shown?.id == now.id
-                if (!same) lingerTurning = turnsFrom(now, t)
-                // While it turns, the clock alone fades it in; found already out there, it fades in here.
-                val placed = reduce || lingerTurning
-                linger = now
-                lingerJob =
-                    start {
-                        if (placed) {
-                            lingerAlpha.snapTo(1f)
-                        } else {
-                            if (!same) lingerAlpha.snapTo(0f)
-                            lingerAlpha.animateTo(1f, tween(APPEAR_MS, easing = EaseOut))
-                        }
-                    }
-            }
-        }
-    }
-
-    /** The turn needs the boat it turns from: still drawn here, not already going, and only just departed. */
-    private fun turnsFrom(
-        l: FootLinger,
-        t: FootTarget,
-    ): Boolean = Duration.between(l.departedAt, t.at) < LINGER_TURN && boats.any { it.id == l.id && it.leaving == null }
 
     private fun to(
         a: Animatable<Float, AnimationVector1D>,
         value: Float,
         ms: Int,
         reduce: Boolean,
-        delayMs: Int = 0,
     ) {
-        start { if (reduce) a.snapTo(value) else a.animateTo(value, tween(ms, delayMs, EaseInOut)) }
+        start { if (reduce) a.snapTo(value) else a.animateTo(value, tween(ms, easing = EaseInOut)) }
     }
 
+    /** Moves to [t]; returns what kind of change it was (null: the same target). */
     fun update(
         t: FootTarget,
         reduce: Boolean,
-    ) {
+    ): FootChange? {
         if (t == last) {
             if (reduce) finish()
-            return
+            return null
         }
         val prev = last
         last = t
-        if (!placed(prev, t) && !entered(t, reduce)) change(prev, t, reduce)
-    }
-
-    /** A new width (rotation, split screen): everything in its place at once, as Apple's relayout does. */
-    private fun placed(
-        prev: FootTarget,
-        t: FootTarget,
-    ): Boolean {
-        val moved = relaid(prev, t)
-        if (moved) {
+        val change = footChange(prev, t)
+        if (change == FootChange.Place) {
             if (t.countdown) owed = false
             place(t)
+        } else if (!entered(t, reduce)) {
+            change(prev, t, change, reduce)
         }
-        return moved
+        return change
     }
 
-    /** The first track that counts down after a foot at rest: the cold launch's entrance, when it is still owed. */
+    /** The first rail that counts down after a foot at rest: the cold launch's entrance, when it is still owed. */
     private fun entered(
         t: FootTarget,
         reduce: Boolean,
@@ -954,49 +1110,46 @@ private class TrackAnimator(
         if (t.countdown) owed = false
         if (enters) {
             // The resting boat cross-fades out while the wave draws on.
-            boats.filter { it.leaving == null }.forEach { leave(it, t, swap = true, reduce = false) }
-            t.boats.forEach { boats += it.anim(0f) }
+            glyphs.filter { it.leaving == null }.forEach { leave(it) }
+            t.glyphs.forEach { glyphs += GlyphAnim(it, 0f) }
             enter(t)
         }
         return enters
     }
 
-    /** The ordinary change: a minute, the switch, a departure, new data, another route, into or out of rest. */
+    /** A minute, a mode switch, a departure, new data, a plan change, another pair, into or out of rest. */
     private fun change(
         prev: FootTarget,
         t: FootTarget,
+        change: FootChange,
         reduce: Boolean,
     ) {
-        // A flip, a route change or the switch to rest: the boats cross-fade; the sea stays.
-        val swap = t.routeKey != prev.routeKey || t.countdown != prev.countdown
         if (reduce) start { reveal.snapTo(1f) }
         to(pier, if (t.countdown) 1f else 0f, PIER_MS, reduce)
-        buoy(prev, t, swap, reduce)
-        linger(t, reduce)
-        val wanted = t.boats.map { it.id }.toSet()
-        for (w in t.boats) {
-            val b = boats.firstOrNull { it.id == w.id }
-            if (b == null) {
-                val n = w.anim(if (reduce) 1f else 0f)
-                boats += n
-                // A boat appears where the timetable puts it (the switch, entering the window, new data).
-                if (!reduce) start { n.alpha.animateTo(1f, tween(if (swap) SWAP_MS else APPEAR_MS, easing = EaseOut)) }
+        buoy(change, prev.buoyX, t.buoyX, reduce)
+        val beat = slideBeat(prev, t)
+        val wanted = t.glyphs.map { it.id }.toSet()
+        for (g in t.glyphs) {
+            val a = glyphs.lastOrNull { it.id == g.id }
+            if (a == null) {
+                val n = GlyphAnim(g, 0f)
+                glyphs += n
+                // A glyph appears where the timetable puts it (entering the window, new data, another pair).
+                val ms = if (reduce || change == FootChange.Swap) PLAN_FADE_MS else ENTER_FADE_MS
+                start { n.alpha.animateTo(1f, tween(ms, easing = EaseOut)) }
             } else {
-                move(b, w, glides(b.minutes, w.minutes, prev.scale, t.scale), reduce)
+                apply(a, g, glyphMotion(change, a.glyph, g, reduce, beat))
             }
         }
-        boats.filter { it.id !in wanted && it.leaving == null }.forEach { leave(it, t, swap, reduce) }
+        glyphs.filter { it.id !in wanted && it.leaving == null }.forEach { leave(it) }
     }
 
     /** Everything where [t] puts it, at once: whatever was in flight ends, and nothing glides, ghosts or fades. */
     private fun place(t: FootTarget) {
         motions.cancelChildren()
-        boats.clear()
-        t.boats.forEach { boats += it.anim(1f) }
-        lingerTurning = false
-        linger = t.linger
+        glyphs.clear()
+        t.glyphs.forEach { glyphs += GlyphAnim(it, 1f) }
         start {
-            lingerAlpha.snapTo(1f)
             reveal.snapTo(1f)
             pier.snapTo(if (t.countdown) 1f else 0f)
             buoyGhost.snapTo(0f)
@@ -1006,186 +1159,149 @@ private class TrackAnimator(
     }
 
     private fun buoy(
-        prev: FootTarget,
-        t: FootTarget,
-        swap: Boolean,
+        change: FootChange,
+        from: Float?,
+        x: Float?,
         reduce: Boolean,
     ) {
-        val x = t.buoyX
-        when {
-            x == null -> {
-                to(buoy, 0f, BUOY_FADE_MS, reduce)
+        when (buoyMove(change, from, x, reduce)) {
+            BuoyMove.Stay -> {
+                if (x != null) to(buoy, 1f, REDUCED_FADE_MS, reduce)
             }
 
-            prev.buoyX == null || swap -> {
-                // It appears, or another route's takes its place: a cross-fade, never a slide or a jump.
-                // A buoy still showing (a route swap, or one that was fading out) fades where it was.
+            BuoyMove.Snap -> {
                 start {
-                    if (reduce) {
-                        buoyGhost.snapTo(0f)
-                        buoyX.snapTo(x)
-                        buoy.snapTo(1f)
-                        return@start
-                    }
+                    x?.let { buoyX.snapTo(it) }
+                    buoy.snapTo(if (x != null) 1f else 0f)
+                }
+            }
+
+            // A mode switch: only the buoy moves, 600 ms, sine ease-in-out.
+            BuoyMove.Slide -> {
+                start { buoyX.animateTo(x ?: buoyX.value, tween(BUOY_SLIDE_MS, easing = SineInOut)) }
+                to(buoy, 1f, REDUCED_FADE_MS, reduce)
+            }
+
+            // It appears; or under Remove animations a mode switch fades it in at its new place (200 ms).
+            BuoyMove.FadeIn -> {
+                start {
+                    buoyGhost.snapTo(0f)
+                    buoyX.snapTo(x ?: buoyX.value)
+                    buoy.snapTo(0f)
+                    buoy.animateTo(1f, tween(REDUCED_FADE_MS, easing = EaseInOut))
+                }
+            }
+
+            BuoyMove.FadeOut -> {
+                start { buoy.animateTo(0f, tween(REDUCED_FADE_MS, easing = EaseInOut)) }
+            }
+
+            // Another pair or plan: a cross-fade, never a slide.
+            BuoyMove.CrossFade -> {
+                start {
                     buoyGhostX = buoyX.value
                     buoyGhost.snapTo(buoy.value)
-                    buoyX.snapTo(x)
+                    buoyX.snapTo(x ?: buoyX.value)
                     buoy.snapTo(0f)
-                    launch { buoyGhost.animateTo(0f, tween(BUOY_FADE_MS, easing = EaseInOut)) }
-                    buoy.animateTo(1f, tween(BUOY_FADE_MS, easing = EaseInOut))
+                    launch { buoyGhost.animateTo(0f, tween(PLAN_FADE_MS, easing = EaseInOut)) }
+                    buoy.animateTo(1f, tween(PLAN_FADE_MS, easing = EaseInOut))
                 }
-            }
-
-            else -> {
-                // A location estimate or a timing change moves it.
-                to(buoyX, x, BUOY_MOVE_MS, reduce)
-                to(buoy, 1f, BUOY_FADE_MS, reduce)
             }
         }
     }
 
-    private fun move(
-        b: BoatAnim,
-        w: FootBoat,
-        glide: Boolean,
-        reduce: Boolean,
+    private fun apply(
+        a: GlyphAnim,
+        g: FootGlyph,
+        m: GlyphMotion,
     ) {
-        b.leaving?.let { job ->
-            // It was leaving (the clock went back, or the overlap rule draws it again): back in place.
+        a.leaving?.let { job ->
+            // It was fading out (the clock went back, the crowding rule draws it again): back where it is.
             job.cancel()
-            b.leaving = null
-            b.sailFrom = null
-            b.target = w.x
-            start {
-                b.x.snapTo(w.x)
-                if (reduce) b.alpha.snapTo(1f) else b.alpha.animateTo(1f, tween(SWAP_MS, easing = EaseInOut))
-            }
+            a.leaving = null
+            start { a.alpha.animateTo(1f, tween(REDUCED_FADE_MS, easing = EaseInOut)) }
         }
-        if (w.x != b.target) {
-            b.target = w.x
-            when {
-                reduce -> {
-                    start { b.x.snapTo(w.x) }
-                }
+        val oldX = a.x.value
+        when (m.x) {
+            XMove.Stay -> {}
 
-                !glide -> {
-                    // More than a minute at once (back from the background, new data), or the same minutes
-                    // on a new scale (the buoy moved): cross-fade to the current place, never a glide.
-                    b.ghostX = b.x.value
-                    start {
-                        b.ghost.snapTo(b.alpha.value)
-                        b.ghost.animateTo(0f, tween(CATCH_UP_MS, easing = EaseInOut))
-                    }
-                    start {
-                        b.x.snapTo(w.x)
-                        b.alpha.snapTo(0f)
-                        b.alpha.animateTo(1f, tween(CATCH_UP_MS, easing = EaseInOut))
-                    }
-                }
+            XMove.Jump -> {
+                start { a.x.snapTo(g.x) }
+            }
 
-                else -> {
-                    // The minute step: a 1.2 s glide, landing with the number.
-                    start { b.x.animateTo(w.x, tween(STEP_MS, easing = StepEasing)) }
+            // The minute step (or the departure past the berth): a 1.2 s glide, landing with the number.
+            XMove.Glide -> {
+                start { a.x.animateTo(g.x, tween(STEP_GLIDE_MS, easing = StepEasing)) }
+            }
+
+            // A bow held at the buoy's float moves with the sliding buoy.
+            XMove.Slide -> {
+                start { a.x.animateTo(g.x, tween(BUOY_SLIDE_MS, easing = SineInOut)) }
+            }
+
+            // More than a minute at once, or a plan change: cross-fade to the current place, never a glide.
+            XMove.CatchUp -> {
+                a.ghostX = oldX
+                start {
+                    a.ghost.snapTo(a.alpha.value)
+                    a.ghost.animateTo(0f, tween(PLAN_FADE_MS, easing = EaseInOut))
+                }
+                start {
+                    a.x.snapTo(g.x)
+                    a.alpha.snapTo(0f)
+                    a.alpha.animateTo(1f, tween(PLAN_FADE_MS, easing = EaseInOut))
                 }
             }
         }
-        if (w.look != b.to) {
-            // The same boat, a new look: solid → outline at the switch, the later mark → the solid boat.
-            val ms = if (b.to == BoatLook.Later && w.look == BoatLook.Solid) LATER_TO_SOLID_MS else LOOK_MS
-            b.from = b.to
-            b.to = w.look
+        m.look?.let { f ->
+            // The same boat, a new look: at the buoy's crossing on a mode switch, as the leave-by passes otherwise.
+            a.from = a.to
+            a.to = g.look
+            a.fromX = if (m.x == XMove.Jump) oldX else null
             start {
-                b.mix.snapTo(0f)
-                if (reduce) b.mix.snapTo(1f) else b.mix.animateTo(1f, tween(ms, easing = EaseInOut))
+                a.mix.snapTo(0f)
+                if (f.delayMs > 0) delay(f.delayMs.toLong())
+                if (f.ms > 0) a.mix.animateTo(1f, tween(f.ms, easing = EaseInOut)) else a.mix.snapTo(1f)
+                a.fromX = null
             }
         }
-        b.dashed = w.dashed
-        b.bobLag = w.bobLag
-        b.departsAt = w.departsAt
-        b.minutes = w.minutes
+        if (g.opacity != a.glyph.opacity) start { a.opacity.animateTo(g.opacity, tween(m.opacityMs, easing = EaseInOut)) }
+        a.departed = g.departed
+        a.departsAt = g.departsAt
+        a.glyph = g
     }
 
-    private fun leave(
-        b: BoatAnim,
-        t: FootTarget,
-        swap: Boolean,
-        reduce: Boolean,
-    ) {
-        if (reduce) {
-            boats.remove(b)
-            return
-        }
-        b.leaving =
+    /** A glyph no longer drawn (it left the window, the crowding rule, another pair): it fades where it is. */
+    private fun leave(a: GlyphAnim) {
+        a.leaving =
             start {
-                when (leaving(b.id, b.departsAt, t, swap)) {
-                    // It departed and lingers (spec §17.2): it cross-fades in place into the mirrored outline,
-                    // which fades in with the clock over the same 0.6 s.
-                    Leaving.Turn -> {
-                        b.alpha.animateTo(0f, tween(LINGER_TURN_MS, easing = LinearEasing))
-                    }
-
-                    // It left with no outline drawn for it: it fades where it is, as on Apple.
-                    Leaving.Departed -> {
-                        b.alpha.animateTo(0f, tween(LINGER_HIDDEN_FADE_MS, easing = EaseInOut))
-                    }
-
-                    // The sail-off: it pulls away from the berth, accelerating, and is gone within 12 dp,
-                    // before it reaches the pier (the fade follows the distance: BoatAnim.sailFade).
-                    // It is the start of the 2.4 s run toward off-stage; the boat is gone about 0.7 s in.
-                    Leaving.SailOff -> {
-                        val from = b.x.value
-                        b.sailFrom = from
-                        coroutineScope {
-                            val run =
-                                launch {
-                                    b.x.animateTo(
-                                        t.xDock + TRACK_DOCK_INSET.toFloat() + OFF_STAGE,
-                                        tween(SAIL_OFF_MS, easing = SailEasing),
-                                    )
-                                }
-                            snapshotFlow { b.x.value }.first { it - from >= SAIL_OFF_FADE }
-                            run.cancel()
-                        }
-                    }
-
-                    // It left the board (cancelled, skips the stop): it fades in place.
-                    Leaving.Board -> {
-                        b.alpha.animateTo(0f, tween(LEAVE_BOARD_MS, easing = EaseInOut))
-                    }
-
-                    // Another pair is shown.
-                    Leaving.Swap -> {
-                        b.alpha.animateTo(0f, tween(SWAP_MS, easing = EaseInOut))
-                    }
-                }
-                boats.remove(b)
+                a.alpha.animateTo(0f, tween(PLAN_FADE_MS, easing = EaseInOut))
+                glyphs.remove(a)
             }
     }
 
     /** Remove animations turned on: everything at its end state at once. */
     private fun finish() {
-        boats.filter { it.leaving != null }.forEach {
+        glyphs.filter { it.leaving != null }.forEach {
             it.leaving?.cancel()
-            boats.remove(it)
+            glyphs.remove(it)
         }
         // No wobble under Remove animations: one in flight stops where the water is.
         buoyWobble.stop()
-        boats.forEach { it.wobble.stop() }
-        lingerJob?.cancel()
-        lingerTurning = false
-        linger = last.linger
+        glyphs.forEach { it.wobble.stop() }
         start {
-            lingerAlpha.snapTo(1f)
             reveal.snapTo(1f)
             pier.snapTo(pier.targetValue)
             buoyX.snapTo(buoyX.targetValue)
             buoy.snapTo(buoy.targetValue)
             buoyGhost.snapTo(0f)
-            boats.forEach { b ->
-                b.x.snapTo(b.target)
-                b.alpha.snapTo(1f)
-                b.mix.snapTo(1f)
-                b.ghost.snapTo(0f)
+            glyphs.forEach { g ->
+                g.x.snapTo(g.glyph.x)
+                g.alpha.snapTo(1f)
+                g.opacity.snapTo(g.glyph.opacity)
+                g.mix.snapTo(1f)
+                g.fromX = null
+                g.ghost.snapTo(0f)
             }
         }
     }
@@ -1204,12 +1320,20 @@ private data class FootColors(
     val boatEdge: Color,
 )
 
+/** The caption's tie: the glyph it names, its alpha, and the lane's top (px). */
+@Immutable
+private class Tie(
+    val id: String,
+    val alpha: Float,
+    val laneTop: Float,
+)
+
 /** The mark's shapes in its own 100-unit grid, from the generated drawable (never hand-copied). */
 @Immutable
 private class MarkPaths(
     /** Hull and funnel. */
     val body: List<Path>,
-    /** Hull and funnel without the windows: each shape's outer contour, for the small later-sailing mark. */
+    /** Hull and funnel without the windows: each shape's outer contour, for outlines and the small later-sailing mark. */
     val contour: List<Path>,
     /** The speed dash. */
     val dash: List<Path>,
@@ -1264,6 +1388,15 @@ private fun markPaths(v: ImageVector): MarkPaths {
     return MarkPaths(body, contour, dash)
 }
 
+/** One frame's water: the drifted wave, the docked pose's reference, the ambient's strength and clock. */
+private class Water(
+    val wave: WaveAt,
+    val docked0: Float,
+    val k: Float,
+    val bobT: Float,
+    val rise: Float,
+)
+
 @Suppress("LongParameterList") // One frame of the foot: its state, colours, glyphs and reused objects.
 private fun DrawScope.drawTrack(
     a: TrackAnimator,
@@ -1272,24 +1405,23 @@ private fun DrawScope.drawTrack(
     marks: MarkPaths,
     glyphs: TrackGlyphs,
     width: Float,
-    xDock: Float,
+    xBerth: Float,
     rtl: Boolean,
     wavePath: Path,
     layer: Paint,
-    linger: LingerPose?,
+    now: Instant,
+    tie: Tie?,
 ) {
     val rise = BOAT_RISE.toPx()
-    val wave = WaveAt(width, amb.phase)
-    val docked0 = WaveAt(width, 0f).y(xDock)
-    val k = amb.k.value
+    val xDock = xBerth - BOW
+    val water = Water(WaveAt(width, amb.phase), WaveAt(width, 0f).y(xDock), amb.k.value, amb.bobT, BOAT_RISE.value)
     withTransform({ if (rtl) scale(-1f, 1f, pivot = center) }) {
         // Clipped to the panel's width; boats may rise a little above the foot.
         clipRect(0f, -size.height, size.width, size.height * 2) {
-            // Back to front in DRAW_ORDER (spec §3.2, the glyph board's rule, the same on Apple): the wave up
-            // to the docked bow, the buoy, the boats, the pier, then the wave from the bow on, so the water
-            // runs over the pilings' feet. A boat past your leave time is drawn after the buoy, but the layout
-            // never puts one on it (TRACK_PASS_GAP).
-            val bowPx = (xDock + BOW).dp.toPx()
+            // Back to front in DRAW_ORDER (continuum.json motion.drawOrder): the wave up to the berth, the boats
+            // past your leave time and the one that left, the buoy over them on its halo, the later boats, your
+            // boat, the pier over the departed boat, then the wave from the berth on, over the pilings' feet.
+            val bowPx = xBerth.dp.toPx()
             val shown = size.width * a.reveal.value
             val waveColor = c.sea.copy(alpha = c.waveAlpha)
             val waveStroke = Stroke(WAVE_STROKE.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -1301,25 +1433,18 @@ private fun DrawScope.drawTrack(
                     }
 
                     TrackLayer.Buoy -> {
-                        drawBuoy(a.buoyGhostX, wave, rise, c, glyphs, a.buoyGhost.value, layer, null)
-                        drawBuoy(a.buoyX.value, wave, rise, c, glyphs, a.buoy.value, layer, a.buoyWobble)
+                        drawBuoy(a.buoyGhostX, water, c, glyphs, a.buoyGhost.value, layer, null)
+                        drawBuoy(a.buoyX.value, water, c, glyphs, a.buoy.value, layer, a.buoyWobble)
                     }
 
-                    TrackLayer.Boats -> {
-                        // Back to front in BOAT_ORDER: Woodstock's later marks, boats you're past leaving
-                        // for and leaving boats, then the solid boat. The boat that left is behind them all.
-                        if (linger != null) {
-                            // With no boat to cross-fade from, it is already turned.
-                            val pose = if (a.lingerTurning) linger else linger.copy(turn = 1f)
-                            drawLinger(pose, a.lingerAlpha.value, wave, docked0, k, amb.bobT, c, marks, layer)
-                        }
-                        a.boats
-                            .sortedBy { b -> boatLayer(b.to, b.leaving != null) }
-                            .forEach { b -> drawBoat(b, wave, docked0, k, amb.bobT, c, marks, layer) }
+                    TrackLayer.PastLeave, TrackLayer.Departed, TrackLayer.Later, TrackLayer.Primary -> {
+                        a.glyphs
+                            .filter { g -> layerOf(if (g.mix.value < HALF) g.from else g.to, g.departed) == part }
+                            .forEach { g -> drawGlyph(g, water, c, marks, layer, now) }
                     }
 
                     TrackLayer.Pier -> {
-                        drawPier(xDock + BOW, wave, rise, c, glyphs, a.pier.value, layer)
+                        drawPier(xBerth, water, c, glyphs, a.pier.value, layer)
                     }
 
                     TrackLayer.WaveOverPilings -> {
@@ -1327,9 +1452,12 @@ private fun DrawScope.drawTrack(
                     }
                 }
             }
+            if (tie != null && tie.alpha > 0f) drawTie(a, tie, water, c, now)
         }
     }
 }
+
+private const val HALF = 0.5f
 
 /** The wave from just left of the panel to just past it, drifted [phase] units toward the pier. */
 private fun DrawScope.buildWave(
@@ -1361,80 +1489,68 @@ private fun DrawScope.buildWave(
     }
 }
 
+/** A glyph's bob, dp: the ambient's (lagged, by its scale) for a hull, only a tap's wobble for a bead or ring. */
+private fun bobFor(
+    look: FootLook,
+    g: GlyphAnim,
+    w: Water,
+): Float {
+    if (!bobs(look)) return BOB * bobOf(0f, 0f, 0f, g.wobble)
+    val later = if (look == FootLook.Later) 1f else 0f
+    return BOB * bobScale(later) * bobOf(w.k, w.bobT, bobLag(look), g.wobble)
+}
+
 @Suppress("LongParameterList")
-private fun DrawScope.drawBoat(
-    b: BoatAnim,
-    wave: WaveAt,
-    docked0: Float,
-    k: Float,
-    bobT: Float,
+private fun DrawScope.drawGlyph(
+    g: GlyphAnim,
+    w: Water,
     c: FootColors,
     marks: MarkPaths,
     layer: Paint,
+    now: Instant,
 ) {
-    val alpha = b.alpha.value * b.sailFade
-    val mix = b.mix.value
-    val ghost = b.ghost.value
+    val alpha = g.alpha.value * g.opacity.value
+    val mix = g.mix.value
+    val ghost = g.ghost.value
+    val drift = if (g.departed) departedDrift(g.departsAt, now) else 0f
+    val x = g.x.value + drift
+    val rock = g.wobble.rock
 
-    // y and tilt belong to the water: the line under the boat, plus the bob; docked at phase 0 is the v3 pose.
-    // The later-sailing mark bobs by its own scale, and by more as it cross-fades into the boat.
-    val later = (if (b.to == BoatLook.Later) mix else 0f) + (if (b.from == BoatLook.Later) 1f - mix else 0f)
-    // A tapped boat bobs faster and rocks a little for 2 s (spec §17.1): its y and tilt only, never its x.
-    val bob = BOB * bobScale(later) * bobOf(k, bobT, b.bobLag, b.wobble)
-    val rock = b.wobble.rock
-
-    fun top(x: Float) = BOAT_RISE.value + DOCKED_TOP + (wave.y(x) - docked0) + bob
-    if (ghost > 0f) drawLook(b.to, b.ghostX, top(b.ghostX), wave.tilt(b.ghostX) + rock, ghost, b.dashed, c, marks, layer)
-    val x = b.x.value
-    if (mix < 1f) drawLook(b.from, x, top(x), wave.tilt(x) + rock, alpha * (1 - mix), b.dashed, c, marks, layer)
-    drawLook(b.to, x, top(x), wave.tilt(x) + rock, alpha * mix, b.dashed, c, marks, layer)
+    fun at(
+        look: FootLook,
+        cx: Float,
+        a: Float,
+    ) {
+        val bob = bobFor(look, g, w)
+        // y and tilt belong to the water: the line under the boat, plus the bob; docked at phase 0 is the v3 pose.
+        val top = w.rise + DOCKED_TOP + (w.wave.y(cx) - w.docked0) + bob
+        val line = w.rise + w.wave.y(cx) + bob
+        drawLook(look, cx, top, line, w.wave.tilt(cx) + rock, a, c, marks, layer)
+    }
+    if (ghost > 0f) at(g.to, g.ghostX + drift, ghost)
+    if (mix < 1f) at(g.from, (g.fromX ?: g.x.value) + drift, alpha * (1 - mix))
+    at(g.to, x, alpha * mix)
 }
 
 /**
- * The boat that left (spec §17.2): the mark as an outline, never solid and
- * never dashed, mirrored so its bow points away from the pier, with no label.
- * It rides the wave and bobs like any outline boat; where it is and how far it
- * has faded are [pose], from the clock.
+ * One glyph, its center at [x]: a hull with its top at [top] (dp, in the
+ * foot), tilted [deg] about its waterline, or a bead or ring centred on the
+ * wave [line].
  */
-@Suppress("LongParameterList")
-private fun DrawScope.drawLinger(
-    pose: LingerPose,
-    shown: Float,
-    wave: WaveAt,
-    docked0: Float,
-    k: Float,
-    bobT: Float,
-    c: FootColors,
-    marks: MarkPaths,
-    layer: Paint,
-) {
-    val bob = BOB * bobOf(k, bobT, bobLag(BoatLook.Outline), null)
-    val top = BOAT_RISE.value + DOCKED_TOP + (wave.y(pose.x) - docked0) + bob
-    val alpha = pose.alpha * pose.turn * shown
-    drawLook(BoatLook.Outline, pose.x, top, wave.tilt(pose.x), alpha, false, c, marks, layer, mirrored = true)
-}
-
-/**
- * One glyph, its center at [x] and its top at [top] (dp, in the foot), tilted
- * [deg] about its waterline. [mirrored]: its bow points away from the pier
- * (only the boat that left, spec §17.2).
- */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "CyclomaticComplexMethod")
 private fun DrawScope.drawLook(
-    look: BoatLook,
+    look: FootLook,
     x: Float,
     top: Float,
+    line: Float,
     deg: Float,
     alpha: Float,
-    dashed: Boolean,
     c: FootColors,
     marks: MarkPaths,
     layer: Paint,
-    mirrored: Boolean = false,
 ) {
     if (alpha <= 0f) return
     val px = 1.dp.toPx()
-    val pivot = Offset(x * px, (top + WATERLINE) * px)
     // A fade is one layer, so the hull's fill and outline never show through each other.
     val faded = alpha < 1f
     if (faded) {
@@ -1442,53 +1558,75 @@ private fun DrawScope.drawLook(
         drawContext.canvas.saveLayer(
             Rect(
                 (x - MARK_HALF - LAYER_PAD) * px,
-                (top - LAYER_PAD) * px,
+                (minOf(top, line - BEAD_RADIUS) - LAYER_PAD) * px,
                 (x + MARK_HALF + LAYER_PAD) * px,
-                (top + WATERLINE + LAYER_PAD) * px,
+                (maxOf(top + WATERLINE, line + BEAD_RADIUS) + LAYER_PAD) * px,
             ),
             layer,
         )
     }
-    withTransform({
-        rotate(deg, pivot)
-        if (mirrored) scale(-1f, 1f, pivot)
-    }) {
-        when (look) {
-            BoatLook.Solid -> {
-                translate((x - MARK_HALF) * px, top * px) {
-                    scale(MARK_SCALE * px, MARK_SCALE * px, pivot = Offset.Zero) {
-                        marks.body.forEach { p ->
-                            drawPath(p, c.boat)
-                            if (c.boatEdge.isSpecified) drawPath(p, c.boatEdge, style = Stroke(MARK_EDGE, join = StrokeJoin.Round))
-                        }
-                        marks.dash.forEach { p -> drawPath(p, c.sea) }
-                    }
-                }
-            }
+    when (look) {
+        FootLook.Bead -> {
+            drawCircle(c.ink2, BEAD_RADIUS * px, Offset(x * px, line * px))
+        }
 
-            BoatLook.Outline -> {
-                translate((x - MARK_HALF) * px, top * px) { drawOutline(dashed, c, marks) }
-            }
+        FootLook.Ring -> {
+            val o = Offset(x * px, line * px)
+            drawCircle(c.panel, BEAD_RADIUS * px, o)
+            val dash = PathEffect.dashPathEffect(floatArrayOf(RING_DASH_ON * px, RING_DASH_OFF * px))
+            drawCircle(c.ink2, BEAD_RADIUS * px, o, style = Stroke(RING_STROKE * px, pathEffect = dash))
+        }
 
-            BoatLook.Later -> {
-                // The whole boat, small, about its waterline: an `ink2` outline, no fill.
-                val s = MARK_SCALE * LATER_SCALE
-                translate((x - MARK_HALF * LATER_SCALE) * px, (top + WATERLINE * (1 - LATER_SCALE)) * px) {
-                    scale(s * px, s * px, pivot = Offset.Zero) {
-                        marks.contour.forEach { p -> drawPath(p, c.ink2, style = Stroke(LATER_STROKE / s, join = StrokeJoin.Round)) }
-                    }
-                }
-            }
+        else -> {
+            withTransform({ rotate(deg, Offset(x * px, (top + WATERLINE) * px)) }) { drawHull(look, x, top, c, marks) }
         }
     }
     if (faded) drawContext.canvas.restore()
 }
 
+/** The mark: solid (your boat), an outline (later), dashed (not for you any more), or Woodstock's small later mark. */
+private fun DrawScope.drawHull(
+    look: FootLook,
+    x: Float,
+    top: Float,
+    c: FootColors,
+    marks: MarkPaths,
+) {
+    val px = 1.dp.toPx()
+    when (look) {
+        FootLook.Later -> {
+            // The whole boat, small, about its waterline: an `ink2` outline, no fill.
+            val s = MARK_SCALE * LATER_SCALE
+            translate((x - MARK_HALF * LATER_SCALE) * px, (top + WATERLINE * (1 - LATER_SCALE)) * px) {
+                scale(s * px, s * px, pivot = Offset.Zero) {
+                    marks.contour.forEach { p -> drawPath(p, c.ink2, style = Stroke(LATER_STROKE / s, join = StrokeJoin.Round)) }
+                }
+            }
+        }
+
+        FootLook.Solid -> {
+            translate((x - MARK_HALF) * px, top * px) {
+                scale(MARK_SCALE * px, MARK_SCALE * px, pivot = Offset.Zero) {
+                    marks.body.forEach { p ->
+                        drawPath(p, c.boat)
+                        if (c.boatEdge.isSpecified) drawPath(p, c.boatEdge, style = Stroke(MARK_EDGE, join = StrokeJoin.Round))
+                    }
+                    marks.dash.forEach { p -> drawPath(p, c.sea) }
+                }
+            }
+        }
+
+        else -> {
+            translate((x - MARK_HALF) * px, top * px) { drawOutline(look == FootLook.Dashed, c, marks) }
+        }
+    }
+}
+
 /**
  * The mark as an outline, in its own 40 × 20 dp box: `panel` fill, a 1.5 dp
- * `ink2` outline, no speed dash (spec §2.4, the same on Apple); the stroke is
- * dashed only for a confident `Can't walk…`. The fill is the whole silhouette,
- * so the buoy behind never shows through a window.
+ * `ink2` outline with its windows, or dashed (2.5 on, 2 off) round the
+ * silhouette only, no speed dash. The fill is the
+ * whole silhouette, so nothing behind shows through a window.
  */
 private fun DrawScope.drawOutline(
     dashed: Boolean,
@@ -1499,9 +1637,36 @@ private fun DrawScope.drawOutline(
     val effect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(DASH_ON * u, DASH_OFF * u)) else null
     scale(MARK_SCALE * 1.dp.toPx(), MARK_SCALE * 1.dp.toPx(), pivot = Offset.Zero) {
         marks.contour.forEach { p -> drawPath(p, c.panel) }
-        marks.body.forEach { p -> drawPath(p, c.ink2, style = Stroke(OUTLINE_STROKE * u, join = StrokeJoin.Round, pathEffect = effect)) }
+        // Dashed, only the silhouette: dashed windows would read as noise at this size.
+        (if (dashed) marks.contour else marks.body).forEach { p ->
+            drawPath(p, c.ink2, style = Stroke(OUTLINE_STROKE * u, join = StrokeJoin.Round, pathEffect = effect))
+        }
         if (OUTLINE_SPEED_DASH) marks.dash.forEach { p -> drawPath(p, c.ink2) }
     }
+}
+
+/** The caption's tie: a 1 dp `ink2` hairline from the glyph down to the lane, with a 1.5 dp dot at the glyph. It follows the bob. */
+private fun DrawScope.drawTie(
+    a: TrackAnimator,
+    tie: Tie,
+    w: Water,
+    c: FootColors,
+    now: Instant,
+) {
+    val px = 1.dp.toPx()
+    val (x, y) =
+        if (tie.id == BUOY_SPOT) {
+            val bx = a.buoyX.value
+            bx to w.rise + w.wave.y(bx) + TIE_BUOY + BOB * bobOf(0f, 0f, 0f, a.buoyWobble)
+        } else {
+            val g = a.glyphs.firstOrNull { it.id == tie.id && it.leaving == null } ?: return
+            val gx = g.drawnX(now)
+            val bead = g.to == FootLook.Bead || g.to == FootLook.Ring
+            gx to w.rise + w.wave.y(gx) + (if (bead) TIE_BEAD else TIE_HULL) + bobFor(g.to, g, w)
+        }
+    val color = c.ink2.copy(alpha = c.ink2.alpha * tie.alpha)
+    if (tie.laneTop > y * px) drawLine(color, Offset(x * px, y * px), Offset(x * px, tie.laneTop), TIE_STROKE * px, StrokeCap.Round)
+    drawCircle(color, TIE_DOT * px, Offset(x * px, y * px))
 }
 
 /** The pier's fixed strokes and the buoy's shapes, parsed once from the board's path data (dp units). */
@@ -1513,16 +1678,16 @@ private class TrackGlyphs {
 }
 
 /**
- * The leave-by buoy at [x] dp: solid `ink` on a `panel` halo, leaning 6°. It
- * rides the wave, snapped to whole pixels so it doesn't shimmer, with no bob
- * of its own; tapped ([wobble], spec §17.1), it borrows the boats' bob and
- * rocks for 2 s.
+ * The buoy at [x] dp: solid `ink` on a 3 dp `panel` halo, leaning 6°, in
+ * front of the boats past your leave time and the departed one, so a missed
+ * hull shows on both sides of it. It rides the wave, snapped to whole pixels
+ * so it doesn't shimmer, with no bob of its own; tapped ([wobble]), it
+ * borrows the boats' bob and rocks for 2 s.
  */
 @Suppress("LongParameterList")
 private fun DrawScope.drawBuoy(
     x: Float,
-    wave: WaveAt,
-    rise: Float,
+    w: Water,
     c: FootColors,
     glyphs: TrackGlyphs,
     alpha: Float,
@@ -1532,7 +1697,7 @@ private fun DrawScope.drawBuoy(
     if (alpha <= 0f) return
     val px = 1.dp.toPx()
     val bx = x * px
-    val by = (rise + wave.y(x) * px).roundToInt().toFloat() + BOB * bobOf(0f, 0f, 0f, wobble) * px
+    val by = ((w.rise + w.wave.y(x)) * px).roundToInt().toFloat() + BOB * bobOf(0f, 0f, 0f, wobble) * px
     // A fade is one layer, so the halo never shows through the ink.
     val faded = alpha < 1f
     if (faded) {
@@ -1547,7 +1712,10 @@ private fun DrawScope.drawBuoy(
         rotate(BUOY_TILT + (wobble?.rock ?: 0f), Offset.Zero)
         scale(px, px, pivot = Offset.Zero)
     }) {
-        glyphs.buoy.forEach { p -> drawPath(p, c.panel, style = Stroke(BUOY_HALO, join = StrokeJoin.Round)) }
+        glyphs.buoy.forEach { p ->
+            drawPath(p, c.panel)
+            drawPath(p, c.panel, style = Stroke(BUOY_HALO, join = StrokeJoin.Round))
+        }
         glyphs.buoy.forEach { p -> drawPath(p, c.ink) }
     }
     if (faded) drawContext.canvas.restore()
@@ -1557,13 +1725,12 @@ private fun DrawScope.drawBuoy(
  * The pier: quiet, `ink2`, a plank deck running off to the shore on three
  * pilings, with one bollard at the berth. The pilings end 1 dp under the wave
  * at their x, and the wave is drawn over their feet afterwards. It never
- * moves; it is drawn over the boats.
+ * moves; it is drawn over the boats, so a departed boat sails under it.
  */
 @Suppress("LongParameterList")
 private fun DrawScope.drawPier(
     bow: Float,
-    wave: WaveAt,
-    rise: Float,
+    w: Water,
     c: FootColors,
     glyphs: TrackGlyphs,
     alpha: Float,
@@ -1571,6 +1738,7 @@ private fun DrawScope.drawPier(
 ) {
     if (alpha <= 0f) return
     val px = 1.dp.toPx()
+    val rise = w.rise * px
     val faded = alpha < 1f
     if (faded) {
         layer.alpha = alpha
@@ -1585,7 +1753,7 @@ private fun DrawScope.drawPier(
         drawLine(
             color,
             Offset(at, rise + DOCK_DECK_Y * px),
-            Offset(at, rise + (wave.y(bow + x) + DOCK_PILING_UNDER) * px),
+            Offset(at, rise + (w.wave.y(bow + x) + DOCK_PILING_UNDER) * px),
             (DOCK_PILING_STROKE + extra) * px,
             StrokeCap.Butt,
         )

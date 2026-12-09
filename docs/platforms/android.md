@@ -165,272 +165,163 @@ switches instantly when `ANIMATOR_DURATION_SCALE` is 0.
 
 ### The track (boat progress)
 
-DRAFT spec, revision 2:
-[motion/spec-draft.md](../design/studies/motion/spec-draft.md). Study C
-"Little voyage", trimmed as its §16 recommends, with study B's outline boats
-and study A's fade-in-place at the switch. The pier and the buoy are the
-owner's picks of 2026-12-06 from the glyph board: Dock 1 "Plank pier to
-shore" and Buoy 1 "Lamp buoy", with the board's three pose rules. Built for
-both flavors and on `main` since build 2; the spec is still a draft, not
-approved.
+The stable rail: [track-continuum.md](../design/track-continuum.md),
+approved by the owner 2026-12-08 ("Yes, build it"), with question A answered
+(a missed boat keeps its own time under the buoy, drawn in front on its
+halo; a mode switch never moves a boat). Questions B to J are built with the
+spec's defaults and listed there. Built for both flavors on branch
+`track-continuum-android` (Robolectric and Roborazzi; **not yet looked at on
+a device or an emulator**). It replaces the draft motion spec's piecewise
+poses, the rescale cross-fade, the sail-off and the mirrored linger; the
+pier, the buoy, the wave, the ambient, Wave motion and the stale rest are as
+the motion spec built them.
 
-- **Model.** `mainUiState` computes `:core track(answer, board, plan, now,
-  clock, here)` with the answer's own inputs and keeps it as
-  `MainUiState.track` (`ui/TrackModel.kt`, `TrackUi`: the track, the pair, the
-  instant, and `validUntil` = the earlier of `nextTextChange` and
-  `track.nextChange`). The screen's wake-up (`MainUiState.nextChange`) now
-  includes `track.nextChange`, so it also re-evaluates when a boat reaches the
-  pier, starts boarding (17:10:00.000, before the minute at .001) or departs.
-  `footTarget` turns it into what the foot draws at its width with `:core
-  trackLayout` (the 44 dp overlap rule, the buoy's 24 dp rule, and the
-  owner's pose rules: the buoy at least 34 dp before the docked boat's
-  center, and the boat's center 23 dp before the buoy at `Leave now`, its bow
-  at the lamp, never on top of it; the boats step evenly up to there, hop
-  the buoy in one step at the leave-by (never nearer than 27 dp past it,
-  `TRACK_PASS_GAP`: boat and buoy side by side) and step evenly on to the
-  berth, all pinned by the `layout` fixture's
-  `buoyX` and `xs`): WhenBoat never draws `next`; Woodstock draws it as the
-  later-sailing mark.
-- **Drawing** (`ui/TrackFoot.kt`, one `Canvas`, hidden from TalkBack), back
-  to front: the wave up to the docked bow (the v3 path, periodic every 200
-  units, drifted toward the pier); the lamp buoy (three solid `ink` shapes
-  with a real 1.8 dp gap for the band, on a 2 dp `panel` halo, leaning 6°,
-  riding the wave, snapped to whole pixels); the boats in front of it (the
-  glyph board's order, `DRAW_ORDER`, pinned in `track/cases.json` `motion`
-  and the same as Apple: the order only shows while a boat glides over the
-  buoy in its one step at the leave-by, since the layout never rests one on
-  it; an outline boat has no speed dash); the pier (`ink2`, on a
-  `panel` halo 1.5 dp wider than each stroke: a 3.25 dp deck from `bow + 3`
-  off the panel's trailing edge to the shore, a 3.5 dp bollard at `bow + 8`,
-  and three 2.5 dp pilings at `bow + 11`, `+ 26` and `+ 41` that end 1 dp
-  under the wave at their x); then the wave from the bow on, over the
-  pilings' feet. The path data is the glyph board's, parsed unchanged
-  (`addPathNodes`), the same in every theme of both flavors. Looks: the solid mark for the one boat the number is for
-  (WhenBoat `ink` with its `blue` dash; Woodstock yellow, `ink` edge in
-  light), a 1.5 dp `ink2` outline on `panel` for a boat past its leave time
-  (dashed only for a confident `Can't walk…`), and for Woodstock's next
-  sailing the whole mark again at 70 % (28 × 14 dp, on the same waterline),
-  a 1.25 dp `ink2` outline with no fill and no windows (owner feedback
-  2026-12-06: the earlier hull-only mark read as a half-drawn boat). The mark's shapes come from the generated
-  `whenboat_mark.xml`, never copied. Under Increase Contrast the wave is drawn
-  at 100 % (WhenBoat's high-contrast tokens now set `waveAlpha = 1`).
-- **The label lane** is always reserved under the wave (`28 + lines × line
-  height + 5` dp: 48 at the default size). The label (`trackLabel`, 12/15
-  Medium `ink2`, capped at 22 dp like the route label) is the engine's
-  `track.boarding.label`, `Likely boarding` with no time (owner,
-  2026-12-07), end-aligned to the docked bow, after the engine's
-  `track.boarding.glyph` (`warning`: `WhenBoatIcons.Warning`, the outlined
-  triangle with an exclamation mark, 1.05 em square, a 0.3 em gap before
-  the words, tinted `ink2`, `contentDescription = null`; never a color
-  emoji). It takes two lines when the words (`Likely boarding`, measured)
-  plus 1.35 em for the glyph and its gap can't fit between the text inset
-  and the bow at that width and size, so the panel never moves when it
-  comes or goes; on two lines the glyph stays with `Likely`. Like the rest
-  of the foot it is inside `clearAndSetSemantics`: TalkBack hears the
-  engine's `The 5:20 PM ferry is likely boarding` from the panel.
-- **Motion** (spec §9): `Animatable` per boat, keyed by sailing id. A minute
-  step glides 1.2 s (`CubicBezierEasing(.45, 0, .55, 1)`) on the frame the
-  number changes, and only when the engine's `minutesToDock` changed by
-  exactly one on an unchanged scale (`glides`: the same `windowMinutes` and
-  `leaveMarkMinutes`). More than a minute at once (back from the
-  background), or the same minutes after the buoy moved (a location
-  estimate, a timing edit), cross-fades in place (200 ms): the same rule as
-  Apple. Solid → outline 600 ms; Woodstock's later
-  mark → the yellow boat 300 ms; a new boat fades in where it is (300 ms);
-  the sail-off at departure is the start of the 2.4 s accelerating run
-  toward off-stage, fading with the distance (`sailOffAlpha`: opacity 1 −
-  distance / 12 dp, gone about 0.7 s in, so it never passes behind the pier;
-  only within 10 s of
-  `departsAt`: a boat that left while away is simply gone). Since spec §17.2
-  the sail-off is only the fallback for a track with no `departing` (see
-  **Playful touches** below): a boat that departs cross-fades into the
-  lingering outline, or fades where it is when none is drawn for it;
-  cancelled, another pair or the switch to
-  rest fade (200 ms). The label fades in (300 ms, 3 dp rise) and out
-  (200 ms). A cold launch (the activity's first track, `TrackMotion.entered`,
-  rememberSaveable) draws the wave on (700 ms) and fades the boats, buoy and
-  pier in where they are (400 ms from 300 ms); back from Settings or a
-  rotation there is no entrance. `rest` (expired, unverified, coverage
-  unknown) shows the v3 resting boat at the berth, still, with no pier or
-  buoy. **A stale answer rests too** (`rememberCurrent`, `restTarget`): once
-  `validUntil + 2 s` passes on the clock provider with no new answer, the
-  boats cross-fade (200 ms) to the resting boat and the pier, buoy and label
-  fade out, so a stalled timer never leaves a boat at the pier under `likely
-  boarding`; a fresh answer brings the track back. It is checked when an
-  answer arrives, once just after `validUntil + 2 s`, and on ambient frames;
-  no polling. On a cold launch the label fades in with the boats (400 ms
-  from 300 ms). **The panel's height eases** with the text's 200 ms
-  cross-fade (`animateContentSize` around everything above the foot;
-  immediate under Remove animations), so the track doesn't jump when the
-  note comes at the switch or goes at the sail-off. The foot asks for at
-  most 60 fps (`preferredFrameRate`).
-- **The ambient** (spec §7): a `withInfiniteAnimationFrameNanos` loop with a
-  67 ms `delay` between frames (≤ 15 fps), writing the drift phase and the
-  bob's clock to snapshot state read only in the draw phase. Drift one
-  wavelength a minute toward the pier, bob ±1.5 dp over 6 s (outlines a
-  quarter period behind; Woodstock's later-sailing mark half a period
-  behind and at 70 %, its own scale: `bobScale`, the same rule as Apple),
-  tilt 0.25 × the wave's slope. It runs only while
-  all of these hold (`ambientRuns`): the track counts down; Remove
-  animations is off (`rememberAnimationsDisabled`, a ContentObserver on the
-  animator duration scale, so the switch takes effect without a restart);
-  `Wave motion` is on; no reminder sheet, route picker or notices list is
-  open; Battery Saver is off (`PowerManager.isPowerSaveMode`, watched with
-  `ACTION_POWER_SAVE_MODE_CHANGED`); the activity is RESUMED; the foot itself
-  is on screen (`onVisibilityChanged`); and the shown answer is still current
-  on the clock provider (`now < validUntil + 2 s`, checked on every ambient
-  frame and again for each new answer). Otherwise it settles over 1.2 s
-  (ease-out) and stays at its phase; it resumes over 1.2 s (ease-in). Under
-  Remove animations it never runs: phase 0, no bob, every change immediate
-  (positions snap, the label appears at once, a departed boat is gone).
-  Partial animator scales don't change the ambient; Compose's steps and
-  fades follow them.
-- **TalkBack:** the panel stays one node; its label is `track.panelSpoken`
-  (`MainUiState.panelSpoken`: `answer.spoken` with `The 5:20 PM ferry is
-  likely boarding` before the zone note). Not a live region, so nothing is
-  announced when boarding starts. The foot has no text node in the merged
-  tree, no focusable node and no `ProgressBarRangeInfo`. The widget, tile,
+- **Model** (`ui/MainModel.kt`, `ui/TrackModel.kt`). `mainUiState` computes
+  `:core continuum(answer, board, plan, now, clock, here, lang, noun,
+  slowestMinutes)` with the answer's own inputs (`noun` is Woodstock's
+  `shuttle`, else `ferry`) and keeps it in `TrackUi` with the instant,
+  `validUntil` (the earliest of `nextTextChange`, the rail's and the old
+  track's `nextChange`), the resting `Likely boarding` label
+  (`track(...).boarding`: the older engine track still gives the label and
+  `track.panelSpoken`), the **rail key** and the **lane captions**.
+  - `slowestMinutes`: while the main screen's `Getting there` row shows
+    (trip model, location on and precise; never in Woodstock or browsing),
+    the answer is computed again for each of its modes on the same pair
+    (`offered`: `choosingGettingThere` on a copy of the settings) and the
+    largest `T_eff` (the boat's leave-by to its effective departure, the
+    line included; with no boat the plan's own) is the W rule's `T_slow`,
+    so no mode switch rescales the rail. **A mode not yet estimated from
+    here counts with its usual time** (the in-memory state looks up only the
+    shown mode's layer), so if a switch's new estimate changes W, the rail
+    cross-fades as a plan change instead of sliding. Rare at today's
+    routes: W follows the headway unless `T_slow` passes 100 minutes at
+    Alameda or 50 on a 15-minute route.
+  - **Rail key** (`railKey`): the pair, W, the margin and FROM's typed time.
+    A change is a plan change (a margin or bus-time edit, another pair) and
+    cross-fades the whole rail (200 ms); a mode switch never changes it.
+  - **Lane captions**: the engine's `captionWidest` plus the buoy's caption
+    (`Leave by 12:58 · <plan>`) in every offered mode, measured at the
+    current width, text size and language.
+  - `footTarget(ui, width, woodstock)` is `:core continuumLayout` (time only:
+    every drawn glyph's bow and center, the beads, rings and the parked bead,
+    the buoy at `T_eff − B`, the departed boat at `xBerth + 42`) mapped to
+    looks: solid (your boat), outline (later, parked; Woodstock's 70 %
+    later-sailing mark), dashed (past your leave time, likely boarding,
+    departed at 55 % then 32 %), bead, ring. `marks` keeps the engine's
+    captions for the drawn glyphs and a drawn buoy, in accessibility order.
+  - How the foot moves is pure too (`footChange`, `glyphMotion`,
+    `slideBeat`, `buoyMove`): `Place` (a new width: everything at once),
+    `Swap` (another pair, a plan change, into or out of rest: 200 ms
+    cross-fades), `Slide` (the buoy moved: a mode switch or a new estimate)
+    and `Time` (the clock).
+- **Drawing** (`ui/TrackFoot.kt`, one `Canvas`), back to front in
+  `DRAW_ORDER` (`ui/TrackRules.kt`, pinned by `continuum.json`
+  `motion.drawOrder`): the wave up to the berth; dashed boats and rings; the
+  departed boat; the lamp buoy **in front of them** (fill and a 3 dp `panel`
+  halo, then `ink`), so a missed hull shows on both sides of it; later
+  boats and beads; your boat; the pier, over the departed boat (it sailed on
+  under it); then the wave from the berth on. A dashed hull strokes only the
+  silhouette (2.5 on, 2 off), since dashed windows read as noise at 40 dp.
+  A bead is a 3 dp `ink2` dot and a ring a dashed 3 dp circle on `panel`,
+  centred on the wave line; neither bobs. The departed boat drifts 10 dp out
+  over its 2 minutes, read from the clock provider four times a second
+  (`departedDrift`), placed under Remove animations. The pier, the wave and
+  its drift, the mark's shapes and Increase Contrast are as before.
+- **Motion** (track-continuum.md §4; timings from `continuum.json`
+  `motion`, checked by `TrackModelTest`):
+  - **A minute step** glides 1.2 s, only for exactly one minute; more at
+    once cross-fades in place (200 ms). The buoy stays still.
+  - **The leave-by passes:** solid to dashed and outline to solid, 600 ms.
+  - **A mode switch** slides only the buoy, 600 ms, sine ease-in-out. A boat
+    it crosses changes its look over 250 ms from `continuumLookDelay`
+    (125 ms before the buoy reaches its bow); the old and new lit boats
+    change together at `continuumLightHop`. No boat moves: the one exception
+    is a catchable bow held at the buoy's float near the pier (bike), which
+    slides with the buoy, at most 5.3 dp at 288 dp. A look change that moves
+    a glyph's center (a bead becoming a hull, the primary taking the hull on
+    a crowded pair) cross-fades between the two places.
+  - **Departure:** the boat glides past the berth under the pier (1.2 s),
+    drifts, then fades (200 ms) when it leaves the rail.
+  - A glyph that enters fades in (300 ms); one that leaves fades (200 ms).
+  - **Remove animations:** places jump, looks cross-fade over 200 ms, and on
+    a mode switch the buoy fades in at its new place (200 ms) instead of
+    sliding.
+  - The cold launch's draw-on, the label's fade and rise, the stale rest and
+    the panel's height ease are unchanged.
+- **The tap and the caption** (§5). A `pointerInput` over the whole foot:
+  a tap goes to the nearest drawn glyph or the buoy along the rail within
+  36 dp (`tapped`), at any height in the foot; open water dismisses. A hit
+  shows the engine's caption (`title · status`, the title bold `ink`, the
+  status `ink2`, a no-break space keeping the dot with the title) in the
+  reserved lane, centred under the glyph and clamped 16 dp in
+  (`captionLeft`), tied to it by a 1 dp `ink2` hairline from a 1.5 dp dot at
+  the glyph down to the lane, following its bob; it fades in and out over
+  200 ms and goes after 4 s. A second tap on the same glyph dismisses it,
+  another replaces it (`captionAfterTap`). It follows its sailing: on a mode
+  switch it re-words (a 250 ms fade from 25 %, instant under Remove
+  animations) and starts its 4 s again; it goes with its glyph. While it
+  shows, the resting `⚠ Likely boarding` hides, and the captioned sailing's
+  row gets an 8 % `blue` wash (`Rows(washed = …)`, shared through
+  `TrackCaption`, which `MainContent` and Woodstock's screen hoist). The
+  glyph wobbles 2 s (the §17.1 numbers, not under Remove animations), with
+  `HapticFeedbackConstants.CONTEXT_CLICK` and the splash request (both
+  always). **The lane** is reserved at the widest of the lane captions and
+  the resting label at this width, text size and language (one line in
+  English at 393 dp, two at 320 dp with the largest text), so nothing below
+  moves on a tap, a mode switch or a minute. No pointer hover on Android
+  (the spec's hover is Mac and web).
+- **TalkBack and Switch Access** (§6). The rail is a traversal group whose
+  label is the engine's `groupLabel` (`Today's boats on the timetable.
+  Their places aren't tracked.`: one stop, since Android has no group name
+  that isn't one), then one merged element per drawn glyph in the engine's
+  order (departure order, the buoy right after your boat, `traversalIndex`),
+  `Role.Button`, labelled with the mark's `spoken`; its click shows the
+  caption and announces nothing. Each element is 48 dp wide across the
+  foot's whole height (60 dp and up), on its glyph, nudged apart where
+  glyphs are closer than 48 dp so none covers another
+  (`elementCenters`), and inside the foot. The caption and the resting label
+  are never stops of their own (`hideFromAccessibility`,
+  `clearAndSetSemantics`). The panel above is still one stop with
+  `track.panelSpoken`; no progress semantics anywhere. The widget, tile,
   live countdown, shortcuts and notifications keep `answer.spoken` and the
-  static v3 wave (RemoteViews never move).
-- **Settings → Display → `Wave motion`** (settings v6, on by default; Reset
-  turns it back on): label and footer are the engine's `WAVE_MOTION_LABEL`
-  and `WAVE_MOTION_FOOTER` (`The wave drifts and the boat bobs while the
-  times are current. The boat moves with the timetable. Its place isn't
-  tracked.`). Woodstock's Display section holds this switch and the
-  language.
-- **Playful touches** (spec §17, both flavors; `ui/TrackPlayful.kt` is the
-  pure half, its numbers checked against `track/cases.json`
-  `motion.playful`). Easter eggs: none changes an answer, a row or what the
-  track says about the timetable.
-  - **Tap a boat or the buoy.** A `pointerInput` on the foot (taps only, no
-    semantics): the tap lands on the nearest glyph whose 44 dp square holds
-    it (`tapped`; every drawn boat of `track.boats` and the buoy, never the
-    pier, the lingering boat, a boat fading away, or anything while the foot
-    rests). That glyph's `Wobble` runs for 2 s: its bob 2.5× faster with the
-    phase continuous (`bobOf`), a ±3° rock on a 0.8 s sine about the
-    waterline, 1.4 s held then 0.6 s eased out; another tap restarts the 2 s
-    from the current pose. Its x never changes. With Wave motion off or in
-    Battery Saver the tap still gets its 2 s, from rest; the buoy borrows a
-    bob for them. Frames run only while something wobbles.
-  - **Haptic:** `HapticFeedbackConstants.CONTEXT_CLICK` on the Compose view,
-    so it follows the system's touch-feedback setting.
-  - **Splash** (`ui/Splash.kt`): `res/raw/whenboat_splash.wav` (0.22 s; the
-    brand master `web/brand/splash/splash.wav`, original and synthesized,
-    copied by `make assets`) through a one-stream `SoundPool` as
-    `USAGE_ASSISTANCE_SONIFICATION` at volume 0.3, loaded off the main thread
-    when the screen starts and released with it. `SplashGate` (one per
-    process, on `AppGraph.elapsedMillis`) lets it play only when
-    `splashAllowed`: `Default sound` isn't `Quiet alert` (no new setting),
-    the ringer mode is normal (never on vibrate or silent), Do Not Disturb is
-    off, at least 1 s since the last splash, and at least 3 s since
-    `AndroidReminderPoster.postLeave` posted a leave alert. A tap that may not
-    splash still wobbles and taps. **The owner hasn't heard it yet**
-    (synthesized horns were rejected on 2026-12-05).
-  - **Remove animations:** no wobble; the haptic and the splash still answer
-    the tap.
-  - **TalkBack, Switch Access, keyboard:** nothing new. The foot has no click
-    action, no focus target and no label (`theFootIsNotAnAccessibilityElement`);
-    with TalkBack on, touches go to TalkBack, so the easter egg isn't there.
-  - **The boat that left lingers** (§17.2). `footTarget` adds
-    `FootTarget.linger` from the engine's `track.departing` (the latest):
-    drawn behind every boat as the mark's `ink2` outline on `panel`,
-    **mirrored** so its bow points away from the pier, never solid, never
-    yellow, never dashed, with no label and nothing spoken. At `departsAt`
-    the boat cross-fades into it over 0.6 s (no sail-off toward the pier).
-    **It never looks catchable** (revised 2026-12-06): it is
-    never drawn above 55 % (`LINGER_OPACITY`) and it pulls clear of the pier
-    at once, an ease-out over 4 s (`lingerOut`: 88 % of the way at 2 s) to
-    up to 18 dp out, never nearer than `TRACK_PASS_GAP` to the buoy (7 dp at
-    288 and 308 dp), then holds; 55 % for the first minute, fading over the
-    second, gone at `lingerUntil`. Where it is and how faded come from
-    `lingerPose` on the clock provider (`TrackMotion.now`, read each frame
-    for the 4 s pull-away, then at 15 fps, or 4 fps with the ambient off),
-    so back from the background it is wherever the timetable puts it, with
-    no replay; opened with no boat to cross-fade from (even at the instant
-    of departure) it is simply there, already turned
-    (`TrackAnimator.lingerTurning`). It isn't drawn when a drawn boat is
-    within `TRACK_OVERLAP` of anywhere on its way (the next boat in at the
-    berth); its boat then fades where it is over 200 ms, as on Apple
-    (`leaving` → `Leaving.Departed`: nothing in `FootTarget.departing` ever
-    sails off). It rests with the track once the answer is stale. Wave
-    motion off and Battery Saver stop only its bob. Remove animations: it
-    stands turned at its full drift at 55 %, and is gone at once. It never
-    delays the next boat: the boats, buoy and label are exactly what they
-    are without it (`theBoatThatLeftLingersAndTheNextBoatIsNeverDelayed`).
-  - **Tests:** `TrackPlayfulTest` (the fixture's numbers; the envelope, a tap
-    restarts the wobble, the bob's continuity, the targets; `splashAllowed`
-    and `SplashGate`; the shipped sound is the brand master and ≤ 0.25 s; the
-    linger's window, drift direction, buoy clearance, turn, fade, gone at
-    `lingerUntil`, the Remove-animations pose, hidden beside a docked boat),
-    `TrackTapTest` (pixels on the test clock: a tapped boat and the buoy
-    wobble for 2 s and rest where they were, a second tap restarts it,
-    nothing moves under Remove animations while the haptic and the splash
-    still fire, open water, the pier, the resting foot and the lingering boat
-    aren't targets, the foot has no semantics; `SplashPlayer` on
-    Robolectric's SoundPool: the gain, `Quiet alert`, vibrate, silent, Do Not
-    Disturb, once a second, 3 s after an alert, not loaded, released),
-    `TrackScreenshotTest` (`track_linger_*.png`: the turn 0.3 s in and done
-    at 1.5 s, pulled away at 5 s, opened at the instant of departure, its
-    Remove-animations twin, a minute out light and dark, fading with 15 s
-    left, gone at 5:22, 320 dp; the two `_remove_animations` goldens once
-    showed the panel before the change, because the paused test clock never
-    applied the new state with nothing animating, so the harness waits for
-    idle and captures 100 ms on) and
-    `WoodstockTrackScreenshotTest` (`track_linger*.png`: the outline, never
-    yellow, beside the yellow 5:48).
-  - **Looked at on a device** (2026-12-06, a throwaway API 36 emulator,
-    Pixel 7, headless with no audio, both debug APKs in demo mode): the boat
-    that left stands as the mirrored outline beside the pier a minute after
-    the 5:20 (WhenBoat, the row above says `departed · arrives 5:45`) and
-    after the 5:26 shuttle (Woodstock, never yellow);
-    `docs/screenshots/android/track-linger.png`,
-    `woodstock-track-linger.png`. Taps on the boat and the buoy were taken
-    without a crash. A running demo clock (debug only):
-    `--es whenboat.startNow 2026-12-07T17:19:50-08:00` starts the clock
-    there and lets it run, as Apple's `-WBStartNow` does, so a departure can
-    be watched and recorded (`Profile.clockRunning`: the open app waits for
-    the next change, `appWaits`; alarms, widgets and background work still
-    treat it as the demo's clock). With it the turn, the pull-away and the
-    dimmed outline were watched running on a throwaway API 36 emulator in
-    both flavors (2026-12-06). **Not felt or heard:** the haptic and the
-    splash (its level against the ringer volume, on a real speaker) need a
-    phone and the owner's ear, and **the splash must not ship until the
-    owner has listened**; Remove animations and TalkBack were not checked on
-    a device.
-- **Tests:** `TrackModelTest` (the wave, drift, tilt, the targets, labels,
-  the wake-up at boarding, the validity window, every run condition),
-  `TrackMotionTest` (pixels drift only while current, still with Wave motion
-  off, under Remove animations, once stale, and in rest; a stale answer
-  rests and a fresh one restores the track, `track_stale_rests.png`; the
-  buoy's every `ink` pixel still `ink` in every minute a boat is past your
-  leave time, `aBoatPastYourLeaveTimeIsNeverOnTheBuoy`;
-  TalkBack;
-  Battery Saver and Remove animations watched),
-  `TrackScreenshotTest` (`track_*.png`: parked + boarding, leave now
-  light/dark and at 320 dp where the buoy is held 34 dp from the docked boat,
-  the switch, boarding light/dark/24 h, AX2 at 320 dp, last boat in port, no
-  more boats, expired; mid-motion frames on the test clock, each with its
-  Remove-animations twin; the departure's frames are the linger's, under
-  **Playful touches**) and `WoodstockTrackScreenshotTest` (one yellow boat,
-  the outline and the later mark, no label; the switch 150 ms in).
-  Screenshots freeze the ambient at phase 0: Compose tests cancel infinite
-  animations.
-- **Looked at on a device** (2026-12-06, a throwaway API 36 emulator,
-  1080 × 2424 at 420 dpi, both debug APKs in demo mode, light and dark, the
-  ambient running): the plank pier reads as a dock and the lamp buoy as a
-  buoy at real size in WhenBoat and in Woodstock; at `Leave now` the bow is
-  at the buoy. `docs/screenshots/android/track-leave-now.png`,
-  `track-boarding-dark.png`, `woodstock-track.png`,
-  `woodstock-track-leave-now-dark.png` (**both Woodstock captures predate
-  the 2026-12-06 fixes**: they show the old hull-only later mark; the
-  Roborazzi goldens `track_past_leave*.png` show the current drawing, the
-  buoy behind the boats). `track-boarding-dark.png` is no longer the
-  emulator capture, which showed the old `5:20 likely boarding`: since
-  2026-12-07 it is a copy of the Roborazzi golden `track_boarding_dark.png`
-  (the panel only, the warning glyph and `Likely boarding`); the glyph has
-  not been looked at on a device. Not looked at on a device: the
-  sail-off's fade as it runs (pinned by the 0.5 s golden only), a 320 dp
-  phone, high contrast, RTL.
+  static v3 wave.
+- **Settings → Display → `Wave motion`**: unchanged (the engine's label and
+  footer; on by default).
+- **The splash** (`ui/Splash.kt`, `SplashGate`) still answers a hit, gated
+  as before. The continuum spec's tap row names only the wobble and the
+  haptic: whether a caption tap should splash at all is an open question
+  (below), and **the splash must not ship until the owner has listened**.
+- **Tests:** `TrackModelTest` (the wave; the foot is the engine's layout,
+  one solid boat, the marks' order; the bow-to-buoy gap is the countdown;
+  Leave now at the float, then dashed in its own place; boarding; the boat
+  that left under the pier, its opacity and drift; **no boat moves on a mode
+  switch** across Walk, Bike, Drive and Bus at 288 to 448 dp, with one
+  rail key and one W; the light's one beat; the lane's buoy captions; the
+  kinds of change; taps, captions and their placement; the elements never
+  covering each other; the shared view rules against `continuum.json` and
+  the bob against `cases.json`; the draw order), `TrackTapTest` (a tap
+  shows the caption, washes the row, wobbles, and goes after 4 s; a second
+  tap, another glyph and open water; the buoy's and the departed boat's
+  captions; Remove animations; rest; a TalkBack activation, the elements'
+  48 dp and their places; **on screen, Drive to Walk: every boat's drawn
+  place stays put frame by frame while the buoy slides, and the caption
+  re-words and restarts**; the `SplashPlayer`), `TrackMotionTest` (the
+  ambient's run conditions; the stale rest; the buoy whole in front of a
+  missed boat; a plan change cross-fades the buoy; a new width; the
+  draw-on; the group and its buttons), `TrackPlayfulTest` (the wobble and
+  the splash gate), `TrackScreenshotTest` (`track_*.png`: light, dark,
+  320 dp, the largest text, Spanish, Traditional Chinese, a tapped boat,
+  buoy, later boat and boarding boat, Drive and Walk and the switch 300 ms in
+  with its Remove-animations twin, the departure and the boat under the
+  pier) and `WoodstockTrackScreenshotTest` (one yellow boat, later marks,
+  the dashed missed shuttle, the departed shuttle never yellow, a tapped
+  shuttle's caption). The accessibility audit's icon-button contrast check
+  reads a rail element's box as mostly wave; it is noted, not a finding
+  (`A11Y-AND-10` in [testing.md](../testing.md)).
+- **Open on Android** (besides the spec's B to J): the splash on a caption
+  tap; offered modes not yet estimated count with their usual time; not
+  looked at on a device or emulator, nor felt (haptic) or heard; RTL not
+  checked; the lane in zh and vi at the largest text (J).
 
 ## Offline sync
 
@@ -1959,7 +1850,7 @@ TelemetryReporterTest (the reporter itself, for later).
   "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next
   option: leave at 5:45 PM.", read as the engine's `track.panelSpoken`
   (the same, plus `The 5:20 PM ferry is likely boarding` before the zone
-  note while a boat is likely boarding; the track itself is decorative:
+  note while a boat is likely boarding; the rail is a group of buttons, one per boat and the buoy:
   [The track](#the-track-boat-progress)). It is not a live region: the countdown changes
   every minute, and TalkBack would re-read the whole summary each time; the
   current text is read on focus (like iOS "updates frequently"). It's a button

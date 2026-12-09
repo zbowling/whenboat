@@ -242,7 +242,8 @@ light and dark at default and 200 % text, plus what ATF can't judge on Compose
 (`AccessibilityAudit.kt`): text contrast on the rendered pixels (ATF can't read
 a Compose text colour), icon-button contrast, labels on actions, progress
 semantics, truncation, and the main screen's rules (the answer is one stop,
-never a live region, first at 200 %; the track's words are never a stop).
+never a live region, first at 200 %; the rail speaks only through its
+buttons, so its resting label and caption are never stops of their own).
 A self-test proves the harness catches a faint caption and an unlabelled
 action. Screens: main (commute, past leave time, boarding, on the boat,
 cancelled, last boat, no more boats, no boats today, advisory, at the
@@ -281,6 +282,7 @@ AND-03 and AND-05, each waiting on a decision outside the app.
 | A11Y-AND-07 | Countdown, On my way notifications | ATF on the system templates: `android:id/expand_button_icon` (1.5 and 1.9 : 1), `NotificationProgressBar` class name, the fixed-height `status_bar_latest_event_content` frame | **Not an issue** (`system-template`): SystemUI's layouts as Robolectric draws them, not the app's. Still to check on a device: the small icon and accent colour |
 | A11Y-AND-08 | Commute editor | ATF TextContrastCheck on the name field estimated the outline as the text colour | **Not an issue** (`field-outline`); the field's text passes the pixel check |
 | A11Y-AND-09 | Commute editor fields, day chips, steppers, off switches (both flavors) | Control outlines were `rule` (1.19 : 1 light, 1.34 dark; WCAG 1.4.11 asks 3 : 1), the contrast audit's finding A | **Fixed**: the derived `control` role (tokens.md, `ink2` mixed toward `bg`, 75 % light, 60 % dark, as the web's `--control`) on the text fields, the day chips, the stepper circles, the off switch's border and Material's `outline`. Measured `PIX Field outline` 3.24 : 1 light, 3.40 dark (WhenBoat). Screenshots with steppers, switches and the commute editor re-recorded |
+| A11Y-AND-10 | Main screen's rail, both flavors (track-continuum.md §6) | The pixel check for icon-only controls reads each rail element's 48 dp box, which is mostly the wave (`sea`, 2.84:1 in light), not its glyph | **Not an issue** (`rail-glyph`, noted in the report): the wave is decorative; each glyph is `ink` or `ink2` on `panel` (5.1:1 and up, tokens.md), too small in the box for the swatch to pick |
 
 Passed everywhere (no finding): touch targets of 48 dp elsewhere (Compose
 widens a small target to 48 dp where nothing overlaps it), every icon button

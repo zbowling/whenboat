@@ -38,6 +38,7 @@ import com.google.android.apps.common.testing.accessibility.framework.utils.cont
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.ContrastSwatch
 import com.google.android.apps.common.testing.accessibility.framework.utils.contrast.ContrastUtils
 import com.google.common.collect.ImmutableSet
+import dev.whenboat.app.ui.RAIL_ELEMENT_TAG
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import org.robolectric.Robolectric
 import org.robolectric.Shadows
@@ -386,6 +387,7 @@ object AccessibilityAudit {
         var lowest: Finding? = null
         var lowestMargin = Double.MAX_VALUE
         val image = BitmapImage(pixels)
+        val fields = mutableListOf<Finding>()
 
         fun ratioIn(n: SemanticsNode): Triple<Double, Int, Int>? {
             val b = n.boundsInWindow
@@ -448,6 +450,19 @@ object AccessibilityAudit {
             val icon = b.width / density <= ICON_MAX_DP && b.height / density <= ICON_MAX_DP && b.bottom <= pixels.height
             val iconOnly = SemanticsProperties.Text !in c && SemanticsProperties.ContentDescription in c && icon
             if (!(n.actionable() && iconOnly)) continue
+            if (c.getOrNull(SemanticsProperties.TestTag) == RAIL_ELEMENT_TAG) {
+                // A11Y-AND-10: the rail's elements are 48 dp boxes that are mostly the wave.
+                fields +=
+                    Finding(
+                        screen,
+                        look.name,
+                        "NOT AN ISSUE rail-glyph: PIX Control contrast",
+                        "\"${n.label()}\"",
+                        "A11Y-AND-10: a rail element's 48 dp box is mostly the wave (`sea`, decorative); its glyph is " +
+                            "`ink` or `ink2` on `panel` (5.1:1 and up, tokens.md), too small for the swatch to pick.",
+                    )
+                continue
+            }
             val (ratio, fg, bg) = ratioIn(n) ?: continue
             if (ratio < LARGE_MIN - SLACK) {
                 findings +=
@@ -469,7 +484,6 @@ object AccessibilityAudit {
         }
         // A text field's outline is its only edge (1.4.11, 3:1): a strip across its leading edge, mid-height, holds
         // the page outside, the outline and the empty field inside, so the swatch is the outline against the page.
-        val fields = mutableListOf<Finding>()
         for (n in root.all().drop(1)) {
             if (SemanticsActions.SetText !in n.config) continue
             val b = n.boundsInWindow
