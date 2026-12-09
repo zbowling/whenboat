@@ -193,7 +193,7 @@ class WidgetNumberClipTest {
     }
 
     /**
-     * Third review 2026-12-06: the Android 10–14 fix leans on TextView widening
+     * The Android 10–14 fix leans on TextView widening
      * its clip by the shadow radius, which is raw pixels, not dp. The number
      * needs half a tracking step of it. The worst case is the picker preview,
      * whose 52sp follows the system font scale (up to 2.0) on the densest

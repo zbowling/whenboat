@@ -29,21 +29,20 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A field report (Play closed test, versionCode 3): first run, `Use my
- * location`, precise location allowed, the phone has a precise fix within a
- * few seconds, and yet `Finding your terminal…` stays for about 25 s and then
- * says `Couldn't find you just now`.
+ * First run, `Use my location`, precise location allowed, and the phone has
+ * a precise fix within a few seconds: `Finding your terminal…` must not stay
+ * for about 25 s and then say `Couldn't find you just now`.
  *
  * Between close terminals the first fix only names a challenger
  * (commute-model.md "Hysteresis: nearHold"): a second fix observed at least
  * 20 s later must confirm it. HereController.confirm asks for that fix 20 s
- * after the first. The provider used `getCurrentLocation`, which answers at
- * once with the provider's last location while it is recent (under 30 s on
- * API 31+, LocationProviderManager.MAX_CURRENT_LOCATION_AGE_MS; under 10 s in
- * Robolectric's shadow), so the "confirming" fix was a reading from before the
- * ask, less than 20 s after the challenger. nearHold rightly refused it, the
- * second try got the same reading, the tries ran out, and the screen settled
- * on `Couldn't find you`.
+ * after the first. `getCurrentLocation` answers at once with the provider's
+ * last location while it is recent (under 30 s on API 31+,
+ * LocationProviderManager.MAX_CURRENT_LOCATION_AGE_MS; under 10 s in
+ * Robolectric's shadow), so with it the "confirming" fix would be a reading
+ * from before the ask, less than 20 s after the challenger: nearHold rightly
+ * refuses it, the second try gets the same reading, the tries run out, and
+ * the screen settles on `Couldn't find you`.
  *
  * This runs the session's real path through [AndroidLocationSource] over
  * Robolectric's LocationManager, with the confirm loop of
@@ -118,8 +117,8 @@ class FindingTerminalTest {
     /**
      * Indoors the first new reading of each ask is Wi-Fi at 65 m, which near
      * close terminals counts for nothing (`close && !precise`); GPS at 8 m
-     * follows within the window. Keeping the first reading ended in
-     * `Couldn't find you`; the walk's request waits for the precise one.
+     * follows within the window. Keeping the first reading would end in
+     * `Couldn't find you`, so the walk's request waits for the precise one.
      */
     @Test
     fun aRoughWiFiReadingFirstStillFindsTheTerminal() {

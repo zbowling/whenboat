@@ -1,13 +1,12 @@
-// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2,
-// DRAFT revision 3, built on the recommended defaults): one pure function
-// decides FROM and TO from a trip in progress, a live manual pick, the located
-// terminal with today's way back and habit, or, with no location, memory and
-// the time of day. Pure, with the injected `now`; every date and time of day
-// is the terminal's, never the device's, and day boundaries come from
-// terminal-local dates, never "+ 24 h". Additive: `chooseDirection` is
-// unchanged beside it. Pinned by service/fixtures/trip/cases.json (captions,
-// chooseTrip, settlePick, pickTrip, defaultDestination, lastDeparture,
-// tripAnnouncement, setup).
+// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
+// one pure function decides FROM and TO from a trip in progress, a live
+// manual pick, the located terminal with today's way back and habit, or, with
+// no location, memory and the time of day. Pure, with the injected `now`;
+// every date and time of day is the terminal's, never the device's, and day
+// boundaries come from terminal-local dates, never "+ 24 h". `chooseDirection`
+// stays beside it unchanged. Pinned by service/fixtures/trip/cases.json
+// (captions, chooseTrip, settlePick, pickTrip, defaultDestination,
+// lastDeparture, tripAnnouncement, setup).
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DateStatus
@@ -362,7 +361,7 @@ private class TripScene(
         }
 
     /**
-     * Rule 5 (field reports 2026-12-08): an automatic choice never shows a
+     * Rule 5: an automatic choice never shows a
      * trip towards where the rider plainly is. With a located terminal, that
      * is a TO equal to it; with none, a TO whose straight line from the
      * freshest fix is shorter than FROM's by more than max(3 × accuracy,

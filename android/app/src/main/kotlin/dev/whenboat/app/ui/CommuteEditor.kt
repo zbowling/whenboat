@@ -520,7 +520,7 @@ private fun WindowEditor(
     line?.let { DriverHelp(stringResource(R.string.line_help, from, it)) }
 }
 
-/** One calm help line about a terminal's driver defaults (the same words on every platform; draft copy). */
+/** One calm help line about a terminal's driver defaults (the same words on every platform). */
 @Composable
 private fun DriverHelp(text: String) {
     Text(text, Modifier.padding(top = 4.dp), style = WB.type.footnote, color = WB.colors.ink2)

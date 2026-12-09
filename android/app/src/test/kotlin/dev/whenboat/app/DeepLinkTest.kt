@@ -41,11 +41,10 @@ class DeepLinkTest {
     }
 
     /**
-     * The second pre-ship review, blocker 4: the manifest claimed
-     * `https://whenboat.com/board` and `/sailing/` with `autoVerify`, paths
-     * no WhenBoat host serves, with no `assetlinks.json` anywhere, so
-     * verification failed on every install. v1 claims no https link at all
-     * (the merged manifest, as Android reads it), and an https address handed
+     * No https link is claimed: no WhenBoat host serves
+     * `https://whenboat.com/board`, `/sailing/` or an `assetlinks.json`, so
+     * `autoVerify` would fail on every install. The merged manifest, as
+     * Android reads it, has no https filter, and an https address handed
      * to the exported activity in an explicit intent isn't read as a route,
      * whatever its host. Its own scheme still opens it.
      */

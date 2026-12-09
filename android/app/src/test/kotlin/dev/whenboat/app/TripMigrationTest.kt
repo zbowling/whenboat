@@ -77,7 +77,7 @@ class TripMigrationTest {
             assertEquals(2, PaceTuning.WOODSTOCK_BUFFER_DEFAULT_MINUTES)
             assertEquals(5, AppSettings.fresh(Variant.WhenBoat).bufferMinutes)
             assertEquals(2, AppSettings.fresh(Variant.Woodstock).bufferMinutes)
-            // v7 started `Arrive early` at 0, so its stored 0 becomes the variant's default (decision 2026-12-08).
+            // v7 started `Arrive early` at 0, so its stored 0 becomes the variant's default.
             assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7).bufferMinutes)
             val v7 = StoreJson.parseToJsonElement(settingsV7).jsonObject
             assertEquals(5, SettingsMigrations.v7ToV8(v7, Variant.WhenBoat)["bufferMinutes"].toString().toInt())
@@ -96,7 +96,7 @@ class TripMigrationTest {
         }
 
     /**
-     * v10 (decisions 2026-12-08, 1.1): `Walk or drive` is gone and the
+     * v10 (1.1): `Walk or drive` is gone and the
      * way of getting there is remembered per terminal. A stored `auto` (v7, v8
      * or the unreleased v9) becomes the default walk, a `drove` terminal gets
      * its own Drive, the memory's part is left pending for the app, the rider

@@ -51,8 +51,8 @@ import kotlin.test.assertNotNull
  * the engine can be in, built by the app's mapping (LiveNotification) from
  * :core liveContent on the demo's board. Goldens in src/test/screenshots
  * (`live_*`); a copy goes to `whenboat.liveDemoDir` when that property is set.
- * The device's chip and the promoted Lock Screen layout aren't drawn here
- * (they need SystemUI): UNVERIFIED on a device.
+ * The device's chip and the promoted Lock Screen layout aren't drawn here:
+ * they need SystemUI.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

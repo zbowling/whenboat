@@ -16,7 +16,7 @@ import java.lang.reflect.Method
  * sandbox, shared by every Application a later test creates, so a startup
  * still running when its test ended (a slow CI runner decoding the bundle)
  * could cancel the countdown a later test had just posted: GlanceSurfacesTest's
- * intermittent NoSuchElementException. Each test now ends its own startup
+ * intermittent NoSuchElementException. So each test ends its own startup
  * before the next one begins.
  */
 class TestWhenBoatApplication :

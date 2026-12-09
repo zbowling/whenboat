@@ -159,8 +159,7 @@ class JourneyModelTest {
     }
 
     /**
-     * The basis is the same decision in every language (review of the mode
-     * row's es and zh-Hant screenshots): a fresh walk band words the leave
+     * The basis is the same decision in every language: a fresh walk band words the leave
      * time from here, and a look remembered earlier today that makes `T` the
      * same 33 minutes is the pace hold's unfirm tie, worded as the usual time,
      * in English too. Only the words change with the language.

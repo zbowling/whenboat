@@ -9,8 +9,8 @@ package dev.whenboat.core.engine
 import java.time.Instant
 
 /**
- * Open question 4, the shape of the trip memory. [NearAndEst] (recommended)
- * keeps the terminal the rider was nearest and the estimate's minutes;
+ * The shape of the trip memory (commute-model.md open question 4).
+ * [NearAndEst] keeps the terminal the rider was nearest and the estimate's minutes;
  * [PairsAndTimes], the stricter alternative, drops both, and habit is then
  * keyed by FROM. The choice is [TripTuning.MEMORY_SHAPE], in one place; only
  * [NearAndEst] is pinned by fixtures.
@@ -22,7 +22,7 @@ enum class MemoryShape(
     PairsAndTimes("pairsAndTimes"),
 }
 
-/** The pinned tuning (service/fixtures/trip/cases.json `constants`; all UNVERIFIED). */
+/** The pinned tuning (service/fixtures/trip/cases.json `constants`). */
 object TripTuning {
     val MEMORY_SHAPE = MemoryShape.NearAndEst
 

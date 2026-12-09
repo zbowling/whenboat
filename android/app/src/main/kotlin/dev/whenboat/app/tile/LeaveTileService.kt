@@ -2,9 +2,9 @@
 // `Leave 5:00`, subtitle `5:20 ferry`, the mark as its icon and no app name.
 // It is the widget's glance text, computed from local data each time the
 // panel opens (and on any store change while it listens), so it never counts
-// down and never polls. Active (accent) only
-// while a leave alert is set for that sailing. A tap opens the reminder sheet
-// for that sailing over the main screen.
+// down and never polls. Active (accent) only while a leave alert is set for
+// that sailing. A tap opens the reminder sheet for that sailing over the main
+// screen.
 package dev.whenboat.app.tile
 
 import android.annotation.SuppressLint

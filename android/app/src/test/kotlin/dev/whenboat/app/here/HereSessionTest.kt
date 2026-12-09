@@ -95,9 +95,9 @@ class HereSessionTest {
         }
 
     /**
-     * Review 2026-12-06, finding 7 (Android's form): a route from a terminal the
-     * table doesn't have (a catalog newer than the bundled table) can never get
-     * an estimate, so no location request is made for it either.
+     * A route from a terminal the table doesn't have (a catalog newer than
+     * the bundled table) can never get an estimate, so no location request is
+     * made for it either.
      */
     @Test
     fun aRouteFromATerminalTheTableDoesntHaveTakesNoFix() =

@@ -2,8 +2,7 @@
 // "Widgets, the watch and the Mac"): the trip the app would show with no
 // location, now and at each instant a clock rule turns it, with the usual
 // time to each from-terminal. Terminal ids, minutes and a mode: never a
-// coordinate, a distance or a fix time. NOT YET PINNED by a fixture (the
-// `decision` cases of fixture plan C aren't in trip/cases.json): built from
+// coordinate, a distance or a fix time. No fixture pins it: it is built from
 // the pinned [chooseTrip], [settlePick] and [usualMinutes] only.
 package dev.whenboat.core.engine
 

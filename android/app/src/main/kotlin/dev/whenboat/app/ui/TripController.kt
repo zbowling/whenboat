@@ -614,12 +614,11 @@ class TripController(
 
 /**
  * The write the main screen's row makes: [from]'s own way of getting there
- * (per terminal since 2026-12-08; the default and every other terminal stay as
- * they were) and `gettingThereAsked`. Any choice but `Bus or another way` also
- * clears [from]'s `ownTime`, Settings' `Use WhenBoat's estimate`: a rider who
- * picks a way there at a terminal they reach their own way asked for an
- * estimate (docs/design/mode-picker.md, "What a tap does"). With no FROM, the
- * default.
+ * (the default and every other terminal stay as they were) and
+ * `gettingThereAsked`. Any choice but `Bus or another way` also clears
+ * [from]'s `ownTime`, Settings' `Use WhenBoat's estimate`: a rider who picks
+ * a way there at a terminal they reach their own way asked for an estimate
+ * (docs/design/mode-picker.md, "What a tap does"). With no FROM, the default.
  */
 internal fun AppSettings.choosingGettingThere(
     choice: GettingThere,

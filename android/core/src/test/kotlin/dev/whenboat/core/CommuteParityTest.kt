@@ -15,7 +15,7 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 /**
- * The cross-platform parity fixes that have no fixture of their own
+ * Cross-platform rules that have no fixture of their own
  * (commute-model.md "Cross-platform parity"): the reminder sheet beyond the
  * walk table takes the drive floor for every one of today's boats, as the
  * rows do (pace/cases.json `rowTravel` `drive-floor-later-boat`), so an alert

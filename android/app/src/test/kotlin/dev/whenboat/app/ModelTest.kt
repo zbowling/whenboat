@@ -310,8 +310,8 @@ class ModelTest {
      * The main list runs on past today's last boat (as on Apple and the web),
      * so a boat that departs on another day says which under its time, as the
      * web's rows do: a time with no day label never describes another day's
-     * boat (found on a device: Sat 10:00 showed `10:15 / 10:15 / 6:25` for
-     * Sat, Sun and Mon under `Last boat of the day`).
+     * boat (without it Sat 10:00 shows `10:15 / 10:15 / 6:25` for Sat, Sun and
+     * Mon under `Last boat of the day`).
      */
     @Test
     fun mainRowsNameTheDayOfABoatThatLeavesAnotherDay() {
@@ -362,7 +362,7 @@ class ModelTest {
     }
 
     /**
-     * Review finding 5: a fresh earlier estimate that expires changes the
+     * A fresh earlier estimate that expires changes the
      * answer (its deadline goes back to the timetable's), so the screen's one
      * wake-up comes then, not at the absolute headline's 3-hour mark.
      */
@@ -580,10 +580,10 @@ class ModelTest {
     }
 
     /**
-     * Review 2026-12-06, finding 2 (Android's form): a drive that answered "No,
-     * add minutes for it" and left `Parking and walk to the gate` at the 5 the
-     * editor shows stored no number, so its 5 minutes counted as 0. Drive 10 +
-     * 5 parking + 5 margin is Leave by 5:00 for the 5:20; counting 0 said 5:05.
+     * A drive that answered "No, add minutes for it" and left `Parking and
+     * walk to the gate` at the 5 the editor shows stores no number, and its 5
+     * minutes still count: Drive 10 + 5 parking + 5 margin is Leave by 5:00
+     * for the 5:20, never the 5:05 that counting 0 gives.
      */
     @Test
     fun aDrivesParkingLeftAtTheEditorsFiveCountsThoseFiveMinutes() {

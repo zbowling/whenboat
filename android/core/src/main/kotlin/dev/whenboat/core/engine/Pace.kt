@@ -1,19 +1,17 @@
-// The time to the terminal (docs/domain/commute-model.md section 3, DRAFT
-// revision 3, built on the recommended defaults): the rider's pace as a
-// percentage on the estimate, never below the floor; the way of getting
-// there; and the usual time, learned from earlier estimates. Pure functions
-// that take today's band values as inputs, so they sit beside the built
-// engine without changing it. Pinned by service/fixtures/pace/cases.json
-// (floor, percent, pace, paceEffect, mode, beyondWalk, usual).
+// The time to the terminal (docs/domain/commute-model.md section 3): the
+// rider's pace as a percentage on the estimate, never below the floor; the
+// way of getting there; and the usual time, learned from earlier estimates.
+// Pure functions that take today's band values as inputs. Pinned by
+// service/fixtures/pace/cases.json (floor, percent, pace, paceEffect, mode,
+// beyondWalk, usual).
 //
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: [PaceSteps] (open question
-// 1: label set A, three steps), [GettingThere] (question 6) and [PaceTuning].
-// A later pick edits those, not the rules.
+// The tunable choices live in one place each: [PaceSteps], [GettingThere]
+// and [PaceTuning]. Changing one edits those, not the rules.
 package dev.whenboat.core.engine
 
 import java.time.Instant
 
-/** The pinned tuning (service/fixtures/pace/cases.json `constants`; all UNVERIFIED). */
+/** The pinned tuning (service/fixtures/pace/cases.json `constants`). */
 object PaceTuning {
     const val AGE_PAD_MINUTES = TravelTuning.AGE_PAD_MINUTES
 
@@ -33,7 +31,7 @@ object PaceTuning {
      */
     const val BUFFER_DEFAULT_MINUTES = 5
 
-    /** Woodstock's own: its short shuttle needs little, so 2 (decision 2026-12-07). */
+    /** Woodstock's own: its short shuttle needs little, so 2. */
     const val WOODSTOCK_BUFFER_DEFAULT_MINUTES = 2
     const val BUFFER_MIN_MINUTES = 0
     const val BUFFER_MAX_MINUTES = 30
@@ -54,9 +52,9 @@ data class PaceStep(
 )
 
 /**
- * Open question 1, label set A, plain (recommended): three steps. The whole
- * choice is this one table; the arithmetic is pinned per percent, so another
- * set (B's labels, C's five stops) is an edit here.
+ * Three pace steps (commute-model.md open question 1, label set A). The
+ * arithmetic is pinned per percent, so other steps are an edit to this table
+ * alone.
  */
 object PaceSteps {
     val ALL =
@@ -78,12 +76,11 @@ object PaceSteps {
 }
 
 /**
- * Open question 6 (recommended: start at walk, never assume a car); [Bike]
- * is travel-time.md open question B4. [label] and [line] are UI copy. A
- * stored value this build doesn't know is [Walk]. Four explicit choices:
- * `Walk or drive` (`auto`) was removed in 1.1 (decision 2026-12-08); a
- * stored `auto` is migrated to walk once (the app's settings migration) and
- * reads as walk here.
+ * The way of getting there: start at walk, never assume a car. [label] and
+ * [line] are UI copy. A stored value this build doesn't know is [Walk]. Four
+ * explicit choices: `Walk or drive` (`auto`) was removed in 1.1; a stored
+ * `auto` is migrated to walk once (the app's settings migration) and reads
+ * as walk here.
  */
 enum class GettingThere(
     val wire: String,
@@ -119,10 +116,10 @@ enum class GettingThere(
         fun of(wire: String?): GettingThere = entries.firstOrNull { it.wire == wire } ?: DEFAULT
 
         /**
-         * The way of getting to one terminal (pace `gettingThereFor`; per
-         * terminal since 2026-12-08): the terminal's own choice
-         * ([own]), else the app-wide setting, the default. A terminal's own value
-         * this build doesn't know (`auto` included) is the walk, never the default.
+         * The way of getting to one terminal (pace `gettingThereFor`): the
+         * terminal's own choice ([own]), else the app-wide setting, the
+         * default. A terminal's own value this build doesn't know (`auto`
+         * included) is the walk, never the default.
          */
         fun forTerminal(
             own: String?,
@@ -306,7 +303,7 @@ fun beyondWalkBasis(
 data class TerminalTiming(
     val typedMinutes: Int? = null,
     val ownTime: Boolean = false,
-    /** The terminal's own way of getting there (per terminal since 2026-12-08); null reads the default. */
+    /** The terminal's own way of getting there; null reads the default. */
     val gettingThere: String? = null,
 )
 
@@ -394,6 +391,6 @@ fun usualMinutes(
     val past = longestOf(entries.filter { it.date < today })
     val pastGives = past != null && past.mode == est.mode && pacedMinutes(PaceEstimate(past.hi, past.floor), pace) == minutes
     val learned = UsualTime(minutes, UsualSource.Learned, est.mode, pastDate = pastGives)
-    // Open question 18 lives on this line: with five dates the learned time replaces a typed or default one, shorter or not.
+    // With five dates the learned time replaces a typed or default one, shorter or not (commute-model.md open question 18).
     return if (dates.size >= PaceTuning.USUAL_DATES || learned.minutes > base.minutes) learned else base
 }

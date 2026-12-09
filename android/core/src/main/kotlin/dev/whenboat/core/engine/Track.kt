@@ -12,13 +12,12 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Boarding usually starts this long before departure. STATED
- * 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
- * departure (not always)". Every word built on it is hedged (`likely`).
+ * Boarding usually starts this long before departure, but not always, so
+ * every word built on it is hedged (`likely`).
  */
 const val BOARDING_LEAD_MINUTES = 10
 
-/** Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered. */
+/** Routes that differ. 77075 (the water shuttle) has no boarding phase (spec open question 3). */
 val BOARDING_LEAD_MINUTES_BY_ROUTE: Map<String, Int?> = mapOf("77075" to null)
 
 const val TRACK_MIN_WINDOW_MINUTES = 60
@@ -28,9 +27,7 @@ const val TRACK_LEAD_ROOM_MINUTES = 20
 
 /**
  * A departed boat lingers on the track this long after its departsAt (spec
- * §17.2). PROPOSED 2026-12-06 from the report "there for a minute or 3 after
- * departure time"; not yet confirmed. It is a look only: a lingering boat has
- * left and can't be caught.
+ * §17.2). It is a look only: a lingering boat has left and can't be caught.
  */
 const val TRACK_LINGER_MINUTES = 2
 
@@ -95,7 +92,7 @@ enum class TrackBoardingGlyph { Warning, }
 
 data class TrackBoarding(
     val sailingId: String,
-    /** A small warning sign before the label (decision 2026-12-07: no time in the caption). */
+    /** A small warning sign before the label (the caption has no time). */
     val glyph: TrackBoardingGlyph,
     /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
     val label: String,

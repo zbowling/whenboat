@@ -121,7 +121,7 @@ internal fun RouteCountsToggle(
 }
 
 /**
- * `Wave motion` (Settings → Display; DRAFT motion spec §7): on by default.
+ * `Wave motion` (Settings → Display; motion spec §7): on by default.
  * Off, the panel's wave drift and the boat's bob stop; the boats still step
  * with the timetable. The label and the footer (the one sentence that says
  * what the boat is) are the engine's.

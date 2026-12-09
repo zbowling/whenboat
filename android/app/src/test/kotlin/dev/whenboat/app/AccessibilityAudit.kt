@@ -49,7 +49,7 @@ import kotlin.math.roundToInt
 import kotlin.test.fail
 
 /**
- * The accessibility audit (build 4): Google's Accessibility Test Framework
+ * The accessibility audit: Google's Accessibility Test Framework
  * (ATF: the checks Espresso's AccessibilityChecks and Compose's
  * enableAccessibilityChecks run) under Robolectric, plus what ATF can't judge on
  * Compose: text contrast measured on the rendered pixels (ATF can't read a

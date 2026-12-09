@@ -77,7 +77,7 @@ class HereReminderTest {
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant(now)))
-            // The commute-era location path (kept beside the commute model until its cleanup): TripAppTest covers the new one.
+            // The commute-era location path (kept beside the commute model): TripAppTest covers the new one.
             g.current.settings.update { it.copy(tripModel = false, estimateFromLocation = true) }
         }
         val vm = AppViewModel(app, saved)
@@ -187,11 +187,11 @@ class HereReminderTest {
     }
 
     /**
-     * Review 2026-12-06, S1 (Android's form): at 5:12 the 5:20's row says
-     * `can't walk there in time`. Its sheet keeps that explanation, the
-     * engine's `Can't walk to the 5:20 PM ferry in time` (travel-time.md, "Off and
-     * fallbacks", Reminders: "The sheet shows the cannot line"), never `Time
-     * to leave now` for a boat the row just said can't be reached.
+     * At 5:12 the 5:20's row says `can't walk there in time`. Its sheet keeps
+     * that explanation, the engine's `Can't walk to the 5:20 PM ferry in
+     * time` (travel-time.md, "Off and fallbacks", Reminders: "The sheet shows
+     * the cannot line"), never `Time to leave now` for a boat the row just
+     * said can't be reached.
      */
     @Test
     fun aRowYouCantWalkToInTimeSaysSoInItsSheet() {
@@ -247,11 +247,10 @@ class HereReminderTest {
     }
 
     /**
-     * Review of the S1 fix: the sheet worked its cannot line out once, when it
-     * opened. Opened at 5:05 while the 5:20 is still catchable and left open
-     * past its leave time, with a new fix at 5:12 the row says `can't walk
-     * there in time` while the sheet said `Time to leave now` again. The line
-     * follows the live clock and fix, as the row does.
+     * The sheet's cannot line follows the live clock and fix, as the row does:
+     * opened at 5:05 while the 5:20 is still catchable and left open past its
+     * leave time, with a new fix at 5:12 it says the row's `can't walk there in
+     * time`, never `Time to leave now`.
      */
     @Test
     fun theCannotLineFollowsTheClockWhileTheSheetIsOpen() {

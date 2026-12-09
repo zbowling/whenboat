@@ -1,5 +1,5 @@
 // The answer panel's track as the main screen draws it: the stable rail
-// (docs/design/track-continuum.md, approved 2026-12-08). Pure: the engine's
+// (docs/design/track-continuum.md). Pure: the engine's
 // Rail (which sailings, their roles, looks, minutes and captions) and its
 // layout turned into what the foot draws at a width, and how the foot moves
 // from one to the next. The wave is a ruler of time: each boat is a sailing in

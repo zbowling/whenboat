@@ -1,5 +1,5 @@
 // Which way of getting there a trip reads location for, and the features
-// built but held back for now (docs/domain/live-activity.md). The same
+// built but switched off (docs/domain/live-activity.md). The same
 // rules as iOS (`LiveTripMode`, `LiveFeatures` in WhenBoatKit), so a trip
 // started from the sheet, the countdown or the horn's action reads location
 // the same way on both platforms.
@@ -33,7 +33,7 @@ fun liveTripMode(
         }
     }
 
-/** Built but off until decided (docs/domain/live-activity.md "Open decisions"). */
+/** Built but off (docs/domain/live-activity.md "Open decisions"). */
 object LiveFeatures {
     /**
      * Woodstock's next-shuttle countdown (decision 13a): off while

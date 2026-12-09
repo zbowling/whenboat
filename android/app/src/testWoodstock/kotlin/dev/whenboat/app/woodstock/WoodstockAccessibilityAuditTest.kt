@@ -56,7 +56,7 @@ import java.io.File
 import java.time.Instant
 
 /**
- * The Android accessibility audit, Woodstock by WhenBoat (build 4): its main
+ * The Android accessibility audit, Woodstock by WhenBoat: its main
  * screen (both directions, the switch, Monday's no service, leave now, no more
  * boats, an advisory, location on, the trip model's `Getting there` row),
  * timetable, settings, reminder sheet and widgets, in light and dark at

@@ -51,7 +51,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Regressions from the phase B review (docs/domain/commute-model.md): the
+ * Commute-model regressions (docs/domain/commute-model.md): the
  * gate result goes stale with its fix; a first fix between close terminals
  * waits for its confirming fix rather than say `a long way from the ferry`;
  * migration never moves a leave-by later (a drive leg beside a walk leg, the
@@ -243,8 +243,8 @@ class TripReviewTest {
     @Test
     fun aDriveLegBesideAWalkLegKeepsItsBoardingLine() {
         val migrated = migrate(mixed)
-        // The walk by default since 1.1 (no `Walk or drive`); Seaplane, driven every time, gets its own Drive (per
-        // terminal since 2026-12-08) and keeps the line (`drove`).
+        // The walk by default since 1.1 (no `Walk or drive`); Seaplane, driven every time, gets its own Drive
+        // and keeps the line (`drove`).
         assertEquals("walk", migrated.gettingThere)
         assertEquals(TerminalTime(16, drove = true, gettingThere = "drive"), migrated.terminals[TripDemo.SEAPLANE])
         assertEquals(TerminalTime(15), migrated.terminals[TripDemo.SF])

@@ -45,10 +45,10 @@ data class Plan(
 )
 
 /**
- * What the commute model decided for one answer, from the phase A functions
- * ([paceBasis], [atFrom], [usualMinutes]). The platform builds it; the engine
- * only applies it. NOT YET PINNED by a scenario fixture (fixture plan E):
- * this is the conservative composition of the pinned parts.
+ * What the commute model decided for one answer, from [paceBasis], [atFrom]
+ * and [usualMinutes]. The platform builds it; the engine only applies it. No
+ * scenario fixture pins the whole: it is the conservative composition of the
+ * pinned parts.
  */
 data class PacedPlan(
     /** [paceBasis]'s minutes: what today's sailings use (a below-`T` one only inside the 90-minute horizon, [rowBasis]). */

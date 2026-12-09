@@ -194,7 +194,7 @@ object LiveNotification {
         to: Instant,
     ): Int = Math.floorDiv(Duration.between(from, to).seconds, SECONDS_PER_MINUTE).toInt()
 
-    /** The status-bar icon for what the number counts to. Buoy and dock glyphs come from `make assets` (not yet made). */
+    /** The status-bar icon: always the mark, since `make assets` has no buoy or dock glyph. */
     @Suppress("UnusedParameter")
     fun smallIcon(glyph: LiveGlyph?): Int = R.drawable.ic_stat_whenboat
 
@@ -272,7 +272,7 @@ object LiveNotification {
                 .setProgressPoints(bar.points.map { NotificationCompat.ProgressStyle.Point(it).setColor(accent) })
                 .setProgress(bar.progress)
         if (bar.tracker) {
-            // The countdown: the boat rides the fill toward the dock (a dock glyph from `make assets` is still to come).
+            // The countdown: the boat rides the fill toward the dock (the TO dot stands in for a dock glyph).
             style
                 .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.widget_mark))
                 .setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.widget_dot_to))

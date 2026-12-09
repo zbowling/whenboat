@@ -190,8 +190,8 @@ class TrackScreenshotTest {
         shown = b
         now = parseInstant(to)
         // Apply the new state before the next frame. Without this, with nothing animating (Remove
-        // animations) the paused clock never recomposed, and the `_remove_animations` goldens showed
-        // the panel before the change.
+        // animations) the paused clock never recomposes, and the `_remove_animations` goldens would
+        // show the panel before the change.
         compose.waitForIdle()
         compose.mainClock.advanceTimeBy(FRAME)
         now = parseInstant(to).plusMillis(ms)

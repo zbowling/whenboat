@@ -40,14 +40,14 @@ class AppGraphTest {
     private val am = app.getSystemService(AlarmManager::class.java)
     private val graphs = mutableListOf<AppGraph>()
 
-    /** A graph as this build makes it ([telemetryAvailable] off in v1), or one with the later opt-in route counter. */
+    /** A graph as this build makes it ([telemetryAvailable] off in v1), or one with the opt-in route counter. */
     private fun open(
         root: File,
         api: FakeService,
         telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
     ) = AppGraph(app, root, api, telemetryAvailable).also { graphs += it }
 
-    /** A build with the route counter (opt-in), as a later version may bring back. */
+    /** A build with the route counter (opt-in). */
     private fun openWithRouteCounts(
         root: File,
         api: FakeService,
@@ -86,7 +86,7 @@ class AppGraphTest {
         writeStore(root, "telemetry.json", """{"sent":["2026-12-05|sfbay|sf-ferry-building|alameda-seaplane"]}""")
     }
 
-    /** Decision 2026-12-06: no telemetry in v1 (opt-in later). */
+    /** No telemetry in v1. */
     @Test
     fun v1HasNoRouteCounter() =
         runBlocking {
@@ -187,12 +187,12 @@ class AppGraphTest {
         }
 
     /**
-     * Apple's Reset once dropped an opt-out because the kept choice matched the
-     * value it already held, so it was never written back after the clear.
-     * Here Reset is one DataStore update that writes the kept choice together
-     * with the defaults, and never deletes the file first. With the opt-out as
-     * the only change the new settings equal the stored ones, DataStore skips
-     * the write, and the file it left already says off.
+     * Reset keeps an opt-out even when the kept choice matches the value it
+     * already holds (Apple's Reset once lost one that way). Here Reset is one
+     * DataStore update that writes the kept choice together with the
+     * defaults, and never deletes the file first. With the opt-out as the
+     * only change the new settings equal the stored ones, DataStore skips the
+     * write, and the file it left already says off.
      */
     @Test
     fun resetKeepsAnOptOutThatWasTheOnlyChangeThroughAReopen() =

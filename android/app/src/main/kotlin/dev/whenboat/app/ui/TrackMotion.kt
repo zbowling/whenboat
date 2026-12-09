@@ -1,4 +1,4 @@
-// The platform's motion signals for the answer panel's track (DRAFT motion
+// The platform's motion signals for the answer panel's track (motion
 // spec §7): Remove animations (animator duration scale 0) and Battery Saver,
 // both watched while the screen shows, and what the activity passes down.
 package dev.whenboat.app.ui

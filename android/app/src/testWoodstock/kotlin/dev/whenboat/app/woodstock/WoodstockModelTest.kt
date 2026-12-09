@@ -284,8 +284,8 @@ class WoodstockModelTest {
     }
 
     /**
-     * A pair that isn't the shuttle, stored in settings.browse (as a board link
-     * could leave it before links were checked) or handed in as the browsed
+     * A pair that isn't the shuttle, stored in settings.browse (as an unchecked
+     * board link could leave it) or handed in as the browsed
      * pair, is skipped: Towards Oakland shows, never SF → Oakland under the
      * shuttle's labels.
      */
@@ -370,10 +370,10 @@ class WoodstockModelTest {
     }
 
     /**
-     * Parity review 2026-12-07, as Apple's widgets: with the device in
-     * another zone the widget's last line is the engine's zone note; and in
-     * the commute model the widget redraws at the decision's next leg, so it
-     * turns to the other side without the app.
+     * As Apple's widgets: with the device in another zone the widget's last
+     * line is the engine's zone note; and in the commute model the widget
+     * redraws at the decision's next leg, so it turns to the other side
+     * without the app.
      */
     @Test
     fun theWidgetSaysTheZoneAndTurnsAtTheDecisionsNextLeg() {

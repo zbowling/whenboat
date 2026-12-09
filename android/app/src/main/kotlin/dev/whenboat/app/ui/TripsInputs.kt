@@ -75,7 +75,7 @@ fun tripSide(
         // A terminal the rider reaches their own way (a migrated bike or bus leg) never uses an estimate until they
         // tap `Use WhenBoat's estimate` (commute-model.md section 3; travel-time.md "Bike" B4): to the location side it
         // is `Bus or another way`, as on Apple and the web board. The settings keep the rider's own choice.
-        // The way of getting to this FROM: its own choice, else the default (per terminal since 2026-12-08).
+        // The way of getting to this FROM: its own choice, else the default.
         setting = settings.shownGettingThere(fromId),
         // A decision leg's minutes are the usual time as the app last worked it out. It is only as fresh as the
         // last decision, so it may add time and never remove any: the longer of it and the usual time now. A
@@ -112,7 +112,7 @@ fun tripPlan(
 
 /**
  * The commute model's route: a pair the rider is browsing, else the trip the
- * engine chose (the main screen), else the decision's leg for now (widgets,
+ * engine chose (the main screen), else the decision's current leg (widgets,
  * the tile), else the seed, else the default pair.
  */
 @Suppress("LongParameterList", "CyclomaticComplexMethod") // resolveRoute's inputs; one fallback after another.

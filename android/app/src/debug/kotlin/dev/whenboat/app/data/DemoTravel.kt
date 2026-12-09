@@ -22,12 +22,11 @@ import kotlin.math.hypot
 
 /**
  * A smooth synthetic field around each demo terminal: path length a fixed
- * factor of the straight line, walk out to ±4 km at about 125 m a cell,
- * drive out to ±20 km at about 500 m and bike out to ±8 km at about 250 m
- * (and, like the shipped table, a minute to wheel the bike aboard), in the
- * shipped format. Terminal
- * positions are approximate and the minutes are made up: every band from it
- * says `Demo travel times`.
+ * factor of the straight line, walk out to ±4 km at about 125 m a cell, drive
+ * out to ±20 km at about 500 m and bike out to ±8 km at about 250 m (and,
+ * like the shipped table, a minute to wheel the bike aboard), in the shipped
+ * format. Terminal positions are approximate and the minutes are made up:
+ * every band from it says `Demo travel times`.
  */
 object DemoTravel {
     /** Microdegrees per kilometre [lat, lon] around 37.8° N, rounded up (the pipeline's convention). */

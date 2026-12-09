@@ -92,7 +92,7 @@ import java.time.Instant
 import kotlin.test.assertTrue
 
 /**
- * The Android accessibility audit, WhenBoat (build 4): every screen the audit
+ * The Android accessibility audit, WhenBoat: every screen the audit
  * covers, in light and dark at default and 200 % text, through
  * [AccessibilityAudit] (ATF + semantics + pixel contrast). The known failures
  * are the baseline in `src/test/a11y/whenboat.txt`; each has an id and a

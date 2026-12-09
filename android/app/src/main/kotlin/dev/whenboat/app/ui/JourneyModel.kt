@@ -49,7 +49,7 @@ data class JourneyUi(
     override fun toString(): String = "JourneyUi(redacted)"
 }
 
-/** The units the distance is shown in: the phone's region (open question J5; no app setting yet). */
+/** The units the distance is shown in: the phone's region (open question J5; there is no app setting). */
 fun deviceDistanceUnits(locale: Locale = Locale.getDefault(Locale.Category.FORMAT)): DistanceUnits =
     distanceUnits(locale.country.ifEmpty { null })
 

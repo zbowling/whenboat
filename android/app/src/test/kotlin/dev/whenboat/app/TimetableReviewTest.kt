@@ -31,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The second pre-ship review's full-timetable findings (2026-12-06):
+ * The full timetable's rows:
  * - a row's times are the engine's row words, with no day period, in every
  *   column (`5:20  leave 5:00 · arrives 5:45`), as on Apple and the web; only
  *   what TalkBack hears and the armed reminder carry one;

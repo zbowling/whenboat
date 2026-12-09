@@ -42,10 +42,8 @@ import kotlin.test.assertTrue
 
 /**
  * A terminal the feed renamed (`retired[].replacedBy` in the terminal
- * catalog) keeps the rider's saved commute, browsed pair and minutes: the
- * second pre-ship review's parity finding (the web already followed it;
- * Android decoded the list and never used it, so the commute fell back to
- * the browsing defaults).
+ * catalog) keeps the rider's saved commute, browsed pair and minutes, as on
+ * the web; otherwise the commute falls back to the browsing defaults.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -108,7 +106,7 @@ class RetiredTerminalTest {
         assertEquals(old, snapshot(old to "other", "other" to old).currentId(old))
     }
 
-    /** The finding itself: before the fix this commute showed San Francisco's default pair under BROWSING. */
+    /** Unfollowed, this commute would show San Francisco's default pair under BROWSING. */
     @Test
     fun aSavedCommuteFollowsItsRenamedTerminal() {
         val renamed = snapshot(old to seaplane)
@@ -181,7 +179,7 @@ class RetiredTerminalTest {
                         .first()
                         .commutes,
                 )
-                // Third review 2026-12-06: the stored commute keeps the id it was saved with.
+                // The stored commute keeps the id it was saved with.
                 assertEquals(
                     saved.commutes,
                     g.live.settings
@@ -196,12 +194,12 @@ class RetiredTerminalTest {
         }
 
     /**
-     * Third review 2026-12-06 (major): the rename used to be written into the
-     * stored settings, which only goes forward. Android accepts an older
-     * service version (a rollback, or ingest that lags the APK), and on the
-     * catalog from before the rename the rewritten commute named a terminal
-     * that catalog neither knew nor retired: BROWSING, for good. Followed as
-     * it is read, the saved id is still the one the older catalog knows.
+     * The rename is never written into the stored settings, which would only
+     * go forward. Android accepts an older service version (a rollback, or
+     * ingest that lags the APK), and on the catalog from before the rename a
+     * rewritten commute would name a terminal that catalog neither knows nor
+     * retires: BROWSING, for good. Followed as it is read, the saved id is
+     * still the one the older catalog knows.
      */
     @Test
     fun anOlderCatalogAfterTheRenameStillShowsTheCommute() {
@@ -215,7 +213,7 @@ class RetiredTerminalTest {
         assertNotEquals("BROWSING", commute)
         // The new timetable answers: followed, as read.
         assertEquals(commute, main(saved.following(renamed), renamed).caption)
-        // The old way, with the followed ids saved: the older catalog loses the commute.
+        // With the followed ids saved instead, the older catalog loses the commute.
         assertEquals("BROWSING", main(saved.following(renamed), before).caption)
         // Read-time: the stored settings meet the older catalog as they were saved.
         assertSame(saved, saved.following(before))
@@ -239,10 +237,10 @@ class RetiredTerminalTest {
     }
 
     /**
-     * Third review 2026-12-06: an armed reminder holds the ids it was armed
+     * An armed reminder holds the ids it was armed
      * with. Its board is asked for by the pair as the timetable names it now,
      * so reconcile has the boat to track (and re-keys the reminder to it,
-     * ReminderRekeyTest); under the retired id there was no board at all.
+     * ReminderRekeyTest); under the retired id there is no board at all.
      */
     @Test
     fun anArmedRemindersBoardFollowsTheRename() {

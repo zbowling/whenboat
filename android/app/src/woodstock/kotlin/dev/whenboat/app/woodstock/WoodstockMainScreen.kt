@@ -2,13 +2,13 @@
 // (docs/design/woodstock.md, "The screen"): the masthead with `by WhenBoat`,
 // the direction switch in place of the route pickers, the route block with
 // the dock labels, the `Getting there` row while location is in use
-// (docs/design/mode-picker.md), then WhenBoat's own advisory banner, answer panel, rows and
-// notices (the shared composables, in Woodstock's colours), `Full timetable ›`
-// and the footer `8 min to the dock + 2 min margin`. On a day with no boats
-// (Monday) the panel is quiet, as in the study: no rows, no `Remind me to
-// leave`, and 30 dp between the words and the wave. At accessibility font
-// sizes the answer comes before the route; the switch stays above it, because
-// it decides what the answer is.
+// (docs/design/mode-picker.md), then WhenBoat's own advisory banner, answer
+// panel, rows and notices (the shared composables, in Woodstock's colours),
+// `Full timetable ›` and the footer `8 min to the dock + 2 min margin`. On a
+// day with no boats (Monday) the panel is quiet, as in the study: no rows, no
+// `Remind me to leave`, and 30 dp between the words and the wave. At
+// accessibility font sizes the answer comes before the route; the switch
+// stays above it, because it decides what the answer is.
 package dev.whenboat.app.woodstock
 
 import androidx.compose.foundation.background
@@ -114,7 +114,7 @@ private val ROUTE_TO_PANEL = 24.dp
 /** The dock route → the `Getting there` row, 16 in both orders (as WhenBoat's route → row, and Apple's Woodstock). */
 private val ROUTE_TO_ROW = 16.dp
 
-/** Between the two stops, where the ride line (`7 min ride`) goes once the engine has it. */
+/** Between the two stops: room for a ride line (`7 min ride`), which the engine doesn't give. */
 private val BETWEEN_STOPS = 10.dp
 
 /** The footer sits at least this far below `Full timetable`. */
@@ -249,7 +249,7 @@ fun WoodstockMainScreen(
                         LockScreenLink(state, gutter, actions.onShowOnLockScreen)
                     }
                     state.notices.forEach { n -> Notice(n, gutter, actions) }
-                    // A day with no boats shows no rows (the study's Monday; decision 2026-12-06):
+                    // A day with no boats shows no rows (the study's Monday):
                     // the panel names the next boat and the link sits right under it.
                     if (!state.noServiceToday) {
                         Spacer(Modifier.height(Space.panelToRows))
@@ -296,8 +296,8 @@ private fun ModeRow(
 /**
  * `Show on Lock Screen` under the answer (docs/domain/live-activity.md,
  * "Woodstock: the next shuttle", decision 13a): the countdown for the next
- * shuttle and the one after, in notifications. Built but off until 13a
- * is approved (docs/design/woodstock.md "Not in v1"), as on iOS.
+ * shuttle and the one after, in notifications. Built but off
+ * (docs/design/woodstock.md "Not in v1"), as on iOS.
  */
 @Composable
 private fun LockScreenLink(

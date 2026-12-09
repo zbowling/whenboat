@@ -47,7 +47,7 @@ data class TimetableSnapshot(
     val terminals: List<Terminal> get() = catalog?.terminals.orEmpty()
     val hasData: Boolean get() = manifest != null && catalog != null
 
-    /** The full timetable's connection rules (ConnectionRules: the spec's defaults until the catalog publishes them). */
+    /** The full timetable's connection rules (ConnectionRules: the spec's defaults). */
     val connectionRules: List<ConnectionRule> get() = ConnectionRules.forRegion(region)
 
     fun terminal(id: String?): Terminal? = id?.let { i -> terminals.firstOrNull { it.id == i } }

@@ -126,7 +126,7 @@ sealed interface TravelLookup {
     ) : TravelLookup
 }
 
-/** The pinned tuning (service/fixtures/travel/cases.json `constants`; all UNVERIFIED). */
+/** The pinned tuning (service/fixtures/travel/cases.json `constants`). */
 object TravelTuning {
     const val WALK_MAX_AGE_SECONDS = 120L
     const val DRIVE_MAX_AGE_SECONDS = 90L

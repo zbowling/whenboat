@@ -1,4 +1,4 @@
-// Driver defaults (docs/domain/travel-time.md "Driver defaults", provisional):
+// Driver defaults (docs/domain/travel-time.md "Driver defaults"):
 // the boarding-line allowance a leave-by takes on busy boats. Pure. Pinned by
 // service/fixtures labels `lineMinutes` and the `line-*` scenarios.
 package dev.whenboat.core.engine

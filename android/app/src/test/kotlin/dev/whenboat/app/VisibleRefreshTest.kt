@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Review item 6: a visible app waits for its manifest sync and then
+ * A visible app waits for its manifest sync and then
  * polls realtime at the advertised pace, from the very first launch on the
  * bundled timetable (which advertises no realtime), and stops when hidden.
  */

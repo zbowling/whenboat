@@ -78,7 +78,7 @@ object LiveUpdate {
     /** The countdown's notification tag: its id may be the reminder's, shared with the alert, which has no tag. */
     internal const val TAG = "countdown"
 
-    /** The noun every engine string uses (WhenBoat; Woodstock until `shuttle` is decided). */
+    /** The noun every engine string uses, in both products. */
     const val NOUN = "ferry"
 
     /** The class name of the non-exported activity alias that starts a trip (AndroidManifest.xml). */

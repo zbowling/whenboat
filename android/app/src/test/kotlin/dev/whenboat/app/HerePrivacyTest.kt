@@ -103,7 +103,7 @@ class HerePrivacyTest {
         assertTrue("ACCESS_COARSE_LOCATION" in permissions)
         assertTrue("ACCESS_FINE_LOCATION" in permissions)
         assertTrue("ACCESS_BACKGROUND_LOCATION" !in text)
-        // Decision 2026-12-06 (docs/domain/live-activity.md "Layer 2"): exactly one `location`
+        // docs/domain/live-activity.md "Layer 2": exactly one `location`
         // foreground service, the On my way trip's, not exported, and Woodstock's manifest removes it.
         val shared = File(main, "AndroidManifest.xml").readText().replace(Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL), "")
         val services = Regex("""<service\s[^>]*foregroundServiceType="([^"]+)"[^>]*>""").findAll(shared).toList()

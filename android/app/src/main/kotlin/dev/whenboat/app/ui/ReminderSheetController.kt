@@ -296,7 +296,7 @@ class ReminderSheetController(
     /** What the sheet offers for [st] now: `Show on Lock Screen` (or Remove) and, in WhenBoat, `On my way`. */
     @Suppress("ReturnCount") // No board, no sailing, too far ahead: nothing to offer.
     fun liveOffer(st: SheetState): LiveOffer? {
-        // Woodstock's countdown (decision 13a) waits for approval, as on iOS.
+        // Woodstock's countdown (decision 13a) is off, as on iOS.
         if (Variant.current == Variant.Woodstock && !LiveFeatures.WOODSTOCK_COUNTDOWN) return null
         if (tripFor.value == st.sailingId) return LiveOffer(showing = false, onMyWay = false, onTrip = true)
         // Notifications not allowed, and the ask can't change that (answered, or below API 33 where there is none):

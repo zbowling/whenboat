@@ -176,8 +176,8 @@ class AppGraph(
     val api: WhenBoatApi = HttpWhenBoatApi(BuildConfig.API_BASE, "WhenBoat-Android/${BuildConfig.VERSION_NAME}"),
     /**
      * Whether this build has the anonymous route counter at all
-     * (BuildConfig.TELEMETRY_AVAILABLE, off in v1). Tests of the later
-     * opt-in pass true.
+     * (BuildConfig.TELEMETRY_AVAILABLE, off in v1). Tests of the opt-in pass
+     * true.
      */
     val telemetryAvailable: Boolean = BuildConfig.TELEMETRY_AVAILABLE,
     /** The grant check (tests pass a fake); the device's own by default. */

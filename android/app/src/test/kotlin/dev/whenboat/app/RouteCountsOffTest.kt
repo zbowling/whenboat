@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertFalse
 
 /**
- * Decision 2026-12-06: no telemetry in v1 (opt-in later). WhenBoat's
+ * No telemetry in v1. WhenBoat's
  * Settings has no `Share anonymous route counts` switch and no copy about
  * route counts, Reset's confirmation included, even when an earlier build's
  * stored setting says on. AppGraphTest proves no request is sent.

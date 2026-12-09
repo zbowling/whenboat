@@ -53,7 +53,7 @@ private val RING = 1.5.dp
 /**
  * The glyph, in dp, in the row's heavier line (WhenBoatIcons' `…Bold`): the
  * visual size and weight of Apple's 20 pt SF Symbols in its row. It does not
- * follow the font scale, so all four (and a fifth later) fit at 320 dp, inside 48 dp targets.
+ * follow the font scale, so all four fit at 320 dp, inside 48 dp targets.
  */
 private val GLYPH = 31.dp
 

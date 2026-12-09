@@ -1,8 +1,8 @@
 // The shuttle-to-ferry connection rules the full timetable labels rows with
-// (docs/domain/connections.md). The spec's defaults: towards Oakland only,
-// T 7, M 25, San Francisco and South San Francisco; towards Alameda is off in
-// v1 (Q5). Until the terminal catalog publishes `connections` (the spec's
-// Build order step 3), the rules are these, exactly the fixtures' `config`
+// (docs/domain/connections.md). The spec's defaults: towards Oakland only, T
+// 7, M 25, San Francisco and South San Francisco; towards Alameda is off
+// (Q5). The terminal catalog doesn't publish `connections`, so the rules are
+// these, exactly the fixtures' `config`
 // (service/fixtures/connections/cases.json), which ConnectionsTest pins.
 // Display only: the answer, main rows, widgets, reminders and notifications
 // never read them.

@@ -3,8 +3,8 @@
 // zlib or gzip header) of UTF-8 JSON, the same format and inflater as the
 // bundled timetable. One region-wide file, the same bytes for everyone: no
 // request is ever made or chosen because of where the rider is. Loaded lazily,
-// only while the switch is on, and kept in memory. Without it (not shipped
-// yet, unreadable, another format version, not the file its sidecar
+// only while the switch is on, and kept in memory. Without it (missing,
+// unreadable, another format version, not the file its sidecar
 // describes, or synthetic) the estimate is off with `noTable`, never an error.
 package dev.whenboat.app.here
 

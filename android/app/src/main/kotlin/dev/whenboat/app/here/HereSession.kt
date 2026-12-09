@@ -139,7 +139,7 @@ class HereSession(
         mutable.update { it.shownNear(now) }
     }
 
-    /** No further confirming fix is coming for now (commute-model.md "A confirming fix"). */
+    /** No further confirming fix is coming for what is waiting (commute-model.md "A confirming fix"). */
     fun settle() {
         mutable.update { it.settled() }
     }

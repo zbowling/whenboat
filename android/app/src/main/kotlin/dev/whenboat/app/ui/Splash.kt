@@ -1,4 +1,4 @@
-// The splash a tapped boat or buoy makes (DRAFT motion spec §17.1): very
+// The splash a tapped boat or buoy makes (motion spec §17.1): very
 // quiet, very short, at most once a second, and silent whenever the phone or
 // the rider asked for quiet. The sound is web/brand/splash (original,
 // synthesized; `make assets` copies it to res/raw/whenboat_splash.wav).

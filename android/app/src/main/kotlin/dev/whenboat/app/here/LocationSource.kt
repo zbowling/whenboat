@@ -1,13 +1,12 @@
 // Where the rider is, once (docs/domain/travel-time.md, "Opt-in and
 // permissions" and "Lookup: fix → band", Input). A one-shot fix from the
 // platform LocationManager, never from Play services. The one exception to
-// "never continuous, never in the background" (decision 2026-12-06,
-// docs/domain/live-activity.md "Layer 2"): continuous updates during a
-// WhenBoat trip the rider started with On my way, while the trip's location
-// foreground service runs (live/TripService.kt), until the gate stops it.
-// android.location.Location never leaves this file:
-// the adapter turns it into the engine's Fix (integer microdegrees, stamped
-// through the injected clock) and drops it.
+// "never continuous, never in the background" (docs/domain/live-activity.md
+// "Layer 2"): continuous updates during a WhenBoat trip the rider started
+// with On my way, while the trip's location foreground service runs
+// (live/TripService.kt), until the gate stops it. android.location.Location
+// never leaves this file: the adapter turns it into the engine's Fix (integer
+// microdegrees, stamped through the injected clock) and drops it.
 package dev.whenboat.app.here
 
 import android.Manifest
@@ -162,31 +161,30 @@ class AndroidLocationAccess(
  * drive: any), by our timeout (15 s, which gives a walk or a bike the most
  * accurate new reading it saw) or by cancelling the coroutine.
  *
- * A walk (and a bike, which is asked the same way) waits for a precise reading because near close terminals the near
- * hold counts a fix over 30 m for nothing (`close && !precise`): indoors the
- * first reading can be Wi-Fi at 40–70 m with GPS settling seconds later, and
- * keeping that first reading ended in `Couldn't find you`. This is stricter
- * than Apple: Apple asks `requestLocation()` at 10 m and retries at best only
- * after a `rough` fix (a walk's over 150 m), so a 40–150 m answer there is
- * kept with no retry and may hit the same near hold (UNVERIFIED on a phone).
- * The cost: a walk that never gets under 30 m answers at the timeout, not at
- * once, even far from close terminals where the first reading would have
- * decided. A drive asks a balanced quality that is rarely under 30 m, so it
+ * A walk (and a bike, asked the same way) waits for a precise reading: near
+ * close terminals the near hold counts a fix over 30 m for nothing
+ * (`close && !precise`), and indoors the first reading can be Wi-Fi at
+ * 40–70 m with GPS settling seconds later, so keeping it ends in `Couldn't
+ * find you`. This is stricter than Apple, which asks `requestLocation()` at
+ * 10 m and retries only after a `rough` fix (a walk's over 150 m), so a
+ * 40–150 m answer there may hit the same near hold. The cost: a walk that
+ * never gets under 30 m answers at the timeout, even far from close
+ * terminals. A drive asks a balanced quality that is rarely under 30 m, so it
  * keeps the first (Apple's drive asks only 100 m). A new reading with no
  * accuracy ends either request, as on Apple, with the best kept so far or
- * null. Timings UNVERIFIED on a real phone.
+ * null. The timings on a real phone are probe A7
+ * (docs/domain/live-activity.md).
  *
  * A fix is a reading taken after it was asked for, as the web board's
  * `maximumAge: 0`: a reading the platform had before the ask is never one.
- * `getCurrentLocation` (used until 2026-12-07) hands back the provider's last
- * location while it is under 30 s old on API 31+ (10 s on API 29), so the
- * commute model's confirming fix, asked for 20 s after the first, came back
- * as the first reading again and could never confirm a terminal: the reported
- * `Finding your terminal…`, then `Couldn't find you just now`. The update
- * request's interval is 0, so the platform delivers no historical reading
- * either (it only does so for intervals over 30 s); any it did would be
- * skipped here. Readings are compared on [elapsedMillis], the graph's
- * monotonic clock, never the wall clock. [Location] never leaves.
+ * `getCurrentLocation` would hand back the provider's last location while it
+ * is under 30 s old on API 31+ (10 s on API 29), so the confirming fix, asked
+ * for 20 s after the first, would come back as the first reading and never
+ * confirm a terminal. The update request's interval is 0, so the platform
+ * delivers no historical reading either (it only does so for intervals over
+ * 30 s); any it did would be skipped here. Readings are compared on
+ * [elapsedMillis], the graph's monotonic clock, never the wall clock.
+ * [Location] never leaves.
  */
 class AndroidLocationSource(
     private val context: Context,
@@ -228,7 +226,7 @@ class AndroidLocationSource(
      * within [PRECISE_METERS]; a rougher one is kept if it is the most
      * accurate so far, and when the timeout comes without a precise one the
      * best kept is the fix (null only if no new reading came at all). A
-     * drive's request ends with its first new reading, as before. A new
+     * drive's request ends with its first new reading. A new
      * reading with no accuracy ends either request with the best kept so far
      * (null for a drive, or a walk with none yet), as Apple's.
      * High accuracy for a walk (waterfront Wi-Fi is sparse, and a coarse fix
@@ -317,7 +315,7 @@ class AndroidLocationSource(
             .build()
 }
 
-/** A fix every 15 s on a trip (UNVERIFIED tuning, decision 18); the engine looks at most every 20 s. */
+/** A fix every 15 s on a trip (tuning, probe A7); the engine looks at most every 20 s. */
 private const val TRIP_INTERVAL_MILLIS = 15_000L
 
 /** Continuous fixes during a trip, behind an interface so tests and the demo never reach the OS. */

@@ -34,8 +34,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Driver defaults on screen (docs/domain/travel-time.md, "Driver defaults",
- * provisional), over the demo timetable and the demo table's Seaplane numbers
+ * Driver defaults on screen (docs/domain/travel-time.md, "Driver defaults"),
+ * over the demo timetable and the demo table's Seaplane numbers
  * (12 min parking, an 8 min line on weekday mornings): the main screen's
  * footnote with the engine's line words, the commute editor's parking at the
  * terminal's usual value with the one help line, and the same line under the

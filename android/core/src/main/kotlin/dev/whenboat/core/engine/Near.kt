@@ -1,8 +1,7 @@
-// Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3,
-// built on the recommended defaults): which terminal a fix is at, which of
-// two is plainly nearer, and the closest terminal across the whole travel
-// table. Pure and all-integer (except the accuracy radius), with the injected
-// `now`. Additive: nothing in the built engine calls it yet. Pinned by
+// Where you are (docs/domain/commute-model.md section 2): which terminal a
+// fix is at, which of two is plainly nearer, and the closest terminal across
+// the whole travel table. Pure and all-integer (except the accuracy radius),
+// with the injected `now`. Pinned by
 // service/fixtures/near/cases.json (atTerminal, nearerEnd, nearestTerminal).
 // TypeScript and Swift implement the same rules.
 package dev.whenboat.core.engine
@@ -69,7 +68,7 @@ enum class NearOff(
     }
 }
 
-/** The pinned tuning (service/fixtures/near/cases.json `constants`; all UNVERIFIED). */
+/** The pinned tuning (service/fixtures/near/cases.json `constants`). */
 object NearTuning {
     const val MAX_AGE_SECONDS = 120L
     const val FUTURE_TOLERANCE_SECONDS = 5L

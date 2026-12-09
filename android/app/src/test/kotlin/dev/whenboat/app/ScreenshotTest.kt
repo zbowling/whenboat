@@ -490,7 +490,7 @@ class ScreenshotTest {
     @Test fun widgetMediumTall() = widget("widget_medium_tall", R.layout.widget_medium, 360, 230)
 
     /**
-     * RM-9, system font at 200 %, on a Pixel's real cells (2×2 ≈ 172 × 223 dp,
+     * System font at 200 %, on a Pixel's real cells (2×2 ≈ 172 × 223 dp,
      * 4×2 ≈ 360 × 223 dp, measured on the emulator's launcher) and on a short
      * 4×2 (330 × 170) that only has room for the small stack: every line whole.
      */

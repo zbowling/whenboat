@@ -155,11 +155,10 @@ class WoodstockScreenshotTest {
     }
 
     /**
-     * Monday, as in the study (woodstock.md, States; decision
-     * 2026-12-06): `No boats today` and tomorrow's boat in the panel, then
-     * `Full timetable`. No rows, and no `Remind me to leave`: neither the
-     * action nor the panel's tap. 30 dp from the words to the wave (the
-     * study's `.quiet .wave`; the panel without an action had 29). The shared
+     * Monday, as in the study (woodstock.md, States): `No boats today` and
+     * tomorrow's boat in the panel, then `Full timetable`. No rows, and no
+     * `Remind me to leave`: neither the action nor the panel's tap. 30 dp
+     * from the words to the wave (the study's `.quiet .wave`). The shared
      * model still has tomorrow's rows and boat (WhenBoat shows both), so the
      * screen is what leaves them out.
      */

@@ -26,10 +26,10 @@
          ("Precise Location is off"). Play's precise-location declaration:
          docs/release/store-worksheet.md. Never ACCESS_BACKGROUND_LOCATION. The one location
          foreground service (below) runs only during a WhenBoat trip the rider started with
-         On my way (decision 2026-12-06, docs/domain/live-activity.md "Layer 2"). -->
+         On my way (docs/domain/live-activity.md "Layer 2"). -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- On my way (WhenBoat; decision 2026-12-06): the trip's `location` foreground
+    <!-- On my way (WhenBoat only): the trip's `location` foreground
          service, started from the visible app after the rider's tap, ending at the gate
          (departure, 90 minutes, arrival, the switch or grant going, exact alarms withdrawn,
          the notification gone). Woodstock's manifest removes both. -->
@@ -74,13 +74,11 @@
                 <data android:host="board" />
                 <data android:host="sailing" />
             </intent-filter>
-            <!-- No https (App Links) filter in v1. An earlier build claimed
-                 https://whenboat.com/board and /sailing/ with autoVerify, but no WhenBoat
-                 host serves those paths or /.well-known/assetlinks.json, so verification
-                 failed and the claim only added a chooser on Android 10 and 11. Verified
-                 links come back with share links (docs/domain/share-links.md, "App Links"):
-                 the board host, its real paths, and assetlinks.json published first.
-                 service/test/unit/config.test.ts refuses an autoVerify filter until then. -->
+            <!-- No https (App Links) filter: no WhenBoat host serves /board, /sailing/ or
+                 /.well-known/assetlinks.json, so verification would fail and the claim would
+                 only add a chooser on Android 10 and 11. Verified links need the board host,
+                 its real paths and assetlinks.json first (docs/domain/share-links.md,
+                 "App Links"); service/test/unit/config.test.ts refuses an autoVerify filter. -->
             <!-- "Evening commute", "Morning commute", "Remind me for the next boat",
                  plus the assistant's OPEN_APP_FEATURE capability. -->
             <meta-data

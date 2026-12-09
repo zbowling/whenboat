@@ -159,12 +159,11 @@ class EngineExtrasTest {
     }
 
     /**
-     * Reconcile edges service/fixtures doesn't pin yet (docs/testing.md lists
-     * them as web-only), written by hand from leave-time.md "Reconcile": rule 1
-     * at exactly the departure, rule 1 with the saved departure when the board
-     * doesn't list the sailing, rule 1 before a removal, rule 5′ at
-     * `fireAt == now`, and alternatives that depart after the sailing (not
-     * merely after its alert).
+     * Reconcile edges that service/fixtures doesn't pin, written by hand from
+     * leave-time.md "Reconcile": rule 1 at exactly the departure, rule 1 with the
+     * saved departure when the board doesn't list the sailing, rule 1 before a
+     * removal, rule 5′ at `fireAt == now`, and alternatives that depart after
+     * the sailing (not merely after its alert).
      */
     @Test
     fun reconcileEdgesTheFixturesDontPinYet() {

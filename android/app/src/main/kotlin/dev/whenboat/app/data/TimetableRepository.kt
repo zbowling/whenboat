@@ -6,10 +6,10 @@
 // New files are written before the manifest that points at them, so a failed
 // sync never leaves a manifest without its days. Day files and catalogs are
 // stored per schedule version, so a failed sync never pairs a newer catalog
-// with the older manifest and days either: the cache reads the manifest's own. A disk that can't be written
-// (full, read-only) never crashes the app: the previous files stay in use, the
-// sync reports Failed("storage"), and a bundle that can't be copied in is
-// answered from memory.
+// with the older manifest and days either: the cache reads the manifest's
+// own. A disk that can't be written (full, read-only) never crashes the app:
+// the previous files stay in use, the sync reports Failed("storage"), and a
+// bundle that can't be copied in is answered from memory.
 package dev.whenboat.app.data
 
 import dev.whenboat.core.engine.addDays

@@ -19,10 +19,10 @@ import kotlin.test.assertEquals
  * `no estimate from here` only for the reasons docs/domain/travel-time.md
  * lists ("The footnote", item 2; "Off and fallbacks"): `denied`,
  * `approximate` and `notEstimated` (bike, transit, other) show nothing, as
- * with location off; and only `near` with no hold in effect. Interim Kotlin
- * guard: no scenario fixture pins a denied, approximate or notEstimated
- * reason, a hold, or a not-near instant with status `off` yet (fixture gap:
- * service/fixtures/build.mjs `here-off-segment` pins outOfArea, near, no hold).
+ * with location off; and only `near` with no hold in effect. No scenario
+ * fixture pins a denied, approximate or notEstimated reason, a hold, or a
+ * not-near instant with status `off` (`here-off-segment` pins outOfArea,
+ * near, no hold), so this test does.
  */
 class NoEstimateFootnoteTest {
     private val sc = Fixtures.load("scenarios/here-off-segment.json")

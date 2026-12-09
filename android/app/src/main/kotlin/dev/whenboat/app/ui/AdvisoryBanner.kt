@@ -1,10 +1,11 @@
-// The advisory banner and "Notices for this route" (docs/domain/advisories.md,
-// "Presentation"): the existing Notice style, one banner per view directly
-// above the answer panel (and above the timetable's list). No surface, no new
-// colour, no badge: NO_SERVICE differs only by its glyph's shape. Header and
-// description are the author's words, verbatim; every other word comes from
-// :core (advisoryLabels in the engine's language, the attribution, `+1 more`). Never on widgets, the
-// tile, the live update or notifications.
+// The advisory banner and "Notices for this route"
+// (docs/domain/advisories.md, "Presentation"): the existing Notice style, one
+// banner per view directly above the answer panel (and above the timetable's
+// list). No surface, no new colour, no badge: NO_SERVICE differs only by its
+// glyph's shape. Header and description are the author's words, verbatim;
+// every other word comes from :core (advisoryLabels in the engine's language,
+// the attribution, `+1 more`). Never on widgets, the tile, the live update or
+// notifications.
 package dev.whenboat.app.ui
 
 import androidx.compose.foundation.clickable
@@ -77,9 +78,9 @@ private fun Links(
     actions: AdvisoryActions,
 ) {
     if (url == null && moreLabel == null) return
-    // Each link keeps its whole 48 dp target in its own row: laid out one text line tall (reaching into the
-    // header and attribution), the attribution drawn after it covered 10 dp of it, so TalkBack, Switch Access and
-    // the touch went to a 38 dp target that overlapped the header's own (build 4 audit, A11Y-AND-01).
+    // Each link keeps its whole 48 dp target in its own row. Laid out one text line tall (reaching into the
+    // header and attribution), the attribution drawn after it would cover 10 dp of it, leaving TalkBack, Switch
+    // Access and touch a 38 dp target that overlaps the header's own (A11Y-AND-01).
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         url?.let { TextLink(advisoryLabels(rememberEngineLanguage()).moreLink, { actions.onOpenUrl(it) }, style = WB.type.remind) }
         moreLabel?.let { TextLink(it, actions.onOpenList, style = WB.type.remind) }

@@ -1,34 +1,29 @@
-// Settings persistence with explicit schema versions.
+// Settings persistence with explicit schema versions. Each step upgrades one
+// version; add a step for every schema change and a case to
+// SettingsMigrationTest.
 //
-// v1 was the first shape this app wrote: a single optional `commute`, a
-// nullable `use24Hour` flag and `shareRouteCounts`. v2 holds many commutes
-// with a default, a three-way clock preference and reminder prefs. v3 adds
-// `minutesToTerminal` (Woodstock's time to each dock), empty for every earlier
-// file. v4 (current) makes route counts opt-in: `telemetryEnabled` defaults
-// off, and every earlier file's value (on unless the rider turned it off,
-// when sharing was opt-out) becomes off, so nobody is opted in by an old
-// default or a restored backup. v5 adds location: the `Estimate from my
-// location` switch (off for every earlier file), the browsing mode (walk) and
-// the browsing parking minutes (unset); never a position. v6 adds the `Wave
-// motion` switch, on (the default) for every earlier file. v7 is the commute
-// model (docs/domain/commute-model.md section 8): `tripFromCommutes` turns the
+// v1: a single optional `commute`, a nullable `use24Hour` flag and
+// `shareRouteCounts`. v2: many commutes with a default, a three-way clock
+// preference and reminder prefs. v3: `minutesToTerminal` (Woodstock's time to
+// each dock), empty for every earlier file. v4: route counts are opt-in;
+// `telemetryEnabled` defaults off and every earlier file's value becomes off,
+// so no old default or restored backup opts anyone in. v5: location, the
+// `Estimate from my location` switch (off for every earlier file), the
+// browsing mode (walk) and parking minutes (unset); never a position. v6: the
+// `Wave motion` switch, on for every earlier file. v7: the commute model
+// (docs/domain/commute-model.md section 8); `tripFromCommutes` turns the
 // commutes, browse settings and dock times into the pace, the buffer, typed
-// times, a seed and seeded trips; the old keys stay as they were for one
-// release, so an older build still reads its own settings. v8
-// (decision 2026-12-08, "reset 0 to 5 for beta 3 users"): a v7 file's
-// `bufferMinutes` of 0, almost always v7's untouched default, becomes the
-// variant's default (WhenBoat 5, Woodstock 2) once; the version written with
-// it in the same file is the marker, so a 0 chosen later is kept. A file
-// migrating from commutes (v6 and earlier) skips it: its buffer already
-// follows today's rule, where a 0 is a margin the rider chose. v9 (decision 2026-12-08, 1.1): `Walk or drive` is gone, so a stored
-// `gettingThere` of `auto` becomes `walk` once; every other value is kept,
-// and the engine reads any value it doesn't know as walk. v10 (decision
-// 2026-12-08, "Yes, per terminal"): that step is replaced before release (v9
-// was never shipped): a stored `auto` becomes per-terminal choices once, the
-// default walk and Drive at every `drove` terminal, and the trip memory's
-// drives are applied by the app (`pendingGettingThereMigration`).
-// Each step upgrades one version; add a new step for every schema change and
-// a case to SettingsMigrationTest.
+// times, a seed and seeded trips, and the old keys stay so an older build
+// still reads its own settings. v8: a v7 file's `bufferMinutes` of 0, almost
+// always v7's untouched default, becomes the variant's default (WhenBoat 5,
+// Woodstock 2) once; the version written with it is the marker, so a 0 chosen
+// later is kept. A file migrating from commutes (v6 and earlier) skips it:
+// its buffer already follows today's rule. v9 (never shipped) turned a stored
+// `auto` into `walk`. v10 (1.1, `Walk or drive` removed) replaces it: a
+// stored `auto` becomes per-terminal choices once, the default walk and Drive
+// at every `drove` terminal, and the app applies the trip memory's drives
+// (`pendingGettingThereMigration`). The engine reads any value it doesn't
+// know as walk.
 package dev.whenboat.app.settings
 
 import androidx.datastore.core.CorruptionException

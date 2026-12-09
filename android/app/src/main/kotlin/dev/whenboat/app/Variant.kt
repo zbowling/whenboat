@@ -19,13 +19,13 @@ enum class Variant(
      */
     val linkScheme: String,
     /**
-     * WhenBoat-only surfaces (the name is from before the commute model; the
-     * product has no named commutes now): the app shortcuts (`Your trip`,
-     * `Your way back`, `Remind me for the next boat`), parsing their links and
-     * the Quick Settings tile's (`DeepLink`'s internal hosts), the On my way
-     * channel and the legacy commute screens' demo seed. Saved commutes
-     * and the commute heads-up were retired with the commute model (build 3).
-     * Not in Woodstock v1 (docs/design/woodstock.md, "Not in v1").
+     * WhenBoat-only surfaces (named before the commute model; the product has
+     * no named commutes): the app shortcuts (`Your trip`, `Your way back`,
+     * `Remind me for the next boat`), parsing their links and the Quick
+     * Settings tile's (`DeepLink`'s internal hosts), the On my way channel
+     * and the legacy commute screens' demo seed. Saved commutes and the
+     * commute heads-up were retired with the commute model. Not in Woodstock
+     * (docs/design/woodstock.md, "Not in v1").
      */
     val commuteSurfaces: Boolean,
     /**
@@ -44,7 +44,7 @@ enum class Variant(
     /**
      * `Arrive early` for a rider with nothing stored (a new install, Reset, an
      * unreadable file, a file without the key): WhenBoat's 5; Woodstock has
-     * its own 2 (decision 2026-12-07; docs/domain/commute-model.md, "The buffer").
+     * its own 2 (docs/domain/commute-model.md, "The buffer").
      */
     val bufferDefaultMinutes: Int,
 ) {

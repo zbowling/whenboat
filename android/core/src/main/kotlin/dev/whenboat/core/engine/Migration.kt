@@ -1,6 +1,6 @@
 // Saved commutes to the commute model (docs/domain/commute-model.md section
 // 8): `tripFromCommutes`, pinned by service/fixtures/migration/cases.json
-// (fixture plan H) with the web's and Apple's twins. Pure: no clock, no I/O.
+// with the web's and Apple's twins. Pure: no clock, no I/O.
 // The app's settings migration (app `TripMigration.kt`) maps its own stored
 // shape onto [LegacyCommuteSettings] and back.
 package dev.whenboat.core.engine
@@ -52,8 +52,7 @@ data class LegacyCommuteSettings(
 /**
  * A terminal's migrated time; [drove]: a drive leg left from it, so it keeps
  * the boarding line; [gettingThere]: its own Drive, when the legs mix walking
- * and driving and every walk or drive leg from it drove (per terminal since
- * 2026-12-08), else null.
+ * and driving and every walk or drive leg from it drove, else null.
  */
 data class MigratedTime(
     val typedMinutes: Int,
@@ -220,7 +219,7 @@ data class GettingThereMigrated(
 
 /**
  * A stored app-wide `Getting there` in the per-terminal model (migration
- * `gettingThere`; decision 2026-12-08, "Yes, per terminal"). A stored
+ * `gettingThere`). A stored
  * `auto` (`Walk or drive`, removed in 1.1): the default becomes walk, and
  * every terminal the rider has driven to ([TerminalWay.drove], or a look in
  * [memory] that used the drive estimate) with no way of its own gets Drive.

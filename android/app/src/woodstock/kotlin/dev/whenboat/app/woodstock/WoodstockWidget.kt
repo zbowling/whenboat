@@ -23,7 +23,7 @@ import dev.whenboat.core.engine.spokenGlance
 fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
     val snapshot = inputs.snapshot
     val now = inputs.now
-    // The commute model: the decision's leg for now (the side the app last chose), else the remembered direction.
+    // The commute model: the decision's current leg (the side the app last chose), else the remembered direction.
     val leg =
         inputs.trips.decision
             ?.legAt(now)

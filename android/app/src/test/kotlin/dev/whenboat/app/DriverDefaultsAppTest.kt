@@ -63,7 +63,7 @@ class DriverDefaultsAppTest {
         runBlocking {
             g.start()
             g.setDemo(DemoConfig(fixedNow = parseInstant("2026-12-07T06:25:00-08:00")))
-            // The commute-era plan (kept beside the commute model until its cleanup).
+            // The commute-era plan (kept beside the commute model).
             g.current.settings.update { s -> s.copy(tripModel = false, commutes = s.commutes.map { it.copy(morning = morning) }) }
         }
         val vm = AppViewModel(app, SavedStateHandle())

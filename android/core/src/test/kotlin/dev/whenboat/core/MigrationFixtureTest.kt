@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 
-/** migration/cases.json (fixture plan H): saved commutes to the commute model, one neutral shape in, the same settings out. */
+/** migration/cases.json: saved commutes to the commute model, one neutral shape in, the same settings out. */
 @RunWith(Parameterized::class)
 class MigrationFixtureTest(
     private val id: String,

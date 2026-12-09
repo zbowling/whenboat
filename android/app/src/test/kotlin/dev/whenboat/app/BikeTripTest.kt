@@ -106,7 +106,7 @@ class BikeTripTest {
 
     /**
      * About 1.4 km up Market Street at 4:48 PM: the ride's band, its boarding minute and the bike's own words,
-     * with a fresh install's `Arrive early` (5 since build 4).
+     * with a fresh install's `Arrive early` (5).
      */
     @Test
     fun aBikeRideAwayTheLeaveTimeIsTheRides() {
@@ -149,7 +149,7 @@ class BikeTripTest {
         assertNull(m.est, "a look at the gate is never a date for the usual time")
     }
 
-    /** A table built before bike (beta 2 and 3's): Bike keeps the usual time, never the walk or the drive figure. */
+    /** A table built before bike: Bike keeps the usual time, never the walk or the drive figure. */
     @Test
     fun aTableWithoutBikeKeepsTheUsualTime() {
         val old =

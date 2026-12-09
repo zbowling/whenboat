@@ -332,7 +332,7 @@ private fun Root(vm: AppViewModel) {
     when (val screen = stack.last()) {
         Screen.Main -> {
             shownAdvisory = main?.advisory
-            // The track's ambient (DRAFT motion spec §7): Wave motion on, not Battery Saver, and nothing
+            // The track's ambient (motion spec §7): Wave motion on, not Battery Saver, and nothing
             // over the main screen. The foot adds its own lifecycle, visibility and answer-validity checks.
             val motion =
                 TrackMotion(

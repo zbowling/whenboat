@@ -154,14 +154,14 @@ internal fun dayHeading(
 
 /**
  * The remembered trips, newest first, in the spec's words (commute-model.md
- * "Trip memory", approved copy; every word is a string resource except the
+ * "Trip memory"; every word is a string resource except the
  * engine's word for the way there, `TravelMode.word`):
  * `Alameda Seaplane Lagoon → San Francisco` / `around 6:45 AM · boat around
  * 7:15 AM · nearest Alameda Seaplane Lagoon · 12 min walk away · you picked
  * this` (`9 min bike ride away` by bike), each under its day's heading.
- * Terminal names and minutes only: there is nothing else in an entry. NOT
- * YET an engine function (no fixture pins the list); Apple and the web use
- * the same words.
+ * Terminal names and minutes only: there is nothing else in an entry. Not an
+ * engine function (no fixture pins the list); Apple and the web use the same
+ * words.
  */
 fun tripRows(
     memory: List<TripEntry>,
@@ -423,7 +423,7 @@ internal fun TimingSection(
     val trips = location.trips ?: TripSettingsUi()
     var confirmForget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(resumed) { onRefresh() }
-    // `Getting there` is the trip's FROM's (per terminal since 2026-12-08): its own choice, else the default.
+    // `Getting there` is the trip's FROM's: its own choice, else the default.
     val from = trips.terminals.firstOrNull()
     val getting = from?.let { settings.gettingThereFrom(it.id) } ?: GettingThere.of(settings.gettingThere)
     val located = settings.useLocation && location.access == LocationAccess.Precise
@@ -467,7 +467,7 @@ internal fun TimingSection(
         Column(Modifier.selectableGroup()) {
             GettingThere.entries.forEach { g ->
                 ChoiceWithLine(g.label(lang), g.line(lang), getting == g, gettingThereGlyph(g)) {
-                    // Settings leaves "my own way" to `Use WhenBoat's estimate`, as before the choice was per terminal.
+                    // Settings leaves "my own way" to `Use WhenBoat's estimate`.
                     update { it.choosingGettingThere(g, from?.id, clearOwnTime = false) }
                 }
             }

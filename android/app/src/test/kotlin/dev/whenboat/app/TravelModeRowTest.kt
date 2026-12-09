@@ -266,7 +266,7 @@ class TravelModeRowTest {
         compose.onNodeWithContentDescription("Drive").assertIsSelected()
         compose.onNodeWithContentDescription("Walk").assertIsNotSelected()
         assertTrue("drive from here" in state().footnote, state().footnote)
-        // For this trip's FROM only (per terminal since 2026-12-08): the default stays Walk.
+        // For this trip's FROM only: the default stays Walk.
         assertEquals(GettingThere.Walk.wire, settings.gettingThere)
         assertEquals(GettingThere.Drive, settings.gettingThereFrom(state().route!!.from.id))
         assertTrue(settings.gettingThereAsked)

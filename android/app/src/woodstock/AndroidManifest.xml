@@ -13,7 +13,7 @@
     receiver and the alias (Woodstock trips with location are Later, decision
     13b);
   - the Live Update permission: the next shuttle's countdown (decision 13a) is
-    built but off until approved (LiveFeatures.WOODSTOCK_COUNTDOWN).
+    built but off (LiveFeatures.WOODSTOCK_COUNTDOWN).
   The label is @string/app_name, "Woodstock" in this flavor.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

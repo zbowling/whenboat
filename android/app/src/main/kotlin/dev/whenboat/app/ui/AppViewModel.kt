@@ -427,8 +427,8 @@ class AppViewModel(
      * `Your way back`, commute-model.md "Other features") they are picks of
      * the first trip (the seed: the rider's own pick in setup, or the migrated
      * commute) and its reverse. With no seed they open the trip the app
-     * chooses, never a pair nobody chose. Before it: the default commute in
-     * that direction, like the flip button.
+     * chooses, never a pair nobody chose. Without the commute model: the
+     * default commute in that direction, like the flip button.
      */
     @Suppress("ReturnCount") // The commute model's pick, a commute model with no seed, then no commute yet.
     private suspend fun showCommute(direction: Direction) {
@@ -542,7 +542,7 @@ class AppViewModel(
             ?.takeIf { it.from.id == from && it.to.id == to }
             ?.plan
 
-    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a, off until approved). */
+    /** Woodstock's `Show on Lock Screen` under the answer: the next shuttle and the one after (decision 13a; built but off). */
     @Suppress("ReturnCount") // No answer, no primary, no route: nothing to show.
     fun showNextOnLockScreen() {
         if (!LiveFeatures.WOODSTOCK_COUNTDOWN) return

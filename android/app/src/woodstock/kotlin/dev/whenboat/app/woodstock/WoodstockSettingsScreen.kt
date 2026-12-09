@@ -1,7 +1,7 @@
 // Woodstock's settings (docs/design/woodstock.md, "Settings"): a plain
 // Material 3 list in `ink`, with WhenBoat's own rows, in this order:
 // your timing (time to each dock, margin), from where you are (location),
-// leave alerts, display (only `Wave motion`, the DRAFT motion spec's switch),
+// leave alerts, display (only `Wave motion`, the motion spec's switch),
 // privacy, about, reset.
 // No commutes or Mac sections, and no clock choice: the 24-hour clock follows the system.
 package dev.whenboat.app.woodstock

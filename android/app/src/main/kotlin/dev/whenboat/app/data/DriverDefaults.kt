@@ -1,6 +1,5 @@
-// Driver defaults (docs/domain/travel-time.md, "Driver defaults",
-// provisional): each terminal's usual park-and-walk minutes and its
-// boarding-line windows, as the bundled travel table lists them. These are
+// Driver defaults (docs/domain/travel-time.md, "Driver defaults"): each
+// terminal's usual park-and-walk minutes and its boarding-line windows, as the bundled travel table lists them. These are
 // the table's small per-terminal numbers, the same for every rider, and say
 // nothing about where anyone is: every surface that plans (the app, the
 // widget, the tile, the heads-up) reads them whether or not `Estimate from my
@@ -47,10 +46,10 @@ data class DriverDefaults(
 
     /**
      * The terminal's usual parking as a commute editor may use it, or null.
-     * Only a terminal whose driver defaults were approved counts, which
-     * for now reads as: it lists a boarding line (Alameda Seaplane alone).
-     * Every other terminal's number is still the band's estimate and nothing
-     * more, so its editor keeps the 5 it always had (open question D3).
+     * Only a terminal whose driver defaults were approved counts: one that
+     * lists a boarding line (Alameda Seaplane alone). Every other terminal's
+     * number is the band's estimate and nothing more, so its editor keeps the
+     * 5 it always had (open question D3).
      */
     fun commuteUsual(terminal: String): Int? = parking(terminal)?.takeIf { lineMinutes(terminal) != null }
 

@@ -42,13 +42,13 @@ class CommuteEditorTest {
     @get:Rule val compose = createComposeRule()
 
     /**
-     * Review 2026-12-06, finding 2 (Android's form): answering "No, add minutes
-     * for it" shows `Parking and walk to the gate` at 5 min, and those 5 count
-     * in the typed minutes (15). Review of that fix: the number stays unsaved
-     * until the stepper moves (travel-time.md, "Stored as null until the rider
-     * sets it"), so the location band keeps the table's park-and-walk: for the
-     * acceptance spot driving to Oakland, an upper bound of 28, never the 23 a
-     * saved 5 gave (a leave-by up to 5 min later than before the fix).
+     * Answering "No, add minutes for it" shows `Parking and walk to the gate`
+     * at 5 min, and those 5 count in the typed minutes (15). The number stays
+     * unsaved until the stepper moves (travel-time.md, "Stored as null until
+     * the rider sets it"), so the location band keeps the table's
+     * park-and-walk: for the acceptance spot driving to Oakland, an upper
+     * bound of 28, never the 23 a saved 5 would give (a leave-by up to 5 min
+     * later).
      */
     @Test
     fun answeringNoCountsTheStepperButLeavesTheBandTheTablesParking() {

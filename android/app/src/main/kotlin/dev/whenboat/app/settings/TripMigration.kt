@@ -1,8 +1,9 @@
 // From commutes to the commute model (docs/domain/commute-model.md section 8,
-// "Migration from today's commutes"). The rules are core's `tripFromCommutes`,
-// pinned by service/fixtures/migration/cases.json (fixture plan H) with the
-// web's and Apple's twins; this file maps the v6 settings onto its neutral
-// shape and its result back onto the v7 settings, with the old keys untouched.
+// "Migration from today's commutes"). The rules are core's
+// `tripFromCommutes`, pinned by service/fixtures/migration/cases.json with
+// the web's and Apple's twins; this file maps the v6 settings onto its
+// neutral shape and its result back onto the v7 settings, with the old keys
+// untouched.
 package dev.whenboat.app.settings
 
 import dev.whenboat.core.engine.LegacyBrowse

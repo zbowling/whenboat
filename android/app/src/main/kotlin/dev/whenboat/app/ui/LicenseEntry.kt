@@ -1,10 +1,7 @@
 // Settings → Open-source licenses: the open-source components in the app, with
 // the full text of each license read from the APK (assets/licenses/), so a
-// rider can read them without a connection. The Apache License 2.0 (section
-// 4a) and the SIL Open Font License 1.1 (condition 2) both ask that the
-// license reach whoever gets the software; a link to a web page alone doesn't
-// do that offline. The page (whenboat.com/licenses) stays one tap away for the
-// data sources, the sound and the mark.
+// rider can read them without a connection. The page (whenboat.com/licenses)
+// stays one tap away for the data sources, the sound and the mark.
 package dev.whenboat.app.ui
 
 import android.content.res.AssetManager

@@ -115,8 +115,8 @@ class WoodstockTripTest {
     }
 
     /**
-     * Field report 2026-12-08: a fresh launch in Alameda in the afternoon
-     * showed `Towards Alameda`. Here the rider is indoors at a public
+     * A fresh launch in Alameda in the afternoon shows `Towards Oakland`,
+     * never `Towards Alameda`. Here the rider is indoors at a public
      * landmark south of the docks, the Alameda Free Library's West End
      * branch (`trip/cases.json` `woodstock-turn-fresh-launch-afternoon`).
      * The docks are close, so an indoor fix (over 30 m) is held for nothing

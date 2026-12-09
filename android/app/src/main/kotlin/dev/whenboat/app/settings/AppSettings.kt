@@ -188,7 +188,7 @@ data class AppSettings(
      */
     val estimateFromLocation: Boolean = false,
     /**
-     * `Wave motion` (Settings → Display; DRAFT motion spec §7): on by default
+     * `Wave motion` (Settings → Display; motion spec §7): on by default
      * (since v6). Off, the panel's wave and boats stay still while the
      * timetable steps and sail-offs still run. Reset turns it back on.
      */
@@ -198,10 +198,10 @@ data class AppSettings(
      * screen comes from `chooseTrip`, the time to the terminal from the pace,
      * the buffer and the usual time, and [commutes], [defaultCommuteId],
      * [overrides], [browse], [minutesToTerminal], [estimateFromLocation] and
-     * [headsUp] above are a legacy passthrough, kept one release for a
-     * downgrade and no longer read. Every stored file has it on (the v7
-     * migration and [fresh]); only an `AppSettings()` built in code (the
-     * commute-era tests) is still the old shape, until the cleanup step.
+     * [headsUp] above are a legacy passthrough, kept for a downgrade and not
+     * read. Every stored file has it on (the v7 migration and [fresh]); only
+     * an `AppSettings()` built in code (the commute-era tests) has the old
+     * shape.
      */
     val tripModel: Boolean = false,
     /** `Use my location`: the rider's wish. The OS grant is never stored; the switch reads on only with both. */
@@ -218,15 +218,15 @@ data class AppSettings(
     val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
     /**
      * `Getting there`: `walk`, `bike`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. The
-     * DEFAULT for a terminal with no way of its own ([TerminalTime.gettingThere]; per terminal since 2026-12-08, read
-     * through [gettingThereFrom]). A stored `auto` (`Walk or drive`, removed in 1.1) becomes per-terminal choices in
+     * DEFAULT for a terminal with no way of its own ([TerminalTime.gettingThere], read through
+     * [gettingThereFrom]). A stored `auto` (`Walk or drive`, removed in 1.1) becomes per-terminal choices in
      * v10 ([pendingGettingThereMigration]); any value `:core` doesn't know reads as walk.
      */
     val gettingThere: String = "walk",
     /**
      * The rider has chosen how they get there (Settings' `Getting there` or the
-     * main screen's row). Nothing reads it since `Not walking?` and `askMode` went; kept so a later
-     * question can tell a rider who chose from one who never did.
+     * main screen's row). Nothing reads it; it is kept so a rider who chose can
+     * be told from one who never did.
      */
     val gettingThereAsked: Boolean = false,
     /** A time the rider chose to a terminal (or one migration carried over), and whether they get there their own way. */
@@ -270,9 +270,9 @@ data class TerminalTime(
      */
     val drove: Boolean = false,
     /**
-     * The rider's way of getting to this terminal (per terminal since 2026-12-08): the main screen's row and
-     * Settings write it for the trip's FROM. Null: [AppSettings.gettingThere], the default. A value this build
-     * doesn't know is kept as stored and read as walk.
+     * The rider's way of getting to this terminal: the main screen's row and Settings write it for the trip's
+     * FROM. Null: [AppSettings.gettingThere], the default. A value this build doesn't know is kept as stored
+     * and read as walk.
      */
     val gettingThere: String? = null,
 )

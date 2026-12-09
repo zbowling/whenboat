@@ -39,7 +39,7 @@ import java.time.Instant
  * 8 min to each dock + 2 min margin.
  */
 object ShuttleFixture {
-    /** Tue 2026-12-08 5:04 PM, the approved study's light and dark screens. */
+    /** Tue 2026-12-08 5:04 PM, the study's light and dark screens. */
     val TUE: Instant = parseInstant("2026-12-08T17:04:00-08:00")
 
     /** Mon 2026-12-07 9:12 AM: no shuttle on Mondays (the study's third screen). */

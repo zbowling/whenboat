@@ -34,12 +34,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The second pre-ship review's Android release findings (2026-12-06):
- * - the license texts the app has to pass on (Apache 2.0 for AndroidX, Kotlin
- *   and kotlinx; the SIL OFL 1.1 for Arimo) are in the APK in full and
- *   Settings shows them, offline: before, Arimo's sat in the assets with
- *   nothing to open it, Apache's wasn't there at all, and `Open-source
- *   licenses` only opened the website;
+ * What the Android release ships:
+ * - the texts of the bundled components' licenses (Apache 2.0 for AndroidX,
+ *   Kotlin and kotlinx; the SIL OFL 1.1 for Arimo) are in the APK in full and
+ *   Settings shows them, offline;
  * - the build keeps no rule that strips a license file from the APK;
  * - the version name is the Apple apps' (`1.0.0`).
  */

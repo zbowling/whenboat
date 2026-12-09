@@ -30,8 +30,8 @@ object Docks {
     const val JACK_LONDON = "jack-london-water-shuttle"
 
     /**
-     * What riders, the operator's own shuttle timetable and the approved design
-     * call the docks. Woodstock configuration, keyed by terminal id. The
+     * What riders, the operator's own shuttle timetable and the design call
+     * the docks. Woodstock configuration, keyed by terminal id. The
      * reminder's words take them too (`variantNamedBoard`): the alert card and
      * the notification name the docks as the sheet's rows do.
      */

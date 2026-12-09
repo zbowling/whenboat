@@ -239,8 +239,7 @@ class TrackMotionTest {
     }
 
     /**
-     * The buoy is drawn in front of a missed boat on its `panel` halo (decision
-     * A, 2026-12-08): the missed 5:20 keeps its own time and passes
+     * The buoy is drawn in front of a missed boat on its `panel` halo: the missed 5:20 keeps its own time and passes
      * under it. In its first step past (5:00:00.001), at 5:04 and at 5:09,
      * every `ink` pixel the buoy has with no boat near it (4:48) still shows.
      */

@@ -1,11 +1,11 @@
-// "On my way" (docs/domain/live-activity.md, layer 2, decision
-// 2026-12-06): a trip the rider started, for one dated sailing, shown the
-// whole time by one notification. Without location it says `You have` to
-// be-there-by, then `Departs in`. With location (WhenBoat only, the switch
-// on, a precise grant, walk or drive, exact alarms allowed) each fix gives
-// one claim: `On track for`, `Might make`, `Can't walk to … in time` (after
-// two precise fixes that agree, with one alert per trip) or `You're at the
-// terminal`. Every word is :core liveContent's.
+// "On my way" (docs/domain/live-activity.md, layer 2): a trip the rider
+// started, for one dated sailing, shown the whole time by one notification.
+// Without location it says `You have` to be-there-by, then `Departs in`. With
+// location (WhenBoat only, the switch on, a precise grant, walk or drive,
+// exact alarms allowed) each fix gives one claim: `On track for`, `Might
+// make`, `Can't walk to … in time` (after two precise fixes that agree, with
+// one alert per trip) or `You're at the terminal`. Every word is :core
+// liveContent's.
 //
 // The trip lives in this process's memory: its follow, the bands and the
 // pending "can't" are never written anywhere, logged or sent, and nothing

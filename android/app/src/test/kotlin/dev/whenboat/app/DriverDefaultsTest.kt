@@ -33,7 +33,7 @@ import kotlin.test.assertTrue
 
 /**
  * Driver defaults on every Android surface (docs/domain/travel-time.md,
- * "Driver defaults", provisional): a drive whose parking is apart takes the
+ * "Driver defaults"): a drive whose parking is apart takes the
  * terminal's boarding-line allowance on a commute-hour boat, and the main
  * screen, the widget, the tile, the timetable and the heads-up all answer
  * with the same plan. Over the demo timetable (Mon 2026-12-07, the 7:00 from

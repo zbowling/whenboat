@@ -15,7 +15,7 @@ import dev.whenboat.core.model.StopAccess
 import java.time.Duration
 import java.time.Instant
 
-/** Pinned by live/cases.json `constants` (all UNVERIFIED tuning, decision 18). */
+/** Tuning, pinned by live/cases.json `constants`. */
 object LiveTuning {
     /** Last call is this long before the rider's own minutes would only just reach the boat. */
     const val LAST_CALL_MINUTES = 1L

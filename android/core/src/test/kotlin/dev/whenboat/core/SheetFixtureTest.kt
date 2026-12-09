@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 
 /**
  * reminders/cases.json `sheet` (the reminder sheet's default minutes and caption), `sheetCannot` (its
- * cannot line, review 2026-12-06 S1) and `remindTarget`, in 12 h and 24 h.
+ * cannot line) and `remindTarget`, in 12 h and 24 h.
  */
 @RunWith(Parameterized::class)
 class SheetFixtureTest(

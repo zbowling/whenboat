@@ -200,7 +200,7 @@ class AccessibilityTest {
 
     /**
      * Away from the timetable's zone the alert block says `Times in Pacific
-     * Time` under the summary, as on Apple (parity review 2026-12-07); at home it says nothing.
+     * Time` under the summary, as on Apple; at home it says nothing.
      */
     @Test
     fun theSheetSaysTheTimetablesZoneAwayFromIt() {
@@ -230,7 +230,7 @@ class AccessibilityTest {
     }
 
     /**
-     * GP4-13: the sheet's first TalkBack stop is its content. There's no
+     * The sheet's first TalkBack stop is its content. There's no
      * "Drag handle" node (the handle is drawn without semantics), and
      * Material's scrim ("Close sheet") is ordered after the sheet. Semantics
      * only: TalkBack itself is checked by hand on an emulator.

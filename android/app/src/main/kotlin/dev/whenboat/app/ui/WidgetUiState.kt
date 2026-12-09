@@ -60,7 +60,7 @@ fun leaveParts(
 ): LeaveParts? = glanceLeaveLayout(headline, lang)?.let { (lead, time) -> LeaveParts(lead, time) }
 
 /**
- * The commute model has a trip for a widget: the decision's leg for now, else
+ * The commute model has a trip for a widget: the decision's current leg, else
  * the seed (the rider's own pick in setup, or the migrated commute), else
  * Woodstock's one route. Nothing else: no decision and no seed is `Pick your
  * terminal`, never a pair nobody chose (as on Apple; commute-model.md
@@ -115,8 +115,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
             val g = glanceText(answer, inputs.clock, inputs.lang)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's, pending a
-            // decision); outside leave states the engine's own detail.
+            // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's);
+            // outside leave states the engine's own detail.
             val detail = g.ferry?.let { "$it ${inputs.words.to(route.to.shortName)}" } ?: answer.text.detail
             // glanceNextChange already includes the next terminal-local midnight.
             val nextUpdate =

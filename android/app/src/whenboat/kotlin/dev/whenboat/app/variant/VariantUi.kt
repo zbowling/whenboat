@@ -1,6 +1,6 @@
 // The WhenBoat flavor's side of the product bridge: where the shared app
 // (MainActivity, the widget) asks "which screen, which words", WhenBoat
-// answers with its own, exactly as before the Woodstock flavor existed.
+// answers with its own.
 // src/woodstock has the same functions for Woodstock by WhenBoat.
 package dev.whenboat.app.variant
 

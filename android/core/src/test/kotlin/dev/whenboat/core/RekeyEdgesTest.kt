@@ -20,7 +20,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Re-keying edges the shared fixtures don't pin yet (docs/domain/leave-time.md,
+ * Re-keying edges the shared fixtures don't pin (docs/domain/leave-time.md,
  * "Finding the sailing" and "Delivery"). Expectations are written by hand from
  * that prose, on the board of the `renamed-trip-keeps-the-reminder` reconcile
  * case: the 5:20 (trip T1720, alert at 5:00) is listed only as T1720N, at the

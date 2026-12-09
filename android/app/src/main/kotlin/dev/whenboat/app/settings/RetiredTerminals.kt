@@ -1,7 +1,7 @@
 // Saved terminal ids follow the feed's renames. The terminal catalog lists
 // each id it no longer uses with the one that replaced it
 // (`retired[].replacedBy`, null when the terminal is gone). Without this a
-// renamed terminal silently dropped the saved commute to the browsing
+// renamed terminal would silently drop the saved commute to the browsing
 // defaults (docs/domain/commute-model.md: "Per-terminal settings must follow
 // replacedBy on all three"). The same rule as the web's `resolveRetired`
 // (web/src/lib/client/route.ts), applied as the settings are read and never
@@ -84,13 +84,11 @@ fun TimetableSnapshot.currentPair(
  * object when nothing changes.
  *
  * Applied wherever settings are read (`Profile.settingsNow`, `settingsData`),
- * never written back. It used to be saved, which only goes forward: Android
- * accepts an older service version (BundledTimetable.kt `bundleAction`: a
- * rollback, or ingest that lags the APK), and once a catalog from before the
- * rename answered, the rewritten commute held an id that catalog neither
- * knew nor retired, and the main screen fell to BROWSING for good (third
- * review 2026-12-06). Read-time, the saved id is still the one the older
- * catalog knows. The rider's own Save in the commute editor stores the ids
+ * never written back: Android accepts an older service version
+ * (BundledTimetable.kt `bundleAction`: a rollback, or ingest that lags the
+ * APK), and a rewritten commute would hold an id that catalog neither knows
+ * nor retires, so the main screen would fall to BROWSING for good. Read-time,
+ * the saved id is still the one the older catalog knows. The rider's own Save in the commute editor stores the ids
  * shown, as on Apple and the web.
  */
 @Suppress("CyclomaticComplexMethod") // One line per stored place a terminal id lives.

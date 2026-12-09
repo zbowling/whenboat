@@ -2,9 +2,9 @@
 // commute-model.md section 3, "The candidate, the hold and the basis"), and
 // the leave-by with the buffer. More time than the usual time needs a firm
 // fix that is current; within a visit a band-based basis only rises, with two
-// pinned exceptions. In memory only. Additive: the built `holdBasis` is
-// unchanged beside it. Pinned by service/fixtures/pace/cases.json (candidate,
-// hold, basis, rowBasis, leaveBy).
+// pinned exceptions. In memory only. `holdBasis` stays beside it unchanged.
+// Pinned by service/fixtures/pace/cases.json (candidate, hold, basis,
+// rowBasis, leaveBy).
 package dev.whenboat.core.engine
 
 import java.time.Duration

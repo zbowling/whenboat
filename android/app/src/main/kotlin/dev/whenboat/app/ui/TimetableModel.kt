@@ -228,8 +228,7 @@ private fun ConnectionRow?.places(inputs: UiInputs): List<String> =
  * ([link]): which ferry a shuttle meets is a timetable fact, wanted most by
  * the rider who just boarded it (connections.md, "Departed rows"). Woodstock
  * lists it too, without the arrival it shows nowhere: `6:10  departed`, then
- * its line (third review 2026-12-06: it had no such row, so that rider lost
- * the line on boarding).
+ * its line.
  */
 private fun departedRowUi(
     onBoard: OnBoard,

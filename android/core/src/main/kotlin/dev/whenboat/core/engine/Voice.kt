@@ -1,7 +1,7 @@
 // What Siri, Shortcuts and Spotlight say (docs/domain/siri.md). Pure; pinned
 // by service/fixtures/siri/cases.json. Swift (Voice.swift) and TypeScript
-// (voice.ts) build the same text. Only Apple speaks it today; Android keeps
-// the engine so a later assistant surface starts from the same words.
+// (voice.ts) build the same text. Only Apple speaks it; Android keeps the
+// engine so any assistant surface starts from the same words.
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.DepartureBoard

@@ -77,7 +77,7 @@ data class LiveUpdateText(
     val leaveBy: Instant,
 )
 
-/** [stops] are the FROM and TO short names, when both are known. [noun] is `ferry`, or Woodstock's `shuttle` if chosen. */
+/** [stops] are the FROM and TO short names, when both are known. [noun] is the boat's word (`ferry`). */
 fun liveUpdateText(
     leaveBy: Instant,
     departure: Instant,

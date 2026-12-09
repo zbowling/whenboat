@@ -182,7 +182,7 @@ class SettingsMigrationTest {
         }
 
     /**
-     * v6 adds `Wave motion` (DRAFT motion spec §7, Settings → Display): on for
+     * v6 adds `Wave motion` (motion spec §7, Settings → Display): on for
      * every earlier file, as for a new install; the rest stays. Off survives a
      * round trip, and Reset turns it back on.
      */

@@ -129,8 +129,8 @@ typealias BoardLookup = (ArmedReminder) -> DepartureBoard?
  * armed before a terminal was renamed still holds the retired id, and a board
  * asked for by that id is empty. :core reconcile then finds the boat on this
  * board by its day and departure and re-keys the reminder to it, and
- * [ReminderManager] moves its terminals with the key (third review
- * 2026-12-06, as Apple and the web do).
+ * [ReminderManager] moves its terminals with the key, as Apple and the web
+ * do.
  */
 fun TimetableSnapshot.boardFor(
     r: ArmedReminder,

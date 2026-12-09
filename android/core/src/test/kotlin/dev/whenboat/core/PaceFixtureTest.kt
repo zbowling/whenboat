@@ -60,7 +60,7 @@ import org.junit.runners.Parameterized
 import java.time.Instant
 import kotlin.test.assertEquals
 
-/** pace/cases.json: every group of the time to the terminal, in 12 h and 24 h where a group has strings, and the open choices' tables. */
+/** pace/cases.json: every group of the time to the terminal, in 12 h and 24 h where a group has strings, and the tunables' tables. */
 @RunWith(Parameterized::class)
 class PaceFixtureTest(
     private val family: String,
@@ -367,7 +367,7 @@ class PaceFixtureTest(
         )
     }
 
-    /** The open open choices each sit in one table; this pins the engine's to the fixture's. */
+    /** The tunable choices each sit in one table; this pins the engine's to the fixture's. */
     private fun choices() {
         val steps = doc["paces"]!!.jsonObject["steps"]!!.jsonArray.map { it.jsonObject }
         assertEquals(

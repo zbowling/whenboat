@@ -25,7 +25,7 @@ class LiveTripDriveBandTest {
     /**
      * A drive trip's band is the main screen's for the same fix: both plan
      * with the table's park-and-walk, and a migrated rider's stored browse-era
-     * parking (3 min here) is never read (parity review 2026-12-07; iOS
+     * parking (3 min here) is never read (as iOS
      * `TripHereTests.aDriveTripPlansWithTheMainScreensParking`).
      */
     @Test

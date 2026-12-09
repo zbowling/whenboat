@@ -200,9 +200,9 @@ class LiveTripTest {
         }
 
     /**
-     * Notifications not allowed after the ask (parity review 2026-12-07, as
-     * iOS without Live Activities): On my way changes nothing (the countdown
-     * stays, no invisible trip starts) and Show on Lock Screen shows nothing.
+     * Notifications not allowed after the ask (as iOS without Live
+     * Activities): On my way changes nothing (the countdown stays, no
+     * invisible trip starts) and Show on Lock Screen shows nothing.
      */
     @Test
     fun withoutNotificationsNothingChanges() =
@@ -224,7 +224,7 @@ class LiveTripTest {
     /**
      * A restore brings `useLocation` back without this device's file (no
      * `askedAt`): no location runs until the rider answers the setup ask, as
-     * on iOS (parity review 2026-12-07). The main screen's fixes read the same rule.
+     * on iOS. The main screen's fixes read the same rule.
      */
     @Test
     fun noLocationBeforeThisDevicesSetupAskIsAnswered() =

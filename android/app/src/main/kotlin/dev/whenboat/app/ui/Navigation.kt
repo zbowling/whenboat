@@ -174,7 +174,7 @@ data class SavedUi(
 
 /**
  * `whenboat://board?from=…&to=…[&commute=…][&auto=1]` and `whenboat://sailing/{id}`. No
- * https link is one: v1 claims no web host (docs/platforms/android.md "Deep
+ * https link is one: the app claims no web host (docs/platforms/android.md "Deep
  * links"), and `MainActivity` is exported, so an https address in an explicit
  * intent, whatever its host, is ignored rather than read as a route. App
  * shortcuts and the Quick Settings tile also send `whenboat://commute/{evening|morning}`

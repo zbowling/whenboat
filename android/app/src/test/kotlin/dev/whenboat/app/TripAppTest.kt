@@ -328,7 +328,7 @@ class TripAppTest {
 
         vm.chooseGettingThere(GettingThere.Drive)
         runMainUntil { vm.main.value?.gettingThere == GettingThere.Drive }
-        // For this FROM only (per terminal since 2026-12-08): the default stays Walk.
+        // For this FROM only: the default stays Walk.
         assertEquals(GettingThere.Walk.wire, storedSettings().gettingThere)
         assertEquals(GettingThere.Drive.wire, storedSettings().terminals.getValue(from).gettingThere)
         assertTrue(storedSettings().gettingThereAsked)

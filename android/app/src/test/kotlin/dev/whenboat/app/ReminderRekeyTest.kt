@@ -95,7 +95,7 @@ class ReminderRekeyTest {
         }
 
     /**
-     * Third review 2026-12-06: the board for the reminder's pair as the timetable
+     * The board for the reminder's pair as the timetable
      * names it now (TimetableSnapshot.boardFor follows `retired[].replacedBy`).
      * The trip keeps its id; its sailing id, and the board's terminals, carry
      * the terminal's new id.

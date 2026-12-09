@@ -112,7 +112,7 @@ class WoodstockSurfacesTest {
                 .requestedPermissions
                 .orEmpty()
                 .toList()
-        // The next shuttle's Live Update (decision 13a) is off until approved; On my way with location is Later (13b).
+        // The next shuttle's Live Update (decision 13a) is off; On my way with location isn't in Woodstock (13b).
         assertTrue(!LiveFeatures.WOODSTOCK_COUNTDOWN)
         assertTrue("android.permission.POST_PROMOTED_NOTIFICATIONS" !in requested, "the Live Update permission")
         assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" !in requested, "a location foreground service")
@@ -204,7 +204,7 @@ class WoodstockSurfacesTest {
         }
     }
 
-    /** `woodstock://board?from=sf-ferry-building&to=oakland` once showed SF → Oakland under `Towards Oakland`. */
+    /** `woodstock://board?from=sf-ferry-building&to=oakland` never shows SF → Oakland under `Towards Oakland`. */
     @Test
     fun aBoardLinkForAnotherPairChangesNothing() {
         val vm = started()
@@ -236,7 +236,7 @@ class WoodstockSurfacesTest {
         )
     }
 
-    /** Another pair already in settings.browse (as the old link check left it): a cold start shows Towards Oakland. */
+    /** Another pair already in settings.browse (as an unchecked link could leave it): a cold start shows Towards Oakland. */
     @Test
     fun aStoredPairThatIsntTheShuttleStartsOnTowardsOakland() {
         started()

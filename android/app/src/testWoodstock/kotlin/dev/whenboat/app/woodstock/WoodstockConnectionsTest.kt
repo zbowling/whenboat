@@ -94,12 +94,11 @@ class WoodstockConnectionsTest {
     }
 
     /**
-     * Third review 2026-12-06 (major): a rider who has just boarded the 7:42
-     * opens the timetable to see which ferry it meets. Woodstock had no
-     * departed row at all, so the boat and its line were gone the moment it
-     * left. It is listed first under today, with the engine's `departed`, no
-     * arrival (Woodstock shows none), never a button, and the same line it had
-     * before it sailed. The main screen still has no such row.
+     * A rider who has just boarded the 7:42 opens the timetable to see which
+     * ferry it meets. The boat is listed first under today, with the engine's
+     * `departed`, no arrival (Woodstock shows none), never a button, and the
+     * same line it had before it sailed. The main screen still has no such
+     * row.
      */
     @Test
     fun theBoatYoureOnKeepsItsLineInWoodstocksTimetable() {

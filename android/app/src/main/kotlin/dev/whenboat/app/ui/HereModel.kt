@@ -29,8 +29,7 @@ fun AccessMode.browsingMode(): TravelMode = if (this == AccessMode.Drive) Travel
  * minutes leave parking out but whose stepper never moved counts the
  * editor's 5 in its typed minutes ([WindowSettings.parkingMinutes]), but
  * never in the band: 5 is below most terminals' usual parking, and a smaller
- * band's upper bound lets a location leave-by come later (review of the
- * finding 2 fix, 2026-12-06).
+ * band's upper bound lets a location leave-by come later.
  */
 fun WindowSettings.bandParking(): Int? = parkingAndWalkMinutes.takeIf { mode == AccessMode.Drive && includesParkingAndWalk == false }
 

@@ -11,7 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The guard against GlanceSurfacesTest's CI flake (GitHub run 47640023429):
+ * The guard against GlanceSurfacesTest's CI flake:
  * a test that doesn't name its own Application runs on TestWhenBoatApplication
  * (src/test/resources/robolectric.properties), and its afterTest leaves no
  * background startup running into the next test. Without the properties file
