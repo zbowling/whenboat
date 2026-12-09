@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Sends the welcome (the TestFlight links) to everyone on the beta list who
 // never got it: welcome_sent_at IS NULL, not unsubscribed. That happens when
-// the Worker's send failed or the email binding wasn't set up yet; the
+// the Worker's send failed or the email binding wasn't set up; the
 // sign-up is stored either way. One message per person through the
 // Cloudflare Email Sending REST API, then welcome_sent_at is set for each
 // one that went out. If marking one fails (a wrangler or network hiccup),

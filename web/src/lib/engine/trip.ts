@@ -1,15 +1,12 @@
-// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2, a
-// DRAFT built on its recommended defaults): chooseTrip, the manual pick, the
+// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
+// chooseTrip, the manual pick, the
 // trip memory, the default destination, the last departure, the captions and
 // the one spoken announcement. Pure: no I/O, no clock (`now` is always passed
 // in); every date and time of day is the terminal's (`timeZone`), never the
 // device's. Pinned by service/fixtures/trip/cases.json; Swift and Kotlin
 // implement the same rules.
 //
-// Additive: nothing here is called by the board yet, and the old
-// `chooseDirection` (direction.ts) stays beside it until the cleanup step.
-//
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `TRIP` (the tuning, and
+// The open choices live in one place each: `TRIP` (the tuning, and
 // `memoryShape`, open question 4) and `TRIP_CAPTIONS` (question 8).
 
 import { type Lang, tr } from "./i18n";
@@ -21,13 +18,13 @@ import type { DateStatus, DepartureBoard, TerminalRef } from "./types";
 // ─── Open choices ───
 
 /**
- * What the trip memory keeps (open question 4). `nearAndEst` (recommended)
- * keeps the terminal the rider was nearest and the estimate's minutes;
+ * What the trip memory keeps (open question 4). `nearAndEst` keeps the
+ * terminal the rider was nearest and the estimate's minutes;
  * `pairsAndTimes` would drop both, and habit is then keyed by FROM.
  */
 export type MemoryShape = "nearAndEst" | "pairsAndTimes";
 
-/** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
+/** Pinned tuning (the fixtures' `constants`). */
 export const TRIP: {
   memoryShape: MemoryShape;
   keepHours: number;
@@ -418,7 +415,7 @@ function usableFix(fix: TripFix | null | undefined, now: number): fix is TripFix
  * Rule 5 alone, on a choice already made (the board: whether a new fix turns
  * the trip on screen round; the same object back when it doesn't).
  *
- * Rule 5 (field reports 2026-12-08): an automatic choice never shows a trip
+ * Rule 5: an automatic choice never shows a trip
  * towards where the rider plainly is. With a located terminal, that is a TO
  * equal to it; with none, a TO whose straight line from the freshest fix is
  * shorter than FROM's by more than max(3 × accuracy, 150 m), from a fix on

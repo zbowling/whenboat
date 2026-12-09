@@ -250,7 +250,7 @@ export function dateOptions(board: DepartureBoard, now: number, lang: Lang = "en
 
 /**
  * The earliest instant anything on screen can change without new data. It
- * includes every fresh estimate going stale (review finding 5): an earlier
+ * includes every fresh estimate going stale: an earlier
  * estimate that expires can make a boat catchable again, so the board
  * re-renders then, not at midnight or the next departure.
  */

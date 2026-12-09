@@ -66,7 +66,7 @@ for (const replaced of [true, false]) {
 test("a new timetable that renames the commute's terminal, whose catalog fails to load but day files arrive: the cached one answers, never 'No boats'", async ({
   page,
 }) => {
-  // Review of the finding 3 fix: GET /terminals 503 while sb-fx-0002's day files answer 200.
+  // GET /terminals 503 while sb-fx-0002's day files answer 200.
   const { api, problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
   await expect(headline(page)).toHaveText("Leave in 12 min");
   api.set({ version: "sb-fx-0002", renameTerminal: LAGOON, terminalsUnavailable: true });
@@ -158,8 +158,8 @@ test("a terminal retired for good: a change in Settings drops nothing, so a late
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:20 ferry");
 });
 
-// Review 2026-12-06 (#3, low): About read the manifest's version, also when
-// none of that version's day files had arrived and the cached one answered.
+// About names the version that answers: the cached one, until the manifest's
+// version has its day files.
 test("Settings → About names the timetable that answers, not a new one whose day files 404", async ({ page }) => {
   const { api } = await openBoard(page, { prefs: COMMUTE_PREFS });
   const about = page.locator("#s-timetable");
@@ -181,7 +181,6 @@ test("Settings → About names the timetable that answers, not a new one whose d
   await expect(about).toHaveText("Timetable: Demo (synthetic) · version sb-fx-0002 · verified through Sun Feb 28");
 });
 
-// Review 2026-12-06 (low): a blank where a terminal's name should be, for one no catalog knows.
 test("a stored terminal no catalog knows: the trips list shows the stored id, never a blank, and nothing is dropped", async ({
   page,
 }) => {

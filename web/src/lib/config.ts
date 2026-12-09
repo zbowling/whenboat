@@ -10,7 +10,7 @@ export const REGION = "sfbay";
  * spec's v1 defaults: towards Oakland only (towards Alameda is off, Q5),
  * T 7 and M 25, San Francisco and South San Francisco. The spec publishes
  * these six fields in the terminal catalog (`connections`, Build order step
- * 3), which isn't built yet; until it is, the board's full timetable uses
+ * 3). The catalog doesn't carry them, so the board's full timetable uses
  * this copy, and `test/timetable-connections.test.ts` keeps it equal to the
  * fixtures' `config` (service/fixtures/connections/cases.json).
  */
@@ -55,11 +55,11 @@ export const APP_VERSION: string = version;
 
 /**
  * The build-time flag for anonymous route counts (`POST /v1/telemetry`,
- * docs/privacy/telemetry.md). **Off in v1** (decision 2026-12-06: "No
- * telemetry in v1; opt-in later"). While it is false the board sends no
- * count and keeps no once-a-day log (it removes one an earlier build left),
- * and Settings has no switch or copy about route counts, whatever the stored
- * preferences say. A later version may turn it on, as opt-in only: off until
+ * docs/privacy/telemetry.md). **Off in v1** (AGENTS.md, invariant 5). While
+ * it is false the board sends no count and keeps no once-a-day log (it
+ * removes one an earlier build left), and Settings has no switch or copy
+ * about route counts, whatever the stored preferences say. A build that
+ * turns it on makes it opt-in only: off until
  * the rider turns it on (`Prefs.telemetry`, false by default), never while the
  * browser sends Global Privacy Control, and only after the privacy policy says
  * so.

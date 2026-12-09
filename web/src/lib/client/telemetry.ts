@@ -1,6 +1,6 @@
 // Anonymous route counts (see /v1/telemetry in the API contract). Off in v1:
 // TELEMETRY_AVAILABLE (lib/config.ts) is false, so nothing here sends or
-// records anything. The code stays for a later opt-in version: at most one
+// records anything. The code is kept for an opt-in build: at most one
 // `route` event per terminal pair per day, only when the rider turned it on,
 // never when the browser sends Global Privacy Control. JSON body only — no
 // query strings, no identifiers, no cookies.

@@ -42,7 +42,7 @@ for (const name of ["privacy", "terms", "licenses", "support"]) {
   });
 }
 
-// Review 2026-12-06 (section E): Woodstock's Settings link to these pages
+// Woodstock's Settings link to these pages
 // (Privacy, Terms, Licenses & data sources), so each must say it covers Woodstock.
 for (const name of ["privacy", "terms", "licenses"]) {
   test(`/${name} covers Woodstock by WhenBoat, which links to it`, async ({ page }) => {

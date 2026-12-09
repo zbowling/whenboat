@@ -39,7 +39,7 @@ async function fits(page: Page) {
 test("the second operator's pair: its own timetable in the footnote, both operators credited", async ({ page }) => {
   const { problems } = await openLarkspur(page, `${MON}T16:51:00-08:00`);
   await expect(page.locator("#to-name")).toHaveText("Larkspur Ferry Terminal");
-  // A new visitor, 10 min to the terminal and the default 5 early (2026-12-07): the 5:28 means leaving by 5:13.
+  // A new visitor, 10 min to the terminal and the default 5 early: the 5:28 means leaving by 5:13.
   await expect(headline(page)).toHaveText("Leave in 22 min");
   await expect(detail(page)).toHaveText("Leave by 5:13 · 5:28 ferry");
   // In departure order, whichever arrives first.

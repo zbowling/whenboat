@@ -163,7 +163,7 @@ test("first visit with no network and no bundled timetable: honest, no fabricate
 });
 
 test.describe("route counts: none in v1", () => {
-  // Decision 2026-12-06: no telemetry in v1 (TELEMETRY_AVAILABLE is off).
+  // v1 sends no telemetry (AGENTS.md, invariant 5; TELEMETRY_AVAILABLE is off).
   const telemetryCalls = (urls: string[]) => urls.filter((u) => u.includes("/v1/telemetry"));
 
   test("never sent, even with settings from an earlier build that had them on", async ({ page }) => {

@@ -19,8 +19,8 @@
 //                   Apache-2.0, but the repository stays private until it is
 //                   published (docs/release/open-source.md).
 //   SHOW_PLAY=true  link both apps' Google Play listings (site/lib/stores.ts).
-//                   Default: off, while the Play listings aren't live yet;
-//                   Android then reads "coming soon to Google Play".
+//                   Default: off until the Play listings are live; Android
+//                   then reads "coming soon to Google Play".
 //   SITE_NOW=<ISO>  the build clock the hero's pinned weekday is derived from
 //                   (default: the real time; tests and screenshots pin it).
 import react from "@astrojs/react";

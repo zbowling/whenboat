@@ -101,7 +101,7 @@ test("/support quotes only what the board shows: the footnote's source, the vers
 
 test("a shared link says 'Leave by' with the default time to the terminal", async ({ page }) => {
   await openBoard(page, { path: LINK });
-  // A new visitor: the default 10 minutes and the default 5 early (2026-12-07). A link is a pick.
+  // A new visitor: the default 10 minutes and the default 5 early. A link is a pick.
   await expect(headline(page)).toHaveText("Leave in 17 min");
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expect(page.locator("#caption-text")).toHaveText("YOUR CHOICE");
@@ -319,8 +319,8 @@ test("realtime overlay: estimates and cancellations are words", async ({ page })
   await expect(page.locator("#net")).toBeHidden();
 });
 
-// Review 2026-12-06 (section B): `past leave time est. 5:28, arrives at 5:45 PM`
-// split the row words from the arrival.
+// `past leave time est. 5:28, arrives at 5:45 PM` would split the row words
+// from the arrival.
 test("a row with an estimate and no button is heard in the order shown: words, arrival, estimate", async ({ page }) => {
   await openBoard(page, {
     prefs: COMMUTE_PREFS,

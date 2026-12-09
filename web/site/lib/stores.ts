@@ -7,9 +7,8 @@
 // Pure and flag-free: the pages pass SHOW_PLAY (lib/flags.ts) in, so the unit
 // tests (site/test/stores.test.ts) cover both states without a build.
 //
-// The App Store listings went live on 2026-12-08. The Google Play listings
-// are in review and answer 404 until Google approves them, so they are linked
-// only with SHOW_PLAY=true (docs/marketing/site.md, "Flags and hosting").
+// The Google Play listings answer 404 until Google approves them, so they are
+// linked only with SHOW_PLAY=true (docs/marketing/site.md, "Flags and hosting").
 
 export type App = "whenboat" | "woodstock";
 

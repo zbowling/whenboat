@@ -322,7 +322,7 @@ async function advisory(page: Page, scheme: "light" | "dark" = "light") {
   await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
   await openBoard(page, { path: SHUTTLE, mock: { advisories: [WOODSTOCK_OUT, HOLIDAY_WEEK] } });
   await expect(page.locator("#advisory .adv-header")).toHaveText(WOODSTOCK_OUT.header);
-  // A new visitor: 10 min to the dock and the default 5 early (2026-12-07); the 5:15 leaves at 5:00.
+  // A new visitor: 10 min to the dock and the default 5 early; the 5:15 leaves at 5:00.
   await expect(headline(page)).toHaveText("Leave in 12 min");
 }
 
@@ -577,7 +577,7 @@ test("two operators: a lapsed operator's pair at 320 px", async ({ page }) => {
 // ---------- The journey line (commute-model.md "The journey line") ----------
 // `You · 0.6 mi away · 26 min walk` above FROM from the fixtures' synthetic
 // table (travel/cases.json `crow-999-m`: 1,000,889 mm, walk 9–26 min), and
-// the dots fading out after TO. Compare with the design review's A6 compact.
+// the dots fading out after TO.
 const CROW_999 = { kind: "fix", latitude: 37.806502, longitude: -122.3957, accuracy: 0.5 } as const;
 /** Outside both of t-dock's grids, 7.1 mi from gate A: no estimate, so the distance and no leg. */
 const FAR_NORTH = { kind: "fix", latitude: 37.9, longitude: -122.3957, accuracy: 20 } as const;

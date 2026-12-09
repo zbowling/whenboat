@@ -27,7 +27,7 @@
     "production": {
       "name": "whenboat-web",
       "workers_dev": false,
-      // The board is the whenboat.app apex (decision). The zone must be
+      // The board is the whenboat.app apex. The zone must be
       // on the deploying Cloudflare account; wrangler creates the DNS record for
       // a custom domain. whenboat.com belongs to the marketing site.
       "routes": [{ "pattern": "whenboat.app", "custom_domain": true }],

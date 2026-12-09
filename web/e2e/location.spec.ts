@@ -59,7 +59,7 @@ test("off until the rider says so: the switch is there, and nothing is asked", a
   await stubGeolocation(page, { state: "prompt" });
   const table = await serveTravelTable(page);
   await openBoard(page, { path: LINK });
-  // A new visitor: 10 minutes and the default 5 early (2026-12-07).
+  // A new visitor: 10 minutes and the default 5 early.
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await openSettings(page);
   const section = page.locator("#s-here");
@@ -329,7 +329,7 @@ test("by bike from a terminal the table has no bike layer for: the usual time, n
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
 });
 
-// Driver defaults (decision 2026-12-07, provisional): a driver's
+// Driver defaults (travel-time.md, "Driver defaults"): a driver's
 // leave-by takes the terminal's boarding line on its commute-hour boats. The
 // synthetic dock stands in for Alameda Seaplane; the mock's 7:00 to San
 // Francisco: 23 + 8 = 31 min, so leave by 6:29.
@@ -631,7 +631,7 @@ test("a no from the browser while it reports the grant (the device blocks it): L
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
 });
 
-// Review 2026-12-06 (S1): the sheet read the fix once, when it opened.
+// The sheet reads every fix, not only the one it opened with.
 test("a fix that arrives while the reminder sheet is open: the sheet says the boat can't be reached, without reopening", async ({
   page,
 }) => {

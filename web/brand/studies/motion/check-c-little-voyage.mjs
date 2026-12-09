@@ -10,22 +10,22 @@
 //    edge boards' ranges, the mock's headline, detail, next, notes, spoken
 //    summary and first three rows are identical to computeAnswer in
 //    web/src/lib/engine (unchanged). `answer.spoken` is compared whole: the
-//    boarding sentence is its own field now, so nothing is excluded. One
+//    boarding sentence is its own field, so nothing is excluded. One
 //    PROPOSED engine change is allowed for: Woodstock's rule-2 note drops
 //    "usual" (`Past your leave time for the 5:04 ferry`, the engine's existing
 //    location wording), so for Woodstock boards the engine's
 //    `Past your usual leave time` is read as `Past your leave time`.
 // 2. Fixtures. The location stills (here-tight, here-cannot) match the
 //    fixtures' expected h12 text, spoken summary and row statuses.
-// 3. The track (PROPOSED, no engine yet), every second from 6 AM to midnight
+// 3. The study's own track (PROPOSED), every second from 6 AM to midnight
 //    on every scrubbable board, with the shuttle's boarding lead pending and
 //    at 4: the in-port boats are exactly the rows' `past leave time` set; a
 //    boat leaves the track only at its departure; no boat for another day;
 //    one label at most, never without a boarding phase, never in No more
 //    boats today without a reach class, never for the shuttle while its lead
 //    is pending; boats step only in the second the number changes; the
-//    answer and the track hold until `validUntil`; and the review's named
-//    instants (close headway, last boat, long trip).
+//    answer and the track hold until `validUntil`; and the named instants
+//    (close headway, last boat, long trip).
 //
 // Boards (as study A's, so the studies compare like for like):
 //   wbE  WhenBoat, the fixture board evening-12-min (Mon Dec 7) without its 4:35
@@ -262,7 +262,7 @@ for (const key of ["wbE", "wbM", "wsO", "wsA", "wbH", "wbS", "wbL"]) {
   }
 }
 
-// The review's named instants.
+// The named instants.
 const named = [
   ["wbH", H(17, 15) + 0.001, (a) => a.track.boats.some((b) => b.dep === H(17, 20) && b.role === "pastLeave" && b.phase === "boarding" && !b.noted)
     && a.track.boats.some((b) => b.dep === H(17, 35) && b.noted) && a.track.boarding?.label === "5:20 likely boarding", "close headway 5:15:00.001: the 5:20 stays boarding, the 5:35 is noted"],

@@ -52,7 +52,7 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
   await expect(lines(day(page, "2026-12-09"))).toHaveText([TWO, SOUTH]);
   await expect(lines(day(page, "2026-12-08"))).toHaveCount(0);
 
-  // A new visitor: the default 10 minutes to the dock and the default 5 early (2026-12-07).
+  // A new visitor: the default 10 minutes to the dock and the default 5 early.
   // Heard once, inside the row's one button: after the row words, before the reminder state.
   await expect(sailing(t, "W2").getByRole("button")).toHaveAccessibleName(
     `5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. ${TWO_HEARD}. Remind me to leave`,

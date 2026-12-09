@@ -1,13 +1,12 @@
-// Where you are (docs/domain/commute-model.md section 2, a DRAFT built on its
-// recommended defaults): at a terminal, which of two is nearer, the closest
+// Where you are (docs/domain/commute-model.md section 2): at a terminal,
+// which of two is nearer, the closest
 // terminal across the whole travel table, and the hold that keeps one-shot
 // fixes from flipping the screen. Pure: no I/O, no clock (`now` is always
 // passed in), integer arithmetic only except `r = ⌈2 × accuracy⌉`. Pinned by
 // service/fixtures/near/cases.json; Swift and Kotlin implement the same rules.
 //
-// Additive: nothing here is called by the answer engine or the board yet.
-// Never stored, logged, sent or put into a URL (the results are in memory
-// only, like the fix itself).
+// The results are never stored, logged, sent or put into a URL: they are in
+// memory only, like the fix itself.
 
 import {
   decodeLayer,
@@ -19,7 +18,7 @@ import {
   type TravelTerminal,
 } from "./travel";
 
-// ─── Constants (pinned by the fixtures' `constants`; all UNVERIFIED tuning) ───
+// ─── Constants (pinned by the fixtures' `constants`) ───
 
 export const NEAR = {
   maxAgeSeconds: 120,

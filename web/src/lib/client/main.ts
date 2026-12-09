@@ -195,7 +195,7 @@ interface Term extends TerminalRef {
 const CLOSEST = "__closest";
 /** A look is recorded once the screen has shown one trip this long (commute-model.md, "Trip memory"). */
 export const LOOK_AFTER_MS = 10_000;
-/** The first frame's wait for the first fix before the caption shows (commute-model.md, UNVERIFIED tuning). */
+/** The first frame's wait for the first fix before the caption shows (commute-model.md). */
 export const FIRST_FRAME_MS = 1_000;
 
 /**
@@ -248,7 +248,7 @@ export function boot() {
   const sysClock = systemClock();
   const clock = () => resolveClock(prefs.clock, sysClock);
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  /** The journey line's units from the browser's region (no setting yet: open question J5). */
+  /** The journey line's units from the browser's region; there is no setting (open question J5). */
   const units = distanceUnits(browserRegion());
   // The bundled timetable, loaded only as the last fallback (see sync()).
   let snapshot: Snapshot | null = null;

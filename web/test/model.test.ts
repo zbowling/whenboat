@@ -1,7 +1,7 @@
 // The board's view model (src/lib/client/model.ts) on the golden scenarios:
 // its row words and footnote are the engine's strings, unchanged (with and
 // without location), its rows' leave-bys follow the answer's basis, and its
-// one timer wakes when a fresh estimate goes stale (review finding 5).
+// one timer wakes when a fresh estimate goes stale.
 import { describe, expect, it } from "vitest";
 import {
   computeAnswer,

@@ -1,4 +1,4 @@
-// Renders motion study A, "Quiet tide" (round 2), to PNGs and checks its motion
+// Renders motion study A, "Quiet tide", to PNGs and checks its motion
 // and accessibility rules. Run from web/:
 //   node brand/studies/motion/build-a-quiet-tide.mjs   (refresh the engine data first, if the engine changed)
 //   node brand/studies/motion/shoot-a-quiet-tide.mjs

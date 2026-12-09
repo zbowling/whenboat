@@ -21,7 +21,7 @@ const foot = (page: Page) => page.locator("#assume");
 
 test("every change acts at once and is saved as it's made: Done and Escape only close", async ({ page }) => {
   const { problems } = await openBoard(page, { path: LINK });
-  // A new visitor: 10 minutes to the terminal and the default 5 early (2026-12-07).
+  // A new visitor: 10 minutes to the terminal and the default 5 early.
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await page.locator("#open-settings").click();
   const settings = page.locator("#settings");

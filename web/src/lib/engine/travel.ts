@@ -6,8 +6,8 @@
 // integer rules.
 //
 // The web board reaches it from a browser's position only while `Estimate
-// from my location` is on (src/lib/client/here-session.ts; decision
-// 2026-12-06). The answer engine takes the in-memory `Here` state as an
+// from my location` is on (src/lib/client/here-session.ts). The answer
+// engine takes the in-memory `Here` state as an
 // optional input (answer.ts), and with none every rule is unchanged.
 
 import { type Lang, tr } from "./i18n";
@@ -127,7 +127,7 @@ export interface TravelBand extends Band {
 
 export type Lookup = { off: OffReason; band: null } | { off: null; band: TravelBand };
 
-// ─── Constants (pinned by the fixtures' `constants`; all UNVERIFIED tuning) ───
+// ─── Constants (pinned by the fixtures' `constants`) ───
 
 interface ModeLimits {
   maxAgeSeconds: number;

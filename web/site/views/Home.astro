@@ -249,10 +249,8 @@ const betaAction = lang === "en" ? "/api/beta" : `/api/beta?lang=${lang}`;
     </h2>
     <div class="lg:col-span-6 lg:col-start-7">
       <ul class="m-0 grid list-none gap-x-10 gap-y-6 p-0 text-[17px] leading-[1.5] text-ink2 sm:grid-cols-2">
-        {/* "Location stays on your device": draft from docs/marketing/pitch.md B1 (approved copy to confirm; not
-             deployed: awaiting approval, see docs/marketing/site.md), made true for the web board too
-             (decision 2026-12-06): location is optional on whenboat.app, never on this site. Follows
-             commute-model.md's Settings footer. */}
+        {/* "Location stays on your device" (docs/marketing/pitch.md B1): location is optional on
+             whenboat.app, never on this site. Follows commute-model.md's Settings footer. */}
         {t.priv.map((item) => (
           <li>
             <span class="block font-bold text-ink">{item.b}</span>

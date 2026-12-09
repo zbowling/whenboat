@@ -117,7 +117,7 @@ test("a tap writes Settings' choice and the answer follows at once; Settings sho
   await expect(foot(page)).toContainText("drive from here");
   await expect(page.locator("#detail")).not.toHaveText(before ?? "");
   expect(await pressed(page)).toEqual(["Drive"]);
-  // For this trip's FROM only (per terminal since 2026-12-08): the default stays Walk.
+  // For this trip's FROM only: the default stays Walk.
   expect(await storedPrefs(page)).toMatchObject({
     gettingThere: "walk",
     gettingThereAsked: true,

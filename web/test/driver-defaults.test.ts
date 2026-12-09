@@ -1,6 +1,6 @@
 // Driver defaults on the web board (docs/domain/travel-time.md, "Driver
-// defaults", decision 2026-12-07, provisional): the commute editor
-// starts at an approved terminal's parking, and the plan the board builds for
+// defaults"): the commute editor starts at the parking of a terminal with a
+// boarding line, and the plan the board builds for
 // a driver migrated to the commute model keeps the fixtures' leave-by, so the
 // pinned real trip reads `Leave now` with the location switch off. That the bundled numbers are the region
 // config's is the service's check (service/test/unit/driver-defaults.test.ts).
@@ -51,7 +51,7 @@ describe("the bundled driver defaults", () => {
   });
 
   it("the commute editor starts at Seaplane's 12, and at the 5 it always had at every other terminal", () => {
-    // Only a terminal with approved driver defaults (it lists a line) moves the editor: open question D3.
+    // Only a terminal whose driver defaults list a line moves the editor: open question D3.
     expect(commuteUsual(SEAPLANE)).toBe(12);
     expect(parkingDefault(SEAPLANE)).toBe(12);
     for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE)) {
@@ -126,7 +126,7 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
 
   it("no migrated driver's leave-by moves later: kept parking is the same, an own door-to-gate total is earlier by the line", () => {
     // After the move one typed number is all there is, so a driver's own total takes the line too:
-    // 8 minutes earlier in the line's hours, never later (NOT PINNED: commute-model.md has no fixture for it).
+    // 8 minutes earlier in the line's hours, never later (no fixture pins it).
     const leaveBy = (name: string, p: ReturnType<typeof drivePrefs>) => {
       const sc = loadJSON(`scenarios/${name}.json`);
       const s = sc.board.sailings.find((x: { id: string }) => x.id.includes(":M0725:"));

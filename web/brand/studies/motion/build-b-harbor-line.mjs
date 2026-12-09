@@ -8,10 +8,10 @@
 // The bundle goes between the ENGINE:BEGIN / ENGINE:END lines of the page,
 // so the study stays one self-contained file that opens from disk.
 //
-// What the engine does NOT have yet (proposed in spec-draft.md §4 and §10):
-// the track (positions, phases) and the two boarding strings, `Likely
-// boarding` and `The 5:20 PM ferry is likely boarding`. The page computes
-// those from the spec's formulas, marks them PROPOSED, and takes the time in
+// The study computes its own track (spec-draft.md §4 and §10): the
+// positions, phases and the two boarding strings, `Likely boarding` and
+// `The 5:20 PM ferry is likely boarding`, from the spec's formulas. It marks
+// them PROPOSED and takes the time in
 // the sentence from the engine's own fullTime().
 import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";

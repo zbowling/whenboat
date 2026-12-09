@@ -42,7 +42,7 @@ test("a WhenBoat advisory is one banner above the answer, and the answer doesn't
   expect(route.y + route.height).toBeLessThanOrEqual(box.y);
 
   // Banner only: a NO_SERVICE advisory removes nothing.
-  // A new visitor: the default 10 minutes to the dock and the default 5 early (2026-12-07).
+  // A new visitor: the default 10 minutes to the dock and the default 5 early.
   await expect(headline(page)).toHaveText("Leave in 12 min");
   await expect(detail(page)).toHaveText("Leave by 5:00 · 5:15 ferry");
   expect(await rowTexts(page)).toEqual([

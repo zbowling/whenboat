@@ -7,14 +7,13 @@
 // shape" and section 8): the pace, the buffer, `Getting there`, the switch
 // and a time per terminal. Saved commutes and the browse minutes stay as a
 // legacy passthrough for one release, so a rolled-back build still reads
-// them; nothing on the board reads them any more. Schema 7 (decision
-// 2026-12-08, "reset 0 to 5 for beta 3 users"): schema 6 started `Arrive
+// them; nothing on the board reads them. Schema 7: schema 6 started `Arrive
 // early` at 0, so a stored 0 becomes the default 5 once; the schema written
 // with it is the marker, so a 0 the rider chooses afterwards is kept.
-// Schema 8 (decision 2026-12-08, 1.1): `Walk or drive` is gone, so a
+// Schema 8 (1.1): `Walk or drive` is gone, so a
 // stored `gettingThere: "auto"` becomes `walk` once (the sanitizer reads any
 // value it doesn't know as walk too, so nothing ever breaks on an old one).
-// Schema 9 (decision 2026-12-08, "Yes, per terminal"): the way of
+// Schema 9: the way of
 // getting there is remembered per terminal (`terminals[id].gettingThere`),
 // the app-wide `gettingThere` being the default for a terminal with no
 // choice of its own. A stored `auto` becomes per-terminal choices once
@@ -94,9 +93,9 @@ export interface TerminalTime {
    */
   drove?: boolean;
   /**
-   * The rider's way of getting to this terminal (per terminal since
-   * 2026-12-08): the main screen's row and Settings write it for the trip's
-   * FROM. Absent: the app-wide `gettingThere`, the default (pace.ts
+   * The rider's way of getting to this terminal: the main screen's row and
+   * Settings write it for the trip's FROM. Absent: the app-wide
+   * `gettingThere`, the default (pace.ts
    * `gettingThereFor`).
    */
   gettingThere?: GettingThere;
@@ -283,12 +282,12 @@ const MIGRATIONS: Record<number, (old: Raw) => Raw> = {
       return { ...r, morning: leg(r.morning), evening: leg(r.evening) };
     }),
   }),
-  // Route counts become opt-in (2026-12-06). Earlier builds had them on
+  // Route counts become opt-in. Earlier builds had them on
   // unless the rider turned them off, so no saved `true` was ever a choice to
   // share: every earlier value becomes off.
   2: (old) => ({ ...old, schema: 3, telemetry: false }),
-  // Location (decision 2026-12-06, the web board too): the switch,
-  // off; browsing walks, with the terminal's usual parking for a drive.
+  // Location: the switch off; browsing walks, with the terminal's usual
+  // parking for a drive.
   3: (old) => ({
     ...old,
     schema: 4,

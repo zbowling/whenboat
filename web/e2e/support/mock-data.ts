@@ -159,7 +159,7 @@ const schedule = (o: MockOptions) => ({
   coverage: o.coverage === undefined ? FIXTURE_COVERAGE : o.coverage,
 });
 
-/** Same shape the service's manifest uses (service/src/api/app.ts): license is null until verified. */
+/** Same shape the service's manifest uses (service/src/api/app.ts), with `license` null. */
 export const OPERATOR = {
   id: "sfbayferry",
   name: "San Francisco Bay Ferry",

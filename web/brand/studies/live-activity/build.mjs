@@ -335,7 +335,7 @@ const html = `<!doctype html>
   .w1 .lead { font-size: 13px; } .w1 .tm { font-size: 24px; line-height: 26px; letter-spacing: -0.4px; } .w1 .wh { font-size: 21px; line-height: 26px; font-weight: 700; color: var(--num); }
   .w2 { margin-top: 2px; font-size: 12.5px; line-height: 16px; color: var(--ink2); }
 
-  /* Android: system-drawn (a mock). Colors, fonts and the chip are the system's (UNVERIFIED). */
+  /* Android: system-drawn, so this is a mock of the system's colors, fonts and chip. */
   .a-light { --a-bg: #F4F4F6; --a-ink: #1B1B1F; --a-ink2: #46464F; --a-seg: #1B6CD8; --a-chip: #1B6CD8; --a-chipink: #fff; --boat: #1B1B1F; --dash: #1B6CD8; }
   .a-dark  { --a-bg: #26272B; --a-ink: #E6E1E5; --a-ink2: #C4C6CF; --a-seg: #5E8DCC; --a-chip: #FFC93C; --a-chipink: #0B1626; --boat: #E6E1E5; --dash: #5E8DCC; }
   .ad { width: 360px; }

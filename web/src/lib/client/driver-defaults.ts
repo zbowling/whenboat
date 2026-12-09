@@ -1,6 +1,6 @@
 // Driver defaults the board needs without the travel table
-// (docs/domain/travel-time.md, "Driver defaults", decision 2026-12-07,
-// provisional): each terminal's usual park-and-walk minutes and its
+// (docs/domain/travel-time.md, "Driver defaults"): each terminal's usual
+// park-and-walk minutes and its
 // boarding-line windows, bundled from the region config
 // (src/data/sfbay-driver-defaults.json, pinned to
 // service/src/regions/sfbay.ts by the service's
@@ -32,17 +32,16 @@ export const usualParking = (terminal: string | null): number | null =>
 
 /**
  * The terminal's usual parking as a commute editor may use it, or null. Only
- * a terminal whose driver defaults were approved counts, which for now
- * reads as: it lists a boarding line (Alameda Seaplane alone). Every other
- * terminal's number is still the band's estimate and nothing more, so its
- * editor keeps the 5 it always had (open question D3).
+ * a terminal whose driver defaults list a boarding line counts (Alameda
+ * Seaplane). Every other terminal's number is the band's estimate and
+ * nothing more, so its editor keeps the 5 it always had (open question D3).
  */
 export const commuteUsual = (terminal: string | null): number | null =>
   terminal && (TERMINALS[terminal]?.line?.length ?? 0) > 0 ? usualParking(terminal) : null;
 
 /**
  * Where a commute's `Parking and walk to the gate` starts for a drive from
- * `terminal`: the approved usual minutes (`commuteUsual`), never under the 5
+ * `terminal`: the usual minutes (`commuteUsual`), never under the 5
  * every terminal started at before (a default only ever moves a leave-by
  * earlier); 5 everywhere else. A number the rider saved is never rewritten.
  */

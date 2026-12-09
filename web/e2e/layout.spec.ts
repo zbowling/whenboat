@@ -1,4 +1,4 @@
-// Layout at the widths and text sizes the v3 review measured: the two-column
+// Layout at the widths and text sizes that matter: the two-column
 // board from 720 px (iPad portrait included), 200 % zoom on a phone, and a
 // larger default text size. Text is measured line by line with DOM Ranges.
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -199,9 +199,9 @@ for (const width of [390, 320])
     expect(await noHorizontalScroll(page)).toBe(true);
   });
 
-// Review 2026-12-06 (section B): at 200 % zoom the arrival is itself wider than
-// the row and breaks; its second line started in the clipped gutter, losing
-// its first characters.
+// At 200 % zoom the arrival is itself wider than the row and breaks; its
+// second line must not start in the clipped gutter and lose its first
+// characters.
 test("200% zoom: an arrival too long for the row breaks, and no line of it is clipped", async ({ page }) => {
   await page.setViewportSize({ width: 195, height: 422 });
   await openBoard(page, { prefs: COMMUTE_PREFS });
@@ -237,7 +237,7 @@ test("200% zoom: an arrival too long for the row breaks, and no line of it is cl
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-// Review 2026-12-06 (section B): the selected row's emphasis took its arrival with it.
+// The selected row's emphasis must not take its arrival with it.
 test("the selected row emphasises its words, not its arrival (as in the apps)", async ({ page }) => {
   await openBoard(page, { prefs: COMMUTE_PREFS });
   const style = (sel: string) =>

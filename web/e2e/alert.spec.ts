@@ -625,9 +625,8 @@ test("a sheet open on the 5:20 with no alert follows a renamed trip: arming it a
   expect([stored.key, stored.fireAt]).toEqual(["sfbay|2026-12-07|A1N|sf-ferry-building", Date.parse(at("16:59:00"))]);
 });
 
-// Review 2026-12-06 (S1): the open sheet was drawn once, when it opened, and
-// then only when the stored alert changed. travel-time.md, "The reminder
-// sheet": it is worked out from the live clock and fix.
+// An open sheet is worked out from the live clock and fix, not only when it
+// opens or the stored alert changes (travel-time.md, "The reminder sheet").
 test("an open reminder sheet follows the clock: its alert time passes while it's open", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("16:48:00") });
@@ -677,8 +676,8 @@ test("an open reminder sheet follows the clock at the rider's own minutes too", 
   await expect(sheet.locator("#r-arm")).toBeEnabled();
 });
 
-// Review 2026-12-06 (low): the alert's board was built from the terminal ids
-// saved with it, never through `retired[].replacedBy` like every other saved id.
+// The alert's board reads its saved terminal ids through
+// `retired[].replacedBy`, like every other saved id.
 test("a new timetable renames the alert's terminal: the alert stays on its boat and sounds at 5:00, once", async ({
   page,
 }) => {
@@ -713,9 +712,9 @@ test("a new timetable renames the alert's terminal: the alert stays on its boat 
   expect(problems).toEqual([]);
 });
 
-// Third review 2026-12-06 (major): the alert followed a renamed terminal but an
-// open sheet kept the TerminalRefs it was opened with, so its board was empty:
-// `That sailing is no longer in the timetable`, against the board's `Reminder set`.
+// An open sheet follows a renamed terminal too. With the TerminalRefs it was
+// opened with, its board would be empty and say
+// `That sailing is no longer in the timetable` beside the board's `Reminder set`.
 for (const armed of [true, false]) {
   test(`a new timetable renames the terminal under an open sheet (${armed ? "its alert armed" : "no alert"}): the sheet stays on its boat`, async ({
     page,
@@ -759,8 +758,8 @@ for (const armed of [true, false]) {
   });
 }
 
-// Third review 2026-12-06: the live redraw disabled a focused `Set leave alert`
-// and the focus fell to <body> inside the modal dialog.
+// A live redraw that disables a focused `Set leave alert` must not drop the
+// focus to <body> inside the modal dialog.
 test("an open reminder sheet whose alert time passes keeps the focus in the sheet", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("16:48:00") });
@@ -774,8 +773,8 @@ test("an open reminder sheet whose alert time passes keeps the focus in the shee
   await expect(sheet.locator("#r-message").getByRole("button", { name: "Use the 6:05 PM ferry" })).toBeFocused();
 });
 
-// Third review 2026-12-06: the armed alert sounded with its own sheet open, and
-// the sheet said `Time to leave now` over `Boat horn set for 5:00 PM`.
+// The armed alert sounds with its own sheet open: the sheet must not say
+// `Time to leave now` over `Boat horn set for 5:00 PM`.
 test("the alert sounds while its own sheet is open: the sheet stops saying it is set", async ({ page }) => {
   await instrument(page);
   await openBoard(page, { prefs: COMMUTE_PREFS, at: at("16:48:00") });

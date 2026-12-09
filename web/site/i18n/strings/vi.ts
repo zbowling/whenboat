@@ -1,5 +1,5 @@
-// whenboat.com in Vietnamese. Machine translation, not yet reviewed by a
-// native speaker (docs/localization.md, Status).
+// whenboat.com in Vietnamese. Machine translation; its native-speaker check
+// is tracked in docs/localization.md, Status.
 import type { Strings } from "./en";
 
 const vi: Strings = {

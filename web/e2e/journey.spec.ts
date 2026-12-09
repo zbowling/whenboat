@@ -185,7 +185,7 @@ test("a wrapped line: it breaks between parts, and no line ends or starts with a
 
 test("location off: today's route, and the dots after TO still fade out", async ({ page }) => {
   await openBoard(page, { path: "/?from=sf-ferry-building&to=alameda-seaplane" });
-  // A fresh board's 10 min to the terminal and its 5 min early (the default since build 4).
+  // A fresh board's 10 min to the terminal and its default 5 min early.
   await expect(detail(page)).toHaveText("Leave by 5:05 · 5:20 ferry");
   await expectNoLine(page);
   const dots = page.locator(".route .line .after span");

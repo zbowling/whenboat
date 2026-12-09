@@ -3,9 +3,9 @@
 // functions, the board summary chooseTrip reads, and the migration from
 // saved commutes. Pure: no I/O, no clock.
 //
-// `tripFromCommutes` is pinned by service/fixtures/migration/cases.json
-// (fixture plan H). The plan (fixture plan E) is NOT PINNED BY FIXTURES YET
-// as a whole; its parts are (pace/cases.json `usualLine`, `rowTravel`). web/test/commute-answer.test.ts and
+// `tripFromCommutes` is pinned by service/fixtures/migration/cases.json.
+// The plan has no fixture as a whole; its parts do (pace/cases.json
+// `usualLine`, `rowTravel`). web/test/commute-answer.test.ts and
 // web/test/commute-migration.test.ts check it against the worked examples
 // and tables written by hand in commute-model.md; where that page leaves a
 // choice open, the conservative reading is built and named in a comment.
@@ -217,7 +217,7 @@ export interface MigratedTrip {
      * a drive leg left from it, so its typed time keeps the terminal's
      * boarding-line allowance, as that leg's leave-by had it. `gettingThere`:
      * its own Drive, when the legs mix walking and driving and every walk or
-     * drive leg from this terminal drove (per terminal since 2026-12-08).
+     * drive leg from this terminal drove.
      */
     terminals: Record<string, { typedMinutes: number; ownTime: boolean; drove?: true; gettingThere?: "drive" }>;
     /** A browse time the rider changed from the default 10: every terminal with no time of its own takes it. Null: none. */
@@ -254,7 +254,7 @@ function windowMiddle(leg: LegacyLeg, fallback: number): number {
  * terminal's typed time, the margin becomes the buffer, and the default
  * commute seeds the trip and two memory entries.
  *
- * Pinned by service/fixtures/migration/cases.json (fixture plan H), which
+ * Pinned by service/fixtures/migration/cases.json, which
  * Apple's `TripSetup.migrate` and Android's core `tripFromCommutes` run too.
  * The rule every reading keeps: no route's leave-by moves later on the day of
  * the update.
@@ -269,8 +269,7 @@ function windowMiddle(leg: LegacyLeg, fallback: number): number {
  *   time, and `drove` when either leg drove: the page's "fill terminals not
  *   set yet" would move the other commute's leave-by later.
  * - `gettingThere` reads every commute's legs, as on Android. With a mix,
- *   a terminal every walk or drive leg from which drove gets its own Drive
- *   (the way of getting there is per terminal since 2026-12-08).
+ *   a terminal every walk or drive leg from which drove gets its own Drive.
  * - The buffer is the largest margin the rider had anywhere: every commute
  *   leg and the browse margin (every route that wasn't a commute used it).
  * - A browse time the rider changed from the default 10 applied to every
@@ -402,8 +401,8 @@ export type MigratingTerminal = { gettingThere?: string | null } & Record<string
 
 /**
  * A stored app-wide `Getting there` in the per-terminal model
- * (migration/cases.json `gettingThere`; decision 2026-12-08, "Yes,
- * per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
+ * (migration/cases.json `gettingThere`). A stored `auto` (`Walk or drive`,
+ * removed in 1.1): the
  * default becomes walk, and every terminal the rider has driven to (`drove`,
  * or a look in the trip memory that used the drive estimate) with no way of
  * its own gets Drive. Any other value is the default as it is.

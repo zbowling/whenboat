@@ -1,7 +1,7 @@
 // The commute model joined to the answer (engine/commute.ts `commutePlan`).
-// NOT PINNED BY FIXTURES: fixture plan E of docs/domain/commute-model.md
-// ("Scenarios") isn't in service/fixtures yet, so every expectation here is
-// copied by hand from that page's table, never from the implementation.
+// No fixture pins it, so every expectation here is copied by hand from the
+// table in docs/domain/commute-model.md ("Scenarios"), never from the
+// implementation.
 // Board B0 is San Francisco → Alameda Seaplane: 4:35, 5:20, 6:05, 7:00, 8:10.
 import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";

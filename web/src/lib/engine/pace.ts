@@ -1,16 +1,13 @@
-// The time to the terminal (docs/domain/commute-model.md section 3, a DRAFT
-// built on its recommended defaults): the rider's pace on the estimate, the
+// The time to the terminal (docs/domain/commute-model.md section 3): the
+// rider's pace on the estimate, the
 // floor it can never go below, the way of getting there, the usual time, the
 // hold and the basis, the buffer, and the footnote and at-the-terminal
 // strings. Pure: no I/O, no clock (`now` is always passed in). Pinned by
 // service/fixtures/pace/cases.json; Swift and Kotlin implement the same rules.
+// travel.ts has its own `holdCandidate` and `holdBasis`.
 //
-// Additive: these functions take today's band and plan values as inputs and
-// nothing in the answer engine calls them yet. travel.ts keeps its own
-// `holdCandidate` and `holdBasis` until the engines are joined.
-//
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `PACES` (open question 1),
-// `GETTING_THERE` (question 6) and `PACE` (the tuning). A later pick edits
+// The open choices live in one place each: `PACES` (open question 1),
+// `GETTING_THERE` (question 6) and `PACE` (the tuning). Changing one edits
 // those tables, not the rules.
 
 import { type Lang, tr, vehicle } from "./i18n";
@@ -31,7 +28,7 @@ export interface PaceStep {
   default: boolean;
 }
 
-/** Open question 1: label set A, plain (recommended), three steps. */
+/** Open question 1: label set A, plain, three steps. */
 export const PACES: readonly PaceStep[] = [
   { id: "quick", percent: 80, label: "I'm quick", line: "I get going and don't hang about.", default: false },
   { id: "usual", percent: 100, label: "About right", line: "WhenBoat's estimate suits me.", default: true },
@@ -47,8 +44,8 @@ export const PACES: readonly PaceStep[] = [
 export type GettingThere = "walk" | "bike" | "drive" | "other";
 
 /**
- * Open question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4.
- * Four explicit choices: `Walk or drive` (`auto`) was removed in 1.1 (decision 2026-12-08), and a
+ * Open question 6: start at walk, never assume a car. Bike is travel-time.md question B4.
+ * Four explicit choices: `Walk or drive` (`auto`) was removed in 1.1, and a
  * stored `auto` reads as walk (knownGettingThere; prefs migrates it once).
  */
 export const GETTING_THERE: readonly {
@@ -63,15 +60,14 @@ export const GETTING_THERE: readonly {
   { id: "other", label: "Bus or another way", line: "You choose the time.", default: false },
 ];
 
-/** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
+/** Pinned tuning (the fixtures' `constants`). */
 export const PACE = {
   agePadMinutes: 3,
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
   usualDates: 5,
-  // `Arrive early` for a rider with nothing stored: 5 (decision 2026-12-07). Woodstock has its own
-  // 2 on the apps (decision 2026-12-07); the board has no Woodstock variant, so `woodstockDefault` is only
-  // here to match the fixtures.
+  // `Arrive early` for a rider with nothing stored: 5. Woodstock's is 2 on the apps; the board has no
+  // Woodstock variant, so `woodstockDefault` is only here to match the fixtures.
   buffer: { default: 5, woodstockDefault: 2, min: 0, max: 30 },
   hereHorizonMinutes: 90,
   holdKeepMinutes: 15,
@@ -186,14 +182,14 @@ export const gettingThereChoices = (lang: Lang = "en") =>
 export const knownGettingThere = (setting: string): GettingThere =>
   setting === "bike" || setting === "drive" || setting === "other" ? setting : "walk";
 
-/** A terminal's own way of getting there, as stored (per terminal since 2026-12-08). */
+/** A terminal's own way of getting there, as stored. */
 export interface TerminalWay {
   gettingThere?: string | null;
 }
 
 /**
- * The way of getting to `terminal` (pace/cases.json `gettingThereFor`;
- * decision 2026-12-08, "Yes, per terminal"): the terminal's own
+ * The way of getting to `terminal` (pace/cases.json `gettingThereFor`):
+ * the terminal's own
  * choice, else the app-wide `gettingThere`, the default. Either way a value
  * this build doesn't know is the walk (`auto` included), and a terminal's own
  * unknown value never falls through to the default. Every reader of the
@@ -560,9 +556,9 @@ export function travelFootnote(args: {
   /**
    * The answer's sailing's boarding-line allowance (travel-time.md, "Driver
    * defaults"), between the travel and the buffer: ` + 8 min line`, heard `,
-   * plus 8 minutes for the line`. 0 or absent: none. NOT PINNED for this
-   * footnote yet (the pace fixtures have no line): the words are
-   * answer.ts `lineWords`', as in today's footnote.
+   * plus 8 minutes for the line`. 0 or absent: none. The pace fixtures have
+   * no line, so this footnote isn't pinned: the words are answer.ts
+   * `lineWords`', as in the answer's footnote.
    */
   lineMinutes?: number;
   /** The language (docs/localization.md); `en` when absent. */

@@ -193,8 +193,8 @@ describe("timetable sync", () => {
   });
 
   it("a new version's catalog goes with its day files: until it has today's, the cached version answers with its own", async () => {
-    // Review finding 3 (2026-12-06): the new catalog renames Alameda Seaplane
-    // and its day files 404, while the old version's 8 days answer today.
+    // The new catalog renames Alameda Seaplane and its day files 404, while
+    // the old version's 8 days answer today.
     const { h, cache, sync } = harness();
     await sync.run();
     const v1 = manifest().schedule.version;
@@ -226,9 +226,9 @@ describe("timetable sync", () => {
   });
 
   it("a new version whose catalog fails to load never answers with another version's catalog", async () => {
-    // Review of the finding 3 fix: v2 renames Alameda Seaplane, GET /terminals answers 503 and
-    // v2's day files 200. v2's files were stored and v1's pruned, so v2 answered with v1's
-    // catalog (old ids): "No boats today" while the page said online.
+    // v2 renames Alameda Seaplane, GET /terminals answers 503 and v2's day files
+    // 200. If v2's files were stored and v1's pruned, v2 would answer with v1's
+    // catalog (old ids): "No boats today" while the page says online.
     const { h, cache, sync } = harness();
     await sync.run();
     const v1 = manifest().schedule.version;

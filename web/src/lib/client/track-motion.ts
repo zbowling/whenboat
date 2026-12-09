@@ -1,5 +1,5 @@
-// The answer panel's track, the stable rail (docs/design/track-continuum.md,
-// approved 2026-12-08): the motion model. Pure: no DOM, no clock. The
+// The answer panel's track, the stable rail (docs/design/track-continuum.md):
+// the motion model. Pure: no DOM, no clock. The
 // engine's `continuum()` says which sailings are on the rail, their roles,
 // looks and minutes, the buoy (your cut-off) and every caption;
 // `continuumLayout()` says where each glyph is at a width. This file turns

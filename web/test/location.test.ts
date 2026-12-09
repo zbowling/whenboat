@@ -59,7 +59,6 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
     expect(migratePrefs({ ...defaultPrefs(), bufferMinutes: "x" }).bufferMinutes).toBe(5);
   });
   it("Arrive early: schema 6's 0 (its untouched default) becomes 5 once; a 0 chosen afterwards stays", () => {
-    // Decision 2026-12-08: "reset 0 to 5 for beta 3 users".
     expect(migratePrefs({ schema: 6, bufferMinutes: 0, pace: "quick" })).toMatchObject({
       schema: 9,
       bufferMinutes: 5,
@@ -82,7 +81,7 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
     expect(migratePrefs({ schema: 5, browse: { accessMinutes: 10, marginMinutes: 0 } }).bufferMinutes).toBe(0);
   });
   it("`Walk or drive` (removed in 1.1): a stored `auto` becomes per-terminal choices once; nothing breaks on one", () => {
-    // Decisions 2026-12-08: four explicit choices, remembered per terminal. The rider has chosen once, so
+    // Four explicit choices, remembered per terminal. The rider has chosen once, so
     // they stay `asked`. With nothing driven: the default walk, no terminal of its own.
     for (const schema of [6, 7, 8])
       expect(migratePrefs({ schema, gettingThere: "auto", gettingThereAsked: true, pace: "quick" })).toMatchObject({
@@ -751,7 +750,7 @@ describe("the location session: when a fix is taken", () => {
   });
 
   it("a from-terminal the table doesn't list: `noTable`, and no fix is asked for (as on Android)", async () => {
-    // Review 2026-12-06 (#7): the board asked for a fix it could look nothing up with.
+    // No fix is asked for when the table has nothing to look it up in.
     const full = syntheticTable();
     const h = harness({ table: { ...full, terminals: {} } });
     h.session.start();
@@ -771,8 +770,8 @@ describe("the location session: when a fix is taken", () => {
   });
 
   it("the first switch-on, grant given, table not loaded yet: the table first, and no fix for a terminal it doesn't list", async () => {
-    // Third review 2026-12-06: the table loads only while the switch is on, so the
-    // ordinary first switch-on still took one fix it could look nothing up with.
+    // The table loads only while the switch is on, so the first switch-on
+    // loads it before taking a fix it might look nothing up with.
     const full = syntheticTable();
     const h = harness({ table: { ...full, terminals: {} } });
     h.enabled = false;

@@ -220,8 +220,8 @@ describe("the reminder sheet's default travel minutes", () => {
   }
 });
 
-// The sheet keeps the row's `cannot` explanation: reminders `sheetCannot`
-// (review 2026-12-06, S1). Each line is also the answer's own rule 2 note for
+// The sheet keeps the row's `cannot` explanation: reminders `sheetCannot`.
+// Each line is also the answer's own rule 2 note for
 // that row, heard with a full stop.
 describe("the reminder sheet's cannot line", () => {
   const doc = loadJSON("reminders/cases.json");

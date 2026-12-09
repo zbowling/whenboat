@@ -1,8 +1,8 @@
 // The move from saved commutes to the commute model (docs/domain/commute-model.md
 // section 8): the engine's `tripFromCommutes`, the web's step from every
 // stored schema, the device side (trips.ts `applyMigration`) and a rollback.
-// NOT PINNED BY FIXTURES: fixture plan H (`migration/cases.json`) isn't in
-// service/fixtures yet, so the expectations are that page's tables, by hand.
+// The expectations are that page's tables, copied by hand; the last sections
+// also run service/fixtures/migration/cases.json.
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../src/lib/engine/answer";
 import { gettingThereMigration, type LegacyCommuteSettings, tripFromCommutes } from "../src/lib/engine/commute";
@@ -126,7 +126,7 @@ describe("tripFromCommutes (the page's table H)", () => {
   it("second-commute: each terminal keeps its longest time and a drive's line, and the commute is listed as dropped", () => {
     const second = commute({ id: "c2", home: "oakland", work: F, morning: leg(25, 5, "drive", "06:30", "10:00") });
     const t = tripFromCommutes(legacy({ commutes: [commute(), second] }));
-    // Driven every time from Oakland, beside a walk elsewhere: its own Drive (per terminal since 2026-12-08).
+    // Driven every time from Oakland, beside a walk elsewhere: its own Drive.
     expect(t.settings.terminals.oakland).toEqual({
       typedMinutes: 25,
       ownTime: false,
@@ -194,7 +194,7 @@ describe("tripFromCommutes (the page's table H)", () => {
 // ─── Before and after: no leave-by moves later ───
 
 /**
- * The reviewer's mixed shape, as schema 5 stored it. Default commute
+ * A mixed shape, as schema 5 stored it. Default commute
  * Seaplane ⇄ SF, walk 12 + 2 both ways. A second commute Oakland ⇄ SF:
  * morning drive 15 + 6 parking (21, kept apart, so it took the line) + 2,
  * evening walk 25 + 2. Browse 20 + 5.
@@ -310,7 +310,7 @@ describe("before and after the move: every route's leave-by stays or moves earli
     expect(p.terminals).toEqual({
       [S]: { typedMinutes: 12, ownTime: false },
       [F]: { typedMinutes: 25, ownTime: false },
-      // Driven every time: its own Drive (the way of getting there is per terminal since 2026-12-08).
+      // Driven every time: its own Drive.
       oakland: { typedMinutes: 21, ownTime: false, drove: true, gettingThere: "drive" },
     });
     expect(p).toMatchObject({ bufferMinutes: 5, carriedMinutes: 20, gettingThere: "walk" });
@@ -556,7 +556,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
   });
 });
 
-// ─── migration/cases.json (fixture plan H) ───
+// ─── migration/cases.json ───
 
 describe("migration fixtures: tripFromCommutes", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
@@ -592,7 +592,7 @@ describe("migration fixtures: tripFromCommutes", () => {
   });
 });
 
-// The way of getting there, per terminal (decision 2026-12-08): what a stored `auto` becomes.
+// The way of getting there, per terminal: what a stored `auto` becomes.
 describe("migration fixtures: gettingThere", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
   const doc: any = loadJSON("migration/cases.json");

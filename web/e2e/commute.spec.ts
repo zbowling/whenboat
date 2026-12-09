@@ -418,7 +418,7 @@ test("a saved commute from the build before: the same answer, the ask once, and 
   expect(trips.filter((t) => t.seeded)).toHaveLength(2);
 });
 
-// ─── Review fixes ───
+// ─── Edge cases: location, focus, the hint, the default pair ───
 
 /** Every text `#live` was given, in order (a polite region reads only what it holds once the page settles). */
 async function recordLive(page: Page) {

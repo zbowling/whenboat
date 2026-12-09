@@ -280,9 +280,9 @@ describe("offline cache", () => {
     expect(new DataCache(new MemoryKV()).activeCatalog(other, today, bundled)?.scheduleVersion).toBe("snap");
   });
   it("setCatalog on a full quota: the catalog it would replace is never lost while its day files answer", () => {
-    // Review 2026-12-06 (#3, low): the copy kept for the old version failed to
-    // write, the new catalog replaced the old one anyway, and the old version's
-    // day files (still answering) were read with the new version's terminal ids.
+    // The copy kept for the old version fails to write: the new catalog must
+    // not replace the old one, or the old version's day files (still
+    // answering) are read with the new version's terminal ids.
     const cat = (v: string, ids: string[]) => ({
       apiVersion: 1,
       region: "sfbay",
@@ -320,8 +320,8 @@ describe("offline cache", () => {
     expect(cache.catalogOf("old")?.body.terminals[0]?.id).toBe("a-old");
   });
   it("scheduleInUse: Settings → About names the timetable that answers, not a newer one whose day files failed", () => {
-    // Review 2026-12-06 (#3, low): the manifest names sb-fx-0002, none of its day
-    // files arrived, and sb-fx-0001 answers. About said "version sb-fx-0002".
+    // The manifest names sb-fx-0002, none of its day files arrived, and
+    // sb-fx-0001 answers: About must not say "version sb-fx-0002".
     const cache = new DataCache(new MemoryKV());
     const today = "2026-12-07";
     cache.setManifest(manifest(), null, 0);
@@ -903,8 +903,8 @@ describe("foreground alert: what a due alert shows (reminders/cases.json deliver
 
 describe("telemetry (route counts: none in v1, opt-in later)", () => {
   it("v1 has no route counts: the build flag is off", () => {
-    // Decision 2026-12-06: "No telemetry in v1; opt-in later". Turning
-    // it on needs the privacy policy, inventory and store answers first.
+    // AGENTS.md, invariant 5. Turning it on needs the privacy policy,
+    // inventory and store answers first.
     expect(TELEMETRY_AVAILABLE).toBe(false);
   });
   it("nothing is allowed in v1, whatever the saved switch or GPC says", () => {

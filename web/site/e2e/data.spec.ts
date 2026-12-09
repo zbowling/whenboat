@@ -28,11 +28,10 @@ test("whenboat.com/data/ serves the travel-time table's three files, as the ODbL
   ]);
 });
 
-// Review 2026-12-06 (section E): /licenses links these two files, so they are
-// public statements. They say what is known and what isn't, in words for a
-// reader, never the project's own to-do notes ("to confirm", "TODO", a
-// build command). What they record stays as it is: the travel table's field
-// checks are not done, and its `validation.passed` says so.
+// /licenses links these two files, so they are public. They say what is known
+// and what isn't in words for a reader, never to-do notes ("to confirm",
+// "TODO", a build command). The travel table's field checks are not done,
+// and its `validation.passed` says so.
 test("the public provenance files say what is known in plain words, and keep what isn't done", async ({ request }) => {
   const snapshot = await request.get("/data/sfbay-snapshot.json");
   expect(snapshot.status()).toBe(200);

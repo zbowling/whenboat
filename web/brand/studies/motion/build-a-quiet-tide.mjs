@@ -9,10 +9,9 @@
 // a-quiet-tide.html, so the page stays one self-contained file that opens
 // from disk.
 //
-// What the engine does NOT have yet (proposed in spec-draft.md §4 and §10,
-// revised by this study, round 2): the track (positions, phases, roles) and
-// the boarding strings `5:20 likely boarding` / `The 5:20 PM ferry is likely
-// boarding.` The page computes those from the formulas and marks them
+// The study computes its own track (spec-draft.md §4 and §10): the
+// positions, phases and roles, and the boarding strings `5:20 likely
+// boarding` / `The 5:20 PM ferry is likely boarding.` from the formulas, and marks them
 // PROPOSED. Their inputs come from here: each sailing's times (the engine's
 // clockTime() and fullTime()), and per answer the boats in port past their
 // leave time (the same set the engine's rows come from: usable, leaveBy <

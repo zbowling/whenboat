@@ -34,7 +34,7 @@ import {
 } from "./travel";
 import type { Clock, DepartureBoard, Sailing } from "./types";
 
-/** Pinned by live/cases.json `constants` (all UNVERIFIED tuning, decision 18). */
+/** Pinned by live/cases.json `constants`. */
 export const LIVE = {
   /** Last call is this long before the rider's own minutes would only just reach the boat. */
   lastCallMinutes: 1,

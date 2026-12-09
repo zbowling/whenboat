@@ -12,9 +12,8 @@ import type { Here } from "./travel";
 import type { Answer, Clock, DepartureBoard, Plan, Sailing } from "./types";
 
 /**
- * Boarding usually starts this long before departure. STATED
- * 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
- * departure (not always)". Every word built on it is hedged (`likely`).
+ * Boarding usually starts this long before departure, but not always, so
+ * every word built on it is hedged (`likely`).
  */
 export const BOARDING_LEAD_MINUTES = 10;
 /** Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered. */
@@ -24,9 +23,7 @@ export const TRACK_MIN_WINDOW_MINUTES = 60;
 export const TRACK_LEAD_ROOM_MINUTES = 20;
 /**
  * A departed boat lingers on the track this long after its departsAt (spec
- * §17.2). PROPOSED 2026-12-06 from the brief's "there for a minute or 3 after
- * departure time"; not yet confirmed. It is a look only: a lingering boat has
- * left and can't be caught.
+ * §17.2). It is a look only: a lingering boat has left and can't be caught.
  */
 export const TRACK_LINGER_MINUTES = 2;
 
@@ -81,7 +78,7 @@ export type TrackBoardingGlyph = "warning";
 
 export interface TrackBoarding {
   sailingId: string;
-  /** A small warning sign before the label (2026-12-07: no time in the caption). */
+  /** A small warning sign before the label (the caption has no time). */
   glyph: TrackBoardingGlyph;
   /** `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing. */
   label: string;

@@ -128,8 +128,8 @@ export type PlanFootnote =
  * commute.ts) and applied by the answer engine. With it, `accessMinutes` is
  * the usual time `T` and `marginMinutes` the buffer (`Arrive early`).
  *
- * NOT PINNED BY SCENARIOS YET (fixture plan E is still to be written): the
- * web's tests check it against the worked examples in commute-model.md.
+ * No scenario pins it: the web's tests check it against the worked examples
+ * in commute-model.md.
  */
 export interface PlanCommute {
   /** Minutes for today's sailings (pace.ts `paceBasis`, or the beyond-the-walk-table basis); `accessMinutes` when the usual time answers. May be below it only from a firm, current fix. */

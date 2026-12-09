@@ -7,7 +7,7 @@
 // moment, ambient frozen at phase 0), b-all.png (the key-frame sheet),
 // b-a11y.png (Increase Contrast, AX2, 320 pt, Woodstock light, the 340
 // popover: each moving frame next to its Reduce Motion still), b-in-port.png
-// (the review cases) and b-ambient-cycle.png (the drift toward the dock).
+// (the boats in port) and b-ambient-cycle.png (the drift toward the dock).
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
