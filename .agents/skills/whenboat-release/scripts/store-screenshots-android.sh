@@ -223,6 +223,10 @@ status_demo() {
   demo network -e wifi show -e level 4 -e fully true
   demo network -e mobile hide
   demo notifications -e visible false
+  # The Wi-Fi icon once more, after a pause: sent once, it was dropped from a
+  # Woodstock shot's status bar (2026-12-09), the battery alone at the right.
+  sleep 0.5
+  demo network -e wifi show -e level 4 -e fully true
 }
 # place "<lon> <lat>": the rider's position. The app takes only a fix newer than
 # its ask, so a feeder sends the place again every 2 s for the whole run.
@@ -473,7 +477,9 @@ settle_edges() {
       nudge_up "$up"
     elif [ "$kind" = top ] && [ -n "$keep" ]; then
       # A main screen keeps its header: show the row whole, never scroll it away.
-      [ "$down" -gt 0 ] && nudge_down "$down" || nudge_down "${STORE_EDGE_STEP:-30}"
+      # Where its whole height is unknown, in steps fine enough for a narrow
+      # place (Woodstock's: 4 px between the header and a row at the bottom).
+      [ "$down" -gt 0 ] && nudge_down "$down" || nudge_down "${STORE_EDGE_STEP_KEEP:-8}"
     elif [ "$dir" = up ] && [ "$up" -gt 0 ]; then
       nudge_up "$up"
     elif [ "$dir" = up ]; then
@@ -710,7 +716,8 @@ for app in ${APPS//,/ }; do
     # than a scene's clock (a fix or visit from later held the first scene's
     # answer at the setup's minute).
     set_clock "$(shift_instant "$NOW" -600)"
-    place "$([ "$FLAVOR" = woodstock ] && echo "$ALAMEDA_LANDING" || echo "$ALAMEDA_POINT")"
+    HOME_PLACE=$([ "$FLAVOR" = woodstock ] && echo "$ALAMEDA_LANDING" || echo "$ALAMEDA_POINT")
+    place "$HOME_PLACE"
     launch
     # The first run's ask (Use my location), then `Getting there` answered (Walk):
     # until it is, the app plans with the typed minutes and shows no leg.
@@ -730,6 +737,11 @@ for app in ${APPS//,/ }; do
       # app must not hold a fix from "later".
       set_clock "$(shift_instant "$NOW" -180)"
       SHOT_AT=$(shift_instant "$NOW" -30)
+      # The app's own place for every scene that doesn't set one: Woodstock's
+      # reminder, widget, timetable and dark walk from Alameda Landing, never
+      # from the dock towards-alameda left the rider at (their place check
+      # failed, 2026-12-09).
+      place "$HOME_PLACE"
       rm -f "$OUT/raw/.failed"
       nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"

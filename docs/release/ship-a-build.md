@@ -255,10 +255,13 @@ the content moved. On Apple the frames come from the accessibility
 snapshot (`settleEdges`, `pinnedTop`); on Android from the UI dump, where a
 node cut by its scrolling container either straddles the container's edge
 or is clipped to it, shorter than its siblings, and a sticky header is that
-container's top the same way (`store-android-ui.py edges`; Android's
-timetable headers scroll with their rows today; the moves are measured,
-and a main screen keeps its header where any place allows it, else scrolls
-up until the header is wholly gone). Both check their rules on recorded
+container's top the same way, and on a main screen a control's own frame
+counts (Woodstock's selected `Towards Oakland` pill, cut flat under the
+status bar while its text showed whole, passed on 2026-12-09)
+(`store-android-ui.py edges`; Android's timetable headers scroll with their
+rows today; the moves are measured, and a main screen keeps its header
+where any place allows it, searched in 8 px steps, else scrolls up until
+the header is wholly gone). Both check their rules on recorded
 cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
 `9:25 departed` row sat half under the header and passed;
 `store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a

@@ -35,8 +35,12 @@ overlaps there (a list's items never overlap, except a sticky header over
 the rows passing under it), is that container's top edge: a row half under
 it is cut. (WhenBoat's timetable headers scroll with their rows today, as
 the selftest's second case checks; a sticky one would be caught the same
-way.) And no labelled node of the app may
-straddle `top` (the status bar's bottom: or sit above it, under the status
+way.) A control's own frame counts too on a main screen: an unlabelled
+container around labelled nodes (a selected segment's pill) clipped to the
+top of the scroller that starts at the status bar's bottom, its text whole
+below, is cut (its whole height is unknown, so one with no sibling of its
+class, left edge and width that starts exactly on that edge is). And no
+labelled node of the app may straddle `top` (the status bar's bottom: or sit above it, under the status
 bar) or `bottom`. `required`: a node (a string's text) that must show whole
 and end above <required bottom> (the gesture bar); "required" with y -1 when
 it isn't on screen yet.
@@ -196,14 +200,40 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
         if hit[3] > required_bottom:
             return ("required", hit[3], hit[3] - required_bottom + 8, 0, required)
 
-    def whole_height(n, b):
-        """The tallest sibling's height: same class, left edge and width."""
+    def whole_height(n, b, kin=False):
+        """The tallest sibling's height: same class, left edge and width (with `kin`, not the
+        node's own ancestors or descendants, which a clip cuts the same)."""
+        skip = set(id(x) for x in ancestors(n)) | set(id(x) for x in n.iter("node")) if kin else {id(n)}
         hs = [
             o[3] - o[1]
             for m, o in all_nodes
-            if m is not n and m.get("class") == n.get("class") and abs(o[0] - b[0]) <= 2 and abs(o[2] - b[2]) <= 2
+            if id(m) not in skip and m.get("class") == n.get("class") and abs(o[0] - b[0]) <= 2 and abs(o[2] - b[2]) <= 2
         ]
         return max(hs) if hs else None
+
+    # A control's own box on a main screen: an unlabelled container (a selected
+    # segment's pill, a button's frame) around labelled nodes, clipped to the top
+    # of the screen's scroller (the status bar's bottom) while its text still
+    # shows whole below it (Woodstock's `Towards Oakland` pill, cut flat under
+    # the status bar, 2026-12-09, passed). Its whole height is unknown (a clip
+    # cuts its own frame and background the same), so one that starts on that
+    # edge with no sibling of its class, left edge and width is cut; rows with
+    # siblings of their own height that merely start there are whole.
+    for n, b in all_nodes:
+        if label(n) or n.get("scrollable") == "true" or not 40 <= b[3] - b[1] <= 300:
+            continue
+        inner = [label(m) for m in n.iter("node") if m is not n and label(m)]
+        if not inner:
+            continue
+        h = b[3] - b[1]
+        full = whole_height(n, b, kin=True)
+        for c in scrollers:
+            if abs(c[1] - top) > 1 or not (c[0] <= b[0] and b[2] <= c[2]) or abs(b[1] - c[1]) > 1:
+                continue
+            if (b[0], b[2]) == (c[0], c[2]):
+                continue
+            if full is None or h < full - 2:
+                return ("top", b[1], h, (full - h) if full else 0, inner[0])
 
     for n, b in all_nodes:
         text = label(n)
@@ -238,7 +268,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
 
 
 def selftest():
-    """The edge rules on two recorded cases; the first failure, or None."""
+    """The edge rules on recorded cases; the first failure, or None."""
     import tempfile
 
     def dump(rows, header):
@@ -264,6 +294,33 @@ def selftest():
     cut = edges(dump([500 + i * 220 for i in range(6)], 420), "p", 80, 2100)
     if cut:
         return f"a clear list is cut: {cut}"
+
+    def main_screen(pill_top):
+        # Woodstock's main screen (2026-12-09): the scroller from the status bar's bottom (74),
+        # the selected segment's pill (126 px, unlabelled) around its text, then the route.
+        pill = [pill_top, pill_top + 126]
+        clip = [max(pill[0], 74), pill[1]]
+        out = ['<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">',
+               '<node package="p" class="android.widget.ScrollView" scrollable="true" bounds="[0,74][1080,2097]">',
+               f'<node package="p" class="android.view.View" bounds="[42,{clip[0]}][1038,{clip[1]}]">',
+               f'<node package="p" class="android.view.View" bounds="[42,{clip[0]}][540,{clip[1]}]">',
+               f'<node package="p" class="android.widget.TextView" text="Towards Oakland" bounds="[117,{pill[0] + 34}][465,{pill[0] + 92}]"/>',
+               f'<node package="p" class="android.view.View" bounds="[42,{clip[0]}][540,{clip[1]}]"/>',
+               '</node></node>',
+               f'<node package="p" class="android.view.View" text="Alameda Landing" bounds="[63,{pill[1] + 63}][1017,{pill[1] + 294}]"/>',
+               "</node></node></hierarchy>"]
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write("".join(out))
+        f.close()
+        return f.name
+
+    # The pill 7 px under the status bar, its text whole: cut. Below it, clear: whole.
+    cut = edges(main_screen(67), "p", 74, 2097)
+    if not cut or cut[0] != "top" or cut[4] != "Towards Oakland":
+        return f"a segment's pill cut under the status bar passes: {cut}"
+    cut = edges(main_screen(116), "p", 74, 2097)
+    if cut:
+        return f"a whole segment's pill is cut: {cut}"
     return None
 
 
