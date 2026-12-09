@@ -240,9 +240,10 @@ under the status bar, nothing under a sheet's bar (on iPhone the reminder
 sheet shows `From` whole at the top, never a blurred ghost behind
 `Close`), the sheet's last button whole above the home indicator or the
 gesture bar, the notification footnote whole or wholly below the fold, no
-row or `Full timetable` half off the bottom, no row in the timetable's
-own 28 pt fade at the list's bottom (`BottomFade`, just above the home
-indicator), and **no row half under a
+row or `Full timetable` half off the bottom, no line across the bottom
+of the timetable's own 28 pt fade (`BottomFade` ends just above the home
+indicator while the rows go on, sharp, under it, so a line across it shows
+half faded, half sharp; Woodstock's two-line notes did, 2026-12-09), and **no row half under a
 pinned header**: the iPhone timetable's day header (`TODAY · TUE DEC 8`)
 stays at the list's top while its rows pass under it, so its bottom is the
 top edge there (a row may sit wholly under it). A header counts as pinned

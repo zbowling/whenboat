@@ -461,8 +461,10 @@ final class StoreScreenshots: XCTestCase {
     /// least that many points above the bottom (the home indicator). The
     /// content starts at its top (offset 0), and of the clean positions the
     /// one nearest it is taken (a drag that coasted past one comes back).
-    /// `fade`: the root draws a fade that tall at its bottom (the timetable's):
-    /// no text may sit even partly in it. Rejects the scene, naming the first
+    /// `fade`: the root draws a fade that tall at its bottom (the timetable's),
+    /// ending above the home indicator while the rows go on, sharp, under it:
+    /// no text may cross the fade's bottom (half faded, half sharp, it reads
+    /// as cut; a line in the fade fades whole, as the app means it to). Rejects the scene, naming the first
     /// piece cut, when no such position exists.
     private func settleEdges(
         _ app: XCUIApplication, root: XCUIElement, top: CGFloat, mayHideUnderTop: Bool = false, required: [(String, CGFloat)] = [],
@@ -566,7 +568,7 @@ final class StoreScreenshots: XCTestCase {
     /// The shift `t` (content moves up by `t`; negative moves it down, never
     /// past `minShift`, the top of the content) after which no frame
     /// straddles `top` or `bottom` (and, unless `mayHideUnderTop`, none is
-    /// under `top` while still on screen), none overlaps `fade`, and
+    /// under `top` while still on screen), none crosses the bottom of `fade`, and
     /// `required` is wholly visible: of those, the one leaving the content
     /// nearest its top (from the top, the smallest move; past a clean
     /// position, back to it); nil when there is none.
@@ -579,7 +581,7 @@ final class StoreScreenshots: XCTestCase {
         for f in frames {
             forbidden.append((f.minY - bottom, f.maxY - bottom))
             forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
-            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.lowerBound)) }
+            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound)) }
         }
         var lo = minShift
         // Never past the end of what's there (the content can't scroll further).
@@ -601,8 +603,8 @@ final class StoreScreenshots: XCTestCase {
 
     /// The first piece cut at an edge now, or nil: one that straddles the
     /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
-    /// `mayHideUnderTop` sits under the top while still on screen, or is in
-    /// `fade`.
+    /// `mayHideUnderTop` sits under the top while still on screen, or crosses
+    /// the bottom of `fade`.
     static func cutPiece(
         _ now: [Piece], top visibleTop: CGFloat, bottom: CGFloat, mayHideUnderTop: Bool, known: Set<String> = [],
         fade: ClosedRange<CGFloat>? = nil
@@ -612,7 +614,7 @@ final class StoreScreenshots: XCTestCase {
             let f = p.frame
             let atBottom = f.minY < bottom - inkless && f.maxY > bottom + inkless
             let atTop = mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
-            let faded = fade.map { f.minY < $0.upperBound - inkless && f.maxY > $0.lowerBound + inkless } ?? false
+            let faded = fade.map { f.minY < $0.upperBound - inkless && f.maxY > $0.upperBound + inkless } ?? false
             if atBottom || atTop || faded { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
         }
         return nil
@@ -1012,22 +1014,22 @@ final class StoreEdgeChecks: XCTestCase {
             Piece(key: "48|Full timetable", frame: CGRect(x: 10, y: 70, width: 120, height: 22), block: CGRect(x: 10, y: 70, width: 120, height: 22)),
         ]
         if !StoreScreenshots.pinnedTop(button, top: 59).pinned.isEmpty { return "a button over its own text counts as a pinned header" }
-        // The list's bottom fade (Woodstock's timetable, 2026-12-09: `8:48 leave 8:15` faded into it):
-        // a row in it is cut, and the solver finds a position with none in it.
+        // The list's bottom fade (Woodstock's timetable, 2026-12-09: a two-line note half faded, half
+        // sharp): a row across its bottom is cut, and the solver finds a position with none across it.
         let fade: CGFloat = 870
         let band = fade...(fade + 28)
         let faded = timetable(rowShift: -10)
         guard StoreScreenshots.cutPiece(faded, top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band) != nil else {
-            return "a row in the list's bottom fade isn't cut"
+            return "a row across the bottom of the list's fade isn't cut"
         }
         let (fadedEdge, fadedPinned) = StoreScreenshots.pinnedTop(faded, top: listTop)
         guard
             let u = StoreScreenshots.edgeShift(
                 faded.filter { !fadedPinned.contains($0.key) }.map(\.frame), top: fadedEdge, bottom: bottom, minShift: -100,
                 mayHideUnderTop: true, required: nil, fade: band)
-        else { return "no position clear of the list's bottom fade" }
+        else { return "no position with no row across the bottom of the list's fade" }
         if let left = StoreScreenshots.cutPiece(timetable(rowShift: -10 + u), top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band) {
-            return "after a shift of \(u) pt, \(left) is still cut or in the fade"
+            return "after a shift of \(u) pt, \(left) is still cut or across the fade's bottom"
         }
         return nil
     }
