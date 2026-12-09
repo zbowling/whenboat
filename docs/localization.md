@@ -129,7 +129,14 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
 `fill(lang, template, params)` fills one kept outside the catalog with the
 same forms (the web board's own words); `matchLanguage(preferred)`
 implements "Matching" above; `vehicle(lang, noun, form, time)` builds
-`ferry.time` / `ferry.theTime` / `ferry.theTimeStart` and the shuttle's;
+`ferry.time` (the label inside a line), `ferry.timeStart` (the label
+starting a line: Spanish `Inicio de viaje a las 5:20`), `ferry.timeSubject`
+(the shown name as the subject that starts a note: `5:20 ferry skips this
+stop`, Spanish `El ferry de las 5:20 no para aquí`), `ferry.theTime` /
+`ferry.theTimeStart` (heard sentences) and the shuttle's. Today only
+Spanish words `timeStart` and `timeSubject` differently from `time`; the
+other languages copy `time` (Vietnamese keeps its lowercase `chuyến phà`
+until a native pass);
 `said(lang, s)` turns a shown ` · ` into `punct.spokenSeparator`;
 `sentences(lang, parts)` joins with `punct.sentenceJoin` and ends with
 `punct.sentenceEnd` unless the last part already ends with it;
@@ -236,9 +243,11 @@ catalog (`web/test/l10n.test.ts`).
 | min / hr | min / h | 分鐘 / 小時 | 分钟 / 小时 | min / oras | phút / giờ |
 | est. 5:28 | est. 5:28 | 預計 5:28 | 预计 5:28 | tantiya 5:28 | dự kiến 5:28 |
 | arrives 5:45 (a label) | llegada 5:45 (reviewed; the verb `llega` only in a sentence: `…, que llega a las 5:45`) | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
-| 5:20 ferry (a label: `Leave by 5:00 · 5:20 ferry`, `Next: 6:05 ferry`) | inicio de viaje a las 5:20 (reviewed); with a day `inicio de viaje mañana a las 5:20`, `inicio de viaje el lun a las 5:20` | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
+| 5:20 ferry (a label: `Leave by 5:00 · 5:20 ferry`, `Next: 6:05 ferry`) | inicio de viaje a las 5:20 (reviewed); starting a line `Inicio de viaje a las 5:20`; with a day `inicio de viaje mañana a las 5:20`, `inicio de viaje el lun a las 5:20` | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
 | the 5:20 ferry (in a sentence: `for the 5:20 ferry`, `The 5:20 ferry was cancelled`) | el ferry de las 5:20 | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
-| Not your trip? Tap to change. | ¿No es tu destino? Toca para cambiarlo. (reviewed) | 不是你的行程？點一下即可更改。 | 不是你的行程？点一下即可更改。 | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
+| 5:20 ferry skips this stop (the boat as a note's subject; also `· no boarding here`, `departs in`) | El ferry de las 5:20 no para aquí (never the label: a boat you can't take starts no trip) | 5:20 的渡輪 … | 5:20 的渡轮 … | 5:20 na ferry … | chuyến phà 5:20 … |
+| 15 min travel (the reminder summary, beside the sailing's label) | 15 min para llegar (not `de viaje`, which would read as the trip's length) | 交通 15 分鐘 | 交通 15 分钟 | 15 min na biyahe | 15 phút di chuyển |
+| Not your trip? Tap to change. (the other languages: the web board's words; Apple's and Android's still differ) | ¿No es tu destino? Toca para cambiarlo. (reviewed; the same on every platform) | 不是你的行程？點一下即可更改。 | 不是你的行程？点一下即可更改。 | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
 | cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
 | walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
 | parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |
