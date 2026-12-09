@@ -981,17 +981,17 @@
       },
       {
         "id": "from-zh-hant",
-        "note": "Traditional Chinese: no spaces.",
-        "name": "舊金山渡輪大廈",
+        "note": "Traditional Chinese: a space on each side of the English name.",
+        "name": "San Francisco Ferry Building",
         "lang": "zh-Hant",
-        "expect": "從舊金山渡輪大廈出發"
+        "expect": "從 San Francisco Ferry Building 出發"
       },
       {
         "id": "from-zh-hans",
         "note": "Simplified Chinese.",
-        "name": "旧金山渡轮大厦",
+        "name": "San Francisco Ferry Building",
         "lang": "zh-Hans",
-        "expect": "从旧金山渡轮大厦出发"
+        "expect": "从 San Francisco Ferry Building 出发"
       },
       {
         "id": "from-tl",

@@ -38,7 +38,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock 仅在本设备上使用你的位置，以判断你离哪个码头更近并计算何时需要出发。你的位置绝不会离开这台设备。"
+            "value" : "Woodstock 仅在本设备上使用你的位置，以判断你离哪个码头更近并计算何时需要出发。你的位置绝不会离开本设备。"
           }
         },
         "zh-Hant" : {

@@ -53,7 +53,7 @@ const zhHant: Strings = {
         html: 'WhenBoat 幫你算好時刻表，倒數到你該出發的那一刻：<span class="str">12 分鐘後出發</span>。下方的 <span class="str">5:00 前從公司出發 · 5:20 的渡輪</span> 說明原因，錯過的話還有 <span class="str">下一個選擇：5:45 前出發</span>。',
       },
     ],
-    remembers: "它會記住你常走的行程，所以早上自動顯示去程，傍晚自動顯示回程。輕點一下就能切換方向。",
+    remembers: "它會記住你常走的行程，所以早上自動顯示去程，傍晚自動顯示回程。點一下就能切換方向。",
     roundsDown: "它只會往下取整，絕不往上。誤點的船也不會讓你多出時間。",
 
     whereH: "隨時一眼就看到。",
@@ -69,7 +69,7 @@ const zhHant: Strings = {
       ipad: "iPad 上的 WhenBoat：時鐘顯示 12 分鐘後出發、5:00 前從公司出發 · 5:20 的渡輪，旁邊是 San Francisco 到 Alameda Seaplane 的完整時刻表，每班船都附抵達時間。示範時刻表。",
       watch:
         "Apple Watch 上的 WhenBoat：San Francisco 到 Alameda Seaplane。12 分鐘後出發。5:00 前從公司出發，5:20 的渡輪。下一個選擇：5:45 前出發。示範時刻表。",
-      mac: "Mac 選單列中，WhenBoat 的小船下方開啟的視窗，深色模式，週日下午12:35。從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal：今天已無船班。下一班：明天上午6:55 的渡輪 · 上午6:40 前出發。接著是 6:55、7:50 和 8:45 的班次，分別在 6:40、7:35 和 8:30 出發。",
+      mac: "Mac 選單列中，WhenBoat 的小船下方開啟的視窗，深色模式，週日 下午12:35。從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal：今天已無船班。下一班：明天上午6:55 的渡輪 · 上午6:40 前出發。接著是 6:55、7:50 和 8:45 的班次，分別在 6:40、7:35 和 8:30 出發。",
       reminder:
         "在 iPhone 上設定提醒：從 San Francisco Ferry Building 到 Alameda Seaplane Lagoon Ferry Terminal，12月7日週一下午5:20 的渡輪。到碼頭 15 分鐘，登船緩衝 5 分鐘，聲音為船笛。下午5:00 提醒。已設定下午5:00 響起船笛。示範時刻表。",
       woodstock:
@@ -84,7 +84,7 @@ const zhHant: Strings = {
       reminder: "在 iPhone 上用示範時刻表設定提醒：船笛，下午5:00。",
       woodstock: "iPhone 上的 Woodstock by WhenBoat。",
     },
-    macClock: "週日下午12:35",
+    macClock: "週日 下午12:35",
     mac: "Mac",
     macHtml:
       '選單列中的小時鐘：<span class="str">12 分鐘</span>，或 <span class="str">5:00 出發</span>。點一下就能看到完整答案。',
@@ -118,10 +118,10 @@ const zhHant: Strings = {
     privLink: "閱讀隱私權政策（英文）",
 
     freeH: "免費，就這樣。",
-    free: "不收費、沒有訂閱、沒有廣告。WhenBoat 是為搭船的人而做的小型獨立專案。",
+    free: "沒有付費項目、沒有訂閱、沒有廣告。WhenBoat 是為搭船的人而做的小型獨立專案。",
 
     woodH: "認識 Woodstock by WhenBoat。",
-    wood: "Oakland–Alameda Water Shuttle 是一艘黃色小船：Woodstock。所以它有自己專屬的黃色小 App。輕點一下選方向，一個答案告訴你何時出發。",
+    wood: "Oakland–Alameda Water Shuttle 是一艘黃色小船：Woodstock。所以它有自己專屬的黃色小 App。點一下選方向，一個答案告訴你何時出發。",
 
     ossH: "開放原始碼，讓你親自檢驗。",
     ossHtml: [
@@ -142,13 +142,13 @@ const zhHant: Strings = {
       },
       {
         q: "時間從哪裡來？準確嗎？",
-        html: '來自各營運商公布的時刻表，沒有更改任何時間。Angel Island Tiburon Ferry 和 Treasure Island Ferry 只在自己的網站上公布時刻表，所以 WhenBoat 以人工方式抄錄。每個答案下方，WhenBoat 都會標明所顯示時間的營運商。如果 Golden Gate Ferry 的班表效期在下一份公布前到期，WhenBoat 會在有限時間內繼續顯示其平常的每週班表，並加以說明。WhenBoat 只往下取整，所以絕不會告訴你比實際更多的時間。無法確認資料時，它會顯示 <span class="str">時刻表已過期</span>，而不是用猜的。你的出發時間取決於你給它的分鐘數，所以請實際計時走一次。',
+        html: '來自各營運商公布的時刻表，沒有更改任何時間。Angel Island Tiburon Ferry 和 Treasure Island Ferry 只在自己的網站上公布時刻表，所以 WhenBoat 以人工方式抄錄。每個答案下方，WhenBoat 都會標明所顯示時間的營運商。如果 Golden Gate Ferry 的班表在下一份公布前就到期，WhenBoat 會在有限時間內繼續顯示其平常的每週班表，並加以說明。WhenBoat 只往下取整，所以絕不會告訴你比實際更多的時間。無法確認資料時，它會顯示 <span class="str">時刻表已過期</span>，而不是用猜的。你的出發時間取決於你給它的分鐘數，所以請實際計時走一次。',
       },
       {
         q: "離線也能用嗎？",
         html: "可以。App 內建時刻表，所以從第一次開啟就能回答，即使在飛航模式下也行，並在有網路時自動更新。提醒排定在你的手機上，所以沒有訊號也會響。網頁版載入後就能持續運作，並記住大約一週的時刻表。如果裝置離線太久，時刻表到期了，它會告訴你。",
       },
-      { q: "要多少錢？", html: "免費。不收費、沒有訂閱、沒有廣告。" },
+      { q: "要多少錢？", html: "完全免費：沒有訂閱，也沒有廣告。" },
       {
         q: "WhenBoat 知道我哪些事？",
         html: '幾乎什麼都不知道。不需要帳號。位置是選用的：WhenBoat 只在 App 開著時，以及你用「我在路上」開始的行程中，在你的裝置上使用位置。你的位置留在你的裝置上，WhenBoat 不保存座標。它記住的行程和你的提醒也都留在你的裝置上。和任何 App 或網站一樣，我們的主機服務商（Cloudflare）在下載時刻表時會看到你的 IP 位址。WhenBoat 不傳送使用資料，連你使用的航線的匿名計數也沒有。<a href="/privacy" class="link" hreflang="en">隱私權政策（英文）</a>。',
@@ -202,7 +202,7 @@ const zhHant: Strings = {
     thanksBody:
       "我們正在把 TestFlight 連結寄給你，這裡也直接提供連結。請在你的 iPhone、iPad 或 Mac 上開啟其中一個連結；你需要 Apple 免費的 TestFlight App。",
     problemH: "沒有成功送出。",
-    problemBody: "請檢查你的電子郵件信箱，一分鐘後再試一次。",
+    problemBody: "請確認你輸入的電子郵件地址，一分鐘後再試一次。",
     whenboatFor: "iPhone、iPad 和 Mac",
     joinWhenboat: "加入 WhenBoat 測試版",
     woodstockFor: "Oakland–Alameda Water Shuttle，適用 iPhone 和 iPad",

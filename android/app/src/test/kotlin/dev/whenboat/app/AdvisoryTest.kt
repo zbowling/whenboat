@@ -207,7 +207,7 @@ class AdvisoryTest {
     fun theRouteIsHeardInTheAppsLanguage() {
         val heard = { lang: String -> mainUiState(inputs(cached()).copy(lang = lang), null).advisory!!.routeSpoken }
         assertEquals("San Francisco a Alameda Seaplane", heard("es"))
-        assertEquals("San Francisco到Alameda Seaplane", heard("zh-Hant"))
+        assertEquals("San Francisco 到 Alameda Seaplane", heard("zh-Hant"))
         assertEquals("San Francisco đến Alameda Seaplane", heard("vi"))
         assertEquals("San Francisco papuntang Alameda Seaplane", heard("tl"))
     }

@@ -47,7 +47,7 @@
     <string name="set_reminder">設定出發提醒</string>
     <string name="update_reminder">更新出發提醒</string>
     <string name="remove_reminder">移除提醒</string>
-    <string name="armed_inexact">已設定約%1$s 的提醒。WhenBoat 尚未取得設定精準鬧鐘的權限，因此 Android 可能會提前最多 10 分鐘送達，或在手機閒置時延遲送達。</string>
+    <string name="armed_inexact">已設定約%1$s 的提醒。WhenBoat 尚未取得設定精確鬧鐘的權限，因此 Android 可能會最多提早 10 分鐘送達，或在手機閒置時延遲送達。</string>
     <string name="set_but_silenced">已設定%1$s 的提醒，但此提醒的通知已關閉，因此不會響起。</string>
     <string name="armed_restricted">已設定%1$s 的提醒，但 WhenBoat 的電池用量受限，因此 Android 會等到你開啟 App 才送出提醒。</string>
     <string name="open_battery_settings">允許背景電池用量</string>
@@ -65,9 +65,9 @@
     <string name="channel_leave_quiet">出發提醒（靜音）</string>
     <string name="channel_leave_quiet_desc">不出聲的相同提醒，以及你選擇的船班取消時的通知。</string>
     <string name="channel_countdown">出發倒數</string>
-    <string name="channel_countdown_desc">距離所選船班的出發時間還剩多久：搭配出發提醒（最早 3 小時前開始）或「在鎖定畫面顯示」。開船後自動結束。</string>
+    <string name="channel_countdown_desc">距離你出發搭乘所選船班還剩多久：搭配出發提醒（最早 3 小時前開始）或「在鎖定畫面顯示」。開船後自動結束。</string>
     <string name="channel_on_my_way">我在路上</string>
-    <string name="channel_on_my_way_desc">點選「我在路上」後：你到碼頭還有多少時間，以及趕不上船時的一則提醒。</string>
+    <string name="channel_on_my_way_desc">點一下「我在路上」後：你到碼頭還有多少時間，以及趕不上船時的一則提醒。</string>
     <string name="on_my_way">我在路上</string>
     <string name="show_on_lock_screen">在鎖定畫面顯示</string>
     <string name="remove_from_lock_screen">從鎖定畫面移除</string>
@@ -107,7 +107,7 @@
     <string name="timetable">時刻表</string>
     <string name="update_now">立即更新</string>
     <string name="updating">正在更新…</string>
-    <string name="sync_updated">更新於%1$s</string>
+    <string name="sync_updated">更新於%1$s%2$s</string>
     <string name="sync_failed">無法更新。已儲存的時刻表仍可使用。</string>
     <string name="today">今天</string>
     <string name="reset_all">重設所有資料</string>
@@ -136,9 +136,9 @@
     <string name="here_footer">WhenBoat 只在 App 開啟時或在你以「我在路上」開始的行程中，於此裝置上使用你的位置，估算你到碼頭需要多久。WhenBoat 絕不傳送或儲存你的位置。通勤使用每個時段各自的前往方式。交通時間來自 OpenStreetMap 資料。</string>
     <string name="here_about_data">關於這些資料</string>
     <string name="edit_commute">編輯通勤</string>
-    <string name="boarding_terminal">住家碼頭</string>
+    <string name="boarding_terminal">家附近的碼頭</string>
     <string name="boarding_terminal_explain">你早上登船的地方。</string>
-    <string name="destination">公司碼頭</string>
+    <string name="destination">公司附近的碼頭</string>
     <string name="no_destinations">此碼頭沒有直達船班。</string>
     <string name="days">星期</string>
     <string name="morning_title">早上 · %1$s → %2$s</string>
@@ -157,7 +157,7 @@
     <string name="parking_minutes">停車並走到登船口</string>
     <string name="total_before_departure">你會在開船前 %1$d 分鐘出發。</string>
     <string name="total_before_departure_busy">你會在開船前 %1$d 分鐘出發，繁忙班次則提前 %2$d 分鐘。</string>
-    <string name="usual_parking_help">WhenBoat 對 %1$s 的一般估計是 %2$d 分鐘。</string>
+    <string name="usual_parking_help">WhenBoat 對 %1$s 的一般估算是 %2$d 分鐘。</string>
     <string name="line_help">從 %1$s 出發的繁忙班次會多加 %2$d 分鐘登船排隊時間。</string>
     <string name="estimate_walk">依步行距離估算</string>
     <string name="path_distance">步行路線（公尺）</string>
@@ -288,9 +288,9 @@
     <string name="language">語言</string>
     <string name="language_automatic">自動</string>
     <string name="widget_pick_terminal">選擇你的碼頭</string>
-    <string name="widget_pick_terminal_detail">點一下選擇你在哪裡搭船</string>
+    <string name="widget_pick_terminal_detail">點一下選擇搭船碼頭</string>
     <string name="widget_set_up_commute">設定你的通勤</string>
-    <string name="widget_set_up_commute_detail">點選以選擇你常搭的渡輪</string>
+    <string name="widget_set_up_commute_detail">點一下選擇你常搭的渡輪</string>
     <string name="widget_no_data_detail">開啟 App 即可下載</string>
     <string name="timetable_estimated_spoken">預計%1$s</string>
     <string name="advisory_operator">營運商</string>
@@ -306,7 +306,7 @@
     <string name="dock_route_spoken">從 %1$s，到 %2$s</string>
     <string name="summary_none">尚未下載時刻表。</string>
     <string name="summary_coverage_unknown">涵蓋範圍不明</string>
-    <string name="summary_no_days">尚未離線儲存任何天數</string>
+    <string name="summary_no_days">尚未離線儲存任何日期</string>
     <plurals name="summary_days_saved">
         <item quantity="other">已離線儲存 %1$d 天（%2$s – %3$s）</item>
     </plurals>

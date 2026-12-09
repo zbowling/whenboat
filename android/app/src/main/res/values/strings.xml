@@ -126,7 +126,7 @@
     <string name="timetable">Timetable</string>
     <string name="update_now">Update now</string>
     <string name="updating">Updating…</string>
-    <string name="sync_updated">Updated %1$s</string>
+    <string name="sync_updated">Updated %1$s, %2$s</string>
     <string name="sync_failed">Couldn\'t update. The saved timetable still works.</string>
     <string name="today">Today</string>
     <string name="reset_all">Reset all data</string>

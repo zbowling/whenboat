@@ -16,13 +16,13 @@ const es: Strings = {
     support: "Soporte",
     sourceCode: "Código fuente",
     independent:
-      "WhenBoat es independiente. No está afiliado ni respaldado por San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511.",
+      "WhenBoat es independiente. No está afiliado a San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511, ni cuenta con su respaldo.",
     checkNotices: "Revisa los avisos del operador antes de viajar.",
     legalNote:
       "Las páginas de privacidad, términos, licencias y soporte están en inglés, y el texto en inglés es el que rige.",
   },
   home: {
-    title: "WhenBoat: para saber cuándo salir al ferry",
+    title: "WhenBoat: cuándo salir para el ferry",
     description:
       "WhenBoat te dice cuándo salir para tu próximo barco de San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry o Treasure Island Ferry. Gratis, privado y funciona sin conexión.",
     hero: ["No cuándo sale el barco.", "Cuándo sales tú."],
@@ -53,7 +53,7 @@ const es: Strings = {
       },
       {
         h: "Sal cuando te diga.",
-        html: 'WhenBoat calcula el horario y hace la cuenta regresiva hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
+        html: 'WhenBoat hace los cálculos con el horario y lleva la cuenta regresiva hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
       },
     ],
     remembers:
@@ -101,7 +101,7 @@ const es: Strings = {
 
     hornH: "¡Tuu-tuu! Hora de salir.",
     hornHtml: [
-      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono reproduce una bocina de barco corta, una grabación real: dos pitidos amistosos. ¿Prefieres que no? Elige Silencioso.',
+      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono reproduce una bocina de barco corta, una grabación real: dos toques de bocina amistosos. ¿Prefieres que no? Elige Silencioso.',
       'La alerta se programa en tu teléfono, así que suena con la app cerrada y sin señal. WhenBoat solo dice <span class="str">Bocina de barco programada para las 5:00 p. m.</span> cuando tu teléfono de verdad la aceptó. Tu reloj recibe un toque.',
       "En la versión web, las alertas funcionan mientras la página está abierta.",
     ],
@@ -146,7 +146,7 @@ const es: Strings = {
       },
       {
         q: "¿WhenBoat es oficial?",
-        html: "No. WhenBoat es un proyecto independiente. No está afiliado ni respaldado por San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511. Usa los horarios que publican los operadores. Para avisos de servicio, el operador siempre tiene la última palabra.",
+        html: "No. WhenBoat es un proyecto independiente. No está afiliado a San Francisco Bay Ferry, WETA, Golden Gate Ferry, el Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511, ni cuenta con su respaldo. Usa los horarios que publican los operadores. Para avisos de servicio, el operador siempre tiene la última palabra.",
       },
       {
         q: "¿De dónde salen las horas y qué tan exactas son?",
@@ -163,7 +163,7 @@ const es: Strings = {
       },
       {
         q: "¿Hay app para Android? ¿Puedo usarlo en la web?",
-        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y «Envíame novedades de vez en cuando». WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y “Envíame novedades de vez en cuando”. WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
         playHtml:
           'Las dos cosas. WhenBoat está en <a href="{googlePlay}" class="link">Google Play</a> para Android y en el <a href="{appStore}" class="link">App Store</a> para iPhone, iPad y Apple Watch. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
       },
@@ -199,7 +199,7 @@ const es: Strings = {
   beta: {
     h: "Recibe las nuevas versiones primero.",
     intro:
-      "Las nuevas versiones llegan a la beta antes que al App Store: WhenBoat en iPhone, iPad y Mac, y Woodstock en iPhone y iPad, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. La beta de Android aún no está abierta: marca Android y «Envíame novedades de vez en cuando», y te escribiremos cuando abra.",
+      "Las nuevas versiones llegan a la beta antes que al App Store: WhenBoat en iPhone, iPad y Mac, y Woodstock en iPhone y iPad, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. La beta de Android aún no está abierta: marca Android y “Envíame novedades de vez en cuando”, y te escribiremos cuando abra.",
     email: "Correo electrónico",
     useOn: "Lo usaría en",
     iphone: "iPhone y iPad",

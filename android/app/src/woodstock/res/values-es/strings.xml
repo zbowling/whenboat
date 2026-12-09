@@ -3,7 +3,7 @@
      Same names, order and placeholders as values/strings.xml. -->
 <resources>
     <string name="no_data_body">Woodstock descarga el horario del ferry una vez y después funciona sin conexión. Nunca muestra horas que no pueda verificar.</string>
-    <string name="armed_inexact">Alerta programada cerca de {time|art} %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarla hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
+    <string name="armed_inexact">Alerta programada hacia {time|art} %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarla hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
     <string name="armed_restricted">Alerta programada para {time|art} %1$s, pero el uso de batería de Woodstock está restringido, así que Android retiene la alerta hasta que abras la app.</string>
     <string name="notifications_off">Las notificaciones de Woodstock están desactivadas, así que no se puso ningún recordatorio.</string>
     <string name="status_notifications_off">Las notificaciones de Woodstock están desactivadas.</string>
@@ -36,7 +36,8 @@
     <string name="trip_privacy_footer">Woodstock usa tu ubicación en este dispositivo mientras está abierta, para saber de qué muelle estás más cerca y calcular cuándo tienes que salir. Para adivinar tu próximo viaje recuerda entre qué muelles viajas, más o menos cuándo, de qué muelle estabas más cerca y a cuántos minutos aproximadamente. No guarda coordenadas y no envía tu ubicación a ningún lado. El viaje que elige aparece en tus widgets.</string>
     <string name="trip_memory">Viajes que Woodstock recuerda</string>
     <string name="trip_memory_footer">Se guardan en este dispositivo durante 8 semanas. No están en tus copias de seguridad. Nunca se envían a WhenBoat ni a nadie más. El próximo viaje que Woodstock elige de estos aparece en tus widgets.</string>
-    <string name="trip_guess">Lo que calcula Woodstock</string>
+    <string name="trip_closest">El más cercano</string>
+    <string name="trip_guess">estimado por Woodstock</string>
     <string name="trip_note_body">Woodstock ahora elige tu lado por ti, y tus tiempos se conservan como tu tiempo habitual hasta cada muelle.</string>
     <string name="towards_oakland">Hacia Oakland</string>
     <string name="towards_alameda">Hacia Alameda</string>

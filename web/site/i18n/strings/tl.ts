@@ -53,7 +53,7 @@ const tl: Strings = {
       },
       {
         h: "Umalis kapag sinabi nito.",
-        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagka-countdown hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
+        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagco-countdown hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
       },
     ],
     remembers:

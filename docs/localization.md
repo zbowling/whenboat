@@ -217,7 +217,7 @@ catalog (`web/test/l10n.test.ts`).
 - **A time's article in the apps' and pages' own words:** no translation hard-codes the article before a time
   (Spanish `la 1:00` but `las 5:20`, `las 13:00`). A string that needs one
   says `{time|art}` before its time (`Recordatorio para {time|art} %@`,
-  `cerca de {time|art} {time}`), and the engine's `fill` picks the word from
+  `hacia {time|art} {time}`), and the engine's `fill` picks the word from
   the time shown, in the engine's language: the web board's `t` and
   whenboat.com's `pinLabel` fill every string; Apple calls `L10n.fill(lang,
   String(localized: …), ["time": time])` (the row's `Reminder set for`, the
@@ -298,7 +298,7 @@ footer yet on either platform.
 | the 5:20 ferry (in a sentence: `for the 5:20 ferry`, `The 5:20 ferry was cancelled`) | el ferry de las 5:20 | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
 | 5:20 ferry skips this stop (the boat as a note's subject; also `· no boarding here`, `departs in`) | El ferry de las 5:20 no para aquí (never the label: a boat you can't take starts no trip) | 5:20 的渡輪 … | 5:20 的渡轮 … | 5:20 na ferry … | Chuyến phà 5:20 … |
 | 15 min travel (the reminder summary, beside the sailing's label) | 15 min para llegar (not `de viaje`, which would read as the trip's length) | 交通 15 分鐘 | 交通 15 分钟 | 15 min na biyahe | 15 phút di chuyển |
-| Not your trip? Tap to change. | ¿No es tu destino? Toca para cambiarlo. (reviewed; the same on every platform) | 不是你的行程？點一下即可更改。 | 不是你的行程？轻点即可更改。（Android 点按 / Web 点击） | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
+| Not your trip? Tap to change. | ¿No es tu destino? Toca para cambiarlo. (reviewed; the same on every platform) | 不是你的行程？點一下即可更改。 | 不是你的行程？轻点即可更改。（Android 点按 / Web 点击） | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. (Android, web: Nhấn) |
 | cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
 | walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
 | parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |

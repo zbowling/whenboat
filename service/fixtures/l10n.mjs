@@ -458,16 +458,16 @@ const labels = {
     },
     {
       lang: "es",
-      template: "barco cerca de {time|art} {time}",
+      template: "barco hacia {time|art} {time}",
       params: { time: "12:59 p. m." },
-      expect: "barco cerca de las 12:59 p. m.",
+      expect: "barco hacia las 12:59 p. m.",
     },
     {
       lang: "es",
-      template: "Alerta puesta para {time|art} 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes",
+      template: "Alerta programada para {time|art} 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes",
       params: { time: "1:15 p. m." },
       note: "The apps format their own string first (the time already in it), then fill the article from the same time.",
-      expect: "Alerta puesta para la 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes",
+      expect: "Alerta programada para la 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes",
     },
     {
       lang: "en",
@@ -629,7 +629,7 @@ const live = [
     clock: "h24",
     expect: {
       ferry: { text: "17:20 的渡轮", spoken: "17:20 的渡轮" },
-      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco到Alameda Seaplane" },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco 到 Alameda Seaplane" },
       lead: { text: "出发倒计时", spoken: "出发倒计时" },
       arrival: { text: "17:45 抵达", spoken: "17:45 抵达" },
       lines: [

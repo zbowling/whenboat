@@ -46,19 +46,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, alerta de salida puesta"
+            "value" : "%@, alerta de salida programada"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, may paalala sa pag-alis"
+            "value" : "%@, may alerto sa pag-alis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, may paalala sa pag-alis"
+            "value" : "%@, may alerto sa pag-alis"
           }
         },
         "vi" : {
@@ -384,7 +384,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang đến"
+            "value" : "Tôi đang đến"
           }
         },
         "zh-Hans" : {
@@ -516,7 +516,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點一下選擇你在哪裡搭船"
+            "value" : "點一下選擇搭船碼頭"
           }
         }
       }

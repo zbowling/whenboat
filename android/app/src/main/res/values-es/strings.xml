@@ -19,7 +19,7 @@
     <string name="action_remind">Recuérdame salir</string>
     <string name="reminder_set_for">Recordatorio para {time|art} %1$s</string>
     <string name="reminder_set_short">Recordatorio · %1$s</string>
-    <string name="reminder_set_short_inexact">Recordatorio · cerca de {time|art} %1$s</string>
+    <string name="reminder_set_short_inexact">Recordatorio · hacia {time|art} %1$s</string>
     <string name="reminder_set_notifications_off">Recordatorio · las notificaciones están desactivadas</string>
     <string name="reminder_set_restricted">Recordatorio · uso de batería restringido</string>
     <string name="pick_another">Elige otro barco:</string>
@@ -30,8 +30,8 @@
     <string name="try_again">Reintentar</string>
     <string name="state_selected">Seleccionada</string>
     <string name="state_not_selected">No seleccionada</string>
-    <string name="pick_from">Sales de</string>
-    <string name="pick_to">Vas a</string>
+    <string name="pick_from">¿De dónde sales?</string>
+    <string name="pick_to">¿A dónde vas?</string>
     <string name="back">Atrás</string>
     <string name="remind_title">Recuérdame salir</string>
     <string name="ferry">Ferry</string>
@@ -47,7 +47,7 @@
     <string name="set_reminder">Poner alerta de salida</string>
     <string name="update_reminder">Actualizar alerta de salida</string>
     <string name="remove_reminder">Quitar recordatorio</string>
-    <string name="armed_inexact">Alerta programada cerca de {time|art} %1$s. WhenBoat no tiene permiso para poner alarmas exactas, así que Android puede entregarla hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
+    <string name="armed_inexact">Alerta programada hacia {time|art} %1$s. WhenBoat no tiene permiso para poner alarmas exactas, así que Android puede entregarla hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
     <string name="set_but_silenced">Recordatorio para {time|art} %1$s, pero las notificaciones de esta alerta están desactivadas, así que no puede sonar.</string>
     <string name="armed_restricted">Alerta programada para {time|art} %1$s, pero el uso de batería de WhenBoat está restringido, así que Android retiene la alerta hasta que abras la app.</string>
     <string name="open_battery_settings">Permitir uso de batería en segundo plano</string>
@@ -65,7 +65,7 @@
     <string name="channel_leave_quiet">Alertas de salida (silenciosas)</string>
     <string name="channel_leave_quiet_desc">Las mismas alertas sin sonido y avisos cuando se cancela un barco que elegiste.</string>
     <string name="channel_countdown">Cuenta regresiva para salir</string>
-    <string name="channel_countdown_desc">El tiempo que falta para salir por un barco que elegiste: con una alerta de salida (hasta 3 horas antes) o con Mostrar en la pantalla de bloqueo. Termina cuando sale el barco.</string>
+    <string name="channel_countdown_desc">El tiempo que falta para que salgas a tomar un barco que elegiste: con una alerta de salida (hasta 3 horas antes) o con Mostrar en la pantalla de bloqueo. Termina cuando sale el barco.</string>
     <string name="channel_on_my_way">Voy en camino</string>
     <string name="channel_on_my_way_desc">Después de tocar Voy en camino: el tiempo que tienes para llegar a la terminal, y un aviso si ya no alcanzas tu barco.</string>
     <string name="on_my_way">Voy en camino</string>
@@ -78,7 +78,7 @@
     <string name="not_default">Guardado</string>
     <string name="make_default">Usar como predeterminado</string>
     <string name="add_commute">Agregar un trayecto</string>
-    <string name="browsing_explain">Se usa para las rutas que no son uno de tus trayectos. Aparece en la nota al pie como valor estimado.</string>
+    <string name="browsing_explain">Se usa para las rutas que no son uno de tus trayectos. Aparece en la nota al pie como supuesto.</string>
     <string name="to_the_terminal">Hasta la terminal</string>
     <string name="clock">Reloj</string>
     <string name="clock_system_12">Según el sistema (ahora de 12 horas)</string>
@@ -107,7 +107,7 @@
     <string name="timetable">Horario</string>
     <string name="update_now">Actualizar ahora</string>
     <string name="updating">Actualizando…</string>
-    <string name="sync_updated">Actualizado: %1$s</string>
+    <string name="sync_updated">Actualizado: %1$s, %2$s</string>
     <string name="sync_failed">No se pudo actualizar. El horario guardado sigue funcionando.</string>
     <string name="today">Hoy</string>
     <string name="reset_all">Borrar todos los datos</string>
@@ -158,7 +158,7 @@
     <string name="total_before_departure">Saldrás %1$d min antes de la salida.</string>
     <string name="total_before_departure_busy">Saldrás %1$d min antes de la salida, o %2$d min antes para un barco concurrido.</string>
     <string name="usual_parking_help">El tiempo habitual de WhenBoat para %1$s es de %2$d min.</string>
-    <string name="line_help">Los barcos concurridos desde %1$s suman %2$d min más para la fila de abordaje.</string>
+    <string name="line_help">Los barcos concurridos desde %1$s suman %2$d min más para la fila para abordar.</string>
     <string name="estimate_walk">Calcular por la distancia a pie</string>
     <string name="path_distance">Camino a pie (metros)</string>
     <string name="path_distance_help">La ruta que de verdad caminas, no en línea recta.</string>
@@ -190,7 +190,7 @@
     <string name="shortcut_morning">Tu viaje</string>
     <string name="shortcut_morning_short">Tu viaje</string>
     <string name="shortcut_remind_short">Recuérdame</string>
-    <string name="shortcut_remind">Recuérdame el próximo barco</string>
+    <string name="shortcut_remind">Avísame para el próximo barco</string>
     <string name="shortcut_disabled">Abre WhenBoat para elegir tu viaje.</string>
     <string-array name="shortcut_evening_names">
         <item>Tu regreso</item>
@@ -205,7 +205,7 @@
         <item>Ferry al trabajo</item>
     </string-array>
     <string-array name="shortcut_remind_names">
-        <item>Recuérdame el próximo barco</item>
+        <item>Avísame para el próximo barco</item>
         <item>Recordatorio del próximo barco</item>
         <item>Recuérdame salir</item>
     </string-array>
@@ -234,7 +234,7 @@
     <string name="trip_pick_footer">Puedes cambiarlo cuando quieras tocando la ruta.</string>
     <string name="trip_closest">La más cercana</string>
     <string name="trip_closest_off">La ubicación está desactivada</string>
-    <string name="trip_closest_not_found">Aún no encontrada</string>
+    <string name="trip_closest_not_found">Aún no se encontró</string>
     <string name="trip_use_estimate">Usar la estimación de WhenBoat</string>
     <string name="trip_near_you">Cerca de ti</string>
     <string name="trip_all_terminals">Todas las terminales</string>
@@ -259,17 +259,17 @@
     <string name="trip_forget">Olvidar mis viajes</string>
     <string name="trip_forget_title">¿Olvidar todos los viajes?</string>
     <string name="trip_forget_confirm">Olvidar</string>
-    <string name="trip_guess">Lo que calcula WhenBoat</string>
+    <string name="trip_guess">estimado por WhenBoat</string>
     <string name="trip_row_today">Hoy</string>
     <string name="trip_row_yesterday">Ayer</string>
     <string name="trip_pick_heading">Tu elección actual</string>
     <string name="trip_pick_at">tu elección a {time|art} %1$s</string>
     <string name="trip_pick_near">elegido cerca de %1$s</string>
     <string name="trip_pick_or">" o "</string>
-    <string name="trip_pick_kept">se mantiene 2 horas después de la última vez que lo ves</string>
-    <string name="trip_row_around">cerca de {time|art} %1$s</string>
+    <string name="trip_pick_kept">se mantiene 2 horas después de la última vez que lo veas</string>
+    <string name="trip_row_around">hacia {time|art} %1$s</string>
     <string name="trip_row_span">%1$s a %2$s</string>
-    <string name="trip_row_boat">barco cerca de {time|art} %1$s</string>
+    <string name="trip_row_boat">barco hacia {time|art} %1$s</string>
     <string name="trip_row_nearest">más cerca de %1$s</string>
     <string name="trip_row_away">a %1$d min %2$s</string>
     <plurals name="trip_row_away_spoken">
@@ -304,7 +304,7 @@
     <string name="widget_to">a %1$s</string>
     <string name="tomorrow">Mañana</string>
     <string name="spoken_reminder_on_time">recordatorio para {time|art} %1$s</string>
-    <string name="spoken_reminder_about">recordatorio cerca de {time|art} %1$s</string>
+    <string name="spoken_reminder_about">recordatorio hacia {time|art} %1$s</string>
     <string name="spoken_reminder_notifications_off">recordatorio para {time|art} %1$s, pero las notificaciones están desactivadas</string>
     <string name="spoken_reminder_restricted">recordatorio para {time|art} %1$s, pero el uso de batería está restringido</string>
     <string name="route_spoken">De %1$s a %2$s</string>

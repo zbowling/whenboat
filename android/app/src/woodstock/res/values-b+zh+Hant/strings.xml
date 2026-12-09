@@ -3,7 +3,7 @@
      Same names, order and placeholders as values/strings.xml. -->
 <resources>
     <string name="no_data_body">Woodstock 只需下載一次渡輪時刻表，之後即可離線使用。無法核實的時間絕不顯示。</string>
-    <string name="armed_inexact">已設定約%1$s 的提醒。Woodstock 尚未取得設定精準鬧鐘的權限，因此 Android 可能會提前最多 10 分鐘送達，或在手機閒置時延遲送達。</string>
+    <string name="armed_inexact">已設定約%1$s 的提醒。Woodstock 尚未取得設定精確鬧鐘的權限，因此 Android 可能會最多提早 10 分鐘送達，或在手機閒置時延遲送達。</string>
     <string name="armed_restricted">已設定%1$s 的提醒，但 Woodstock 的電池用量受限，因此 Android 會等到你開啟 App 才送出提醒。</string>
     <string name="notifications_off">Woodstock 的通知已關閉，因此未設定提醒。</string>
     <string name="status_notifications_off">Woodstock 的通知已關閉。</string>

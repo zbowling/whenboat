@@ -108,7 +108,7 @@ const vi: Strings = {
       { b: "Không cần tài khoản.", rest: "Không có gì phải đăng ký." },
       {
         b: "Vị trí ở lại trên thiết bị.",
-        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đến. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả.",
+        rest: "Vị trí là tùy chọn. Khi bật, WhenBoat tìm bến phà gần nhất và tính khi nào cần đi, trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Ứng dụng không lưu tọa độ và không gửi vị trí đi đâu cả.",
       },
       {
         b: "Cài đặt ở lại trên thiết bị.",
@@ -154,11 +154,11 @@ const vi: Strings = {
       { q: "Có tốn tiền không?", html: "Không. Không tốn tiền, không thuê bao, không quảng cáo." },
       {
         q: "WhenBoat biết gì về tôi?",
-        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đến. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
+        html: 'Hầu như không gì cả. Không có tài khoản. Vị trí là tùy chọn: WhenBoat dùng vị trí trên thiết bị trong lúc ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến. Vị trí ở lại trên thiết bị, và WhenBoat không lưu tọa độ. Các chuyến ứng dụng nhớ và lời nhắc cũng ở lại trên thiết bị. Như mọi ứng dụng hay trang web, nhà cung cấp máy chủ của chúng tôi (Cloudflare) thấy địa chỉ IP khi lịch phà được tải về. WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn dùng. <a href="/privacy" class="link" hreflang="en">Chính sách quyền riêng tư (tiếng Anh)</a>.',
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",
-        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android và mục thỉnh thoảng nhận tin cập nhật. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android và “Thỉnh thoảng gửi tin cập nhật cho tôi”. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
         playHtml:
           'Cả hai. WhenBoat có trên <a href="{googlePlay}" class="link">Google Play</a> cho Android, và trên <a href="{appStore}" class="link">App Store</a> cho iPhone, iPad và Apple Watch. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
       },
@@ -193,7 +193,7 @@ const vi: Strings = {
   beta: {
     h: "Dùng phiên bản mới trước tiên.",
     intro:
-      "Phiên bản mới có trong bản thử nghiệm trước khi lên App Store: WhenBoat trên iPhone, iPad và Mac, và Woodstock trên iPhone và iPad, qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi liên kết cho bạn. Bản thử nghiệm Android chưa mở: chọn Android và mục thỉnh thoảng nhận tin cập nhật, chúng tôi sẽ gửi email cho bạn khi mở.",
+      "Phiên bản mới có trong bản thử nghiệm trước khi lên App Store: WhenBoat trên iPhone, iPad và Mac, và Woodstock trên iPhone và iPad, qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi liên kết cho bạn. Bản thử nghiệm Android chưa mở: chọn Android và “Thỉnh thoảng gửi tin cập nhật cho tôi”, chúng tôi sẽ gửi email cho bạn khi mở.",
     email: "Email",
     useOn: "Tôi sẽ dùng trên",
     iphone: "iPhone và iPad",

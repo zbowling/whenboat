@@ -107,7 +107,7 @@
     <string name="timetable">Iskedyul</string>
     <string name="update_now">I-update ngayon</string>
     <string name="updating">Nag-a-update…</string>
-    <string name="sync_updated">Na-update %1$s</string>
+    <string name="sync_updated">Na-update %1$s, %2$s</string>
     <string name="sync_failed">Hindi ma-update. Gumagana pa rin ang naka-save na iskedyul.</string>
     <string name="today">Ngayon</string>
     <string name="reset_all">I-reset ang lahat ng data</string>
@@ -226,7 +226,7 @@
     <string name="trip_ask_pick">Ako na ang pipili ng terminal</string>
     <string name="trip_finding">Hinahanap ang terminal mo…</string>
     <string name="trip_pick_title">Saan ka sumasakay ng barko?</string>
-    <string name="trip_pick_approximate">Naka-set sa tinatayang lokasyon lang ang lokasyon mo, kaya hindi malaman ng WhenBoat kung aling terminal ang pinakamalapit.</string>
+    <string name="trip_pick_approximate">Tinatayang lokasyon lang ang naka-on, kaya hindi malaman ng WhenBoat kung aling terminal ang pinakamalapit.</string>
     <string name="trip_pick_no_fix">Hindi ka mahanap ngayon. Pumili ng terminal at susubukan ulit ng WhenBoat sa susunod.</string>
     <string name="trip_pick_far">Malayo ka sa ferry ngayon. Piliin ang terminal na gagamitin mo.</string>
     <string name="trip_pick_footer">Mapapalitan mo ito anumang oras sa pag-tap sa ruta.</string>

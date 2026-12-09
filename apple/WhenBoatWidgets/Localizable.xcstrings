@@ -46,19 +46,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, alerta de salida puesta"
+            "value" : "%@, alerta de salida programada"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, may paalala sa pag-alis"
+            "value" : "%@, may alerto sa pag-alis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, may paalala sa pag-alis"
+            "value" : "%@, may alerto sa pag-alis"
           }
         },
         "vi" : {
@@ -126,7 +126,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerta puesta para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
+            "value" : "Alerta programada para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
           }
         },
         "fil" : {
@@ -286,7 +286,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo · Hora de salir"
+            "value" : "Demo · Hora límite"
           }
         },
         "fil" : {
@@ -486,7 +486,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hora de salir"
+            "value" : "Hora límite"
           }
         },
         "fil" : {
@@ -612,13 +612,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga paalala mo sa pag-alis."
+            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga alerto mo sa pag-alis."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga paalala mo sa pag-alis."
+            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga alerto mo sa pag-alis."
           }
         },
         "vi" : {
@@ -664,7 +664,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang đến"
+            "value" : "Tôi đang đến"
           }
         },
         "zh-Hans" : {
@@ -726,7 +726,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recuérdame el próximo barco"
+            "value" : "Avísame para el próximo barco"
           }
         },
         "fil" : {
@@ -824,7 +824,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhắc giờ đi cho ${ferry}"
+            "value" : "Nhắc tôi giờ đi cho ${ferry}"
           }
         },
         "zh-Hans" : {
@@ -852,19 +852,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na barkong maaabutan mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na barkong maaabutan mo, mula sa iskedyul sa device na ito."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na barkong maaabutan mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na barkong maaabutan mo, mula sa iskedyul sa device na ito."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đặt lời nhắc đi cho chuyến phà kế tiếp bạn kịp đi, theo lịch phà trên thiết bị này."
+            "value" : "Đặt lời nhắc giờ đi cho chuyến phà kế tiếp bạn còn kịp, theo lịch phà trên thiết bị này."
           }
         },
         "zh-Hans" : {
@@ -892,19 +892,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na barkong maaabutan mo, o sa ferry na pipiliin mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na barkong maaabutan mo, o sa ferry na pipiliin mo, mula sa iskedyul sa device na ito."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na barkong maaabutan mo, o sa ferry na pipiliin mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na barkong maaabutan mo, o sa ferry na pipiliin mo, mula sa iskedyul sa device na ito."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đặt lời nhắc đi cho chuyến phà kế tiếp bạn kịp đi, hoặc chuyến bạn chọn, theo lịch phà trên thiết bị này."
+            "value" : "Đặt lời nhắc giờ đi cho chuyến phà kế tiếp bạn còn kịp, hoặc chuyến bạn chọn, theo lịch phà trên thiết bị này."
           }
         },
         "zh-Hans" : {
@@ -1116,7 +1116,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點一下選擇你在哪裡搭船"
+            "value" : "點一下選擇搭船碼頭"
           }
         }
       }
@@ -1190,7 +1190,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该出发搭渡轮了"
+            "value" : "该出发坐渡轮了"
           }
         },
         "zh-Hant" : {
@@ -1270,7 +1270,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据这台设备上的时刻表，告诉你常坐的渡轮该何时出发。"
+            "value" : "根据这台设备上的时刻表，告诉你何时出发赶常坐的渡轮。"
           }
         },
         "zh-Hant" : {

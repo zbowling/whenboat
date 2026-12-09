@@ -219,8 +219,8 @@ export function paceFixtures() {
       cases: [
         { id: "from-en", note: "English.", name: "San Francisco Ferry Building", lang: "en", expect: "From San Francisco Ferry Building" },
         { id: "from-es", note: "Spanish.", name: "Alameda Seaplane", lang: "es", expect: "Desde Alameda Seaplane" },
-        { id: "from-zh-hant", note: "Traditional Chinese: no spaces.", name: "舊金山渡輪大廈", lang: "zh-Hant", expect: "從舊金山渡輪大廈出發" },
-        { id: "from-zh-hans", note: "Simplified Chinese.", name: "旧金山渡轮大厦", lang: "zh-Hans", expect: "从旧金山渡轮大厦出发" },
+        { id: "from-zh-hant", note: "Traditional Chinese: a space on each side of the English name.", name: "San Francisco Ferry Building", lang: "zh-Hant", expect: "從 San Francisco Ferry Building 出發" },
+        { id: "from-zh-hans", note: "Simplified Chinese.", name: "San Francisco Ferry Building", lang: "zh-Hans", expect: "从 San Francisco Ferry Building 出发" },
         { id: "from-tl", note: "Tagalog.", name: "Alameda Seaplane", lang: "tl", expect: "Mula sa Alameda Seaplane" },
         { id: "from-vi", note: "Vietnamese.", name: "Alameda Seaplane", lang: "vi", expect: "Từ Alameda Seaplane" },
       ],

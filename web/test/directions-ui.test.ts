@@ -159,7 +159,7 @@ describe("directions link: the markup", () => {
       hint: "Abre Google Maps en una pestaña nueva",
     });
     expect(at("zh-Hant", IPHONE)).toMatchObject({
-      label: "前往Oakland Ferry Terminal的路線",
+      label: "前往 Oakland Ferry Terminal 的路線",
       hint: "在新分頁開啟 Apple 地圖",
     });
     expect(at("zh-Hans", ANDROID)?.hint).toBe("在新标签页打开 Google 地图");

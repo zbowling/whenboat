@@ -166,7 +166,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vas a"
+            "value" : "¿A dónde vas?"
           }
         },
         "fil" : {
@@ -206,7 +206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sales de"
+            "value" : "¿De dónde sales?"
           }
         },
         "fil" : {

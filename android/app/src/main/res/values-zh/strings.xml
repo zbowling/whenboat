@@ -107,7 +107,7 @@
     <string name="timetable">时刻表</string>
     <string name="update_now">立即更新</string>
     <string name="updating">正在更新…</string>
-    <string name="sync_updated">更新于%1$s</string>
+    <string name="sync_updated">更新于%1$s%2$s</string>
     <string name="sync_failed">无法更新。已保存的时刻表仍可使用。</string>
     <string name="today">今天</string>
     <string name="reset_all">重置所有数据</string>
@@ -136,9 +136,9 @@
     <string name="here_footer">WhenBoat 只在应用打开时或在你用“我在路上”开始的行程中，在此设备上使用你的位置，估算你到码头需要多久。WhenBoat 绝不发送或保存你的位置。通勤使用每个时段各自的前往方式。交通时间来自 OpenStreetMap 数据。</string>
     <string name="here_about_data">关于这些数据</string>
     <string name="edit_commute">编辑通勤</string>
-    <string name="boarding_terminal">家附近码头</string>
+    <string name="boarding_terminal">家附近的码头</string>
     <string name="boarding_terminal_explain">你早上登船的地方。</string>
-    <string name="destination">公司码头</string>
+    <string name="destination">公司附近的码头</string>
     <string name="no_destinations">此码头没有直达班次。</string>
     <string name="days">星期</string>
     <string name="morning_title">早上 · %1$s → %2$s</string>
@@ -184,7 +184,7 @@
     <string name="mode_other">其他</string>
     <string name="widget_label">WhenBoat</string>
     <string name="add_widget">将小组件添加到主屏幕</string>
-    <string name="widget_description">你常坐的渡轮该何时出发。</string>
+    <string name="widget_description">何时出发赶你常坐的渡轮。</string>
     <string name="shortcut_evening">你的回程</string>
     <string name="shortcut_evening_short">回程</string>
     <string name="shortcut_morning">你的行程</string>

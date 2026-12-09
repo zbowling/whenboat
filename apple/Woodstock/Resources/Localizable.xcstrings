@@ -254,19 +254,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nagtatago ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nagtatago ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako, para mahanap ang pinakamalapit mong terminal at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga terminal ka bumibiyahe, humigit-kumulang kung kailan, kung aling terminal ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget at sa Apple Watch mo."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Đang đến, để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
+            "value" : "%@ dùng vị trí của bạn trên thiết bị này khi ứng dụng đang mở và trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để tìm bến phà gần nhất và tính khi nào bạn cần đi. Để đoán chuyến tiếp theo, ứng dụng ghi nhớ bạn đi giữa những bến nào, khoảng lúc nào, bạn gần bến nào nhất và cách khoảng bao nhiêu phút. Ứng dụng không lưu tọa độ và không gửi vị trí của bạn đi đâu cả. Chuyến được chọn sẽ hiện trên tiện ích và Apple Watch của bạn."
           }
         },
         "zh-Hans" : {
@@ -294,13 +294,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nagtatago ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nagtatago ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
+            "value" : "Ginagamit ng %@ ang lokasyon mo sa device na ito habang bukas ito, para malaman kung aling daungan ang mas malapit sa iyo at makalkula kung kailan ka dapat umalis. Para mahulaan ang susunod mong biyahe, tinatandaan nito kung saang mga daungan ka bumibiyahe, humigit-kumulang kung kailan, kung aling daungan ang pinakamalapit sa iyo at mga ilang minuto ang layo mo. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo. Ang biyaheng pinili nito ay ipinapakita sa iyong mga widget."
           }
         },
         "vi" : {
@@ -329,7 +329,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que calcula %@"
+            "value" : "estimado por %@"
           }
         },
         "fil" : {
@@ -743,7 +743,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerta puesta para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
+            "value" : "Alerta programada para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
           }
         },
         "fil" : {
@@ -1303,7 +1303,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La más cercana"
+            "value" : "El más cercano"
           }
         },
         "fil" : {
@@ -1463,7 +1463,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horario demo (sintético, no es un horario real)."
+            "value" : "Horario de demostración (sintético, no es un horario real)."
           }
         },
         "fil" : {
@@ -2143,7 +2143,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vas a"
+            "value" : "¿A dónde vas?"
           }
         },
         "fil" : {
@@ -2327,13 +2327,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这台%1$@上保存 8 周。不在你的备份中。绝不会发送给 WhenBoat 或任何人。%2$@ 据此选出的下一趟行程会显示在你的小组件和 Apple Watch 上。"
+            "value" : "在这台 %1$@ 上保存 8 周。不在你的备份中。绝不会发送给 WhenBoat 或任何人。%2$@ 据此选出的下一趟行程会显示在你的小组件和 Apple Watch 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在這部%1$@上保存 8 週。不在你的備份中。絕不會傳送給 WhenBoat 或任何人。%2$@ 依此選出的下一趟行程會顯示在你的小工具和 Apple Watch 上。"
+            "value" : "在這部 %1$@ 上保存 8 週。不在你的備份中。絕不會傳送給 WhenBoat 或任何人。%2$@ 依此選出的下一趟行程會顯示在你的小工具和 Apple Watch 上。"
           }
         }
       }
@@ -2367,13 +2367,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在这台%1$@上保存 8 周。不在你的备份中。绝不会发送给 WhenBoat 或任何人。%2$@ 据此选出的下一趟行程会显示在你的小组件上。"
+            "value" : "在这台 %1$@ 上保存 8 周。不在你的备份中。绝不会发送给 WhenBoat 或任何人。%2$@ 据此选出的下一趟行程会显示在你的小组件上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在這部%1$@上保存 8 週。不在你的備份中。絕不會傳送給 WhenBoat 或任何人。%2$@ 依此選出的下一趟行程會顯示在你的小工具上。"
+            "value" : "在這部 %1$@ 上保存 8 週。不在你的備份中。絕不會傳送給 WhenBoat 或任何人。%2$@ 依此選出的下一趟行程會顯示在你的小工具上。"
           }
         }
       }
@@ -2463,7 +2463,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sales de"
+            "value" : "¿De dónde sales?"
           }
         },
         "fil" : {
@@ -2509,13 +2509,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mga lisensya at pinagmulan ng datos"
+            "value" : "Mga lisensya at pinagmulan ng data"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mga lisensya at pinagmulan ng datos"
+            "value" : "Mga lisensya at pinagmulan ng data"
           }
         },
         "vi" : {
@@ -2789,13 +2789,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hindi kaanib ng San Francisco Bay Ferry."
+            "value" : "Walang kaugnayan sa San Francisco Bay Ferry."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hindi kaanib ng San Francisco Bay Ferry."
+            "value" : "Walang kaugnayan sa San Francisco Bay Ferry."
           }
         },
         "vi" : {
@@ -2823,7 +2823,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aún no encontrada"
+            "value" : "Aún no se encontró"
           }
         },
         "fil" : {
@@ -2909,13 +2909,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga paalala mo sa pag-alis."
+            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga alerto mo sa pag-alis."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga paalala mo sa pag-alis."
+            "value" : "Naka-off ang mga notification para sa %@, kaya hindi tutunog ang mga alerto mo sa pag-alis."
           }
         },
         "vi" : {
@@ -2983,7 +2983,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desactivado salvo que lo actives. Una vez al día por ruta: qué dos terminales, la versión de la app y la plataforma. Nuestro servidor añade una zona aproximada a partir de la dirección de red y no guarda la dirección. Sin cuenta, sin ID, sin ubicación precisa."
+            "value" : "Desactivado salvo que lo actives. Una vez al día por ruta: qué dos terminales, la versión de la app y la plataforma. Nuestro servidor agrega una zona aproximada a partir de la dirección de red y no guarda la dirección. Sin cuenta, sin ID, sin ubicación precisa."
           }
         },
         "fil" : {
@@ -3041,7 +3041,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đang đến"
+            "value" : "Tôi đang đến"
           }
         },
         "zh-Hans" : {
@@ -3463,7 +3463,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recuérdame la próxima lancha"
+            "value" : "Avísame para la próxima lancha"
           }
         },
         "fil" : {
@@ -3487,7 +3487,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班接驳船"
+            "value" : "提醒我坐下一班接驳船"
           }
         },
         "zh-Hant" : {
@@ -3503,7 +3503,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recuérdame la próxima lancha ${direction}"
+            "value" : "Avísame para la próxima lancha ${direction}"
           }
         },
         "fil" : {
@@ -3527,7 +3527,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班${direction} 的接驳船"
+            "value" : "提醒我坐下一班${direction} 的接驳船"
           }
         },
         "zh-Hant" : {
@@ -3601,13 +3601,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhắc giờ đi chuyến phà này"
+            "value" : "Nhắc tôi giờ đi cho chuyến phà này"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我出发搭这班渡轮"
+            "value" : "提醒我出发坐这班渡轮"
           }
         },
         "zh-Hant" : {
@@ -3663,7 +3663,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recordatorio puesto · notificaciones desactivadas"
+            "value" : "Recordatorio · notificaciones desactivadas"
           }
         },
         "fil" : {
@@ -4029,19 +4029,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na shuttle sa direksyong pipiliin mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na shuttle sa direksyong pipiliin mo, mula sa iskedyul sa device na ito."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nagtatakda ng paalala sa pag-alis para sa susunod na shuttle sa direksyong pipiliin mo, mula sa iskedyul sa device na ito."
+            "value" : "Nagse-set ng alerto sa pag-alis para sa susunod na shuttle sa direksyong pipiliin mo, mula sa iskedyul sa device na ito."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đặt lời nhắc đi cho chuyến tàu đưa đón kế tiếp theo chiều bạn chọn, theo lịch trên thiết bị này."
+            "value" : "Đặt lời nhắc giờ đi cho chuyến tàu đưa đón kế tiếp theo chiều bạn chọn, theo lịch trên thiết bị này."
           }
         },
         "zh-Hans" : {
@@ -4367,7 +4367,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据这台设备上的时刻表，告诉你每个方向的下一班接驳船该何时出发。"
+            "value" : "根据这台设备上的时刻表，告诉你何时出发赶每个方向的下一班接驳船。"
           }
         },
         "zh-Hant" : {
@@ -4567,7 +4567,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "该出发搭渡轮了"
+            "value" : "该出发坐渡轮了"
           }
         },
         "zh-Hant" : {
@@ -5328,7 +5328,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你在哪里搭船？"
+            "value" : "你在哪里坐船？"
           }
         },
         "zh-Hant" : {
@@ -5449,13 +5449,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "随时点一下路线即可更改。"
+            "value" : "你随时可以轻点航线来更改。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隨時點一下路線即可更改。"
+            "value" : "隨時點一下航線即可更改。"
           }
         }
       }
@@ -5609,13 +5609,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的位置只留在这台%@上。"
+            "value" : "你的位置只留在这台 %@ 上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的位置只留在這部%@上。"
+            "value" : "你的位置只留在這部 %@ 上。"
           }
         }
       }
@@ -5706,7 +5706,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "cerca de {time|art} %@"
+            "value" : "hacia {time|art} %@"
           }
         },
         "fil" : {
@@ -5747,7 +5747,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barco cerca de {time|art} %@"
+            "value" : "barco hacia {time|art} %@"
           }
         },
         "fil" : {
@@ -5869,7 +5869,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "se mantiene 2 horas después de la última vez que lo ves"
+            "value" : "se mantiene 2 horas después de la última vez que lo veas"
           }
         },
         "fil" : {
