@@ -99,7 +99,6 @@ android_locale() {
 
 # Places (lon lat for `geo fix`). Shots show only the engine's distance and time.
 ALAMEDA_POINT="-122.2935 37.7778"   # 20 min on foot from Seaplane Lagoon, 11 by bike (as on Apple)
-WIDGET_LEAVE="9:45"                 # the widget's time there, in every language (the 10:10 ferry)
 WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
 ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
 JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
@@ -430,36 +429,27 @@ scene() {
       sleep 1
       segment gettingThere.walk.label
       expect_words widget || touch "$OUT/raw/.failed"
-      # Pinned when the home screen hasn't one (a language's framework restart
-      # or the app's cleared data can take the last one away).
-      # A widget kept from the last language redraws in its new one a few
-      # seconds after Home: give it 20 s before pinning another.
+      # Exactly one widget in every language: a fresh launcher (no widget kept
+      # from the last language, none lost to its framework restart; the
+      # launcher's widgets don't show in a UI dump, so they can't be counted),
+      # then the app pins its own.
+      A shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
       A shell input keyevent HOME
-      local seen=0 i
-      for i in 1 2 3 4 5; do
-        sleep 4
-        dump
-        $UI contains "$XML" "$WIDGET_LEAVE" && { seen=1; break; }
-      done
-      # (Woodstock's time isn't pinned here: once per emulator, as before.)
-      if { [ "$FLAVOR" = whenboat ] && [ $seen = 0 ]; } ||
-        { [ "$FLAVOR" != whenboat ] && [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; }; then
-        touch "$OUT/raw/.widget-$AVD-$PKG"
-        launch
-        to_main
-        settings_open
-        scroll_to_str add_widget
-        sleep 3
-        # The launcher's confirmation, in the system language: its last labelled button.
-        dump
-        if xy=$($UI confirm "$XML" "$PKG"); then
-          # shellcheck disable=SC2086
-          A shell input tap $xy
-        else
-          tap_text "Add to home screen" 2 pin-confirm || true
-        fi
-        sleep 2
+      sleep 4
+      launch
+      to_main
+      settings_open
+      scroll_to_str add_widget
+      sleep 3
+      # The launcher's confirmation, in the system language: its last labelled button.
+      dump
+      if xy=$($UI confirm "$XML" "$PKG"); then
+        # shellcheck disable=SC2086
+        A shell input tap $xy
+      else
+        tap_text "Add to home screen" 2 pin-confirm || true
       fi
+      sleep 2
       A shell input keyevent HOME
       sleep 6
       shot "$file" ;;
