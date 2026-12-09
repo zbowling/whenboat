@@ -280,6 +280,7 @@ private fun Root(vm: AppViewModel) {
     val tripMemory by vm.trips.memory.collectAsStateWithLifecycle()
     val announcement by vm.trips.announcement.collectAsStateWithLifecycle()
     val nearIds by vm.trips.near.collectAsStateWithLifecycle()
+    val tripChoice by vm.trips.choice.collectAsStateWithLifecycle()
     val rootView = androidx.compose.ui.platform.LocalView.current
     // `Now showing … to …, near you.`: once per visit, for TalkBack. It waits while anything covers the main
     // screen (a sheet, the picker, the notices, another screen, setup), then is dropped if it's no longer true.
@@ -608,6 +609,7 @@ private fun Root(vm: AppViewModel) {
             onDismiss = { routePicker = false },
             // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
             near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
+            automatic = tripChoice?.source != dev.whenboat.core.engine.TripSource.Pick,
             // The commute model: `Closest to me` is always the way back to automatic. It clears a pick, and with
             // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
             onClosest =
@@ -729,6 +731,9 @@ internal fun carriedOverItems(
  * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has placed the rider
  * `Near you` ([near]: the engine's `nearYou`, the closest terminals quickest first, at most 4, in its order), then
  * `All terminals` (every one, by name, the near ones included) on both steps. Rows are names only.
+ * TalkBack hears "Selected" once on FROM: on `Closest to me` while [automatic] (no pick is live), else on the
+ * FROM under `Near you` when it is listed there, else under `All terminals`. The radios stay filled on every row
+ * of the current terminal.
  */
 @Composable
 internal fun RoutePicker(
@@ -740,6 +745,8 @@ internal fun RoutePicker(
     /** Under `Closest to me`: `Location is off` when it is. */
     closestValue: String? = null,
     near: List<dev.whenboat.core.model.Terminal> = emptyList(),
+    /** No pick is live: `Closest to me` is the selected row. */
+    automatic: Boolean = true,
 ) {
     var from by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
@@ -753,13 +760,15 @@ internal fun RoutePicker(
                 val pickLabel = stringResource(R.string.pick_terminal)
                 val selectedState = stringResource(R.string.state_selected)
                 val notSelectedState = stringResource(R.string.state_not_selected)
+                val closestSelected = from == null && onClosest != null && automatic
+                val nearSelected = from == null && !closestSelected && near.any { it.id == current?.from }
                 if (from == null && onClosest != null) {
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
                             .clickable(role = Role.Button, onClick = onClosest)
-                            .semantics(mergeDescendants = true) {}
+                            .semantics(mergeDescendants = true) { if (closestSelected) stateDescription = selectedState }
                             .padding(vertical = 6.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
@@ -769,7 +778,8 @@ internal fun RoutePicker(
                 }
                 // A tap on the current terminal keeps it, so every row stays an action for TalkBack. Compose
                 // drops the click action from a node marked `selected`, so the state is said in words instead.
-                val row: @Composable (dev.whenboat.core.model.Terminal) -> Unit = { t ->
+                // [spoken]: this row's section is the one where the current terminal is said to be selected.
+                val row: @Composable (dev.whenboat.core.model.Terminal, Boolean) -> Unit = { t, spoken ->
                     val selected = if (from == null) t.id == current?.from else t.id == current?.to
                     Row(
                         Modifier
@@ -778,7 +788,7 @@ internal fun RoutePicker(
                             .clickable(role = Role.RadioButton, onClickLabel = pickLabel) {
                                 val f = from
                                 if (f == null) from = t.id else onPick(BrowseRoute(f, t.id))
-                            }.semantics { stateDescription = if (selected) selectedState else notSelectedState },
+                            }.semantics { stateDescription = if (selected && spoken) selectedState else notSelectedState },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
@@ -798,13 +808,13 @@ internal fun RoutePicker(
                 val nearShown = from == null && near.isNotEmpty()
                 if (nearShown) {
                     Label(stringResource(R.string.trip_near_you), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() })
-                    near.forEach { row(it) }
+                    near.forEach { row(it, nearSelected) }
                 }
                 Label(
                     stringResource(R.string.trip_all_terminals),
                     Modifier.padding(top = if (nearShown) 16.dp else 12.dp, bottom = 4.dp).semantics { heading() },
                 )
-                options.forEach { row(it) }
+                options.forEach { row(it, from != null || (!closestSelected && !nearSelected)) }
             }
         },
         confirmButton = {},

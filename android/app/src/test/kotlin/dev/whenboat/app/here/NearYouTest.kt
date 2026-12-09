@@ -20,7 +20,7 @@ import kotlin.test.assertNull
 
 /**
  * The FROM picker's `Near you` rows through [HereState.nearYou] (:core
- * `nearYou`, commute-model.md "The one-tap override") on the shipped travel
+ * `nearYou`, commute-model.md "Near you: the picker's closest terminals") on the shipped travel
  * table and the shipped catalog. near/cases.json pins these two public points
  * on the table's own cells (`alameda-city-hall`, `bohol-circle-gate`), so the
  * rows are the fixtures'. The rows follow the fix the hold used, kept in
@@ -93,7 +93,7 @@ class NearYouTest {
         assertEquals(emptyList(), s.nearYou(table, LocationGrant.Precise, listed))
         s = s.at(fix(BOHOL_LAT, BOHOL_LON, t0.plusSeconds(21)), table)
         assertEquals(BOHOL, s.located()?.terminal)
-        assertEquals(listOf(BOHOL, MAIN, SEAPLANE, JACK_LONDON), s.nearYou(table, LocationGrant.Precise, listed))
+        assertEquals(listOf(BOHOL, OAKLAND, MAIN, SEAPLANE), s.nearYou(table, LocationGrant.Precise, listed))
         // Woodstock's two docks: both would be rows, so there is no group.
         assertEquals(emptyList(), s.nearYou(table, LocationGrant.Precise, listOf(BOHOL, JACK_LONDON)))
     }
@@ -122,6 +122,7 @@ class NearYouTest {
         const val SEAPLANE = "alameda-seaplane"
         const val MAIN = "main-street-alameda"
         const val JACK_LONDON = "jack-london-water-shuttle"
+        const val OAKLAND = "oakland"
         val ALAMEDA = listOf(BOHOL, SEAPLANE, MAIN, "harbor-bay")
     }
 }

@@ -94,6 +94,13 @@ object NearTuning {
 
     /** The FROM picker's `Near you` rows, at most. */
     const val NEAR_YOU_MAX = 4
+
+    /** `Near you` lists a terminal beyond the located ones only when its quickest way there is at most this. */
+    const val NEAR_YOU_REACH_MINUTES = 30L
+
+    /** Walk cells are 50 m: ⌈units × 3 / 4⌉ minutes, travelBand's walk minutes before its pads. */
+    const val WALK_MINUTES_NUMERATOR = 3L
+    const val WALK_MINUTES_DENOMINATOR = 4L
     const val HOLD_KEEP_MINUTES = 15L
     const val HOLD_CONFIRM_SECONDS = 20L
 }
@@ -521,12 +528,33 @@ private class NearScene(
     }
 }
 
-/** Every terminal not more than 20 km away that the fix gives a walk or drive value for, [NearScene.quickest] first. */
+/**
+ * The quickest way there in minutes from the cells alone:
+ * `min(⌈walk hiMax × 3 / 4⌉, drive hiMax)` (walk cells are 50 m, so that is
+ * travelBand's walk minutes before its pads). [Long.MAX_VALUE] for no value.
+ */
+private fun NearScene.wayMinutes(site: NearSite): Long {
+    val walk =
+        walkDisc(site).value?.hiMax?.let { ceilDiv(it * NearTuning.WALK_MINUTES_NUMERATOR, NearTuning.WALK_MINUTES_DENOMINATOR) }
+            ?: Long.MAX_VALUE
+    return minOf(walk, driveDisc(site).value?.hiMax ?: Long.MAX_VALUE)
+}
+
+/**
+ * Every terminal not more than 20 km away whose quickest way there is at most
+ * [NearTuning.NEAR_YOU_REACH_MINUTES]: the quicker way first, then the
+ * smaller walk `hiMax` (a walk value before none), then id.
+ */
 private fun NearScene.inReach(): List<String> =
     notFar
-        .filter { walkDisc(it).value != null || driveDisc(it).value != null }
-        .sortedWith(quickest)
-        .map { it.id }
+        .filter { wayMinutes(it) <= NearTuning.NEAR_YOU_REACH_MINUTES }
+        .sortedWith(
+            compareBy(
+                { wayMinutes(it) },
+                { walkDisc(it).value?.hiMax ?: Long.MAX_VALUE },
+                { it.id },
+            ),
+        ).map { it.id }
 
 private fun grantOff(grant: LocationGrant): NearOff? =
     when (grant) {
@@ -668,11 +696,12 @@ val Nearest.places: Boolean get() = (terminal != null || candidates.isNotEmpty()
  * The FROM picker's `Near you` rows (commute-model.md, "The one-tap
  * override"; near/cases.json `nearYou`): the hold's terminal or candidates
  * ([held]), then the terminals the rider could start from by [fix] (its
- * closest terminal or candidates, then every other terminal it gives a walk
- * or drive value for and that isn't more than 20 km away, the quickest to
- * reach first), each once, only those in [listed] (its order isn't read), at
- * most 4. None with nothing held, no readable table or no precise [grant],
- * and none when the rows would be every terminal in [listed]. [fix] is the
+ * closest terminal or candidates, then every other terminal not more than
+ * 20 km away whose quickest way there is at most 30 minutes, the quickest
+ * first), each once, only those in [listed] (its order isn't read), at most
+ * 4. None with nothing held, no readable table or no precise [grant], and
+ * none when the rows would be one terminal (`Closest to me` already names
+ * it) or every terminal in [listed]. [fix] is the
  * last fix [nearHold] acted on, with the [now] it was read at. Names only; it
  * changes no trip or answer. In memory only.
  */
@@ -696,5 +725,5 @@ fun nearYou(
         }
     val allowed = listed.toSet()
     val shown = (held + reach).filter { it in allowed }.distinct().take(NearTuning.NEAR_YOU_MAX)
-    return if (shown.size == allowed.size) emptyList() else shown
+    return if (shown.size <= 1 || shown.size == allowed.size) emptyList() else shown
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DemoConfig
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.trips.nearTerminals
 import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.CommuteEditor
 import dev.whenboat.app.ui.MainActions
@@ -316,6 +317,53 @@ class AccessibilityTest {
         assertTrue(SemanticsActions.OnClick in to)
         compose.onNodeWithText("Alameda Seaplane Lagoon Ferry Terminal").performClick()
         assertEquals(BrowseRoute("sf-ferry-building", "alameda-seaplane"), picked)
+    }
+
+    /**
+     * "Selected" is said once on `Leaving from` (commute-model.md "Near you"): on `Closest to me` while automatic,
+     * else on the FROM under `Near you` when it is listed there, else under `All terminals`. The radios stay filled.
+     */
+    @Test
+    fun theRoutePickerSaysSelectedOnce() {
+        val snapshot = Demo.snapshot()
+        val near = snapshot.nearTerminals(listOf("alameda-bohol-circle", "alameda-seaplane"))
+        var route by mutableStateOf(BrowseRoute("alameda-seaplane", "sf-ferry-building"))
+        var automatic by mutableStateOf(true)
+        compose.setContent {
+            WhenBoatTheme(dark = false, highContrast = false) {
+                RoutePicker(snapshot, route, {}, {}, onClosest = {}, closestValue = "Not found yet", near = near, automatic = automatic)
+            }
+        }
+        val states = { name: String ->
+            compose.onAllNodes(hasText(name)).fetchSemanticsNodes().map { it.config.getOrNull(SemanticsProperties.StateDescription) }
+        }
+        val saidSelected = {
+            compose.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Selected")).fetchSemanticsNodes().size
+        }
+        val closest = {
+            compose
+                .onNodeWithText("Closest to me")
+                .fetchSemanticsNode()
+                .config
+                .getOrNull(SemanticsProperties.StateDescription)
+        }
+        val seaplane = "Alameda Seaplane Lagoon Ferry Terminal"
+        // Automatic: `Closest to me` alone.
+        assertEquals("Selected", closest())
+        assertEquals(listOf("Not selected", "Not selected"), states(seaplane), "Near you, then All terminals")
+        assertEquals(1, saidSelected())
+        // A pick listed under `Near you`: there, and not again under `All terminals`.
+        automatic = false
+        compose.waitForIdle()
+        assertEquals(null, closest())
+        assertEquals(listOf("Selected", "Not selected"), states(seaplane))
+        assertEquals(1, saidSelected())
+        // A pick that isn't near: under `All terminals`.
+        route = BrowseRoute("oakland", "sf-ferry-building")
+        compose.waitForIdle()
+        assertEquals(listOf("Selected"), states("Oakland Ferry Terminal"))
+        assertEquals(listOf("Not selected", "Not selected"), states(seaplane))
+        assertEquals(1, saidSelected())
     }
 
     @Test

@@ -238,16 +238,17 @@ class TripAppTest {
      * `nearYou`) through the real graph: the engine's rows while location is
      * on, and empty whenever it is off, even with the fix still held in
      * memory: the wish turned off behind the switch's back, and precise
-     * location taken back in system settings. At the Oakland Zoo the demo
-     * table names candidates the demo catalog doesn't list (Harbor Bay, Jack
-     * London, Bohol Circle), the Ferry Building is more than 20 km away, and
-     * the rows are the demo's other three terminals, quickest first.
+     * location taken back in system settings. About 7 km south of the Ferry
+     * Building the demo table names three candidates (the Ferry Building,
+     * Seaplane Lagoon, Main Street), and Oakland, the demo's fourth terminal,
+     * is more than 30 minutes away by either way there: the rows are the
+     * candidates, in the hold's order.
      */
     @Test
     fun nearYouIsTheEnginesRowsAndOnlyWithLocationOn() {
         val g = app.graph
-        val vm = locatedAt(TripDemo.oaklandZoo)
-        val rows = listOf("oakland", "main-street-alameda", TripDemo.SEAPLANE)
+        val vm = locatedAt(TripDemo.between)
+        val rows = listOf(TripDemo.SF, TripDemo.SEAPLANE, "main-street-alameda")
         // No grant yet, so no fix either.
         assertEquals(emptyList(), vm.trips.near.value)
 

@@ -88,7 +88,7 @@ class NearFixtureTest(
     /** Every family ran with the case count the fixtures were written with. */
     private fun counts() {
         val families = listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land")
-        assertEquals(listOf(23, 56, 31, 40, 7, 25, 16, 10), families.map { CommuteFixtures.cases(doc, it).size })
+        assertEquals(listOf(23, 56, 31, 40, 7, 30, 16, 10), families.map { CommuteFixtures.cases(doc, it).size })
     }
 
     private fun atTheTerminal() {
@@ -179,5 +179,6 @@ class NearFixtureTest(
         assertEquals(part(k, "bridge", "maxAccuracyMeters").double, NearTuning.BRIDGE_MAX_ACCURACY_METERS)
         assertEquals(k["candidatesMax"].number, NearTuning.CANDIDATES_MAX)
         assertEquals(k["nearYouMax"].number, NearTuning.NEAR_YOU_MAX)
+        assertEquals(k["nearYouReachMinutes"].number.toLong(), NearTuning.NEAR_YOU_REACH_MINUTES)
     }
 }

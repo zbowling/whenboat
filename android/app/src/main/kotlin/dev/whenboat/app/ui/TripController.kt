@@ -243,9 +243,9 @@ class TripController(
     /**
      * The picker's `Near you` (commute-model.md "The one-tap override", :core
      * `nearYou`): the terminal location holds or the candidates, then the
-     * terminals in reach of the fix the hold used, quickest first, at most 4,
-     * among those the picker lists; empty with location off, nothing held, or
-     * when that would be every terminal listed. In memory only.
+     * terminals within 30 minutes of the fix the hold used, quickest first, at
+     * most 4, among those the picker lists; empty with location off, nothing
+     * held, or when that would be one terminal or every terminal listed. In memory only.
      */
     val near: StateFlow<List<String>> =
         combine(g.here.state, g.here.access, settings, g.here.table, snapshot) { here, access, s, table, snap ->

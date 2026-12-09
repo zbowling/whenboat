@@ -338,10 +338,10 @@ class HereState private constructor(
 
     /**
      * The picker's `Near you` rows among [listed] (:core `nearYou`): the
-     * located terminal or candidates, then the terminals in reach of the fix
-     * `nearHold` last acted on, quickest first, at most 4; none with nothing
-     * located, without a precise [grant], or when the rows would be every
-     * terminal listed. Names only: it changes no trip or answer.
+     * located terminal or candidates, then the terminals within 30 minutes of
+     * the fix `nearHold` last acted on, quickest first, at most 4; none with
+     * nothing located, without a precise [grant], or when the rows would be
+     * one terminal or every terminal listed. Names only: it changes no trip or answer.
      */
     fun nearYou(
         table: TravelTable?,

@@ -51,13 +51,6 @@ object TripDemo {
      */
     val between = DemoLocation(37_730_000, -122_393_700, 10.0)
 
-    /**
-     * The Oakland Zoo: about 13 km east of Oakland's terminal and more than
-     * 20 km from the Ferry Building, so the demo table names candidates and
-     * not every terminal is near.
-     */
-    val oaklandZoo = DemoLocation(37_750_900, -122_147_600, 10.0)
-
     /** Far from every terminal: outside the table, and past the journey line's 60 km on either axis. */
     val farAway = DemoLocation(38_500_000, -121_500_000, 10.0)
 
