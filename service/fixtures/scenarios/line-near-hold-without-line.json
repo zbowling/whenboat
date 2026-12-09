@@ -1,6 +1,6 @@
 {
   "id": "line-near-hold-without-line",
-  "title": "The same plan with no line, for comparison: at 6:57 the typed answer is the 7:25 (leave by 7:04), so the board is near and the 40-minute hold gives Leave here by 8:15 for the 9:00",
+  "title": "The same plan with no line window, for comparison: at 6:57 the typed answer is the 7:25 (leave by 7:04), so the board is near and the 40-minute hold gives Leave here by 8:15 for the 9:00",
   "now": "2026-12-07T06:57:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {

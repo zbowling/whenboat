@@ -1,6 +1,6 @@
 {
   "id": "line-window-typed-plan",
-  "title": "A 35-minute drive plan with the line (43 minutes for the 7:25): at 6:36 it says Leave in 6 min, and the track's window is still the typed plan's 60",
+  "title": "A 35-minute drive plan with the line window: at 6:36 it says Leave in 14 min for the 7:25, as without the window, with the note; the track's window is the typed plan's 60",
   "now": "2026-12-07T06:36:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -152,12 +152,12 @@
     "state": "leave",
     "primary": {
       "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-07T06:42:00-08:00",
-      "secondsRemaining": 360
+      "leaveBy": "2026-12-07T06:50:00-08:00",
+      "secondsRemaining": 840
     },
     "next": {
       "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-07T07:32:00-08:00"
+      "leaveBy": "2026-12-07T07:40:00-08:00"
     },
     "missed": null,
     "estimate": "none",
@@ -165,28 +165,33 @@
       "h12": {
         "notes": [],
         "zoneNote": null,
-        "next": "Next option: leave 7:32",
-        "headline": "Leave in 6 min",
-        "detail": "Leave home by 6:42 · 7:25 ferry"
+        "next": "Next option: leave 7:40",
+        "headline": "Leave in 14 min",
+        "detail": "Leave home by 6:50 · 7:25 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
-        "next": "Next option: leave 07:32",
-        "headline": "Leave in 6 min",
-        "detail": "Leave home by 06:42 · 07:25 ferry"
+        "next": "Next option: leave 07:40",
+        "headline": "Leave in 14 min",
+        "detail": "Leave home by 06:50 · 07:25 ferry"
       }
     },
     "nextChange": "2026-12-07T06:36:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 6 minutes. Leave home by 6:42 AM for the 7:25 AM ferry. Next option: leave at 7:32 AM.",
-      "h24": "Leave in 6 minutes. Leave home by 06:42 for the 07:25 ferry. Next option: leave at 07:32."
+      "h12": "Leave in 14 minutes. Leave home by 6:50 AM for the 7:25 AM ferry. Next option: leave at 7:40 AM.",
+      "h24": "Leave in 14 minutes. Leave home by 06:50 for the 07:25 ferry. Next option: leave at 07:40."
     },
     "footnoteSegments": {
       "h12": [
         {
           "kind": "plan",
-          "text": "Drive 18 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 18 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -198,7 +203,12 @@
       "h24": [
         {
           "kind": "plan",
-          "text": "Drive 18 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 18 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -210,11 +220,13 @@
     },
     "footnoteSpoken": {
       "h12": [
-        "Drive 18 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 18 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ],
       "h24": [
-        "Drive 18 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 18 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ]
     }

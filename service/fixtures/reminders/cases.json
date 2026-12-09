@@ -9483,7 +9483,7 @@
     ]
   },
   "sheet": {
-    "description": "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect (none while here is off for denied, approximate or notEstimated), held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would. With a line allowance (plan.line, docs/domain/travel-time.md \"Driver defaults\"): T and B each take lineMinutes for this sailing before they are compared (T + lineMinutes(plan, sailing, false); B + lineMinutes(plan, sailing, here.mode = drive)), and armed minutes take nothing more: the rider kept them, line included.",
+    "description": "sheetAccessMinutes(sailing, plan, here, armed, now) → { minutes, caption }: the reminder sheet's travel stepper default. base = armed?.accessMinutes ?? T (T = plan.accessMinutes; armed is the reminder already armed for this sailing, or null). B = held.basisMinutes when near (the typed primary departs today and its effective departure ≤ now + 90 min), a hold with the current key is in effect (none while here is off for denied, approximate or notEstimated), held.basisMinutes > T, the sailing departs today and its effective departure ≤ now + 90 min; otherwise none. minutes = max(base, B), or base without B. The caption is [held label, attribution, demo markers] when B > base (B set the default), else empty; segments and their spoken forms as in the scenarios' footnote. It only ever moves an alert earlier than today's sheet would. A line window (plan.line, docs/domain/travel-time.md \"Driver defaults\") adds nothing: T and B are compared as they are, and armed minutes stay the rider's.",
     "cases": [
       {
         "id": "sheet-closer-keeps-T",
@@ -10917,7 +10917,7 @@
       },
       {
         "id": "sheet-line-typed",
-        "title": "A drive with its parking apart (16) and the 7:25, a commute-hour boat: the default is 24, so the alert is the main screen's leave-by",
+        "title": "A drive with its parking apart (16) and the 7:25, in the line window: 16, as the main screen's leave-by",
         "now": "2026-12-07T06:40:00-08:00",
         "board": {
           "apiVersion": 1,
@@ -11067,7 +11067,7 @@
         "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
         "armed": null,
         "expect": {
-          "minutes": 24,
+          "minutes": 16,
           "caption": {
             "h12": [],
             "h24": []
@@ -11080,7 +11080,7 @@
       },
       {
         "id": "sheet-line-outside-hours",
-        "title": "The same plan and the 10:00: no line, 16",
+        "title": "The same plan and the 10:00, outside the window: 16 too",
         "now": "2026-12-07T06:40:00-08:00",
         "board": {
           "apiVersion": 1,
@@ -11243,7 +11243,7 @@
       },
       {
         "id": "sheet-line-rearm-once",
-        "title": "Re-arming an alert saved with those 24 min: 24, never 32",
+        "title": "Re-arming an alert saved with 24 min: the rider's 24, unchanged",
         "now": "2026-12-07T06:40:00-08:00",
         "board": {
           "apiVersion": 1,
@@ -11573,7 +11573,7 @@
       },
       {
         "id": "sheet-line-drive-band",
-        "title": "Browsing by car, held at 21 by the current drive band: 21 + 8 = 29 for the 7:25, and the caption names the band",
+        "title": "Browsing by car, held at 21 by the current drive band: 21 for the 7:25, and the caption names the band",
         "now": "2026-12-07T06:40:00-08:00",
         "board": {
           "apiVersion": 1,
@@ -11754,7 +11754,7 @@
         "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
         "armed": null,
         "expect": {
-          "minutes": 29,
+          "minutes": 21,
           "caption": {
             "h12": [
               {
@@ -13729,7 +13729,7 @@
       },
       {
         "id": "remind-target-line",
-        "title": "6:57 with the 29-minute plan: the 7:25's leave-by (6:56) has passed, so the sheet opens for the 8:15 with 24 min (without the line it would pick the 7:25)",
+        "title": "6:57 with the 21-minute plan and a line window: the 7:25's leave-by (7:04) hasn't passed, so the sheet opens for the 7:25 with 16 min, as without the window",
         "now": "2026-12-07T06:57:00-08:00",
         "board": {
           "apiVersion": 1,
@@ -13878,8 +13878,8 @@
         "here": null,
         "armed": null,
         "expect": {
-          "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
-          "minutes": 24
+          "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
+          "minutes": 16
         }
       }
     ]

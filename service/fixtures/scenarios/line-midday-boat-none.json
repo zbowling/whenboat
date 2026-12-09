@@ -1,7 +1,7 @@
 {
   "id": "line-midday-boat-none",
-  "title": "7:51: the 8:15 (a commute-hour boat, leave by 7:46) is past its leave time; the 10:00 is outside the line's hours, so it is 21 minutes and the footnote names no line",
-  "now": "2026-12-07T07:51:00-08:00",
+  "title": "7:55: the 8:15 (leave by 7:54) is past its leave time; the answer is the 10:00, outside the line window, so the footnote has no note",
+  "now": "2026-12-07T07:55:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
     "accessMinutes": 16,
@@ -153,11 +153,11 @@
     "primary": {
       "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
       "leaveBy": "2026-12-07T09:39:00-08:00",
-      "secondsRemaining": 6480
+      "secondsRemaining": 6240
     },
     "next": {
       "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-08T06:56:00-08:00"
+      "leaveBy": "2026-12-08T07:04:00-08:00"
     },
     "missed": {
       "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building"
@@ -170,7 +170,7 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 1 hr 48 min",
+        "headline": "Leave in 1 hr 44 min",
         "detail": "Leave home by 9:39 · 10:00 ferry"
       },
       "h24": {
@@ -179,14 +179,14 @@
         ],
         "zoneNote": null,
         "next": "Last boat of the day",
-        "headline": "Leave in 1 hr 48 min",
+        "headline": "Leave in 1 hr 44 min",
         "detail": "Leave home by 09:39 · 10:00 ferry"
       }
     },
-    "nextChange": "2026-12-07T07:51:00.001-08:00",
+    "nextChange": "2026-12-07T07:55:00.001-08:00",
     "spoken": {
-      "h12": "Leave in 1 hour 48 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
-      "h24": "Leave in 1 hour 48 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry."
+      "h12": "Leave in 1 hour 44 minutes. Leave home by 9:39 AM for the 10:00 AM ferry. Last boat of the day. Past your usual leave time for the 8:15 AM ferry.",
+      "h24": "Leave in 1 hour 44 minutes. Leave home by 09:39 for the 10:00 ferry. Last boat of the day. Past your usual leave time for the 08:15 ferry."
     },
     "footnoteSegments": {
       "h12": [
@@ -242,8 +242,8 @@
         },
         {
           "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 6:56",
-          "spoken": "leave by 6:56 AM",
+          "status": "leave 7:04",
+          "spoken": "leave by 7:04 AM",
           "arrival": "arrives 7:50",
           "arrivalSpoken": "arrives at 7:50 AM"
         }
@@ -265,8 +265,8 @@
         },
         {
           "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 06:56",
-          "spoken": "leave by 06:56",
+          "status": "leave 07:04",
+          "spoken": "leave by 07:04",
           "arrival": "arrives 07:50",
           "arrivalSpoken": "arrives at 07:50"
         }

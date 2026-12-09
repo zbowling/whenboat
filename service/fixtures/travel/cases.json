@@ -4166,7 +4166,7 @@
     ]
   },
   "line": {
-    "description": "planLine(table, terminal, timeZone) → { timeZone, windows } or null: what a plan's `line` is for a board from `terminal` (docs/domain/travel-time.md \"Driver defaults\"). windows = table.terminals[terminal].line, an optional list of { minutes, days, from, to } (absent: no allowance); timeZone is the board's. Null without a table, for a format this reader doesn't know, for a terminal the table doesn't list, and for a terminal without `line` or with an empty one.",
+    "description": "planLine(table, terminal, timeZone) → { timeZone, windows } or null: what a plan's `line` is for a board from `terminal` (docs/domain/travel-time.md \"Driver defaults\"). windows = table.terminals[terminal].line, an optional list of { minutes, days, from, to } (absent: no window); timeZone is the board's. Null without a table, for a format this reader doesn't know, for a terminal the table doesn't list, and for a terminal without `line` or with an empty one.",
     "cases": [
       {
         "id": "terminal-with-line",

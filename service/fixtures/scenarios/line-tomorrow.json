@@ -1,6 +1,6 @@
 {
   "id": "line-tomorrow",
-  "title": "Monday evening: tomorrow's 7:25 is a commute-hour boat too, so its leave-by is 6:56 and the footnote names the line",
+  "title": "Monday evening: tomorrow's 7:25 is in the window too, so its leave-by is 7:25 − 21 = 7:04 and the footnote has the note",
   "now": "2026-12-07T20:00:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -152,8 +152,8 @@
     "state": "noMoreToday",
     "primary": {
       "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-08T06:56:00-08:00",
-      "secondsRemaining": 39360
+      "leaveBy": "2026-12-08T07:04:00-08:00",
+      "secondsRemaining": 39840
     },
     "next": null,
     "missed": null,
@@ -164,26 +164,31 @@
         "zoneNote": null,
         "next": "Last boat today was 10:00",
         "headline": "No more boats today",
-        "detail": "Next: tomorrow 7:25 AM ferry · leave by 6:56 AM"
+        "detail": "Next: tomorrow 7:25 AM ferry · leave by 7:04 AM"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
         "next": "Last boat today was 10:00",
         "headline": "No more boats today",
-        "detail": "Next: tomorrow 07:25 ferry · leave by 06:56"
+        "detail": "Next: tomorrow 07:25 ferry · leave by 07:04"
       }
     },
     "nextChange": "2026-12-08T00:00:00.000-08:00",
     "spoken": {
-      "h12": "No more boats today. Next: tomorrow 7:25 AM ferry, leave by 6:56 AM. Last boat today was 10:00 AM.",
-      "h24": "No more boats today. Next: tomorrow 07:25 ferry, leave by 06:56. Last boat today was 10:00."
+      "h12": "No more boats today. Next: tomorrow 7:25 AM ferry, leave by 7:04 AM. Last boat today was 10:00 AM.",
+      "h24": "No more boats today. Next: tomorrow 07:25 ferry, leave by 07:04. Last boat today was 10:00."
     },
     "footnoteSegments": {
       "h12": [
         {
           "kind": "plan",
-          "text": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 4 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -195,7 +200,12 @@
       "h24": [
         {
           "kind": "plan",
-          "text": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 4 min + 12 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -207,11 +217,13 @@
     },
     "footnoteSpoken": {
       "h12": [
-        "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ],
       "h24": [
-        "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ]
     }

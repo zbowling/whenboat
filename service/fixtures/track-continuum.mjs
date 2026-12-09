@@ -1053,24 +1053,24 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "line-buoy-0448",
-      "Drive 4 + 12 parking with an 8-minute line from 5:00 to 5:30 on weekdays: the 5:20 takes it (16 + 8 + 5 = 29, leave by 4:51, M 19) and the buoy names it; the 6:05 has none (leave by 5:44). T_slow stays 38",
+      "Drive 4 + 12 parking with a line window from 5:00 to 5:30 on weekdays: the window adds no minutes, so the 5:20 is 16 + 5 = 21 (leave by 4:59, M 11), as every other boat; the buoy names the plan alone. T_slow stays 38",
       at(MON, "16:48"),
       railBoard(),
       DRIVE_LINE,
       {
-        answer: ans("leave", "Leave in 3 min"),
+        answer: ans("leave", "Leave in 11 min"),
         rail: rail({
-          buoy: 19,
+          buoy: 11,
           boats: boats0448("C1720"),
           marks: [
-            mark(C("C1720"), en.primary("17:20", "16:51")),
+            mark(C("C1720"), en.primary("17:20", "16:59")),
             mark(
               "buoy",
               en.buoy(
-                "16:51",
+                "16:59",
                 "17:20",
-                "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
-                "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+                "Drive 4 min + 12 min parking + 5 min margin",
+                "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
               ),
             ),
             mark(C("C1805"), en.next("18:05", "17:44")),
@@ -1082,59 +1082,37 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "line-past-0452",
-      "Known limit H (spec §3.3): the same drive at 4:52, a minute after the 5:20's leave-by (4:51). The 6:05 has no line, so it lights with M = 21 − 10 = 11 and Leave in 52 min. The 5:20 is dashed at its own time, 18 minutes out: behind the buoy (lin(18) = 208.9 against the float's lin(11) = 219.05 at 288), on the side where boats are still catchable, until it closes to 11 at 4:59. Its look and words say it is missed; its place is time only. The 7:00 (118) is the next option and the 7:45, parked, waits as the bead at the start",
+      "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
       at(MON, "16:52"),
       railBoard(),
       DRIVE_LINE,
       {
-        answer: ans("leave", "Leave in 52 min"),
+        answer: ans("leave", "Leave in 7 min"),
         rail: rail({
           buoy: 11,
           boats: [
-            boat(C("C1720"), "pastLeave", 18, ferry("17:20")),
-            boat(C("C1805"), "primary", 63, ferry("18:05")),
-            boat(C("C1900"), "later", 118, ferry("19:00"), { next: true }),
+            boat(C("C1720"), "primary", 18, ferry("17:20")),
+            boat(C("C1805"), "later", 63, ferry("18:05"), { next: true }),
+            boat(C("C1900"), "later", 118, ferry("19:00")),
             boat(C("C1945"), "parked", 120, ferry("19:45")),
           ],
           marks: [
-            mark(C("C1720"), en.past("17:20")),
-            mark(C("C1805"), en.primary("18:05", "17:44")),
+            mark(C("C1720"), en.primary("17:20", "16:59")),
             mark(
               "buoy",
               en.buoy(
-                "17:44",
-                "18:05",
+                "16:59",
+                "17:20",
                 "Drive 4 min + 12 min parking + 5 min margin",
                 "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin",
               ),
             ),
-            mark(C("C1900"), en.next("19:00", "18:39")),
+            mark(C("C1805"), en.next("18:05", "17:44")),
+            mark(C("C1900"), en.later("19:00", "18:39")),
             mark(C("C1945"), en.later("19:45", "19:24")),
           ],
           nextChange: at(MON, "16:52:00.001"),
         }),
-        layout: [
-          {
-            width: 288,
-            buoyX: 225.05,
-            glyphs: [
-              glyph([C("C1720"), "dashed", 208.9, 189.9]),
-              glyph([C("C1805"), "solid", 143.65, 124.65]),
-              glyph([C("C1900"), "outline", 63.9, 44.9]),
-              glyph([C("C1945"), "bead", 19, 16]),
-            ],
-          },
-          {
-            width: 358,
-            buoyX: 288.6333,
-            glyphs: [
-              glyph([C("C1720"), "dashed", 268.4, 249.4]),
-              glyph([C("C1805"), "solid", 176.9, 157.9]),
-              glyph([C("C1900"), "outline", 65.0667, 46.0667]),
-              glyph([C("C1945"), "bead", 19, 16]),
-            ],
-          },
-        ],
       },
     ),
     // ── 8. Crowding on a 15-minute route (W = 50) ──
@@ -2042,12 +2020,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
   ];
 
   // The buoy captions a plan can show in each way of getting there, for the lane (spec §5): two-digit minutes (88),
-  // the plan's margin, and on the drive its parking kept apart and, when the plan has line windows, the line.
+  // the plan's margin, and on the drive its parking kept apart. A line window adds nothing to a caption.
   const buoyWays = (title, ways) => ways.map((status) => ({ title, status }));
   const DRIVE_LINE_WALKING = { ...DRIVE_LINE, mode: "walk" };
   const buoyCaptionWidest = {
     description:
-      "buoyCaptionWidest(plan, lang) → [{ title, status }]: the buoy captions the lane is reserved for before any mode switch or minute step (spec §5), whatever the way, the time or the boat: `track.buoy.title` at 12:58 over, in order, walk, bike, drive and the bus or another way (`toTerminal`, `toDock` when plan.accessTo is dock), each with 88 minutes and the plan's margin. The drive adds the plan's parking (when parkingMinutes > 0, whatever plan.mode is) and, when plan.line has a window, the line, both at 88. A view measures them beside captionWidest and the rail's own buoy. Compare exactly.",
+      "buoyCaptionWidest(plan, lang) → [{ title, status }]: the buoy captions the lane is reserved for before any mode switch or minute step (spec §5), whatever the way, the time or the boat: `track.buoy.title` at 12:58 over, in order, walk, bike, drive and the bus or another way (`toTerminal`, `toDock` when plan.accessTo is dock), each with 88 minutes and the plan's margin. The drive adds the plan's parking at 88 (when parkingMinutes > 0, whatever plan.mode is); a line window adds nothing. A view measures them beside captionWidest and the rail's own buoy. Compare exactly.",
     cases: [
       {
         id: "drive-line",
@@ -2056,7 +2034,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         expect: buoyWays("Leave by 12:58", [
           "Walk 88 min + 5 min margin",
           "Bike 88 min + 5 min margin",
-          "Drive 88 min + 88 min parking + 88 min line + 5 min margin",
+          "Drive 88 min + 88 min parking + 5 min margin",
           "88 min to the terminal + 5 min margin",
         ]),
       },
@@ -2067,7 +2045,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         expect: buoyWays("Leave by 12:58", [
           "Walk 88 min + 5 min margin",
           "Bike 88 min + 5 min margin",
-          "Drive 88 min + 88 min parking + 88 min line + 5 min margin",
+          "Drive 88 min + 88 min parking + 5 min margin",
           "88 min to the terminal + 5 min margin",
         ]),
       },
@@ -2100,7 +2078,7 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         expect: buoyWays("Sal a más tardar a las 12:58", [
           "A pie 88 min + 5 min de margen",
           "En bici 88 min + 5 min de margen",
-          "En auto 88 min + 88 min para estacionar + 88 min de fila + 5 min de margen",
+          "En auto 88 min + 88 min para estacionar + 5 min de margen",
           "88 min a la terminal + 5 min de margen",
         ]),
       },
@@ -2259,12 +2237,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
         },
         {
           id: "line",
-          note: "A drive with its parking kept apart and an 8-minute line on boats leaving 5:00 to 5:30 (DRIVE_LINE) beside walk, bike and bus. Only the 5:20 takes the line, so the drive's buoy is 19 for it and 11 for the 6:05: from 4:51 to 4:59 the missed 5:20 sits behind the 6:05's buoy (known limit H). No boat moves on a mode switch then either.",
+          note: "A drive with its parking kept apart and a line window on boats leaving 5:00 to 5:30 (DRIVE_LINE) beside walk, bike and bus. The window changes nothing on the rail: the drive's buoy is 11 for every boat, and the same drive without the window (the fourth plan) has the same boats and glyphs. No boat moves on a mode switch.",
           board: railBoard(),
           deviceTimeZone: PT,
           noun: "ferry",
           slowestMinutes: SLOWEST,
-          plans: [WALK, BIKE, DRIVE_LINE, BUS],
+          plans: [WALK, BIKE, DRIVE_LINE, { ...DRIVE_LINE, line: null }, BUS],
           from: at(MON, "14:00"),
           to: at(MON, "19:00"),
           stepSeconds: 37,

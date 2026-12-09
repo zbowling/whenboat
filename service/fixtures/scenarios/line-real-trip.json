@@ -1,14 +1,14 @@
 {
   "id": "line-real-trip",
-  "title": "The real trip with the driver defaults: 12 min parking and the 8 min line on a commute-hour boat make a 29-minute plan, so at 6:56 the 7:25 says Leave now, and every row carries its own leave-by (the 10:00 has no line)",
+  "title": "The real trip: Drive 12 + 3 parking + 5 margin is 20 minutes, so at 6:56 the 7:25 says Leave in 9 min. The line window adds no minutes to any row; the 7:25 is in it, so the footnote says the line may be long",
   "now": "2026-12-07T06:56:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
-    "accessMinutes": 16,
+    "accessMinutes": 15,
     "marginMinutes": 5,
     "placeLabel": "home",
     "mode": "drive",
-    "parkingMinutes": 12,
+    "parkingMinutes": 3,
     "ownMinutes": true,
     "accessTo": "terminal",
     "line": {
@@ -149,15 +149,15 @@
     "alerts": []
   },
   "expect": {
-    "state": "leaveNow",
+    "state": "leave",
     "primary": {
       "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-07T06:56:00-08:00",
-      "secondsRemaining": 0
+      "leaveBy": "2026-12-07T07:05:00-08:00",
+      "secondsRemaining": 540
     },
     "next": {
       "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
-      "leaveBy": "2026-12-07T07:46:00-08:00"
+      "leaveBy": "2026-12-07T07:55:00-08:00"
     },
     "missed": null,
     "estimate": "none",
@@ -165,28 +165,33 @@
       "h12": {
         "notes": [],
         "zoneNote": null,
-        "next": "Next option: leave 7:46",
-        "headline": "Leave now",
-        "detail": "Leave home by 6:56 · 7:25 ferry"
+        "next": "Next option: leave 7:55",
+        "headline": "Leave in 9 min",
+        "detail": "Leave home by 7:05 · 7:25 ferry"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
-        "next": "Next option: leave 07:46",
-        "headline": "Leave now",
-        "detail": "Leave home by 06:56 · 07:25 ferry"
+        "next": "Next option: leave 07:55",
+        "headline": "Leave in 9 min",
+        "detail": "Leave home by 07:05 · 07:25 ferry"
       }
     },
     "nextChange": "2026-12-07T06:56:00.001-08:00",
     "spoken": {
-      "h12": "Leave now. Leave home by 6:56 AM for the 7:25 AM ferry. Next option: leave at 7:46 AM.",
-      "h24": "Leave now. Leave home by 06:56 for the 07:25 ferry. Next option: leave at 07:46."
+      "h12": "Leave in 9 minutes. Leave home by 7:05 AM for the 7:25 AM ferry. Next option: leave at 7:55 AM.",
+      "h24": "Leave in 9 minutes. Leave home by 07:05 for the 07:25 ferry. Next option: leave at 07:55."
     },
     "footnoteSegments": {
       "h12": [
         {
           "kind": "plan",
-          "text": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 12 min + 3 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -198,7 +203,12 @@
       "h24": [
         {
           "kind": "plan",
-          "text": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
+          "text": "Drive 12 min + 3 min parking + 5 min margin",
+          "url": null
+        },
+        {
+          "kind": "line",
+          "text": "boarding line may be long at this time",
           "url": null
         },
         {
@@ -210,11 +220,13 @@
     },
     "footnoteSpoken": {
       "h12": [
-        "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 12 minutes, plus 3 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ],
       "h24": [
-        "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin",
+        "Drive 12 minutes, plus 3 minutes' parking, plus 5 minutes' margin",
+        "The boarding line may be long at this time",
         null
       ]
     },
@@ -222,29 +234,29 @@
       "h12": [
         {
           "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 6:56",
-          "spoken": "leave by 6:56 AM",
+          "status": "leave 7:05",
+          "spoken": "leave by 7:05 AM",
           "arrival": "arrives 7:50",
           "arrivalSpoken": "arrives at 7:50 AM"
         },
         {
           "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
-          "status": "leave 7:46",
-          "spoken": "leave by 7:46 AM",
+          "status": "leave 7:55",
+          "spoken": "leave by 7:55 AM",
           "arrival": "arrives 8:40",
           "arrivalSpoken": "arrives at 8:40 AM"
         },
         {
           "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
-          "status": "leave 9:39",
-          "spoken": "leave by 9:39 AM",
+          "status": "leave 9:40",
+          "spoken": "leave by 9:40 AM",
           "arrival": "arrives 10:25",
           "arrivalSpoken": "arrives at 10:25 AM"
         },
         {
           "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 6:56",
-          "spoken": "leave by 6:56 AM",
+          "status": "leave 7:05",
+          "spoken": "leave by 7:05 AM",
           "arrival": "arrives 7:50",
           "arrivalSpoken": "arrives at 7:50 AM"
         }
@@ -252,29 +264,29 @@
       "h24": [
         {
           "sailingId": "fx:2026-12-07:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 06:56",
-          "spoken": "leave by 06:56",
+          "status": "leave 07:05",
+          "spoken": "leave by 07:05",
           "arrival": "arrives 07:50",
           "arrivalSpoken": "arrives at 07:50"
         },
         {
           "sailingId": "fx:2026-12-07:M0815:alameda-seaplane:sf-ferry-building",
-          "status": "leave 07:46",
-          "spoken": "leave by 07:46",
+          "status": "leave 07:55",
+          "spoken": "leave by 07:55",
           "arrival": "arrives 08:40",
           "arrivalSpoken": "arrives at 08:40"
         },
         {
           "sailingId": "fx:2026-12-07:M1000:alameda-seaplane:sf-ferry-building",
-          "status": "leave 09:39",
-          "spoken": "leave by 09:39",
+          "status": "leave 09:40",
+          "spoken": "leave by 09:40",
           "arrival": "arrives 10:25",
           "arrivalSpoken": "arrives at 10:25"
         },
         {
           "sailingId": "fx:2026-12-08:M0725:alameda-seaplane:sf-ferry-building",
-          "status": "leave 06:56",
-          "spoken": "leave by 06:56",
+          "status": "leave 07:05",
+          "spoken": "leave by 07:05",
           "arrival": "arrives 07:50",
           "arrivalSpoken": "arrives at 07:50"
         }

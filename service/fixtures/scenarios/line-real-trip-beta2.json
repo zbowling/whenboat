@@ -1,6 +1,6 @@
 {
   "id": "line-real-trip-beta2",
-  "title": "The real trip as beta 2 answered it (no line allowance on the plan): at 6:56, Drive 6 + 6 parking + 5 margin still says Leave in 12 min for the 7:25",
+  "title": "The real trip as beta 2 answered it (no line window on the plan): at 6:56, Drive 6 + 6 parking + 5 margin says Leave in 12 min for the 7:25",
   "now": "2026-12-07T06:56:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {

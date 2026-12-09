@@ -3720,7 +3720,7 @@
     ]
   },
   "footnotePlans": {
-    "description": "The footnote's typed plan segment for a plan (scenario plan fields). A commute window (mode not null): `{Walk|Bike|Drive|Transit|Other} {minutes} min + {margin} min margin`, where minutes = accessMinutes − parkingMinutes, with ` + {parkingMinutes} min parking` after the minutes when parkingMinutes is a positive number. Otherwise `{accessMinutes} min to the {terminal|dock} + {margin} min margin`. Spoken: `{Mode} {n} minutes`, `{n} minutes to the terminal`, then `, plus {p} minutes' parking`, then `, plus {m} minutes' margin`; one minute is `1 minute` and `1 minute's`. Identical in 12 h and 24 h. With lineMinutes (the answer's sailing's boarding-line allowance; absent or 0: none), ` + {lineMinutes} min line` comes just before the margin, heard `, plus {n} minutes for the line` (`1 minute for the line`).",
+    "description": "The footnote's typed plan segment for a plan (scenario plan fields). A commute window (mode not null): `{Walk|Bike|Drive|Transit|Other} {minutes} min + {margin} min margin`, where minutes = accessMinutes − parkingMinutes, with ` + {parkingMinutes} min parking` after the minutes when parkingMinutes is a positive number. Otherwise `{accessMinutes} min to the {terminal|dock} + {margin} min margin`. Spoken: `{Mode} {n} minutes`, `{n} minutes to the terminal`, then `, plus {p} minutes' parking`, then `, plus {m} minutes' margin`; one minute is `1 minute` and `1 minute's`. Identical in 12 h and 24 h.",
     "cases": [
       {
         "id": "walk-window",
@@ -3865,856 +3865,364 @@
           "text": "1 min to the terminal + 1 min margin",
           "spoken": "1 minute to the terminal, plus 1 minute's margin"
         }
-      },
-      {
-        "id": "drive-adds-parking-and-line",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "lineMinutes": 8,
-        "expect": {
-          "text": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
-          "spoken": "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin"
-        }
-      },
-      {
-        "id": "drive-one-minute-line",
-        "plan": {
-          "accessMinutes": 11,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 1,
-          "ownMinutes": true,
-          "accessTo": "terminal"
-        },
-        "lineMinutes": 1,
-        "expect": {
-          "text": "Drive 10 min + 1 min parking + 1 min line + 5 min margin",
-          "spoken": "Drive 10 minutes, plus 1 minute's parking, plus 1 minute for the line, plus 5 minutes' margin"
-        }
-      },
-      {
-        "id": "drive-line-zero",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "lineMinutes": 0,
-        "expect": {
-          "text": "Drive 4 min + 12 min parking + 5 min margin",
-          "spoken": "Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin"
-        }
       }
     ]
   },
-  "lineMinutes": {
-    "description": "lineMinutes(plan, scheduledDeparture, fromDriveBand) → minutes: the boarding-line allowance one sailing's leave-by takes (docs/domain/travel-time.md \"Driver defaults\"). plan.line = { timeZone, windows: [{ minutes, days, from, to }] } or null (absent reads as null). 0 unless the plan drives with its parking kept apart (mode `drive` and parkingMinutes > 0) or fromDriveBand is true (the sailing's leave-by comes from a drive band, which includes parking). Then the largest `minutes` of the windows the sailing is in: the ISO weekday (Monday = 1) of its scheduled departure's date in line.timeZone is in `days`, and from ≤ its scheduled departure's local HH:MM ≤ to (both inclusive, to the minute). The scheduled departure decides, never an estimate.",
+  "lineNote": {
+    "description": "inLineWindow(line, scheduledDeparture) → boolean: whether a sailing is in one of its from-terminal's boarding-line windows (docs/domain/travel-time.md \"Driver defaults\"), which decides the footnote's `line` note. line = { timeZone, windows: [{ minutes, days, from, to }] } or null. True when some window has the ISO weekday (Monday = 1) of the scheduled departure's date in line.timeZone in `days`, and from ≤ the scheduled departure's local HH:MM ≤ to (both inclusive, to the minute). The scheduled departure decides, never an estimate. `minutes` is ignored. The way of getting there plays no part: a walker, a driver and a rider browsing stand in the same line.",
     "cases": [
       {
         "id": "commute-hour-boat",
-        "note": "Monday 7:25, a drive with its parking apart.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "note": "Monday 7:25.",
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 8
+        "expect": true
       },
       {
         "id": "window-opens",
         "note": "6:00 is in (inclusive).",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T06:00:00-08:00",
-        "fromDriveBand": false,
-        "expect": 8
+        "expect": true
       },
       {
         "id": "before-window",
         "note": "5:59 is out.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T05:59:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "window-closes",
         "note": "9:30 is in (inclusive), seconds ignored.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T09:30:59-08:00",
-        "fromDriveBand": false,
-        "expect": 8
+        "expect": true
       },
       {
         "id": "after-window",
         "note": "9:31 is out.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T09:31:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "friday",
         "note": "Friday is a listed day.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-11T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 8
+        "expect": true
       },
       {
         "id": "saturday",
         "note": "Saturday is not.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-12T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "sunday",
         "note": "Sunday 2026-12-13 is not: it is ISO day 7, never 0 and never 1.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-13T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "sunday-window",
         "note": "A window that lists day 7 covers a Sunday departure.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 6,
-                "days": [
-                  6,
-                  7
-                ],
-                "from": "09:00",
-                "to": "11:00"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 6,
+              "days": [
+                6,
+                7
+              ],
+              "from": "09:00",
+              "to": "11:00"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-13T10:00:00-08:00",
-        "fromDriveBand": false,
-        "expect": 6
+        "expect": true
       },
       {
         "id": "sunday-window-monday",
         "note": "The same weekend window on Monday 10:00: out (day 7 is not day 1, and 0 is no day).",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 6,
-                "days": [
-                  6,
-                  7
-                ],
-                "from": "09:00",
-                "to": "11:00"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 6,
+              "days": [
+                6,
+                7
+              ],
+              "from": "09:00",
+              "to": "11:00"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T10:00:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "instant-in-utc",
         "note": "The same Monday 7:25, written in UTC: the terminal's zone decides, not the string.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-07T15:25:00Z",
-        "fromDriveBand": false,
-        "expect": 8
+        "expect": true
       },
       {
         "id": "summer-time",
         "note": "Monday 2026-07-06, 7:25 PDT.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-07-06T07:25:00-07:00",
-        "fromDriveBand": false,
-        "expect": 8
-      },
-      {
-        "id": "walker",
-        "note": "Drivers only.",
-        "plan": {
-          "accessMinutes": 15,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "walk",
-          "parkingMinutes": null,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
-      },
-      {
-        "id": "drive-own-total",
-        "note": "The minutes include parking and the walk to the gate: the rider's own total.",
-        "plan": {
-          "accessMinutes": 20,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": null,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
-      },
-      {
-        "id": "drive-zero-parking",
-        "note": "Parking set to 0 (a drop-off): nothing is being added for parking, so no line either.",
-        "plan": {
-          "accessMinutes": 10,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 0,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
-      },
-      {
-        "id": "browsing-typed",
-        "note": "Browsing on the generic minutes.",
-        "plan": {
-          "accessMinutes": 10,
-          "marginMinutes": 5,
-          "placeLabel": null,
-          "mode": null,
-          "parkingMinutes": null,
-          "ownMinutes": false,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
-      },
-      {
-        "id": "browsing-from-drive-band",
-        "note": "Browsing, and this sailing's leave-by comes from a drive band.",
-        "plan": {
-          "accessMinutes": 10,
-          "marginMinutes": 5,
-          "placeLabel": null,
-          "mode": null,
-          "parkingMinutes": null,
-          "ownMinutes": false,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": true,
-        "expect": 8
-      },
-      {
-        "id": "own-total-from-drive-band",
-        "note": "A drive's own total, but this sailing's leave-by comes from a drive band (the total was too short to fit it).",
-        "plan": {
-          "accessMinutes": 20,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": null,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": true,
-        "expect": 8
-      },
-      {
-        "id": "drive-band-outside-hours",
-        "note": "A drive band at 10:00.",
-        "plan": {
-          "accessMinutes": 10,
-          "marginMinutes": 5,
-          "placeLabel": null,
-          "mode": null,
-          "parkingMinutes": null,
-          "ownMinutes": false,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              }
-            ]
-          }
-        },
-        "scheduledDeparture": "2026-12-07T10:00:00-08:00",
-        "fromDriveBand": true,
-        "expect": 0
+        "expect": true
       },
       {
         "id": "no-line",
-        "note": "The terminal has no line allowance.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": null
-        },
+        "note": "The terminal has no line window.",
+        "line": null,
         "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
-      },
-      {
-        "id": "line-absent",
-        "note": "A plan without the field.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal"
-        },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
         "id": "no-windows",
         "note": "An empty list.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": []
-          }
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": []
         },
         "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 0
+        "expect": false
       },
       {
-        "id": "largest-window-wins",
-        "note": "Tuesday 7:25 is in both windows: the larger one.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              },
-              {
-                "minutes": 12,
-                "days": [
-                  2,
-                  3,
-                  4
-                ],
-                "from": "07:00",
-                "to": "08:30"
-              }
-            ]
-          }
+        "id": "second-window",
+        "note": "Tuesday 7:25 is in both windows.",
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            },
+            {
+              "minutes": 12,
+              "days": [
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "08:30"
+            }
+          ]
         },
         "scheduledDeparture": "2026-12-08T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 12
+        "expect": true
       },
       {
-        "id": "second-window-other-day",
-        "note": "Monday 7:25 is only in the first.",
-        "plan": {
-          "accessMinutes": 16,
-          "marginMinutes": 5,
-          "placeLabel": "home",
-          "mode": "drive",
-          "parkingMinutes": 12,
-          "ownMinutes": true,
-          "accessTo": "terminal",
-          "line": {
-            "timeZone": "America/Los_Angeles",
-            "windows": [
-              {
-                "minutes": 8,
-                "days": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "from": "06:00",
-                "to": "09:30"
-              },
-              {
-                "minutes": 12,
-                "days": [
-                  2,
-                  3,
-                  4
-                ],
-                "from": "07:00",
-                "to": "08:30"
-              }
-            ]
-          }
+        "id": "second-window-only",
+        "note": "Tuesday 9:45 is in neither: the second window ends at 8:30, the first at 9:30.",
+        "line": {
+          "timeZone": "America/Los_Angeles",
+          "windows": [
+            {
+              "minutes": 8,
+              "days": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "from": "06:00",
+              "to": "09:30"
+            },
+            {
+              "minutes": 12,
+              "days": [
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "08:30"
+            }
+          ]
         },
-        "scheduledDeparture": "2026-12-07T07:25:00-08:00",
-        "fromDriveBand": false,
-        "expect": 8
+        "scheduledDeparture": "2026-12-08T09:45:00-08:00",
+        "expect": false
       }
     ]
   },

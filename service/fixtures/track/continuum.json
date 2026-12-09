@@ -8589,7 +8589,7 @@
     },
     {
       "id": "line-buoy-0448",
-      "title": "Drive 4 + 12 parking with an 8-minute line from 5:00 to 5:30 on weekdays: the 5:20 takes it (16 + 8 + 5 = 29, leave by 4:51, M 19) and the buoy names it; the 6:05 has none (leave by 5:44). T_slow stays 38",
+      "title": "Drive 4 + 12 parking with a line window from 5:00 to 5:30 on weekdays: the window adds no minutes, so the 5:20 is 16 + 5 = 21 (leave by 4:59, M 11), as every other boat; the buoy names the plan alone. T_slow stays 38",
       "now": "2026-12-07T16:48:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -8757,15 +8757,15 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 3 min",
-            "h24": "Leave in 3 min"
+            "h12": "Leave in 11 min",
+            "h24": "Leave in 11 min"
           }
         },
         "rail": {
           "mode": "countdown",
           "windowMinutes": 120,
           "typicalHeadwayMinutes": 45,
-          "buoyMinutes": 19,
+          "buoyMinutes": 11,
           "boats": [
             {
               "sailingId": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
@@ -8812,14 +8812,14 @@
               {
                 "id": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
                 "title": "5:20 ferry",
-                "status": "your boat · leave by 4:51",
-                "spoken": "5:20 PM ferry. Your boat. Leave by 4:51 PM."
+                "status": "your boat · leave by 4:59",
+                "spoken": "5:20 PM ferry. Your boat. Leave by 4:59 PM."
               },
               {
                 "id": "buoy",
-                "title": "Leave by 4:51",
-                "status": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
-                "spoken": "Your leave-by, 4:51 PM, for the 5:20 PM ferry. Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin."
+                "title": "Leave by 4:59",
+                "status": "Drive 4 min + 12 min parking + 5 min margin",
+                "spoken": "Your leave-by, 4:59 PM, for the 5:20 PM ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
               },
               {
                 "id": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
@@ -8838,14 +8838,14 @@
               {
                 "id": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
                 "title": "17:20 ferry",
-                "status": "your boat · leave by 16:51",
-                "spoken": "17:20 ferry. Your boat. Leave by 16:51."
+                "status": "your boat · leave by 16:59",
+                "spoken": "17:20 ferry. Your boat. Leave by 16:59."
               },
               {
                 "id": "buoy",
-                "title": "Leave by 16:51",
-                "status": "Drive 4 min + 12 min parking + 8 min line + 5 min margin",
-                "spoken": "Your leave-by, 16:51, for the 17:20 ferry. Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin."
+                "title": "Leave by 16:59",
+                "status": "Drive 4 min + 12 min parking + 5 min margin",
+                "spoken": "Your leave-by, 16:59, for the 17:20 ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
               },
               {
                 "id": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
@@ -8867,7 +8867,7 @@
     },
     {
       "id": "line-past-0452",
-      "title": "Known limit H (spec §3.3): the same drive at 4:52, a minute after the 5:20's leave-by (4:51). The 6:05 has no line, so it lights with M = 21 − 10 = 11 and Leave in 52 min. The 5:20 is dashed at its own time, 18 minutes out: behind the buoy (lin(18) = 208.9 against the float's lin(11) = 219.05 at 288), on the side where boats are still catchable, until it closes to 11 at 4:59. Its look and words say it is missed; its place is time only. The 7:00 (118) is the next option and the 7:45, parked, waits as the bead at the start",
+      "title": "The same drive at 4:52, the minute a line once pushed the 5:20 past its leave time (4:51). The window adds nothing, so the 5:20 is still your boat (leave by 4:59, Leave in 7 min), 18 minutes out, in front of the buoy at 11; the 6:05 is the next option and the 7:45, parked, waits at W",
       "now": "2026-12-07T16:52:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -9035,8 +9035,8 @@
         "answer": {
           "state": "leave",
           "headline": {
-            "h12": "Leave in 52 min",
-            "h24": "Leave in 52 min"
+            "h12": "Leave in 7 min",
+            "h24": "Leave in 7 min"
           }
         },
         "rail": {
@@ -9047,11 +9047,11 @@
           "boats": [
             {
               "sailingId": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
-              "role": "pastLeave",
+              "role": "primary",
               "next": false,
               "reach": null,
               "phase": "approaching",
-              "look": "dashed",
+              "look": "solid",
               "minutesToDock": 18,
               "dockAt": "2026-12-07T17:10:00-08:00",
               "boardingEnd": "2026-12-07T17:20:00-08:00",
@@ -9060,11 +9060,11 @@
             },
             {
               "sailingId": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
-              "role": "primary",
-              "next": false,
+              "role": "later",
+              "next": true,
               "reach": null,
               "phase": "approaching",
-              "look": "solid",
+              "look": "outline",
               "minutesToDock": 63,
               "dockAt": "2026-12-07T17:55:00-08:00",
               "boardingEnd": "2026-12-07T18:05:00-08:00",
@@ -9074,7 +9074,7 @@
             {
               "sailingId": "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane",
               "role": "later",
-              "next": true,
+              "next": false,
               "reach": null,
               "phase": "approaching",
               "look": "outline",
@@ -9103,26 +9103,26 @@
               {
                 "id": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
                 "title": "5:20 ferry",
-                "status": "past your leave time",
-                "spoken": "5:20 PM ferry. Past your leave time."
+                "status": "your boat · leave by 4:59",
+                "spoken": "5:20 PM ferry. Your boat. Leave by 4:59 PM."
+              },
+              {
+                "id": "buoy",
+                "title": "Leave by 4:59",
+                "status": "Drive 4 min + 12 min parking + 5 min margin",
+                "spoken": "Your leave-by, 4:59 PM, for the 5:20 PM ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
               },
               {
                 "id": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
                 "title": "6:05 ferry",
-                "status": "your boat · leave by 5:44",
-                "spoken": "6:05 PM ferry. Your boat. Leave by 5:44 PM."
-              },
-              {
-                "id": "buoy",
-                "title": "Leave by 5:44",
-                "status": "Drive 4 min + 12 min parking + 5 min margin",
-                "spoken": "Your leave-by, 5:44 PM, for the 6:05 PM ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
+                "status": "next option, leave 5:44",
+                "spoken": "6:05 PM ferry. Next option. Leave at 5:44 PM."
               },
               {
                 "id": "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane",
                 "title": "7:00 ferry",
-                "status": "next option, leave 6:39",
-                "spoken": "7:00 PM ferry. Next option. Leave at 6:39 PM."
+                "status": "leave 6:39",
+                "spoken": "7:00 PM ferry. Leave at 6:39 PM."
               },
               {
                 "id": "fx:2026-12-07:C1945:sf-ferry-building:alameda-seaplane",
@@ -9135,26 +9135,26 @@
               {
                 "id": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
                 "title": "17:20 ferry",
-                "status": "past your leave time",
-                "spoken": "17:20 ferry. Past your leave time."
+                "status": "your boat · leave by 16:59",
+                "spoken": "17:20 ferry. Your boat. Leave by 16:59."
+              },
+              {
+                "id": "buoy",
+                "title": "Leave by 16:59",
+                "status": "Drive 4 min + 12 min parking + 5 min margin",
+                "spoken": "Your leave-by, 16:59, for the 17:20 ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
               },
               {
                 "id": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
                 "title": "18:05 ferry",
-                "status": "your boat · leave by 17:44",
-                "spoken": "18:05 ferry. Your boat. Leave by 17:44."
-              },
-              {
-                "id": "buoy",
-                "title": "Leave by 17:44",
-                "status": "Drive 4 min + 12 min parking + 5 min margin",
-                "spoken": "Your leave-by, 17:44, for the 18:05 ferry. Drive 4 minutes, plus 12 minutes' parking, plus 5 minutes' margin."
+                "status": "next option, leave 17:44",
+                "spoken": "18:05 ferry. Next option. Leave at 17:44."
               },
               {
                 "id": "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane",
                 "title": "19:00 ferry",
-                "status": "next option, leave 18:39",
-                "spoken": "19:00 ferry. Next option. Leave at 18:39."
+                "status": "leave 18:39",
+                "spoken": "19:00 ferry. Leave at 18:39."
               },
               {
                 "id": "fx:2026-12-07:C1945:sf-ferry-building:alameda-seaplane",
@@ -9165,87 +9165,7 @@
             ]
           },
           "nextChange": "2026-12-07T16:52:00.001-08:00"
-        },
-        "layout": [
-          {
-            "width": 288,
-            "buoyX": 225.05,
-            "glyphs": [
-              {
-                "sailingId": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
-                "look": "dashed",
-                "bow": 208.9,
-                "x": 189.9,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
-                "look": "solid",
-                "bow": 143.65,
-                "x": 124.65,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane",
-                "look": "outline",
-                "bow": 63.9,
-                "x": 44.9,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1945:sf-ferry-building:alameda-seaplane",
-                "look": "bead",
-                "bow": 19,
-                "x": 16,
-                "opacity": 1,
-                "drawn": true
-              }
-            ],
-            "still": false
-          },
-          {
-            "width": 358,
-            "buoyX": 288.6333,
-            "glyphs": [
-              {
-                "sailingId": "fx:2026-12-07:C1720:sf-ferry-building:alameda-seaplane",
-                "look": "dashed",
-                "bow": 268.4,
-                "x": 249.4,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1805:sf-ferry-building:alameda-seaplane",
-                "look": "solid",
-                "bow": 176.9,
-                "x": 157.9,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1900:sf-ferry-building:alameda-seaplane",
-                "look": "outline",
-                "bow": 65.0667,
-                "x": 46.0667,
-                "opacity": 1,
-                "drawn": true
-              },
-              {
-                "sailingId": "fx:2026-12-07:C1945:sf-ferry-building:alameda-seaplane",
-                "look": "bead",
-                "bow": 19,
-                "x": 16,
-                "opacity": 1,
-                "drawn": true
-              }
-            ],
-            "still": false
-          }
-        ]
+        }
       }
     },
     {
@@ -13509,7 +13429,7 @@
       },
       {
         "id": "line",
-        "note": "A drive with its parking kept apart and an 8-minute line on boats leaving 5:00 to 5:30 (DRIVE_LINE) beside walk, bike and bus. Only the 5:20 takes the line, so the drive's buoy is 19 for it and 11 for the 6:05: from 4:51 to 4:59 the missed 5:20 sits behind the 6:05's buoy (known limit H). No boat moves on a mode switch then either.",
+        "note": "A drive with its parking kept apart and a line window on boats leaving 5:00 to 5:30 (DRIVE_LINE) beside walk, bike and bus. The window changes nothing on the rail: the drive's buoy is 11 for every boat, and the same drive without the window (the fourth plan) has the same boats and glyphs. No boat moves on a mode switch.",
         "board": {
           "apiVersion": 1,
           "region": "sfbay",
@@ -13689,6 +13609,16 @@
                 }
               ]
             }
+          },
+          {
+            "accessMinutes": 16,
+            "marginMinutes": 5,
+            "placeLabel": "work",
+            "mode": "drive",
+            "parkingMinutes": 12,
+            "ownMinutes": true,
+            "accessTo": "terminal",
+            "line": null
           },
           {
             "accessMinutes": 24,
@@ -16864,7 +16794,7 @@
     }
   ],
   "buoyCaptionWidest": {
-    "description": "buoyCaptionWidest(plan, lang) → [{ title, status }]: the buoy captions the lane is reserved for before any mode switch or minute step (spec §5), whatever the way, the time or the boat: `track.buoy.title` at 12:58 over, in order, walk, bike, drive and the bus or another way (`toTerminal`, `toDock` when plan.accessTo is dock), each with 88 minutes and the plan's margin. The drive adds the plan's parking (when parkingMinutes > 0, whatever plan.mode is) and, when plan.line has a window, the line, both at 88. A view measures them beside captionWidest and the rail's own buoy. Compare exactly.",
+    "description": "buoyCaptionWidest(plan, lang) → [{ title, status }]: the buoy captions the lane is reserved for before any mode switch or minute step (spec §5), whatever the way, the time or the boat: `track.buoy.title` at 12:58 over, in order, walk, bike, drive and the bus or another way (`toTerminal`, `toDock` when plan.accessTo is dock), each with 88 minutes and the plan's margin. The drive adds the plan's parking at 88 (when parkingMinutes > 0, whatever plan.mode is); a line window adds nothing. A view measures them beside captionWidest and the rail's own buoy. Compare exactly.",
     "cases": [
       {
         "id": "drive-line",
@@ -16906,7 +16836,7 @@
           },
           {
             "title": "Leave by 12:58",
-            "status": "Drive 88 min + 88 min parking + 88 min line + 5 min margin"
+            "status": "Drive 88 min + 88 min parking + 5 min margin"
           },
           {
             "title": "Leave by 12:58",
@@ -16954,7 +16884,7 @@
           },
           {
             "title": "Leave by 12:58",
-            "status": "Drive 88 min + 88 min parking + 88 min line + 5 min margin"
+            "status": "Drive 88 min + 88 min parking + 5 min margin"
           },
           {
             "title": "Leave by 12:58",
@@ -17064,7 +16994,7 @@
           },
           {
             "title": "Sal a más tardar a las 12:58",
-            "status": "En auto 88 min + 88 min para estacionar + 88 min de fila + 5 min de margen"
+            "status": "En auto 88 min + 88 min para estacionar + 5 min de margen"
           },
           {
             "title": "Sal a más tardar a las 12:58",
