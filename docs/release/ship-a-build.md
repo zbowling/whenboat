@@ -305,7 +305,11 @@ may end within 12 pt of the screen's bottom (`10:26 leave 9:53`, whole,
 sat 4 pt from it and read as running off the screen). A text's frame may
 pass an edge by its leading (3 pt) with nothing showing, but under a
 pinned header only by 1 pt: a descender sits in a frame's bottom (the `p`
-of `podrías` peeked out under `HOY · MAR 8 DIC`). A scene with no
+of `podrías` peeked out under `HOY · MAR 8 DIC`). The iPhone's solver
+never shifts back past the first row its snapshot reports (a list reports
+only the rows on screen, so a row above would come in unseen: Woodstock's
+Spanish timetable went back and forth between two places until its tries
+ran out). A scene with no
 clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed

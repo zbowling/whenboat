@@ -527,7 +527,8 @@ final class StoreScreenshots: XCTestCase {
             let shifts = options.lazy.compactMap {
                 Self.edgeShift(
                     moving.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop,
-                    required: $0, fade: band, bottomMargin: bottomMargin, cards: moving.filter(\.card).map(\.frame))
+                    required: $0, fade: band, bottomMargin: bottomMargin, cards: moving.filter(\.card).map(\.frame),
+                    seenTop: moving.map(\.block.minY).min())
             }
             guard let t = shifts.first
             else {
@@ -607,7 +608,7 @@ final class StoreScreenshots: XCTestCase {
     /// `cards`: frames held to the top edge only (`Piece.card`).
     static func edgeShift(
         _ frames: [CGRect], top: CGFloat, bottom: CGFloat, minShift: CGFloat, mayHideUnderTop: Bool, required: (CGRect, CGFloat)?,
-        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = []
+        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = [], seenTop: CGFloat? = nil
     ) -> CGFloat? {
         // Each frame forbids an open interval of shifts, and how much of the frame's bottom
         // may pass the edge with nothing showing (a line's leading, `inkless`; under a list's
@@ -621,13 +622,13 @@ final class StoreScreenshots: XCTestCase {
         for f in cards {
             forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top, inkless) : (f.minY - top, f.maxY, inkless))
         }
-        // Never past what this snapshot shows: moved down, content above it (seen at no
-        // other position: a list only reports the cells on screen) would come in under the
-        // top, so a shift back toward the content's top stops 40 pt past the first piece
-        // seen (Woodstock's timetable, 2026-12-09: a shift back predicted clean met the
-        // rows above it, and the solver went back and forth until its tries ran out).
-        let seenTop = (frames + cards).map(\.minY).min() ?? top
-        var lo = max(minShift, min(0, seenTop - top - 40))
+        // Never past what this snapshot shows (`seenTop`: the top of the first row or piece
+        // it reports): moved down, content above it (a list reports only the cells on
+        // screen) would come in under the top, so a shift back toward the content's top
+        // stops where that unseen content would still be hidden under the top (Woodstock's
+        // timetable, 2026-12-09: a shift back predicted clean met the row above, and the
+        // solver went back and forth until its tries ran out).
+        var lo = max(minShift, min(0, (seenTop ?? -.infinity) - top))
         // Never past the end of what's there (the content can't scroll further).
         var hi = max(0, (frames.map(\.maxY).max() ?? bottom) - bottom + 40)
         if let req = required {
