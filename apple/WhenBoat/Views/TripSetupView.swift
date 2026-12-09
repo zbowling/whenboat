@@ -196,7 +196,10 @@ struct TripSetupView: View {
 
 /// The picker sheet on a stop (commute-model.md "The one-tap override"):
 /// `Leaving from` or `Going to`. One tap picks and closes. Rows are names
-/// only: never minutes, a distance or a way of getting there.
+/// only: never minutes, a distance or a way of getting there. `Leaving from`
+/// has `Closest to me`, then `Near you` while location has placed the rider
+/// (`HereController.nearYou`, commute-model.md "Near you: the picker's
+/// closest terminals"), then `All terminals`, every one in the catalog's order.
 struct TripPickerSheet: View {
     enum Stop { case from, to }
 
@@ -209,11 +212,14 @@ struct TripPickerSheet: View {
         let from = model.state?.from.id ?? ""
         let to = model.state?.to.id ?? ""
         let located = model.locationOn ? model.location.located : nil
-        let near = (located?.terminal.map { [$0] } ?? located?.candidates ?? []).compactMap { id in all.first { $0.id == id } }
         let listed =
             stop == .from
             ? all.filter { !$0.destinations.isEmpty }
             : all.filter { t in all.first { $0.id == from }?.destinations.contains(t.id) ?? false }
+        // `Near you` (the engine's `nearYou`): the closest terminals, quickest first, at most 4, none when that
+        // is every terminal listed. `All terminals` lists every one, these included.
+        let nearIds = stop == .from && model.locationOn ? model.location.nearYou(listed: listed.map(\.id)) : []
+        let near = nearIds.compactMap { id in listed.first { $0.id == id } }
         // Automatic is on while no pick is live: `Closest to me` is the selected row then.
         let automatic = model.state.map { $0.choice?.source != .pick } ?? true
         NavigationStack {

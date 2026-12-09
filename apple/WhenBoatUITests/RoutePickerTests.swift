@@ -66,6 +66,40 @@ final class RoutePickerTests: XCTestCase {
         attach(app, "route-picker-one-destination-board")
     }
 
+    /// `Near you` (commute-model.md "Near you: the picker's closest
+    /// terminals"): at Alameda City Hall (a public landmark, an injected
+    /// `Demo location` on the bundled timetable and travel table), the
+    /// four Alameda terminals, the quickest to reach first, under `Closest to
+    /// me`, which reads `Not found yet` between them. `All terminals` still
+    /// lists every terminal, those four included, in the catalog's order.
+    func testNearYouListsTheClosestTerminalsFirst() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-WBFixedNow", "2026-12-07T16:40:00-08:00", "-WBClock", "h12", "-WBTrackStill", "YES", "-WBSetup", "ask",
+            "-WBFixedLocation", "37765200,-122242800,15",
+        ]
+        app.launch()
+        let ask = app.buttons["setup-use-location"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 15), "the first-run ask")
+        ask.tap()
+        let from = app.buttons["route-from"]
+        XCTAssertTrue(from.waitForExistence(timeout: 30), "the main screen once the terminal is found")
+        from.tap()
+        XCTAssertTrue(app.navigationBars["Leaving from"].waitForExistence(timeout: 5))
+        let closest = app.buttons["pick-closest"]
+        XCTAssertEqual(closest.value as? String, "Not found yet", "between terminals")
+        XCTAssertTrue(app.staticTexts["Near you"].exists)
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'pick-'")).allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(
+            Array(rows.prefix(5)),
+            ["pick-closest", "pick-alameda-bohol-circle", "pick-alameda-seaplane", "pick-main-street-alameda", "pick-harbor-bay"],
+            "Closest to me, then Near you, quickest first")
+        XCTAssertEqual(
+            Array(rows.dropFirst(5).prefix(2)), ["pick-alameda-bohol-circle", "pick-alameda-seaplane"],
+            "All terminals lists every terminal again, in the catalog's order")
+        attach(app, "route-picker-near-you")
+    }
+
     /// From a terminal with several destinations, none of them the current
     /// To: To becomes one that From serves, and `Going to` offers only those.
     func testAFromWithSeveralDestinationsKeepsARealPair() throws {

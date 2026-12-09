@@ -1127,6 +1127,20 @@ a simulator.
   stored wish alone; with location on it takes a fix now. A reminder alternative shows its pair for a moment
   (`transientRoute`): never a pick and never a look. The picker sheet is
   drawn on the app's own ground and panels, not the system's grouped grey.
+  `Near you` (2026-12-08;
+  [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08))
+  lists `HereController.nearYou(listed:)`, the engine's `Travel.nearYou`:
+  the located terminal or candidates, then the terminals in reach of the
+  fix `nearHold` last acted on, the quickest first, at most 4, and no group
+  when that is every terminal `All terminals` lists. The controller keeps
+  that fix and the instant it was read in memory beside the hold
+  (`nearFix`): dropped with the switch, a grant that is no longer precise,
+  and Reset, never stored. Empty on the Mac (no location). `All terminals`
+  lists every terminal with a destination in the catalog's order, the ones
+  under `Near you` included. Names only. Woodstock has no picker (its
+  switch), so no `Near you` either; its two docks would be every terminal
+  listed (`bohol-circle-gate-woodstock`). Tests: `NearFixtureTests.nearYou`,
+  `HereNearYouTests`, `RoutePickerTests.testNearYouListsTheClosestTerminalsFirst`.
 - **Location.** One ask on first run (`TripSetupView`, over the main
   screen, which can't be tapped or read under it): `Where are you leaving
   from?` with `Use my location` (the only thing that can raise the OS

@@ -57,6 +57,8 @@ public enum NearConstants {
     public static let walkUnitMeters = 50
     /// `ambiguous` lists at most this many candidates.
     public static let candidatesMax = 3
+    /// The FROM picker's `Near you` rows, at most (`nearYou`).
+    public static let nearYouMax = 4
     /// `nearHold`: a show this long after the last confirming fix drops the
     /// terminal; a second fix counts once it is this much later than the first.
     public static let holdKeepMinutes = 15
@@ -528,6 +530,52 @@ extension Travel {
         return Nearest(
             terminal: nil, candidates: order.prefix(NearConstants.candidatesMax).map { ids[$0] }, via: nil, off: .ambiguous, close: close,
             precise: g.precise, observedAt: obs, demo: demo)
+    }
+
+    /// `nearYou(table, fix, grant, now, held, listed)`: the FROM picker's
+    /// `Near you` rows (commute-model.md "Near you: the picker's closest
+    /// terminals"; near/cases.json `nearYou`). The hold's terminal or
+    /// candidates (`held`), then the terminals the rider could start from by
+    /// `fix`: its closest terminal or candidates, then every other terminal
+    /// it gives a walk or drive value for and that isn't more than 20 km
+    /// away, the quickest to reach first (walk `hiMax`, then drive `hiMax`,
+    /// then id; no value last). Each once, only those in `listed` (the ids
+    /// `All terminals` lists; its order is not read), at most
+    /// `NearConstants.nearYouMax`. None with nothing held, no readable table
+    /// or no precise grant, and none when the rows would be every listed
+    /// terminal (Woodstock's two docks). A fix that places nobody (stale,
+    /// moving, rough, close and imprecise…) leaves the held rows alone.
+    /// `fix` is the last fix `nearHold` acted on, with the `now` it was read
+    /// at. Names only: it changes no trip or answer. In memory only.
+    public static func nearYou(
+        table: TravelTable?, fix: HereFix?, grant: LocationGrant, now: Date, held: [String], listed: [String]
+    ) -> [String] {
+        guard !held.isEmpty, let known = readable(table), grant == .precise else { return [] }
+        var reach: [String] = []
+        if let fix {
+            let result = nearestTerminal(table: known, fix: fix, grant: grant, now: now)
+            let lead = result.terminal.map { [$0] } ?? result.candidates
+            // Only a fix that places the rider, as `nearHold` reads it: an imprecise close fix counts for nothing.
+            // A lead means every gate passed, so the geometry has a finite accuracy.
+            if !lead.isEmpty, !(result.close && !result.precise) {
+                let g = NearGeometry(table: known, fix: fix)
+                let cap = Int64(NearConstants.lineCapMeters)
+                let inReach = g.terminals.indices.filter { i in
+                    let t = g.terminals[i]
+                    return g.crowCeilMeters(t) <= cap && (g.disc(t, .walk).hiMax != nil || g.disc(t, .drive).hiMax != nil)
+                }
+                let ordered = inReach.sorted {
+                    let (x, y) = (g.reachRank(g.terminals[$0]), g.reachRank(g.terminals[$1]))
+                    return x != y ? x.lexicographicallyPrecedes(y) : $0 < $1
+                }
+                reach = lead + ordered.map { g.terminals[$0].id }
+            }
+        }
+        let allowed = Set(listed)
+        var rows: [String] = []
+        for id in held + reach where allowed.contains(id) && !rows.contains(id) { rows.append(id) }
+        let shown = Array(rows.prefix(NearConstants.nearYouMax))
+        return shown.count == allowed.count ? [] : shown
     }
 }
 

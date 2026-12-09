@@ -76,6 +76,10 @@ public final class HereController {
     @ObservationIgnored public var onlyBetween: FixedPair?
     @ObservationIgnored var nearHold: NearHold?
     @ObservationIgnored var lastNearest: Nearest?
+    /// The last fix `nearHold` acted on (its result named a terminal or
+    /// candidates and wasn't close and imprecise), and when it was read: the
+    /// picker's `Near you` rows come from it (`nearYou(listed:)`). In memory only.
+    @ObservationIgnored var nearFix: (fix: HereFix, now: Date)?
     @ObservationIgnored var atTerminalId: String?
     /// The trip's `refixAt` inputs as `tripHere` last saw them (in memory only).
     @ObservationIgnored var tripRefix: TripRefix?
@@ -375,6 +379,7 @@ public final class HereController {
             attempt = nil
             pending = false
             fix = nil
+            nearFix = nil
             lookups = [:]
         }
     }
@@ -501,6 +506,7 @@ public final class HereController {
         held = nil
         nearHold = nil
         lastNearest = nil
+        nearFix = nil
         atTerminalId = nil
         tripRefix = nil
         tripFixCache = nil

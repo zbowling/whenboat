@@ -91,6 +91,7 @@ struct NearFixtureTests {
         #expect(NearConstants.lineCapMeters == sub("line")["capMeters"] as! Int)
         #expect(NearConstants.walkUnitMeters == sub("line")["walkUnitMeters"] as! Int)
         #expect(NearConstants.candidatesMax == c["candidatesMax"] as! Int)
+        #expect(NearConstants.nearYouMax == c["nearYouMax"] as! Int)
         #expect(NearConstants.holdKeepMinutes == sub("nearHold")["keepMinutes"] as! Int)
         #expect(NearConstants.holdConfirmSeconds == sub("nearHold")["confirmSeconds"] as! Int)
     }
@@ -162,6 +163,26 @@ struct NearFixtureTests {
         #expect(got?.candidates == want?.candidates)
         #expect(got?.confirmed == want?.confirmed)
         #expect(got?.demo == want?.demo)
+    }
+
+    /// The FROM picker's `Near you` rows (`Travel.nearYou`).
+    @Test(arguments: Fixtures.ids(group("nearYou")))
+    func nearYou(_ id: String) throws {
+        let c = Fixtures.find(Self.group("nearYou"), id)
+        let got = Travel.nearYou(
+            table: Fixtures.nearTable(c["table"]), fix: c["fix"] is [String: Any] ? Fixtures.fix(c["fix"]) : nil,
+            grant: try #require(LocationGrant(rawValue: c["grant"] as! String)), now: try #require(Fixtures.date(c["now"])),
+            held: c["held"] as! [String], listed: c["listed"] as! [String])
+        #expect(got == c["expect"] as! [String])
+    }
+
+    /// Every family ran with the cases it was written with.
+    @Test func everyCaseRan() {
+        let count = { (g: String) in Fixtures.ids(Self.group(g)).count }
+        #expect(
+            ["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land"].map(count) == [
+                23, 56, 31, 40, 7, 25, 16, 10,
+            ])
     }
 
     /// An accuracy JSON can't carry (NaN, infinity) is `noFix` on every

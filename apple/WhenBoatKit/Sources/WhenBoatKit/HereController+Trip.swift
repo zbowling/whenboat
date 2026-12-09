@@ -81,6 +81,19 @@ extension HereController {
         return NearHold.located(nearHold)
     }
 
+    /// The FROM picker's `Near you` rows among `listed` (the ids `All
+    /// terminals` lists), `Travel.nearYou`: the located terminal or
+    /// candidates, then the terminals in reach of the fix `nearHold` last
+    /// acted on, the quickest first, at most 4; none when that is every
+    /// listed terminal. Empty with the switch off, without a precise grant,
+    /// or before anything is located. Names only; it changes no trip.
+    public func nearYou(listed: [String]) -> [String] {
+        guard let located else { return [] }
+        let held = located.terminal.map { [$0] } ?? located.candidates
+        return Travel.nearYou(
+            table: currentTable(), fix: nearFix?.fix, grant: .precise, now: nearFix?.now ?? clock.now(), held: held, listed: listed)
+    }
+
     /// `chooseTrip`'s `fix` (rule 5, "Never towards where you are"): the
     /// latest fix as the straight line to each terminal of the table
     /// (`Journey.crowMm`), its time, accuracy and speed, and whether it lies
@@ -169,9 +182,12 @@ extension HereController {
     /// Order on each fix: `nearestTerminal` → `nearHold` (then the model
     /// settles the pick, chooses the trip and asks `tripHere`).
     func locate(_ fix: HereFix) {
+        let now = clock.now()
         let nearest = nearest(fix)
         lastNearest = nearest
         nearHold = NearHold.next(nearHold, .fix(nearest))
+        // The fix the picker's `Near you` rows come from: one `nearHold` acts on.
+        if nearest.terminal != nil || !nearest.candidates.isEmpty, !(nearest.close && !nearest.precise) { nearFix = (fix, now) }
         atTerminalId = Travel.atTerminal(table: currentTable(), fix: fix, grant: .precise, now: clock.now())
     }
 
