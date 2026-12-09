@@ -1,5 +1,5 @@
 // The mode row under the route (docs/design/mode-picker.md): Settings'
-// `Getting there` as five glyphs on the board, shown exactly when Settings
+// `Getting there` as four glyphs on the board, shown exactly when Settings
 // shows it. The browser's location is the stub (support/geo.ts) and the
 // travel table the fixtures' synthetic one, at the mock's 16:48 Monday, San
 // Francisco → Alameda Seaplane (5:20, 6:05, 7:00), Arrive early 0. FAR_SHORE
@@ -64,7 +64,7 @@ test("hidden when the browser refuses location", async ({ page }) => {
   await expect(page.locator("#s-getting")).toBeHidden();
 });
 
-test("five segments named by the engine, Walk pressed, under the route and above the panel", async ({ page }) => {
+test("four segments named by the engine, Walk pressed, under the route and above the panel", async ({ page }) => {
   await walking(page);
   await expect(row(page)).toBeVisible();
   await expect(row(page).getByRole("button")).toHaveText(LABELS);
@@ -72,7 +72,7 @@ test("five segments named by the engine, Walk pressed, under the route and above
   expect(await pressed(page)).toEqual(["Walk"]);
   expect(await tabStops(page)).toEqual(["Walk"]);
   // The glyphs are hidden; the segments are 44 px tall and span the panel's width.
-  await expect(row(page).locator("svg[aria-hidden='true']")).toHaveCount(5);
+  await expect(row(page).locator("svg[aria-hidden='true']")).toHaveCount(4);
   const box = await page.evaluate(() => {
     const r = document.getElementById("modes")!.getBoundingClientRect();
     const a = document.getElementById("answer")!.getBoundingClientRect();
@@ -80,7 +80,7 @@ test("five segments named by the engine, Walk pressed, under the route and above
     const heights = [...document.querySelectorAll("#modes button")].map((b) => b.getBoundingClientRect().height);
     return { r, a, route, heights };
   });
-  expect(box.heights).toEqual([44, 44, 44, 44, 44]);
+  expect(box.heights).toEqual([44, 44, 44, 44]);
   expect(box.r.left).toBeCloseTo(box.a.left, 0);
   expect(box.r.right).toBeCloseTo(box.a.right, 0);
   expect(box.r.top).toBeGreaterThan(box.route.bottom);
@@ -207,7 +207,6 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   await expect(seg(page, "Walk")).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
   await expect(seg(page, "Drive")).toBeFocused();
   await page.keyboard.press("Enter");
   expect(await pressed(page)).toEqual(["Drive"]);
@@ -217,13 +216,13 @@ test("keyboard: one tab stop; arrows, Home and End move focus and never choose; 
   expect(await tabStops(page)).toEqual(["Drive"]);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Space");
-  expect(await pressed(page)).toEqual(["Walk or drive"]);
+  expect(await pressed(page)).toEqual(["Bike"]);
   // Tab leaves the row in one step.
   await page.keyboard.press("Tab");
   await expect(page.locator("#modes button:focus")).toHaveCount(0);
 });
 
-test("320 px: five 44 px segments across the panel, no horizontal scroll", async ({ page }) => {
+test("320 px: four 44 px segments across the panel, no horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await walking(page);
   const m = await page.evaluate(() => ({
@@ -234,7 +233,7 @@ test("320 px: five 44 px segments across the panel, no horizontal scroll", async
     }),
   }));
   expect(m.scroll).toBe(true);
-  expect(m.sizes).toHaveLength(5);
+  expect(m.sizes).toHaveLength(4);
   for (const s of m.sizes) {
     expect(s.h).toBe(44);
     expect(s.w).toBeGreaterThanOrEqual(44);
@@ -274,7 +273,7 @@ for (const lang of LANGUAGES) {
     const labels = gettingThereChoices(lang).map((g) => g.label);
     await expect(named.getByRole("button")).toHaveText(labels);
     for (const name of labels) await expect(named.getByRole("button", { name, exact: true })).toHaveCount(1);
-    await named.getByRole("button", { name: labels[4], exact: true }).click();
+    await named.getByRole("button", { name: labels.at(-1), exact: true }).click();
     const time = page.locator("#s-time-select");
     await expect(time).toBeFocused();
   });

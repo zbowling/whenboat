@@ -1705,7 +1705,6 @@ export function boot() {
       bufferMinutes: prefs.bufferMinutes,
       setting: settingFor(route.from),
       drove: timeFor(route.from)?.drove === true,
-      asked: prefs.gettingThereAsked,
       line: planLine(route.from),
       applies: locationApplies(terms.get(from.id) ?? from, terms.get(to.id) ?? to),
     });

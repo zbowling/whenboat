@@ -220,8 +220,6 @@
     "pace.spoken.effectAtLeast": "从这里现在：{hi} 分钟，调整后至少 {n} 分钟。",
     "gettingThere.walk.label": "步行",
     "gettingThere.bike.label": "骑车",
-    "gettingThere.auto.label": "步行或开车",
-    "gettingThere.auto.line": "近就走路，远就开车。",
     "gettingThere.drive.label": "开车",
     "gettingThere.other.label": "公车或其他方式",
     "gettingThere.other.line": "时间由你决定。",

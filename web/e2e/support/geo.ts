@@ -247,14 +247,14 @@ export async function seedStorage(page: Page, values: Record<string, unknown>) {
 }
 
 /**
- * Preferences of the commute model (schema 7) with `Use my location` on and
+ * Preferences of the commute model (schema 8) with `Use my location` on and
  * the ask already answered in this browser (`wb:asked`), as `seedStorage`
  * values. `on: false` is a rider who said `Not now`.
  */
 export function tripStorage(o: { on?: boolean; prefs?: object; trips?: object[]; route?: object } = {}) {
   return {
     "wb:prefs": {
-      schema: 7,
+      schema: 8,
       useLocation: o.on ?? true,
       pace: "usual",
       bufferMinutes: 0,

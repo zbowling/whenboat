@@ -220,8 +220,6 @@
     "pace.spoken.effectAtLeast": "Mula rito ngayon: {hi} minuto, ngayon hindi bababa sa {n} minuto.",
     "gettingThere.walk.label": "Lakad",
     "gettingThere.bike.label": "Bisikleta",
-    "gettingThere.auto.label": "Lakad o drive",
-    "gettingThere.auto.line": "Lakad kapag malapit, drive kapag malayo.",
     "gettingThere.drive.label": "Drive",
     "gettingThere.other.label": "Bus o ibang paraan",
     "gettingThere.other.line": "Ikaw ang pipili ng oras.",

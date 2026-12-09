@@ -75,7 +75,7 @@ export function migrationFixtures() {
       "(2) terminals: every leg of every commute writes its from-terminal, the seed commute first; a terminal two legs leave from keeps the LONGER time (a tie keeps the earlier leg) with that leg's ownTime, and drove is true when ANY leg from it drove (it keeps the boarding line). ownTime = the leg's mode is not walk or drive. " +
       "(3) dockMinutes fill terminals not set yet (ownTime false, drove false). " +
       "(4) carriedMinutes = browse.accessMinutes when it isn't the default 10 and there are no dockMinutes, else null; it also fills both ends of browse.pair when they aren't set yet. Every other terminal with no time of its own reads it as its typed time. " +
-      "(5) gettingThere: from every commute's walk and drive legs: walk or drive when they all agree, else auto; gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. " +
+      "(5) gettingThere: from every commute's walk and drive legs: drive when every one drives, else walk (a mix is walk: WhenBoat never assumes a car, and since 1.1 there is no `Walk or drive` to give; a drive leg keeps its terminal's `drove`, so its boarding line stays); gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. " +
       "(6) bufferMinutes = the largest margin anywhere: every commute leg and browse.marginMinutes (every route that wasn't a commute used it), 0 included (a margin the rider had is kept, even 0); with neither, no margin was ever stored, so the new-install default, the pace fixtures' constants.buffer.default (5). Every platform passes a browse margin, so the case with neither is only a guard; it reads constants.buffer.default in Woodstock too (Woodstock's own default is constants.buffer.woodstockDefault, but no platform reaches this case). " +
       "(7) seed = the seed commute's home → work, else browse.pair. seedEntries are dated the day before today (dated today, the evening entry would be today's last look and turn the screen to the way home in the morning): the seed commute's home → work at the middle of its morning window and work → home at the middle of its evening window, picked false; then browse.pair, picked, at 12:00, when there is a seed commute and the pair is neither of its two directions (at noon it can't become the first trip). With no commute there are NO entries: the seed alone shows at any hour until the rider's first look, so a browse-only rider's screen doesn't change (chooseTrip rule 4). The middle of a window is (start + end) / 2 rounded down to 15 minutes, read forwards across midnight (22:00–01:00 → 23:30). " +
       "(8) setupShown = useLocation; useLocation is carried. headsUpNote = headsUp (the one-time note). What each platform lists as dropped is its own copy and isn't pinned. " +
@@ -155,21 +155,21 @@ export function migrationFixtures() {
         { settings: { terminals: { [S]: t(12, true), [F]: t(25, false, true) }, gettingThere: "drive" } },
       ),
       c(
-        "mixed-modes-are-auto",
-        "Morning walk 12, evening drive 25: auto, and F keeps the line it had.",
+        "mixed-modes-are-walk",
+        "Morning walk 12, evening drive 25: walk (never assume a car; there is no `Walk or drive` since 1.1), and F keeps the line it had (drove).",
         { commutes: [commute({ morning: leg(12, 5, "walk", "06:30", "10:00"), evening: leg(25, 5, "drive", "16:00", "19:30") })] },
-        { settings: { terminals: { [S]: t(12), [F]: t(25, false, true) }, gettingThere: "auto" } },
+        { settings: { terminals: { [S]: t(12), [F]: t(25, false, true) }, gettingThere: "walk" } },
       ),
       c(
         "second-commute-longer-at-shared-terminal",
-        "Default S ⇄ F (F walk 18); a second M ⇄ F commute drives 20 from M and 25 from F. F keeps the longer 25 and the line; M is 20, drove. The second commute's legs count for gettingThere: auto.",
+        "Default S ⇄ F (F walk 18); a second M ⇄ F commute drives 20 from M and 25 from F. F keeps the longer 25 and the line; M is 20, drove. The second commute's legs count for gettingThere: drives beside a walk, so walk.",
         {
           commutes: [
             commute(),
             { id: "c2", home: M, work: F, morning: leg(20, 5, "drive", "06:00", "09:00"), evening: leg(25, 5, "drive", "17:00", "20:00") },
           ],
         },
-        { settings: { terminals: { [S]: t(12, true), [F]: t(25, false, true), [M]: t(20, false, true) }, gettingThere: "auto" } },
+        { settings: { terminals: { [S]: t(12, true), [F]: t(25, false, true), [M]: t(20, false, true) }, gettingThere: "walk" } },
       ),
       c(
         "drive-leg-beside-walk-leg-keeps-drove",
@@ -180,7 +180,7 @@ export function migrationFixtures() {
             { id: "c2", home: S, work: V, morning: leg(10, 5, "drive", "06:00", "09:00"), evening: leg(30, 5, "walk", "17:00", "20:00") },
           ],
         },
-        { settings: { terminals: { [S]: t(12, false, true), [F]: t(18), [V]: t(30) }, gettingThere: "auto" } },
+        { settings: { terminals: { [S]: t(12, false, true), [F]: t(18), [V]: t(30) }, gettingThere: "walk" } },
       ),
       c(
         "tie-keeps-the-seed-commute",

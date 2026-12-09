@@ -220,8 +220,6 @@
     "pace.spoken.effectAtLeast": "From here now: {hi} {hi|minute}, now at least {n} {n|minute}.",
     "gettingThere.walk.label": "Walk",
     "gettingThere.bike.label": "Bike",
-    "gettingThere.auto.label": "Walk or drive",
-    "gettingThere.auto.line": "Walk when it's close, drive when it's far.",
     "gettingThere.drive.label": "Drive",
     "gettingThere.other.label": "Bus or another way",
     "gettingThere.other.line": "You choose the time.",

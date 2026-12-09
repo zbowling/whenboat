@@ -119,9 +119,9 @@ describe("tripFromCommutes (the page's table H)", () => {
     expect(t.settings.terminals[F]).toEqual({ typedMinutes: 25, ownTime: false, drove: true });
     expect(t.settings.gettingThere).toBe("drive");
   });
-  it("mixed-modes-are-auto", () => {
+  it("mixed-modes-are-walk", () => {
     const c = commute({ morning: leg(12, 5, "drive", "06:30", "10:00") });
-    expect(tripFromCommutes(legacy({ commutes: [c] })).settings.gettingThere).toBe("auto");
+    expect(tripFromCommutes(legacy({ commutes: [c] })).settings.gettingThere).toBe("walk");
   });
   it("second-commute: each terminal keeps its longest time and a drive's line, and the commute is listed as dropped", () => {
     const second = commute({ id: "c2", home: "oakland", work: F, morning: leg(25, 5, "drive", "06:30", "10:00") });
@@ -129,8 +129,8 @@ describe("tripFromCommutes (the page's table H)", () => {
     expect(t.settings.terminals.oakland).toEqual({ typedMinutes: 25, ownTime: false, drove: true });
     expect(t.settings.terminals[F]).toEqual({ typedMinutes: 18, ownTime: false });
     expect(t.dropped).toContain(`commute oakland ⇄ ${F}`);
-    // Every commute's legs say how the rider gets there (as on Android): a walk and a drive is `auto`.
-    expect(t.settings.gettingThere).toBe("auto");
+    // Every commute's legs say how the rider gets there (as on Android): a walk and a drive is `walk`.
+    expect(t.settings.gettingThere).toBe("walk");
     // A longer evening walk from F in the second commute wins over the first one's 18.
     const longer = commute({ id: "c2", home: "oakland", work: F, evening: leg(25, 5, "walk", "16:00", "19:30") });
     expect(tripFromCommutes(legacy({ commutes: [commute(), longer] })).settings.terminals[F]).toEqual({
@@ -306,7 +306,7 @@ describe("before and after the move: every route's leave-by stays or moves earli
       [F]: { typedMinutes: 25, ownTime: false },
       oakland: { typedMinutes: 21, ownTime: false, drove: true },
     });
-    expect(p).toMatchObject({ bufferMinutes: 5, carriedMinutes: 20, gettingThere: "auto" });
+    expect(p).toMatchObject({ bufferMinutes: 5, carriedMinutes: 20, gettingThere: "walk" });
   });
   it("with no default commute (web-no-default), each commute's own margin still holds", () => {
     const q = migratePrefs({ ...MIXED, defaultCommuteId: null }, AT_UPDATE);
@@ -377,16 +377,16 @@ STORED[4] = {
 };
 STORED[5] = { ...STORED[4], schema: 5, waveMotion: false };
 
-describe("wb:prefs: every stored schema reaches schema 7 with the same commute", () => {
+describe("wb:prefs: every stored schema reaches schema 8 with the same commute", () => {
   it("has a stored shape for every schema before this one", () => {
-    expect(PREFS_SCHEMA).toBe(7);
+    expect(PREFS_SCHEMA).toBe(8);
     expect(LEGACY_SCHEMA).toBe(5);
     expect(Object.keys(STORED).map(Number)).toEqual([0, 1, 2, 3, 4, 5]);
   });
   it.each([0, 1, 2, 3, 4, 5])("schema %i", (schema) => {
     const { prefs, trip } = migrate(STORED[schema], CTX);
     expect(prefs).toMatchObject({
-      schema: 7,
+      schema: 8,
       useLocation: false,
       pace: "usual",
       bufferMinutes: 5,
@@ -454,7 +454,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     expect(kv.getItem("wb:override")).toBeNull();
     expect(loadAsked(kv)).toBeNull();
     expect(loadPick(kv)).toBeNull();
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, estimateFromLocation: false });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, estimateFromLocation: false });
   });
   it("location already on: the ask counts as shown at the moment of the update", () => {
     const kv = new MemoryKV();
@@ -478,7 +478,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     kv.setItem("wb:route", JSON.stringify({ from: F, to: S }));
     const m = boot(kv);
     expect(m.prefs).toMatchObject({ bufferMinutes: 5, terminals: {}, useLocation: false });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, bufferMinutes: 5 });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, bufferMinutes: 5 });
     expect(loadLastRoute(kv)).toEqual({ from: F, to: S });
     expect(loadTrips(kv)).toEqual([]);
   });
@@ -493,7 +493,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     // The first thing of theirs that is stored (a trip picked) writes the preferences first,
     // so the next boot never takes them for a rider of the old build with its 5-minute margin.
     saveLastRoute(m.page, { from: F, to: S });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 7, bufferMinutes: 5 });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, bufferMinutes: 5 });
     expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 5 }, trip: null });
     // The cache alone never does.
     const other = new MemoryKV();
@@ -526,7 +526,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     );
     const again = boot(kv);
     expect(again.trip).not.toBeNull();
-    expect(again.prefs).toMatchObject({ schema: 7, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
+    expect(again.prefs).toMatchObject({ schema: 8, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
     expect(loadTrips(kv)).toEqual([real]);
   });
   it("another tab's save in the old shape never re-migrates this running tab: the rider's settings here stay", () => {

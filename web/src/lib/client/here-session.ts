@@ -67,7 +67,6 @@ export interface TripView {
   setting: string;
   /** The from-terminal's typed time was a migrated drive (prefs.ts `TerminalTime.drove`): it keeps the boarding line. */
   drove?: boolean;
-  asked: boolean;
   line: PlanLine | null;
   /** False for a pair whose boats leave from gates the travel table doesn't hold (board.ts `locationApplies`). */
   applies: boolean;
@@ -78,7 +77,6 @@ export interface TripHere {
   plan: Plan;
   here: Here | null;
   mode: TravelMode | "none";
-  askMode: boolean;
   /** The estimate a look gives the trip memory (pace.ts `lookEstimate`): minutes and a mode, never a position. */
   est: { mode: TravelMode; hi: number; floor: number } | null;
   /**
@@ -328,7 +326,7 @@ export class HereSession {
       });
     if (!this.supported || !this.#d.enabled()) {
       this.#route = null;
-      return { plan: offPlan(), here: null, mode: "none", askMode: false, est: null, journey: JOURNEY_OFF };
+      return { plan: offPlan(), here: null, mode: "none", est: null, journey: JOURNEY_OFF };
     }
     // Asking, or a grant that lapsed: the usual time (the route is still kept, so a fix the rider's tap brings is looked up).
     const lapsed = !this.#live();
@@ -338,7 +336,6 @@ export class HereSession {
       to: board.to.id,
       // A pair with no table to its gates has no estimate, as a terminal reached another way.
       setting: view.applies ? view.setting : "other",
-      asked: view.asked,
       T: usual.minutes,
       pace: view.pace,
       near: hereBasis(board, now, { ...typed, commute: null }, PROBE).near,
@@ -360,7 +357,6 @@ export class HereSession {
       plan,
       here: v.here,
       mode: v.mode,
-      askMode: v.askMode,
       est: lookEstimate({ atFrom: plan.commute?.atFrom === true, mode: v.mode, band: v.hereBand }),
       atTerminalUntil: plan.commute?.atFrom === true && v.atTerminal === board.from.id ? v.atTerminalUntil : null,
       // Lookups wait for the table; so does the distance (no table: no line).

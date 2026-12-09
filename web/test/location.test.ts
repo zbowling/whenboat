@@ -37,9 +37,9 @@ const SEA = "alameda-seaplane";
 
 // ---------- preferences ----------
 
-describe("location preferences (wb:prefs schema 7: the commute model's switch)", () => {
+describe("location preferences (wb:prefs schema 8: the commute model's switch)", () => {
   it("default off: the switch, a walk, the middle pace and Arrive early at 5", () => {
-    expect(PREFS_SCHEMA).toBe(7);
+    expect(PREFS_SCHEMA).toBe(8);
     expect(defaultPrefs()).toMatchObject({
       useLocation: false,
       gettingThere: "walk",
@@ -61,7 +61,7 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
   it("Arrive early: schema 6's 0 (its untouched default) becomes 5 once; a 0 chosen afterwards stays", () => {
     // Decision 2026-12-08: "reset 0 to 5 for beta 3 users".
     expect(migratePrefs({ schema: 6, bufferMinutes: 0, pace: "quick" })).toMatchObject({
-      schema: 7,
+      schema: 8,
       bufferMinutes: 5,
       pace: "quick",
     });
@@ -71,15 +71,37 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
     kv.setItem("wb:prefs", JSON.stringify({ ...defaultPrefs(), schema: 6, bufferMinutes: 0 }));
     expect(loadPrefs(kv).bufferMinutes).toBe(5);
     expect(loadPrefs(kv).bufferMinutes).toBe(5);
-    // The schema is the marker, written with the value: the next save stores 7, and a chosen 0 is kept for good.
+    // The schema is the marker, written with the value: the next save stores 8, and a chosen 0 is kept for good.
     savePrefs(kv, { ...loadPrefs(kv), bufferMinutes: 0 });
-    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 7, bufferMinutes: 0 });
+    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 8, bufferMinutes: 0 });
     expect(loadPrefs(kv).bufferMinutes).toBe(0);
     savePrefs(kv, loadPrefs(kv));
     expect(loadPrefs(kv).bufferMinutes).toBe(0);
     // A new visitor starts at the default; a migrated commute's chosen 0 margin skips the reset.
     expect(loadPrefs(new MemoryKV()).bufferMinutes).toBe(5);
     expect(migratePrefs({ schema: 5, browse: { accessMinutes: 10, marginMinutes: 0 } }).bufferMinutes).toBe(0);
+  });
+  it("`Walk or drive` (removed in 1.1): schema 6 and 7's stored `auto` becomes Walk once; nothing breaks on one", () => {
+    // Owner decision 2026-12-08: four explicit choices. The rider has chosen once, so they stay `asked`.
+    for (const schema of [6, 7])
+      expect(migratePrefs({ schema, gettingThere: "auto", gettingThereAsked: true, pace: "quick" })).toMatchObject({
+        schema: 8,
+        gettingThere: "walk",
+        gettingThereAsked: true,
+        pace: "quick",
+      });
+    // Every other choice is kept.
+    for (const way of ["walk", "bike", "drive", "other"] as const)
+      expect(migratePrefs({ schema: 7, gettingThere: way }).gettingThere).toBe(way);
+    // Saved once, the walk is stored with the new schema.
+    const kv = new MemoryKV();
+    kv.setItem("wb:prefs", JSON.stringify({ ...defaultPrefs(), schema: 7, gettingThere: "auto" }));
+    const p = loadPrefs(kv);
+    expect(p.gettingThere).toBe("walk");
+    savePrefs(kv, p);
+    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 8, gettingThere: "walk" });
+    // A rolled-back newer build's `auto` (or any unknown value) is read as walk, never a car.
+    expect(migratePrefs({ schema: 9, gettingThere: "auto" }).gettingThere).toBe("walk");
   });
   it("schema 3 → 4 adds the old switch, off, and keeps the browsing minutes for a rollback", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });
@@ -99,7 +121,7 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
   });
   it("Wave motion: on; only a stored false turns it off, and Reset turns it back on", () => {
     expect(defaultPrefs().waveMotion).toBe(true);
-    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({ schema: 7, waveMotion: true });
+    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({ schema: 8, waveMotion: true });
     expect(migratePrefs(COMMUTE_PREFS).waveMotion).toBe(true);
     expect(migratePrefs({ schema: 5, waveMotion: false }).waveMotion).toBe(false);
     expect(migratePrefs({ schema: 5, waveMotion: "no" }).waveMotion).toBe(true);
@@ -110,7 +132,7 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
   });
   it("sanitizes what it can't read", () => {
     const p = migratePrefs({
-      schema: 7,
+      schema: 8,
       useLocation: "yes",
       pace: 7,
       bufferMinutes: 999,
@@ -119,10 +141,10 @@ describe("location preferences (wb:prefs schema 7: the commute model's switch)",
     });
     // A stored buffer above the stepper's 30 is kept (it can only make a leave-by earlier), up to the old margin's 60.
     expect(p).toMatchObject({ useLocation: false, pace: "usual", bufferMinutes: 60, gettingThere: "walk" });
-    expect(migratePrefs({ schema: 7, bufferMinutes: 45 }).bufferMinutes).toBe(45);
+    expect(migratePrefs({ schema: 8, bufferMinutes: 45 }).bufferMinutes).toBe(45);
     expect(p.terminals).toEqual({ oakland: { typedMinutes: 240, ownTime: false } });
     // A pace step from a later release is kept (the engine reads it as 100%).
-    expect(migratePrefs({ schema: 7, pace: "brisk" }).pace).toBe("brisk");
+    expect(migratePrefs({ schema: 8, pace: "brisk" }).pace).toBe("brisk");
   });
   it("stores the settings and nothing about where the rider is; Reset turns the switch off", () => {
     const kv = new MemoryKV();
@@ -271,7 +293,6 @@ function harness(
         pace: h.pace,
         bufferMinutes: h.bufferMinutes,
         setting: h.mode,
-        asked: false,
         line: null,
         applies: true,
       });
@@ -875,7 +896,7 @@ describe("the location session: when a fix is taken", () => {
 // ---------- the journey line's inputs ----------
 
 describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The journey line")', () => {
-  const route: HereRoute = { from: SF, to: SEA, setting: "walk", asked: false, T: 10, pace: "usual", near: true };
+  const route: HereRoute = { from: SF, to: SEA, setting: "walk", T: 10, pace: "usual", near: true };
   const at = (p: { latitude: number; longitude: number; accuracy: number }, t = T0) =>
     toFix({ ...p, speed: null, timestamp: t }, t)!;
   const located = (p: { latitude: number; longitude: number; accuracy: number }, r = route) =>
@@ -993,7 +1014,7 @@ describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The j
 // ---------- in memory only ----------
 
 describe("in memory only", () => {
-  const route: HereRoute = { from: SF, to: SEA, setting: "walk", asked: false, T: 10, pace: "usual", near: true };
+  const route: HereRoute = { from: SF, to: SEA, setting: "walk", T: 10, pace: "usual", near: true };
   const fix = toFix({ latitude: 37.812345, longitude: -122.276543, accuracy: 20, speed: null, timestamp: T0 }, T0)!;
 
   it("the state and the session print redacted (String, templates, JSON)", () => {

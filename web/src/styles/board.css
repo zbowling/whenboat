@@ -364,7 +364,7 @@
 }
 
 /* ---------- the mode row: Getting there, under the route ----------
-   docs/design/mode-picker.md. Five equal 44 px segments across the answer
+   docs/design/mode-picker.md. Four equal 44 px segments across the answer
    panel's width (its inset, not the gutter), no track and no dividers. The
    chosen one is the Woodstock direction switch's selected half at icon size:
    a capsule in `panel` with a 1.5 px inside ring and the glyph in the accent.
@@ -375,7 +375,7 @@
    (e2e/mode-row.spec.ts checks it never overlaps). */
 .modes {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 16px calc(var(--panel-inset) - var(--gutter)) 0;
 }
 

@@ -210,7 +210,7 @@ export interface MigratedTrip {
     useLocation: boolean;
     pace: string;
     bufferMinutes: number;
-    gettingThere: "walk" | "auto" | "drive";
+    gettingThere: "walk" | "drive";
     gettingThereAsked: boolean;
     /**
      * Each terminal's typed time: the longest any leg from it had. `drove`:
@@ -308,13 +308,10 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   const legs = commutes.flatMap((c) => [c.morning, c.evening]).filter((l) => estimated(l.mode));
   // No walk or drive leg: a rider who browsed by `Drive` with location on had said they drive.
   const browsedByCar = legs.length === 0 && legacy.useLocation && legacy.browse?.mode === "drive";
-  const gettingThere: MigratedTrip["settings"]["gettingThere"] = browsedByCar
-    ? "drive"
-    : legs.length === 0 || legs.every((l) => l.mode === "walk")
-      ? "walk"
-      : legs.every((l) => l.mode === "drive")
-        ? "drive"
-        : "auto";
+  // Drive only when every walk or drive leg drove; a mix is the walk (never assume a car; `Walk or drive`
+  // was removed in 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
+  const gettingThere: MigratedTrip["settings"]["gettingThere"] =
+    browsedByCar || (legs.length > 0 && legs.every((l) => l.mode === "drive")) ? "drive" : "walk";
 
   // Woodstock's minutes to each dock fill a dock not set yet.
   const docks = legacy.dockMinutes ?? null;

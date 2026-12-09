@@ -11,6 +11,9 @@
 // 2026-12-08, "reset 0 to 5 for beta 3 users"): schema 6 started `Arrive
 // early` at 0, so a stored 0 becomes the default 5 once; the schema written
 // with it is the marker, so a 0 the rider chooses afterwards is kept.
+// Schema 8 (owner decision 2026-12-08, 1.1): `Walk or drive` is gone, so a
+// stored `gettingThere: "auto"` becomes `walk` once (the sanitizer reads any
+// value it doesn't know as walk too, so nothing ever breaks on an old one).
 
 import { type LegacyCommuteSettings, type MigratedTrip, tripFromCommutes } from "../engine/commute";
 import type { Direction } from "../engine/direction";
@@ -20,11 +23,13 @@ import type { Clock } from "../engine/types";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 7;
+export const PREFS_SCHEMA = 8;
 /** The last schema with saved commutes: what a rider of the build before the commute model has. */
 export const LEGACY_SCHEMA = 5;
 /** The commute model's first schema, whose `Arrive early` default was 0. */
 const BUFFER_ZERO_SCHEMA = 6;
+/** The first schema without `Walk or drive` (`auto`): anything older has its `auto` turned into `walk`. */
+const NO_AUTO_SCHEMA = 8;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -286,7 +291,8 @@ const NO_CONTEXT: MigrationContext = { lastRoute: null, replacedBy: {}, today: "
  * `tripFromCommutes` over the saved commutes, the browse minutes and the
  * switch (commute-model.md section 8); it writes this schema directly, as its
  * buffer follows today's rule (a 0 there is a margin the rider chose). Step
- * 6 → 7: schema 6's stored 0 becomes the default 5, once.
+ * 6 → 7: schema 6's stored 0 becomes the default 5, once. Step 7 → 8: a
+ * stored `auto` (`Walk or drive`, removed in 1.1) becomes `walk`, once.
  */
 export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Migrated {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { prefs: defaultPrefs(), trip: null };
@@ -299,6 +305,7 @@ export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Mig
     v += 1;
   }
   if (v === BUFFER_ZERO_SCHEMA && raw.bufferMinutes === 0) raw = { ...raw, bufferMinutes: PACE.buffer.default };
+  if (v > LEGACY_SCHEMA && v < NO_AUTO_SCHEMA && raw.gettingThere === "auto") raw = { ...raw, gettingThere: "walk" };
   // A newer schema (written by a later release, then rolled back) is read
   // best-effort through the sanitizer; recognizable fields survive.
   if (v > LEGACY_SCHEMA) return { prefs: sanitize(raw), trip: null };

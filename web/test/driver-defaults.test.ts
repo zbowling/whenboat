@@ -83,16 +83,17 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
       minutes: p.terminals[from]?.typedMinutes ?? 10,
       source: p.terminals[from] ? "typed" : "default",
       bufferMinutes: p.bufferMinutes,
-      drives: p.gettingThere === "drive" || p.gettingThere === "auto",
+      drives: p.gettingThere === "drive" || p.terminals[from]?.drove === true,
       line: line(from),
     });
 
   it("the pinned real trip still reads Leave now with location off, at the same leave-by", () => {
     const sc = loadJSON("scenarios/line-real-trip.json");
     const p = drivePrefs(4, 12);
-    // Drive 4 + 12 parking became one typed time; the 5-minute margin is the buffer; a drive leg was the rider saying they drive.
+    // Drive 4 + 12 parking became one typed time; the 5-minute margin is the buffer. A drive leg beside a walk is
+    // `Walk` (no `Walk or drive` since 1.1), and its terminal keeps the line it had (`drove`).
     expect(p.terminals[SEAPLANE]).toEqual({ typedMinutes: 16, ownTime: false, drove: true });
-    expect(p).toMatchObject({ bufferMinutes: 5, gettingThere: "auto", gettingThereAsked: true });
+    expect(p).toMatchObject({ bufferMinutes: 5, gettingThere: "walk", gettingThereAsked: true });
     const plan = planOf(p, SEAPLANE);
     const args = {
       board: sc.board,

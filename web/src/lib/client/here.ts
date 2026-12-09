@@ -21,7 +21,15 @@ import {
   nearestTerminal,
   onLand,
 } from "../engine/near";
-import { beyondWalkBasis, chooseMode, type PaceBand, type PaceHeld, paceHold, refixAt } from "../engine/pace";
+import {
+  beyondWalkBasis,
+  chooseMode,
+  knownGettingThere,
+  type PaceBand,
+  type PaceHeld,
+  paceHold,
+  refixAt,
+} from "../engine/pace";
 import {
   type Band,
   type BandDetail,
@@ -49,7 +57,6 @@ export interface HereRoute {
   from: string;
   to: string;
   setting: string;
-  asked: boolean;
   T: number;
   pace: string;
   near: boolean;
@@ -65,8 +72,6 @@ export interface HereView {
   /** The engine's `here` (reach classes, demo markers): null with no estimate mode or no grant. */
   here: Here | null;
   mode: TravelMode | "none";
-  /** Offer `Not walking?` (pace.ts `chooseMode`). */
-  askMode: boolean;
   held: PaceHeld | null;
   /** The current usable band to the from-terminal in `mode`. */
   hereBand: PaceBand | null;
@@ -104,7 +109,7 @@ export class HereState {
   readonly #near: NearHold | null;
   /** `atTerminal` for the current fix. */
   readonly #at: string | null;
-  /** The visit's way of getting to a terminal: `auto` keeps its first, and an expired band keeps the hold's key. */
+  /** The visit's way of getting to a terminal: an expired band keeps the hold's key. */
   readonly #modeOf: { terminal: string; setting: string; mode: TravelMode } | null;
 
   private constructor(
@@ -221,20 +226,19 @@ export class HereState {
     };
   }
 
-  /** The way of getting to `route.from` this visit, whether to offer `Not walking?`, and what to remember. */
+  /** The way of getting to `route.from` this visit, and what to remember. */
   #choose(route: HereRoute, now: number) {
     const walkBand = this.#band(route.from, "walk", now);
     const driveBand = this.#band(route.from, "drive", now);
     const bikeBand = this.#band(route.from, "bike", now);
-    const fresh = chooseMode({ setting: route.setting, walkBand, driveBand, bikeBand, gettingThereAsked: route.asked });
+    const fresh = chooseMode({ setting: route.setting, walkBand, driveBand, bikeBand });
     const kept =
       this.#modeOf && this.#modeOf.terminal === route.from && this.#modeOf.setting === route.setting
         ? this.#modeOf.mode
         : null;
-    // `auto` keeps the visit's first mode for a terminal; any setting keeps its mode while the band has expired.
-    const mode: TravelMode | "none" =
-      route.setting === "auto" && kept ? kept : fresh.mode !== "none" ? fresh.mode : (kept ?? "none");
-    return { mode, askMode: fresh.askMode, walkBand, driveBand, bikeBand };
+    // Any setting keeps its mode while the band has expired.
+    const mode: TravelMode | "none" = fresh.mode !== "none" ? fresh.mode : (kept ?? "none");
+    return { mode, walkBand, driveBand, bikeBand };
   }
 
   /**
@@ -399,7 +403,6 @@ export class HereState {
     const none: HereView = {
       here: null,
       mode: "none",
-      askMode: false,
       held: null,
       hereBand: null,
       beyondWalkDrive: null,
@@ -407,14 +410,13 @@ export class HereState {
       atTerminalUntil: null,
     };
     if (access === "denied") return none;
-    const { mode, askMode, walkBand, driveBand } = this.#choose(route, now);
+    const { mode, walkBand, driveBand } = this.#choose(route, now);
     const at = this.fresh(now) ? this.#at : null;
     const atTerminalUntil = at !== null && this.#latest ? this.#latest.fix.observedAt + FIX_FRESH_MS + 1 : null;
     if (mode === "none")
       return {
         ...none,
-        askMode,
-        beyondWalkDrive: route.setting !== "other" && askableWalk(route.setting) && !walkBand ? driveBand : null,
+        beyondWalkDrive: knownGettingThere(route.setting) === "walk" && !walkBand ? driveBand : null,
         atTerminal: at,
         atTerminalUntil,
       };
@@ -459,7 +461,6 @@ export class HereState {
     return {
       here,
       mode,
-      askMode,
       held,
       hereBand: this.#band(route.from, mode, now),
       beyondWalkDrive: null,
@@ -493,7 +494,7 @@ export class HereState {
     // walk's (the stricter), which includes Bike or `Bus or another way` far from every bike and walk point.
     const floor =
       mode === "none" &&
-      askableWalk(route.setting) &&
+      knownGettingThere(route.setting) === "walk" &&
       walkBand === null &&
       driveBand !== null &&
       beyondWalkBasis({ usual: route.T, driveBand, pace: route.pace }).source === "driveFloor";
@@ -539,7 +540,3 @@ export class HereState {
     return REDACTED;
   }
 }
-
-/** The walk setting, or one this build doesn't know (it counts as walk, as in `chooseMode`). Bike never falls back to a drive figure. */
-const askableWalk = (setting: string) =>
-  setting !== "auto" && setting !== "drive" && setting !== "other" && setting !== "bike";

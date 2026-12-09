@@ -220,8 +220,6 @@
     "pace.spoken.effectAtLeast": "Desde aquí ahora: {hi} {hi|minuto}, ahora al menos {n} {n|minuto}.",
     "gettingThere.walk.label": "A pie",
     "gettingThere.bike.label": "En bici",
-    "gettingThere.auto.label": "A pie o en auto",
-    "gettingThere.auto.line": "A pie si está cerca, en auto si está lejos.",
     "gettingThere.drive.label": "En auto",
     "gettingThere.other.label": "En autobús u otro medio",
     "gettingThere.other.line": "Tú eliges el tiempo.",

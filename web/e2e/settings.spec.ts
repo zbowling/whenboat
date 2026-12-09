@@ -133,13 +133,9 @@ test("with location on: the pace and Getting there; another way of getting there
   expect(await getting.locator(".choice-label").allTextContents()).toEqual([
     "Walk",
     "Bike",
-    "Walk or drive",
     "Drive",
     "Bus or another way",
   ]);
-  await expect(getting.getByRole("radio", { name: "Walk or drive" })).toHaveAccessibleDescription(
-    "Walk when it's close, drive when it's far.",
-  );
   // An estimate is in use, so there is no typed time to show.
   await expect(settings.locator("#s-time")).toBeHidden();
   await getting.getByRole("radio", { name: "Bus or another way" }).check();
@@ -225,7 +221,7 @@ test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boa
     "15 minutes to the terminal, plus 8 minutes for the line, plus 5 minutes early. Demo timetable",
   );
   expect(await storedPrefs(page)).toMatchObject({
-    gettingThere: "auto",
+    gettingThere: "walk",
     bufferMinutes: 5,
     terminals: { "alameda-seaplane": { typedMinutes: 15, ownTime: false } },
   });

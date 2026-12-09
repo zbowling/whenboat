@@ -44,9 +44,13 @@ export const PACES: readonly PaceStep[] = [
   },
 ];
 
-export type GettingThere = "walk" | "bike" | "auto" | "drive" | "other";
+export type GettingThere = "walk" | "bike" | "drive" | "other";
 
-/** Open question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4. */
+/**
+ * Open question 6 (recommended: start at walk, never assume a car); Bike is travel-time.md question B4.
+ * Four explicit choices: `Walk or drive` (`auto`) was removed in 1.1 (decision 2026-12-08), and a
+ * stored `auto` reads as walk (knownGettingThere; prefs migrates it once).
+ */
 export const GETTING_THERE: readonly {
   id: GettingThere;
   label: string;
@@ -55,7 +59,6 @@ export const GETTING_THERE: readonly {
 }[] = [
   { id: "walk", label: "Walk", line: null, default: true },
   { id: "bike", label: "Bike", line: null, default: false },
-  { id: "auto", label: "Walk or drive", line: "Walk when it's close, drive when it's far.", default: false },
   { id: "drive", label: "Drive", line: null, default: false },
   { id: "other", label: "Bus or another way", line: "You choose the time.", default: false },
 ];
@@ -63,7 +66,6 @@ export const GETTING_THERE: readonly {
 /** Pinned tuning, all UNVERIFIED (the fixtures' `constants`). */
 export const PACE = {
   agePadMinutes: 3,
-  autoWalkMaxMinutes: 25,
   defaultMinutes: 10,
   typedChoices: [5, 10, 15, 20, 30, 45, 60],
   usualDates: 5,
@@ -177,35 +179,30 @@ export const gettingThereChoices = (lang: Lang = "en") =>
 
 // ─── Getting there ───
 
-/** A stored `gettingThere` this build knows, else the walk: WhenBoat never assumes a car. */
+/**
+ * A stored `gettingThere` this build knows, else the walk: WhenBoat never
+ * assumes a car. `auto` (the `Walk or drive` removed in 1.1) is the walk.
+ */
 export const knownGettingThere = (setting: string): GettingThere =>
-  setting === "bike" || setting === "auto" || setting === "drive" || setting === "other" ? setting : "walk";
+  setting === "bike" || setting === "drive" || setting === "other" ? setting : "walk";
 
 /**
- * Which estimate to use, and whether to offer `Not walking?`. Only
- * `hiMinutes` is read, unscaled. A setting this build doesn't know is the
- * walk: WhenBoat never assumes a car. Bike uses the bike band or none, never
- * the walk or the drive figure; the other settings never read the bike band.
+ * Which estimate to use. Each setting reads its own band and never another:
+ * walk the walk (however long), bike the bike, drive the drive, `Bus or
+ * another way` none. A setting this build doesn't know is the walk: WhenBoat
+ * never assumes a car.
  */
 export function chooseMode(args: {
   setting: string;
   walkBand: { hiMinutes: number } | null;
   driveBand: { hiMinutes: number } | null;
   bikeBand?: { hiMinutes: number } | null;
-  gettingThereAsked: boolean;
-}): { mode: TravelMode | "none"; askMode: boolean } {
-  const { walkBand, driveBand } = args;
+}): { mode: TravelMode | "none" } {
   const setting = knownGettingThere(args.setting);
-  const longWalk = walkBand !== null && walkBand.hiMinutes > PACE.autoWalkMaxMinutes;
-  let mode: TravelMode | "none";
-  if (setting === "other") mode = "none";
-  else if (setting === "bike") mode = args.bikeBand ? "bike" : "none";
-  else if (setting === "drive") mode = driveBand ? "drive" : "none";
-  else if (setting === "auto") mode = walkBand && !longWalk ? "walk" : driveBand ? "drive" : walkBand ? "walk" : "none";
-  else mode = walkBand ? "walk" : "none";
-  const askMode =
-    setting === "walk" && !args.gettingThereAsked && driveBand !== null && (longWalk || walkBand === null);
-  return { mode, askMode };
+  if (setting === "other") return { mode: "none" };
+  if (setting === "bike") return { mode: args.bikeBand ? "bike" : "none" };
+  if (setting === "drive") return { mode: args.driveBand ? "drive" : "none" };
+  return { mode: args.walkBand ? "walk" : "none" };
 }
 
 /**
@@ -280,13 +277,7 @@ export function usualMinutes(args: {
   // A setting this build doesn't know counts as walk, as in chooseMode. Bike learns from bike dates only.
   const setting = knownGettingThere(settings.gettingThere);
   const gives = (mode: TravelMode) =>
-    setting === "auto"
-      ? mode === "walk" || mode === "drive"
-      : setting === "drive"
-        ? mode === "drive"
-        : setting === "bike"
-          ? mode === "bike"
-          : mode === "walk";
+    setting === "drive" ? mode === "drive" : setting === "bike" ? mode === "bike" : mode === "walk";
   const counted = memory.filter((e) => e.from === terminal && e.est !== null && gives(e.est.mode));
   const dates = [...new Set(counted.map((e) => e.date))].sort().reverse().slice(0, PACE.usualDates);
   if (dates.length === 0) return base;
@@ -415,7 +406,7 @@ export function rowBasis(args: { basis: number; T: number; effectiveDeparture: n
  * Whether the usual time takes the from-terminal's boarding-line allowance
  * (pace/cases.json `usualLine`): a learned time when it was a drive's; a
  * typed or default time when a drive leg was migrated to it (`drove`), or
- * when the rider has said they may drive (`Drive`, `Walk or drive`) and
+ * when the rider has said they drive (`Drive`) and
  * doesn't reach that terminal their own way.
  */
 export function usualTakesLine(args: {
@@ -426,7 +417,7 @@ export function usualTakesLine(args: {
   const { usual, gettingThere, terminal } = args;
   if (usual.source === "learned") return usual.mode === "drive";
   if (terminal?.drove === true) return true;
-  return terminal?.ownTime !== true && (gettingThere === "drive" || gettingThere === "auto");
+  return terminal?.ownTime !== true && gettingThere === "drive";
 }
 
 /** What set a plan's basis (pace/cases.json `rowTravel`). */
@@ -480,7 +471,7 @@ export function refixAt(args: {
   const bikeBand = args.bikeBand ?? null;
   const dues: number[] = [];
   if (setting !== "other") {
-    const { mode } = chooseMode({ setting, walkBand, driveBand, bikeBand, gettingThereAsked: true });
+    const { mode } = chooseMode({ setting, walkBand, driveBand, bikeBand });
     const known = knownGettingThere(setting);
     const used: { band: { observedAt: number }; mode: TravelMode } | null =
       mode === "walk" && walkBand

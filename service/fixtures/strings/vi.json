@@ -220,8 +220,6 @@
     "pace.spoken.effectAtLeast": "Từ đây bây giờ: {hi} phút, nay là ít nhất {n} phút.",
     "gettingThere.walk.label": "Đi bộ",
     "gettingThere.bike.label": "Đạp xe",
-    "gettingThere.auto.label": "Đi bộ hoặc lái xe",
-    "gettingThere.auto.line": "Gần thì đi bộ, xa thì lái xe.",
     "gettingThere.drive.label": "Lái xe",
     "gettingThere.other.label": "Xe buýt hoặc cách khác",
     "gettingThere.other.line": "Bạn tự chọn thời gian.",
