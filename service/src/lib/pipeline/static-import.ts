@@ -12,9 +12,10 @@
 //     it, which keeps the dates up to the new feed's start.
 
 import type { RegionConfig, SourceConfig } from "../../regions/types.ts";
-import { fetchFeed, type FetchState } from "../gtfs/fetch.ts";
+import type { FetchState } from "../gtfs/fetch.ts";
 import { IMPORTER_VERSION, importFeeds, type Snapshot, type SourceInput } from "../gtfs/import.ts";
 import { ImportError } from "../gtfs/issues.ts";
+import { fetchSource } from "../gtfs/source.ts";
 import { sha256Hex } from "../hash.ts";
 import { stableStringify } from "../json.ts";
 import { keys } from "../publish/layout.ts";
@@ -251,7 +252,7 @@ async function run(
       const prev = pointer && !opts.force && good ? state : null;
       let res;
       try {
-        res = await fetchFeed(src.feed.url, prev, fetchOptions(src));
+        res = await fetchSource(src, prev, fetchOptions(src));
       } catch (e) {
         failures[src.id] = (e as Error).message;
         // Without a good copy there is nothing to publish for this source: the run fails.
@@ -346,7 +347,7 @@ async function run(
           const failure = failures[src.id];
           if (failure !== undefined) throw new Error(`${failure}; and ${src.id}'s last good copy is not in the store`);
           // 304, but the copy those validators stand for is gone: download it again.
-          const res = await fetchFeed(src.feed.url, null, fetchOptions(src));
+          const res = await fetchSource(src, null, fetchOptions(src));
           if (res.kind !== "ok") throw new Error(`unconditional fetch of ${src.id} returned 304`);
           plan.fresh = {
             bytes: res.bytes,

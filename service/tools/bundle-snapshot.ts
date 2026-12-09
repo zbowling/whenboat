@@ -8,8 +8,9 @@
 //                                 [--env production] [--quiet]
 //
 //   --file   import local bytes instead of downloading; may repeat, one per source (SOURCE= names
-//            it; without a name it is the region's first). Every source the build sees needs one,
-//            or none does. Provenance url is then null.
+//            it; without a name it is the region's first). Every downloaded source the build sees
+//            needs one, or none does; a transcribed source without one is built from the config.
+//            Provenance url is then null.
 //   --now    pin "now" (decides "yesterday", generatedAt and publishedAt)
 //   --out    write only into DIR instead of the four app destinations
 //   --env    the deployment whose sources are bundled. The apps ship what production serves, so
@@ -22,7 +23,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { fetchFeed } from "../src/lib/gtfs/fetch.ts";
+import { fetchSource, transcriptionZip } from "../src/lib/gtfs/source.ts";
 import { importFeeds, type SourceInput } from "../src/lib/gtfs/import.ts";
 import { ImportError } from "../src/lib/gtfs/issues.ts";
 import { regionById } from "../src/regions/index.ts";
@@ -77,13 +78,22 @@ async function load(): Promise<SourceInput[]> {
       paths.set(id, named?.[2] ?? f);
     }
     return region.sources.map((config) => {
-      const path = paths.get(config.id) ?? fail(`--file is missing source ${config.id}`);
-      return { config, bytes: new Uint8Array(readFileSync(path)), url: null, fetchedAt: new Date(now).toISOString() };
+      const at = new Date(now).toISOString();
+      const path = paths.get(config.id);
+      // A transcribed source has no download to stand in for: it is built from the config.
+      const t = config.feed.transcription;
+      if (path === undefined && t) return { config, bytes: transcriptionZip(t), url: config.feed.url, fetchedAt: at };
+      return {
+        config,
+        bytes: new Uint8Array(readFileSync(path ?? fail(`--file is missing source ${config.id}`))),
+        url: null,
+        fetchedAt: at,
+      };
     });
   }
   const inputs: SourceInput[] = [];
   for (const src of region.sources) {
-    const res = await fetchFeed(src.feed.url, null, { maxBytes: src.feed.maxBytes, now: () => now });
+    const res = await fetchSource(src, null, { maxBytes: src.feed.maxBytes, now: () => now });
     if (res.kind !== "ok") fail(`${src.feed.url} answered 304 without validators`);
     log(`${region.id}/${src.id}: downloaded ${res.bytes.length} bytes from ${src.feed.url}`);
     inputs.push({ config: src, bytes: res.bytes, url: src.feed.url, fetchedAt: res.fetchedAt });

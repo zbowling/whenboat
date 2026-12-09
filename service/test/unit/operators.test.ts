@@ -37,7 +37,14 @@ import { fake511, MON_1650 } from "./helpers.ts";
 
 /** Monday 2026-12-07, 09:00 PST: inside the fixture feed's own calendar. */
 const NOW = parseInstant("2026-12-07T09:00:00-08:00");
-const both = regionById("sfbay", "development")!;
+/**
+ * The two operators whose feeds are downloaded. The region also has two transcribed operators
+ * (added 2026-12-08), which test/unit/transcription.test.ts covers; these tests are about feeds.
+ */
+const both: RegionConfig = (() => {
+  const all = regionById("sfbay", "development")!;
+  return { ...all, sources: all.sources.filter((s) => !s.feed.transcription) };
+})();
 const sb = both.sources.find((s) => s.id === "sfbayferry")!;
 const gg = both.sources.find((s) => s.id === "goldengateferry")!;
 /** The fixture's event landing isn't a real terminal; tests that need it mapped add it. */
@@ -121,14 +128,15 @@ describe("which sources a deployment sees (enabledIn)", () => {
     const ids = (env?: string) => regionById("sfbay", env)!.sources.map((s) => s.id);
     expect(ids("production")).toEqual(["sfbayferry", "goldengateferry"]);
     expect(ids("staging")).toEqual(["sfbayferry", "goldengateferry"]);
-    expect(ids("development")).toEqual(["sfbayferry", "goldengateferry"]);
+    // Local development also sees the two transcribed operators (2026-12-08).
+    expect(ids("development")).toEqual(["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"]);
     expect(ids(undefined)).toEqual(["sfbayferry"]);
     expect(ids("preview")).toEqual(["sfbayferry"]);
     expect(enabledRegions("sfbay", "production")[0]!.sources.map((s) => s.id)).toEqual([
       "sfbayferry",
       "goldengateferry",
     ]);
-    expect(enabledRegions(undefined, "development")[0]!.sources).toHaveLength(2);
+    expect(enabledRegions(undefined, "development")[0]!.sources).toHaveLength(4);
   });
 
   it("a source listed for development only is off in production and staging", () => {
@@ -140,7 +148,8 @@ describe("which sources a deployment sees (enabledIn)", () => {
   });
 
   it("a disabled source leaves the region exactly as it was without it", () => {
-    const without: RegionConfig = { ...sfbay, sources: sfbay.sources.filter((s) => s.id !== "goldengateferry") };
+    // sfbayOff lists only the first two sources, so this is independent of later operators.
+    const without: RegionConfig = { ...sfbay, sources: [sb] };
     expect(regionFor(sfbayOff, "production")).toEqual(without);
     // A region with nothing to switch off comes back as the same object.
     expect(regionFor(without, "production")).toBe(without);

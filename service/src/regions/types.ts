@@ -2,6 +2,8 @@
 // is a new SourceConfig entry: terminals map upstream stop ids onto WhenBoat's
 // stable slugs, so a shared terminal keeps one slug across operators.
 
+import type { Transcription } from "../lib/transcription.ts";
+
 export interface TerminalMapping {
   slug: string;
   /** Curated display name; defaults to the feed's stop_name. */
@@ -20,7 +22,13 @@ export interface SourceConfig {
   attribution: string;
   /** Published in the manifest only once `verified` is true. */
   license: { name: string; url: string; verified: boolean } | null;
-  feed: { url: string; maxBytes: number };
+  /**
+   * Where the timetable comes from. `url` is the operator's GTFS ZIP, downloaded by the import;
+   * for an operator that publishes no GTFS it is the schedule page that `transcription` was
+   * copied from, and the import builds the feed from `transcription` instead of downloading
+   * anything (lib/transcription.ts and lib/gtfs/source.ts, docs/data-pipeline.md "Transcribed timetables").
+   */
+  feed: { url: string; maxBytes: number; transcription?: Transcription };
   realtime: { provider: "511"; operatorId: string; verified: boolean } | null;
   /** Upstream parent-station-or-stop id → terminal. Unmapped stops get an auto slug and a warning. */
   terminals: Record<string, TerminalMapping>;

@@ -20,6 +20,9 @@
     "larkspur": { "parkAndWalkMinutes": 10 },
     "sausalito": { "parkAndWalkMinutes": 8 },
     "tiburon": { "parkAndWalkMinutes": 6 },
-    "angel-island": { "parkAndWalkMinutes": 0 }
+    "angel-island": { "parkAndWalkMinutes": 0 },
+    "sf-ferry-building@treasureislandferry": { "parkAndWalkMinutes": 15 },
+    "treasure-island": { "parkAndWalkMinutes": 5 },
+    "tiburon-21-main": { "parkAndWalkMinutes": 6 }
   }
 }

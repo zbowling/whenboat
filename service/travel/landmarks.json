@@ -292,6 +292,46 @@
       "ref": "about 150 m from the first walk gate on its own shore: the candidate (every 15° at 150 m) with the shortest foot route for its distance, snapped to the nearest OSM way (local /route, 2026-12-07)",
       "expect": { "hiMinutesAtMost": 9 },
       "why": "Catches a bike point snapped to the far shore (a mirrored bike layer, 15 min or more) and an upper bound drifting back to walking pace beside the terminal. 9, not the spec's 6: a 250 m cell's hi covers its farthest corner and every bike point (the Ferry Building's three gates are up to 380 m apart), so tt-261205-c541f28d gives 5 to 9 min here (UNVERIFIED; owner question B7)."
+    },
+    {
+      "id": "sf-to-treasure-island-by-car",
+      "terminal": "treasure-island",
+      "mode": "drive",
+      "point": [37794535, -122392109],
+      "source": "osm",
+      "ref": "the Ferry Building's drive point (car snap of GTFS parent station 7201)",
+      "expect": { "off": "noRoute" },
+      "why": "The only road to Treasure Island from San Francisco is the Bay Bridge, a toll bridge: no drive estimate in v1 (owner decision 7)."
+    },
+    {
+      "id": "sf-to-treasure-island-on-foot",
+      "terminal": "treasure-island",
+      "mode": "walk",
+      "point": [37794760, -122392200],
+      "source": "gtfs",
+      "ref": "entrance gatee (parent 7201), the Ferry Building",
+      "expect": { "off": "noRoute" },
+      "why": "No walking route over the Bay Bridge's west span: the mirror of treasure-island-to-sf."
+    },
+    {
+      "id": "same-shore-by-bike-treasure-island",
+      "terminal": "treasure-island",
+      "mode": "bike",
+      "point": [37817460, -122372374],
+      "source": "osm",
+      "ref": "about 160 m north of the landing, snapped to the nearest OSM way (local /nearest, 2026-12-08)",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "As the other same-shore-by-bike landmarks: catches a far-shore snap or an upper bound drifting to walking pace beside the terminal."
+    },
+    {
+      "id": "same-shore-by-bike-tiburon-21-main",
+      "terminal": "tiburon-21-main",
+      "mode": "bike",
+      "point": [37872946, -122454176],
+      "source": "osm",
+      "ref": "the point of same-shore-by-bike-tiburon, about 120 m from the 21 Main Street dock",
+      "expect": { "hiMinutesAtMost": 9 },
+      "why": "As the other same-shore-by-bike landmarks, for the Angel Island ferry's own dock."
     }
   ]
 }

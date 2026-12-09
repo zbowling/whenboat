@@ -14,7 +14,7 @@
     "import": "node tools/import.ts",
     "advisory": "node tools/advisory.ts",
     "bundle": "node tools/bundle-snapshot.ts",
-    "travel": "node tools/travel-table.ts",
+    "travel": "node --max-old-space-size=24576 tools/travel-table.ts",
     "measure": "node --expose-gc tools/measure-import.ts",
     "test": "vitest run --project unit --project workers",
     "test:feed": "vitest run --project feed --project feed-workerd",

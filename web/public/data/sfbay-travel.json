@@ -1,7 +1,7 @@
 {
   "apiVersion": 1,
   "region": "sfbay",
-  "version": "tt-261205-c541f28d",
+  "version": "tt-261205-d59d4878",
   "file": "sfbay-travel.deflate",
   "plainFile": "sfbay-travel-table.json",
   "format": "raw DEFLATE (RFC 1951, no zlib or gzip header) of UTF-8 JSON {apiVersion, region, version, synthetic, license, attribution, attributionUrl, notice, terminals}; inflate, then parse the JSON. Layer lo/hi are base64 byte arrays, one byte per cell, index = row × cols + col, row 0 southernmost; 0–253 data, 254 no estimate, 255 no network. The plain copy is the same JSON, inflated.",
@@ -21,8 +21,11 @@
     "sausalito",
     "sf-ferry-building",
     "sf-ferry-building@goldengateferry",
+    "sf-ferry-building@treasureislandferry",
     "south-san-francisco",
     "tiburon",
+    "tiburon-21-main",
+    "treasure-island",
     "vallejo"
   ],
   "license": {
@@ -43,12 +46,12 @@
   ],
   "files": {
     "deflate": {
-      "sha256": "b229df1ad358a386bdfafe03dbebdf9476808b788a917330bcc78fc15f8f30de",
-      "bytes": 174462
+      "sha256": "a041158cded1db2a3e3ac65b7ce727bc1acfb46fa0ed32c42dc7d0f983ce921c",
+      "bytes": 190680
     },
     "table": {
-      "sha256": "64885de03038810bb98f4f08ba47c2124fcdac965e2ab2c225b344ff5a747d39",
-      "bytes": 632976
+      "sha256": "7a242f515b7ff32b6d03ccdf0e5c352889e49cf302535668337a0c60149dad4f",
+      "bytes": 751553
     }
   },
   "provenance": {
@@ -115,7 +118,7 @@
     "script": {
       "src/lib/travel/aggregate.ts": "14b12e474f3265f942b6adf36f92a2ce5fac40800d4e9d5bb45c0d6823e9f8cb",
       "src/lib/travel/constants.ts": "a356b967e0cc2b10cdc468cfffe8f21e59d26f6cdc52cc08bf356de53fb46a91",
-      "src/lib/travel/format.ts": "79ea501c63549abfe5f64296b53f916feca521cb10ef28fb503a8fc2d0945984",
+      "src/lib/travel/format.ts": "57bc40e95436ef46a33d54f15ba10c5a5cb2f47be58fe0e12e2346a81d1e91ae",
       "src/lib/travel/grid.ts": "042920a4c497669f95ec2b12514b0e1148952c91aae6af90c2ca5a3e32a3e039",
       "src/lib/travel/lookup.ts": "4a17efcb51b73fd3bf47c98080956a0373744b0179c745ec811b7a2cd537055e",
       "src/lib/travel/spt.ts": "3edb3ffa49e37efac5e424d4ce0712cf580cac5c21d21f6aaf575393b863fb64",
@@ -637,6 +640,34 @@
         "bikeBoardingMinutes": 1,
         "checked": "2026-12-07"
       },
+      "sf-ferry-building@treasureislandferry": {
+        "walk": [
+          {
+            "e6": [
+              37796533,
+              -122393763
+            ],
+            "name": "Gate B",
+            "source": "gtfs",
+            "feed": "goldengateferry",
+            "ref": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\""
+          }
+        ],
+        "drive": {
+          "e6": [
+            37796032,
+            -122394642
+          ],
+          "source": "osm",
+          "ref": "car snap of GTFS parent station SFFT onto The Embarcadero (95 m), as Golden Gate Ferry's entry"
+        },
+        "dropOffMinutes": 2,
+        "parkAndWalkMinutes": 15,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "bikeBoardingMinutes": 1,
+        "checked": "2026-12-08"
+      },
       "south-san-francisco": {
         "walk": [
           {
@@ -689,6 +720,66 @@
         "crossingDelayMinutes": 0,
         "bikeBoardingMinutes": 1,
         "checked": "2026-12-07"
+      },
+      "tiburon-21-main": {
+        "walk": [
+          {
+            "e6": [
+              37872734,
+              -122455883
+            ],
+            "source": "osm",
+            "ref": "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+            "board": {
+              "e6": [
+                37872518,
+                -122455520
+              ],
+              "source": "osm",
+              "ref": "OSM node 1396367828 (Tiburon Ferry Terminal, network AITF)"
+            }
+          }
+        ],
+        "drive": {
+          "e6": [
+            37873174,
+            -122455074
+          ],
+          "source": "osm",
+          "ref": "car snap of OSM node 1396367828 (83 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 6,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "bikeBoardingMinutes": 1,
+        "checked": "2026-12-08"
+      },
+      "treasure-island": {
+        "walk": [
+          {
+            "e6": [
+              37816160,
+              -122373201
+            ],
+            "source": "osm",
+            "ref": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)"
+          }
+        ],
+        "drive": {
+          "e6": [
+            37816747,
+            -122371910
+          ],
+          "source": "osm",
+          "ref": "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)"
+        },
+        "dropOffMinutes": 1,
+        "parkAndWalkMinutes": 5,
+        "approachDelayMinutes": 0,
+        "crossingDelayMinutes": 0,
+        "bikeBoardingMinutes": 1,
+        "checked": "2026-12-08"
       },
       "vallejo": {
         "walk": [
@@ -2569,6 +2660,134 @@
         }
       },
       {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "checked": "2026-12-08",
+        "centerE6": {
+          "walk": [
+            37796533,
+            -122393763
+          ],
+          "drive": [
+            37796032,
+            -122394642
+          ],
+          "bike": [
+            37796533,
+            -122393763
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk Gate B",
+            "profile": "foot",
+            "rows": 110113,
+            "samples": 77549,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk Gate B",
+            "profile": "foot_lo",
+            "rows": 115409,
+            "samples": 84526,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 883643,
+            "samples": 850007,
+            "ferryRows": 0,
+            "bridgeRows": 556114
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 539122,
+            "samples": 446257,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike Gate B",
+            "profile": "bike",
+            "rows": 126204,
+            "samples": 148730,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike Gate B",
+            "profile": "bike_lo",
+            "rows": 164847,
+            "samples": 179808,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 1540,
+            "nearestCalls": 2556,
+            "nearestHits": 212,
+            "nearestUnusable": 403
+          },
+          "drive": {
+            "sampled": 2984,
+            "nearestCalls": 3416,
+            "nearestHits": 476,
+            "nearestUnusable": 270
+          },
+          "bike": {
+            "sampled": 1434,
+            "nearestCalls": 2662,
+            "nearestHits": 322,
+            "nearestUnusable": 356
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 3504,
+            "routes": 87600,
+            "kept": 79534,
+            "dropped": 8066,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 6920,
+            "routes": 539264,
+            "kept": 63865,
+            "dropped": 474551,
+            "unreachable": 848
+          },
+          "bike": {
+            "cells": 3512,
+            "routes": 138425,
+            "kept": 92109,
+            "dropped": 46316,
+            "unreachable": 0
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 1526,
+            "noEstimate": 226,
+            "noNetwork": 2344
+          },
+          "drive": {
+            "data": 863,
+            "noEstimate": 2597,
+            "noNetwork": 2940
+          },
+          "bike": {
+            "data": 1365,
+            "noEstimate": 391,
+            "noNetwork": 2340
+          }
+        }
+      },
+      {
         "terminal": "south-san-francisco",
         "checked": "2026-12-06",
         "centerE6": {
@@ -2825,6 +3044,262 @@
         }
       },
       {
+        "terminal": "tiburon-21-main",
+        "checked": "2026-12-08",
+        "centerE6": {
+          "walk": [
+            37872734,
+            -122455883
+          ],
+          "drive": [
+            37873174,
+            -122455074
+          ],
+          "bike": [
+            37872734,
+            -122455883
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 9553,
+            "samples": 7145,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 11341,
+            "samples": 8299,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 367957,
+            "samples": 678354,
+            "ferryRows": 0,
+            "bridgeRows": 274793
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 240683,
+            "samples": 383833,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike #1",
+            "profile": "bike",
+            "rows": 21023,
+            "samples": 33858,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike #1",
+            "profile": "bike_lo",
+            "rows": 51871,
+            "samples": 51855,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 674,
+            "nearestCalls": 3422,
+            "nearestHits": 579,
+            "nearestUnusable": 261
+          },
+          "drive": {
+            "sampled": 2806,
+            "nearestCalls": 3594,
+            "nearestHits": 668,
+            "nearestUnusable": 277
+          },
+          "bike": {
+            "sampled": 1280,
+            "nearestCalls": 2816,
+            "nearestHits": 414,
+            "nearestUnusable": 314
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 2506,
+            "routes": 62650,
+            "kept": 38820,
+            "dropped": 18187,
+            "unreachable": 5643
+          },
+          "drive": {
+            "cells": 6948,
+            "routes": 722880,
+            "kept": 91527,
+            "dropped": 631264,
+            "unreachable": 89
+          },
+          "bike": {
+            "cells": 3388,
+            "routes": 174925,
+            "kept": 79704,
+            "dropped": 95221,
+            "unreachable": 0
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 691,
+            "noEstimate": 562,
+            "noNetwork": 2843
+          },
+          "drive": {
+            "data": 921,
+            "noEstimate": 2553,
+            "noNetwork": 2926
+          },
+          "bike": {
+            "data": 799,
+            "noEstimate": 895,
+            "noNetwork": 2402
+          }
+        }
+      },
+      {
+        "terminal": "treasure-island",
+        "checked": "2026-12-08",
+        "centerE6": {
+          "walk": [
+            37816160,
+            -122373201
+          ],
+          "drive": [
+            37816747,
+            -122371910
+          ],
+          "bike": [
+            37816160,
+            -122373201
+          ]
+        },
+        "trees": [
+          {
+            "point": "walk #1",
+            "profile": "foot",
+            "rows": 19395,
+            "samples": 3022,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "walk #1",
+            "profile": "foot_lo",
+            "rows": 23495,
+            "samples": 4126,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "drive",
+            "profile": "car",
+            "rows": 893289,
+            "samples": 917721,
+            "ferryRows": 0,
+            "bridgeRows": 892492
+          },
+          {
+            "point": "drive",
+            "profile": "car_lo",
+            "rows": 539486,
+            "samples": 485225,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike #1",
+            "profile": "bike",
+            "rows": 61085,
+            "samples": 32035,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          },
+          {
+            "point": "bike #1",
+            "profile": "bike_lo",
+            "rows": 120628,
+            "samples": 45724,
+            "ferryRows": 0,
+            "bridgeRows": 0
+          }
+        ],
+        "presence": {
+          "walk": {
+            "sampled": 233,
+            "nearestCalls": 3863,
+            "nearestHits": 587,
+            "nearestUnusable": 351
+          },
+          "drive": {
+            "sampled": 3356,
+            "nearestCalls": 3044,
+            "nearestHits": 507,
+            "nearestUnusable": 273
+          },
+          "bike": {
+            "sampled": 667,
+            "nearestCalls": 3429,
+            "nearestHits": 965,
+            "nearestUnusable": 374
+          }
+        },
+        "fill": {
+          "walk": {
+            "cells": 1640,
+            "routes": 41000,
+            "kept": 31780,
+            "dropped": 9220,
+            "unreachable": 0
+          },
+          "drive": {
+            "cells": 7726,
+            "routes": 598240,
+            "kept": 71131,
+            "dropped": 527014,
+            "unreachable": 95
+          },
+          "bike": {
+            "cells": 3264,
+            "routes": 234750,
+            "kept": 184403,
+            "dropped": 50347,
+            "unreachable": 0
+          }
+        },
+        "cells": {
+          "walk": {
+            "data": 181,
+            "noEstimate": 639,
+            "noNetwork": 3276
+          },
+          "drive": {
+            "data": 13,
+            "noEstimate": 3850,
+            "noNetwork": 2537
+          },
+          "bike": {
+            "data": 499,
+            "noEstimate": 1133,
+            "noNetwork": 2464
+          }
+        }
+      },
+      {
         "terminal": "vallejo",
         "checked": "2026-12-06",
         "centerE6": {
@@ -2955,9 +3430,9 @@
     ],
     "calls": {
       "info": 2,
-      "spt": 104,
-      "route": 14519888,
-      "nearest": 115510
+      "spt": 122,
+      "route": 17151847,
+      "nearest": 144330
     }
   },
   "checks": {
@@ -5289,6 +5764,168 @@
         "ok": true
       },
       {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "walk Gate B",
+        "source": "gtfs",
+        "ref": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\"",
+        "e6": [
+          37796533,
+          -122393763
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37796528,
+          -122393765
+        ],
+        "routeSnapM": 0.6,
+        "sptRootE6": [
+          37796528,
+          -122393765
+        ],
+        "sptRootM": 0.6,
+        "nearestE6": [
+          37796530,
+          -122393760
+        ],
+        "nearestM": 0.4,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "walk Gate B",
+        "source": "gtfs",
+        "ref": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\"",
+        "e6": [
+          37796533,
+          -122393763
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37796530,
+          -122393768
+        ],
+        "routeSnapM": 0.6,
+        "sptRootE6": [
+          37796530,
+          -122393760
+        ],
+        "sptRootM": 0.4,
+        "nearestE6": [
+          37796530,
+          -122393760
+        ],
+        "nearestM": 0.4,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS parent station SFFT onto The Embarcadero (95 m), as Golden Gate Ferry's entry",
+        "e6": [
+          37796032,
+          -122394642
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37796032,
+          -122394642
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37796032,
+          -122394642
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37796032,
+          -122394642
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of GTFS parent station SFFT onto The Embarcadero (95 m), as Golden Gate Ferry's entry",
+        "e6": [
+          37796032,
+          -122394642
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37796032,
+          -122394642
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37796032,
+          -122394642
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37796032,
+          -122394642
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "bike Gate B",
+        "source": "gtfs",
+        "ref": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\"",
+        "e6": [
+          37796533,
+          -122393763
+        ],
+        "profile": "bike",
+        "routeSnapE6": [
+          37796528,
+          -122393765
+        ],
+        "routeSnapM": 0.6,
+        "sptRootE6": [
+          37796530,
+          -122393760
+        ],
+        "sptRootM": 0.4,
+        "nearestE6": [
+          37796530,
+          -122393760
+        ],
+        "nearestM": 0.4,
+        "ok": true
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "bike Gate B",
+        "source": "gtfs",
+        "ref": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\"",
+        "e6": [
+          37796533,
+          -122393763
+        ],
+        "profile": "bike_lo",
+        "routeSnapE6": [
+          37796530,
+          -122393768
+        ],
+        "routeSnapM": 0.6,
+        "sptRootE6": [
+          37796530,
+          -122393760
+        ],
+        "sptRootM": 0.4,
+        "nearestE6": [
+          37796530,
+          -122393760
+        ],
+        "nearestM": 0.4,
+        "ok": true
+      },
+      {
         "terminal": "south-san-francisco",
         "point": "walk #1",
         "source": "gtfs",
@@ -5610,6 +6247,330 @@
           -122455916
         ],
         "nearestM": 0.1,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "walk #1",
+        "source": "osm",
+        "ref": "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+        "e6": [
+          37872734,
+          -122455883
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37872734,
+          -122455883
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37872734,
+          -122455883
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37872734,
+          -122455883
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "walk #1",
+        "source": "osm",
+        "ref": "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+        "e6": [
+          37872734,
+          -122455883
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37872734,
+          -122455883
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37872734,
+          -122455883
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37872734,
+          -122455883
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of OSM node 1396367828 (83 m)",
+        "e6": [
+          37873174,
+          -122455074
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37873174,
+          -122455074
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37873174,
+          -122455074
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37873174,
+          -122455074
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of OSM node 1396367828 (83 m)",
+        "e6": [
+          37873174,
+          -122455074
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37873174,
+          -122455074
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37873174,
+          -122455074
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37873174,
+          -122455074
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "bike #1",
+        "source": "osm",
+        "ref": "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+        "e6": [
+          37872734,
+          -122455883
+        ],
+        "profile": "bike",
+        "routeSnapE6": [
+          37872734,
+          -122455883
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37872734,
+          -122455883
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37872734,
+          -122455883
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "point": "bike #1",
+        "source": "osm",
+        "ref": "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+        "e6": [
+          37872734,
+          -122455883
+        ],
+        "profile": "bike_lo",
+        "routeSnapE6": [
+          37872734,
+          -122455883
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37872734,
+          -122455883
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37872734,
+          -122455883
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "walk #1",
+        "source": "osm",
+        "ref": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        "e6": [
+          37816160,
+          -122373201
+        ],
+        "profile": "foot",
+        "routeSnapE6": [
+          37816160,
+          -122373201
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816160,
+          -122373201
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816160,
+          -122373201
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "walk #1",
+        "source": "osm",
+        "ref": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        "e6": [
+          37816160,
+          -122373201
+        ],
+        "profile": "foot_lo",
+        "routeSnapE6": [
+          37816160,
+          -122373201
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816160,
+          -122373201
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816160,
+          -122373201
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)",
+        "e6": [
+          37816747,
+          -122371910
+        ],
+        "profile": "car",
+        "routeSnapE6": [
+          37816747,
+          -122371910
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816747,
+          -122371910
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816747,
+          -122371910
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "drive",
+        "source": "osm",
+        "ref": "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)",
+        "e6": [
+          37816747,
+          -122371910
+        ],
+        "profile": "car_lo",
+        "routeSnapE6": [
+          37816747,
+          -122371910
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816747,
+          -122371910
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816747,
+          -122371910
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "bike #1",
+        "source": "osm",
+        "ref": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        "e6": [
+          37816160,
+          -122373201
+        ],
+        "profile": "bike",
+        "routeSnapE6": [
+          37816160,
+          -122373201
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816160,
+          -122373201
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816160,
+          -122373201
+        ],
+        "nearestM": 0,
+        "ok": true
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "bike #1",
+        "source": "osm",
+        "ref": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        "e6": [
+          37816160,
+          -122373201
+        ],
+        "profile": "bike_lo",
+        "routeSnapE6": [
+          37816160,
+          -122373201
+        ],
+        "routeSnapM": 0,
+        "sptRootE6": [
+          37816160,
+          -122373201
+        ],
+        "sptRootM": 0,
+        "nearestE6": [
+          37816160,
+          -122373201
+        ],
+        "nearestM": 0,
         "ok": true
       },
       {
@@ -6049,6 +7010,23 @@
         "metres": 51
       },
       {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "point": "walk Gate B",
+        "fromE6": [
+          37796528,
+          -122393765
+        ],
+        "boardE6": [
+          37796533,
+          -122393763
+        ],
+        "boardSource": "gtfs",
+        "boardRef": "stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: \"San Francisco Ferry Building at Gate B\"",
+        "straightM": 0.6,
+        "routeM": 0.9,
+        "metres": 1
+      },
+      {
         "terminal": "south-san-francisco",
         "point": "walk #1",
         "fromE6": [
@@ -6083,6 +7061,40 @@
         "metres": 7
       },
       {
+        "terminal": "tiburon-21-main",
+        "point": "walk #1",
+        "fromE6": [
+          37872734,
+          -122455883
+        ],
+        "boardE6": [
+          37872518,
+          -122455520
+        ],
+        "boardSource": "osm",
+        "boardRef": "OSM node 1396367828 (Tiburon Ferry Terminal, network AITF)",
+        "straightM": 39.9,
+        "routeM": 41,
+        "metres": 41
+      },
+      {
+        "terminal": "treasure-island",
+        "point": "walk #1",
+        "fromE6": [
+          37816160,
+          -122373201
+        ],
+        "boardE6": [
+          37816160,
+          -122373201
+        ],
+        "boardSource": "osm",
+        "boardRef": "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        "straightM": 0,
+        "routeM": null,
+        "metres": 0
+      },
+      {
         "terminal": "vallejo",
         "point": "walk #1",
         "fromE6": [
@@ -6108,13 +7120,13 @@
         "terminal": "alameda-bohol-circle",
         "mode": "walk",
         "points": 1000,
-        "dropped": 100,
+        "dropped": 90,
         "off": {
-          "noNetwork": 242,
-          "barrier": 12,
-          "noRoute": 53
+          "noNetwork": 253,
+          "noRoute": 51,
+          "barrier": 7
         },
-        "compared": 593,
+        "compared": 599,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6127,13 +7139,13 @@
         "terminal": "alameda-bohol-circle",
         "mode": "drive",
         "points": 1000,
-        "dropped": 219,
+        "dropped": 199,
         "off": {
-          "noRoute": 290,
-          "noNetwork": 232,
-          "barrier": 36
+          "noRoute": 297,
+          "noNetwork": 250,
+          "barrier": 47
         },
-        "compared": 223,
+        "compared": 207,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6146,13 +7158,13 @@
         "terminal": "alameda-bohol-circle",
         "mode": "bike",
         "points": 1000,
-        "dropped": 108,
+        "dropped": 102,
         "off": {
-          "noNetwork": 390,
-          "noRoute": 76,
-          "barrier": 69
+          "noRoute": 67,
+          "barrier": 71,
+          "noNetwork": 390
         },
-        "compared": 357,
+        "compared": 370,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6165,13 +7177,13 @@
         "terminal": "alameda-seaplane",
         "mode": "walk",
         "points": 1000,
-        "dropped": 53,
+        "dropped": 58,
         "off": {
-          "noNetwork": 551,
-          "barrier": 4,
-          "noRoute": 48
+          "noRoute": 44,
+          "noNetwork": 524,
+          "barrier": 2
         },
-        "compared": 344,
+        "compared": 372,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6184,13 +7196,13 @@
         "terminal": "alameda-seaplane",
         "mode": "drive",
         "points": 1000,
-        "dropped": 207,
+        "dropped": 184,
         "off": {
-          "barrier": 27,
-          "noRoute": 310,
-          "noNetwork": 253
+          "barrier": 33,
+          "noRoute": 324,
+          "noNetwork": 265
         },
-        "compared": 203,
+        "compared": 194,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6203,13 +7215,13 @@
         "terminal": "alameda-seaplane",
         "mode": "bike",
         "points": 1000,
-        "dropped": 83,
+        "dropped": 88,
         "off": {
           "noNetwork": 446,
-          "noRoute": 107,
-          "barrier": 62
+          "noRoute": 116,
+          "barrier": 66
         },
-        "compared": 302,
+        "compared": 284,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6222,13 +7234,13 @@
         "terminal": "angel-island",
         "mode": "walk",
         "points": 1000,
-        "dropped": 42,
+        "dropped": 54,
         "off": {
-          "noNetwork": 761,
-          "noRoute": 98,
-          "barrier": 1
+          "noNetwork": 763,
+          "noRoute": 94,
+          "barrier": 2
         },
-        "compared": 98,
+        "compared": 87,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6241,13 +7253,12 @@
         "terminal": "harbor-bay",
         "mode": "walk",
         "points": 1000,
-        "dropped": 62,
+        "dropped": 56,
         "off": {
-          "noNetwork": 639,
-          "noRoute": 35,
-          "barrier": 1
+          "noNetwork": 651,
+          "noRoute": 34
         },
-        "compared": 263,
+        "compared": 259,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6260,13 +7271,13 @@
         "terminal": "harbor-bay",
         "mode": "drive",
         "points": 1000,
-        "dropped": 202,
+        "dropped": 174,
         "off": {
-          "noNetwork": 260,
-          "noRoute": 306,
-          "barrier": 46
+          "noRoute": 280,
+          "noNetwork": 273,
+          "barrier": 74
         },
-        "compared": 186,
+        "compared": 199,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6279,13 +7290,13 @@
         "terminal": "harbor-bay",
         "mode": "bike",
         "points": 1000,
-        "dropped": 86,
+        "dropped": 71,
         "off": {
-          "noRoute": 72,
-          "noNetwork": 478,
-          "barrier": 46
+          "noNetwork": 469,
+          "noRoute": 88,
+          "barrier": 48
         },
-        "compared": 318,
+        "compared": 324,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6298,13 +7309,13 @@
         "terminal": "jack-london-water-shuttle",
         "mode": "walk",
         "points": 1000,
-        "dropped": 78,
+        "dropped": 85,
         "off": {
-          "noNetwork": 201,
-          "noRoute": 54,
-          "barrier": 8
+          "noNetwork": 211,
+          "noRoute": 51,
+          "barrier": 10
         },
-        "compared": 659,
+        "compared": 643,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6317,13 +7328,13 @@
         "terminal": "jack-london-water-shuttle",
         "mode": "drive",
         "points": 1000,
-        "dropped": 221,
+        "dropped": 216,
         "off": {
-          "noRoute": 283,
-          "barrier": 51,
-          "noNetwork": 229
+          "barrier": 36,
+          "noRoute": 308,
+          "noNetwork": 231
         },
-        "compared": 216,
+        "compared": 209,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6336,51 +7347,51 @@
         "terminal": "jack-london-water-shuttle",
         "mode": "bike",
         "points": 1000,
-        "dropped": 105,
+        "dropped": 118,
         "off": {
-          "noNetwork": 376,
-          "barrier": 48,
-          "noRoute": 85
-        },
-        "compared": 386,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "larkspur",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 103,
-        "off": {
-          "noNetwork": 369,
-          "noRoute": 39,
-          "barrier": 11
-        },
-        "compared": 478,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "larkspur",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 169,
-        "off": {
-          "noNetwork": 376,
-          "noRoute": 312,
+          "noNetwork": 372,
+          "noRoute": 71,
           "barrier": 38
         },
-        "compared": 105,
+        "compared": 401,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "larkspur",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 126,
+        "off": {
+          "noNetwork": 378,
+          "noRoute": 33,
+          "barrier": 10
+        },
+        "compared": 453,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "larkspur",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 173,
+        "off": {
+          "noRoute": 318,
+          "noNetwork": 384,
+          "barrier": 34
+        },
+        "compared": 91,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6393,13 +7404,13 @@
         "terminal": "larkspur",
         "mode": "bike",
         "points": 1000,
-        "dropped": 131,
+        "dropped": 125,
         "off": {
-          "noRoute": 111,
-          "noNetwork": 378,
-          "barrier": 73
+          "noNetwork": 406,
+          "barrier": 74,
+          "noRoute": 106
         },
-        "compared": 307,
+        "compared": 289,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6412,13 +7423,13 @@
         "terminal": "main-street-alameda",
         "mode": "walk",
         "points": 1000,
-        "dropped": 73,
+        "dropped": 72,
         "off": {
-          "noNetwork": 377,
-          "noRoute": 55,
-          "barrier": 4
+          "noNetwork": 405,
+          "noRoute": 50,
+          "barrier": 6
         },
-        "compared": 491,
+        "compared": 467,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6431,13 +7442,13 @@
         "terminal": "main-street-alameda",
         "mode": "drive",
         "points": 1000,
-        "dropped": 198,
+        "dropped": 186,
         "off": {
-          "noRoute": 301,
-          "noNetwork": 254,
-          "barrier": 52
+          "noRoute": 323,
+          "barrier": 41,
+          "noNetwork": 246
         },
-        "compared": 195,
+        "compared": 204,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6448,72 +7459,72 @@
       },
       {
         "terminal": "main-street-alameda",
+        "mode": "bike",
+        "points": 1000,
+        "dropped": 82,
+        "off": {
+          "noRoute": 101,
+          "barrier": 54,
+          "noNetwork": 427
+        },
+        "compared": 336,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "mare-island",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 83,
+        "off": {
+          "noNetwork": 515,
+          "noRoute": 38,
+          "barrier": 4
+        },
+        "compared": 360,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "mare-island",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 185,
+        "off": {
+          "noRoute": 334,
+          "noNetwork": 326,
+          "barrier": 53
+        },
+        "compared": 102,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "mare-island",
         "mode": "bike",
         "points": 1000,
         "dropped": 81,
         "off": {
-          "noNetwork": 419,
-          "barrier": 58,
-          "noRoute": 112
+          "noNetwork": 490,
+          "noRoute": 157,
+          "barrier": 66
         },
-        "compared": 330,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "mare-island",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 64,
-        "off": {
-          "noNetwork": 558,
-          "noRoute": 31,
-          "barrier": 7
-        },
-        "compared": 340,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "mare-island",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 190,
-        "off": {
-          "noRoute": 349,
-          "barrier": 47,
-          "noNetwork": 303
-        },
-        "compared": 111,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "mare-island",
-        "mode": "bike",
-        "points": 1000,
-        "dropped": 87,
-        "off": {
-          "noRoute": 139,
-          "barrier": 62,
-          "noNetwork": 523
-        },
-        "compared": 189,
+        "compared": 206,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6526,13 +7537,13 @@
         "terminal": "oakland",
         "mode": "walk",
         "points": 1000,
-        "dropped": 87,
+        "dropped": 89,
         "off": {
-          "barrier": 9,
-          "noNetwork": 221,
-          "noRoute": 62
+          "noNetwork": 231,
+          "barrier": 13,
+          "noRoute": 55
         },
-        "compared": 621,
+        "compared": 612,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6545,13 +7556,13 @@
         "terminal": "oakland",
         "mode": "drive",
         "points": 1000,
-        "dropped": 230,
+        "dropped": 236,
         "off": {
-          "noRoute": 293,
-          "barrier": 24,
-          "noNetwork": 231
+          "noRoute": 277,
+          "noNetwork": 256,
+          "barrier": 23
         },
-        "compared": 222,
+        "compared": 208,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6564,11 +7575,11 @@
         "terminal": "oakland",
         "mode": "bike",
         "points": 1000,
-        "dropped": 111,
+        "dropped": 106,
         "off": {
-          "noNetwork": 385,
-          "barrier": 33,
-          "noRoute": 75
+          "noNetwork": 394,
+          "barrier": 44,
+          "noRoute": 60
         },
         "compared": 396,
         "hiRate": 1,
@@ -6583,13 +7594,13 @@
         "terminal": "richmond",
         "mode": "walk",
         "points": 1000,
-        "dropped": 59,
+        "dropped": 73,
         "off": {
-          "noNetwork": 502,
-          "noRoute": 58,
-          "barrier": 7
+          "noNetwork": 511,
+          "noRoute": 68,
+          "barrier": 14
         },
-        "compared": 374,
+        "compared": 334,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6602,13 +7613,13 @@
         "terminal": "richmond",
         "mode": "drive",
         "points": 1000,
-        "dropped": 183,
+        "dropped": 190,
         "off": {
-          "noRoute": 337,
-          "noNetwork": 266,
-          "barrier": 43
+          "noRoute": 338,
+          "barrier": 44,
+          "noNetwork": 270
         },
-        "compared": 171,
+        "compared": 158,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6621,13 +7632,13 @@
         "terminal": "richmond",
         "mode": "bike",
         "points": 1000,
-        "dropped": 114,
+        "dropped": 122,
         "off": {
-          "noNetwork": 459,
-          "noRoute": 88,
-          "barrier": 50
+          "noNetwork": 470,
+          "barrier": 39,
+          "noRoute": 68
         },
-        "compared": 289,
+        "compared": 301,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6640,13 +7651,13 @@
         "terminal": "sausalito",
         "mode": "walk",
         "points": 1000,
-        "dropped": 85,
+        "dropped": 71,
         "off": {
-          "noNetwork": 644,
-          "noRoute": 123,
+          "noNetwork": 621,
+          "noRoute": 133,
           "barrier": 2
         },
-        "compared": 146,
+        "compared": 173,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6659,13 +7670,13 @@
         "terminal": "sausalito",
         "mode": "drive",
         "points": 1000,
-        "dropped": 160,
+        "dropped": 155,
         "off": {
-          "noRoute": 343,
-          "noNetwork": 373,
-          "barrier": 34
+          "noRoute": 355,
+          "barrier": 34,
+          "noNetwork": 344
         },
-        "compared": 90,
+        "compared": 112,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6678,13 +7689,13 @@
         "terminal": "sausalito",
         "mode": "bike",
         "points": 1000,
-        "dropped": 89,
+        "dropped": 93,
         "off": {
-          "noNetwork": 555,
-          "barrier": 71,
-          "noRoute": 106
+          "noRoute": 112,
+          "noNetwork": 549,
+          "barrier": 80
         },
-        "compared": 179,
+        "compared": 166,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6697,12 +7708,12 @@
         "terminal": "sf-ferry-building",
         "mode": "walk",
         "points": 1000,
-        "dropped": 26,
+        "dropped": 34,
         "off": {
-          "noNetwork": 525,
-          "noRoute": 44
+          "noNetwork": 563,
+          "noRoute": 45
         },
-        "compared": 405,
+        "compared": 358,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6715,12 +7726,12 @@
         "terminal": "sf-ferry-building",
         "mode": "drive",
         "points": 1000,
-        "dropped": 180,
+        "dropped": 171,
         "off": {
-          "noRoute": 292,
-          "noNetwork": 364
+          "noNetwork": 394,
+          "noRoute": 294
         },
-        "compared": 164,
+        "compared": 141,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6733,13 +7744,13 @@
         "terminal": "sf-ferry-building",
         "mode": "bike",
         "points": 1000,
-        "dropped": 59,
+        "dropped": 50,
         "off": {
-          "noNetwork": 457,
-          "noRoute": 109,
-          "barrier": 30
+          "noNetwork": 467,
+          "barrier": 23,
+          "noRoute": 95
         },
-        "compared": 345,
+        "compared": 365,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6752,12 +7763,12 @@
         "terminal": "sf-ferry-building@goldengateferry",
         "mode": "walk",
         "points": 1000,
-        "dropped": 25,
+        "dropped": 36,
         "off": {
-          "noNetwork": 562,
-          "noRoute": 44
+          "noNetwork": 544,
+          "noRoute": 52
         },
-        "compared": 369,
+        "compared": 368,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6770,12 +7781,12 @@
         "terminal": "sf-ferry-building@goldengateferry",
         "mode": "drive",
         "points": 1000,
-        "dropped": 162,
+        "dropped": 175,
         "off": {
-          "noRoute": 295,
-          "noNetwork": 388
+          "noNetwork": 399,
+          "noRoute": 281
         },
-        "compared": 155,
+        "compared": 145,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6790,11 +7801,66 @@
         "points": 1000,
         "dropped": 71,
         "off": {
-          "noNetwork": 490,
-          "noRoute": 93,
-          "barrier": 19
+          "noRoute": 108,
+          "noNetwork": 455,
+          "barrier": 24
         },
-        "compared": 327,
+        "compared": 342,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 42,
+        "off": {
+          "noNetwork": 518,
+          "noRoute": 54
+        },
+        "compared": 386,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 167,
+        "off": {
+          "noNetwork": 369,
+          "noRoute": 305
+        },
+        "compared": 159,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "sf-ferry-building@treasureislandferry",
+        "mode": "bike",
+        "points": 1000,
+        "dropped": 60,
+        "off": {
+          "noNetwork": 465,
+          "noRoute": 105,
+          "barrier": 32
+        },
+        "compared": 338,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6807,13 +7873,13 @@
         "terminal": "south-san-francisco",
         "mode": "walk",
         "points": 1000,
-        "dropped": 73,
+        "dropped": 58,
         "off": {
-          "barrier": 15,
-          "noNetwork": 595,
-          "noRoute": 29
+          "noNetwork": 631,
+          "barrier": 12,
+          "noRoute": 26
         },
-        "compared": 288,
+        "compared": 273,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6826,13 +7892,13 @@
         "terminal": "south-san-francisco",
         "mode": "drive",
         "points": 1000,
-        "dropped": 175,
+        "dropped": 170,
         "off": {
-          "noRoute": 202,
-          "noNetwork": 425,
-          "barrier": 9
+          "noNetwork": 436,
+          "noRoute": 217,
+          "barrier": 14
         },
-        "compared": 189,
+        "compared": 163,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6845,51 +7911,50 @@
         "terminal": "south-san-francisco",
         "mode": "bike",
         "points": 1000,
-        "dropped": 86,
+        "dropped": 78,
         "off": {
-          "noRoute": 102,
-          "noNetwork": 499,
+          "noRoute": 97,
+          "barrier": 36,
+          "noNetwork": 496
+        },
+        "compared": 293,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 61,
+        "off": {
+          "noNetwork": 636,
+          "noRoute": 115
+        },
+        "compared": 188,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 182,
+        "off": {
+          "noRoute": 377,
+          "noNetwork": 320,
           "barrier": 29
         },
-        "compared": 284,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "tiburon",
-        "mode": "walk",
-        "points": 1000,
-        "dropped": 69,
-        "off": {
-          "noNetwork": 625,
-          "noRoute": 121,
-          "barrier": 2
-        },
-        "compared": 183,
-        "hiRate": 1,
-        "loRate": 1,
-        "reachRate": 1,
-        "passed": true,
-        "failures": [],
-        "hiWithSnapRate": 1,
-        "hiWithSnapMisses": []
-      },
-      {
-        "terminal": "tiburon",
-        "mode": "drive",
-        "points": 1000,
-        "dropped": 158,
-        "off": {
-          "barrier": 17,
-          "noRoute": 350,
-          "noNetwork": 363
-        },
-        "compared": 112,
+        "compared": 92,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6902,13 +7967,125 @@
         "terminal": "tiburon",
         "mode": "bike",
         "points": 1000,
-        "dropped": 83,
+        "dropped": 95,
         "off": {
-          "barrier": 71,
-          "noNetwork": 500,
-          "noRoute": 197
+          "noRoute": 228,
+          "barrier": 78,
+          "noNetwork": 461
         },
-        "compared": 149,
+        "compared": 138,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 71,
+        "off": {
+          "noNetwork": 645,
+          "noRoute": 113,
+          "barrier": 2
+        },
+        "compared": 169,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 157,
+        "off": {
+          "noNetwork": 335,
+          "barrier": 26,
+          "noRoute": 389
+        },
+        "compared": 93,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "tiburon-21-main",
+        "mode": "bike",
+        "points": 1000,
+        "dropped": 82,
+        "off": {
+          "barrier": 70,
+          "noNetwork": 471,
+          "noRoute": 202
+        },
+        "compared": 175,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "treasure-island",
+        "mode": "walk",
+        "points": 1000,
+        "dropped": 54,
+        "off": {
+          "noRoute": 150,
+          "noNetwork": 723
+        },
+        "compared": 73,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "treasure-island",
+        "mode": "drive",
+        "points": 1000,
+        "dropped": 103,
+        "off": {
+          "noRoute": 413,
+          "noNetwork": 443
+        },
+        "compared": 41,
+        "hiRate": 1,
+        "loRate": 1,
+        "reachRate": 1,
+        "passed": true,
+        "failures": [],
+        "hiWithSnapRate": 1,
+        "hiWithSnapMisses": []
+      },
+      {
+        "terminal": "treasure-island",
+        "mode": "bike",
+        "points": 1000,
+        "dropped": 82,
+        "off": {
+          "noNetwork": 540,
+          "barrier": 62,
+          "noRoute": 202
+        },
+        "compared": 114,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6921,13 +8098,13 @@
         "terminal": "vallejo",
         "mode": "walk",
         "points": 1000,
-        "dropped": 90,
+        "dropped": 79,
         "off": {
-          "noNetwork": 499,
-          "noRoute": 25,
-          "barrier": 2
+          "noNetwork": 503,
+          "noRoute": 21,
+          "barrier": 4
         },
-        "compared": 384,
+        "compared": 393,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6940,13 +8117,13 @@
         "terminal": "vallejo",
         "mode": "drive",
         "points": 1000,
-        "dropped": 192,
+        "dropped": 187,
         "off": {
-          "noRoute": 327,
-          "noNetwork": 340,
-          "barrier": 43
+          "noRoute": 335,
+          "noNetwork": 337,
+          "barrier": 39
         },
-        "compared": 98,
+        "compared": 102,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6959,13 +8136,13 @@
         "terminal": "vallejo",
         "mode": "bike",
         "points": 1000,
-        "dropped": 122,
+        "dropped": 93,
         "off": {
-          "noRoute": 134,
-          "noNetwork": 500,
-          "barrier": 18
+          "noNetwork": 540,
+          "barrier": 18,
+          "noRoute": 128
         },
-        "compared": 226,
+        "compared": 221,
         "hiRate": 1,
         "loRate": 1,
         "reachRate": 1,
@@ -6994,8 +8171,11 @@
         "sausalito",
         "sf-ferry-building",
         "sf-ferry-building@goldengateferry",
+        "sf-ferry-building@treasureislandferry",
         "south-san-francisco",
         "tiburon",
+        "tiburon-21-main",
+        "treasure-island",
         "vallejo"
       ],
       "complete": false,
@@ -7003,7 +8183,7 @@
       "passed": false
     },
     "landmarks": {
-      "checked": 24,
+      "checked": 28,
       "pending": [
         "bay-farm-bridge-to-harbor-bay",
         "oyster-point-bay-trail",
@@ -7051,8 +8231,11 @@
         "sausalito",
         "sf-ferry-building",
         "sf-ferry-building@goldengateferry",
+        "sf-ferry-building@treasureislandferry",
         "south-san-francisco",
         "tiburon",
+        "tiburon-21-main",
+        "treasure-island",
         "vallejo"
       ]
     },

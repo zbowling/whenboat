@@ -1180,13 +1180,17 @@ describe("version", () => {
 
 describe("sfbay access points (region config)", () => {
   const access = sfbay.access ?? {};
-  // Both operators' terminals: San Francisco Bay Ferry's 11 served ones, and Golden Gate Ferry's four.
+  // Every operator's terminals: San Francisco Bay Ferry's 11 served ones, Golden Gate Ferry's four, and
+  // the two transcribed operators' Treasure Island and Tiburon, 21 Main Street (Angel Island is shared).
   const slugs = new Set(sfbay.sources.flatMap((s) => Object.values(s.terminals).map((t) => t.slug)));
   const GG = "sf-ferry-building@goldengateferry";
+  const TI = "sf-ferry-building@treasureislandferry";
+  /** Operators that publish no GTFS: their gates are OpenStreetMap's (or another operator's GTFS). */
+  const TRANSCRIBED = new Set(sfbay.sources.filter((s) => s.feed.transcription).map((s) => s.id));
 
   it("covers every served terminal except the unserved piers, each a real terminal slug", () => {
     expect(Object.keys(access).sort()).toEqual(
-      [...[...slugs].filter((s) => s !== "pier-41" && s !== "pier-48"), GG].sort(),
+      [...[...slugs].filter((s) => s !== "pier-41" && s !== "pier-48"), GG, TI].sort(),
     );
     // Listed by hand as well, so a terminal can't join or leave the table unnoticed.
     expect(Object.keys(access).sort()).toEqual([
@@ -1203,15 +1207,18 @@ describe("sfbay access points (region config)", () => {
       "sausalito",
       "sf-ferry-building",
       "sf-ferry-building@goldengateferry",
+      "sf-ferry-building@treasureislandferry",
       "south-san-francisco",
       "tiburon",
+      "tiburon-21-main",
+      "treasure-island",
       "vallejo",
     ]);
   });
 
   it("gives a shared terminal's second operator its own gates, keyed slug@source", () => {
     const keyed = Object.keys(access).filter((k) => accessKeySource(k) !== null);
-    expect(keyed).toEqual([GG]);
+    expect(keyed).toEqual([GG, TI]);
     for (const k of keyed) {
       const source = sfbay.sources.find((s) => s.id === accessKeySource(k));
       const slug = accessKeyTerminal(k);
@@ -1233,19 +1240,25 @@ describe("sfbay access points (region config)", () => {
     const apart = gg.flatMap((g) => sf.map((p) => haversineM(deg(g.e6[0]), deg(g.e6[1]), deg(p[0]), deg(p[1]))));
     expect(Math.round(Math.min(...apart))).toBe(116);
     expect(Math.round(Math.max(...apart))).toBe(345);
+    // Treasure Island Ferry boards at Gate B too ("San Francisco Ferry Building at Gate B"): the same point.
+    const gateB = gg[0]!;
+    expect(access[TI]?.walk).toEqual([{ ...gateB, ref: expect.stringContaining(gateB.ref) as string }]);
   });
 
-  it("marks every point read from Golden Gate Ferry's feed, and none of San Francisco Bay Ferry's", () => {
-    const ggKeys = [GG, "larkspur", "sausalito", "tiburon", "angel-island"];
+  it("marks every point read from Golden Gate Ferry's feed, and none of San Francisco Bay Ferry's or OpenStreetMap's", () => {
+    const ggKeys = [GG, TI, "larkspur", "sausalito", "tiburon", "angel-island"];
     for (const [slug, a] of Object.entries(access)) {
       const points = [...a.walk, ...(a.drive ? [a.drive] : []), ...a.walk.flatMap((g) => (g.board ? [g.board] : []))];
       for (const p of points) {
         const want = p.source === "gtfs" && ggKeys.includes(slug) ? "goldengateferry" : undefined;
         expect(p.feed, `${slug} ${p.ref}`).toBe(want);
       }
-      // Each terminal's riders board at a GTFS point of its operator's feed.
+      // Each terminal's riders board at a GTFS point of its operator's feed, or, for a terminal only
+      // a transcribed operator serves (no GTFS to read), at the OpenStreetMap stop.
+      const serving = sfbay.sources.filter((src) => Object.values(src.terminals).some((t) => t.slug === slug));
+      const transcribedOnly = serving.length > 0 && serving.every((src) => TRANSCRIBED.has(src.id));
       expect(
-        a.walk.every((g) => (g.board ?? g).source === "gtfs"),
+        a.walk.every((g) => (g.board ?? g).source === (transcribedOnly ? "osm" : "gtfs")),
         slug,
       ).toBe(true);
     }
@@ -1314,6 +1327,10 @@ describe("sfbay access points (region config)", () => {
       tiburon: [1, 6, 0, 0],
       // Walk-only: no drive, so no drop-off or parking.
       "angel-island": [0, 0, 0, 0],
+      // The transcribed operators' (2026-12-08), by analogy as well (UNVERIFIED, owner to set).
+      "sf-ferry-building@treasureislandferry": [2, 15, 0, 0],
+      "treasure-island": [1, 5, 0, 0],
+      "tiburon-21-main": [1, 6, 0, 0],
     });
   });
 
@@ -1375,9 +1392,14 @@ describe("sfbay access points (region config)", () => {
       [["osm", [37944712, -122508355], "stop 43004 (Larkspur)"]],
       [["osm", [37856166, -122477546], "stop 43003 (Sausalito)"]],
     ]);
+    // Tiburon, 21 Main Street, the same way: OSM tags the Angel Island ferry's pier access=permit, so `foot`
+    // snaps its stop (OSM node 1396367828) 40 m away, on the public end of Main Street.
+    expect(access["tiburon-21-main"]?.walk.map((g) => [g.source, g.board?.e6, g.board?.ref])).toEqual([
+      ["osm", [37872518, -122455520], "OSM node 1396367828 (Tiburon Ferry Terminal, network AITF)"],
+    ]);
     // Everywhere else riders board at the stop the walk routes to.
     for (const [slug, a] of Object.entries(access))
-      if (!["sf-ferry-building", "larkspur", "sausalito"].includes(slug))
+      if (!["sf-ferry-building", "larkspur", "sausalito", "tiburon-21-main"].includes(slug))
         expect(
           a.walk.every((g) => g.board === undefined),
           slug,

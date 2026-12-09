@@ -1,3 +1,5 @@
+import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcribed/angel-island-tiburon-ferry.ts";
+import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
 import type { EnableSignOff, RegionConfig } from "./types.ts";
 
 // The sign-off for Golden Gate Ferry in staging and production. It was typed
@@ -186,6 +188,53 @@ export const sfbay: RegionConfig = {
       },
       coverageCaps: [],
       // No stayAboard: the multi-stop runs are single trips in this feed.
+    },
+    // Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island).
+    // Added 2026-12-08. The operator publishes no GTFS, so its timetable is
+    // transcribed from its schedule page (regions/transcribed/, docs/data-pipeline.md
+    // "Transcribed timetables"). Never 511. On in local development; staging
+    // and production follow in a commit of their own.
+    {
+      id: "angelislandferry",
+      versionPrefix: "ai",
+      idPrefix: "ai:",
+      name: "Angel Island Tiburon Ferry",
+      url: "https://angelislandferry.com",
+      attribution: "Timetable data from Angel Island Tiburon Ferry.",
+      license: null,
+      feed: { url: ANGEL_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: ANGEL_ISLAND_TIBURON_FERRY },
+      realtime: null,
+      enabledIn: ["development"],
+      terminals: {
+        // Its own pier at 21 Main Street, about 25 m from Golden Gate Ferry's
+        // "Tiburon Ferry Landing" but a separate dock and a separate ride: one
+        // terminal for both would make Tiburon ↔ Angel Island a pair two
+        // operators serve, with Golden Gate's unsold loop boat on it and its
+        // coverage cut to the shorter of the two timetables.
+        tiburon: { slug: "tiburon-21-main", name: "Tiburon, 21 Main Street", shortName: "Tiburon, 21 Main St" },
+        // The same landing in Ayala Cove as Golden Gate Ferry's: one terminal.
+        "angel-island": { slug: "angel-island", name: "Angel Island Ferry Landing", shortName: "Angel Island" },
+      },
+    },
+    // Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure
+    // Island). Added 2026-12-08, transcribed from https://www.tisf.com/ferry as
+    // above. Never 511. On in local development, like the Angel Island ferry.
+    {
+      id: "treasureislandferry",
+      versionPrefix: "ti",
+      idPrefix: "ti:",
+      name: "Treasure Island Ferry",
+      url: "https://www.tisf.com/ferry",
+      attribution: "Timetable data from Treasure Island Ferry.",
+      license: null,
+      feed: { url: TREASURE_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: TREASURE_ISLAND_FERRY },
+      realtime: null,
+      enabledIn: ["development"],
+      terminals: {
+        // Gate B of the one Ferry Building terminal, shared with both operators above.
+        sf: { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },
+        ti: { slug: "treasure-island", name: "Treasure Island Ferry Landing", shortName: "Treasure Island" },
+      },
     },
   ],
   replacements: {},
@@ -491,6 +540,100 @@ export const sfbay: RegionConfig = {
       bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
+    // The two transcribed operators' terminals (added 2026-12-08). Points are
+    // OpenStreetMap's (norcal extract, data date 2026-12-05, the same graph) and
+    // Golden Gate Ferry's GTFS; neither operator publishes stop coordinates, and
+    // none comes from commercial imagery or 511.
+    // Every minute is an UNVERIFIED placeholder by analogy, owner-pending like
+    // the rest.
+    //
+    // Treasure Island Ferry boards at the Ferry Building's Gate B, which is
+    // also Golden Gate Ferry's: the same gate point, as a third entry keyed
+    // `slug@source`. No estimate reads it yet (rule 9), so San Francisco →
+    // Treasure Island reads `no estimate from here` near departure, as San
+    // Francisco → Larkspur does.
+    "sf-ferry-building@treasureislandferry": {
+      walk: [
+        {
+          e6: [37796533, -122393763],
+          name: "Gate B",
+          source: "gtfs",
+          feed: "goldengateferry",
+          ref: 'stop 43008 (San Francisco-Gate B, parent SFFT); tisf.com/ferry: "San Francisco Ferry Building at Gate B"',
+        },
+      ],
+      drive: {
+        e6: [37796032, -122394642],
+        source: "osm",
+        ref: "car snap of GTFS parent station SFFT onto The Embarcadero (95 m), as Golden Gate Ferry's entry",
+      },
+      dropOffMinutes: 2,
+      parkAndWalkMinutes: 15,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
+      checked: "2026-12-08",
+    },
+    // The island's landing. A drive to it from San Francisco or Oakland crosses
+    // the Bay Bridge and is 254 (no estimate in v1); a drive on the island
+    // isn't. Walking or biking over the bridge's west span isn't possible, so
+    // only the island and Yerba Buena have walk and bike data.
+    "treasure-island": {
+      walk: [
+        {
+          e6: [37816160, -122373201],
+          source: "osm",
+          ref: "OSM node 9335172179 (Treasure Island Ferry Terminal; foot snap 0 m)",
+        },
+      ],
+      drive: {
+        e6: [37816747, -122371910],
+        source: "osm",
+        ref: "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)",
+      },
+      dropOffMinutes: 1,
+      // UNVERIFIED: the landing's car park; owner to time it.
+      parkAndWalkMinutes: 5,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
+      checked: "2026-12-08",
+    },
+    // Angel Island Tiburon Ferry's own pier at 21 Main Street, about 25 m from
+    // Golden Gate Ferry's. OSM tags the pier access=permit, so `foot` snaps
+    // the stop 40 m away, on the public end of Main Street, over the 25 m limit:
+    // the walk routes to that snap and `board` adds the walk on to the stop to
+    // hi, as at Larkspur.
+    "tiburon-21-main": {
+      walk: [
+        {
+          e6: [37872734, -122455883],
+          source: "osm",
+          ref: "foot snap of OSM node 1396367828 (40 m, the public end of Main Street)",
+          board: {
+            e6: [37872518, -122455520],
+            source: "osm",
+            ref: "OSM node 1396367828 (Tiburon Ferry Terminal, network AITF)",
+          },
+        },
+      ],
+      drive: {
+        e6: [37873174, -122455074],
+        source: "osm",
+        ref: "car snap of OSM node 1396367828 (83 m)",
+      },
+      dropOffMinutes: 1,
+      // UNVERIFIED: the operator sends riders to public lots and street parking (its parking page); owner to time it.
+      parkAndWalkMinutes: 6,
+      approachDelayMinutes: 0,
+      crossingDelayMinutes: 0,
+      bikeBoardingMinutes: 1,
+      checked: "2026-12-08",
+    },
+    // Angel Island: the same landing in Ayala Cove as Golden Gate Ferry's
+    // (`angel-island` above), so no second entry. Angel Island → Tiburon, 21
+    // Main St gets no estimate (rule 9: the entry is the terminal's first
+    // operator's), the same gap as San Francisco → Larkspur.
   },
   // One box per toll bridge, read from the OSM bridge=* ways a local `car`
   // route across it follows (both directions): along the span, the middle 70%

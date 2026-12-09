@@ -39,7 +39,14 @@ const MON_0217 = at("2026-12-07T02:17:00-08:00");
 /** The same Monday at 14:17 PST: boats still to run today. */
 const MON_1417 = at("2026-12-07T14:17:00-08:00");
 
-const both = regionById("sfbay", "development")!;
+/**
+ * The two operators whose feeds are downloaded. The region also has two transcribed operators
+ * (added 2026-12-08), which test/unit/transcription.test.ts covers; these tests are about feeds.
+ */
+const both: RegionConfig = (() => {
+  const all = regionById("sfbay", "development")!;
+  return { ...all, sources: all.sources.filter((s) => !s.feed.transcription) };
+})();
 const sb = both.sources.find((s) => s.id === "sfbayferry")!;
 const gg = both.sources.find((s) => s.id === "goldengateferry")!;
 const sbOnly: RegionConfig = { ...sfbay, sources: [sb] };
