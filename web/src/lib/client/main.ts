@@ -2413,7 +2413,8 @@ export function boot() {
   // stretch covered the page (board.css, "The row's button").
   const rowButton = (target: Element, list: HTMLElement): HTMLElement | null => {
     const own = target.closest<HTMLElement>("button, a, input, select, textarea, label, [tabindex]");
-    if (own && list.contains(own)) return own.matches(".row-btn") ? own : null;
+    // In the two-column layout the timetable list is itself focusable (tt-scroll.ts), so not the list.
+    if (own && own !== list && list.contains(own)) return own.matches(".row-btn") ? own : null;
     // Selecting a row's words isn't a tap.
     if (getSelection()?.isCollapsed === false) return null;
     const group = target.closest(list.id === "rows" ? "tr" : ".tt tbody");
@@ -2424,8 +2425,9 @@ export function boot() {
     list.addEventListener("click", (e) => {
       const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
       if (!btn?.dataset.sailing) return;
-      // As a tap on the button itself: closing the sheet returns focus to it.
-      if (btn !== document.activeElement) btn.focus({ preventScroll: true });
+      // A tap on the row doesn't focus the button: in Safari a scripted
+      // focus matches :focus-visible, so the ring would stay around the row
+      // after the sheet closes (a tap on the button itself doesn't focus it there).
       // The armed bell always edits the armed alert, whatever route is shown.
       if (alert?.state === "armed" && alert.sailingId === btn.dataset.sailing)
         openSheetFor(alert.sailingId, alert.from, alert.to);

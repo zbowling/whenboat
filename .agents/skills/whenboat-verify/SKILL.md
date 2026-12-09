@@ -52,6 +52,9 @@ CI=1 mise exec -- .agents/skills/whenboat-verify/scripts/verify.sh android
   already on the port (it may belong to another worktree) and retry once,
   as CI does. `mise exec` puts the pinned Node (root `mise.toml`) on the
   path; `verify.sh` finds the JDK pinned in `android/mise.toml` itself.
+- The web e2e step runs Playwright's `e2e` (Chromium) and `webkit`
+  (iPhone 15) projects, so a machine needs both browsers once:
+  `cd web && npx playwright install chromium webkit` (CI installs them).
 - While iterating, run the targeted tests or `FAST=1`; run the full set
   once at the end.
 - A timeout under heavy load (several worktrees building at once): rerun

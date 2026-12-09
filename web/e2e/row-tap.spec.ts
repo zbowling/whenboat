@@ -115,6 +115,35 @@ test("a timetable row opens its own sheet, from its time or its connection line"
   expect(problems).toEqual([]);
 });
 
+test("in the two-column layout, where the timetable list takes focus, its rows are still targets", async ({ page }) => {
+  // From 45em the list is a focusable group (tt-scroll.ts): a tap inside it is
+  // still a row's tap, not a tap on a control of its own.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { problems } = await openBoard(page, { path: SHUTTLE });
+  await expect(page.locator("#tt-days")).toHaveAttribute("tabindex", "0");
+  const w2 = page.locator('#tt-days [data-date="2026-12-07"] tbody:has([data-sailing-row*=":W2:"])');
+  for (const part of ["td.l", ".conn-text"]) {
+    await tapAt(page, w2.locator(part));
+    await expect(reminder(page), part).toBeVisible();
+    await expect(page.locator("#r-sailing"), part).toContainText("5:15 PM");
+    await closeReminder(page);
+  }
+  expect(problems).toEqual([]);
+});
+
+test("a row's tap leaves no focus ring around the row once its sheet closes", async ({ page }) => {
+  await openBoard(page);
+  const row = page.locator("#rows tbody tr:has(.row-btn)").first();
+  for (const part of ["td.l", ".row-btn"]) {
+    await tapAt(page, row.locator(part));
+    await expect(reminder(page), part).toBeVisible();
+    await tapAt(page, page.locator("#reminder [data-close]").first());
+    await expect(reminder(page), part).toBeHidden();
+    // The ring is the row's outline while its button matches :focus-visible.
+    expect(await row.evaluate((tr) => getComputedStyle(tr).outlineStyle), part).toBe("none");
+  }
+});
+
 test("the row's button is still the control: a tap on it opens its sheet, and it takes the keyboard", async ({
   page,
 }) => {

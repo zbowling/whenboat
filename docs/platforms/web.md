@@ -1858,8 +1858,11 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
 - **Rows.** The whole row is the tap target for its button; the bell
   shows only when a reminder is set. The `<button>` stays the keyboard and
   screen-reader control; one click handler on the list passes a tap
-  anywhere else on the row (in the timetable, its `<tbody>`) to it, and the
-  focus ring is drawn on the row or row group (`:has(:focus-visible)`). Not
+  anywhere else on the row (in the timetable, its `<tbody>`) to it without
+  focusing it (a scripted focus would leave Safari's focus ring on the row),
+  and the focus ring is drawn on the row or row group
+  (`:has(:focus-visible)`). In the two-column layout the timetable list is
+  itself focusable, and a tap inside it is still a row's. Not
   a button stretched over the row with `::after`: WebKit doesn't make a
   `<tbody>` the containing block of an absolutely positioned box, so on
   iPhone Safari every stretched timetable button covered the top of the

@@ -1154,7 +1154,8 @@ button.adv-header:hover {
 }
 
 /* The click handler is on the list, so iOS would flash its tap highlight
-   over the whole list on a row's tap: the sheet opening is the feedback. */
+   over the whole list on a row's tap (the row buttons inherit it too): the
+   sheet opening is the feedback. */
 .rows,
 .tt-days {
   -webkit-tap-highlight-color: transparent;
