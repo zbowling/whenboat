@@ -396,7 +396,7 @@ Cloudflare limits (developers.cloudflare.com/workers/platform/limits, checked 20
 
 **Decision.** The import needs ~20–90 ms of CPU and ~125 R2 operations, so it does **not** fit the Free plan (10 ms, 50 subrequests) and fits a Paid plan with roughly 1000× CPU headroom.
 
-- **Free plan (default, shipped):** the static import runs in GitHub Actions (`.github/workflows/ingest.yml`, 10:17 UTC) using `tools/import.ts --s3`, the same library, publishing over R2's S3 API with a bucket-scoped token. The ingest Worker keeps `STATIC_IMPORT_IN_WORKER = "false"` and only polls realtime (~4 ms CPU worst case — fits, but verify CPU time in Workers Logs on staging once a 511 token exists; cold isolates are slower).
+- **Free plan (default, shipped):** the static import runs in GitHub Actions (`.github/workflows/ingest.yml`, 10:17 UTC) using `tools/import.ts --s3`, the same library, publishing over R2's S3 API with a bucket-scoped token. The ingest Worker keeps `STATIC_IMPORT_IN_WORKER = "false"` and only polls realtime (~4 ms CPU worst case on a laptop). On staging with a 511 token (2026-12-09, 29–31 SF Bay Ferry trips per poll), `wrangler tail` reported 16–30 ms CPU per poll, every invocation `ok`: above the Free plan's 10 ms. Which plan the account is on, and whether Cloudflare would stop such polls on Free, is unchecked.
 - **Paid plan:** set `STATIC_IMPORT_IN_WORKER = "true"` for the env in `wrangler.ingest.jsonc` and disable `ingest.yml`. Nothing else changes.
 
 ## Realtime (`lib/realtime`)
@@ -422,7 +422,7 @@ Checked against 511's Open Data Specification - Transit (version 1.35) and live 
 - `agency=RG` is 511's regional feed, every operator in one response, with ids prefixed by agency (`WH:202`). On 2026-12-08 at 17:50 PST its service alerts were 85,289 B (99 alerts from 12 agencies, none for SB) and its trip updates 2,352,860 B, more than the poller's 2 MiB cap.
 - Every response carries `RateLimit-Limit: 60` and `RateLimit-Remaining`: 60 requests an hour per token.
 - The spec lists 401 (invalid key), 404 (not found) and 500 as errors. The poller tells them apart (step 2).
-- 511's terms ask for the line "data provided by 511.org" (or "powered by 511.org"), linked to 511.org, next to where 511 data is shown. No client shows 511 data yet: realtime is off in production and staging has no token. The line is needed on each surface before realtime is turned on (operations.md "Release blockers").
+- 511's terms ask for the line "data provided by 511.org" (or "powered by 511.org"), linked to 511.org, next to where 511 data is shown. No client shows 511 data yet: realtime is off in production, and staging (polling with its own token since 2026-12-09) has no client pointed at it. The line is needed on each surface before realtime is turned on (operations.md "Release blockers").
 
 ### Each poll
 

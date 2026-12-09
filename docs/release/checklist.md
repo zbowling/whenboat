@@ -132,7 +132,8 @@ by the daily import and bundled in each app and on both websites.
   - **To turn it off:** revert the commit on `main`. It takes effect at
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
-- [ ] **511.org realtime.** Off. Turning it on is your call. It needs a
+- [ ] **511.org realtime.** Off in production. Turning it on is your call.
+  Staging polls with its own token since 2026-12-09 (no client reads it). It needs a
   token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging). SF Bay
   Ferry's 511 operator ID is `SB` (511's own operator lists, checked
   2026-12-08). Realtime stays off until you turn it on.
@@ -292,7 +293,11 @@ by the daily import and bundled in each app and on both websites.
   when any of them drift apart.
 - [ ] **Resources:** the production R2 bucket exists and was seeded with
   the real feed on 2026-12-06; the daily import's GitHub secrets are set and
-  a run succeeded. The full list: R2 buckets `whenboat-data-staging` and
+  a run succeeded. The staging bucket was created on 2026-12-09 and seeded
+  from a local import of the real feeds (`sfbay-8a802553`, uploaded with
+  `wrangler r2 object put`, pointer last); the staging ingest Worker is
+  deployed and polls 511 with `API_KEY_511_NONPROD`. The staging API Worker
+  is not deployed. The full list: R2 buckets `whenboat-data-staging` and
   `whenboat-data-production`, Analytics Engine datasets
   `whenboat_telemetry_staging` and `whenboat_telemetry_production`, and the
   staging Workers (on workers.dev).
