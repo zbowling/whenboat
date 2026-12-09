@@ -13,7 +13,11 @@ shipped alongside.
 
 - WhenBoat in Spanish, Chinese (Traditional and Simplified), Tagalog and
   Vietnamese, with a language setting, in every app and on the web board
-  and whenboat.com.
+  and whenboat.com. A number keeps its unit on one line, and the product
+  name is never translated.
+- Directions to the terminal: a small button on the main screen opens
+  Apple Maps, Google Maps or Waze with a route for the way you get to that
+  terminal.
 - A `Getting there` row on the main screen: tap Walk, Bike, Drive or Bus or
   another way under the route.
 - Angel Island Tiburon Ferry and Treasure Island Ferry timetables.
@@ -33,6 +37,11 @@ shipped alongside.
   everywhere else.
 - `Getting there` is remembered for each terminal, so you can drive to one
   and walk from another.
+- The track keeps every boat in its place. The buoy marks when you must
+  leave, switching how you get there moves only the buoy, and a tap on a
+  boat or the buoy says why it looks that way.
+- Woodstock's leave alerts name the docks as the screen does: `Alameda
+  Landing → Jack London Square`.
 - Service: the 511 realtime poller follows each feed's own schedule, stops
   when 511 refuses the key, and places alerts only on published routes.
   Realtime stays off in production.
