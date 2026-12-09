@@ -59,6 +59,17 @@ func rgb(_ h: UInt32, _ a: CGFloat = 1) -> CGColor {
     CGColor(srgbRed: CGFloat((h >> 16) & 255) / 255, green: CGFloat((h >> 8) & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: a)
 }
 
+/// `img`'s shape (its alpha) filled with `color`: a template image inked.
+func tinted(_ img: CGImage, _ color: CGColor) -> CGImage {
+    let c = context(img.width, img.height, alpha: true)
+    let r = CGRect(x: 0, y: 0, width: img.width, height: img.height)
+    c.draw(img, in: r)
+    c.setBlendMode(.sourceIn)
+    c.setFillColor(color)
+    c.fill(r)
+    return c.makeImage()!
+}
+
 /// The Mac compositions (build 4's look): a soft gradient, the app's own
 /// pixels pasted with a rounded clip, a shadow and a hairline.
 struct Mac {
@@ -171,7 +182,9 @@ case "mac-menubar":
     m.c.addPath(CGPath(roundedRect: m.rect(labelX - 6, 4, lw + 12, barH - 8), cornerWidth: 10, cornerHeight: 10, transform: nil))
     m.c.setFillColor(rgb(0x000000, 0.10))
     m.c.fillPath()
-    m.c.draw(label, in: m.rect(labelX, (barH - lh) / 2, lw, lh))
+    // The label is a template (the mark and the minutes), drawn white for the menu bar's
+    // vibrancy in the headless launch (2026-12-09): ink it as a light menu bar draws it.
+    m.c.draw(tinted(label, rgb(0x1C1C1E)), in: m.rect(labelX, (barH - lh) / 2, lw, lh))
     let pw = CGFloat(pop.width), ph = CGFloat(pop.height)
     let px = min(labelX + lw / 2 - pw / 2, CGFloat(Mac.W) - 24 - pw)
     m.paste(pop, m.rect(px, barH + 14, pw, ph), radius: 28, shadow: 50)
