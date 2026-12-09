@@ -18,6 +18,11 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 - `npm run build` — static site in `dist/`. `npm run size` reports JS/CSS.
 - `npm run test:e2e` — Playwright; builds with a fake API host and serves
   `dist/` through `wrangler dev` (real `_headers`/404). API is mocked.
+  Two projects: `e2e` (Chromium, every spec) and `webkit` (mobile WebKit,
+  `iPhone 15`, `e2e/row-tap.spec.ts`: row taps, which once broke only in
+  WebKit; rows don't use a button stretched with `::after`, as WebKit
+  doesn't position against a `<tbody>`). `npx playwright install webkit
+chromium` first.
 - `npm run screenshots` — writes `../docs/screenshots/web/*.png`. It is a
   Playwright project with its own assertions and CI runs it, so run it (or
   `verify.sh web`, which does, with `SCREENSHOT_DIR` set to a temp folder so

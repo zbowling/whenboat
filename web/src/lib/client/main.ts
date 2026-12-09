@@ -1156,9 +1156,9 @@ export function boot() {
   /**
    * A full-timetable sailing as its own row group: the row, then with a
    * connection the engine's line under it, spanning the time and the row
-   * words up to the bell column (connections.md, "How it looks"). The group
-   * is positioned, so the row's button covers both lines; the shown line is
-   * aria-hidden (rowEl says it in words a screen reader reads with AM/PM).
+   * words up to the bell column (connections.md, "How it looks"). A tap on
+   * either line is the row's button's (the rows' click handler); the shown
+   * line is aria-hidden (rowEl says it in words a screen reader reads with AM/PM).
    */
   function timetableSailing(r: RowVM, date: string, conn: ConnectionLine | null): HTMLTableSectionElement {
     return h(
@@ -2405,10 +2405,27 @@ export function boot() {
     const id = (e.currentTarget as HTMLElement).dataset.sailing;
     if (id) openSheetFor(id);
   });
+  // The whole row is the tap target: a main-screen row, or in the full
+  // timetable the sailing's row group (its row and its connection line). A
+  // click on the row's button is the button's own; a click anywhere else on
+  // the row is passed to it. Not a button stretched over the row with
+  // ::after: WebKit doesn't position against a table row group, so the
+  // stretch covered the page (board.css, "The row's button").
+  const rowButton = (target: Element, list: HTMLElement): HTMLElement | null => {
+    const own = target.closest<HTMLElement>("button, a, input, select, textarea, label, [tabindex]");
+    if (own && list.contains(own)) return own.matches(".row-btn") ? own : null;
+    // Selecting a row's words isn't a tap.
+    if (getSelection()?.isCollapsed === false) return null;
+    const group = target.closest(list.id === "rows" ? "tr" : ".tt tbody");
+    return group && list.contains(group) ? group.querySelector<HTMLElement>(".row-btn") : null;
+  };
   for (const id of ["rows", "tt-days"]) {
-    $(id).addEventListener("click", (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-sailing]");
+    const list = $(id);
+    list.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? rowButton(e.target, list) : null;
       if (!btn?.dataset.sailing) return;
+      // As a tap on the button itself: closing the sheet returns focus to it.
+      if (btn !== document.activeElement) btn.focus({ preventScroll: true });
       // The armed bell always edits the armed alert, whatever route is shown.
       if (alert?.state === "armed" && alert.sailingId === btn.dataset.sailing)
         openSheetFor(alert.sailingId, alert.from, alert.to);

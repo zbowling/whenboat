@@ -27,6 +27,15 @@ export default defineConfig({
       testIgnore: /screenshots\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 } },
     },
+    // Mobile WebKit (Safari's engine, phone-sized, touch): the specs where
+    // WebKit's layout or event handling has differed from Chromium's. A
+    // row's tap goes through one click handler, not a button stretched over
+    // the row: WebKit doesn't position against a table row group (tbody).
+    {
+      name: "webkit",
+      testMatch: /row-tap\.spec\.ts/,
+      use: { ...devices["iPhone 15"] },
+    },
     {
       name: "screenshots",
       testMatch: /screenshots\.spec\.ts/,

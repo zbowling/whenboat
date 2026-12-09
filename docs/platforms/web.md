@@ -315,8 +315,8 @@ answer, a row's words, the reminder sheet, an alert or a notification.
     column.
   - There's no glyph (owner question Q15 is open) and no colour.
   - A two-ferry line takes two lines on a phone.
-  - Each sailing is its own positioned `<tbody>`, so the row button's
-    stretched hit area and focus ring cover both lines. Clicking the line
+  - Each sailing is its own `<tbody>`, so a tap on either line is the row
+    button's and the focus ring is drawn around both. Clicking the line
     opens that sailing's reminder sheet.
 - **The note.** `#tt-conn-note` holds `WhenBoat's connections, from the
 timetable. Not guaranteed.` (`CONNECTIONS_NOTE`) in 12 px `ink2`, shown
@@ -1855,8 +1855,18 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   The name's last word and the chevron are one unbreakable unit, so the
   chevron never sits alone on a line and the filled TO dot lines up with a
   word.
-- **Rows.** The whole row is the button (stretched over the row); the bell
-  shows only when a reminder is set. A boat that departs on another day
+- **Rows.** The whole row is the tap target for its button; the bell
+  shows only when a reminder is set. The `<button>` stays the keyboard and
+  screen-reader control; one click handler on the list passes a tap
+  anywhere else on the row (in the timetable, its `<tbody>`) to it, and the
+  focus ring is drawn on the row or row group (`:has(:focus-visible)`). Not
+  a button stretched over the row with `::after`: WebKit doesn't make a
+  `<tbody>` the containing block of an absolutely positioned box, so on
+  iPhone Safari every stretched timetable button covered the top of the
+  page and any tap opened the last row's sheet (fixed 2026-12-08). The
+  `webkit` Playwright project (`iPhone 15`, `e2e/row-tap.spec.ts`) runs
+  these taps in mobile WebKit; departed rows have no button and don't
+  react. A boat that departs on another day
   than today carries the engine's `rowDay` under its time (`tomorrow`,
   `Mon`, `Mon Dec 14`); a timetable row shows it only when the boat departs
   after its section's date. A sailing whose leave time just passed

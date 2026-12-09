@@ -1,0 +1,133 @@
+// A row is the tap target for its reminder sheet: a tap anywhere on a row
+// with a button (and in the full timetable on its connection line) opens
+// that row's sheet, a departed row does nothing, and a tap anywhere else on
+// the page never opens one. Runs in the `webkit` project (a phone-sized
+// mobile WebKit) as well as `e2e`: WebKit doesn't make a table row or row
+// group the containing block of an absolutely positioned descendant, so a
+// button stretched over its row with `::after` once covered the whole page
+// there, and every tap opened the last timetable row's sheet.
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { openBoard } from "./support/board";
+import { COMMUTE_PREFS } from "./support/mock-data";
+
+const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
+
+/** A tap (a click where the project has no touch) at the middle of `target`, wherever the page puts it. */
+async function tapAt(page: Page, target: Locator) {
+  // Re-resolved on each step: a render may replace the rows between two.
+  await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const b = (await target.boundingBox())!;
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+  if (test.info().project.use.hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+
+/** Give a tap that should do nothing the time to do something. */
+const settle = (page: Page) => page.waitForTimeout(400);
+
+const reminder = (page: Page) => page.locator("#reminder");
+
+async function closeReminder(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(reminder(page)).toBeHidden();
+}
+
+test("a tap on Settings, the ask or the answer never opens a reminder sheet", async ({ page }) => {
+  const { problems } = await openBoard(page, { prefs: COMMUTE_PREFS });
+  await expect(page.locator("#ask")).toBeVisible();
+
+  // The ask's own words, then Not now: the card goes, and no sheet opens.
+  await tapAt(page, page.locator("#ask p").first());
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  await tapAt(page, page.locator("#ask-not-now"));
+  await expect(page.locator("#ask")).toBeHidden();
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+
+  // The answer's words are no row.
+  await tapAt(page, page.locator("#headline"));
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+
+  // Settings opens Settings, alone.
+  await tapAt(page, page.locator("#open-settings"));
+  await expect(page.locator("#settings")).toBeVisible();
+  await expect(reminder(page)).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test("a main-screen row opens its own sheet; a departed row does nothing", async ({ page }) => {
+  // 5:21 PM: the 5:20 is on the water, a quiet row with no button above the next boats.
+  const { problems } = await openBoard(page, { at: "2026-12-07T17:21:00-08:00" });
+  const rows = page.locator("#rows tbody tr");
+
+  // The second boat's time, its words, and its empty bell column each open its sheet.
+  const id = await rows
+    .filter({ has: page.locator(".row-btn") })
+    .nth(1)
+    .getAttribute("data-sailing-row");
+  const row = page.locator(`#rows tr[data-sailing-row="${id}"]`);
+  const time = (await row.locator("td.t").innerText()).trim();
+  for (const part of ["td.t", "td.l", "td.b"]) {
+    await tapAt(page, row.locator(part));
+    await expect(reminder(page), part).toBeVisible();
+    await expect(page.locator("#r-sailing"), part).toContainText(`${time} PM`);
+    await closeReminder(page);
+  }
+
+  // The boat that has gone has no button, and its row isn't a target.
+  const gone = rows.filter({ hasNot: page.locator(".row-btn") }).first();
+  await expect(gone).toBeVisible();
+  await tapAt(page, gone.locator("td.l"));
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test("a timetable row opens its own sheet, from its time or its connection line", async ({ page }) => {
+  const { problems } = await openBoard(page, { path: SHUTTLE });
+  const today = page.locator('#tt-days [data-date="2026-12-07"]');
+
+  // A row in the middle of the list, by its time: its sheet, never the last row's.
+  const id = await today.locator("tr[data-sailing-row]:has(.row-btn)").nth(1).getAttribute("data-sailing-row");
+  const row = today.locator(`tr[data-sailing-row="${id}"]`);
+  const time = (await row.locator("td.t").innerText()).trim();
+  await tapAt(page, row.locator("td.t"));
+  await expect(reminder(page)).toBeVisible();
+  await expect(page.locator("#r-sailing")).toContainText(`${time} PM`);
+  await expect(page.locator("#r-sailing")).toContainText("Mon Dec 7");
+  await closeReminder(page);
+
+  // The 5:15's connection line belongs to the 5:15.
+  const w2 = today.locator('tbody:has([data-sailing-row*=":W2:"])');
+  await tapAt(page, w2.locator(".conn-text"));
+  await expect(reminder(page)).toBeVisible();
+  await expect(page.locator("#r-sailing")).toContainText("5:15 PM");
+  await closeReminder(page);
+
+  // A departed sailing in the timetable is no target either.
+  const gone = today.locator("tr[data-sailing-row]:not(:has(.row-btn))").first();
+  await expect(gone).toBeVisible();
+  await tapAt(page, gone.locator("td.t"));
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test("the row's button is still the control: a tap on it opens its sheet, and it takes the keyboard", async ({
+  page,
+}) => {
+  await openBoard(page);
+  const btn = page.locator("#rows tbody tr .row-btn").first();
+  await tapAt(page, btn);
+  await expect(reminder(page)).toBeVisible();
+  await closeReminder(page);
+
+  // The keyboard reaches the row by its button, and Enter opens its sheet.
+  await btn.focus();
+  await page.keyboard.press("Enter");
+  await expect(reminder(page)).toBeVisible();
+  await closeReminder(page);
+  await expect(btn).toBeFocused();
+});

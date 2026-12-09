@@ -87,8 +87,8 @@ jobs:
       - name: Client JS size
         run: node scripts/size.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
 
       - name: End-to-end tests (mocked API, fixed clock)
         run: npm run test:e2e

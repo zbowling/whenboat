@@ -997,14 +997,6 @@ button.adv-header:hover {
   margin-top: 14px;
 }
 
-/* A row's button is stretched over the row (.row-btn::after): a main-screen
-   row, or in the full timetable the sailing's own row group, which holds
-   its row and, when it has one, its connection line. */
-.rows tr,
-.tt tbody {
-  position: relative;
-}
-
 .rows td,
 .tt td {
   height: 48px;
@@ -1148,17 +1140,32 @@ button.adv-header:hover {
   color: var(--blue);
 }
 
-.row-btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
+/* The row's button: a main-screen row, or in the full timetable the
+   sailing's own row group, which holds its row and, when it has one, its
+   connection line. A tap anywhere on it is passed to the button by the
+   rows' one click handler (main.ts), and the focus ring is drawn around it.
+   Not a button stretched over the row with ::after: WebKit doesn't make a
+   table row group (tbody) the containing block of an absolutely positioned
+   box, so each timetable row's stretched button covered the top of the page
+   there, and a tap anywhere opened the last row's sheet. */
+.rows tr:has(.row-btn),
+.tt tbody:has(.row-btn) {
+  cursor: pointer;
+}
+
+/* The click handler is on the list, so iOS would flash its tap highlight
+   over the whole list on a row's tap: the sheet opening is the feedback. */
+.rows,
+.tt-days {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .row-btn:focus-visible {
   outline: none;
 }
 
-.row-btn:focus-visible::after {
+.rows tr:has(.row-btn:focus-visible),
+.tt tbody:has(.row-btn:focus-visible) {
   outline: 2px solid var(--blue);
   outline-offset: -2px;
   border-radius: 6px;

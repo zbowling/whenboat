@@ -76,11 +76,12 @@ test("the shuttle's timetable: the engine's line under a connecting row, heard i
     "5:15 PM ferry, leave by 5:00 PM, arrives at 5:22 PM. Remind me to leave",
   );
 
-  // The whole row is the target: the line opens the 5:15's reminder sheet too.
+  // The whole row is the target: the line opens the 5:15's reminder sheet too
+  // (the rows' click handler passes it to the row's button; row-tap.spec.ts).
   await sailing(t, "W2").scrollIntoViewIfNeeded();
   const at = (await sailing(t, "W2").locator(".conn-text").boundingBox())!;
   const [x, y] = [at.x + at.width / 2, at.y + at.height / 2];
-  expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.className, [x, y])).toBe("row-btn");
+  expect(await page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.className, [x, y])).toBe("conn-text");
   await page.mouse.click(x, y);
   await expect(page.locator("#reminder")).toBeVisible();
   await expect(page.locator("#reminder")).toContainText("5:15 PM");
