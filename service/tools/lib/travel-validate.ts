@@ -4,7 +4,7 @@
 // the committed file).
 
 import { readFileSync } from "node:fs";
-import { GRIDS, VALIDATION, WALK, type TravelMode } from "../../src/lib/travel/constants.ts";
+import { GRIDS, LOOKUP, VALIDATION, WALK, type TravelMode } from "../../src/lib/travel/constants.ts";
 import { decodeLayer, type DecodedLayer, type TravelTable, type TravelTerminal } from "../../src/lib/travel/format.ts";
 import {
   cellCenterE6,
@@ -102,7 +102,12 @@ export type LandmarkExpect =
   | { reachMinutesAtLeast: number }
   /** As reachMinutesAtLeast, and no estimate there passes too (a bike cell the build left 254 because it holds both shores). */
   | { reachMinutesAtLeastOrOff: number }
-  | { hiMinutesAtMost: number };
+  /**
+   * Drive or bike: the table's hi, in minutes, at most n. Optionally also the rider's whole
+   * journey line (`journeyHiMinutes`: hi plus the terminal's minutes and the age pad at age 0)
+   * at most `journeyAtMost`, and below the same journey by `journeyBelow` at the same point.
+   */
+  | { hiMinutesAtMost: number; journeyAtMost?: number; journeyBelow?: TravelMode };
 
 export interface Landmark {
   id: string;
@@ -445,7 +450,7 @@ export function checkLandmarks(table: TravelTable, file: LandmarksFile): Landmar
     }
     report.checked++;
     const band = bandAt(table, lm.terminal, lm.mode, lm.point, VALIDATION.landmarkAccuracyM);
-    const problem = landmarkProblem(lm, band);
+    const problem = landmarkProblem(lm, band, table);
     if (lm.rangeToSet !== undefined) report.unset.push({ id: lm.id, problem });
     else if (problem !== null) report.failures.push({ id: lm.id, problem });
   }
@@ -453,7 +458,22 @@ export function checkLandmarks(table: TravelTable, file: LandmarksFile): Landmar
   return report;
 }
 
-function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null {
+/**
+ * The minutes the journey line shows at age 0 for a band from the table: hi plus the
+ * terminal's own minutes (walk: crossing; bike: boarding and crossing; drive: the table's
+ * parking and approach) plus the age pad, as the engines' `hi` adds them.
+ */
+export function journeyHiMinutes(t: TravelTerminal, mode: TravelMode, band: CellsBand): number {
+  const delay =
+    mode === "walk"
+      ? t.crossingDelayMinutes
+      : mode === "bike"
+        ? (t.bikeBoardingMinutes ?? 0) + t.crossingDelayMinutes
+        : t.parkAndWalkMinutes + t.approachDelayMinutes;
+  return travelHiMinutes(mode, band, delay) + LOOKUP[mode].agePadMinutes;
+}
+
+function landmarkProblem(lm: Landmark, band: CellsBand | string, table?: TravelTable): string | null {
   const e = lm.expect;
   if ("off" in e) {
     if (typeof band !== "string") return `expected off (${e.off}), got band ${band.loC}–${band.hiC}`;
@@ -475,7 +495,19 @@ function landmarkProblem(lm: Landmark, band: CellsBand | string): string | null 
   }
   if ("hiMinutesAtMost" in e) {
     if (lm.mode === "walk") return "hiMinutesAtMost needs mode drive or bike";
-    return band.hiC <= e.hiMinutesAtMost ? null : `hi ${band.hiC} min > ${e.hiMinutesAtMost} min`;
+    if (band.hiC > e.hiMinutesAtMost) return `hi ${band.hiC} min > ${e.hiMinutesAtMost} min`;
+    const term = table?.terminals[lm.terminal];
+    if ((e.journeyAtMost === undefined && e.journeyBelow === undefined) || !term) return null;
+    const journey = journeyHiMinutes(term, lm.mode, band);
+    if (e.journeyAtMost !== undefined && journey > e.journeyAtMost)
+      return `journey ${journey} min > ${e.journeyAtMost} min`;
+    if (e.journeyBelow !== undefined && lm.point !== null) {
+      const other = bandAt(table, lm.terminal, e.journeyBelow, lm.point, VALIDATION.landmarkAccuracyM);
+      if (typeof other === "string") return `no ${e.journeyBelow} band to compare (${other})`;
+      const theirs = journeyHiMinutes(term, e.journeyBelow, other);
+      if (journey >= theirs) return `journey ${journey} min ≥ ${e.journeyBelow} ${theirs} min`;
+    }
+    return null;
   }
   if ("reachMinutesAtLeast" in e) {
     const reach = reachMinutes(lm.mode, band);

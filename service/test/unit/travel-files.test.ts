@@ -501,7 +501,8 @@ describe("landmarks and ground truth", () => {
           l.point.every((v) => Number.isSafeInteger(v)),
           l.id,
         ).toBe(true);
-      expect(Object.keys(l.expect).length, l.id).toBe(1);
+      // One expectation; journeyAtMost and journeyBelow only qualify hiMinutesAtMost.
+      expect(Object.keys(l.expect).filter((k) => k !== "journeyAtMost" && k !== "journeyBelow").length, l.id).toBe(1);
     }
     for (const e of groundTruth.entries) {
       expect(Object.keys(sfbay.access ?? {}), e.id).toContain(e.terminal);
@@ -623,6 +624,28 @@ describe("landmarks and ground truth", () => {
           why: "",
         },
         {
+          // Drive hi 12 + parking 10 + approach 1 + age pad 3 = 26 at the journey line.
+          id: "drive-journey-over",
+          terminal: "jack-london-water-shuttle",
+          mode: "drive",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { hiMinutesAtMost: 12, journeyAtMost: 20 },
+          why: "",
+        },
+        {
+          // Bike there: hi 9 + boarding 1 + crossing 2 + age pad 3 = 15, so the drive's 26 isn't below it.
+          id: "drive-journey-below-bike",
+          terminal: "jack-london-water-shuttle",
+          mode: "drive",
+          point: inCell(40, 20),
+          source: "osm",
+          ref: "",
+          expect: { hiMinutesAtMost: 12, journeyAtMost: 26, journeyBelow: "bike" },
+          why: "",
+        },
+        {
           id: "pending",
           terminal: "jack-london-water-shuttle",
           mode: "walk",
@@ -645,13 +668,15 @@ describe("landmarks and ground truth", () => {
       ],
     };
     const r = checkLandmarks(shore, file);
-    expect(r.checked).toBe(9);
+    expect(r.checked).toBe(11);
     expect(r.pending).toEqual(["pending"]);
     expect(r.skipped).toEqual(["elsewhere"]);
     expect(r.failures).toEqual([
       { id: "too-far", problem: "hi 1500 m > 1000 m" },
       { id: "bike-reach", problem: "reach 4 min < 5" },
       { id: "bike-reach-or-off-band", problem: "reach 4 min < 5" },
+      { id: "drive-journey-over", problem: "journey 26 min > 20 min" },
+      { id: "drive-journey-below-bike", problem: "journey 26 min ≥ bike 15 min" },
     ]);
     expect(r.passed).toBe(false);
   });

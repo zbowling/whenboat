@@ -1,5 +1,5 @@
 {
-  "$comment": "Landmarks (docs/domain/travel-time.md 'Validation'), two-sided, all UNVERIFIED until real data. CI looks each up on the committed table at accuracy 10 m and age 0 (tools/lib/travel-validate.ts checkLandmarks). point is [lat, lon] in integer microdegrees from OSM, a GTFS stop or your survey, never commercial imagery; null means not placed yet (listed as pending). expect: {off: reason|'any'}, {band: true}, {pathMetres: [min, max]} (walk: lo and hi of the band, in metres, inside the range), {hiMetresAtMost: n} (walk), {hiMinutesAtMost: n} (drive or bike: the table's hi in minutes), {reachMinutes: [min, max]}, {reachMinutesAtLeast: n}, {reachMinutesAtLeastOrOff: n} (the same, or no estimate there: a bike cell the build left 254 because it holds both shores). rangeToSet (optional) says why expect is still a placeholder still to be set: such a landmark is evaluated and listed as unset, neither passing nor failing, until you set expect and remove rangeToSet.",
+  "$comment": "Landmarks (docs/domain/travel-time.md 'Validation'), two-sided, all UNVERIFIED until real data. CI looks each up on the committed table at accuracy 10 m and age 0 (tools/lib/travel-validate.ts checkLandmarks). point is [lat, lon] in integer microdegrees from OSM, a GTFS stop or your survey, never commercial imagery; null means not placed yet (listed as pending). expect: {off: reason|'any'}, {band: true}, {pathMetres: [min, max]} (walk: lo and hi of the band, in metres, inside the range), {hiMetresAtMost: n} (walk), {hiMinutesAtMost: n} (drive or bike: the table's hi in minutes; add journeyAtMost: m for the journey line at age 0, hi plus the terminal's minutes and the age pad, at most m, and journeyBelow: mode for that journey below the same mode's at the point), {reachMinutes: [min, max]}, {reachMinutesAtLeast: n}, {reachMinutesAtLeastOrOff: n} (the same, or no estimate there: a bike cell the build left 254 because it holds both shores). rangeToSet (optional) says why expect is still a placeholder still to be set: such a landmark is evaluated and listed as unset, neither passing nor failing, until you set expect and remove rangeToSet.",
   "landmarks": [
     {
       "id": "bohol-to-jack-london-by-tube",
@@ -332,6 +332,16 @@
       "ref": "the point of same-shore-by-bike-tiburon, about 120 m from the 21 Main Street dock",
       "expect": { "hiMinutesAtMost": 9 },
       "why": "As the other same-shore-by-bike landmarks, for the Angel Island ferry's own dock."
+    },
+    {
+      "id": "littlejohn-to-seaplane-by-car",
+      "terminal": "alameda-seaplane",
+      "mode": "drive",
+      "point": [37776069, -122261432],
+      "source": "osm",
+      "ref": "Littlejohn Park, central Alameda, about 2 mi (3.2 km) by road from the Seaplane terminal",
+      "expect": { "hiMinutesAtMost": 9, "journeyAtMost": 15, "journeyBelow": "bike" },
+      "why": "Owner's figure: from central Alameda, about 2 mi from Seaplane, under 15 min door to the ferry by car, most days, with about 3 min to park (a public park stands in for the start). Two-sided: the drive's hi stays at most 9 min, its journey line at most 15, and a drive is quicker than a bike ride from here. Before TRAVEL_VERSION 7 the journey line said 28 min, above the bike's 23."
     }
   ]
 }

@@ -19,8 +19,12 @@
  * 6: a bike cell whose own realistic rides differ by more than BIKE.straddleS is 254 (a cell holding
  *    both shores of the Oakland estuary). Walk and drive output is unchanged; the graph is the same
  *    graph-travel-v5.
+ * 7: drive `hi` is closer to a real trip. A non-freeway path's traffic factor is ×1.2 up to 10 min
+ *    of free flow, rising in a straight line to ×1.6 at 20 min (was ×1.6 for every length), and
+ *    `hi` has no slack minute (was 1). A ~2 mi drive in Alameda was nearly twice the real trip
+ *    (docs/domain/travel-time.md "Evidence"). Walk and bike output is unchanged; same graph-travel-v5.
  */
-export const TRAVEL_VERSION = 6;
+export const TRAVEL_VERSION = 7;
 
 /** The table format. Readers refuse any other value (no estimate); a format change bumps it. */
 export const TRAVEL_API_VERSION = 1;
@@ -78,12 +82,21 @@ export const DRIVE = {
   reachFactorTenths: 7,
   /** Traffic factor on `car` time when the path averages at least `freewayKmh` (freeway-dominated), in tenths. */
   freewayFactorTenths: 20,
-  /** Traffic factor on `car` time otherwise, in tenths. */
+  /** Traffic factor on `car` time otherwise, for a trip of at most `shortUntilMin` of free flow, in tenths. */
+  shortFactorTenths: 12,
+  shortUntilMin: 10,
+  /**
+   * Traffic factor on `car` time otherwise, from `fullFromMin` of free flow, in tenths. Between
+   * `shortUntilMin` and `fullFromMin` the factor rises in a straight line from `shortFactorTenths`
+   * (see `driveTrafficTf` in aggregate.ts), so no two neighbouring cells jump at a boundary.
+   */
   otherFactorTenths: 16,
+  fullFromMin: 20,
   freewayKmh: 55,
-  /** The ±1 min covering the drive from anywhere in the cell to a node. */
+  /** The 1 min covering the drive from anywhere in the cell to a node (lo only). */
   loSlackMin: 1,
-  hiSlackMin: 1,
+  /** 0 since TRAVEL_VERSION 7: the corner-to-corner maximum already covers the cell. */
+  hiSlackMin: 0,
 } as const;
 
 /** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). Tuning: open question B7. */
@@ -177,9 +190,9 @@ export const VALIDATION = {
  * fixtures/travel; these must equal them.
  */
 export const LOOKUP = {
-  walk: { maxRadiusM: 300, maxSpread: 40, noNetPad: 4 },
-  drive: { maxRadiusM: 1_500, maxSpread: 45, noNetPad: 2 },
-  bike: { maxRadiusM: 600, maxSpread: 30, noNetPad: 2 },
+  walk: { maxRadiusM: 300, maxSpread: 40, noNetPad: 4, agePadMinutes: 3 },
+  drive: { maxRadiusM: 1_500, maxSpread: 45, noNetPad: 2, agePadMinutes: 3 },
+  bike: { maxRadiusM: 600, maxSpread: 30, noNetPad: 2, agePadMinutes: 3 },
 } as const;
 
 /** Bike's straight-line reach: metres per minute (30 km/h), `crowReach = floorDiv(crowM, 500)`. */

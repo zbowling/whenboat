@@ -11,6 +11,7 @@ import {
   CellStats,
   driveCell,
   driveLayer,
+  driveTrafficTf,
   sampledCells,
   walkGateCell,
   walkLayer,
@@ -679,20 +680,35 @@ describe("a walk-only terminal and another operator's gates", () => {
 });
 
 describe("drive cell rule (step 10)", () => {
-  it("hi = ceil(max(t × m) / 60 s) + 1 with m 2.0 at ≥ 55 km/h and 1.6 below; lo = max(0, floor(0.7 × min t_lo / 60 s) − 1)", () => {
+  it("hi = ceil(max(t × m) / 60 s) with m 2.0 at ≥ 55 km/h, else 1.2 to 10 min rising to 1.6 at 20 min; lo = max(0, floor(0.7 × min t_lo / 60 s) − 1)", () => {
     const car = driveStats([
-      { row: 1, col: 1, dM: 10_000, tMs: 600_000 }, // 60 km/h: 10 min × 2.0 = 20 → 21
-      { row: 2, col: 2, dM: 5_000, tMs: 600_000 }, // 30 km/h: 10 min × 1.6 = 16 → 17
-      { row: 3, col: 3, dM: 55_000, tMs: 3_600_000 }, // exactly 55 km/h is freeway: 120 → 121
+      { row: 1, col: 1, dM: 10_000, tMs: 600_000 }, // 60 km/h: 10 min × 2.0 = 20
+      { row: 2, col: 2, dM: 5_000, tMs: 600_000 }, // 30 km/h: 10 min × 1.2 = 12
+      { row: 3, col: 3, dM: 55_000, tMs: 3_600_000 }, // exactly 55 km/h is freeway (but near the limit)
+      { row: 4, col: 4, dM: 7_500, tMs: 900_000 }, // 30 km/h: 15 min × 1.4 = 21
+      { row: 5, col: 5, dM: 12_500, tMs: 1_500_000 }, // 30 km/h: 25 min × 1.6 = 40
     ]);
     const carLo = driveStats([
       { row: 1, col: 1, dM: 9_000, tMs: 540_000 }, // floor(0.7 × 9) − 1 = 5
       { row: 2, col: 2, dM: 4_000, tMs: 60_000 }, // floor(0.7) − 1 → 0
     ]);
-    expect(driveCell(true, car, carLo, idx(1, 1, 80))).toEqual([5, 21]);
-    expect(driveCell(true, car, carLo, idx(2, 2, 80))).toEqual([0, 17]);
+    expect(driveCell(true, car, carLo, idx(1, 1, 80))).toEqual([5, 20]);
+    expect(driveCell(true, car, carLo, idx(2, 2, 80))).toEqual([0, 12]);
     // Near the 45 min limit (t ≥ 40 min) the 3,600 s sample makes it 254.
     expect(driveCell(true, car, carLo, idx(3, 3, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
+    expect(driveCell(true, car, carLo, idx(4, 4, 80))[1]).toBe(21);
+    expect(driveCell(true, car, carLo, idx(5, 5, 80))[1]).toBe(40);
+  });
+
+  it("the traffic factor's ramp is continuous: no cliff at 10 or 20 min of free flow", () => {
+    const min = (tMs: number) => driveTrafficTf(tMs, 1) / 600_000;
+    // 9.99 and 10.01 min of free flow differ by the time itself, not by a jump in the factor.
+    expect(min(10.01 * 60_000) - min(9.99 * 60_000)).toBeLessThan(1);
+    expect(min(20.01 * 60_000) - min(19.99 * 60_000)).toBeLessThan(1);
+    expect(Math.ceil(min(10.01 * 60_000)) - Math.ceil(min(9.99 * 60_000))).toBeLessThanOrEqual(1);
+    // The same sample split into n parts gives the same value, beyond 2^53 in the intermediate product.
+    expect(driveTrafficTf(900_000 * 997, 997)).toBe(driveTrafficTf(900_000, 1));
+    expect(driveTrafficTf(900_000, 1)).toBe(900_000 * 14);
   });
 
   it("254 for no car sample, a sample within 5 min of the limit, or a path over a toll bridge; 255 without presence", () => {
@@ -708,7 +724,7 @@ describe("drive cell rule (step 10)", () => {
     expect(driveCell(false, car, carLo, idx(4, 4, 80))).toEqual([NO_NETWORK, NO_NETWORK]);
     // A car point snapped onto a cut-off piece of the graph in a cell that has samples too.
     const cut = driveStats([{ row: 5, col: 5, dM: 1_000, tMs: 120_000 }]);
-    expect(driveCell(true, cut, carLo, idx(5, 5, 80))).toEqual([0, 5]);
+    expect(driveCell(true, cut, carLo, idx(5, 5, 80))).toEqual([0, 3]);
     cut.markUnreachable(
       cut.grid.originE6[0] + 5 * cut.grid.stepE6[0] + 7,
       cut.grid.originE6[1] + 5 * cut.grid.stepE6[1] + 7,
@@ -716,8 +732,8 @@ describe("drive cell rule (step 10)", () => {
     expect(driveCell(true, cut, carLo, idx(5, 5, 80))).toEqual([NO_ESTIMATE, NO_ESTIMATE]);
     const presence = new Uint8Array(80 * 80).fill(1);
     const layer = driveLayer(presence, car, carLo);
-    // 2 min free flow: lo from car's own sample (no car_lo there): floor(1.4) − 1 = 0; hi ceil(3.2) + 1 = 5.
-    expect([layer.lo[idx(4, 4, 80)], layer.hi[idx(4, 4, 80)]]).toEqual([0, 5]);
+    // 2 min free flow: lo from car's own sample (no car_lo there): floor(1.4) − 1 = 0; hi ceil(2 × 1.2) = 3.
+    expect([layer.lo[idx(4, 4, 80)], layer.hi[idx(4, 4, 80)]]).toEqual([0, 3]);
   });
 });
 
@@ -1082,7 +1098,7 @@ describe("pipeline lookup helpers", () => {
       bike.originE6[1] + Math.floor(40.5 * bike.stepE6[1]),
     ];
     expect(lookupCells(bike, "bike", t.e6PerKm, ...odd, 0)).toEqual({ off: "barrier" });
-    expect(LOOKUP.bike).toEqual({ maxRadiusM: 600, maxSpread: 30, noNetPad: 2 });
+    expect(LOOKUP.bike).toEqual({ maxRadiusM: 600, maxSpread: 30, noNetPad: 2, agePadMinutes: 3 });
   });
 
   it("a disk reaching water ignores it; a centre in water adds noNetPad to hi", () => {
@@ -1311,19 +1327,20 @@ describe("sfbay access points (region config)", () => {
       "sf-ferry-building": [2, 15, 0, 0],
       oakland: [2, 10, 0, 2],
       "jack-london-water-shuttle": [2, 10, 0, 2],
-      vallejo: [2, 10, 0, 0],
-      "harbor-bay": [1, 8, 0, 0],
-      "main-street-alameda": [1, 6, 0, 0],
-      // Driver defaults (travel-time.md "Driver defaults").
-      "alameda-seaplane": [1, 12, 0, 0],
+      // Provisional parking (untimed), from the lot type: travel-time.md "Driver defaults".
+      vallejo: [2, 5, 0, 0],
+      "harbor-bay": [1, 4, 0, 0],
+      "main-street-alameda": [1, 4, 0, 0],
+      // The owner's figure (travel-time.md "Driver defaults").
+      "alameda-seaplane": [1, 3, 0, 0],
       "alameda-bohol-circle": [1, 6, 0, 0],
-      richmond: [1, 6, 0, 0],
+      richmond: [1, 4, 0, 0],
       "south-san-francisco": [1, 5, 0, 0],
       "mare-island": [1, 4, 0, 0],
       // Golden Gate Ferry's: placeholders by analogy with the spec's table.
       "sf-ferry-building@goldengateferry": [2, 15, 0, 0],
-      larkspur: [2, 10, 0, 0],
-      sausalito: [1, 8, 0, 0],
+      larkspur: [2, 6, 0, 0],
+      sausalito: [1, 6, 0, 0],
       tiburon: [1, 6, 0, 0],
       // Walk-only: no drive, so no drop-off or parking.
       "angel-island": [0, 0, 0, 0],

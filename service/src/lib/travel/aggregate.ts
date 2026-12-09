@@ -18,6 +18,33 @@ import {
 } from "./grid.ts";
 import type { SptRow } from "./spt.ts";
 
+/**
+ * A non-freeway drive sample's time × traffic factor, in ms × tenths
+ * (docs/domain/travel-time.md "Precompute pipeline", step 10). The sample's
+ * free-flow time is `t = tNum / n` ms. The factor is `shortFactorTenths` up to
+ * `shortUntilMin` of free flow, `otherFactorTenths` from `fullFromMin`, and a
+ * straight line between them, so neighbouring cells never jump at a boundary:
+ * `t × (12 + 4 × x / (S × n))` with `x = clamp(tNum − T10 × n, 0, S × n)`,
+ * `T10` = `shortUntilMin` and `S` = the ramp's span, both in ms. Rounded up.
+ * In BigInt, since `tNum × 12 × S × n` can pass 2^53. A crossing's `tNum`
+ * can be fractional: it is rounded up to a whole ms first, which only ever
+ * makes the result larger.
+ */
+export function driveTrafficTf(tNum: number, n: number): number {
+  const N = BigInt(n);
+  const t = BigInt(Math.ceil(tNum));
+  const T10 = BigInt(DRIVE.shortUntilMin * 60_000) * N;
+  const S = BigInt((DRIVE.fullFromMin - DRIVE.shortUntilMin) * 60_000);
+  const span = S * N;
+  const over = t - T10;
+  const x = over < 0n ? 0n : over > span ? span : over;
+  const short = BigInt(DRIVE.shortFactorTenths);
+  const rise = BigInt(DRIVE.otherFactorTenths - DRIVE.shortFactorTenths);
+  const num = t * (short * span + rise * x);
+  const den = span * N;
+  return Number((num + den - 1n) / den);
+}
+
 /** Per-cell statistics of one tree (one access point, one profile) over one layer's grid. */
 export class CellStats {
   readonly cells: number;
@@ -135,9 +162,12 @@ export class CellStats {
     // Drive: freeway-dominated when the whole path averages ≥ 55 km/h: 3600·d ≥ 55·t (d in m, t in ms).
     // Bike: the hill factor on every ride.
     const fast = tNum > 0 && 3600 * dNum >= DRIVE.freewayKmh * tNum;
-    const factor =
-      this.mode === "bike" ? BIKE.hillFactorTenths : fast ? DRIVE.freewayFactorTenths : DRIVE.otherFactorTenths;
-    const tf = ceilDiv(tNum * factor, n);
+    const tf =
+      this.mode === "bike"
+        ? ceilDiv(tNum * BIKE.hillFactorTenths, n)
+        : fast
+          ? ceilDiv(tNum * DRIVE.freewayFactorTenths, n)
+          : driveTrafficTf(tNum, n);
     this.minD[i] = Math.min(this.minD[i] ?? Number.POSITIVE_INFINITY, dLo);
     this.maxD[i] = Math.max(this.maxD[i] ?? Number.NEGATIVE_INFINITY, dHi);
     this.minT[i] = Math.min(this.minT[i] ?? Number.POSITIVE_INFINITY, tLo);
@@ -347,7 +377,7 @@ export function driveCell(presence: boolean, car: CellStats, carLo: CellStats, i
   if (car.unreachable[i] === 1 || carLo.unreachable[i] === 1) return [NO_ESTIMATE, NO_ESTIMATE];
   const minT = Math.min(car.minT[i] ?? Number.POSITIVE_INFINITY, carLo.minT[i] ?? Number.POSITIVE_INFINITY);
   const maxTf = car.maxTf[i] ?? Number.POSITIVE_INFINITY;
-  // lo = max(0, floor(0.7 × min t_lo / 60 s) − 1); hi = ceil(max(t × m) / 60 s) + 1.
+  // lo = max(0, floor(0.7 × min t_lo / 60 s) − 1); hi = ceil(max(t × m) / 60 s) + hiSlackMin (0).
   const lo = Math.max(0, floorDiv(DRIVE.reachFactorTenths * minT, 10 * 60_000) - DRIVE.loSlackMin);
   const hi = ceilDiv(maxTf, 10 * 60_000) + DRIVE.hiSlackMin;
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi > MAX_DATA) return [NO_ESTIMATE, NO_ESTIMATE];
