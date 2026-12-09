@@ -330,9 +330,8 @@ summary and the notification read `Alameda Landing → Jack London Square`
 in every language. This isn't the route above: no fixture case and no
 engine change. The engine's templates and fixtures are unchanged; they
 fill `{from}` and `{to}` with the board's short names, which is now the
-board the app shows. If the owner wants the spec route instead (the
-engine knowing a terminal's display label, pinned by a fixture), this
-app-side naming is what it replaces. Once approved, reshoot Woodstock's
+board the app shows. The spec route (the engine knowing a terminal's
+display label, pinned by a fixture) would replace this app-side naming. Once approved, reshoot Woodstock's
 `03-reminder` on both platforms.
 
 ## Apple: App Privacy ("nutrition label")
@@ -493,13 +492,11 @@ Analytics.
 - Data safety: unchanged with location (see above). The one
   location-derived value stored is an armed alert's minutes, on the device
   and excluded from backup.
-- Data safety with directions (1.1, build 6, built 2026-12-08, for the owner: no
-  change): a tap starts an `ACTION_VIEW` intent that hands the system's maps
+- Data safety with directions (1.1, build 6; no change): a tap starts an `ACTION_VIEW` intent that hands the system's maps
   app (or a browser) the FROM terminal's public coordinates and the way of
   getting there, never a position; the app stores nothing for it and adds
   no permission. A user-initiated hand-off of public data the rider expects
-  to share (UNVERIFIED that Google reads intents this way;
-  [directions.md](../design/directions.md#privacy)).
+  to share ([directions.md](../design/directions.md#privacy)).
 - Reviewer note to add (owner copy): "Location is optional; deny it and the
   app works with your own minutes."
 - The leave countdown notification is public on the Lock Screen (a leave

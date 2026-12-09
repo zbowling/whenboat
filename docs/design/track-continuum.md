@@ -1,9 +1,7 @@
 # The track continuum (the stable rail)
 
-**Status: APPROVED by the owner 2026-12-08 ("Yes, build it"). Built on
-every platform for 1.1 (build 6)**: the owner moved it from 1.2 into 1.1 on
-2026-12-09. Not in a shipped build yet.
-Open question A is answered (below). Questions B to J are still open:
+**Status: built on every platform for 1.1.** Open question A is answered
+(below). Questions B to J are open:
 each is built with the default this spec names, and listed in
 [Owner questions](#owner-questions-b-to-j). The study it comes from is
 [`studies/track-continuum/`](studies/track-continuum/README.md), with its
@@ -37,13 +35,13 @@ the watch, the Live Activity, the menu-bar label, Siri and Android's tile,
 live countdown and notifications keep today's static foot. whenboat.com's
 hero clock has no track. The haptic and the splash are the apps' only.
 
-**UNVERIFIED on devices.** Each panel ran in its own tests (Swift package
+**Not checked on devices.** Each panel ran in its own tests (Swift package
 renders and iPhone simulators, Robolectric and Roborazzi with one emulator
 look on Android, Chromium on the web). TalkBack and VoiceOver themselves,
 the haptic, the splash by ear, right-to-left, Safari and Firefox, and the
-lane in zh and vi at the largest text are not run anywhere yet.
+lane in zh and vi at the largest text are not run anywhere.
 
-Owner request (2026-12-08), in short: when switching Walk, Bike, Drive and
+The request, in short: when switching Walk, Bike, Drive and
 Bus or another way, boats shouldn't disappear and reappear. Show all the
 boats in a continuum, with the one you're going for lit up and the buoy
 sliding to your cut-off. A tap on any boat or the buoy says which boat it is
@@ -378,8 +376,8 @@ Each is open, and built with the default named here.
 - **H. The line allowance** (§3.3). On a drive with a boarding line, a
   missed boat that took a longer line than the lit boat sits behind the
   buoy (on the catchable side) by up to the difference, for as many
-  minutes, after the last boat in a window is missed (the review of
-  2026-12-09 found it in every sweep board at 4:51 to 4:59). Default: its
+  minutes, after the last boat in a window is missed (every sweep board
+  shows it at 4:51 to 4:59). Default: its
   look and caption are right; its place is time only. Alternative: hold
   the buoy at the larger M until the missed boat has passed it (the buoy
   would then be no one boat's leave-by for those minutes).
@@ -432,7 +430,7 @@ Each is open, and built with the default named here.
   offers (the plan a tap would set, never saved), and has one tab stop on
   the rail with the arrows walking it. No haptic or sound on the web. The
   rest: [web.md](../platforms/web.md#the-track-the-stable-rail-on-the-panels-foot),
-  "Not built" and "UNVERIFIED".
+  "Not built" and "Not checked".
 
 ## Notes from building it
 

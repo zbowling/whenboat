@@ -166,7 +166,7 @@ switches instantly when `ANIMATOR_DURATION_SCALE` is 0.
 ### The track (boat progress)
 
 The stable rail: [track-continuum.md](../design/track-continuum.md),
-approved by the owner 2026-12-08 ("Yes, build it"), with question A answered
+with question A answered
 (a missed boat keeps its own time under the buoy, drawn in front on its
 halo; a mode switch never moves a boat). Questions B to J are built with the
 spec's defaults and listed there. Built for both flavors on 2026-12-08
@@ -2116,7 +2116,7 @@ notifications.
   unrelated goldens (`commute_editor`, `driver_commute_editor`,
   `two_operators_settings_w320`, Woodstock `trip_settings`): revert those.
 
-### Directions to the terminal (built 2026-12-08, Robolectric only)
+### Directions to the terminal (Robolectric only)
 
 The main screen's one directions button, WhenBoat and Woodstock
 ([directions.md](../design/directions.md)): the `WhenBoatIcons.Directions`
@@ -2827,7 +2827,7 @@ Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was crea
   study's Tuesday verbatim from the engine, Monday per-pair `No boats today`,
   dock minutes follow FROM, footer, dock labels and fallback, timetable
   subtitle, the advisory on route 77075 is a banner only, the reminder's
-  words name the docks (since 2026-12-09; it kept the data's names before),
+  words name the docks,
   About's attribution, the widget follows the
   remembered direction, palette), WoodstockSurfacesTest (5, Robolectric on the woodstock manifest:
   app id and name, no `whenboat://`, https or `woodstock://` link opens it,

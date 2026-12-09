@@ -69,8 +69,8 @@ TypeScript's; Kotlin's `Voice` object uses the same names, and Swift's:
 Live Activity's route line, so Siri never has to read "→" aloud. Woodstock
 uses the data's short names too (`Alameda Bohol Circle to Jack London Water
 Shuttle`). The reminder's own words (the sheet's card, the notification) use
-the dock labels since 2026-12-09 (design/woodstock.md, "Dock labels"); Siri's
-route line doesn't yet.
+the dock labels (design/woodstock.md, "Dock labels"); Siri's route line
+keeps the data's names.
 
 ### The answer dialog
 

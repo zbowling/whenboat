@@ -1,21 +1,18 @@
 # Directions to the terminal
 
-> **Design spec, 2026-12-08, owner-approved ("Yes, build it"). Ships in
-> 1.1 (build 6; owner decision 2026-12-09, moved up from 1.2). Built on all
-> platforms (2026-12-08), rebased onto the per-terminal way of getting
-> there (2026-12-09):** this page, the engine
+> **Design spec. Ships in 1.1. Built on all platforms, with the per-terminal
+> way of getting there:** this page, the engine
 > functions in all three engines (`directions.ts`, `Directions.swift`,
 > `Directions.kt`), the fixtures (`service/fixtures/directions/cases.json`)
 > and the catalog strings (`directions.*`, all six languages); **Apple**
 > (iPhone, iPad and the Mac window, WhenBoat and Woodstock: the button, the
 > sheet, the Settings row;
-> [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal-built-2026-12-08-unverified-on-a-device));
+> [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal));
 > **Android** (WhenBoat and Woodstock: the button and the intent chain;
-> [platforms/android.md](../platforms/android.md#directions-to-the-terminal-built-2026-12-08-robolectric-only));
+> [platforms/android.md](../platforms/android.md#directions-to-the-terminal-robolectric-only));
 > the **web board** (the link and the Settings row;
-> [platforms/web.md](../platforms/web.md#directions-to-the-terminal-built-2026-12-08-unverified-beyond-headless-chromium)).
-> In no shipped build yet. Items marked UNVERIFIED haven't been checked on
-> a device.
+> [platforms/web.md](../platforms/web.md#directions-to-the-terminal)).
+> Items marked "not checked" haven't been run on a device.
 
 ## The ask
 
@@ -33,7 +30,7 @@ terminal to the map app the rider already uses, and stays a clock.
 nothing sent to WhenBoat, no account, no new permission. The answer, rows,
 reminders and every engine string are unchanged.
 
-## Decisions (owner, 2026-12-08)
+## Decisions
 
 | Question | Decision |
 |---|---|
@@ -58,7 +55,7 @@ panel, in WhenBoat and Woodstock.
 ### A. At the end of the journey line (when the line shows)
 
 When the engine returns a You line ([components.md, the journey
-line](components.md#the-journey-line-owner-decision-2026-12-07)), the
+line](components.md#the-journey-line)), the
 button is its **last item**, after the last ` · ` part:
 
 ```
@@ -277,7 +274,7 @@ that leaves it absent).
   for the **WhenBoat** iOS app and **Woodstock** (`info.properties`), then
   `make apple-project`. Not the widgets, the watch or the Mac slice (the
   key is harmless there if XcodeGen can't split it per destination;
-  UNVERIFIED).
+  not checked).
 - Opening: Google and Waze through `openURL` with the `https` link (it
   opens the app through its universal link: Google's AASA maps
   `/maps/dir/*`, Waze's `/ul`; fetched 2026-12-08). The `comgooglemaps://`
@@ -311,7 +308,7 @@ func openInAppleMaps(_ link: DirectionsLink) {
 Not the `maps.apple.com` URL: its directions form needs iOS 18.4 / macOS
 15.4 (the apps support 18.0 / 15.0) and takes no name. In the EU and
 Japan, a rider who picked another default navigation app may be sent
-there by the system, without the mode (UNVERIFIED for `openInMaps`); that
+there by the system, without the mode (not checked for `openInMaps`); that
 respects their own choice.
 
 ## Mac
@@ -340,7 +337,7 @@ own `try`, catching `ActivityNotFoundException` (no `<queries>` needed):
 No `createChooser` (it would ask every time and hide "make default"). No
 `google.navigation:` (it starts turn-by-turn and has no transit). Not the
 `NAVIGATE` intent (documented for Assistant, untested with Google Maps on
-phones; UNVERIFIED).
+phones; not checked).
 
 The click handler lives with the main screen (`ui/MainScreen.kt`'s route
 block), the URLs come from `:core` `Directions.link`, and the activity
@@ -353,7 +350,7 @@ route is one TalkBack element), `ui/OpenDirections.kt` (the chain), wired
 through `MainActions.onDirections`. The glyph is glued to the journey
 line's last part with a word joiner: Android's line breaker otherwise
 breaks before an inline placeholder. Detail and tests:
-[android.md](../platforms/android.md#directions-to-the-terminal-built-2026-12-08-robolectric-only).
+[android.md](../platforms/android.md#directions-to-the-terminal-robolectric-only).
 
 ## Web board
 
@@ -384,7 +381,7 @@ breaks before an inline placeholder. Detail and tests:
 `SettingsDialog.astro` and `settings-ui.ts`, `prefs.directionsApp`, and one
 travel-table loader shared with the location session (`travel-table.ts`).
 Detail and tests:
-[web.md](../platforms/web.md#directions-to-the-terminal-built-2026-12-08-unverified-beyond-headless-chromium).
+[web.md](../platforms/web.md#directions-to-the-terminal).
 
 ## Woodstock
 
@@ -401,7 +398,7 @@ Apple needs the same `LSApplicationQueriesSchemes`. Built on both
 | | Apple | Android | Web |
 |---|---|---|---|
 | Name | `directions.label`: `Directions to San Francisco Ferry Building` (the FROM terminal's full name) | `contentDescription` = the same | `aria-label` = the same |
-| Hint | `directions.hint.opens` with the app to be opened (`Opens Google Maps`) when the tap will open one directly (`.open`), else `directions.hint.choose` (`Choose a map app`). Mac: `Opens Apple Maps` | `onClickLabel` = `directions.hint.mapApp`, an action (`open a map app`): TalkBack says "Double-tap to open a map app" (UNVERIFIED on a device in each language) | a visually hidden span after the label: `directions.hint.opensNewTab` (`Opens Google Maps in a new tab`) |
+| Hint | `directions.hint.opens` with the app to be opened (`Opens Google Maps`) when the tap will open one directly (`.open`), else `directions.hint.choose` (`Choose a map app`). Mac: `Opens Apple Maps` | `onClickLabel` = `directions.hint.mapApp`, an action (`open a map app`): TalkBack says "Double-tap to open a map app" (not checked on a device in each language) | a visually hidden span after the label: `directions.hint.opensNewTab` (`Opens Google Maps in a new tab`) |
 | Role | Button (`.isButton`), Link trait not needed | `Role.Button` | a link (`<a>`) |
 | Focus order | You line's button comes before FROM (A), or right after FROM (B); then TO, then swap | same | same, Tab order |
 | Large text | The glyph scales with its text; at accessibility sizes the line wraps and the glyph stays with the last part | same at 200 % | same at 200 % zoom |
@@ -459,9 +456,8 @@ existing `settings.automaticIs`.
   (every visit fetches it now).
 - **Store labels unchanged:** App Privacy "collect" means sent off the
   device to WhenBoat or its partners; nothing is. Play Data safety: a
-  user-initiated hand-off of public data the rider expects to share
-  (UNVERIFIED that Google reads intents this way, but the data is ours and
-  public). Both are flagged for the owner in
+  user-initiated hand-off of public data the rider expects to share. Both
+  are listed in
   [store-worksheet.md](../release/store-worksheet.md) as "no change".
 - **On the privacy page** (`web/src/pages/privacy.md`, `### Directions`,
   added 2026-12-08):

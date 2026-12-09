@@ -1195,7 +1195,7 @@ Firefox not tried).
   the row where they checked `Not walking?`. Screenshots
   `getting-there-{light,dark,320,large-text,desktop,es,zh-hant}.png`.
 
-### Directions to the terminal (built 2026-12-08, UNVERIFIED beyond headless Chromium)
+### Directions to the terminal
 
 The spec is [directions.md](../design/directions.md#web-board); the
 engine part (the point, the link, the app, the words) is `directions.ts`,
@@ -2029,8 +2029,8 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
 
 ## Not verified
 
-- **Directions (built 2026-12-08) are UNVERIFIED beyond headless
-  Chromium:** that `maps.apple.com/directions` opens Apple Maps from
+- **Directions are checked only in headless Chromium.** Not checked:
+  that `maps.apple.com/directions` opens Apple Maps from
   Safari on iOS 18.4+ and macOS 15.4+ (and what older systems do), that
   Google's link opens the Google Maps app where installed, and how a
   screen reader reads the link inside the journey line.

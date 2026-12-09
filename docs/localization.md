@@ -264,9 +264,9 @@ and Settings' Arrive early; Android `TextLayout.kt` `keepNumbersWhole`, used
 by `forWrapping`, both footnotes (`FootnoteText`, Woodstock's
 `DotSeparatedText` footer), the panel's detail (`detailWithDot`), the rows
 and every line that kept only times together before; the stepper value is
-one line already). What VoiceOver and TalkBack read is unchanged. Found in
-the 1.1 store review (2026-12-09): the zh-Hant and zh-Hans Woodstock
-reminder sheet on iPhone broke `31` / `分鐘`. Tests: Apple
+one line already). What VoiceOver and TalkBack read is unchanged. The
+zh-Hant and zh-Hans Woodstock reminder sheet on iPhone never breaks `31` /
+`分鐘`. Tests: Apple
 `keepsANumberWithItsUnitInEveryLanguage` and
 `everyStepperKeepsItsNumberWithItsUnit`, Android
 `ModelTest.aNumberNeverSplitsFromItsUnitInAnyLanguage` and

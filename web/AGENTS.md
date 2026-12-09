@@ -229,7 +229,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   sentence. The rail is drawn on the panel's foot by `client/track-foot.ts`
   from the pure motion model `client/track-motion.ts` (`RailScene`, pinned
   to `continuum.json` `motion` in `test/track-motion.test.ts`;
-  `../docs/platforms/web.md` "The track"). `live.ts` is the Live Activity's content (`liveContent`, DRAFT
+  `../docs/platforms/web.md` "The track"). `live.ts` is the Live Activity's content (`liveContent`,
   spec `docs/domain/live-activity.md`; pinned by
   `../service/fixtures/live/cases.json` in `test/live.test.ts`): the
   reference the apps' engines follow; the web shows nothing from it. Also

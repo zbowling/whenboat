@@ -947,8 +947,8 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   fresh iPhone 17. A leave alert's request moves the same way, by whole
   days (`AppConfig.alertShift`), when the pinned day is already past: the
   OS drops a calendar trigger in the past, so without it every UI test
-  pinned to an earlier day failed with `The system didn't keep the alert`
-  (review of store-app-fixes, 2026-12-09). `-WBDumpNotifications` reports
+  pinned to an earlier day fails with `The system didn't keep the alert`.
+  `-WBDumpNotifications` reports
   the alert's `fireAt` on the app's clock.
 - **Verified** on an iPhone 17 simulator (iOS 27.2), 2026-12-07: see
   [Screenshots](#live-activity-states). The colors were checked again on
@@ -1683,16 +1683,14 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 ## Boat progress: the answer panel's track (iPhone, iPad, Mac)
 
 The track continuum, the stable rail: spec
-[../design/track-continuum.md](../design/track-continuum.md), owner-approved
-2026-12-08 ("Yes, build it"), in 1.1 (build 6; moved from 1.2 on
-2026-12-09). Built on Apple 2026-12-08
-(every platform draws it: track-continuum.md "What's built"), on the engine
+[../design/track-continuum.md](../design/track-continuum.md), in 1.1.
+Built on Apple (every platform draws it: track-continuum.md "What's built"), on the engine
 (`Engine.continuum`, `Engine.continuumLayout`, pinned by
 `service/fixtures/track/continuum.json`). It replaces the piecewise rail
 of the motion study ([../design/studies/motion/spec-draft.md](../design/studies/motion/spec-draft.md)),
-whose glyphs (the plank pier to shore, the lamp buoy, the owner's decision
-of 2026-12-06), wave and ambient it keeps. Open owner questions B to J are
-built with the spec's defaults. **UNVERIFIED on a device**: built and run
+whose glyphs (the plank pier to shore, the lamp buoy), wave and ambient it keeps.
+Open questions B to J are built with the spec's defaults. **Not checked on
+a device**: built and run
 in iPhone 17 simulators (iOS 27.2) and as package renders.
 
 - **Where.** The app's answer panel only: the iPhone screen, the iPad's and
@@ -1846,7 +1844,7 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
   only the buoy and re-words a caption, Spanish and Traditional Chinese,
   AX5, Wave motion) and `WoodstockTrackTests` (the shuttle's elements, a
   tap on the yellow boat and the buoy, the departed shuttle).
-- **UNVERIFIED:** everything on a device (the haptic, the splash, VoiceOver
+- **Not checked:** everything on a device (the haptic, the splash, VoiceOver
   order and verbosity, the Mac's hover, click and keys, Reduce Motion); the
   lane height in zh and vi beyond the simulator's Traditional Chinese run;
   `@ScaledMetric` at AX2 on a 320 pt device (rendered by the package only).
@@ -2086,9 +2084,10 @@ the menu-bar popover, widgets, the watch, the Live Activity or intents.
   `JourneyWiringTests`, `LocationTests`/`WoodstockLocationTests`
   `testJourneyLine…`. Mac screenshots: not taken.
 
-### Directions to the terminal (built 2026-12-08, UNVERIFIED on a device)
+### Directions to the terminal
 
-Spec: [docs/design/directions.md](../design/directions.md). One quiet
+Spec: [docs/design/directions.md](../design/directions.md). Not checked on
+a device. One quiet
 button on the main screen's route block (iPhone, iPad, the Mac window;
 Woodstock's `DockRoute`), never the menu-bar popover, widgets, the Live
 Activity, the watch or intents (`DirectionsSourceChecks`).
@@ -2941,8 +2940,7 @@ AX2, the answer next, the route below the panel), `increased-contrast-light`
 and `-dark` (Increase Contrast on: the dark set's black page, `#FFD34F`
 number), `timetable` (subtitle `Alameda Landing → Jack London Square`),
 `reminder-sheet` (From and To in dock labels, `Time to Alameda Landing: 8
-min`; the planner's summary then kept the data's names; since 2026-12-09 it
-says `Alameda Landing → Jack London Square`, `WoodstockFlowTests` checks it),
+min`; the planner's summary says `Alameda Landing → Jack London Square`, `WoodstockFlowTests` checks it),
 `reminder-sheet-armed` and `reminder-armed` (from `WoodstockFlowTests`:
 `Boat horn set for 5:16 PM`, the panel's `Reminder set · 5:16 PM` with a
 filled bell as soon as the sheet closes, the filled `ink` bell on the 5:26
