@@ -518,10 +518,28 @@ final class StoreScreenshots: XCTestCase {
         // Pieces seen to stay put while the content moved: pinned.
         var stayed: Set<String> = []
         var now = pieces(root, cards: cards)
+        // Every piece seen so far, where it sits in the content (its frame at offset 0): a
+        // list reports only the rows on screen, so each try adds the rows it saw, and the
+        // solver plans with all of them, not just the last snapshot's.
+        var seen: [String: Piece] = [:]
+        var everPinned: Set<String> = []
         let attempts = 8
         for attempt in 0..<attempts {
             let (edge, pinned) = Self.pinnedTop(now.filter { !$0.card }, top: visibleTop, known: stayed)
             let moving = now.filter { !pinned.contains($0.key) }
+            everPinned.formUnion(pinned)
+            for p in moving {
+                var q = p
+                q.frame = p.frame.offsetBy(dx: 0, dy: offset)
+                q.block = p.block.offsetBy(dx: 0, dy: offset)
+                seen["\(p.key)@\(Int(q.frame.minY.rounded()))"] = q
+            }
+            let known: [Piece] = seen.values.filter { !everPinned.contains($0.key) }.map { p in
+                var q = p
+                q.frame = p.frame.offsetBy(dx: 0, dy: -offset)
+                q.block = p.block.offsetBy(dx: 0, dy: -offset)
+                return q
+            }
             // The first required piece a clean position can show whole (none required: any clean position).
             let options: [(CGRect, CGFloat)?] = required.isEmpty
                 ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
@@ -532,12 +550,12 @@ final class StoreScreenshots: XCTestCase {
             func shift(_ seenBottom: CGFloat?) -> CGFloat? {
                 options.lazy.compactMap {
                     Self.edgeShift(
-                        moving.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset,
+                        known.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset,
                         mayHideUnderTop: mayHideUnderTop, required: $0, fade: band, bottomMargin: bottomMargin,
-                        cards: moving.filter(\.card).map(\.frame), seenTop: moving.map(\.block.minY).min(), seenBottom: seenBottom)
+                        cards: known.filter(\.card).map(\.frame), seenTop: known.map(\.block.minY).min(), seenBottom: seenBottom)
                 }.first
             }
-            guard let t = shift(moving.map(\.block.maxY).max()) ?? shift(nil)
+            guard let t = shift(known.map(\.block.maxY).max()) ?? shift(nil)
             else {
                 let cut = Self.cutPiece(
                     now, top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band,
