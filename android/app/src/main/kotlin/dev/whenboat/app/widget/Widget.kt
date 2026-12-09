@@ -15,8 +15,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.text.TextPaint
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
@@ -71,6 +73,16 @@ object WidgetUpdater {
     /** The leave-by time's size. WidgetNumberClipTest ties the layouts' shadow radius to it. */
     internal const val TIME_SP = 52f
     private const val MESSAGE_LINES = 3
+
+    /** The small stack's padding at each side (widget_small.xml). */
+    private const val SMALL_SIDE_PADDING_DP = 16f
+
+    /** Kept free at the time's end, for the measure's rounding and the font's own side bearing. */
+    private const val TIME_FIT_SLACK_DP = 4f
+
+    /** The time's weight and tracking (widget_small.xml's widget_big). */
+    private const val TIME_WEIGHT = 700
+    private const val TIME_TRACKING = -0.035f
 
     /**
      * A widget has a fixed box, so its text grows with the system font size only
@@ -226,10 +238,12 @@ object WidgetUpdater {
         options: Bundle?,
     ): RemoteViews =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The small stacks' time fits the widget's own width (portrait), when the launcher says it.
+            val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)?.takeIf { it > 0 }?.toFloat()
             RemoteViews(
                 mapOf(
-                    NARROW_SIZE to render(context, state, R.layout.widget_small, boat = false),
-                    SMALL_SIZE to render(context, state, R.layout.widget_small),
+                    NARROW_SIZE to render(context, state, R.layout.widget_small, boat = false, widthDp = width),
+                    SMALL_SIZE to render(context, state, R.layout.widget_small, widthDp = width),
                     mediumMinSize(context.resources.configuration.fontScale) to render(context, state, R.layout.widget_medium),
                 ),
             )
@@ -238,7 +252,13 @@ object WidgetUpdater {
             val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
             val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
             val layout = layoutFor(width.toFloat(), height.toFloat(), context.resources.configuration.fontScale)
-            render(context, state, layout, boat = layout == R.layout.widget_medium || width >= BOAT_MIN_WIDTH_DP)
+            render(
+                context,
+                state,
+                layout,
+                boat = layout == R.layout.widget_medium || width >= BOAT_MIN_WIDTH_DP,
+                widthDp = width.toFloat().takeIf { it > 0 && layout == R.layout.widget_small },
+            )
         }
 
     fun render(
@@ -246,6 +266,7 @@ object WidgetUpdater {
         state: WidgetUiState,
         layout: Int,
         boat: Boolean = true,
+        widthDp: Float? = null,
     ): RemoteViews =
         RemoteViews(context.packageName, layout).apply {
             val leave = state.leave
@@ -255,7 +276,8 @@ object WidgetUpdater {
             // Leave states stack the engine's `Leave 5:00` as `Leave` / `5:00`; others show its headline as one line.
             setText(R.id.widget_lead, leave?.lead)
             setTextViewText(R.id.widget_big, leave?.time ?: state.headline.wordsWhole())
-            setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_DIP, (if (leave != null) TIME_SP else MESSAGE_SP) * scale)
+            val big = if (leave != null) fitTime(context, leave.time, TIME_SP * scale, widthDp) else MESSAGE_SP * scale
+            setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_DIP, big)
             // A time never wraps; a sentence such as `No more boats today` may take three lines.
             setInt(R.id.widget_big, "setMaxLines", if (leave != null) 1 else MESSAGE_LINES)
             colourHeadline(context, leave != null)
@@ -337,6 +359,32 @@ object WidgetUpdater {
             // one, and its widget set is the same in both modes; WhenBoat keeps the layout's ink, which follows it.
             setTextColor(R.id.widget_big, context.getColor(colour))
         }
+    }
+
+    /**
+     * The leave time's size (dp) in a small widget [widthDp] wide: [sizeDp] when the time
+     * fits its line, else the size at which it does. A five-character time (`09:35` on a
+     * 24-hour clock, `10:10` on any) is wider than a phone's 2×2 small stack at 52 sp, and
+     * its single line lost its end (`09:3`, vi store screenshots, 2026-12-09). The medium
+     * layout, and a widget whose width isn't known, keep [sizeDp].
+     */
+    internal fun fitTime(
+        context: Context,
+        time: String,
+        sizeDp: Float,
+        widthDp: Float?,
+    ): Float {
+        val room = (widthDp ?: 0f) - 2 * SMALL_SIDE_PADDING_DP - TIME_FIT_SLACK_DP
+        if (room <= 0f) return sizeDp
+        val paint =
+            TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
+                typeface = Typeface.create(context.resources.getFont(R.font.arimo), TIME_WEIGHT, false)
+                letterSpacing = TIME_TRACKING
+                fontFeatureSettings = "tnum"
+                textSize = sizeDp
+            }
+        val wide = paint.measureText(time)
+        return if (wide <= room) sizeDp else sizeDp * room / wide
     }
 
     /** The layout's text at [scale] × its design size, fixed (dp) so the launcher doesn't scale it again. */
