@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WhenBoat study: track continuum, recommended</title>
+<style>
+  :root {
+    --bg: #FFFFFF; --panel: #F3F8FE; --ink: #0B2545; --ink2: #5B6B82; --blue: #1B6CD8; --rule: #E4ECF6;
+    --fs: 1; --fs-cap: 1; --num: 96px;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ECEEF1; color: #222; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  .study { display: flex; gap: 32px; align-items: flex-start; padding: 24px; flex-wrap: wrap; }
+
+  /* ── Study chrome (not product) ── */
+  .chrome { width: 350px; font-size: 13px; line-height: 1.45; color: #333; }
+  .chrome h1 { font-size: 17px; margin: 0 0 4px; }
+  .chrome h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #777; margin: 18px 0 6px; }
+  .chrome p { margin: 0 0 8px; }
+  .chrome label { display: flex; align-items: center; gap: 8px; min-height: 30px; cursor: pointer; }
+  .chrome input[type=range] { width: 100%; }
+  .chrome .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .chrome button { font: inherit; padding: 6px 10px; border: 1px solid #bbb; background: #fff; border-radius: 8px; cursor: pointer; }
+  .chrome button[aria-pressed=true] { background: #222; color: #fff; border-color: #222; }
+  .chrome .now { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 5.2em; }
+  .legend { display: grid; grid-template-columns: 52px 1fr; gap: 4px 8px; align-items: center; }
+  .legend svg { width: 52px; height: 28px; }
+  .note { color: #666; font-size: 12px; }
+  .chrome ul { margin: 0 0 8px; padding-left: 18px; }
+
+  /* ── The phone ── */
+  .phone { width: 390px; background: var(--bg); color: var(--ink); border-radius: 36px; padding: 18px 16px 24px;
+           box-shadow: 0 0 0 10px #1d1d1f, 0 20px 50px rgba(0,0,0,.25); margin: 10px; transition: background .2s; }
+  .phone.narrow { width: 320px; --num: 84px; }
+  .phone.dark { --bg: #08172A; --panel: #0D2038; --ink: #EAF2FF; --ink2: #93A6C0; --blue: #6EAEFF; --rule: #17304D; }
+  .phone.big { --fs: 1.75; --fs-cap: 1.45; --num: 132px; }
+  .phone.narrow.big { --num: 112px; }
+  .hdr { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; padding: 0 6px 14px; }
+  .hdr svg { width: 34px; height: 17px; }
+  .you { font-size: calc(13px * min(var(--fs), 1.45)); color: var(--ink2); line-height: 1.3; padding: 0 6px 10px; }
+  .you b { font-weight: 500; }
+  .route { padding: 0 6px 12px; }
+  .lbl { font-size: calc(11px * min(var(--fs), 1.45)); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+  .stop { font-size: calc(17px * var(--fs)); font-weight: 500; line-height: 1.25; margin: 1px 0 6px; }
+  .modes { display: flex; justify-content: space-between; padding: 4px 2px 14px; gap: 4px; }
+  .modes button { flex: 1; min-height: 48px; border: 2px solid transparent; border-radius: 26px; background: transparent;
+                  color: var(--ink2); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .modes button svg { width: 26px; height: 26px; }
+  .modes button[aria-checked=true] { border-color: var(--blue); background: var(--panel); color: var(--blue); }
+  .modes button:focus-visible, .hits button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  .panel { background: var(--panel); border-radius: 28px; overflow: hidden; padding-top: 22px; }
+  .txt { padding: 0 22px; }
+  .lead { font-size: calc(22px * var(--fs)); font-weight: 500; color: var(--blue); letter-spacing: -.01em; }
+  .big1 { display: flex; align-items: baseline; gap: 14px; margin: 2px 0 6px; }
+  .num { font-size: var(--num); font-weight: 700; letter-spacing: -.035em; line-height: .95; }
+  .unit { font-size: calc(var(--num) * .46); font-weight: 600; letter-spacing: -.01em; }
+  .head { font-size: min(calc(40px * var(--fs)), 64px); font-weight: 700; letter-spacing: -.02em; line-height: 1.05; margin: 4px 0 10px; }
+  .detail { font-size: calc(20px * var(--fs)); font-weight: 500; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .next { font-size: calc(16px * var(--fs)); color: var(--ink2); line-height: 1.3; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .remind { font-size: calc(15px * var(--fs)); font-weight: 600; color: var(--blue); margin: 16px 0 6px; display: flex; gap: 8px; align-items: center; }
+
+  .foot { position: relative; margin-top: 4px; touch-action: manipulation; }
+  .foot svg.track { display: block; overflow: visible; }
+  .lane { position: relative; transition: none; }
+  .cap, .rest, .measure { position: absolute; top: 2px; font-size: calc(13px * var(--fs-cap)); line-height: 1.3; color: var(--ink2);
+         font-variant-numeric: tabular-nums; white-space: normal; }
+  .cap { transition: opacity .2s ease-in-out; }
+  .cap b { color: var(--ink); font-weight: 600; }
+  .measure { visibility: hidden; left: 16px; }
+  .rest { display: flex; gap: 4px; align-items: center; transition: opacity .2s ease-in-out; }
+  .rest svg { width: 1em; height: 1em; }
+  .hits { position: absolute; inset: 0 0 auto 0; height: 64px; pointer-events: none; }
+  .hits button { position: absolute; top: 4px; width: 44px; height: 56px; margin-left: -22px; padding: 0; border: 0;
+                 background: transparent; border-radius: 10px; pointer-events: none; }
+
+  .rows { margin-top: 10px; padding: 0 8px; }
+  .r { display: flex; gap: 22px; align-items: baseline; padding: 14px 8px; border-bottom: 1px solid var(--rule);
+       font-size: calc(17px * var(--fs)); font-variant-numeric: tabular-nums; border-radius: 8px; transition: background .2s; }
+  .r .t { font-weight: 700; min-width: 3.2em; }
+  .r .s { color: var(--ink2); flex: 1; min-width: 0; }
+  .r.sel .s .lb { color: var(--ink); font-weight: 500; }
+  .r.echo { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+  .full { font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--blue); padding: 16px 8px 4px; }
+  .foot2 { font-size: calc(13px * min(var(--fs), 1.45)); color: var(--ink2); padding: 8px 8px 0; line-height: 1.35; }
+  .demo { display: inline-block; font-size: 11px; color: var(--ink2); border: 1px solid var(--ink2); border-radius: 5px; padding: 0 4px; margin-left: 4px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="study">
+
+<div class="chrome" id="chrome">
+  <h1>Track continuum: recommended</h1>
+  <p>The <b>stable rail</b>, with the judge's grafts. Every sailing keeps its place on the wave (<b>x is time only</b>). Switching how you get there moves only the buoy, your cut-off; the boat just behind it lights up. Tap or hover any boat or the buoy for a caption that names it and says why it looks the way it does.</p>
+  <p class="note">Study only. Illustrative times (SF Ferry Building to Alameda Seaplane, Tue Dec 8). Captions are proposed engine strings, English only. Reach classes are a stand-in: "might make it" for 3 min after a location leave-by, then "can't".</p>
+
+  <h2>Now</h2>
+  <div class="row"><span class="now" id="nowLbl">4:48 PM</span>
+    <button id="minus" aria-label="One minute earlier">−1 min</button>
+    <button id="plus" aria-label="One minute later">+1 min</button>
+    <button id="run" aria-pressed="false">Run clock</button>
+  </div>
+  <input type="range" id="slider" min="980" max="1190" step="1" value="1008" aria-label="Time now">
+  <div class="row note">
+    <button data-jump="990">4:30 boarding</button>
+    <button data-jump="996">4:36 departed</button>
+    <button data-jump="1004">4:44 might make it (walk)</button>
+    <button data-jump="1008">4:48</button>
+    <button data-jump="1021">5:01 leave now (drive)</button>
+  </div>
+
+  <h2>Timetable</h2>
+  <div class="row">
+    <button id="ttA" aria-pressed="true">Alameda (about every 45 min)</button>
+    <button id="ttD" aria-pressed="false">Dense (every 15 min)</button>
+  </div>
+  <p class="note" id="wNote"></p>
+
+  <h2>Appearance and access</h2>
+  <div class="row">
+    <button id="light" aria-pressed="true">Light</button>
+    <button id="dark" aria-pressed="false">Dark</button>
+  </div>
+  <label><input type="checkbox" id="rm"> Reduce Motion</label>
+  <label><input type="checkbox" id="narrow"> 320 pt width</label>
+  <label><input type="checkbox" id="big"> Largest text</label>
+
+  <h2>Legend</h2>
+  <div class="legend" id="legend"></div>
+
+  <h2>Grafted from the other two</h2>
+  <ul class="note">
+    <li>Caption: bold <b>title</b> · status (quiet scrub), tied to its glyph by a hairline and a dot (focus window).</li>
+    <li>Buoy caption carries the plan: <i>Leave by 5:01 · Drive 14 min + 5 min margin</i> (focus window).</li>
+    <li><i>next option, leave 5:46</i> (focus window); <i>might make it if you leave now</i> (quiet scrub).</li>
+    <li>The caption lane is reserved at the widest caption this plan can show, so neither a tap nor a mode switch moves the rows (focus window).</li>
+    <li>Pointer hover on Mac and the web; the 8 % blue wash on the caption's row (quiet scrub).</li>
+  </ul>
+  <h2>Fixes</h2>
+  <ul class="note">
+    <li>A departed boat sails on past the berth, under the pier, never back across the water: it can't sit on the catchable side of a buoy near the pier.</li>
+    <li>A missed boat under the buoy keeps its place; the buoy is drawn in front on a 3 pt halo.</li>
+    <li>The window is sized so a typical headway fits at 288 pt, and a crowded boat shrinks to a bead in its place instead of vanishing.</li>
+  </ul>
+
+  <h2>Try</h2>
+  <p class="note">Switch Walk and Drive: the buoy slides, each boat it passes changes its look as it crosses, and no boat moves. Tap a boat, then switch modes: its caption stays and re-words. Keyboard: Tab to the track, arrows, Enter, Esc.</p>
+</div>
+
+<div class="phone" id="phone">
+  <div class="hdr"><svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" class="m-hull"/><path fill="currentColor" class="m-funnel"/><path fill="var(--blue)" class="m-dash"/></svg>WhenBoat</div>
+  <div class="you" id="you"></div>
+  <div class="route">
+    <div class="lbl">Demo · From</div>
+    <div class="stop">San Francisco Ferry Building</div>
+    <div class="lbl">To</div>
+    <div class="stop">Alameda Seaplane Lagoon</div>
+  </div>
+  <div class="modes" role="radiogroup" aria-label="How you get there" id="modes"></div>
+
+  <div class="panel" id="panel">
+    <div class="txt" id="txt"></div>
+    <div class="foot" id="foot">
+      <svg class="track" id="svg" height="64" aria-hidden="true"></svg>
+      <div class="lane" id="lane"><span class="measure" id="measure" aria-hidden="true"></span><span class="rest" id="rest"></span><span class="cap" id="cap" aria-hidden="true"></span></div>
+      <div class="hits" id="hits" role="group" aria-label="Today's boats on the timetable. Their places aren't tracked."></div>
+    </div>
+  </div>
+  <div class="rows" id="rows"></div>
+  <div class="full">Full timetable</div>
+  <div class="foot2" id="foot2"></div>
+</div>
+</div>
+
+<script>
+"use strict";
+// ───────────────────────── Glyphs ─────────────────────────
+const HULL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const FUNNEL = "M42 32h11l5 8H47z";
+const DASH = "M7 74h17l-2 3H5z";
+const SIL = HULL.split(" M")[0] + " M" + FUNNEL.slice(1);
+const BUOY = "M-5.5 -3.6H-3.6L-2.6 -7.4H2.6L3.6 -3.6H5.5V-1.6Q5.5 2.4 1.5 2.4H-1.5Q-5.5 2.4 -5.5 -1.6Z" +
+  "M-2.13 -9.2L-1.4 -12H1.4L2.13 -9.2Z M-2 -13.8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z";
+document.querySelectorAll(".m-hull").forEach(p => p.setAttribute("d", HULL));
+document.querySelectorAll(".m-funnel").forEach(p => p.setAttribute("d", FUNNEL));
+document.querySelectorAll(".m-dash").forEach(p => p.setAttribute("d", DASH));
+
+// ───────────────────────── Data (illustrative) ─────────────────────────
+const mk = (h, m) => ({ id: `${h}${String(m).padStart(2, "0")}`, dep: h * 60 + m, arr: h * 60 + m + 25 });
+const TIMETABLES = {
+  alameda: [[16,35],[17,20],[18,5],[19,0],[19,45]].map(([h, m]) => mk(h, m)),
+  dense: Array.from({ length: 15 }, (_, i) => { const t = 16 * 60 + 35 + 15 * i; return mk(Math.floor(t / 60), t % 60); }),
+};
+const MODES = {
+  walk:  { name: "Walk",  T: 33, verb: "walk",  you: "33 min walk",  here: true,  foot: "Walk 33 min",  footS: "Walk 33 minutes" },
+  bike:  { name: "Bike",  T: 11, verb: "bike",  you: "11 min bike ride", here: true, foot: "Bike 11 min", footS: "Bike 11 minutes" },
+  drive: { name: "Drive", T: 14, verb: "drive", you: "14 min drive", here: true,  foot: "Drive 14 min", footS: "Drive 14 minutes" },
+  bus:   { name: "Bus or another way", T: 24, verb: null, you: "24 min by bus or another way", here: false,
+           foot: "24 min to the terminal", footS: "24 minutes to the terminal" },
+};
+const ICONS = {
+  walk: '<circle cx="13.5" cy="4" r="2"/><path d="M13 7.5l-2 6 3 3v5.5M11 13.5l-3 2-1.5 4.5M12.2 9.6l3.6 2.6 2.7.3M11.6 8.2l-3.2 1.6-1 3"/>',
+  bike: '<circle cx="6" cy="16" r="3.6"/><circle cx="18" cy="16" r="3.6"/><path d="M6 16l4-7h6l2 7M10 9l3.2 7H6M14 5.5h3l-1 3.5"/>',
+  drive:'<path d="M3.5 16v-3.4l2.2-5.1c.3-.6.8-1 1.5-1h9.6c.7 0 1.2.4 1.5 1l2.2 5.1V16z"/><path d="M4.5 12.4h15"/><path d="M6 16v2.5M18 16v2.5"/><circle cx="7.6" cy="14.2" r=".6"/><circle cx="16.4" cy="14.2" r=".6"/>',
+  bus:  '<rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 10.5h14M8 18v2.5M16 18v2.5"/><circle cx="8.5" cy="14.2" r=".6"/><circle cx="15.5" cy="14.2" r=".6"/>',
+};
+const MARGIN = 5;          // minutes to spare (typed)
+const B = 10;              // BOARDING_LEAD_MINUTES, owner-stated, UNVERIFIED
+const LINGER = 2;          // TRACK_LINGER_MINUTES
+const TIGHT = 3;           // STAND-IN for the engine's reach class: "tight" this long after a location leave-by, then "cannot"
+const MIN_GAP = 44;        // TRACK_OVERLAP: hull centers closer than this collide
+const BEAD_CLEAR = 24;     // a bead needs this much room from a hull center (half a hull + 4)
+const ABOVE = 26;          // drawing room above the wave box
+const NARROW_USABLE = 288 - 53 - 61;   // xBerth − xStartBow at the narrowest panel (174 pt)
+
+// ───────────────────────── Engine (proposed) ─────────────────────────
+const h12 = m => { const h = Math.floor(m / 60) % 12 || 12; return `${h}:${String(m % 60).padStart(2, "0")}`; };
+const spokenT = m => `${h12(m)} ${Math.floor(m / 60) >= 12 ? "PM" : "AM"}`;
+const ceil10 = v => Math.ceil(v / 10) * 10, floor10 = v => Math.floor(v / 10) * 10;
+const median = xs => { const s = xs.slice().sort((a, b) => a - b); return s[Math.floor((s.length - 1) / 2)]; };
+
+// The window W: per route and plan, never per mode (so a mode switch never rescales the rail).
+function trackWindow(sailings) {
+  const gaps = sailings.slice(1).map((s, i) => s.dep - sailings[i].dep);
+  const h = median(gaps);                                           // typicalHeadwayMinutes (engine, pinned)
+  const effs = Object.values(MODES).map(m => m.T + MARGIN);
+  const tSlow = Math.max(...effs), mSlow = tSlow - B;
+  const want = Math.min(150, Math.max(60, ceil10(tSlow + 20), ceil10(2.5 * h)));
+  const fit = floor10(h * NARROW_USABLE / MIN_GAP);                 // one headway ≥ 44 pt at 288 pt
+  const floor = ceil10(mSlow + 10);                                 // the slowest mode's buoy keeps room on the rail
+  return { W: Math.max(floor, Math.min(want, fit)), h, want, fit, floor };
+}
+
+function rail(now, modeKey, sailings, W) {
+  const mode = MODES[modeKey];
+  const Te = mode.T + MARGIN;
+  const boats = [];
+  let target = null, next = null;
+  for (const s of sailings) {
+    if (now >= s.dep + LINGER) continue;
+    const leaveBy = s.dep - Te;
+    let role;
+    if (now >= s.dep) role = "departed";
+    else if (now > leaveBy) role = "missed";
+    else if (!target) role = "target";
+    else role = "later";
+    const late = now - leaveBy;
+    const b = { ...s, leaveBy, role, boarding: now >= s.dep - B && now < s.dep,
+                reach: role === "missed" && mode.here ? (late <= TIGHT ? "tight" : "cannot") : null,
+                m: Math.max(0, s.dep - B - now), age: now - s.dep };
+    if (role === "target") target = b;
+    if (role === "later" && !next) { next = b; b.next = true; }
+    boats.push(b);
+  }
+  const M = Te - B; // the buoy's minutes before the pier: mode only, never time
+  return { mode, modeKey, Te, boats, target, next, M, now, W };
+}
+
+// The caption: proposed engine output `track.marks[].caption {title, status}` and `.spoken`. English shown.
+function caption(a, b) {
+  if (b === "buoy") {
+    const t = a.target;
+    return { title: `Leave by ${h12(t.leaveBy)}`, status: `${a.mode.foot} + ${MARGIN} min margin`,
+             spoken: `Your leave-by, ${spokenT(t.leaveBy)}, for the ${spokenT(t.dep)} ferry. ${a.mode.footS}, plus ${MARGIN} minutes' margin.` };
+  }
+  const title = `${h12(b.dep)} ferry`, T = spokenT(b.dep);
+  const cant = a.mode.verb ? `can't ${a.mode.verb} there in time` : null;
+  switch (b.role) {
+    case "target": {
+      const now = b.leaveBy === a.now;
+      if (b.boarding) return { title, status: "your boat · likely boarding", spoken: `${T} ferry. Your boat, likely boarding. Leave ${now ? "now" : "by " + spokenT(b.leaveBy)}.` };
+      return { title, status: `your boat · ${now ? "leave now" : "leave by " + h12(b.leaveBy)}`,
+               spoken: `${T} ferry. Your boat. ${now ? "Leave now" : "Leave by " + spokenT(b.leaveBy)}.` };
+    }
+    case "later":
+      return b.next
+        ? { title, status: `next option, leave ${h12(b.leaveBy)}`, spoken: `${T} ferry. Next option. Leave at ${spokenT(b.leaveBy)}.` }
+        : { title, status: `leave ${h12(b.leaveBy)}`, spoken: `${T} ferry. Leave at ${spokenT(b.leaveBy)}.` };
+    case "missed": {
+      if (b.boarding) {
+        const tail = b.reach === "tight" ? " · might make it" : b.reach === "cannot" ? " · can't make it" : "";
+        const tailS = b.reach === "tight" ? " You might make it if you leave now." : b.reach === "cannot" ? ` You can't ${a.mode.verb} there in time.` : " Past your leave time.";
+        return { title, status: `likely boarding${tail}`, spoken: `${T} ferry. Likely boarding.${tailS}` };
+      }
+      if (b.reach === "tight") return { title, status: "might make it if you leave now", spoken: `${T} ferry. Past your leave time. You might make it if you leave now.` };
+      if (b.reach === "cannot") return { title, status: cant, spoken: `${T} ferry. You ${cant}.` };
+      return { title, status: "past your leave time", spoken: `${T} ferry. Past your leave time.` };
+    }
+    case "departed":
+      return { title, status: "departed", spoken: `${T} ferry. Departed.` };
+  }
+}
+// The widest boat caption any state can show (engine-pinned per language, like today's LANE_WIDEST_LABEL).
+const WIDEST_BOAT = ["your boat · leave by 12:58", "next option, leave 12:58", "might make it if you leave now",
+  "can't drive there in time", "likely boarding · can't make it", "likely boarding · might make it", "your boat · likely boarding"]
+  .map(s => `<b>12:45 ferry</b> · ${s}`);
+const capHTML = c => `<b>${c.title}</b> · ${c.status}`;
+
+// ───────────────────────── Layout (time only) ─────────────────────────
+function geometry(width, W) {
+  const xDock = width - 72;          // docked boat's center (spec §2.1)
+  const xBerth = xDock + 19;         // docked bow
+  const xStartBow = 42 + 19;         // parked boat: center on 42
+  const lin = m => xBerth - (Math.min(m, W) / W) * (xBerth - xStartBow);
+  return { width, xDock, xBerth, xStartBow, lin };
+}
+
+function layout(a, g) {
+  const buoy = a.target && a.M > 0 && a.M < a.W ? { x: Math.min(g.lin(a.M) + 6, g.xBerth - 8) } : null;
+  // Priority for the overlap rule: your boat, the boarding boat, later (soonest first), missed (latest first), departed, parked.
+  const prio = b => b.role === "target" ? 0 : b.boarding ? 1 : b.role === "later" ? 2 + b.m / 1000 :
+                    b.role === "missed" ? 3 - b.m / 1000 : 4;
+  let parkedSeen = false;
+  const cand = [];
+  for (const b of a.boats) {
+    let bow, op = 1, p = prio(b), look, parked = false;
+    if (b.role === "departed") {
+      // FIX: a departed boat sails on past the berth (its stern clear of any buoy), under the pier, never back across the water.
+      bow = g.xBerth + 42 + 10 * Math.min(1, (b.age + 0.5) / LINGER); op = b.age < 1 ? 0.55 : 0.32; look = "gone";
+    } else if (b.m > a.W) {
+      if (parkedSeen) continue; parkedSeen = true; bow = g.lin(a.W); p = 5; parked = true; look = "outline";
+    } else {
+      bow = g.lin(b.m); look = b.role === "target" ? "solid" : b.role === "later" ? "outline" : "dashed";
+    }
+    // Only when the buoy is clamped near the pier: a catchable bow is held at the float (at most about 2 pt).
+    if (buoy && (b.role === "target" || b.role === "later")) bow = Math.min(bow, buoy.x - 6);
+    cand.push({ b, bow, cx: bow - 19, op, p, look, parked });
+  }
+  cand.sort((x, y) => x.p - y.p);
+  const drawn = [];
+  for (const c of cand) {
+    const hit = drawn.some(d => !d.bead && Math.abs(d.cx - c.cx) < MIN_GAP);
+    if (!hit) { drawn.push(c); continue; }
+    // Crowded: shrink to a bead in its own place instead of vanishing (never the lit boat or a departed one).
+    // A bead's right edge is the bow (its time); a crowded parked boat waits as a bead at the rail's very start.
+    const bow = c.parked ? 19 : c.bow, bx = bow - 3;
+    const roomy = drawn.every(d => Math.abs(d.cx - bx) >= (d.bead ? 10 : BEAD_CLEAR));
+    if (c.look !== "solid" && c.look !== "gone" && roomy) drawn.push({ ...c, bow, cx: bx, bead: true, look: c.look === "dashed" ? "ring" : "bead" });
+  }
+  return { drawn, buoy };
+}
+
+// ───────────────────────── Wave ─────────────────────────
+function waveUnitsY(u) {
+  const m = ((u % 200) + 200) % 200, rising = m < 100, local = rising ? m : m - 100;
+  const bx = t => 3*(1-t)*(1-t)*t*40 + 3*(1-t)*t*t*60 + t*t*t*100;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 18; i++) { const mid = (lo+hi)/2; if (bx(mid) < local) lo = mid; else hi = mid; }
+  const t = (lo+hi)/2, mt = 1-t, y0 = rising ? 22 : 14, y1 = rising ? 14 : 22;
+  return y0*mt*mt*mt + 3*y0*mt*mt*t + 3*y1*mt*t*t + y1*t*t*t;
+}
+const waveY = (x, w, ph) => waveUnitsY(x * 390 / w - ph);
+function wavePath(w) {
+  const sx = w / 390, n = v => Math.round(v*100)/100, pt = (u, y) => `${n(u*sx)} ${y}`;
+  let d = `M${pt(-400,22)}`;
+  for (let u = -400; u < 600; u += 200) d += `C${pt(u+40,22)} ${pt(u+60,14)} ${pt(u+100,14)}C${pt(u+140,14)} ${pt(u+160,22)} ${pt(u+200,22)}`;
+  return d;
+}
+
+// ───────────────────────── Tweens ─────────────────────────
+const clock = () => performance.now() / 1000;
+const easeIO = p => 0.5 - 0.5 * Math.cos(Math.PI * p);       // ease-in-out (sine), invertible
+const easeIOinv = y => Math.acos(1 - 2 * y) / Math.PI;
+const tw = v => ({ from: v, to: v, start: 0, dur: 0, ease: easeIO });
+function tv(t, n = clock()) {
+  if (n < t.start) return t.from;
+  if (t.dur <= 0 || n >= t.start + t.dur) return t.to;
+  return t.from + (t.to - t.from) * t.ease((n - t.start) / t.dur);
+}
+function go(t, to, dur, delay = 0, ease = easeIO) {
+  const n = clock(); const cur = tv(t, n);
+  t.from = cur; t.to = to; t.start = n + delay; t.dur = dur; t.ease = ease;
+}
+
+// ───────────────────────── State ─────────────────────────
+const S = { now: 1008, mode: "drive", tt: "alameda", dark: false, rm: false, narrow: false, big: false,
+            cap: null /* {key, until, hover} */, run: null, freeze: false };
+const $ = id => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
+
+const svg = $("svg");
+const L = {};
+function buildSvg() {
+  svg.innerHTML = "";
+  const defs = el("defs"); const cp = el("clipPath", { id: "over" }); L.clip = el("rect", { x: 0, y: -40, width: 10, height: 140 });
+  cp.append(L.clip); defs.append(cp); svg.append(defs);
+  L.waveU = el("path", { fill: "none", stroke: "var(--blue)", "stroke-width": 2, "stroke-linecap": "round", opacity: .7 });
+  L.missed = el("g"); L.buoyG = el("g"); L.later = el("g"); L.target = el("g"); L.pier = el("g");
+  L.waveO = el("path", { fill: "none", stroke: "var(--blue)", "stroke-width": 2, "stroke-linecap": "round", opacity: .7 });
+  const wo = el("g", { "clip-path": "url(#over)" }, L.waveO);
+  const wu = el("g", { transform: `translate(0 ${ABOVE})` }, L.waveU);
+  const woT = el("g", { transform: `translate(0 ${ABOVE})` }, wo);
+  // The caption's tie: a hairline and a dot from the glyph down to the caption lane.
+  L.tieLine = el("line", { stroke: "var(--ink2)", "stroke-width": 1, "stroke-linecap": "round" });
+  L.tieDot = el("circle", { r: 1.5, fill: "var(--ink2)" });
+  L.tie = el("g", { opacity: 0 }, L.tieLine, L.tieDot);
+  svg.append(wu, L.missed, L.buoyG, L.later, L.target, L.pier, woT, L.tie);
+  // Buoy: in front of missed and departed boats, each shape over a 3 pt panel halo.
+  L.buoy = el("g", {}, el("path", { d: BUOY, fill: "var(--panel)", stroke: "var(--panel)", "stroke-width": 3, "stroke-linejoin": "round" }),
+                       el("path", { d: BUOY, fill: "var(--ink)" }));
+  L.buoyG.append(L.buoy);
+  L.deck = []; L.pilings = [];
+  for (const halo of [true, false]) {
+    const c = halo ? "var(--panel)" : "var(--ink2)", add = halo ? 1.5 : 0;
+    const deck = el("path", { stroke: c, "stroke-width": 3.25 + add, "stroke-linecap": "round", fill: "none" });
+    const bol = el("path", { stroke: c, "stroke-width": 3.5 + add, "stroke-linecap": "round", fill: "none" });
+    L.pier.append(deck, bol); L.deck.push([deck, bol]);
+    for (let i = 0; i < 3; i++) { const p = el("path", { stroke: c, "stroke-width": 2.5 + add, fill: "none" }); L.pier.append(p); L.pilings.push(p); }
+  }
+}
+buildSvg();
+
+const glyphs = new Map(); // sailing id → glyph (identity across every mode switch)
+const INNER = "translate(-20 -18.8) scale(.4) translate(0 -30)";
+function makeGlyph(id) {
+  const outer = el("g", { "data-id": id });
+  const mkL = kids => el("g", { transform: INNER, opacity: 0 }, ...kids);
+  const sw = 1.5 / .4, dash = `${2.5/.4} ${2/.4}`;
+  const looks = {
+    solid: mkL([el("path", { d: HULL, fill: "var(--ink)", "fill-rule": "evenodd" }), el("path", { d: FUNNEL, fill: "var(--ink)" }), el("path", { d: DASH, fill: "var(--blue)" })]),
+    outline: mkL([el("path", { d: SIL, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": sw, "stroke-linejoin": "round" })]),
+    dashed: mkL([el("path", { d: SIL, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": sw, "stroke-dasharray": dash, "stroke-linejoin": "round" })]),
+    gone: mkL([el("path", { d: SIL, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": sw, "stroke-dasharray": dash, "stroke-linejoin": "round" })]),
+    bead: el("g", { opacity: 0 }, el("circle", { cx: 0, cy: -3.5, r: 3, fill: "var(--ink2)" })),
+    ring: el("g", { opacity: 0 }, el("circle", { cx: 0, cy: -3.5, r: 3, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": 1.4, "stroke-dasharray": "2 1.4" })),
+  };
+  for (const g of Object.values(looks)) outer.append(g);
+  const lk = {}; for (const k of Object.keys(looks)) lk[k] = tw(0);
+  return { id, outer, looks, lk, x: tw(0), op: tw(0), look: null, layer: null, wob: -99, off: Math.random() * 6, dead: false, m: null };
+}
+const buoyS = { x: tw(0), op: tw(0), shown: false, wob: -99 };
+
+// ───────────────────────── Render (state → tweens) ─────────────────────────
+let A = null, LAY = null, G = null, WIN = null;
+function layerFor(look) { return look === "solid" ? L.target : look === "outline" || look === "bead" ? L.later : L.missed; }
+
+function render(reason) {
+  const width = S.narrow ? 288 : 358;
+  const sailings = TIMETABLES[S.tt];
+  WIN = trackWindow(sailings);
+  G = geometry(width, WIN.W);
+  svg.setAttribute("width", width); svg.setAttribute("viewBox", `0 0 ${width} 64`);
+  const old = A;
+  A = rail(S.now, S.mode, sailings, WIN.W);
+  LAY = layout(A, G);
+  const rm = S.rm;
+  const instant = reason === "init" || reason === "geom" || reason === "plan";
+  if (reason === "plan") { for (const g of glyphs.values()) g.outer.remove(); glyphs.clear(); }
+
+  // The buoy (mode-only position).
+  const bx0 = tv(buoyS.x), wasShown = buoyS.shown;
+  if (LAY.buoy) {
+    if (!wasShown || instant) { buoyS.x = tw(LAY.buoy.x); go(buoyS.op, 1, instant ? 0 : (rm ? .2 : .3)); }
+    else if (reason === "mode" && !rm) go(buoyS.x, LAY.buoy.x, .6);
+    else if (Math.abs(bx0 - LAY.buoy.x) > .5) {
+      if (rm && reason === "mode") { buoyS.op = tw(0); go(buoyS.op, 1, .2); }   // Reduce Motion: a 200 ms fade at the new place
+      buoyS.x = tw(LAY.buoy.x);
+    }
+    buoyS.shown = true;
+  } else if (wasShown) { go(buoyS.op, 0, .2); buoyS.shown = false; }
+  const sliding = reason === "mode" && !rm && wasShown && LAY.buoy && Math.abs(bx0 - LAY.buoy.x) > .5;
+
+  // As the buoy slides, when does it cross each bow? The light hops in one beat at the crossing of the old or new lit boat.
+  const crossY = bow => sliding ? (bow - bx0) / (LAY.buoy.x - bx0) : null;
+  const crossDelay = bow => { const y = Math.min(1, Math.max(0, crossY(bow))); return Math.max(0, .6 * easeIOinv(y) - .125); };
+  let handoff = null;
+  if (sliding && old && old.target && A.target && old.target.id !== A.target.id) {
+    for (const id of [A.target.id, old.target.id]) {
+      const d = LAY.drawn.find(d => d.b.id === id); const y = d ? crossY(d.bow) : null;
+      if (handoff == null && y != null && y > 0 && y < 1) handoff = crossDelay(d.bow);
+    }
+    if (handoff == null) handoff = .3 - .125;
+  }
+
+  const seen = new Set();
+  for (const d of LAY.drawn) {
+    seen.add(d.b.id);
+    let g = glyphs.get(d.b.id);
+    const fresh = !g || g.dead;
+    if (fresh) {
+      if (g) g.outer.remove();
+      g = makeGlyph(d.b.id); glyphs.set(d.b.id, g);
+      g.x = tw(d.bow); g.op = tw(0); go(g.op, d.op, instant ? 0 : (rm ? .2 : .3));
+      g.look = d.look; g.lk[d.look] = tw(1);
+      layerFor(d.look).append(g.outer); g.layer = layerFor(d.look);
+    } else {
+      // x: a one-minute step glides 1.2 s; a scrub or width change is placed. Never on a mode switch.
+      const dm = g.m == null ? 0 : Math.abs(g.m - d.b.m);
+      if (Math.abs(tv(g.x) - d.bow) > .2) {
+        if (!rm && reason === "time" && (dm === 1 || d.b.role === "departed") && !instant) go(g.x, d.bow, 1.2);
+        else g.x = tw(d.bow);
+      }
+      go(g.op, d.op, rm ? .2 : (d.b.role === "departed" ? 1.2 : .3));
+      if (g.look !== d.look) {
+        let dur = rm ? .2 : (reason === "mode" ? .25 : .6), delay = 0;
+        if (sliding) {
+          const isHandoff = d.look === "solid" || g.look === "solid";
+          delay = isHandoff && handoff != null ? handoff : crossDelay(d.bow);
+        }
+        go(g.lk[g.look], 0, dur, delay); go(g.lk[d.look], 1, dur, delay);
+        const lay = layerFor(d.look);
+        if (lay !== g.layer) { const gg = g; setTimeout(() => { lay.append(gg.outer); gg.layer = lay; }, (delay + dur / 2) * 1000); }
+        g.look = d.look;
+      }
+    }
+    g.m = d.b.m; g.d = d;
+  }
+  for (const [id, g] of glyphs) if (!seen.has(id) && !g.dead) {
+    g.dead = true; go(g.op, 0, .2);
+    setTimeout(() => { if (g.dead) { g.outer.remove(); if (glyphs.get(id) === g) glyphs.delete(id); } }, 260);
+  }
+
+  if (reason === "mode" && S.cap && !S.cap.hover) S.cap.until = clock() + 4;   // the caption follows its sailing and restarts its 4 s
+  renderText(reason, old);
+  renderHits();
+  sizeLane();
+  renderCaption(reason === "mode");
+  renderRows();
+  $("wNote").textContent = `Window W = ${WIN.W} min (typical headway ${WIN.h} min; wanted ${WIN.want}, fits at 288 pt up to ${WIN.fit}, buoy room at least ${WIN.floor}).`;
+}
+
+// ───────────────────────── Panel text, rows, mode picker ─────────────────────────
+function renderText(reason, old) {
+  const a = A, t = a.target, txt = $("txt");
+  let h;
+  if (!t) h = `<div class="head">No more boats today</div><div class="next">The last ${a.mode.verb ? "you can " + a.mode.verb + " to" : "you can make"} has gone.</div>`;
+  else {
+    const n = t.leaveBy - a.now;
+    const by = a.mode.here ? "Leave here by" : "Leave by";
+    let top;
+    if (n <= 0) top = `<div class="head">Leave now</div>`;
+    else if (n < 60) top = `<div class="lead">Leave in</div><div class="big1"><span class="num">${n}</span><span class="unit">min</span></div>`;
+    else top = `<div class="head">Leave at ${h12(t.leaveBy)}</div>`;
+    h = `${top}<div class="detail">${by} ${h12(t.leaveBy)} · ${h12(t.dep)} ferry</div>` +
+        (a.next ? `<div class="next">Next option: leave ${h12(a.next.leaveBy)}</div>` : "") +
+        `<div class="remind"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>Remind me to leave</div>`;
+  }
+  if (txt.innerHTML !== h) {
+    txt.innerHTML = h;
+    if (reason === "mode" || (old && old.target && t && old.target.id !== t.id)) txt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: "ease-in-out" });
+  }
+  $("you").innerHTML = `<b>You</b> · ${a.mode.here ? "1.6 mi away · " : ""}${a.mode.you}`;
+  $("foot2").innerHTML = `${a.mode.here ? a.mode.you + " from here" : a.mode.foot} + ${MARGIN} min margin<br>San Francisco Bay Ferry timetable (study copy) <span class="demo">Demo</span>`;
+  $("nowLbl").textContent = spokenT(S.now);
+  $("slider").value = S.now;
+}
+function renderRows() {
+  const a = A, capId = S.cap && S.cap.key !== "buoy" ? S.cap.key : null;
+  const list = TIMETABLES[S.tt].filter(s => s.dep + LINGER > a.now).slice(0, 6)
+    .map(s => a.boats.find(b => b.id === s.id) || { ...s, role: "gone" });
+  $("rows").innerHTML = list.map(b => {
+    let s;
+    const arr = `arrives ${h12(b.arr)}`;
+    if (b.role === "departed") s = `departed · ${arr}`;
+    else if (b.role === "missed") s = `${b.boarding ? "likely boarding" : b.reach === "cannot" && a.mode.verb ? `can't ${a.mode.verb} there in time` : b.reach === "tight" ? "leave now · might make it" : "past leave time"} · ${arr}`;
+    else s = `<span class="lb">leave ${h12(b.leaveBy)}</span> · ${arr}`;
+    return `<div class="r${b.role === "target" ? " sel" : ""}${capId === b.id ? " echo" : ""}"><span class="t">${h12(b.dep)}</span><span class="s">${s}</span></div>`;
+  }).join("");
+}
+function renderModes() {
+  $("modes").innerHTML = Object.entries(MODES).map(([k, m]) =>
+    `<button role="radio" aria-checked="${k === S.mode}" aria-label="${m.name}" title="${m.name}" data-mode="${k}" tabindex="${k === S.mode ? 0 : -1}">` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg></button>`).join("");
+}
+
+// ───────────────────────── Tap, hover, caption, accessibility ─────────────────────────
+function targets() {
+  const list = LAY.drawn.map(d => ({ key: d.b.id, x: d.cx, d }));
+  if (LAY.buoy) list.push({ key: "buoy", x: LAY.buoy.x });
+  return list;
+}
+function renderHits() {
+  // One element per drawn glyph, in departure order, the buoy right after its boat: what VoiceOver/TalkBack and Tab walk.
+  const hits = $("hits");
+  const ordered = targets().filter(t => t.key !== "buoy").sort((p, q) => p.d.b.dep - q.d.b.dep);
+  if (LAY.buoy) { const i = ordered.findIndex(t => A.target && t.key === A.target.id); ordered.splice(i + 1, 0, targets().find(t => t.key === "buoy")); }
+  const focused = document.activeElement && document.activeElement.parentElement === hits ? document.activeElement.dataset.key : null;
+  hits.innerHTML = "";
+  for (const t of ordered) {
+    const c = caption(A, t.key === "buoy" ? "buoy" : t.d.b);
+    const b = document.createElement("button");
+    b.dataset.key = t.key; b.style.left = `${t.x}px`; b.setAttribute("aria-label", c.spoken);
+    b.tabIndex = -1;
+    b.addEventListener("click", e => { e.stopPropagation(); select(t.key); });
+    hits.append(b);
+  }
+  const btns = [...hits.children];
+  const f = btns.find(b => b.dataset.key === focused) || btns.find(b => b.dataset.key === (A.target && A.target.id)) || btns[0];
+  if (f) { f.tabIndex = 0; if (focused) f.focus({ preventScroll: true }); }
+}
+$("hits").addEventListener("keydown", e => {
+  const btns = [...$("hits").children]; if (!btns.length) return;
+  const byX = btns.slice().sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left));
+  let i = byX.indexOf(document.activeElement), j = i;
+  if (e.key === "ArrowRight") j = Math.min(byX.length - 1, i + 1);
+  else if (e.key === "ArrowLeft") j = Math.max(0, i - 1);
+  else if (e.key === "Home") j = 0; else if (e.key === "End") j = byX.length - 1;
+  else if (e.key === "Escape") { S.cap = null; renderCaption(); renderRows(); return; }
+  else return;
+  e.preventDefault(); byX.forEach(b => b.tabIndex = -1); byX[j].tabIndex = 0; byX[j].focus(); select(byX[j].dataset.key, true);
+});
+function nearest(clientX, clientY) {
+  const r = $("svg").getBoundingClientRect(); const x = clientX - r.left;
+  if (clientY - r.top > 70 || clientY - r.top < 0) return null;
+  let best = null;
+  for (const t of targets()) { const dx = Math.abs(t.x - x); if (dx <= 36 && (!best || dx < best.dx)) best = { ...t, dx }; }
+  return best;
+}
+$("foot").addEventListener("click", e => {
+  // Tap: the nearest glyph along the track (within 36 pt); open water dismisses.
+  const best = nearest(e.clientX, e.clientY);
+  if (best) select(best.key); else { S.cap = null; renderCaption(); renderRows(); }
+});
+// Pointer hover (Mac, web): rest 300 ms on a glyph and its caption shows, no wobble; leaving hides it; a click pins it.
+let hoverT = null, hoverKey = null;
+$("foot").addEventListener("pointermove", e => {
+  if (e.pointerType !== "mouse") return;
+  const best = nearest(e.clientX, e.clientY), key = best ? best.key : null;
+  if (key === hoverKey) return;
+  hoverKey = key; clearTimeout(hoverT);
+  if (S.cap && S.cap.hover && !key) { S.cap = null; renderCaption(); renderRows(); }
+  if (key) hoverT = setTimeout(() => { if (!S.cap || S.cap.hover) { S.cap = { key, until: Infinity, hover: true }; renderCaption(); renderRows(); } }, 300);
+});
+$("foot").addEventListener("pointerleave", () => {
+  clearTimeout(hoverT); hoverKey = null;
+  if (S.cap && S.cap.hover) { S.cap = null; renderCaption(); renderRows(); }
+});
+function select(key, quiet = false) {
+  const n = clock();
+  if (S.cap && !S.cap.hover && S.cap.key === key && n < S.cap.until - .3 && !quiet) S.cap = null;   // a second tap dismisses
+  else {
+    S.cap = { key, until: n + 4, hover: false };
+    if (!S.rm && !quiet) { if (key === "buoy") buoyS.wob = n; else { const g = glyphs.get(key); if (g) g.wob = n; } }
+  }
+  renderCaption(); renderRows();
+}
+const laneInset = 16;
+function sizeLane() {
+  // Reserved at the widest caption this plan can show (every boat state, and the buoy in every offered mode), at this
+  // width and text size: a tap, a mode switch or a minute never changes it, so the rows never move.
+  const m = $("measure"), lane = $("lane"), w = G.width - 2 * laneInset;
+  m.style.width = `${w}px`;
+  const cands = WIDEST_BOAT.concat(Object.values(MODES).map(md => `<b>Leave by 12:58</b> · ${md.foot} + ${MARGIN} min margin`));
+  let lines = 1; m.innerHTML = "x"; const lh = m.offsetHeight;
+  for (const c of cands) { m.innerHTML = c; lines = Math.max(lines, Math.round(m.offsetHeight / lh)); }
+  lane.style.height = `${lines * lh + 10}px`;
+}
+function renderCaption(reworded = false) {
+  const cap = $("cap"), rest = $("rest");
+  const width = G.width;
+  const boarding = A.boats.find(b => b.boarding && LAY.drawn.some(d => d.b.id === b.id));
+  rest.innerHTML = boarding ? `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2.6L18.4 17.2H1.6Z" stroke-linejoin="round"/><path d="M10 7.7V11.7"/><circle cx="10" cy="14.4" r=".6" fill="currentColor"/></svg>Likely boarding` : "";
+  rest.style.left = ""; rest.style.right = `${Math.max(22, width - G.xDock - 50)}px`;
+  let c = null, x = 0;
+  if (S.cap) {
+    const t = targets().find(t => t.key === S.cap.key);
+    if (t) { c = caption(A, t.key === "buoy" ? "buoy" : t.d.b); x = t.x; } else S.cap = null;
+  }
+  if (c) {
+    const html = capHTML(c);
+    if (cap.innerHTML !== html) { cap.innerHTML = html; if (reworded && !S.rm) cap.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 250, easing: "ease-in-out" }); }
+    cap.style.maxWidth = `${width - 2 * laneInset}px`; cap.style.left = "0px";
+    const w = cap.offsetWidth;
+    cap.style.left = `${Math.max(laneInset, Math.min(width - laneInset - w, x - w / 2))}px`;
+    cap.style.opacity = 1; rest.style.opacity = 0;
+  } else { cap.style.opacity = 0; rest.style.opacity = 1; }
+  L.tieKey = c ? S.cap.key : null;
+}
+
+// ───────────────────────── Frame loop ─────────────────────────
+let tieOp = tw(0), tieWas = null;
+function frame() {
+  const n = clock(), w = G.width, rm = S.rm;
+  const still = rm || S.freeze;
+  const ph = still ? 0 : (n / 60 * 200) % 200;
+  const shift = ph * w / 390;
+  const d = wavePath(w);
+  if (L.waveU.getAttribute("d") !== d) { L.waveU.setAttribute("d", d); L.waveO.setAttribute("d", d); }
+  L.waveU.setAttribute("transform", `translate(${shift.toFixed(2)} 0)`);
+  L.waveO.setAttribute("transform", `translate(${shift.toFixed(2)} 0)`);
+  L.clip.setAttribute("x", G.xBerth); L.clip.setAttribute("width", w - G.xBerth + 4);
+  for (let i = 0; i < 2; i++) {
+    const [deck, bol] = L.deck[i];
+    deck.setAttribute("d", `M${G.xBerth + 3} ${ABOVE + 5}H${w + 4}`);
+    bol.setAttribute("d", `M${G.xBerth + 8} ${ABOVE + 2.2}V${ABOVE + 3}`);
+    [11, 26, 41].forEach((dx, k) => { const px = G.xBerth + dx;
+      L.pilings[i * 3 + k].setAttribute("d", `M${px} ${ABOVE + 5}V${(ABOVE + waveY(px, w, ph) + 1).toFixed(2)}`); });
+  }
+  const pos = {};
+  for (const g of glyphs.values()) {
+    const bow = tv(g.x, n), bead = g.d && g.d.bead, cx = bead ? bow - 3 : bow - 19;
+    let bob = 0, tilt = 0;
+    if (!still && !bead) { const p = 2 * Math.PI * (n + g.off) / 6; bob = 1.5 * Math.sin(p); tilt = 1.2 * Math.sin(p + 1.1); }
+    const wt = n - g.wob;
+    if (wt >= 0 && wt < 2 && !rm) { const env = Math.min(1, wt / .15) * Math.min(1, (2 - wt) / .6);
+      tilt += 3 * Math.sin(2 * Math.PI * wt / .8) * env; bob += 1.2 * Math.sin(2 * Math.PI * wt / 1.2) * env; }
+    const y = ABOVE + waveY(cx, w, ph) + 3.5 + bob;
+    g.outer.setAttribute("transform", `translate(${cx.toFixed(2)} ${y.toFixed(2)}) rotate(${tilt.toFixed(2)})`);
+    g.outer.setAttribute("opacity", tv(g.op, n).toFixed(3));
+    for (const [k, gl] of Object.entries(g.looks)) gl.setAttribute("opacity", tv(g.lk[k], n).toFixed(3));
+    pos[g.id] = { x: cx, y: y + (bead ? 1 : 3) };
+  }
+  const bx = tv(buoyS.x, n); let rot = 6; const wt = n - buoyS.wob;
+  if (wt >= 0 && wt < 2 && !rm) rot += 3 * Math.sin(2 * Math.PI * wt / .8) * Math.min(1, wt / .15) * Math.min(1, (2 - wt) / .6);
+  const by = ABOVE + Math.round(waveY(bx, w, ph));
+  L.buoy.setAttribute("transform", `translate(${bx.toFixed(2)} ${by.toFixed(2)}) rotate(${rot.toFixed(2)})`);
+  L.buoyG.setAttribute("opacity", tv(buoyS.op, n).toFixed(3));
+  pos.buoy = { x: bx, y: by + 5 };
+  // The tie: follows the glyph's bob; fades with the caption.
+  const k = L.tieKey, p = k ? pos[k] : null;
+  if ((p != null) !== (tieWas != null)) go(tieOp, p ? 1 : 0, rm ? .2 : .2);
+  if (p) tieWas = p;
+  if (tieWas) {
+    L.tieLine.setAttribute("x1", tieWas.x.toFixed(2)); L.tieLine.setAttribute("x2", tieWas.x.toFixed(2));
+    L.tieLine.setAttribute("y1", (tieWas.y + 2).toFixed(2)); L.tieLine.setAttribute("y2", 66);
+    L.tieDot.setAttribute("cx", tieWas.x.toFixed(2)); L.tieDot.setAttribute("cy", (tieWas.y + 2).toFixed(2));
+  }
+  if (!p && tv(tieOp, n) <= 0) tieWas = null;
+  L.tie.setAttribute("opacity", tv(tieOp, n).toFixed(3));
+  if (S.cap && n > S.cap.until && !(document.activeElement && document.activeElement.parentElement === $("hits") && S.cap.key === document.activeElement.dataset.key && document.activeElement.matches(":focus-visible"))) {
+    S.cap = null; renderCaption(); renderRows();
+  }
+  requestAnimationFrame(frame);
+}
+
+// ───────────────────────── Legend ─────────────────────────
+function legend() {
+  const item = (look, text) => {
+    const s = el("svg", { viewBox: "-26 -20 52 28" });
+    if (look === "buoy") s.append(el("g", { transform: "rotate(6)" }, el("path", { d: BUOY, fill: "#0B2545" })));
+    else { const g = makeGlyph("lg"); g.looks[look].setAttribute("opacity", look === "gone" ? .55 : 1); g.outer.setAttribute("transform", "translate(0 0)");
+      g.outer.style.setProperty("--panel", "#F3F8FE"); g.outer.style.setProperty("--ink", "#0B2545"); g.outer.style.setProperty("--ink2", "#5B6B82"); g.outer.style.setProperty("--blue", "#1B6CD8");
+      s.append(g.outer); }
+    return [s, Object.assign(document.createElement("span"), { innerHTML: text })];
+  };
+  const lg = $("legend");
+  for (const [k, t] of [["solid", "<b>Your boat</b>: the one the number is for, just behind the buoy. Exactly one."],
+                        ["outline", "<b>Later option</b>: you can still make it."],
+                        ["dashed", "<b>Not for you any more</b>: past your leave time for this way of getting there, or likely boarding. The caption says which."],
+                        ["gone", "<b>Departed</b>: sails on past the berth, under the pier, dim, for 2 min."],
+                        ["bead", "<b>Crowded</b>: a later boat with no room for a hull, as a bead in its own place (a ring if missed)."],
+                        ["buoy", "<b>Your leave-by</b> for this way of getting there. Moves only when you change how you get there."]])
+    lg.append(...item(k, t));
+}
+
+// ───────────────────────── Controls ─────────────────────────
+function setNow(v, reason = "time") { S.now = Math.max(980, Math.min(1190, v)); render(reason); }
+$("slider").addEventListener("input", e => setNow(+e.target.value, "scrub"));
+$("minus").onclick = () => setNow(S.now - 1);
+$("plus").onclick = () => setNow(S.now + 1);
+document.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => setNow(+b.dataset.jump, "scrub"));
+$("run").onclick = () => {
+  if (S.run) { clearInterval(S.run); S.run = null; $("run").setAttribute("aria-pressed", "false"); }
+  else { S.run = setInterval(() => setNow(S.now >= 1190 ? 980 : S.now + 1, S.now >= 1190 ? "scrub" : "time"), 2000); $("run").setAttribute("aria-pressed", "true"); }
+};
+function setDark(v) { S.dark = v; $("phone").classList.toggle("dark", v); $("light").setAttribute("aria-pressed", !v); $("dark").setAttribute("aria-pressed", v); }
+$("light").onclick = () => setDark(false); $("dark").onclick = () => setDark(true);
+function setTT(k) { S.tt = k; $("ttA").setAttribute("aria-pressed", k === "alameda"); $("ttD").setAttribute("aria-pressed", k === "dense"); S.cap = null; render("plan"); }
+$("ttA").onclick = () => setTT("alameda"); $("ttD").onclick = () => setTT("dense");
+$("rm").onchange = e => { S.rm = e.target.checked; };
+$("narrow").onchange = e => { S.narrow = e.target.checked; $("phone").classList.toggle("narrow", S.narrow); render("geom"); };
+$("big").onchange = e => { S.big = e.target.checked; $("phone").classList.toggle("big", S.big); render("geom"); };
+function setMode(k) { if (k === S.mode) return; S.mode = k; renderModes(); render("mode"); }
+$("modes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { setMode(b.dataset.mode); $("modes").querySelector(`[data-mode=${b.dataset.mode}]`).focus(); } });
+$("modes").addEventListener("keydown", e => {
+  const ks = Object.keys(MODES); let i = ks.indexOf(S.mode);
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") i = (i + 1) % ks.length;
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") i = (i + ks.length - 1) % ks.length; else return;
+  e.preventDefault(); setMode(ks[i]); $("modes").querySelector(`[data-mode=${ks[i]}]`).focus();
+});
+
+// URL hash for screenshots: #mode=walk&t=1648&dark=1&rm=1&narrow=1&big=1&tt=dense&tap=1720|buoy&switch=drive&at=600&freeze=1&chrome=0
+const P = new URLSearchParams(location.hash.slice(1));
+if (P.get("mode") in MODES) S.mode = P.get("mode");
+if (P.get("t")) { const t = P.get("t"); S.now = +t.slice(0, -2) * 60 + +t.slice(-2); }
+if (P.get("tt") in TIMETABLES) { S.tt = P.get("tt"); $("ttA").setAttribute("aria-pressed", S.tt === "alameda"); $("ttD").setAttribute("aria-pressed", S.tt === "dense"); }
+if (P.get("dark") === "1") setDark(true);
+if (P.get("rm") === "1") { S.rm = true; $("rm").checked = true; }
+if (P.get("narrow") === "1") { S.narrow = true; $("narrow").checked = true; $("phone").classList.add("narrow"); }
+if (P.get("big") === "1") { S.big = true; $("big").checked = true; $("phone").classList.add("big"); }
+if (P.get("freeze") === "1") S.freeze = true;
+if (P.get("chrome") === "0") $("chrome").style.display = "none";
+window.__rail = { setMode, setNow, select, get A() { return A; }, get LAY() { return LAY; } };
+renderModes(); legend(); render("init");
+requestAnimationFrame(frame);
+if (P.get("tap")) setTimeout(() => { select(P.get("tap")); S.cap.until += 60; }, +(P.get("tapat") || 300));
+if (P.get("switch")) setTimeout(() => { setMode(P.get("switch")); if (S.cap) S.cap.until += 60; }, +(P.get("at") || 600));
+</script>
+</body>
+</html>
