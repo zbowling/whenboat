@@ -2100,7 +2100,9 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   apple-project`) has both files in WhenBoat's and Woodstock's Copy Bundle
   Resources. A build without them has no table: near departure the footnote
   says `no estimate from here` (`noTable`), never an error. The Mac app
-  carries the file unread; the watch and the widget extensions never do.
+  reads only the terminals' facts from it (the driver defaults and the
+  directions points), never with a position; the watch and the widget
+  extensions don't carry it.
 - **Typed-only surfaces.** Widgets, complications, the watch, the Mac menu
   bar, App Intents, Siri, Shortcuts, the control and the Live Activity
   plan with `ClockState.make`, which takes no `here`, so they can say

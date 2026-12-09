@@ -390,11 +390,11 @@ about the rider leaves it:
   (`observability.enabled: false` in the production env of
   `service/wrangler.api.jsonc` and `service/wrangler.ingest.jsonc`).
 
-### Directions to the terminal (1.2, for the owner: no change)
+### Directions to the terminal (1.1, build 6, for the owner: no change)
 
 Built 2026-12-08 ([directions.md](../design/directions.md#privacy)), in no
 submitted build yet. **Data Not Collected still holds**, for the owner to
-confirm before 1.2 is submitted: a tap hands the map app the rider picked
+confirm before 1.1 (build 6) is submitted: a tap hands the map app the rider picked
 the FROM terminal's public coordinates, the way of getting there and (Apple
 Maps) the terminal's name; WhenBoat sends nothing itself and never passes a
 position. MapKit is now used for that hand-off only
@@ -486,7 +486,7 @@ Analytics.
 - Data safety: unchanged with location (see above). The one
   location-derived value stored is an armed alert's minutes, on the device
   and excluded from backup.
-- Data safety with directions (1.2, built 2026-12-08, for the owner: no
+- Data safety with directions (1.1, build 6, built 2026-12-08, for the owner: no
   change): a tap starts an `ACTION_VIEW` intent that hands the system's maps
   app (or a browser) the FROM terminal's public coordinates and the way of
   getting there, never a position; the app stores nothing for it and adds
