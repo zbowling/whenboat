@@ -1,49 +1,86 @@
 # Changelog
 
-All notable changes to WhenBoat are recorded here.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and the apps follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-The Apple and Android apps share one version number; the service and the
-websites deploy continuously and are noted by date under the release they
-shipped with.
+Notable changes to WhenBoat, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the apps use
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The Apple and
+Android apps share one version number. The service, the web board and
+whenboat.com deploy continuously and are listed under the version they
+shipped alongside.
 
 ## [Unreleased]
 
-WhenBoat and Woodstock went live on the App Store on 2026-12-08 (which
-build each listing carries isn't recorded in
-[docs/state.md](docs/state.md)); version 1.0.0 (build 4) is in TestFlight,
-App Store review, Google Play closed testing and Play production review,
-and `main` is 1.1.0 (build 5, not shipped). No release section has been
-cut yet, so everything so far is listed here.
+### Added
+
+- WhenBoat in Spanish, Chinese (Traditional and Simplified), Tagalog and
+  Vietnamese, with a language setting, in every app and on the web board
+  and whenboat.com.
+- A `Getting there` row on the main screen: tap Walk, Bike, Drive or Bus or
+  another way under the route.
+- Angel Island Tiburon Ferry and Treasure Island Ferry timetables.
+- `Near you` in the Leaving from picker on iPhone, iPad and the web board:
+  up to four terminals within 30 minutes, quickest way there first.
+  Android's `Near you` follows the same rule.
+- The repository is public, with [LICENSE](LICENSE) (Apache-2.0),
+  [NOTICE](NOTICE), [TRADEMARKS.md](TRADEMARKS.md),
+  [CONTRIBUTING.md](CONTRIBUTING.md) with a DCO sign-off,
+  [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [SECURITY.md](SECURITY.md).
+
+### Changed
+
+- `Getting there` is four explicit choices: Walk, Bike, Drive, and Bus or
+  another way. The automatic `Walk or drive` is gone. A stored
+  `Walk or drive` becomes Drive at the terminals you drove to and Walk
+  everywhere else.
+- `Getting there` is remembered for each terminal, so you can drive to one
+  and walk from another.
+- Service: the 511 realtime poller follows each feed's own schedule, stops
+  when 511 refuses the key, and places alerts only on published routes.
+  Realtime stays off in production.
+
+### Fixed
+
+- A fresh launch no longer picks a trip heading toward where you already
+  are.
+- The Live Activity is readable in dark mode.
+- Web board: on iPhone Safari a tap on a row opens that row's sheet, no
+  focus ring is left around the row afterwards, and a redraw under an open
+  sheet keeps the keyboard's focus.
+
+## [1.0.0] - 2026-12-08
+
+On the App Store: WhenBoat (iPhone, iPad and Apple Watch) and
+Woodstock by WhenBoat (iPhone and iPad). TestFlight builds 1 to 4 shipped
+between 2026-12-06 and 2026-12-08, the Mac app included. On Android, build 4
+went to Google Play closed testing.
 
 ### Added
 
 - The ferry clock: "Leave in 12 min", the boat to catch and the next
   option, computed on the device from the published timetable, offline.
-- San Francisco Bay Ferry and Golden Gate Ferry timetables, bundled as a
-  snapshot so the apps work before reaching the service.
-- iPhone, iPad and Mac apps (with a menu-bar extra), home-screen and Lock
-  Screen widgets, a Live Activity, and an Apple Watch app with
-  complications.
-- Android app with a home-screen widget and local "Catch this boat" leave
-  alerts.
-- Woodstock by WhenBoat, the water-shuttle variant built from the same
-  engine (iPhone, iPad, Android).
-- Travel time from where you are, estimated on the device from an
-  OpenStreetMap-derived table.
-- WhenBoat advisories: owner-written banners that never change an answer.
-- Web departure board at whenboat.app and the marketing site at
-  whenboat.com with a private-beta sign-up (deployed 2026-12-07).
-- Cloudflare Workers API and timetable ingest, with an OpenAPI contract
-  and golden fixtures shared by the Swift, Kotlin and TypeScript engines
-  (deployed at api.whenboat.com 2026-12-06).
-- Open-source scaffolding: Apache-2.0 [LICENSE](LICENSE), [NOTICE](NOTICE)
-  with the data, font, sound and brand carve-outs,
-  [TRADEMARKS.md](TRADEMARKS.md), [CONTRIBUTING.md](CONTRIBUTING.md) with DCO
-  sign-off, [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) (Contributor Covenant
-  3.0), [SECURITY.md](SECURITY.md), and GitHub issue and pull request
-  templates.
-
-<!-- Release links (compare URLs) are added once the public repository
-exists; see docs/release/open-source.md, D1. -->
+- San Francisco Bay Ferry (every route, including the Oakland–Alameda Water
+  Shuttle) and Golden Gate Ferry, with a bundled timetable so the apps work
+  before they reach the service.
+- The full timetable, arrival times on each row, and shuttle-to-ferry
+  connections.
+- A trip picked for you: the app remembers your usual trips and shows the
+  one you're likely to take next.
+- Travel time from where you are, on foot, by bike or by car, estimated on
+  the device from an OpenStreetMap-derived table. Location is used only
+  while the app is open, and during a trip you start with `On my way`.
+- The track: the boat's progress toward the dock, with `Likely boarding`
+  shortly before it leaves.
+- Leave alerts with the ferry horn, and a Lock Screen countdown (a Live
+  Activity on iPhone, a Live Update on Android).
+- Apple: Home Screen and Lock Screen widgets on iPhone and iPad; the Apple
+  Watch app and complications; Siri and App Shortcuts; a Control Center
+  control. On the Mac (TestFlight): the window, the menu bar and widgets.
+- Android: a home-screen widget, a Quick Settings tile, app shortcuts and
+  `Near you` in the Leaving from picker.
+- Woodstock by WhenBoat, the water-shuttle version built from the same
+  engine, on iPhone, iPad and Android.
+- WhenBoat advisories: banners written by WhenBoat, labelled as such, that
+  never change an answer.
+- Every screen checked with accessibility audits, in light and dark and at
+  the default and largest text sizes.
+- The web board at [whenboat.app](https://whenboat.app), whenboat.com with
+  a private beta sign-up, and the timetable API at api.whenboat.com.
