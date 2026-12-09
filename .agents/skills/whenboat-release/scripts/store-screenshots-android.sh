@@ -99,6 +99,7 @@ android_locale() {
 
 # Places (lon lat for `geo fix`). Shots show only the engine's distance and time.
 ALAMEDA_POINT="-122.2935 37.7778"   # 20 min on foot from Seaplane Lagoon, 11 by bike (as on Apple)
+WIDGET_LEAVE="9:45"                 # the widget's time there, in every language (the 10:10 ferry)
 WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
 ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
 JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
@@ -429,8 +430,14 @@ scene() {
       sleep 1
       segment gettingThere.walk.label
       expect_words widget || touch "$OUT/raw/.failed"
-      # Pinned once per emulator; a later language's run redraws the same widget.
-      if [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; then
+      # Pinned when the home screen hasn't one (a language's framework restart
+      # or the app's cleared data can take the last one away).
+      A shell input keyevent HOME
+      sleep 4
+      dump
+      # (Woodstock's time isn't pinned here: once per emulator, as before.)
+      if { [ "$FLAVOR" = whenboat ] && ! $UI contains "$XML" "$WIDGET_LEAVE"; } ||
+        { [ "$FLAVOR" != whenboat ] && [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; }; then
         touch "$OUT/raw/.widget-$AVD-$PKG"
         launch
         to_main
