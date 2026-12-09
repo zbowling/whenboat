@@ -1,7 +1,7 @@
 # Ship a build
 
 How a WhenBoat build reaches TestFlight, the App Store and Google Play, as
-it was done for builds 1 to 3 (2026-12-06 and 2026-12-07). The runnable
+it was done for builds 1 to 4 (2026-12-06 to 2026-12-08). The runnable
 parts are in the
 [`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md)
 skill. Related pages, not repeated here:
@@ -38,7 +38,7 @@ skill. Related pages, not repeated here:
   private; don't quote those logs.
 - **Agents never sign in.** Passwords, two-factor codes and the consoles'
   sign-in belong to the owner. Some console buttons (App Privacy
-  "Publish", for one) refused an agent's click and were left to the owner.
+  "Publish", for one) refuse automated clicks; the owner presses them.
 
 ## 1. Preconditions
 
@@ -60,7 +60,7 @@ skill. Related pages, not repeated here:
 
 | Store | Where | Rule |
 |---|---|---|
-| App Store Connect | `CURRENT_PROJECT_VERSION` in `apple/project.yml`, then `(cd apple && mise exec -- xcodegen -q)` | Every upload needs a new number for the version. `MARKETING_VERSION` stays `1.0.0` until the owner names a new version. |
+| App Store Connect | `CURRENT_PROJECT_VERSION` in `apple/project.yml`, then `(cd apple && mise exec -- xcodegen -q)` | Every upload needs a new number for the version. `MARKETING_VERSION` (`1.1.0` on `main`) changes only when the owner names a new version. |
 | Google Play | `versionCode` in `android/app/build.gradle.kts` | Higher than any `versionCode` Play has seen, ever. `versionName` follows `MARKETING_VERSION`. |
 
 Keep the two numbers the same where you can (build 3 was 3 on both).

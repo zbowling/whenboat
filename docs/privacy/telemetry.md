@@ -29,7 +29,7 @@ While the flag is off:
   and Android's settings schema 4 turn every earlier value off, and Apple
   stores the choice under a new key (`shareRouteCounts`) and never reads the
   old one (`telemetryEnabled`).
-- Reset removes everything, as before.
+- Reset removes everything.
 - Global Privacy Control changes nothing: there is nothing to block.
 
 The service endpoint (`POST /v1/telemetry`, [../api.md](../api.md#telemetry))
@@ -46,8 +46,8 @@ Store label and Play Data safety change from "no data collected") and the
 marketing copy. The design below is what the code behind the flags does.
 
 **Purpose.** The owner wants to know which terminal pairs people use and
-roughly where they use WhenBoat. The design answers exactly those two
-questions and nothing else.
+roughly where they use WhenBoat. The design answers those two questions
+and nothing else.
 
 ### What would be sent
 

@@ -3,7 +3,10 @@
 > **Out of date (noted 2026-12-08):** this draft still describes saved
 > commutes, morning and evening windows and the walk timer, which build 3
 > replaced with the trip picked for you
-> ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)).
+> ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)),
+> and names San Francisco Bay Ferry as the only operator, though Golden
+> Gate Ferry has been live since 2026-12-07
+> ([../../docs/state.md](../../docs/state.md) "Coverage").
 > Rewrite it from the iOS copy in
 > [../../docs/release/store-worksheet.md](../../docs/release/store-worksheet.md),
 > in Android's words, before the Play submission; the owner approves it.
@@ -73,10 +76,14 @@ for service changes.
 
 ## Notes for the owner (not part of the listing)
 
-- The listing describes only shipped features. Before publishing, set the
-  real application id, API host, web host (Privacy/Terms/Support), and the
-  operator attribution text ("Timetable data from San Francisco Bay
-  Ferry.", "Timetable data from Golden Gate Ferry.").
+- The listing should describe only shipped features (it doesn't yet: see
+  the note at the top). The application id (`com.whenboat.app`), API host
+  (`api.whenboat.com`) and web host (`whenboat.com`, for Privacy, Terms
+  and Support) are set in `android/gradle.properties`. Check the operator
+  attribution text against the apps before publishing ("Timetable data
+  from San Francisco Bay Ferry.", "Timetable data from Golden Gate
+  Ferry.", and the two transcribed operators'
+  [lines](../../docs/release/checklist.md#data-sources-and-names)).
 - Store icon: `android/store/play-icon-512.png` (generated; don't hand-edit).
 - Screenshots: `docs/screenshots/android/` show the debug **demo** timetable
   with its "Demo timetable" marker. Capture store screenshots from a release

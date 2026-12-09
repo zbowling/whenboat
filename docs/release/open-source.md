@@ -24,8 +24,8 @@ What publishing as is left open (each is the owner's call):
   signing or `.env` files in any version of any file.
 
 The rest of this page is the readiness draft of 2026-12-06, kept for the
-record. This page lists what a sweep of all of that
-found, what was already fixed, and the decisions and steps that are left.
+record with later status notes: what a sweep of all that material found,
+what was fixed, and the decisions and steps that were left.
 
 It never repeats a personal value. Each item says where the data is and what
 kind it is; the values themselves stay where they are or in `.private/`.
@@ -83,6 +83,10 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 | D11 | Daily ingest in a public repo ([M15](#medium)) | Move the daily import to the Worker cron, or add a data-age alert outside GitHub. | Before relying on it |
 
 ## Recommended order
+
+As drafted on 2026-12-06. Step 6 was overtaken on 2026-12-08 (the repo
+went public as it is, D1), and the license files of step 3 are partly in
+(D2, M7).
 
 1. Settle the remaining personal items. M1 to M4 are done; L2, L3 and L5
    are left, as you decide.
@@ -229,11 +233,17 @@ are public agencies.
 - Sources: San Francisco Bay Ferry's feed
   (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`) and Golden Gate
   Ferry's (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`),
-  built by `service/tools/bundle-snapshot.ts`. NOTICE and
+  and, since 2026-12-08, Angel Island Tiburon Ferry's and Treasure Island
+  Ferry's schedule pages (`https://angelislandferry.com/schedule`,
+  `https://www.tisf.com/ferry`), transcribed by hand into
+  `service/src/regions/transcribed/`; built by
+  `service/tools/bundle-snapshot.ts`. NOTICE and
   `THIRD_PARTY_NOTICES.md` list the paths, the sources and the
   attribution lines.
 
-**M6. The Pixabay horn edit can't go under the code license.**
+**M6. The Pixabay horn edit.** Status: listed in `NOTICE` under the
+Pixabay Content License (item 103003), outside LICENSE, since 2026-12-08;
+`REUSE.toml` is still to add.
 
 - Where: `web/brand/horn/horn.{wav,m4a,caf}`,
   `web/public/sounds/horn.{wav,m4a}`,
@@ -241,8 +251,7 @@ are public agencies.
   `apple/WhenBoat/Resources/horn.caf` (in history since `0233f44`).
 - What: the unaltered download is not in the repo or history (all 2,586
   blobs checked by magic bytes; no MP3 at all). The edit (two cuts with
-  fades) is a file in 4 places, and it isn't WhenBoat's own work, so it
-  stays out of the code license.
+  fades) of a Pixabay recording is a file in 4 places.
 - Scope: WT, IDX, HIST, GH (inside the APKs).
 - Fix: list the horn files in NOTICE/REUSE.toml as "Pixabay Content
   License (item 103003); not covered by LICENSE; not for reuse outside
@@ -259,24 +268,22 @@ and the logo line in `web/src/pages/licenses.md`.
 - Where: `LICENSE`, `README.md` (License section), the checklist item
   "License for this repository's source"; GitHub reports the license as
   "Other".
-- What: published as is, the repo is visible but not open source, and
-  contributions have no terms. Nothing separates code from data, fonts,
-  third-party snippets, the horn and brand assets, so a blanket permissive
-  LICENSE added later would look like it relicenses ODbL, OFL and Pixabay
-  material. The logo line in `web/src/pages/licenses.md` is also still
-  open.
+- What (2026-12-06): `LICENSE` reserved all rights, contributions had no
+  stated terms, and no file separated the code from the data, fonts,
+  third-party snippets, the horn and brand assets. The logo line in
+  `web/src/pages/licenses.md` is also still open.
 - Scope: WT, IDX, HIST, GH.
 - Fix: [License structure](#license-structure).
 
-**M8. The OpenStreetMap-derived travel table (ODbL) has no carve-out
-yet.**
+**M8. The OpenStreetMap-derived travel table (ODbL).** Status: listed in
+`NOTICE` as ODbL 1.0, © OpenStreetMap contributors, since 2026-12-08;
+`REUSE.toml` and `LICENSE-DATA.md` are still to add.
 
 - Where: `**/sfbay-travel*` (Android `assets/travel/`, Apple
   `Resources/Travel/`, `web/public/data/`), `service/travel/sfbay-travel.json`,
   and the points marked `osm` in `service/travel/landmarks.json`.
-- What: ODbL 1.0 is share-alike, so the derived database must stay under
-  ODbL. The JSON carries its own license fields, but no license file sits
-  next to the copies.
+- What: the table is published under ODbL 1.0. The JSON carries its own
+  license fields, but no license file sits next to the copies.
 - Scope: in history (private repo) from the 2026-12-06 commit.
 - Fix: before publishing, add the carve-out files: the paths as ODbL-1.0
   with "© OpenStreetMap contributors" in NOTICE/REUSE.toml and
@@ -459,9 +466,13 @@ no `pull_request` trigger. Scope: WT, HIST, GH. Fix: add
 `persist-credentials: false` and pin by commit SHA; optionally turn on the
 "require SHA pinning" Actions policy.
 
-**L9. GitHub security settings.** Secret scanning and push protection are
-off (a private repo without GHAS), `main` has no protection or rulesets,
-and Wiki and Projects are enabled but unused. `apple.yml` runs on the
+**L9. GitHub security settings.** Status 2026-12-08: secret scanning,
+push protection, private vulnerability reporting, Dependabot alerts and
+`main`'s force-push and deletion protection are on (see the top of this
+page); the Wiki, Projects and the runner question below are not recorded
+as settled. As found on 2026-12-06: secret scanning and push protection
+were off (a private repo without GHAS), `main` had no protection or
+rulesets, and Wiki and Projects were enabled but unused. `apple.yml` runs on the
 `xcode-27` label on `pull_request`, so fork PRs could use that runner
 (confirm it is a GitHub-hosted image and how it is billed:
 **UNVERIFIED**). Scope: GH. Fix: [GitHub](#github-side-cleanup-and-settings).
@@ -523,7 +534,7 @@ LICENSE.txt) and the `cn` helper in `web/site/lib/utils.ts`, and the Gradle
 wrapper (Apache-2.0). No other copied code was found. Fix: list them in
 NOTICE/REUSE.toml.
 
-**L17. Dependency licenses are compatible.** Runtime dependencies are MIT,
+**L17. Dependency licenses.** Runtime dependencies are MIT,
 Apache-2.0, ISC or BSD (service: fflate only; web: React, Radix, cva, clsx;
 Android: AndroidX and Kotlin; Apple: none). MPL-2.0, LGPL, CC-BY-4.0,
 BlueOak and EPL appear only in dev and build tools that are neither
@@ -564,14 +575,14 @@ paths are carved out (`NOTICE` and `TRADEMARKS.md` say so):
 | Paths | Terms | Notes |
 |---|---|---|
 | Everything not listed below, including `service/fixtures/**` except the real times in the next row | `LICENSE` (Apache-2.0) | |
-| `**/sfbay-snapshot.*` (4 copies); the marketing-study slices (`web/brand/studies/marketing/demo-data.json` and the inline JSON in `a-quiet-billboard.html`, `b-app-first.html`, `c-every-surface.html`); the connections fixtures' real times (M5) | Not under LICENSE: the operators' published timetables, from their GTFS feeds (sources in `THIRD_PARTY_NOTICES.md`) | Attribution: "Timetable data from San Francisco Bay Ferry." and "Timetable data from Golden Gate Ferry." |
+| `**/sfbay-snapshot.*` (4 copies); the marketing-study slices (`web/brand/studies/marketing/demo-data.json` and the inline JSON in `a-quiet-billboard.html`, `b-app-first.html`, `c-every-surface.html`); the connections fixtures' real times (M5) | Not under LICENSE: the operators' published timetables, from their GTFS feeds and, for two operators, transcribed from their schedule pages (sources in `NOTICE` and `THIRD_PARTY_NOTICES.md`) | Attribution: "Timetable data from San Francisco Bay Ferry.", "Timetable data from Golden Gate Ferry.", "Timetable data from Angel Island Tiburon Ferry." and "Timetable data from Treasure Island Ferry." |
 | `**/sfbay-travel*`, `service/travel/sfbay-travel.json`, `service/travel/landmarks.json` | ODbL-1.0, © OpenStreetMap contributors | Share-alike; never under the code license (M8) |
 | `android/app/src/main/res/font/arimo_variable.ttf` | OFL-1.1 | Never relicensed |
 | `web/site/components/ui/*`, `web/site/lib/utils.ts` | MIT © shadcn | |
 | `web/site/worker/worker-configuration.d.ts` | Apache-2.0 © Cloudflare, Inc. and Microsoft Corporation | Generated by `wrangler types`; the headers stay in the file |
 | `android/gradlew`, `android/gradlew.bat`, `android/gradle/wrapper/gradle-wrapper.jar` | Apache-2.0 © Gradle | |
 | Horn files (M6) | Pixabay Content License, item 103003 | Excluded from LICENSE; not for reuse outside WhenBoat builds. TRADEMARKS.md tells forks to replace it |
-| Brand: the names WhenBoat and "Woodstock by WhenBoat"; `web/brand/whenboat-wake.svg`, `mark.svg`, `woodstock-harbor.svg`, `web/brand/icons/*`; `web/public/{favicon.svg,mark.svg,icon-*.png,apple-touch-icon.png}`; `apple/**/Assets.xcassets/AppIcon.appiconset/*` and `apple/**/Mark.imageset/*`; Android `ic_launcher*` (main and woodstock), `whenboat_mark.xml`, `ic_stat_whenboat.xml`; `android/store/**/play-icon-512.png`; `docs/design/icon-1024.png` | All rights reserved (TRADEMARKS.md) | Forks rename and replace the icons. Apache §6 withholds trademark rights; the artwork's copyright needs this explicit carve-out. |
+| Brand: the names WhenBoat and "Woodstock by WhenBoat"; `web/brand/whenboat-wake.svg`, `mark.svg`, `woodstock-harbor.svg`, `web/brand/icons/*`; `web/public/{favicon.svg,mark.svg,icon-*.png,apple-touch-icon.png}`; `apple/**/Assets.xcassets/AppIcon.appiconset/*` and `apple/**/Mark.imageset/*`; Android `ic_launcher*` (main and woodstock), `whenboat_mark.xml`, `ic_stat_whenboat.xml`; `android/store/**/play-icon-512.png`; `docs/design/icon-1024.png` | All rights reserved (TRADEMARKS.md) | Forks rename and replace the icons. |
 | `CODE_OF_CONDUCT.md` | CC BY-SA 4.0 (Contributor Covenant 3.0, adapted) | Keeps its license and attribution; not under the code license |
 | `docs/screenshots/**` | Screenshots of WhenBoat under LICENSE | System UI, wallpapers and third-party icons © their owners (L15) |
 
@@ -602,6 +613,9 @@ flag and `THIRD_PARTY_NOTICES.md`): the `README.md` License section;
 this repository's source" item.
 
 ## History: fresh squashed history or git filter-repo
+
+**Overtaken 2026-12-08** (D1): the repo went public as it is, with its
+full history. The options below are kept for the record.
 
 **Recommendation: a fresh squashed history in a new public repo** (option
 A). The existing history is short (39 commits in about 15 hours) and holds

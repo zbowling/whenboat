@@ -1,9 +1,10 @@
 # Private beta sign-up (whenboat.com)
 
-> **Status (2026-12-07): built, not deployed.** Nothing here is live until
-> the owner runs the steps below. The sending side (Cloudflare Email
-> Service, Email Sending) is an open beta product and is **UNVERIFIED** on
-> this account: no real email has been sent.
+> **Status: deployed 2026-12-07** (steps 2 and 3 below: the D1 migration
+> applied to `whenboat-beta`, whenboat.com and the board redeployed). The
+> sending side (Cloudflare Email Service, Email Sending) is an open beta
+> product and is **UNVERIFIED** on this account: whether step 1 has been
+> run and a real welcome email arrives is not recorded.
 
 The owner's request (2026-12-07): say on the marketing site that there is a
 private beta, collect emails for early access, store them in D1, send each
@@ -83,7 +84,8 @@ is no third-party email provider and no third-party list: D1 is the list.
 
 ## Owner steps
 
-Run from `web/` with your own wrangler login. None of these have been run.
+Run from `web/` with your own wrangler login. Steps 2 and 3 were run on
+2026-12-07; step 1 and a real sign-up's email are UNVERIFIED.
 
 1. **Enable sending for the domain** (Email Sending, open beta):
 

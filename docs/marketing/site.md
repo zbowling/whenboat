@@ -162,7 +162,7 @@ the board's own `loadSnapshot` (`DecompressionStream("deflate-raw")`).
    plus a copy cut to end on a Sunday. It is the first
    sailing after 5 PM on San Francisco Ferry Building → Alameda Seaplane
    whose "Leave in 12 min" moment comes after the previous boat has left. The
-   engine must confirm that it really reads `Leave in 12 min` with no row
+   engine must confirm that it reads `Leave in 12 min` with no row
    mid-miss. For a build on 2026-12-07 the pin is Mon 5:53 PM, reading
    `Leave in 12 min` · `Leave by 6:05 · 6:25 ferry` ·
    `Next option: leave 6:55`, the same as the study. The island is rendered
@@ -246,7 +246,7 @@ of its own, so its caption says "on the demo timetable" too. None of them is lis
 | Wherever you glance | phone | `android/main-dark.png` | Android, in dark mode, with a reminder set |
 | Wherever you glance | tablet | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped) | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot. |
 | Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
-| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | Supplied by the owner on 2026-12-06 (a capture of the Mac, not taken by an agent), cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
+| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | Supplied by the owner on 2026-12-06 (a capture of the Mac), cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
 | Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet yet, so on the dark page it is the one light screen (a dark capture is wanted). |
 | Woodstock aside | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
 
@@ -413,7 +413,7 @@ Apache-2.0 (class-variance-authority) asks for its license text.
   and the merge step (about 8 KB gzipped) isn't shipped.
 - Helvetica only. There are no web fonts.
 
-## Size (measured 2026-12-06, `npm run build:site`, after the critique fixes; CSS, HTML and pictures again after the Mac picture)
+## Size (measured 2026-12-06, `npm run build:site`; CSS, HTML and pictures again after the Mac picture)
 
 | Asset | Raw | gzip | brotli |
 |---|---|---|---|
@@ -461,8 +461,9 @@ owner wording change, listed below).
 
 - `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
   footer "Source code" link. The flag is off by default, and the build
-  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 (2026-12-08), but
-  the repository is still private, so leave it off until it's published.
+  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 (2026-12-08) and
+  the repository is now public on GitHub; turning the block on is an open
+  owner decision (below).
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
   `www.whenboat.com`. The apex is canonical. Its script
@@ -637,10 +638,12 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   horn section's picture follows dark mode like the iPad's. Today it is
   light in both.
 - The open-source license (`SHOW_OSS`).
-- **Location copy, awaiting your OK to deploy.** Once the apps ask for
+- **Location copy, deployed 2026-12-08** (in `4b4f9ad`; your OK isn't
+  recorded, [state.md](../state.md)). Once the apps ask for
   location, revision 1's `No location.` / `WhenBoat never asks where you
   are. You tell it your minutes.` and the FAQ's `There's no account and no
-  location` stop being true. `index.astro` now says (2026-12-08), in
+  location` stop being true. The home page's words
+  (`site/i18n/strings/en.ts`) now say (2026-12-08), in
   "Private by design", `Location stays on your device.` / `Location is
   optional. Turn it on and WhenBoat finds your closest terminal and works
   out when you need to leave, while it's open and during a trip you start
@@ -655,11 +658,11 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   stays on your device, and WhenBoat keeps no coordinates. The trips it
   remembers and your alerts stay on your device too.` Both follow the Settings footer in
   [travel-time.md](../domain/travel-time.md) ([pitch.md](pitch.md#b-when-the-location-estimate-ships)
-  B1 and B2). They are not deployed: deploy them in the same deploy as the
-  privacy-policy change (B6), and before any store release with location.
+  B1 and B2). They went out in the same deploy as the privacy-policy
+  change (B6).
   whenboat.com itself still never asks for location (`geolocation=()`).
-  The privacy-policy change is written and also waits for your OK, as
-  owner legal copy: `web/src/pages/privacy.md` (served on both sites) now
+  The privacy-policy change, owner legal copy, deployed the same day:
+  `web/src/pages/privacy.md` (served on both sites) now
   has a "Your location (optional)" section for the iPhone, iPad and Android
   apps and the board (whenboat.app), plus matching lines in the short
   version, Backups and "What WhenBoat does not do", following
@@ -668,7 +671,7 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   journey line's distance, shown on screen and never saved or sent); if it
   deploys on a later day, set `lastUpdated` to that day.
 - Deploying both Workers.
-- **Store links** (built 2026-12-08, not deployed): the words in every
+- **Store links** (built and deployed 2026-12-08): the words in every
   language (`stores.*`, `home.wood`, the FAQ's apps answer, `beta.h`,
   `beta.intro` in `site/i18n/strings/<lang>.ts`; the translations are
   machine translations, unreviewed), `iPhone, iPad and Apple Watch` for

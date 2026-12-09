@@ -1,7 +1,9 @@
 # Store submission worksheet
 
-**Final App Store copy for the 1.0 submission of build 3 (`2a077ba`).
-Nothing here has been submitted yet.** The App Store text below is the copy
+**Final App Store copy for the 1.0 submission of build 3 (`2a077ba`).**
+WhenBoat and Woodstock went live on the App Store on 2026-12-08
+([../state.md](../state.md)); whether the live listings carry exactly this
+copy isn't recorded (UNVERIFIED). The App Store text below is the copy
 for WhenBoat (iPhone, iPad, Apple Watch and Mac) and Woodstock by WhenBoat;
 it replaces the drafts written before the commute model, Golden Gate Ferry
 and the Live Activity. Every answer matches build 3 and
@@ -429,8 +431,8 @@ Analytics.
   - `ACCESS_NETWORK_STATE`: background refreshes wait for a network.
   - `INTERNET`
   - `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`: optional, off by
-    default; asked only when the rider turns on Settings → From where you
-    are → `Estimate from my location`, never at launch. A one-shot fix while
+    default; asked only when the rider taps `Use my location` (at setup, or
+    Settings → Your timing), never at launch. A one-shot fix while
     the app is open estimates the walk, bike ride or drive to the terminal from a
     travel-time table bundled in the app; the position stays in memory on
     the device and is never sent, saved or logged. No
@@ -614,7 +616,7 @@ Use WhenBoat's answers unchanged:
   and `INTERNET`, plus `WAKE_LOCK` and `FOREGROUND_SERVICE` from the
   AndroidX libraries' manifests (WhenBoat's merged manifest has those two
   as well), and `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` for the
-  optional `Estimate from my location` (the same justification and precise
+  optional `Use my location` (the same justification and precise
   location declaration as WhenBoat, with "dock" for "terminal").
 
 ### Reviewer notes

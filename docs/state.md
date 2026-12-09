@@ -1,14 +1,14 @@
 # Current state of WhenBoat
 
-> **As of 2026-12-08: `main` at `4fde28b`, build 4**
-> (bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
+> **As of 2026-12-08: `main` at `0b7e65f` (1.1.0, build 5, not shipped);
+> the latest shipped build is build 4** (built at `4fde28b`: bike timing, the boarding glyph, the watch's own choice, Siri phase 1,
 > the timetable's own scroll, the journey line, Near you on Android, `Your
 > usual` with a past day, fixes newer than the ask, the App Store copy).
-> Build 4 (Apple build 4, Android `versionCode` 4) is in TestFlight, Beta App Review and App Store review (release MANUAL), in Play closed testing (approved 2026-12-08), and in Play production review for both apps (United States; managed publishing off, so each goes live when Google approves it); whenboat.com and the board are not redeployed. This page says what is built,
+> Build 4 (Apple build 4, Android `versionCode` 4) is in TestFlight, Beta App Review and App Store review (release MANUAL), in Play closed testing (approved 2026-12-08), and in Play production review for both apps (United States; managed publishing off, so each goes live when Google approves it). This page says what is built,
 > shipped and deployed, and what isn't. It is a snapshot: when you ship,
 > deploy or merge something a rider can see, update the row and the date.
 > Facts the repo can't show are marked UNVERIFIED with their source.
-> **Deployed 2026-12-08** from `main` at `4b4f9ad`: whenboat.com (`whenboat-site`, version `876c0013`: App Store links, Google Play off, every language) and whenboat.app (`whenboat-web`, version `f35799e7`: the board with build 4's features and every language). whenboat.app redeployed the same day from `ed1d3d5` (version `a5d1de0f`): the Getting there row and rule 5. Both redeployed the same day from `8296760a` (whenboat.com `8220a19c`, whenboat.app `6c577cd5`): the licenses and support pages state data sources as plain facts.
+> **Deployed 2026-12-08** from `main` at `4b4f9ad`: whenboat.com (`whenboat-site`, version `876c0013`: App Store links, Google Play off, every language) and whenboat.app (`whenboat-web`, version `f35799e7`: the board with build 4's features and every language). whenboat.app redeployed the same day from `ed1d3d5` (version `a5d1de0f`): the Getting there row and rule 5. Both redeployed the same day from `8296760a` (whenboat.com `8220a19c`, whenboat.app `6c577cd5`): the licenses and support pages state data sources as plain facts. No later deploy is recorded, so what `main` added after `8296760a` (four ways of getting there, remembered per terminal, the new `Near you`, the row tap) isn't recorded as on whenboat.app.
 > Where each surface lives: [surfaces.md](surfaces.md). How to change
 > one: [guides/add-a-feature.md](guides/add-a-feature.md).
 
@@ -16,12 +16,12 @@
 
 | Product | Platforms | How riders get it | Status |
 |---|---|---|---|
-| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | Builds 1 to 3 on `main`; version 1.0.0, build 3 |
+| **WhenBoat** | iPhone, iPad, Mac (window + menu bar), Apple Watch | The App Store since 2026-12-08 (<https://apps.apple.com/app/whenboat/id6843750387>; on that day the listing showed the iPad app on Mac, "Not verified for macOS", so the native Mac app's App Store status is UNVERIFIED), and the TestFlight public beta ([release/testflight.md](release/testflight.md)) | Builds 1 to 4 sent to TestFlight; `main` is version 1.1.0, build 5 (not shipped) |
 | **Woodstock by WhenBoat** | iPhone, iPad | The App Store since 2026-12-08 (<https://apps.apple.com/app/woodstock-by-whenboat/id6843750368>), and the TestFlight public beta | Same builds as WhenBoat |
-| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` (still `versionCode = 2`), so the next Play build needs 4 or higher. Track and review status not recorded in the repo (UNVERIFIED) |
-| Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: in production review, listings 404 until approved. Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) links the App Store, and Google Play only when built with `SHOW_PLAY=true` (off; flip it when both Play listings load, [marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has the App Store link, Google Play `null`. Neither site is redeployed with them yet |
+| **WhenBoat** and **Woodstock** for Android | Android 10+ phones | Google Play closed testing | Build 4 (`versionCode` 4): closed testing approved 2026-12-08, in production review (above). `main` is 1.1.0, `versionCode` 5 (not shipped). Bundles with `versionCode` 3 were built on 2026-12-07 from a release branch whose bump never reached `main` |
+| Store releases (App Store, Play) | — | — | WhenBoat and Woodstock went live on the App Store on 2026-12-08 (both listings load; the build each one carries isn't recorded here). How: [release/ship-a-build.md](release/ship-a-build.md). Google Play: in production review, listings 404 until approved. Store links: whenboat.com's `web/site/lib/stores.ts` (words in `web/site/i18n/strings/<lang>.ts`, `stores`) links the App Store, and Google Play only when built with `SHOW_PLAY=true` (off; flip it when both Play listings load, [marketing/site.md](marketing/site.md#store-links)); the board's `web/src/data/store-links.json` has the App Store link, Google Play `null`. Both sites were deployed with them on 2026-12-08 (above) |
 | **Departure board** | any browser | <https://whenboat.app> | Live |
-| **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up. On `main`: the site in Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md); whether it is deployed isn't recorded here, UNVERIFIED). Built, not deployed (branch `site-store-links`): in every language, store lines in place of "private beta" (hero `iPhone, iPad and Apple Watch: App Store`, Woodstock aside `iPhone and iPad: App Store`, `Android: coming soon to Google Play` until `SHOW_PLAY`), the FAQ's apps answer, the Smart App Banner on every page, and the beta section reworded as "Get new versions first." ([marketing/site.md](marketing/site.md#store-links)) |
+| **Marketing site** | any browser | <https://whenboat.com> | Live, with the private beta sign-up, in English, Spanish, Chinese (Traditional, Simplified), Tagalog and Vietnamese ([localization.md](localization.md)). Deployed 2026-12-08 (above), in every language: store lines in place of "private beta" (hero `iPhone, iPad and Apple Watch: App Store`, Woodstock aside `iPhone and iPad: App Store`, `Android: coming soon to Google Play` until `SHOW_PLAY`), the FAQ's apps answer, the Smart App Banner on every page, and the beta section reworded as "Get new versions first." ([marketing/site.md](marketing/site.md#store-links)) |
 | **API and ingest** | Cloudflare Workers + R2 | `https://api.whenboat.com` | Live since 2026-12-06 |
 
 ## Coverage
@@ -53,8 +53,9 @@
   against 511's spec and live feeds (2026-12-08): per-feed schedule, a
   refused key or feed stops instead of retrying, alerts placed only on
   published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
-- **Bundled timetable** (every app and the web board): version
-  `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators.
+- **Bundled timetable** (every app and the web board): build 4 bundles
+  `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators. `main`
+  bundles `sfbay-f9eabf07`, 2026-12-07 to 2027-03-01, all four operators.
 - **Travel-time table** (from where you are): shipped as a beta with the
   owner's ground truth and some landmarks still open (`fieldChecksOpen`);
   rebuilt 2026-12-07 with Golden Gate Ferry's terminals (the Ferry
@@ -63,7 +64,7 @@
   Building, never a terminal) and the boarding line at Alameda Seaplane.
   Build 4 bundles `tt-261205-c541f28d` with a bike layer (bike cells
   across the water are 254), `TRAVEL_VERSION` 6, in every app and the
-  board. On the branch with the transcribed operators (2026-12-08):
+  board. `main` bundles (since 2026-12-08)
   `tt-261205-d59d4878`, the same 16 entries byte for byte plus Treasure
   Island, Tiburon (21 Main Street) and Treasure Island Ferry's Gate B,
   190,680 B deflated.
@@ -95,7 +96,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Siri and App Shortcuts (phase 1: every answer in the engine's words, Spotlight terminals) | yes | two shortcuts (next shuttle, remind) | — | — | — |
 | Control Center control | yes | — | — | — | — |
 | Quick Settings tile, app shortcuts | — | — | yes | — | — |
-| `Near you` in the Leaving from picker (build 4 lists the located terminal or the candidates; after build 4, in no app build yet and on the web board once deployed: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
+| `Near you` in the Leaving from picker (build 4 lists the located terminal or the candidates; after build 4, in no app build yet and on the web board once deployed: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal or every terminal listed, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
 | Share a route (`from`/`to` link) | opens `whenboat://` links; no share button | — | opens `whenboat://` links; no share button | — | yes |
 | Telemetry | off | off | off | off | off |
 | Languages: English, Spanish, Chinese (Traditional and Simplified), Tagalog, Vietnamese ([localization.md](localization.md)) | yes (the system's per-app language) | yes | yes (Settings → Display → Language) | yes | yes (Settings → Language) |
@@ -105,8 +106,8 @@ AppFunctions on Android (needs compileSdk 37), bike capacity or full
 racks. `Bus or another way` is the rider's own minutes.
 
 **Localization (as of 2026-12-08).** Merged to `main` on 2026-12-08
-(PR #5), after build 4, so no shipped build has it and the sites are not
-redeployed with it. Six languages: English (the spec), Spanish, Chinese
+(PR #5), after build 4, so no shipped app build has it; both sites were
+deployed with it on 2026-12-08 (above). Six languages: English (the spec), Spanish, Chinese
 in Traditional and Simplified script, Tagalog (also Filipino) and
 Vietnamese. Every surface that words an answer reads the engine catalog
 (`service/fixtures/strings/`, generated into the TypeScript, Swift and
@@ -143,51 +144,19 @@ whether that happened is UNVERIFIED.
 | 3 | 2026-12-07 (Apple only on `main`) | Golden Gate Ferry; driver defaults (Alameda Seaplane parking and boarding line); the commute model (trip picked for you, trip memory, migration from saved commutes); playful touches; the Live Activity and Android countdown rebuilt on the shared live content, with On my way; Woodstock's countdown built but off; the Mac right-click menu and settings as sheets |
 | after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up |
 | 4 | 2026-12-08 (Apple build 4, Android `versionCode` 4) | Bike timing to the terminal on every platform (the travel table's bike layer, the pace, On my way, Woodstock); the track's `Likely boarding` caption with the engine's warning glyph; the watch's margins and its own choice (swap, trip picker, complications follow it); Siri phase 1 (every spoken answer from the engine, one terminal, cancel, Spotlight terminals, Woodstock's two shortcuts); the side timetable scrolling in place on the web, iPad and Mac; the journey line above FROM; Android's `Near you` and first-run terminals by name; `Your usual` only with a date before today; a `slug@source` travel-table key as more gates of its terminal; a location fix must be newer than the ask (Android and Apple) with a precise retry for a walk; the final App Store copy; accessibility audits of every screen in both apps (XCUITest on Apple, ATF on Android, light and dark, default and largest text) with the fixes they found, and 3:1 field outlines on the web board; `Arrive early` defaults to 5 whenever nothing is stored (a new install, Reset, or settings without the key; Woodstock 2), and a 0 stored before that (build 3's default, and the web board's) becomes the default once (owner decision 2026-12-08: Apple schema 4, Android v8, web schema 7); other stored values, and a 0 chosen since, are kept |
-| 1.1 (5) | 2026-12-08 (Apple 1.1.0 build 5, Android 1.1.0 `versionCode` 5; integrated, not shipped) | The app in Spanish, Chinese (Traditional and Simplified), Tagalog and Vietnamese with a language setting; the Getting there row on the main screen (walk, bike, drive, bus or another way; `Walk or drive` removed, see below) on iPhone, iPad, Android and the web board; an automatic trip never heads toward where the rider clearly is (rule 5, from a fix on land at walking pace or slower); the Android launch-crash fix for the translated engine; remembered-trip and advisory wording in every language |
+| 1.1 (5) | 2026-12-08 (Apple 1.1.0 build 5, Android 1.1.0 `versionCode` 5; integrated, not shipped) | The app in Spanish, Chinese (Traditional and Simplified), Tagalog and Vietnamese with a language setting; the Getting there row on the main screen (walk, bike, drive, bus or another way; `Walk or drive` removed, see below) on iPhone, iPad, Android and the web board; an automatic trip never heads toward where the rider clearly is ([rule 5](domain/commute-model.md#never-towards-where-you-are-rule-5), owner reports 2026-12-08: a fresh launch showed a trip heading toward where the rider already was, in WhenBoat and Woodstock, because nothing was located yet; now, before any terminal is confirmed, the freshest fix's straight lines turn such a trip round, margin max(3 × accuracy, 150 m), the nearer end within 20 km, only from a fix on land at walking pace or slower, 2 m/s, never one from the boat mid-crossing or a car; the located terminal, its hold and a live pick are unchanged; in all three engines, trip/cases.json); the Android launch-crash fix for the translated engine; remembered-trip and advisory wording in every language |
 | after 4, on `main` | 2026-12-08 | `Getting there` on the main screen: a row of five mode glyphs under the route on iPhone, iPad, Android and the web board, in WhenBoat and Woodstock and every language, replacing `Not walking?` ([design/mode-picker.md](design/mode-picker.md)) |
+| after 1.1 (5), on `main` | 2026-12-08 | The automatic `Walk or drive` way of getting there removed everywhere (owner decision 2026-12-08), so `Getting there` is four explicit choices (Walk, Bike, Drive, Bus or another way) in Settings and the main screen's row, on iPhone, iPad, Android and the web board, WhenBoat and Woodstock; fixtures first (`pace/cases.json`, `migration/cases.json`, the engine strings in six languages), and the engines' `askMode` and the 25-minute line went with it. **Remembered per terminal** (owner decision 2026-12-08, "Yes, per terminal": a rider may drive to Alameda Seaplane and walk on the San Francisco side): `terminals[id].gettingThere`, with the app-wide choice as the default for a terminal with none; the row and Settings set the trip's FROM's only, Settings names it (`From {terminal}`, a new engine string in six languages), and every reader (answer, journey line, estimate, line, `Your usual`, `refixAt`, On my way, widgets, Live Activity, watch, web board) reads the FROM's way (pace/cases.json `gettingThereFor`). A stored `auto` becomes per-terminal choices once: Drive at every terminal the rider drove to (`drove`, or a drive in the trip memory), the default walk (Apple settings schema 6, Android v10, web `wb:prefs` 9; migration/cases.json `gettingThere` and `notLater`). A smarter version is an idea: [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter). Also: `Near you` as the engine's `nearYou` (row above); the web board's row tap through one click handler; Spanish wording from its first native review ([localization.md](localization.md)) |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- Branch `remove-walk-or-drive` (owner decision 2026-12-08, for 1.1): the
-  automatic `Walk or drive` way of getting there is removed everywhere, so
-  `Getting there` is four explicit choices (Walk, Bike, Drive, Bus or
-  another way) in Settings and the main screen's row, on iPhone, iPad,
-  Android and the web board, WhenBoat and Woodstock. Fixtures first
-  (`pace/cases.json`, `migration/cases.json`, the engine strings in six
-  languages); the engines' `askMode` and the 25-minute line went with it.
-  **Remembered per terminal** (owner decision 2026-12-08, "Yes, per
-  terminal": the owner drives to Alameda Seaplane and walks on the San
-  Francisco side): `terminals[id].gettingThere`, with the app-wide choice
-  as the default for a terminal with none; the row and Settings set the
-  trip's FROM's only, Settings names it (`From {terminal}`, a new engine
-  string in six languages), and every reader (answer, journey line,
-  estimate, line, `Your usual`, `refixAt`, On my way, widgets, Live
-  Activity, watch, web board) reads the FROM's way (pace/cases.json
-  `gettingThereFor`). A stored `auto` becomes per-terminal choices once:
-  Drive at every terminal the rider drove to (`drove`, or a drive in the
-  trip memory), the default walk (Apple settings schema 6, Android v10,
-  web `wb:prefs` 9; migration/cases.json `gettingThere` and `notLater`).
-  The idea of a smarter version is in
-  [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter).
-  The 1.1 store listing (branch `store-1-1`) still names `walk or drive`
-  and needs the same change, and could mention that the way of getting
-  there is remembered for each terminal.
-
-- Branch `launch-fixes` (owner reports 2026-12-08, not in a build yet):
-  which trip shows never heads towards where the rider plainly is (rule 5,
-  [commute-model.md](domain/commute-model.md#never-towards-where-you-are-rule-5)).
-  A fresh launch in Alameda showed San Francisco → Seaplane on
-  WhenBoat and `Towards Alameda` on Woodstock, because nothing was located
-  yet. The freshest fix's straight lines now turn such a trip round (margin
-  max(3 × accuracy, 150 m), the nearer end within 20 km) before any
-  terminal is confirmed, but only from a fix on land at walking pace or
-  slower (2 m/s), never one from the boat mid-crossing or a car; the located
-  terminal, its hold and a live pick are unchanged. In all three engines
-  (trip/cases.json), the Apple and Android apps (WhenBoat and Woodstock)
-  and the web board.
+- The 1.1 store listing (not on `main`) still names `walk or drive` and
+  needs the same change as the apps, and could mention that the way of
+  getting there is remembered for each terminal
+  ([release/store-worksheet.md](release/store-worksheet.md)).
 - Golden screenshots and documentary captures re-recorded after the build
   4 integration (some were taken from one side of a merge; see
   [testing.md](testing.md#screenshots)).
@@ -209,15 +178,20 @@ platform pages:
 - Production: R2 conditional writes and rollback against real R2, 511
   realtime, the advisory CLI against production, release builds against
   the deployed API.
-- CI: Apple is red at `b1c807a` on one location test
-  (`HereLocationTests` `driveAsksAHundredMetres`), possibly timing-flaky
-  (UNVERIFIED); service, web and Android are green.
+- CI: Apple was red at `b1c807a` on one location test
+  (`HereLocationTests` `driveAsksAHundredMetres`, a timing race);
+  `eeae6e1b` (2026-12-07) makes the location tests wait for the request,
+  and Apple's runs on `main` from there were green except two failed runs
+  on 2026-12-08 that later commits followed with green runs. Service and
+  Android are green. Web is red on its last three `main` runs: the WebKit
+  project's `row-tap.spec.ts` "a row's tap leaves no focus ring around the
+  row once its sheet closes" (GitHub Actions, checked 2026-12-08).
 - The playful splash sound hasn't been heard by anyone; don't ship it
   unheard.
 - Copy for the owner to approve before it ships: whenboat.com, the
   privacy page and the apps page now say location is used "while it's
-  open and during a trip you start with On my way" (2026-12-08, not
-  deployed); the App Store copy in
+  open and during a trip you start with On my way" (deployed 2026-12-08;
+  the owner's approval isn't recorded); the App Store copy in
   [release/store-worksheet.md](release/store-worksheet.md) is final for
   build 3 and says bike estimates are in progress (build 4 has them); the
   Play listing draft (`android/store/listing.md`) still describes saved

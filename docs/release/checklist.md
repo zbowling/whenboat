@@ -1,7 +1,7 @@
 # Release checklist: owner-only inputs
 
 Everything here is a **release blocker that only the owner can resolve**.
-Development values are clearly marked in config and must not ship. Last
+Development values are marked in config and must not ship. Last
 reviewed 2026-12-06 against the builds and
 [../testing.md](../testing.md).
 
@@ -14,8 +14,8 @@ variant built from the same code, has its own section:
 ingest Worker and the production R2 bucket, seeded with the real feed; the
 daily import's GitHub secrets are set and a run succeeded; `whenboat.com`
 and `whenboat.app` were redeployed the same day with the final legal pages.
-**Needs a redeploy:** the legal pages' Woodstock and ZIP additions merged
-after that (beta 2's merge of the second review's fixes) are not live yet.
+The legal pages' Woodstock and ZIP additions, merged after that, went
+live with both sites' redeploy on 2026-12-08 ([state.md](../state.md)).
 
 **Still pending owner authorization, and not done by any agent:** every
 further production deploy (API, ingest, board, site), enabling live 511,
@@ -27,15 +27,14 @@ or production also need the owner's Cloudflare login.
 - [ ] **Publisher legal name, postal address and jurisdiction.** Used in the
   privacy, terms and support pages. The name is set: **Zac Bowling** (owner,
   2026-12-06, "for now"), filled in on `/privacy`, `/terms` and the site
-  footer (`© 2026 Zac Bowling`). The postal address is set: **PO Box 994,
-  1415 Webster St, Alameda, CA** (owner, 2026-12-06), on `/privacy`; add
-  the box's ZIP code if it differs from what the post office uses. Governing
+  footer (`© 2026 Zac Bowling`). The postal address is set (owner,
+  2026-12-06) and printed, with its ZIP code, on `/privacy`. Governing
   law is set: California, with Alameda County courts, subject to mandatory
   consumer law where the rider lives (owner, 2026-12-06, on `/terms`). Every
   legal page reads "Last updated: December 6, 2026". Both sites were
   redeployed with these values on 2026-12-06. The Woodstock and ZIP
-  additions to the legal pages came after that deploy and still need a
-  redeploy of both sites.
+  additions to the legal pages came after that deploy and went live with
+  both sites' redeploy on 2026-12-08.
 - [x] **Support email address:** `hello@whenboat.com` (owner, 2026-12-06),
   filled in on `/privacy`, `/terms` and `/support`. The apps link to
   `whenboat.com/support`.
@@ -69,13 +68,12 @@ or production also need the owner's Cloudflare login.
     Play listings are live.
   - The layouts no longer print a placeholder date: a page shows "Last
     updated" only when its front matter sets one (`/apps` sets none).
-- [ ] **The legal pages name Woodstock.** `/privacy` says it covers "the
-  WhenBoat apps for iPhone, iPad, Mac, Apple Watch and Android", and none
-  of the pages mentions Woodstock by WhenBoat, whose settings link to the
-  same `/privacy`, `/terms`, `/licenses` and `/support` (and whose store
-  listings will too). Add it (iPhone, iPad, Android) to their scope before
-  submitting it. It collects and sends the same data, so nothing else on
-  them changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
+- [ ] **The legal pages name Woodstock.** `/privacy`, `/terms` and
+  `/licenses` cover Woodstock by WhenBoat (iPhone, iPad, Android);
+  `/support` doesn't mention it, though Woodstock's settings link to all
+  four (and its store listings do too). Decide whether `/support` should.
+  Woodstock collects and sends the same data, so nothing else on the
+  pages changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
 - [ ] **Any change to `/privacy` or `/terms`** is yours. `/licenses` and
   `/support` follow the public-files rule in `AGENTS.md` (data sources as
   plain facts; 2026-12-08). A change to any of the four needs a new "Last
@@ -84,22 +82,30 @@ or production also need the owner's Cloudflare login.
 ## Data sources and names
 
 Timetables are published facts, and the operators are public agencies
-(owner, 2026-12-08). Each source is the operator's own published GTFS feed:
+(owner, 2026-12-08). Two sources are the operator's own published GTFS feed:
 San Francisco Bay Ferry's (`https://gtfs.sanfranciscobayferry.com/gtfs.zip`)
 and Golden Gate Ferry's
 (`https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip`), fetched
-by the daily import and bundled in each app and on both websites.
+by the daily import and bundled in each app and on both websites. Angel
+Island Tiburon Ferry and Treasure Island Ferry publish no feed: their posted
+schedules are transcribed by hand (`service/src/regions/transcribed/`;
+[../data-pipeline.md](../data-pipeline.md), "Transcribed timetables").
 
 - [x] **Attribution wording.** Everything rider-facing uses one wording per
   operator, **"Timetable data from San Francisco Bay Ferry."** and
   **"Timetable data from Golden Gate Ferry."** (the service manifest in
   `service/src/regions/sfbay.ts`, the board's footer, whenboat.com's
-  footer, `/licenses`, `/terms` and the apps' snapshot sidecars).
+  footer, `/licenses`, `/terms` and the apps' snapshot sidecars). The two
+  transcribed operators use **"Timetable data from Angel Island Tiburon
+  Ferry."** and **"Timetable data from Treasure Island Ferry."** (`sfbay.ts`).
 - [ ] **Golden Gate Ferry: confirm, deploy, then publish.** Your decision
   of 2026-12-06 (in WhenBoat; a set schedule; "Timetable data from Golden Gate
   Ferry."; no logos; never 511) is in the config since 2026-12-07, in one
   commit that can be reverted alone ("Golden Gate Ferry: on in staging and
-  production"). Nothing is deployed and nothing is published.
+  production"). It has since been deployed and published: live on the
+  production API since 2026-12-07 and bundled in the apps since build 3
+  ([../state.md](../state.md#coverage)). Still open below: the old betas,
+  the store listings and the 2027-01-11 date.
   **Merging it to `main` publishes nothing, and neither does a deploy:**
   production's import is the GitHub Actions job on `main`, and its nightly
   run holds a new operator back until you run it by hand with `add_sources`
@@ -114,14 +120,15 @@ by the daily import and bundled in each app and on both websites.
     worked out to San Francisco Bay Ferry's gates and can be minutes late.
     Accept that, or ship a beta 3 and expire beta 2 first. The full list
     is under "Before production", item 1.
-  - **Deploy** the board and whenboat.com (the board deployed on
-    2026-12-06 reads two operators as beta 2 does), then both Workers.
-  - **Publish:** staging with `npm run import -- import --s3 --env staging
+  - **Deploy** (done 2026-12-07) the board and whenboat.com (the board
+    deployed on 2026-12-06 reads two operators as beta 2 does), then both
+    Workers.
+  - **Publish** (done 2026-12-07): staging with `npm run import -- import --s3 --env staging
     --add-sources`; production by running the `ingest` workflow by hand
     with **add_sources** ticked. That run is the turn-on. Keep it close to
     the deploys.
   - Then ship app builds with the new bundled timetable (344,645 B; it was
-    309,951).
+    309,951). Done from build 3.
   - **Store listings:** paste the changed description and reviewer notes
     from [store-worksheet.md](store-worksheet.md#listing-copy).
   - **Before 2027-01-11:** look for the District's next feed, or read its
@@ -271,12 +278,12 @@ by the daily import and bundled in each app and on both websites.
   - `service/wrangler.api.jsonc` → `whenboat-api-production` on
     `api.whenboat.com` (`workers_dev: false`). **Deployed 2026-12-06.**
   - `web/wrangler.jsonc` → `whenboat-web` on `whenboat.app`. **Deployed
-    2026-12-06** (redeployed that day with the final legal pages; the
-    Woodstock and ZIP additions since then need another redeploy).
+    2026-12-06** (redeployed that day with the final legal pages, and
+    again on 2026-12-08 with the Woodstock and ZIP additions).
   - `web/wrangler.site.jsonc` → `whenboat-site` on `whenboat.com` and
     `www.whenboat.com`. **Deployed 2026-12-06** (redeployed that day with
-    the final legal pages; the Woodstock and ZIP additions since then need
-    another redeploy).
+    the final legal pages, and again on 2026-12-08 with the Woodstock and
+    ZIP additions).
     Its home page clock runs on the visitor's real time from the bundled
     timetable, which covers service days up to **2027-02-28**. Before
     then, run `make bundle-timetable`, rebuild (`npm run build:site`) and
@@ -285,12 +292,12 @@ by the daily import and bundled in each app and on both websites.
     ([../marketing/site.md](../marketing/site.md)).
   - `service/wrangler.ingest.jsonc` → `whenboat-ingest-production` (cron
     only, no route). **Deployed 2026-12-06.**
-  - **The private beta sign-up** (built 2026-12-07, not deployed): before
-    the next whenboat.com deploy, enable Email Sending for whenboat.com and
-    apply the D1 migration to `whenboat-beta`
+  - **The private beta sign-up.** **Deployed 2026-12-07**: the D1
+    migration applied to `whenboat-beta`, then whenboat.com and the board
+    (`/privacy` is shared and gained a "Beta sign-up" section). Enabling
+    Email Sending for whenboat.com and a real welcome email are UNVERIFIED
     ([../marketing/beta-signup.md](../marketing/beta-signup.md), "Owner
-    steps"); deploy the board too, since `/privacy` is shared and gains a
-    "Beta sign-up" section.
+    steps").
 
   The values are set in `apple/Config/Base.xcconfig` (`WB_API_BASE`,
   `WB_SITE_BASE`), `android/gradle.properties` (`whenboat.apiBase.release`,
@@ -316,7 +323,7 @@ by the daily import and bundled in each app and on both websites.
 - [ ] **Seller name, tax form:** owner-private, kept outside git (`.private/`).
 - [x] **TestFlight (2026-12-06).** Internal group "Team" (the owner) and an
   external group "Public beta" in both apps. Build 1 of WhenBoat iOS and
-  macOS and Woodstock iOS went to Beta App Review; builds 2 and 3 followed
+  macOS and Woodstock iOS went to Beta App Review; later builds followed
   ([testflight.md](testflight.md#status)). Public links, which work
   once a build is approved: WhenBoat
   https://testflight.apple.com/join/ZcWqUUXm, Woodstock
@@ -356,8 +363,8 @@ Record each result in [../testing.md](../testing.md).
   (`npm run advisory -- … --env staging|production`), which writes to
   remote R2 under your login. Only `--env local` and the directory store
   have been exercised.
-- [ ] **Release builds against `https://api.whenboat.com`** once it is
-  deployed. (Android claims no App Links in v1.)
+- [ ] **Release builds against `https://api.whenboat.com`**. (Android
+  claims no App Links in v1.)
 
 ## Policy decisions
 
@@ -393,11 +400,15 @@ decided by an agent.
   12), D3 (raise saved parking or only show the `usual` line; other
   terminals' editor start), D5 (where the line lives), D8 to D10 (the
   editor hint's hours, rows with and without the line, the track when the
-  buoy steps back: found in review) and D7 (a driver who
+  buoy steps back) and D7 (a driver who
   only browses); and the two help lines' wording (`WhenBoat’s usual for
   Alameda Seaplane is 12 min.`, `Busy boats from Alameda Seaplane get
   8 min more for the boarding line.`).
 - [ ] Route caption wording: `EVENING · AUTOMATIC` vs `EVENING · FROM`.
+  The commute model's captions (`NEAR YOU · FROM` and the rest,
+  [../domain/commute-model.md](../domain/commute-model.md#captions-engine-strings))
+  replaced these on the main screen; the old ones remain only on the
+  legacy commute path.
 - [ ] Plan-ahead ([../design/studies/plan-ahead/spec-draft.md](../design/studies/plan-ahead/spec-draft.md) is a draft).
 - [ ] Masthead: wordmark or icon only.
 - [ ] Live Activity (iOS) and Live Update (Android) lifecycle differences:
@@ -438,11 +449,11 @@ fixtures, timetable snapshot, API and shared code. What ran where:
   table above) before any signed device or release build. Every Woodstock
   run so far was on a simulator or emulator.
 - [ ] **Version numbers.** Woodstock uses WhenBoat's today: Apple
-  `MARKETING_VERSION` 1.0.0 and Android `versionName` 1.0.0, with one
+  `MARKETING_VERSION` and Android `versionName` (1.1.0 on `main`), with one
   build number shared by both stores (`CURRENT_PROJECT_VERSION` in
   `apple/project.yml`, `versionCode` in `android/app/build.gradle.kts`).
-  On 2026-12-08 that was 4 on `main`, and both stores had seen 4, so the
-  next is 5 ([state.md](../state.md#at-a-glance) has the current value;
+  Both stores have seen 4, and `main` is at 5 (not shipped;
+  [state.md](../state.md#at-a-glance) has the current value;
   [ship-a-build.md](ship-a-build.md#2-bump-the-build-numbers),
   [ci-release.md](ci-release.md#build-numbers)).
   Decide whether it keeps them or gets its own.
@@ -522,9 +533,9 @@ On hardware (record each in [../testing.md](../testing.md)):
   show where morning ends (screen readers do hear AM/PM). Accept it, or add
   an engine-provided cue (an AM/PM divider, or a day period on the first
   row after noon), defined in `service/fixtures/build.mjs` first. Nothing
-  platform-only (third review 2026-12-06).
+  platform-only.
 
-## Engineering blockers found while compiling this list
+## Engineering blockers
 
 Not owner inputs, but they block a release:
 
@@ -534,8 +545,7 @@ Not owner inputs, but they block a release:
   (`assets/licenses/`), and link to the page from there. Still open:
   `/licenses` says Android's row links to the page (it now opens the texts
   first), and whether the Apple apps (no third-party code) need more than
-  their link. `/licenses` also has to name Woodstock (see the identity item
-  above).
+  their link.
 - [ ] **Stale screenshots** listed in [../testing.md](../testing.md#screenshots).
 - [ ] **Fixture gaps** that only some implementations check today belong
   in `service/fixtures/build.mjs` so every client runs them. The reconcile
