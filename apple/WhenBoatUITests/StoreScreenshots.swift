@@ -518,19 +518,26 @@ final class StoreScreenshots: XCTestCase {
         // Pieces seen to stay put while the content moved: pinned.
         var stayed: Set<String> = []
         var now = pieces(root, cards: cards)
-        for attempt in 0..<6 {
+        let attempts = 8
+        for attempt in 0..<attempts {
             let (edge, pinned) = Self.pinnedTop(now.filter { !$0.card }, top: visibleTop, known: stayed)
             let moving = now.filter { !pinned.contains($0.key) }
             // The first required piece a clean position can show whole (none required: any clean position).
             let options: [(CGRect, CGFloat)?] = required.isEmpty
                 ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
-            let shifts = options.lazy.compactMap {
-                Self.edgeShift(
-                    moving.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop,
-                    required: $0, fade: band, bottomMargin: bottomMargin, cards: moving.filter(\.card).map(\.frame),
-                    seenTop: moving.map(\.block.minY).min())
+            // A clean position within what this snapshot shows first (`seenBottom`: rows below
+            // the last one reported may come in and break it); else one past it, a step that
+            // shows more of the list (Woodstock's Spanish timetable, 2026-12-09, stepped on into
+            // new rows each try until its tries ran out).
+            func shift(_ seenBottom: CGFloat?) -> CGFloat? {
+                options.lazy.compactMap {
+                    Self.edgeShift(
+                        moving.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset,
+                        mayHideUnderTop: mayHideUnderTop, required: $0, fade: band, bottomMargin: bottomMargin,
+                        cards: moving.filter(\.card).map(\.frame), seenTop: moving.map(\.block.minY).min(), seenBottom: seenBottom)
+                }.first
             }
-            guard let t = shifts.first
+            guard let t = shift(moving.map(\.block.maxY).max()) ?? shift(nil)
             else {
                 let cut = Self.cutPiece(
                     now, top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band,
@@ -541,7 +548,7 @@ final class StoreScreenshots: XCTestCase {
                 return
             }
             if abs(t) < 0.5 { return }
-            guard attempt < 5 else { break }
+            guard attempt < attempts - 1 else { break }
             let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root, cards: cards)
             scrolled = true
             offset += moved
@@ -608,7 +615,8 @@ final class StoreScreenshots: XCTestCase {
     /// `cards`: frames held to the top edge only (`Piece.card`).
     static func edgeShift(
         _ frames: [CGRect], top: CGFloat, bottom: CGFloat, minShift: CGFloat, mayHideUnderTop: Bool, required: (CGRect, CGFloat)?,
-        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = [], seenTop: CGFloat? = nil
+        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = [], seenTop: CGFloat? = nil,
+        seenBottom: CGFloat? = nil
     ) -> CGFloat? {
         // Each frame forbids an open interval of shifts, and how much of the frame's bottom
         // may pass the edge with nothing showing (a line's leading, `inkless`; under a list's
@@ -631,6 +639,8 @@ final class StoreScreenshots: XCTestCase {
         var lo = max(minShift, min(0, (seenTop ?? -.infinity) - top))
         // Never past the end of what's there (the content can't scroll further).
         var hi = max(0, (frames.map(\.maxY).max() ?? bottom) - bottom + 40)
+        // And, given `seenBottom` (the last row reported), never so far that a row below it comes in.
+        if let seenBottom { hi = min(hi, max(0, seenBottom - bottom)) }
         if let req = required {
             lo = max(lo, req.0.maxY - (bottom - req.1))
             hi = min(hi, req.0.minY - top)

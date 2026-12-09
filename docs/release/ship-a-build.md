@@ -307,10 +307,11 @@ pass an edge by its leading (3 pt) with nothing showing, but not below a
 pinned header at all: a descender reaches a frame's bottom (the `p` of
 `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
 sliver of it with 1). The iPhone's solver
-never shifts back past the first row its snapshot reports (a list reports
-only the rows on screen, so a row above would come in unseen: Woodstock's
-Spanish timetable went back and forth between two places until its tries
-ran out). A scene with no
+never shifts back past the first row its snapshot reports, and takes a
+clean place within the rows it has seen before one past the last of them
+(a list reports only the rows on screen, so a row beyond would come in
+unseen: Woodstock's Spanish timetable went back and forth between two
+places, then on into new rows, until its tries ran out); it has eight tries. A scene with no
 clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed
