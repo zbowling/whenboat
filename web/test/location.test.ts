@@ -82,7 +82,7 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
     expect(migratePrefs({ schema: 5, browse: { accessMinutes: 10, marginMinutes: 0 } }).bufferMinutes).toBe(0);
   });
   it("`Walk or drive` (removed in 1.1): a stored `auto` becomes per-terminal choices once; nothing breaks on one", () => {
-    // Owner decisions 2026-12-08: four explicit choices, remembered per terminal. The rider has chosen once, so
+    // Decisions 2026-12-08: four explicit choices, remembered per terminal. The rider has chosen once, so
     // they stay `asked`. With nothing driven: the default walk, no terminal of its own.
     for (const schema of [6, 7, 8])
       expect(migratePrefs({ schema, gettingThere: "auto", gettingThereAsked: true, pace: "quick" })).toMatchObject({
@@ -92,18 +92,18 @@ describe("location preferences (wb:prefs schema 9: the commute model's switch)",
         terminals: {},
         pace: "quick",
       });
-    // The owner's case: drove to Seaplane (the trip memory), walked from the Ferry Building. Drive at Seaplane only.
+    // Drive on one side: drove to Seaplane (the trip memory), walked from the Ferry Building. Drive at Seaplane only.
     const memory = [
       { from: "alameda-seaplane", est: { mode: "drive" } },
       { from: "sf-ferry-building", est: { mode: "walk" } },
     ];
     const ctx = { lastRoute: null, replacedBy: {}, today: "2026-12-07", memory };
-    const owner = migratePrefs(
+    const oneSide = migratePrefs(
       { schema: 7, gettingThere: "auto", terminals: { "sf-ferry-building": { typedMinutes: 15 } } },
       ctx,
     );
-    expect(owner.gettingThere).toBe("walk");
-    expect(owner.terminals).toEqual({
+    expect(oneSide.gettingThere).toBe("walk");
+    expect(oneSide.terminals).toEqual({
       "alameda-seaplane": { typedMinutes: null, ownTime: false, gettingThere: "drive" },
       "sf-ferry-building": { typedMinutes: 15, ownTime: false },
     });

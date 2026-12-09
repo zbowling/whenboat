@@ -96,7 +96,7 @@ class TripMigrationTest {
         }
 
     /**
-     * v10 (owner decisions 2026-12-08, 1.1): `Walk or drive` is gone and the
+     * v10 (decisions 2026-12-08, 1.1): `Walk or drive` is gone and the
      * way of getting there is remembered per terminal. A stored `auto` (v7, v8
      * or the unreleased v9) becomes the default walk, a `drove` terminal gets
      * its own Drive, the memory's part is left pending for the app, the rider

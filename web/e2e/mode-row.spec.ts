@@ -137,7 +137,7 @@ test("a tap writes Settings' choice and the answer follows at once; Settings sho
 });
 
 test("remembered per terminal: Drive from San Francisco leaves Seaplane on its own choice", async ({ page }) => {
-  // The owner's habit the other way round: a Walk of Seaplane's own, nothing chosen for San Francisco yet.
+  // Drive on one side, walk on the other, the other way round: a Walk of Seaplane's own, nothing chosen for San Francisco yet.
   await walking(page, {
     terminals: { "alameda-seaplane": { typedMinutes: null, ownTime: false, gettingThere: "walk" } },
   });

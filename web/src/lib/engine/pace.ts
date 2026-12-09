@@ -193,7 +193,7 @@ export interface TerminalWay {
 
 /**
  * The way of getting to `terminal` (pace/cases.json `gettingThereFor`;
- * owner decision 2026-12-08, "Yes, per terminal"): the terminal's own
+ * decision 2026-12-08, "Yes, per terminal"): the terminal's own
  * choice, else the app-wide `gettingThere`, the default. Either way a value
  * this build doesn't know is the walk (`auto` included), and a terminal's own
  * unknown value never falls through to the default. Every reader of the

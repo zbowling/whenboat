@@ -799,7 +799,7 @@
     ]
   },
   "gettingThereFor": {
-    "description": "gettingThereFor({ gettingThere, terminals }, terminal) → walk | bike | drive | other: the way of getting to `terminal` (decision 2026-12-08, \"Yes, per terminal\"; the owner drives to Alameda Seaplane and walks on the San Francisco side). terminals[terminal].gettingThere when the terminal has one (not null, not absent), else the app-wide gettingThere, which is the DEFAULT for every terminal with no choice of its own (a new install: walk). Either way through the rule a setting always follows: a value this build doesn't know is walk, `auto` included (the `Walk or drive` removed in 1.1), so a terminal's own unknown value is the walk and never falls through to the default. Every reader of the setting reads it through this for the leg's FROM: chooseMode's `setting`, usualMinutes, usualTakesLine, refixAt, the journey line, the footnote, On my way's mode (a running trip keeps the mode it started with), the decision the widgets and the watch follow. Choosing a way (the main screen's row or Settings) writes terminals[FROM].gettingThere only.",
+    "description": "gettingThereFor({ gettingThere, terminals }, terminal) → walk | bike | drive | other: the way of getting to `terminal` (decision 2026-12-08, \"Yes, per terminal\"; a rider may drive to Alameda Seaplane and walk on the San Francisco side). terminals[terminal].gettingThere when the terminal has one (not null, not absent), else the app-wide gettingThere, which is the DEFAULT for every terminal with no choice of its own (a new install: walk). Either way through the rule a setting always follows: a value this build doesn't know is walk, `auto` included (the `Walk or drive` removed in 1.1), so a terminal's own unknown value is the walk and never falls through to the default. Every reader of the setting reads it through this for the leg's FROM: chooseMode's `setting`, usualMinutes, usualTakesLine, refixAt, the journey line, the footnote, On my way's mode (a running trip keeps the mode it started with), the decision the widgets and the watch follow. Choosing a way (the main screen's row or Settings) writes terminals[FROM].gettingThere only.",
     "cases": [
       {
         "id": "for-new-install",
@@ -823,7 +823,7 @@
       },
       {
         "id": "for-own-drive",
-        "note": "The owner's case: Drive at Seaplane.",
+        "note": "Drive on one side: Drive at Seaplane.",
         "settings": {
           "gettingThere": "walk",
           "terminals": {
@@ -837,7 +837,7 @@
       },
       {
         "id": "for-own-drive-other-terminal",
-        "note": "The owner's case: Walk at the Ferry Building, whatever Seaplane's choice.",
+        "note": "Walk on the other: Walk at the Ferry Building, whatever Seaplane's choice.",
         "settings": {
           "gettingThere": "walk",
           "terminals": {
@@ -8885,7 +8885,7 @@
       },
       {
         "id": "typed-own-drive-under-walk",
-        "note": "The default is Walk, this terminal's own choice is Drive: a typed time takes the line (the owner's Seaplane).",
+        "note": "The default is Walk, this terminal's own choice is Drive: a typed time takes the line (Seaplane, driven to).",
         "usual": {
           "source": "typed",
           "mode": null,
@@ -8901,7 +8901,7 @@
       },
       {
         "id": "default-own-walk-under-drive",
-        "note": "The default is Drive, this terminal's own choice is Walk: no line (the owner's Ferry Building).",
+        "note": "The default is Drive, this terminal's own choice is Walk: no line (the Ferry Building, walked from).",
         "usual": {
           "source": "default",
           "mode": null,

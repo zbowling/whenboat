@@ -592,7 +592,7 @@ describe("migration fixtures: tripFromCommutes", () => {
   });
 });
 
-// The way of getting there, per terminal (owner decision 2026-12-08): what a stored `auto` becomes.
+// The way of getting there, per terminal (decision 2026-12-08): what a stored `auto` becomes.
 describe("migration fixtures: gettingThere", () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
   const doc: any = loadJSON("migration/cases.json");

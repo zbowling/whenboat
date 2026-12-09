@@ -309,7 +309,7 @@ public enum TripSetup {
             asked = true
         } else if modes.contains(.drive) {
             // A mix: a terminal whose walk and drive legs all drove gets its own Drive (per terminal since
-            // 2026-12-08: the owner drives to Seaplane and walks from the Ferry Building); one walked to as well
+            // 2026-12-08: a rider may drive to Seaplane and walk from the Ferry Building); one walked to as well
             // stays on the default walk, with the line from `drove`.
             var drives: [String: Bool] = [:]
             for c in legacy.commutes {
@@ -338,7 +338,7 @@ public enum TripSetup {
 
 extension TripSetup {
     /// A stored app-wide `Getting there` in the per-terminal model
-    /// (migration/cases.json `gettingThere`; owner decision 2026-12-08, "Yes,
+    /// (migration/cases.json `gettingThere`; decision 2026-12-08, "Yes,
     /// per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
     /// default becomes walk, and every terminal the rider has driven to
     /// (`drove`, or a look in the trip memory that used the drive estimate)

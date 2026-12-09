@@ -316,8 +316,8 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   // was removed in 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
   const gettingThere: MigratedTrip["settings"]["gettingThere"] =
     browsedByCar || (legs.length > 0 && legs.every((l) => l.mode === "drive")) ? "drive" : "walk";
-  // A mix: each terminal whose walk and drive legs all drove gets its own Drive (the owner drives to
-  // Seaplane and walks from the Ferry Building); one walked to as well stays on the default walk.
+  // A mix: each terminal whose walk and drive legs all drove gets its own Drive (a rider may drive to
+  // Seaplane and walk from the Ferry Building); one walked to as well stays on the default walk.
   if (gettingThere === "walk" && legs.some((l) => l.mode === "drive")) {
     const ways = new Map<string, boolean>();
     for (const c of commutes)
@@ -402,7 +402,7 @@ export type MigratingTerminal = { gettingThere?: string | null } & Record<string
 
 /**
  * A stored app-wide `Getting there` in the per-terminal model
- * (migration/cases.json `gettingThere`; owner decision 2026-12-08, "Yes,
+ * (migration/cases.json `gettingThere`; decision 2026-12-08, "Yes,
  * per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
  * default becomes walk, and every terminal the rider has driven to (`drove`,
  * or a look in the trip memory that used the drive estimate) with no way of

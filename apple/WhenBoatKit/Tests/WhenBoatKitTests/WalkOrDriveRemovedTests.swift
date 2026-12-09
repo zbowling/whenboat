@@ -4,7 +4,7 @@ import Testing
 @testable import WhenBoatKit
 
 /// `Walk or drive` (`auto`) was removed in 1.1 and the way of getting there
-/// is remembered per terminal (owner decisions 2026-12-08): four explicit
+/// is remembered per terminal (decisions 2026-12-08): four explicit
 /// choices, and a stored `auto` becomes per-terminal choices once.
 @Suite("Getting there: Walk or drive removed, remembered per terminal")
 struct WalkOrDriveRemovedTests {
@@ -50,7 +50,7 @@ struct WalkOrDriveRemovedTests {
     }
 
     /// The app's half (`AppModel.startTrips`): the memory's drives, once, and
-    /// the owner's case end to end.
+    /// driving on one side and walking on the other, end to end.
     @Test func theMemorysDrivesAreAppliedOnceByTheApp() throws {
         var s = try Self.decode(["schemaVersion": 4, "gettingThere": "auto"])
         #expect(s.pendingGettingThereMigration && s.terminals.isEmpty)

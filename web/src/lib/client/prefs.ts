@@ -11,10 +11,10 @@
 // 2026-12-08, "reset 0 to 5 for beta 3 users"): schema 6 started `Arrive
 // early` at 0, so a stored 0 becomes the default 5 once; the schema written
 // with it is the marker, so a 0 the rider chooses afterwards is kept.
-// Schema 8 (owner decision 2026-12-08, 1.1): `Walk or drive` is gone, so a
+// Schema 8 (decision 2026-12-08, 1.1): `Walk or drive` is gone, so a
 // stored `gettingThere: "auto"` becomes `walk` once (the sanitizer reads any
 // value it doesn't know as walk too, so nothing ever breaks on an old one).
-// Schema 9 (owner decision 2026-12-08, "Yes, per terminal"): the way of
+// Schema 9 (decision 2026-12-08, "Yes, per terminal"): the way of
 // getting there is remembered per terminal (`terminals[id].gettingThere`),
 // the app-wide `gettingThere` being the default for a terminal with no
 // choice of its own. A stored `auto` becomes per-terminal choices once

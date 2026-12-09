@@ -168,7 +168,7 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
 
             else -> GettingThere.Walk
         }
-    // A mix: a terminal whose walk and drive legs all drove gets its own Drive (the owner drives to Seaplane and walks
+    // A mix: a terminal whose walk and drive legs all drove gets its own Drive (a rider may drive to Seaplane and walk
     // from the Ferry Building); one walked to as well stays on the default walk, with the line from `drove`.
     if (gettingThere == GettingThere.Walk && "drive" in legs) {
         val drives = LinkedHashMap<String, Boolean>()
@@ -220,7 +220,7 @@ data class GettingThereMigrated(
 
 /**
  * A stored app-wide `Getting there` in the per-terminal model (migration
- * `gettingThere`; owner decision 2026-12-08, "Yes, per terminal"). A stored
+ * `gettingThere`; decision 2026-12-08, "Yes, per terminal"). A stored
  * `auto` (`Walk or drive`, removed in 1.1): the default becomes walk, and
  * every terminal the rider has driven to ([TerminalWay.drove], or a look in
  * [memory] that used the drive estimate) with no way of its own gets Drive.

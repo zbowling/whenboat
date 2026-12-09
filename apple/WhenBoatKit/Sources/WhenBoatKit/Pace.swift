@@ -28,7 +28,7 @@ public struct PaceStep: Hashable, Sendable {
 }
 
 /// How the rider gets to the terminal: four explicit choices. `Walk or
-/// drive` (`auto`) was removed in 1.1 (owner decision 2026-12-08); a stored
+/// drive` (`auto`) was removed in 1.1 (decision 2026-12-08); a stored
 /// `auto` is migrated to walk once (`SettingsCodec`), and reads as walk here.
 public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
     case walk, bike, drive, other
@@ -37,7 +37,7 @@ public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
     public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
 
     /// The way of getting to one terminal (pace/cases.json `gettingThereFor`;
-    /// owner decision 2026-12-08, "Yes, per terminal"): the terminal's own
+    /// decision 2026-12-08, "Yes, per terminal"): the terminal's own
     /// choice, else the app-wide setting, the default. Either way a value
     /// this build doesn't know is the walk, and a terminal's own unknown value
     /// never falls through to the default.

@@ -20,10 +20,9 @@
 // variant's default (WhenBoat 5, Woodstock 2) once; the version written with
 // it in the same file is the marker, so a 0 chosen later is kept. A file
 // migrating from commutes (v6 and earlier) skips it: its buffer already
-// follows today's rule, where a 0 is a margin the rider chose. v9 (owner
-// decision 2026-12-08, 1.1): `Walk or drive` is gone, so a stored
+// follows today's rule, where a 0 is a margin the rider chose. v9 (decision 2026-12-08, 1.1): `Walk or drive` is gone, so a stored
 // `gettingThere` of `auto` becomes `walk` once; every other value is kept,
-// and the engine reads any value it doesn't know as walk. v10 (owner decision
+// and the engine reads any value it doesn't know as walk. v10 (decision
 // 2026-12-08, "Yes, per terminal"): that step is replaced before release (v9
 // was never shipped): a stored `auto` becomes per-terminal choices once, the
 // default walk and Drive at every `drove` terminal, and the trip memory's

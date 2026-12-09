@@ -169,7 +169,7 @@ final class LocationTests: XCTestCase {
         attach(app, "getting-there-settings")
     }
 
-    /// The way of getting there is remembered per terminal (owner decision
+    /// The way of getting there is remembered per terminal (decision
     /// 2026-12-08): Drive at San Francisco leaves Alameda Seaplane on the
     /// default Walk, and the way back keeps each terminal's own.
     func testGettingThereRowIsPerTerminal() throws {

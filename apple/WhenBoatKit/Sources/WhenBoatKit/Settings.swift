@@ -338,7 +338,7 @@ public enum SettingsCodec {
         return raw
     }
 
-    /// v6 (owner decisions 2026-12-08, 1.1: `Walk or drive` is gone, and the
+    /// v6 (decisions 2026-12-08, 1.1: `Walk or drive` is gone, and the
     /// way of getting there is remembered per terminal): a stored `auto`
     /// becomes per-terminal choices once (migration/cases.json `gettingThere`):
     /// the default walk, and Drive at every terminal a migrated drive leg left

@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 /**
  * migration/cases.json `gettingThere` and `notLater`: what a stored `Walk or
  * drive` becomes now that the way of getting there is remembered per terminal
- * (owner decision 2026-12-08), and that no leave-by at a driven terminal moves later.
+ * (decision 2026-12-08), and that no leave-by at a driven terminal moves later.
  */
 @RunWith(Parameterized::class)
 class GettingThereMigrationFixtureTest(

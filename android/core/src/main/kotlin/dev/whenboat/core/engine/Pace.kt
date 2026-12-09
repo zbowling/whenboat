@@ -119,8 +119,8 @@ enum class GettingThere(
         fun of(wire: String?): GettingThere = entries.firstOrNull { it.wire == wire } ?: DEFAULT
 
         /**
-         * The way of getting to one terminal (pace `gettingThereFor`; owner
-         * decision 2026-12-08, "Yes, per terminal"): the terminal's own choice
+         * The way of getting to one terminal (pace `gettingThereFor`; per
+         * terminal since 2026-12-08): the terminal's own choice
          * ([own]), else the app-wide setting, the default. A terminal's own value
          * this build doesn't know (`auto` included) is the walk, never the default.
          */

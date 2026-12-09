@@ -105,7 +105,7 @@ struct MigrationFixtureTests {
     }
 }
 
-/// The way of getting there, per terminal (owner decision 2026-12-08): what a
+/// The way of getting there, per terminal (decision 2026-12-08): what a
 /// stored `Walk or drive` becomes, and that no leave-by at a driven terminal
 /// moves later (migration/cases.json `gettingThere` and `notLater`).
 @Suite("Getting there per terminal: the migration")
