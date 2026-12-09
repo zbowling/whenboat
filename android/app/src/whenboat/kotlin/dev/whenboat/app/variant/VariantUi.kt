@@ -5,6 +5,8 @@
 package dev.whenboat.app.variant
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
@@ -97,6 +99,15 @@ fun variantStopLabel(t: TerminalRef): String = t.name
  * data does, so it is the board as built.
  */
 fun variantNamedBoard(board: DepartureBoard): DepartureBoard = board
+
+/**
+ * The reminder sheet's travel stepper, as iPhone's sheet words it:
+ * `Travel to the terminal` (`Trayecto a la terminal`, `前往碼頭`), never
+ * naming the way (iPhone's `ReminderSheet.swift`).
+ */
+@Composable
+@Suppress("UnusedParameter") // Woodstock names the dock.
+fun variantTravelLabel(fromLabel: String): String = stringResource(R.string.travel_to_terminal)
 
 /** The home-screen widget's text: the default commute's leave-by time. */
 fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = widgetUiState(inputs)

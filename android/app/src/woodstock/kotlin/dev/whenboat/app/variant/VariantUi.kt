@@ -4,6 +4,8 @@
 package dev.whenboat.app.variant
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.whenboat.app.R
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.ui.AdvisoryActions
@@ -100,6 +102,14 @@ fun variantNamedBoard(board: DepartureBoard): DepartureBoard =
         from = board.from.copy(shortName = Docks.label(board.from.id, board.from.shortName)),
         to = board.to.copy(shortName = Docks.label(board.to.id, board.to.shortName)),
     )
+
+/**
+ * The reminder sheet's travel stepper, as iPhone Woodstock's sheet words it:
+ * `Time to {dock}` (`Time to Alameda Landing`, `Tiempo hasta Alameda
+ * Landing`), the From row's dock label, as its settings say it.
+ */
+@Composable
+fun variantTravelLabel(fromLabel: String): String = stringResource(R.string.time_to_dock, fromLabel)
 
 /** The widget follows the direction remembered in the app. */
 fun variantWidgetUiState(inputs: UiInputs): WidgetUiState = woodstockWidgetUiState(inputs)

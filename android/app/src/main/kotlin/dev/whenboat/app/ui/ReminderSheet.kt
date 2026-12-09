@@ -45,10 +45,10 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.variant.variantNamedBoard
+import dev.whenboat.app.variant.variantTravelLabel
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.ReminderRequest
@@ -59,7 +59,6 @@ import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
-import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -154,10 +153,10 @@ fun ReminderSheetContent(
             }
         }
         Group(stringResource(R.string.your_timing)) {
-            // iPhone's `Travel to the terminal`, with the way the FROM terminal is reached: `Trayecto a la terminal (a pie)`.
+            // iPhone's label, word for word, and like iPhone it never names the way:
+            // `Travel to the terminal` (WhenBoat), `Time to Alameda Landing` (Woodstock, its dock).
             Stepper(
-                gettingThereWord(st.mode, lang)?.let { stringResource(R.string.travel_to_terminal_by, it) }
-                    ?: stringResource(R.string.travel_to_terminal),
+                variantTravelLabel(view.fromLabel),
                 st.accessMinutes,
                 { v -> onEdit { it.copy(accessMinutes = v) } },
             )
@@ -461,20 +460,3 @@ private fun SoundOption(
         Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }
 }
-
-/**
- * The way in the travel stepper's label (`Travel to the terminal (walk)`,
- * `Trayecto a la terminal (a pie)`, `前往碼頭（步行）`): the engine's word for
- * it in [lang], as the journey line words it; null for a way the engine has
- * no word for (`Bus or another way`: the label is `Travel to the terminal`,
- * as on iPhone). Never the settings' wire value, which is English in every
- * language.
- */
-internal fun gettingThereWord(
-    mode: AccessMode?,
-    lang: String,
-): String? =
-    when (mode) {
-        AccessMode.Walk, AccessMode.Bike, AccessMode.Drive -> tr(lang, "mode.${mode.wire}")
-        else -> null
-    }

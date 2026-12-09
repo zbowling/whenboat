@@ -36,7 +36,6 @@
     <string name="remind_title">提醒我出发</string>
     <string name="ferry">渡轮</string>
     <string name="travel_to_terminal">前往码头</string>
-    <string name="travel_to_terminal_by">前往码头（%1$s）</string>
     <string name="boarding_margin">登船缓冲</string>
     <string name="alert_at">提醒时间</string>
     <string name="route_and_ferry">航线和渡轮</string>

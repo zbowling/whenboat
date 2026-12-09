@@ -1,18 +1,13 @@
 package dev.whenboat.app
 
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.whenboat.app.settings.AccessMode
-import dev.whenboat.app.settings.AppSettings
-import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.ui.Stepper
-import dev.whenboat.app.ui.gettingThereWord
 import dev.whenboat.app.ui.theme.WhenBoatTheme
-import dev.whenboat.app.ui.tripWay
-import org.junit.Assert.assertEquals
+import dev.whenboat.app.variant.variantTravelLabel
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,9 +18,8 @@ import java.io.File
  * Every minutes stepper (the reminder sheet's, Settings', the trip editor's,
  * parking) writes its value with the app language's own unit
  * (`minutes_short`), never a literal `min`: `15 分鐘`, `15 phút`. And the
- * reminder sheet's `Travel to the terminal (…)` names the FROM terminal's way
- * in the engine's word for the language, never the settings' English wire
- * value.
+ * reminder sheet's travel stepper reads as iPhone's, `Travel to the
+ * terminal` in the app language, never naming the way.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "w393dp-h1200dp-xxhdpi")
@@ -78,33 +72,16 @@ class StepperUnitTest {
         }
     }
 
-    @Test fun theSheetNamesTheWayInTheLanguage() {
-        assertEquals("walk", gettingThereWord(AccessMode.Walk, "en"))
-        assertEquals("a pie", gettingThereWord(AccessMode.Walk, "es"))
-        assertEquals("en bici", gettingThereWord(AccessMode.Bike, "es"))
-        assertEquals("步行", gettingThereWord(AccessMode.Walk, "zh-Hant"))
-        assertEquals("開車", gettingThereWord(AccessMode.Drive, "zh-Hant"))
-        assertNull(gettingThereWord(AccessMode.Transit, "es"))
-        assertNull(gettingThereWord(null, "es"))
+    /** The sheet's travel stepper is iPhone's label, and like iPhone it never names the way. */
+    @Test fun theSheetSaysTravelToTheTerminal() {
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { Text(variantTravelLabel("Alameda Seaplane")) } }
+        compose.onNodeWithText("Travel to the terminal").assertExists()
     }
 
-    /** Under the trip model the sheet names the FROM terminal's own way, else the default; none for its own time. */
-    @Test fun theSheetNamesTheFromTerminalsWay() {
-        val s =
-            AppSettings(
-                tripModel = true,
-                gettingThere = "walk",
-                terminals =
-                    mapOf(
-                        "alameda-seaplane" to TerminalTime(gettingThere = "bike"),
-                        "oakland" to TerminalTime(gettingThere = "other"),
-                        "larkspur" to TerminalTime(typedMinutes = 20, ownTime = true),
-                    ),
-            )
-        assertEquals(AccessMode.Bike, tripWay(s, "alameda-seaplane"))
-        assertEquals(AccessMode.Walk, tripWay(s, "sf-ferry-building"))
-        assertNull(tripWay(s, "oakland"))
-        assertNull(tripWay(s, "larkspur"))
-        assertEquals(AccessMode.Drive, tripWay(s.copy(gettingThere = "drive"), "sf-ferry-building"))
+    @Config(qualifiers = "es-w393dp-h1200dp-xxhdpi")
+    @Test
+    fun theSheetSaysTravelToTheTerminalInSpanish() {
+        compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { Text(variantTravelLabel("Alameda Seaplane")) } }
+        compose.onNodeWithText("Trayecto a la terminal").assertExists()
     }
 }

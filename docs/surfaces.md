@@ -412,6 +412,14 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 - **Zone note:** the sheet shows the answer's zone note only, through
   `sheetZoneNote` (`app/ui/ScreenActions.kt`, called from
   `app/MainActivity.kt`); Apple's sheet does the same in `ReminderSheet.swift`.
+- **Travel stepper label:** iPhone's words on both platforms, and neither
+  names the way: WhenBoat `Travel to the terminal` (`Trayecto a la
+  terminal`, `前往碼頭`), Woodstock `Time to {dock}` with the From row's
+  dock label (`Time to Alameda Landing`; Android's `time_to_dock`). Apple
+  `ReminderSheet.swift` (`labels[s.from.id]`); Android `variantTravelLabel`
+  in each flavor's `variant/VariantUi.kt`. Tests: `StepperUnitTest`,
+  `AccessibilityTest`, WS `WoodstockSheetLabelTest`; goldens
+  `reminder_sheet*`.
 - **Code:** `app/ui/ReminderSheet.kt`, `ReminderSheetController.kt` (WS
   countdown gated by `LiveFeatures.WOODSTOCK_COUNTDOWN` in
   `app/live/LiveTripMode.kt`).

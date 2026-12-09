@@ -387,9 +387,9 @@ class AccessibilityTest {
     @Test
     fun aStepperSaysItsNewValueAndTheSheetItsNewAlertTime() {
         sheet(ReminderDelivery.OnTime)
-        val more = config("More: Travel to the terminal (walk)")
+        val more = config("More: Travel to the terminal")
         assertEquals("15 minutes", more.getOrNull(SemanticsProperties.StateDescription))
-        assertEquals("15 minutes", config("Less: Travel to the terminal (walk)").getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("15 minutes", config("Less: Travel to the terminal").getOrNull(SemanticsProperties.StateDescription))
         val alert = compose.onNode(hasText("ALERT AT"), useUnmergedTree = false).fetchSemanticsNode().config
         assertEquals(androidx.compose.ui.semantics.LiveRegionMode.Polite, alert.getOrNull(SemanticsProperties.LiveRegion))
     }

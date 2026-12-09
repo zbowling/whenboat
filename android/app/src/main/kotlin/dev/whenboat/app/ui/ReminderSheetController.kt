@@ -10,11 +10,9 @@ import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.LiveStart
 import dev.whenboat.app.reminders.LiveUpdate
 import dev.whenboat.app.reminders.ReminderState
-import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.gettingThereFrom
 import dev.whenboat.app.settings.typedTime
-import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.LiveFollow
 import dev.whenboat.core.engine.Plan
@@ -60,26 +58,6 @@ fun liveMode(
         ?: liveTripMode(s.gettingThereFrom(st.fromId).wire, s.typedTime(st.fromId)?.ownTime == true)
 
 /**
- * The way the sheet names under the trip model: the FROM terminal's own
- * (`gettingThereFrom`), or none for a terminal reached the rider's own way
- * or by `Bus or another way` (the label then says `Travel to the terminal`).
- */
-internal fun tripWay(
-    s: AppSettings,
-    fromId: String,
-): AccessMode? =
-    if (s.typedTime(fromId)?.ownTime == true) {
-        null
-    } else {
-        when (s.gettingThereFrom(fromId)) {
-            GettingThere.Walk -> AccessMode.Walk
-            GettingThere.Bike -> AccessMode.Bike
-            GettingThere.Drive -> AccessMode.Drive
-            GettingThere.Other -> null
-        }
-    }
-
-/**
  * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
  * are allowed, or the ask the tap makes could still allow them (it can be
  * made, and wasn't answered with Don't allow).
@@ -111,25 +89,12 @@ class ReminderSheetController(
     /** The system can still ask for notifications: API 33+ and not granted (`AndroidNotificationGate.canAsk`). */
     private val canAskNotifications: () -> Boolean = { false },
 ) {
-    /**
-     * The sheet's plan and the way it names. Under the trip model the way is
-     * the FROM terminal's own (`gettingThereFrom`: walk, bike or drive; a
-     * terminal reached the rider's own way, or `Bus or another way`, names
-     * none), as the main screen's mode row shows it; a legacy commute window
-     * names its own mode.
-     */
     private fun plan(
         s: AppSettings,
         fromId: String,
         toId: String,
-    ): Pair<Plan, AccessMode?> {
-        val (plan, mode) =
-            planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null }
-                ?: profile.value.let { p ->
-                    planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips())
-                }
-        return plan to (if (s.tripModel) tripWay(s, fromId) else mode)
-    }
+    ) = planOf(fromId, toId)?.takeIf { s.tripModel }?.let { it to null }
+        ?: profile.value.let { p -> planFor(s, fromId, toId, p.now(), p.timetable.snapshot.value.timeZone, lineFrom(fromId), trips()) }
 
     private val sheet = MutableStateFlow<SheetState?>(null)
     val state: StateFlow<SheetState?> = sheet.asStateFlow()

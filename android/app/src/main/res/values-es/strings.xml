@@ -36,7 +36,6 @@
     <string name="remind_title">Recuérdame salir</string>
     <string name="ferry">Ferry</string>
     <string name="travel_to_terminal">Trayecto a la terminal</string>
-    <string name="travel_to_terminal_by">Trayecto a la terminal (%1$s)</string>
     <string name="boarding_margin">Margen para abordar</string>
     <string name="alert_at">Hora de alerta</string>
     <string name="route_and_ferry">Ruta y ferry</string>
