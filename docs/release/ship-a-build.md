@@ -310,7 +310,9 @@ with no location arrow beside the clock, no fading ghost of it and the clock
 in its own place (read from the pixels; the override can't hide the arrow,
 which shows while the app's location request is open, and a standing
 simulated location keeps it open: the test nudges the place by a metre
-meanwhile), and is taken after a scroll's indicator has faded. Taps go by
+meanwhile), and is taken after a scroll's indicator has faded. On Android
+the shot is taken again (up to three times, then rejected) when SystemUI
+has dropped its Wi-Fi icon (`store-image blank` on the icon's place). Taps go by
 accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
 own strings for that language (Android, `store-android-ui.py`; the mode
 row's segments by the engine's labels), so every language runs the same

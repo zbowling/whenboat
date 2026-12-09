@@ -363,9 +363,19 @@ shot() { # <file> <scene>: its surface's words, then the screenshot
   wait_clock "$SHOT_AT" || fail clock-past-the-shot
   sleep "${STORE_SETTLE:-3}"
   expect_words "$2" shot || true
-  status_demo
-  sleep 1
-  A exec-out screencap -p >"$1.raw.png"
+  local try
+  for try in 1 2 3; do
+    status_demo
+    sleep 1
+    A exec-out screencap -p >"$1.raw.png"
+    # The status bar's Wi-Fi icon (x 925-975, y 10-60): SystemUI sometimes drops
+    # it from demo mode, the battery alone at the right (2026-12-09). The shade
+    # (live-update) draws its own status bar.
+    [ "$2" = live-update ] && break
+    "$IMG" blank "$1.raw.png" 925 10 50 50 || break
+    echo "   status bar: no Wi-Fi icon (try $try)" >&2
+    [ "$try" -lt 3 ] || fail status-bar-without-wifi
+  done
   "$IMG" flatten "$1.raw.png" "$1" && rm "$1.raw.png"
 }
 launch() { A shell am start -W -n "$ACTIVITY" >/dev/null; sleep 3; }

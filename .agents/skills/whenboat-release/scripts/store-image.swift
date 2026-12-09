@@ -4,6 +4,9 @@
 //   store-image flatten <in.png> <out.png>       RGB, no alpha (App Store Connect and Play want none)
 //   store-image size <in.png>                    prints WIDTHxHEIGHT
 //   store-image crop <in.png> <out.png> <x> <y> <w> <h>   top-left origin, then flattened
+//   store-image blank <in.png> <x> <y> <w> <h>
+//       exit 0 when the region (top-left origin) is one flat colour: nothing drawn there
+//       (Android's status bar without its Wi-Fi icon)
 //   store-image mac-window <window.png> <out.png> light|dark
 //       the Mac window centred on a plain 2880x1800 backdrop, with a shadow
 //   store-image mac-menubar <dir> <out.png> "<menu-bar clock text>"
@@ -116,6 +119,25 @@ case "crop":
     }
     guard let part = load(a[2]).cropping(to: CGRect(x: x, y: y, width: w, height: h)) else { fail("crop outside the image") }
     saveFlat(part, a[3])
+case "blank":
+    guard a.count == 7, let x = Int(a[3]), let y = Int(a[4]), let w = Int(a[5]), let h = Int(a[6]) else {
+        fail("blank <in> <x> <y> <w> <h>")
+    }
+    guard let part = load(a[2]).cropping(to: CGRect(x: x, y: y, width: w, height: h)) else { fail("blank outside the image") }
+    let c = context(part.width, part.height, alpha: false)
+    c.draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+    guard let data = c.data else { fail("blank: no pixels") }
+    let px = data.bindMemory(to: UInt8.self, capacity: c.bytesPerRow * part.height)
+    var lo = 255, hi = 0
+    for row in 0..<part.height {
+        for col in 0..<part.width {
+            let o = row * c.bytesPerRow + col * 4
+            let l = (Int(px[o]) * 299 + Int(px[o + 1]) * 587 + Int(px[o + 2]) * 114) / 1000
+            lo = min(lo, l)
+            hi = max(hi, l)
+        }
+    }
+    exit(hi - lo < 24 ? 0 : 1)
 case "mac-window":
     guard a.count == 5 else { fail("mac-window <window.png> <out> light|dark") }
     let m = Mac(dark: a[4] == "dark")
