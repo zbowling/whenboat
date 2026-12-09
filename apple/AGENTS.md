@@ -30,7 +30,7 @@ apple/scripts/woodstock-acceptance.sh # Woodstock's flows (switch, AX5, other-wa
 apple/scripts/location-acceptance.sh # from where you are, both apps: demo screens, the real When In Use prompt and fix, the in-memory search
 apple/scripts/track-screenshots.sh   # boat progress (the track), both apps: key states on a new iPhone and iPad, light and dark
 apple/scripts/watch-picker-screenshots.sh # the watch's swap and trip picker (WhenBoatWatchUITests) on new 46 and 42 mm watches
-apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, light and dark (ONLY=light|dark|switch|more), on a new iPhone 17
+apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every state on the Lock Screen and in the island, light and dark (ONLY=light|dark|switch|more), on a new iPhone 17; exits 1 if a state shows other words than asked
 apple/scripts/track-motion.sh        # the track in motion on a running clock (-WBStartNow), recorded on new simulators and cut into stills
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
 apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark

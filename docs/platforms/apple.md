@@ -949,14 +949,29 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   fresh iPhone 17.
 - **Verified** on an iPhone 17 simulator (iOS 27.2), 2026-12-07: see
   [Screenshots](#live-activity-states). The colors were checked again on
-  2026-12-08, in every state in light and dark, with Increase Contrast,
-  and with the appearance switched while the activity ran. Each word and
-  glyph measured exactly its palette value on the palette's ground: on
-  the Lock Screen the panel #0D2038 (#0A1A30 with Increase Contrast), in
-  the island black. **UNVERIFIED:** anything on a
-  device (the owner's unreadable dark activity included) (probes P1–P16 in the spec), background location in the real
-  world, the stale switch with the app suspended, the watch and CarPlay
-  mirrors, the largest text sizes.
+  2026-12-08 on the same simulator, from `apple/scripts/live-activity-screenshots.sh`
+  (each state's words checked on the Lock Screen before it was
+  photographed): every state on the Lock Screen and in the island,
+  compact and expanded, in the light and the dark appearance; with
+  Increase Contrast the countdown and `cannot-next-boat` in light, and the
+  countdown and every trip state in dark; the countdown and every trip at
+  xxLarge; and the appearance switched while the activity ran. The
+  simulator drew the Lock Screen activity in the dark set in both
+  appearances, so the sets seen there are the dark one and the dark
+  Increase Contrast one. Each word, `Stop`'s outlined capsule and each
+  glyph measured its palette value (to within 1 per channel) on the palette's ground, the
+  panel #0D2038 (#0A1A30 with Increase Contrast) on the Lock Screen and
+  black in the island; the lowest are in
+  [live-activity.md "Colors"](../domain/live-activity.md#colors). A first
+  run that day photographed the plain countdown in place of every trip
+  state without failing ([Live Activity states](#live-activity-states)),
+  so the trip states (`Stop` and the claim lines) were seen only from the
+  second run. **UNVERIFIED:** anything on a device (the owner's unreadable
+  dark activity included; probes P1–P16 in the spec): the Lock Screen's
+  light set (no simulator drew it), StandBy, the minimal island (two
+  activities at once), Always-On, background location in the real world,
+  the stale switch with the app suspended, and the watch and CarPlay
+  mirrors.
 
 ## App Intents: Siri, Shortcuts, Spotlight, controls
 
@@ -2803,17 +2818,35 @@ expanded (`LiveActivityScreens.testLiveActivityState`), into
 `cannot-next-boat` (`Can't walk to the 5:20 ferry in time` over `Next: 6:05
 ferry · arrives 6:30`), `arrived` (`You're at the terminal`) and `ended`
 (final content at 17:20). Since 2026-12-08 it photographs every state
-again in dark (`<state>-dark`), and `countdown` and `cannot-next-boat`
-with Increase Contrast on in each appearance (`-hc`). It also photographs
-the appearance changing while the activity runs (`countdown-light-to-dark`,
-`cannot-next-boat-light-to-dark`, `countdown-dark-to-light`), then
-`countdown` at 24-hour time and `countdown` and `cannot-next-boat` at
-xxLarge text. All of this comes after the button flows (`On my way` →
-`Stop` in the reminder sheet; Woodstock offering no `Show on Lock Screen`
-while 13a is off). `ONLY=light|dark|switch|more` runs one set. Every
-state starts from a fresh install, and two throwaway states go first,
-because on a new simulator the first launches, and about every other
-launch on a reused install, started no activity. The status bar, and with it the
+again in dark (`<state>-dark`); with Increase Contrast on (`-hc`) the
+countdown and `cannot-next-boat` in light and the countdown and every trip
+state (`on-my-way` to `ended`) in dark; the appearance changing while the
+activity runs (`countdown-light-to-dark`, `cannot-next-boat-light-to-dark`,
+`countdown-dark-to-light`); then `countdown` at 24-hour time, and
+`countdown` and every trip state at xxLarge text (`-xxlarge`). All of this
+comes after the button flows (`On my way` → `Stop` in the reminder sheet;
+Woodstock offering no `Show on Lock Screen` while 13a is off).
+`ONLY=light|dark|switch|more` runs one set.
+
+Each state names the words its Lock Screen must show and the words it
+must not (`TEST_RUNNER_WB_LIVE_EXPECT` and `_REFUSE`; a trip must show
+`Stop` or its claim and never the countdown's `On my way`). The test
+checks them in the Lock Screen's accessibility tree before it photographs
+it. A state that doesn't match is tried twice more, and the script exits 1
+naming every state that never matched, with its last try's tree and
+Lock Screen (`<state>-lock-screen-tree.txt`). Every try starts from a fresh install:
+on a reused install, about every other launch started no activity or came
+up without its launch arguments (the onboarding screen). A fresh install
+has its own cost. iOS asks again whether to allow the app's Live
+Activities (`Allow`, on the Lock Screen), and until that is answered it
+shows the activity as the app started it and drops the app's updates to
+it. So a trip (an update right after the start) or a later instant
+(`-WBDemoLiveAt`) never showed, and the first 2026-12-08 run photographed
+the plain countdown with `On my way` in place of every trip state, in
+every appearance, without failing. Now the test answers the question and
+starts the state again (`<state>-0-app-after-allow.png`). Two throwaway
+states go first, because on a new simulator the first launches start no
+activity. The status bar, and with it the
 Lock Screen clock, is pinned to each state's instant. The system timers run on the real clock from
 each state's instant, so the digits are a few seconds under the round
 figure. The scripted trips are bands chosen for each claim

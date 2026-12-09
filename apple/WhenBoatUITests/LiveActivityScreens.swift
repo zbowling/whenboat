@@ -12,6 +12,9 @@ import XCTest
 ///   `-WBDemoLive show|trip` starts it at launch, `-WBDemoTrip` scripts the
 ///   trip's band, `-WBDemoLiveAt` evaluates it at a later instant;
 ///   `TEST_RUNNER_WB_LIVE_SWITCH=dark|light` changes the appearance while it runs.
+///   `TEST_RUNNER_WB_LIVE_EXPECT` (words separated by `|`) must all be on the
+///   Lock Screen before it is photographed, and `TEST_RUNNER_WB_LIVE_REFUSE`
+///   none of them: the test fails when the state shown isn't the one asked for.
 @MainActor
 final class LiveActivityScreens: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -63,30 +66,19 @@ final class LiveActivityScreens: XCTestCase {
         guard let name = env["WB_LIVE"], let args = env["WB_LIVE_ARGS"] else {
             throw XCTSkip("Screenshot run: set TEST_RUNNER_WB_LIVE and TEST_RUNNER_WB_LIVE_ARGS")
         }
-        let app = launch(args.split(separator: " ").map(String.init))
-        sleep(6)
-        attach("\(name)-0-app")
-        _ = app
-        // `TEST_RUNNER_WB_LIVE_SWITCH=dark|light`: the appearance changes while the activity runs (as Automatic
-        // does at sunset), after the app posted its content and before the Lock Screen draws it again.
-        switch env["WB_LIVE_SWITCH"] {
-        case "dark": XCUIDevice.shared.appearance = .dark
-        case "light": XCUIDevice.shared.appearance = .light
-        default: break
+        let launchArgs = args.split(separator: " ").map(String.init)
+        let appearance = XCUIDevice.shared.appearance
+        // While iOS's question whether to allow the app's Live Activities (`Allow`, or later `Always Allow`) waits
+        // on the Lock Screen, it shows the activity as the app started it and drops the app's updates to it: a
+        // trip, or a later instant (`-WBDemoLiveAt`), never shows. Once it's answered, the state starts again.
+        if showOnLockScreen(launchArgs, app: "\(name)-0-app") {
+            XCUIDevice.shared.appearance = appearance
+            _ = showOnLockScreen(launchArgs, app: "\(name)-0-app-after-allow")
         }
-        // The Lock Screen: iOS asks once whether to allow the app's Live Activities.
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-        sleep(2)
-        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-        sleep(3)
-        // The first run asks `Allow`; a later one may ask to continue (`Always Allow`).
-        for label in ["Always Allow", "Allow"] where springboard.buttons[label].waitForExistence(timeout: 2) {
-            springboard.buttons[label].tap()
-            sleep(2)
-            break
-        }
+        // Photographed once its words are there: after the appearance switches, the Lock Screen can be
+        // bare for a moment while it draws the activity again.
+        expectState(name)
+        sleep(1)
         attach("\(name)-1-lock-screen")
         // Unlock: the Dynamic Island, compact and then expanded.
         XCUIDevice.shared.press(.home)
@@ -98,6 +90,58 @@ final class LiveActivityScreens: XCTestCase {
         sleep(2)
         attach("\(name)-3-island-expanded")
         XCUIDevice.shared.press(.home)
+    }
+
+    /// Launches the app with the state's arguments (it starts the activity),
+    /// photographs it (`shot`) and goes to the Lock Screen. True when iOS asked
+    /// there to allow Live Activities, which this answers.
+    private func showOnLockScreen(_ args: [String], app shot: String) -> Bool {
+        _ = launch(args)
+        sleep(6)
+        attach(shot)
+        // `TEST_RUNNER_WB_LIVE_SWITCH=dark|light`: the appearance changes while the activity runs (as Automatic
+        // does at sunset), after the app posted its content and before the Lock Screen draws it again.
+        switch env["WB_LIVE_SWITCH"] {
+        case "dark": XCUIDevice.shared.appearance = .dark
+        case "light": XCUIDevice.shared.appearance = .light
+        default: break
+        }
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(3)
+        // The first run asks `Allow`; a later one may ask to continue (`Always Allow`).
+        for label in ["Always Allow", "Allow"] where springboard.buttons[label].waitForExistence(timeout: 2) {
+            springboard.buttons[label].tap()
+            sleep(2)
+            return true
+        }
+        return false
+    }
+
+    /// The state on the Lock Screen is the one asked for: every `WB_LIVE_EXPECT`
+    /// word is there and no `WB_LIVE_REFUSE` word is (a trip that didn't start
+    /// shows the plain countdown's `On my way`). The Lock Screen's tree and a
+    /// photograph of it are attached when it isn't.
+    private func expectState(_ name: String) {
+        func words(_ key: String) -> [String] { (env[key] ?? "").split(separator: "|").map(String.init) }
+        func shown(_ word: String) -> XCUIElement {
+            springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
+        }
+        let missing = words("WB_LIVE_EXPECT").filter { !shown($0).waitForExistence(timeout: 5) }
+        let refused = words("WB_LIVE_REFUSE").filter { shown($0).exists }
+        guard missing.isEmpty, refused.isEmpty else {
+            let tree = XCTAttachment(string: springboard.debugDescription)
+            tree.name = "\(name)-lock-screen-tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+            attach("\(name)-1-lock-screen")
+            // continueAfterFailure is off: the test stops here, before the island.
+            XCTFail("\(name): not the state asked for (missing \(missing), present \(refused))")
+            return
+        }
     }
 
     private func attach(_ name: String) {

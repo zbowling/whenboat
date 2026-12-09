@@ -3,11 +3,14 @@
 # simulator, demo mode: each state on the Lock Screen and in the Dynamic
 # Island (compact, then expanded), after the button flow (`On my way` →
 # `Stop`) and Woodstock's check that it offers none yet (decision 13a is
-# still open). Every state in light and again in dark, the two busiest
-# with Increase Contrast on in each, then 24-hour time and the largest text
-# the activity allows (xxLarge), and the appearance switched while it runs
-# (`light-to-dark`, `dark-to-light`). `ONLY=light|dark|switch|more` runs
-# one of those sets after the button flows. The system timers run on
+# still open). Every state in light and again in dark; with Increase
+# Contrast on, the countdown and the busiest trip in light and every trip in
+# dark; the appearance switched while it runs (`light-to-dark`,
+# `dark-to-light`); then 24-hour time, and the countdown and every trip at
+# the largest text the activity allows (xxLarge). `ONLY=light|dark|switch|more`
+# runs one of those sets after the button flows. Each state must show its
+# words on the Lock Screen (`TEST_RUNNER_WB_LIVE_EXPECT`): one that doesn't
+# is tried again, and the script exits 1 naming any that never did. The system timers run on
 # the real clock from each state's instant; the status bar (and the Lock
 # Screen's clock) is pinned to it. Screenshots land in
 # build/live-activity-screenshots/<state>/.
@@ -40,18 +43,28 @@ trap cleanup EXIT
 xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl status_bar "$phone" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 --dataNetwork wifi
 
-# run <name> <xctestrun> <status-bar time> <test> [env…]
+# States that never came out as asked: the script fails, listing them, after the rest.
+FAILED=""
+# run <name> <xctestrun> <status-bar time> <test> [env…]: up to three tries, `$BEFORE` before each.
 run() {
-  local name=$1 xctestrun=$2 time=$3 test=$4
+  local name=$1 xctestrun=$2 time=$3 test=$4 try ok=0
   shift 4
   # The status bar wants milliseconds: 2026-12-07T16:48:00.000-08:00.
   xcrun simctl status_bar "$phone" override --time "${time/:00-08:00/:00.000-08:00}"
-  # A just-installed app sometimes fails to launch on the simulator ("No such process"): one retry.
-  env "$@" xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$phone" \
-    -resultBundlePath "$RESULTS/$name.xcresult" -only-testing:"$test" -quiet \
-    || { rm -rf "$RESULTS/$name.xcresult"; env "$@" xcodebuild test-without-building -xctestrun "$xctestrun" \
-      -destination "id=$phone" -resultBundlePath "$RESULTS/$name.xcresult" -only-testing:"$test" -quiet; } \
-    || echo "FAILED: $name"
+  # A try fails when the app didn't launch ("No such process", seen on a just-installed app) or, for a
+  # state, when the Lock Screen didn't show the words asked for (`TEST_RUNNER_WB_LIVE_EXPECT`).
+  for try in 1 2 3; do
+    ${BEFORE:-true}
+    rm -rf "$RESULTS/$name.xcresult"
+    if env "$@" xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$phone" \
+      -resultBundlePath "$RESULTS/$name.xcresult" -only-testing:"$test" -quiet; then
+      ok=1
+      break
+    fi
+    echo "Try $try of $name failed"
+  done
+  [ "$ok" = 1 ] || { echo "FAILED: $name"; FAILED="$FAILED $name"; }
+  rm -rf "${RESULTS:?}/$name"
   mkdir -p "$RESULTS/$name"
   xcrun xcresulttool export attachments --path "$RESULTS/$name.xcresult" --output-path "$RESULTS/$name" >/dev/null || true
   python3 -I - "$RESULTS/$name" <<'PY'
@@ -74,71 +87,105 @@ D=2026-12-07
 # The button flows first, before any activity is left from a state.
 run on-my-way-flow "$WB_RUN" "${D}T16:58:00-08:00" "$T/testOnMyWayStartsATrip"
 run woodstock-flow "$WS_RUN" 2026-12-08T17:10:00-08:00 "$W/testShowOnLockScreenIsOffInWoodstock"
-# state <name> <status-bar time> <launch arguments>
-# state <name> <status-bar time> <launch arguments> [env…]
-state() {
-  local name=$1 time=$2 args=$3
-  shift 3
-  # A fresh install for every state: no activity, alert or answer left from the last one. Reusing the
-  # install, about every other launch started no activity and photographed the bare Lock Screen.
+# The appearance each state starts in (a retry sets it again, after a switch).
+LOOK=light
+# fresh: a fresh install before every try of a state: no activity, alert or answer left from the last one.
+# Reusing the install, about every other launch started no activity, or came up without its launch
+# arguments (the onboarding screen), and photographed the bare Lock Screen.
+fresh() {
   xcrun simctl uninstall "$phone" com.whenboat.app 2>/dev/null || true
-  run "$name" "$WB_RUN" "$time" "$T/testLiveActivityState" TEST_RUNNER_WB_LIVE="$name" TEST_RUNNER_WB_LIVE_ARGS="$args" "$@"
+  xcrun simctl ui "$phone" appearance "$LOOK"
 }
+# state <name> <status-bar time> <launch arguments> <words on the Lock Screen> <words never there> [env…]
+# Words are separated by `|`; a state whose Lock Screen doesn't match is tried again, then fails the script.
+state() {
+  local name=$1 time=$2 args=$3 expect=$4 refuse=$5
+  shift 5
+  BEFORE=fresh run "$name" "$WB_RUN" "$time" "$T/testLiveActivityState" TEST_RUNNER_WB_LIVE="$name" \
+    TEST_RUNNER_WB_LIVE_ARGS="$args" TEST_RUNNER_WB_LIVE_EXPECT="$expect" TEST_RUNNER_WB_LIVE_REFUSE="$refuse" "$@"
+}
+AT48="-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
+TRIP="-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip"
+# What each state says (docs/platforms/apple.md "Live Activity states"). A trip that didn't start shows
+# the countdown's `On my way`; one evaluated too early, `Leave in`.
+COUNTDOWN="Leave in|Leave by 5:00"
+CANNOT="walk to the 5:20 ferry in time|Next: 6:05 ferry|Stop"
+NOT_TRIP="Stop|You have"
+NOT_COUNTDOWN="On my way|Leave in"
 # every <suffix>: each state, named <state><suffix>, in the current appearance.
 every() {
-  state "countdown$1" "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
-  state "leave-now$1" "${D}T17:01:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBDemoLiveAt ${D}T17:01:00-08:00"
-  state "next-boat-switch$1" "${D}T17:04:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBDemoLiveAt ${D}T17:04:00-08:00"
-  state "on-my-way$1" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip"
-  state "on-track$1" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip onTrack"
-  state "might-make$1" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip close"
-  state "cannot-next-boat$1" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
-  state "arrived$1" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived"
-  # Its final content stays on the Lock Screen until the boat's arrival (the next launch ends it).
-  state "ended$1" "${D}T17:20:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip arrived -WBDemoLiveAt ${D}T17:20:00-08:00"
+  countdowns "$1"
+  trips "$1"
 }
-# hc <suffix>: the two busiest states, with Increase Contrast on.
+countdowns() {
+  state "countdown$1" "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
+  state "leave-now$1" "${D}T17:01:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:01:00-08:00" "Leave now|Leave by 5:00" "$NOT_TRIP|Leave in"
+  state "next-boat-switch$1" "${D}T17:04:00-08:00" "$AT48 -WBDemoLiveAt ${D}T17:04:00-08:00" \
+    "Leave by 5:45|5:20 ferry departs in" "$NOT_TRIP"
+}
+# trips <suffix>: On my way without location, the scripted trips, and the end.
+trips() {
+  state "on-my-way$1" "${D}T16:58:00-08:00" "$TRIP" "You have|Be there by 5:15|If you miss it" "$NOT_COUNTDOWN|Stop"
+  state "on-track$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip onTrack" "You have|On track for the 5:20 ferry|Stop" "$NOT_COUNTDOWN"
+  state "might-make$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip close" "You have|Might make the 5:20 ferry|Stop" "$NOT_COUNTDOWN"
+  state "cannot-next-boat$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip cannot" "$CANNOT" "$NOT_COUNTDOWN"
+  state "arrived$1" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip arrived" "at the terminal|If you miss it" "$NOT_COUNTDOWN|Stop"
+  # Its final content stays on the Lock Screen until the boat's arrival (the next launch ends it).
+  state "ended$1" "${D}T17:20:00-08:00" "$TRIP -WBDemoTrip arrived -WBDemoLiveAt ${D}T17:20:00-08:00" \
+    "Arrives 5:45" "$NOT_COUNTDOWN|$NOT_TRIP"
+}
+# hc <suffix>: with Increase Contrast on, the countdown and the busiest trip (in dark, every trip).
 hc() {
   xcrun simctl ui "$phone" increase_contrast enabled
-  state "countdown$1-hc" "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
-  state "cannot-next-boat$1-hc" "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
+  state "countdown$1-hc" "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
+  if [ "$1" = -dark ]; then
+    trips "$1-hc"
+  else
+    state "cannot-next-boat$1-hc" "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip cannot" "$CANNOT" "$NOT_COUNTDOWN"
+  fi
   xcrun simctl ui "$phone" increase_contrast disabled
 }
 # On a new simulator the first few launches start no activity (seen 2026-12-08, iOS 27.2): two throwaway
-# states first, so the photographed ones find the system ready.
-state warmup-1 "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
-state warmup-2 "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
+# states first (nothing asked of them), so the photographed ones find the system ready.
+state warmup-1 "${D}T16:48:00-08:00" "$AT48" "" ""
+state warmup-2 "${D}T16:48:00-08:00" "$AT48" "" ""
 # want <set>: true when ONLY is unset or names that set (light, dark, switch, more).
 want() { [ -z "${ONLY:-}" ] || [ "$ONLY" = "$1" ]; }
-# Every state in light and in dark, each with Increase Contrast on for the busiest two.
+# Every state in light and in dark; with Increase Contrast on, the countdown and the busiest trip in
+# light and every trip in dark.
 if want light; then
-  xcrun simctl ui "$phone" appearance light
+  LOOK=light
   every ""
   hc ""
 fi
 if want dark; then
-  xcrun simctl ui "$phone" appearance dark
+  LOOK=dark
   every -dark
   hc -dark
-  xcrun simctl ui "$phone" appearance light
+  LOOK=light
 fi
 # The appearance changes while the activity runs, as Automatic does at sunset and sunrise: the
 # Lock Screen redraws the content the app posted in the other appearance (ONLY=switch runs just these).
 if want switch; then
-  xcrun simctl ui "$phone" appearance light
-  state countdown-light-to-dark "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show" TEST_RUNNER_WB_LIVE_SWITCH=dark
-  xcrun simctl ui "$phone" appearance light
-  state cannot-next-boat-light-to-dark "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot" TEST_RUNNER_WB_LIVE_SWITCH=dark
-  xcrun simctl ui "$phone" appearance dark
-  state countdown-dark-to-light "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show" TEST_RUNNER_WB_LIVE_SWITCH=light
-  xcrun simctl ui "$phone" appearance light
+  LOOK=light
+  state countdown-light-to-dark "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP" TEST_RUNNER_WB_LIVE_SWITCH=dark
+  state cannot-next-boat-light-to-dark "${D}T16:58:00-08:00" "$TRIP -WBDemoTrip cannot" "$CANNOT" "$NOT_COUNTDOWN" \
+    TEST_RUNNER_WB_LIVE_SWITCH=dark
+  LOOK=dark
+  state countdown-dark-to-light "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP" TEST_RUNNER_WB_LIVE_SWITCH=light
+  LOOK=light
 fi
-# 24-hour time and the largest text size the activity allows (ONLY=more).
+# 24-hour time, and the countdown and every trip at the largest text size the activity allows (ONLY=more).
 if want more; then
-  state countdown-24h "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show -WBClock h24"
+  LOOK=light
+  state countdown-24h "${D}T16:48:00-08:00" "$AT48 -WBClock h24" "Leave in|Leave by 17:00" "$NOT_TRIP"
   xcrun simctl ui "$phone" content_size extra-extra-large
-  state countdown-xxlarge "${D}T16:48:00-08:00" "-WBFixedNow ${D}T16:48:00-08:00 -WBDemoLive show"
-  state cannot-next-boat-xxlarge "${D}T16:58:00-08:00" "-WBFixedNow ${D}T16:58:00-08:00 -WBDemoLive trip -WBDemoTrip cannot"
+  state countdown-xxlarge "${D}T16:48:00-08:00" "$AT48" "$COUNTDOWN" "$NOT_TRIP"
+  trips -xxlarge
   xcrun simctl ui "$phone" content_size large
 fi
 echo "Screenshots: $RESULTS"
+if [ -n "$FAILED" ]; then
+  echo "Not captured as asked (see each <state>-lock-screen-tree.txt):$FAILED" >&2
+  exit 1
+fi

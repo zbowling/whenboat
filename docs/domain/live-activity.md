@@ -1075,13 +1075,35 @@ both apps. It also checks that every palette color resolves to the same
 value in light and dark, and that the activity's views use no `WB.*`
 token.
 
-**UNVERIFIED (device):** a simulator draws the Lock Screen activity in
-the dark set in both appearances, and also when the appearance changes
-while the activity runs, so the owner's unreadable screen was not
-reproduced there. The cause above is the one consistent with the
-report, but it has not been seen on a device. Neither has which
-appearance a device's Lock Screen gives the activity (it may follow the
-wallpaper), or StandBy.
+**Seen on a simulator** (iPhone 17, iOS 27.2, 2026-12-08,
+`apple/scripts/live-activity-screenshots.sh`): every state on the Lock
+Screen and in the compact and expanded island, in the light and the dark
+appearance, with Increase Contrast (every trip state in dark), at xxLarge
+(every trip state) and with the appearance switched while the activity
+ran. The simulator drew the Lock Screen activity in the dark set in both
+appearances and after each switch, so the owner's unreadable screen was
+not reproduced there. Every color measured its palette value (to
+within 1 per channel) on its ground. On the Lock Screen panel #0D2038: `ink2` #93A6C0 (the route,
+the tags, the second line, the dock) 6.60:1; the accent #6EAEFF (`You
+have`, `Stop` and its capsule) 7.15:1; `ink` #EAF2FF (the timer, the
+claim, the boat and the buoy) 14.56:1. With Increase Contrast, on
+#0A1A30: 11.86:1, 10.07:1 and 17.45:1 (#C9D6E8, #9CC8FF, #FFFFFF). In
+the island, on black: `ink2` 8.46:1, the accent and `Stop`'s capsule
+9.16:1, `ink` 18.64:1 (14.27:1, 12.12:1 and 21:1 with Increase
+Contrast). The bar's empty track (#263549 on #0D2038, 1.32:1) is
+the one part under 3:1; the fill and the glyphs carry the progress.
+
+**UNVERIFIED (device):** everything above on a device, including the
+owner's report itself. The cause above is the one consistent with that
+report, but it has not been seen on a device. Also unseen: the Lock
+Screen's light set (no simulator drew it), which appearance a device's
+Lock Screen gives the activity (it may follow the wallpaper), StandBy,
+the minimal island (two activities at once) and Always-On. One more
+risk, seen only on the simulator: after a fresh install, while iOS's
+`Allow` question for the app's Live Activities is unanswered, it drops
+the app's updates to the activity it shows. A rider's first `On my way`
+starts the activity and the trip together, so on a device the trip may
+not show until the next update after `Allow` (UNVERIFIED).
 
 ### The bar
 
