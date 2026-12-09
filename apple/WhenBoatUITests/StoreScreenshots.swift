@@ -1,4 +1,5 @@
 import CoreLocation
+import UIKit
 import XCTest
 
 /// The App Store screenshots (docs/release/ship-a-build.md section 7), on the
@@ -254,8 +255,57 @@ final class StoreScreenshots: XCTestCase {
         if let rejection {
             attach("rejected-\(scene.rawValue) \(Self.fileSafe(rejection))")
         } else {
+            waitForNoLocationArrow()
             attach(scene.rawValue)
         }
+    }
+
+    /// iOS draws a location arrow beside the status bar's clock for a few
+    /// seconds after each `requestLocation()`, so some shots of a set had it
+    /// and some didn't (2026-12-09). Waits (up to 30 s) until it's gone, read
+    /// from the screen's pixels: the status bar's override can't hide it. On
+    /// iPhone only (the iPad's date sits where the arrow would be); a set
+    /// where it never goes still shoots, with a note in the log.
+    private func waitForNoLocationArrow() {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        for _ in 0..<30 {
+            guard Self.locationArrowShows(XCUIScreen.main.screenshot().image) else { return }
+            sleep(1)
+        }
+        print("store: the location arrow stayed in the status bar")
+    }
+
+    /// Whether the status bar shows ink right of the clock, where only the
+    /// location arrow goes: pixels (3x) 300–340 across, 60–115 down, against
+    /// the status bar's own background between the clock and the Dynamic
+    /// Island. Without the arrow the clock (`9:28`) ends left of 300.
+    static func locationArrowShows(_ image: UIImage) -> Bool {
+        guard let cg = image.cgImage, cg.width >= 1000, cg.height >= 200 else { return false }
+        let width = cg.width, height = 200
+        var px = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(
+                data: buf.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            // The top 200 rows of the screen (CoreGraphics counts up from the bottom).
+            ctx.draw(cg, in: CGRect(x: 0, y: height - cg.height, width: cg.width, height: cg.height))
+            return true
+        }
+        guard drawn else { return false }
+        func rgb(_ x: Int, _ y: Int) -> (Int, Int, Int) {
+            let i = (y * width + x) * 4
+            return (Int(px[i]), Int(px[i + 1]), Int(px[i + 2]))
+        }
+        let bg = rgb(420, 85)
+        var ink = 0
+        for y in 60..<115 {
+            for x in 300..<340 {
+                let p = rgb(x, y)
+                if abs(p.0 - bg.0) + abs(p.1 - bg.1) + abs(p.2 - bg.2) > 120 { ink += 1 }
+            }
+        }
+        return ink > 40
     }
 
     /// A reason as part of a file name: no slashes, colons or runs of spaces.
