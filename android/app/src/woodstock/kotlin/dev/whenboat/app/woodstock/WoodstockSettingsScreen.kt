@@ -120,11 +120,10 @@ fun WoodstockSettingsScreen(
                     Stepper(
                         stringResource(R.string.time_to_dock, Docks.label(snapshot, dock)),
                         settings.minutesToTerminal[dock] ?: settings.browse.accessMinutes,
-                        "min",
                         { v -> actions.update { it.copy(minutesToTerminal = it.minutesToTerminal + (dock to v)) } },
                     )
                 }
-                Stepper(stringResource(R.string.margin), settings.browse.marginMinutes, "min", { v ->
+                Stepper(stringResource(R.string.margin), settings.browse.marginMinutes, { v ->
                     actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
                 })
 

@@ -61,7 +61,14 @@ class StepperUnitTest {
 
     /** No screen passes its own unit: the stepper takes none, and no source writes `"min"` for one. */
     @Test fun noScreenHardCodesTheUnit() {
-        val sources = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+        // Every flavor's sources (main, whenboat, woodstock), not the tests.
+        val sources =
+            File("src")
+                .listFiles()
+                .orEmpty()
+                .filter { !it.name.startsWith("test") && !it.name.startsWith("androidTest") }
+                .flatMap { File(it, "kotlin").walkTopDown().filter { f -> f.extension == "kt" }.toList() }
+        assertFalse("no sources found", sources.isEmpty())
         for (f in sources) {
             assertFalse("$f passes a literal \"min\"", f.readText().contains("\"min\""))
         }
