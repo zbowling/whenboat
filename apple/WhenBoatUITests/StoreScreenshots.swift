@@ -649,10 +649,11 @@ final class StoreScreenshots: XCTestCase {
     /// How far (pt) a frame may cross an edge with nothing showing: a line's leading.
     static let inkless: CGFloat = 3
 
-    /// How far a text's bottom may hang below a pinned header with nothing showing: a
-    /// descender sits in its frame's bottom (Woodstock's Spanish timetable, 2026-12-09: the
-    /// `p` of `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed).
-    static let inklessBelow: CGFloat = 1
+    /// How far a text's bottom may hang below a pinned header with nothing showing: none,
+    /// a descender reaches its frame's bottom (Woodstock's Spanish timetable, 2026-12-09:
+    /// the `p` of `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
+    /// sliver of it with 1).
+    static let inklessBelow: CGFloat = 0
 
     /// The first piece cut at an edge now, or nil: one that straddles the
     /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
@@ -1068,10 +1069,10 @@ final class StoreEdgeChecks: XCTestCase {
         if StoreScreenshots.pinnedTop(timetable(rowShift: 20), top: listTop).pinned != ["48|TODAY · TUE DEC 8"] {
             return "a row hanging above the list's top counts as the header"
         }
-        // A row's text 2 pt below the pinned header, the rest under it: its descenders show (cut).
-        let hanging = timetable(rowShift: 150 + 18 + 22 - (listTop + 30) - 2)
+        // A row's text 1 pt below the pinned header, the rest under it: its descenders show (cut).
+        let hanging = timetable(rowShift: 150 + 18 + 22 - (listTop + 30) - 1)
         guard StoreScreenshots.cutPiece(hanging, top: listTop, bottom: bottom, mayHideUnderTop: true) != nil else {
-            return "a row's text hanging 2 pt below the pinned header isn't cut"
+            return "a row's text hanging 1 pt below the pinned header isn't cut"
         }
         // Rows clear of the header (none under it): nothing pinned, nothing cut.
         let clear = timetable(rowShift: -27)

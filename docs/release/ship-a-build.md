@@ -303,9 +303,10 @@ bar is cut even with its text whole below it (Woodstock's Spanish
 reminder, 2026-12-09, passed on its text), and no timetable row's text
 may end within 12 pt of the screen's bottom (`10:26 leave 9:53`, whole,
 sat 4 pt from it and read as running off the screen). A text's frame may
-pass an edge by its leading (3 pt) with nothing showing, but under a
-pinned header only by 1 pt: a descender sits in a frame's bottom (the `p`
-of `podrías` peeked out under `HOY · MAR 8 DIC`). The iPhone's solver
+pass an edge by its leading (3 pt) with nothing showing, but not below a
+pinned header at all: a descender reaches a frame's bottom (the `p` of
+`podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
+sliver of it with 1). The iPhone's solver
 never shifts back past the first row its snapshot reports (a list reports
 only the rows on screen, so a row above would come in unseen: Woodstock's
 Spanish timetable went back and forth between two places until its tries
