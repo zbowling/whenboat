@@ -279,6 +279,7 @@ run_ios() { # <app> <device>
         TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
         TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-gap}" \
         TEST_RUNNER_WB_STORE_LEAD="${STORE_LEAD:-60}" TEST_RUNNER_WB_STORE_EXPECT="$expect" \
+        TEST_RUNNER_WB_STORE_CLOCK="$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" clock)" \
         xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
         -resultBundlePath "$res.$pass.xcresult" -only-testing:"$scheme/StoreScreenshots/testStoreScenes" \
         >"$OUT/logs/$tag-$pass.log" 2>&1 || rc=$?

@@ -189,13 +189,6 @@ A shell settings put global auto_time 0
 A shell settings put global auto_time_zone 0
 A shell settings put secure show_ime_with_hard_keyboard 0
 A shell settings put global window_animation_scale 0.5
-# Each language's own clock, as on Apple: no 12/24-hour setting, so the
-# system (the status bar) and the app (`Clock: System`) follow the locale:
-# 12-hour in en, es, zh-Hant and tl, 24-hour in zh-Hans-CN and vi-VN
-# (`09:28`, `09:35`), whose figures store-expect.py writes on that clock
-# (H24). (Forced to 12 hours, 2026-12-09, it disagreed with the iPhone's
-# 24-hour status bar in those two.)
-A shell settings delete system time_12_24 >/dev/null 2>&1 || true
 # Demo mode: a clean status bar.
 A shell settings put global sysui_demo_allowed 1
 demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
@@ -840,6 +833,12 @@ for app in ${APPS//,/ }; do
     # The device language first: the framework restart would lose permission
     # grants made just before it (they are written to disk a little later).
     system_locale "$(android_locale "$LANG_ID")"
+    # Each language's own clock, as on Apple, set explicitly (store-expect.py's
+    # `clock`): 12-hour in en, es, zh-Hant and tl, 24-hour in zh-Hans and vi
+    # (`09:28`, `09:35`), for the status bar and the app (`Clock: System`).
+    # (Forced to 12 hours in every language, 2026-12-09, it disagreed with the
+    # iPhone's 24-hour status bar in those two.)
+    A shell settings put system time_12_24 "$([ "$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" clock)" = h24 ] && echo 24 || echo 12)"
     # A fresh install, in this language, location and notifications allowed. A
     # reinstall, not `pm clear`: the last language's leave alert (live-update)
     # survives a clear as a pending alarm and posted `Time to leave` into this

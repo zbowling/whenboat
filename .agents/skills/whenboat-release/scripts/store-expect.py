@@ -7,6 +7,8 @@ filled by the catalog's own rules, so a run in Spanish checks Spanish words:
                                                                  {scene: {"place": [[alt, ...], ...], "shot": [...]}}
   store-expect.py <repo> <lang> <app> android <scene> place|shot one check per line, its alternatives
                                                                  separated by tabs, for the Android script
+  store-expect.py <repo> <lang> clock                            h12 or h24: the language's own clock (H24),
+                                                                 which every script sets explicitly
 
 Every scene has two lists. `place`: on the main screen, before the scene
 does anything (the place and the answer settled: `NEAR YOU`, the journey
@@ -52,7 +54,11 @@ The clock is each language's own default on both platforms (the app's
 en, es, zh-Hant and tl (`9:35 AM`, `上午9:35`), 24-hour in zh-Hans and vi,
 whose regions (zh_CN, vi_VN; Android's zh-Hans-CN, vi-VN) default to it
 (`09:35`; CLDR's hour cycle, as iOS, macOS and Android read it, 2026-12-09).
-H24 lists them; the figures are written in the language's clock.
+H24 lists them; the figures are written in the language's clock, and the
+scripts set that clock explicitly (`store-expect.py <repo> <lang> clock`:
+the app's -WBClock on Apple, `time_12_24` on Android), so no setting on the
+Mac or the emulator leaks in (the Mac app, launched with -AppleLocale
+zh_CN, still drew 12 hours on a Mac set to 12, 2026-12-09).
 """
 
 import json
@@ -204,6 +210,9 @@ def woodstock(cat, platform):
 
 
 def main():
+    if sys.argv[3:4] == ["clock"]:
+        print("h24" if sys.argv[2] in H24 else "h12")
+        return
     repo, lang, app, platform = sys.argv[1:5]
     cat = catalog(repo, lang)
     scenes = whenboat(cat, platform) if app == "whenboat" else woodstock(cat, platform)

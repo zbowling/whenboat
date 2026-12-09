@@ -216,11 +216,15 @@ after the first and then every language shows the same minute; on Android
 each scene cold-starts the app three minutes early on the emulator's
 running clock and takes the shot between 9:27:30 and 9:27:55, which shows
 the same rounded-down minutes as 9:28:00 (the status bar says 9:28).
-**The clock is each language's own, on every platform**: no 12/24-hour
-setting is forced, so the status bar and the app (`Clock: System`) follow
-the locale, 12-hour in en, es, zh-Hant and tl (`9:28`, `上午9:35`) and
-24-hour in zh-Hans and vi (`09:28`, `09:35`), whose regions default to it;
-`store-expect.py` writes the figures on that clock (`H24`). Chosen
+**The clock is each language's own, on every platform**: 12-hour in en,
+es, zh-Hant and tl (`9:28`, `上午9:35`) and 24-hour in zh-Hans and vi
+(`09:28`, `09:35`), whose regions default to it. One table says which
+(`store-expect.py`'s `H24`; `store-expect.py <repo> <lang> clock`), the
+figures are written on that clock, and every script sets it explicitly
+(the app's `-WBClock` on iPhone and Mac, `time_12_24` on Android, whose
+status bar follows it; the iPhone's status bar follows the simulator's
+region), so a Mac or emulator set otherwise doesn't leak in (the Mac app
+drew 12 hours in zh-Hans on a Mac set to 12, 2026-12-09). Chosen
 2026-12-09: the iPhone's status bar follows the device's region (24 hours
 in zh-Hans and vi), as a rider's phone there does, so both platforms and
 the app follow it, rather than a 12-hour app under a 24-hour status bar
@@ -470,11 +474,19 @@ Known limits (2026-12-08):
   from the manifest). The Mac
   builds with no App Group (unsigned, it may not write the group's
   container: the bundled timetable didn't install and the window read
-  `Couldn't download the timetable`) and names each look to the app; its
-  two window shots work, but **the menu-bar shot doesn't**: the label's
-  click opens no menu-bar window in the headless launch, so `01-menu-bar`
-  is recorded as a failure and that shot is still made by hand. The Mac
-  checks no words or edges.
+  `Couldn't download the timetable`) and names each look to the app. Its
+  answer is the story's (`Leave in 7 min`: `-WBStoreShotTravel 30`, the
+  rider's own 30 minutes to Seaplane Lagoon; the Mac has no location, and
+  the default 10 minutes read `Leave in 27 min`). **The menu-bar window**:
+  the label's click (an `NSStatusBarButton` press, what an accessibility
+  press does too) opens no window in the headless launch on macOS 27, with
+  the app activated first or not (2026-12-09), so `StoreShot` draws the
+  very view `MenuBarExtra` shows (`MenuBarPopover` on the same model, 340
+  pt wide) in a borderless window of its own, and the run's log says
+  which it drew (`popover: stand-in` or `menu-bar-window`); the label,
+  drawn white for the menu bar's vibrancy, is inked as a light menu bar
+  draws it. Run in en and zh-Hans on 2026-12-09, all three shots in each.
+  The Mac checks no words or edges.
 - Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
   output folder live outside the repo. Commit only downscaled ones under
   `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),
