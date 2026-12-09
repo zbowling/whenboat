@@ -19,8 +19,35 @@ estimates" below, stop being true) and adds the journey line
 estimates, the Getting there row and the translations, plus Spanish,
 Chinese Traditional and Simplified, Vietnamese and, on Play only,
 Filipino) is in [store-listing/](store-listing/README.md), one JSON per
-app and locale, checked by `listing-check.mjs`. The review notes, privacy
-and age answers below still apply.
+app and locale, checked by `listing-check.mjs`. The privacy and age
+answers below still apply. The App Review notes need the 1.1 changes in
+[App Review notes for 1.1](#app-review-notes-for-11) before 1.1 is
+submitted: 1.1 estimates a bike ride, `Walk or drive` is gone, and the way
+of getting there is remembered per departure terminal.
+
+## App Review notes for 1.1
+
+The notes below were written for build 3. For 1.1, in both apps' notes:
+
+- **LOCATION, PLAINLY**: the line about the estimate reads, for WhenBoat,
+  `• Used to find the closest terminal, pick the likely trip and estimate
+  the walk, bike ride or drive from a built-in travel-time table. No map or
+  routing service.`, and for Woodstock, `• Used to tell which dock is
+  closer and to estimate the walk, bike ride or drive there from a
+  travel-time table built into the app. No map or routing service is
+  called.` Never "walk or drive": that choice was removed in 1.1.
+- **Add, after that line** (both apps): `• With location in use, a row of
+  icons on the main screen picks how the rider gets to the terminal (walk,
+  bike, drive, or bus or another way). The choice is remembered for each
+  departure terminal, on the device, with the rest of the settings: drive
+  to the boat on one side, walk on the other. Nothing new is collected or
+  sent.` (Woodstock: `for each dock`.)
+- **WhenBoat's DATA line** names all four operators' public feeds (San
+  Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry and
+  Treasure Island Ferry) and says WhenBoat isn't affiliated with or
+  endorsed by any of them.
+
+Recount the notes after the edit (4000 limit).
 
 ## Listing copy
 
@@ -310,11 +337,13 @@ How they were made, and what to know:
   others had it on isn't recorded) no longer matches a build with the row:
   reshoot it, or leave it out, before submitting that build. Nothing new is
   collected or asked, so the privacy answers stay.
-- **For the owner, 1.1:** `Walk or drive` is removed, so the row has four icons (walk, bike, drive, bus). Any
-  listing text that lists the ways of getting there (the 1.1 copy names
-  "walk, bike, walk or drive, drive, or bus or another way" in every
-  language, on branch `store-1-1`) and any shot of the row with five icons
-  must change before 1.1 is submitted.
+- **For the owner, 1.1:** `Walk or drive` is removed, so the row has four
+  icons (walk, bike, drive, bus), and the choice is remembered per
+  departure terminal. The 1.1 copy in
+  [store-listing/](store-listing/README.md) lists the four and says so in
+  every language (`listing-check.mjs` rejects `Walk or drive` and its
+  translations). Any shot of the row with five icons must be replaced
+  before 1.1 is submitted.
 
 The dev captures in `docs/screenshots/{ios,ipad,watch,mac,web}` are a
 different thing: mostly demo data at Mon 2026-12-07 16:48 PT, and some are

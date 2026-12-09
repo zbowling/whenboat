@@ -14,9 +14,14 @@ of both apps on Google Play. 1.1 adds:
   language setting ([../../localization.md](../../localization.md));
 - **Getting there on the main screen**: a row of icons under the route
   (Walk, Bike, Drive, Bus or another way), shown while location is in use
-  ([../../design/mode-picker.md](../../design/mode-picker.md)). The copy
-  lists those four in every language and never `Walk or drive` (that
-  choice is being removed on the `remove-walk-or-drive` branch);
+  ([../../design/mode-picker.md](../../design/mode-picker.md)), and
+  remembered for each departure terminal (drive to the boat on one side,
+  walk on the other; Woodstock: for each dock). The copy lists those four
+  in every language and never `Walk or drive` (removed in 1.1, on `main`
+  since 2026-12-08; the check rejects it and its translations). The
+  per-terminal sentence is in each WhenBoat and Woodstock description's
+  Getting there bullet and in What's New and the Play release notes; the
+  Mac copy has no Getting there (no location on the Mac);
 - with location on, the trip the app opens on no longer heads back toward
   where you are (rule 5 of the trip engine: an automatic trip never heads
   towards where the rider plainly is, read from a fix on land at walking
@@ -26,20 +31,16 @@ of both apps on Google Play. 1.1 adds:
   names them after Golden Gate Ferry, in the lines the
   [store worksheet](../store-worksheet.md#rules-this-copy-follows) gives,
   and the not-affiliated line names all four operators (Woodstock's copy
-  names none of them);
+  names San Francisco Bay Ferry only, the shuttle's operator);
 - smaller fixes.
 
-> **TODO (before applying):** the `remove-walk-or-drive` branch also makes
-> the app remember the way of getting there per departure terminal. It
-> wasn't on `main` when this copy was written (2026-12-08), so no file
-> says so. When it lands, add one sentence to the Getting there bullet of
-> each WhenBoat and Woodstock description and What's New (for example
-> "It remembers your choice for each terminal you leave from"), in every
-> language, and run the check.
-
 **On `main` and in 1.1 (2026-12-08):** the Getting there row (Apple,
-Android, the web board) and the open-where-you-are fix (rule 5) are both on
-`main` and in the 1.1 build (Apple 1.1.0 build 5, Android versionCode 5).
+Android, the web board), its four ways with `Walk or drive` gone, the way
+remembered per departure terminal, and the open-where-you-are fix (rule 5)
+are all on `main`. The row and rule 5 are in Apple 1.1.0 build 5 and
+Android versionCode 5; the four ways and the per-terminal memory landed
+after those builds, so the build that ships 1.1 must include them (check
+the copy against it before applying).
 The What's New and release-notes line says only what rule 5 does: the app
 "no longer opens on a trip heading back toward where you are". It doesn't
 promise the app opens on the terminal you're at (an earlier draft's "never
@@ -129,13 +130,18 @@ each CJK character are one) and Apple keywords in UTF-8 bytes, where a CJK
 character costs 3 and a Vietnamese letter with marks 2 or 3. It also fails
 on a missing locale or field, a name other than `WhenBoat` or `Woodstock by
 WhenBoat`, `<` or `>`, spaces around keyword commas, a repeated keyword, or
-a keyword with the app's name. Run it after every edit. All files passed on
-2026-12-08, after the two new operators went in; the tightest are the
-Vietnamese Play description (3989/4000), the Filipino Play description
-(3969/4000), the Spanish iOS descriptions (3962 and 3966/4000) and the
-Vietnamese iOS one (3958/4000), so a reviewer who lengthens one has to cut
-elsewhere. (Making room for the operators cut a few clauses from those
-files only: who picks you up, the alarm, bad weather.)
+a keyword with the app's name. And on the words, in every language: a
+WhenBoat description (iOS, macOS, Play) that doesn't name all four
+operators twice (Which ferries and the not-affiliated line), a Woodstock
+field that names any operator but San Francisco Bay Ferry (or a Woodstock
+description without it), and `Walk or drive` or a translation of it
+anywhere. Run it after every edit. All files passed on 2026-12-08, after
+the per-terminal sentence went in; the tightest are the Spanish iOS
+descriptions (3999 and 3996/4000), the Filipino and Vietnamese Play
+descriptions (3995 and 3987/4000) and the English iOS one (3986/4000), so
+a reviewer who lengthens one has to cut elsewhere. (Making room cut a few
+clauses from those files only: who picks you up, the alarm, bad weather,
+the pace choices spelled out, the estimate's list of ways.)
 
 ## Rules the copy follows
 
@@ -175,6 +181,12 @@ plus, for translations:
   keywords (another party's trademark), so none of these files has one.
   Add it only if the owner overrides that rule.
 - `es-ES` free text uses Spain's vocabulary; quoted app words don't change.
+- Spanish follows the first native speaker's review
+  ([../../localization.md](../../localization.md)): the trip hint is
+  `¿No es tu destino?` (the copy's `¿No es tu destino? Un toque lo
+  cambia.`), an arrival is `llegada`, a sailing's label `inicio de viaje a
+  las 5:20`, and a time takes its own article (`a la 1:00`, `a las 5:20`).
+  The copy quotes no sailing label or arrival, so only the hint appears.
 
 ## Applying it
 

@@ -309,9 +309,12 @@ journey line shows the walk band's upper bound, built as specified
 ([travel-time.md](domain/travel-time.md#lookup-fix--band)):
 
 - the worst path from anywhere in the fix's 125 m cell (and in any cell the
-  accuracy disc touches), not from the fix: 600–850 m across the Alameda
-  cell, plus the cell's 180 m diagonal pad, so 22 units (1,100 m);
-- at 4 km/h: ⌈1,100 m × 3 / 4⌉ = 17 min;
+  accuracy disc touches), not from the fix, plus the cell's 180 m diagonal
+  pad, in units of 50 m: the Alameda cell holds `hi` = 22 units
+  (`ceil((worst path + 180 m) / 50)`, so a worst path of 871–920 m; the
+  points sampled across the cell routed 600–850 m, so the table's worst
+  corner is longer still);
+- at 4 km/h, 3/4 min per unit: ⌈22 × 3 / 4⌉ = ⌈16.5⌉ = 17 min;
 - plus the age pad, ⌈1.5 × 120 s / 60⌉ = 3 min: 20 min.
 
 At Larkspur the accuracy disc crosses into the next cell (21 units, not the

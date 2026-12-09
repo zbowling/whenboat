@@ -8,7 +8,10 @@
 //
 // Lengths are Unicode characters (code points), as both stores count them,
 // except Apple keywords: 100 UTF-8 bytes, so a CJK character costs 3 and a
-// Vietnamese letter with marks 2 or 3.
+// Vietnamese letter with marks 2 or 3. The words, in every language: no
+// `Walk or drive`; WhenBoat's descriptions name all four operators twice
+// (Which ferries and the not-affiliated line); Woodstock's name San Francisco
+// Bay Ferry and no other operator.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +39,22 @@ const APPLE_APP = { name: 30, subtitle: 30 };
 const APPLE_VERSION = { promotionalText: 170, description: 4000, keywords: 100, whatsNew: 4000 };
 const PLAY_LISTING = { title: 30, shortDescription: 80, fullDescription: 4000 };
 const PLAY_NOTES = 500;
+
+// The operators a listing names (never translated). WhenBoat's descriptions
+// name all four twice: in "Which ferries" and in the not-affiliated line.
+// Woodstock's copy names San Francisco Bay Ferry only (it publishes the
+// shuttle's timetable), never the other three.
+const OPERATORS = ['San Francisco Bay Ferry', 'Golden Gate Ferry', 'Angel Island Tiburon Ferry', 'Treasure Island Ferry'];
+// `Walk or drive` was removed in 1.1: never in a listing, in any language
+// (the app's old label in each catalog, and the free-text forms of it).
+const WALK_OR_DRIVE = [
+  /walk or drive/i,
+  /a pie o en (auto|coche|carro)/i,
+  /caminando o (en auto|en coche|manejando|conduciendo)/i,
+  /步行或(開車|开车|駕車|驾车)/,
+  /lakad o (drive|magmaneho)/i,
+  /đi bộ hoặc lái xe/i,
+];
 
 const chars = (s) => [...s].length;
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
@@ -70,6 +89,29 @@ function keywords(file, label, value, app) {
   }
 }
 
+const count = (text, word) => text.split(word).length - 1;
+
+/** Every text field: never `Walk or drive`; the operator rule for the app's descriptions. */
+function words(file, app, fields, descriptions) {
+  for (const [label, value] of Object.entries(fields)) {
+    if (typeof value !== 'string') continue;
+    for (const re of WALK_OR_DRIVE) if (re.test(value)) fail(file, `${label} says "${value.match(re)[0]}": Walk or drive was removed in 1.1`);
+    if (app === 'woodstock') {
+      for (const op of OPERATORS.slice(1)) if (value.includes(op)) fail(file, `${label} names ${op}: Woodstock names San Francisco Bay Ferry only`);
+    }
+  }
+  for (const [label, value] of Object.entries(descriptions)) {
+    if (typeof value !== 'string') continue;
+    if (app === 'whenboat') {
+      for (const op of OPERATORS) {
+        if (count(value, op) < 2) fail(file, `${label} names ${op} ${count(value, op)} time(s): WhenBoat names all four operators in Which ferries and in the not-affiliated line`);
+      }
+    } else if (!value.includes(OPERATORS[0])) {
+      fail(file, `${label} doesn't name ${OPERATORS[0]} (the not-affiliated line)`);
+    }
+  }
+}
+
 function read(file) {
   try {
     return JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -96,6 +138,13 @@ function checkApple(file, app, locale, j) {
     }
   }
   for (const p of Object.keys(j.versions || {})) if (!PLATFORMS[app].includes(p)) fail(file, `unexpected platform ${p}`);
+  const fields = { 'appInfo.subtitle': j.appInfo?.subtitle };
+  const descriptions = {};
+  for (const p of PLATFORMS[app]) {
+    for (const f of Object.keys(APPLE_VERSION)) fields[`${p}.${f}`] = j.versions?.[p]?.[f];
+    descriptions[`${p}.description`] = j.versions?.[p]?.description;
+  }
+  words(file, app, fields, descriptions);
 }
 
 function checkPlay(file, app, locale, j) {
@@ -103,6 +152,12 @@ function checkPlay(file, app, locale, j) {
   for (const [f, limit] of Object.entries(PLAY_LISTING)) measure(file, `listing.${f}`, j.listing?.[f], limit);
   if (j.listing?.title !== NAMES[app]) fail(file, `listing.title must be exactly "${NAMES[app]}"`);
   measure(file, 'releaseNotes', j.releaseNotes, PLAY_NOTES);
+  words(
+    file,
+    app,
+    { 'listing.shortDescription': j.listing?.shortDescription, 'listing.fullDescription': j.listing?.fullDescription, releaseNotes: j.releaseNotes },
+    { 'listing.fullDescription': j.listing?.fullDescription },
+  );
 }
 
 if (notesApp) {
@@ -147,4 +202,4 @@ if (problems.length) {
   console.error(`\n${problems.length} problem(s):\n${problems.join('\n')}`);
   process.exit(1);
 }
-console.log(`\nok: ${rows.length} fields in ${dir.split(path.sep).slice(-3).join('/')} within the limits`);
+console.log(`\nok: ${rows.length} fields in ${dir.split(path.sep).slice(-3).join('/')} within the limits, the operators named, no Walk or drive`);
