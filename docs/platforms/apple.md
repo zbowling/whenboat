@@ -1682,7 +1682,8 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
 
 The track continuum, the stable rail: spec
 [../design/track-continuum.md](../design/track-continuum.md), owner-approved
-2026-12-08 ("Yes, build it"), shipping in 1.2. Built on Apple 2026-12-08
+2026-12-08 ("Yes, build it"), in 1.1 (build 6; moved from 1.2 on
+2026-12-09). Built on Apple 2026-12-08
 (every platform draws it: track-continuum.md "What's built"), on the engine
 (`Engine.continuum`, `Engine.continuumLayout`, pinned by
 `service/fixtures/track/continuum.json`). It replaces the piecewise rail
@@ -1736,8 +1737,10 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
   from `Engine.continuumLookDelay`, and the old and new lit boats change
   together at `Engine.continuumLightHop`. No glyph gets a position or
   opacity tween and no ghost is made (`noBoatMovesOnAModeSwitch`, every
-  pair of the four ways at 288 to 448 pt); only the catchable hold near
-  the pier may follow the buoy by a few points. The leave-by passing
+  pair of the four ways at 288 to 448 pt, and
+  `noBoatMovesOnAModeSwitchAtAnyInstant`, the fixtures' sweeps across the
+  day); only your boat, old or new, may change how it is drawn on its own
+  bow, and nothing is held at the buoy. The leave-by passing
   cross-fades the looks (600 ms) in place. At its departure a boat glides
   on under the pier (1.2 s) and dims, drifts 10 pt over its 2 minutes on
   the injected clock (a frame a second), then fades (300 ms). A sailing
@@ -1813,10 +1816,9 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
 - **Removed** with the old rail: the piecewise poses (`leaveX`/`passX`),
   the rescale cross-fade on a new leave mark, the sail-off toward the pier,
   the mirrored lingering outline (`TrackLinger`) and the tap that changed
-  nothing. `Engine.track` and `Engine.trackLayout` stay in WhenBoatKit,
-  pinned by `track/cases.json`, until a cleanup removes the old layout (no
-  panel on any platform draws `trackLayout`); the panel uses only
-  `track.boarding` and `track.panelSpoken` from them.
+  nothing, and (2026-12-09) `Engine.trackLayout` and its constants.
+  `Engine.track` stays, pinned by `track/cases.json`; the panel uses only
+  `track.boarding` and `track.panelSpoken` from it.
 - **Tests.** WhenBoatKitTests: `TrackMotionTests` (curves, the sine
   against the engine's crossing times, the wave, the ambient, the lane,
   every scene transition on the demo timetable), `TrackContinuumViewTests`

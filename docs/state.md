@@ -123,17 +123,21 @@ tested the Apple and Android apps, and no device run in another language
 is recorded (UNVERIFIED). Status per surface:
 [localization.md](localization.md#status).
 
-**Track continuum (as of 2026-12-08).** The stable rail replaces the
-motion draft's track on every answer panel: Apple (iPhone, iPad, the Mac
-window and menu-bar popover, Woodstock), Android (both flavors) and the
-web board, from the engines' `continuum()` and
-`service/fixtures/track/continuum.json`. Not in a shipped build yet (it is
-for 1.2), and the sites are not redeployed with it. Questions B to J are
-built with the spec's defaults. UNVERIFIED on devices: TalkBack and
-VoiceOver themselves, the haptic, the splash by ear, right-to-left, and
-Safari and Firefox. The old track layout (`trackLayout()` and its fixture
-groups in `track/cases.json`) is no longer drawn anywhere and is still to
-be removed.
+**Track continuum (as of 2026-12-09), for 1.1 (build 6).** The stable rail
+replaces the motion draft's track on every answer panel: Apple (iPhone,
+iPad, the Mac window and menu-bar popover, Woodstock), Android (both
+flavors) and the web board, from the engines' `continuum()` and
+`service/fixtures/track/continuum.json`. The owner moved it from 1.2 into
+1.1 on 2026-12-09; it is not in a shipped build yet, and the sites are not
+redeployed with it. A mode switch moves no boat at any instant: positions
+and crowding are by time alone (only your boat, old or new, may change how
+it is drawn on its own bow), pinned by the fixtures' sweeps across the day
+in all three engines and on every panel. Questions B to J are built with
+the spec's defaults. UNVERIFIED on devices: TalkBack and VoiceOver
+themselves, the haptic, the splash by ear, right-to-left, and Safari and
+Firefox. The old track layout (`trackLayout()` and its fixture groups) is
+removed; `track()` still gives the resting `Likely boarding` label and the
+panel's spoken label.
 
 ## Deployed where
 

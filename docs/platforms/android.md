@@ -239,11 +239,10 @@ the motion spec built them.
   - **A mode switch** slides only the buoy, 600 ms, sine ease-in-out. A boat
     it crosses changes its look over 250 ms from `continuumLookDelay`
     (125 ms before the buoy reaches its bow); the old and new lit boats
-    change together at `continuumLightHop`. No boat moves: the one exception
-    is a catchable bow held at the buoy's float near the pier (bike), which
-    slides with the buoy, at most 5.3 dp at 288 dp. A look change that moves
-    a glyph's center (a bead becoming a hull, the primary taking the hull on
-    a crowded pair) cross-fades between the two places.
+    change together at `continuumLightHop`. No boat moves, at any instant
+    (`noBoatMovesOnAModeSwitchAtAnyInstant` sweeps the demo day; nothing is
+    held at the buoy). Only your boat, old or new, may change how it is
+    drawn: a bead becoming its hull on the same bow jumps (`XMove.Jump`).
   - **Departure:** the boat glides past the berth under the pier (1.2 s),
     drifts, then fades (200 ms) when it leaves the rail.
   - A glyph that enters fades in (300 ms); one that leaves fades (200 ms).

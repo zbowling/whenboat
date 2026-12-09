@@ -26,8 +26,9 @@
   - **A mode switch slides only the buoy** (600 ms, sine ease-in-out). Each
     boat it crosses changes its look over 250 ms as the buoy reaches it, and
     the light hops to your boat in one beat. No boat appears, vanishes or
-    moves (the one exception: a catchable bow held at the buoy's float near
-    the pier slides with it, a few points at most). A plan change (another
+    moves, at any instant; only your boat, old or new, may change how it is
+    drawn on its own bow (a bead in a crowd becoming your boat's hull;
+    track-continuum.md §3.5). A plan change (another
     pair, a margin or bus-time edit, a new window) cross-fades the whole
     rail (200 ms). A new panel width puts everything in place at once.
   - **Departure:** the boat glides on past the berth, under the pier, drawn

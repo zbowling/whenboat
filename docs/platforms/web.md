@@ -470,7 +470,7 @@ UNVERIFIED.
 
 Built 2026-12-08 on the owner-approved track continuum
 ([../design/track-continuum.md](../design/track-continuum.md), "Yes, build
-it", shipping in 1.2; its owner questions B to J apply here too, each built
+it", in 1.1, build 6; its owner questions B to J apply here too, each built
 with the spec's default). It replaces the 2026-12-06 track of the motion
 draft (its piecewise poses, the rescale cross-fade, the mirrored lingering
 boat and the sail-off are gone from the board). The panel's foot draws the
@@ -589,9 +589,9 @@ and the lane under the wave for captions and the boarding label.
   - The track on whenboat.com's hero clock (the static wave and boat).
   - The disclosure sentence on `/support` (waits for the owner's wording).
   - Today's `track()` still gives the boarding label and its spoken
-    sentence, and the engine's `trackLayout()` and the superseded fixture
-    groups stay until a cleanup removes them; every panel on every
-    platform draws the rail (track-continuum.md "What's built").
+    sentence; `trackLayout()` and the superseded fixture groups are gone
+    (2026-12-09), and every panel on every platform draws the rail
+    (track-continuum.md "What's built").
 - **UNVERIFIED:**
   - Safari and Firefox. Every track test runs in Chromium only: SVG
     `role`, `tabindex` and `:focus-visible` on a `rect`, the canvas

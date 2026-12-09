@@ -1,7 +1,8 @@
 # The track continuum (the stable rail)
 
-**Status: APPROVED by the owner 2026-12-08 ("Yes, build it"), shipping in
-1.2. Built on every platform** (2026-12-08; not in a shipped build yet).
+**Status: APPROVED by the owner 2026-12-08 ("Yes, build it"). Built on
+every platform for 1.1 (build 6)**: the owner moved it from 1.2 into 1.1 on
+2026-12-09. Not in a shipped build yet.
 Open question A is answered (below). Questions B to J are still open:
 each is built with the default this spec names, and listed in
 [Owner questions](#owner-questions-b-to-j). The study it comes from is
@@ -25,10 +26,13 @@ and the group of elements:
 
 Every panel draws `continuum()` and `continuumLayout()` and still takes the
 resting `Likely boarding` label and the panel's spoken label
-(`panelSpoken`) from `track()`. No panel draws `trackLayout()` or the
-superseded groups of `track/cases.json` (`windows`, `layout`, the
-per-scenario boat positions, `motion.playful.lingerPoses`) any more; they
-stay in the engines, still tested, until a cleanup removes them. Widgets,
+(`panelSpoken`) from `track()`. The old layout (`trackLayout()`, its
+constants and the `layout` and `motion.playful.lingerPoses` groups of
+`track/cases.json`) is removed from all three engines and the fixtures.
+`track()` keeps its boats (pinned per scenario in `track/cases.json`): they
+are what its `Likely boarding` label is chosen from, and no panel draws
+them. `track/cases.json` `windows` stays: it pins `trackWindowMinutes`, the
+Live Activity bar's window. Widgets,
 the watch, the Live Activity, the menu-bar label, Siri and Android's tile,
 live countdown and notifications keep today's static foot. whenboat.com's
 hero clock has no track. The haptic and the splash are the apps' only.
@@ -56,7 +60,9 @@ cut-off** for the way you're getting there: `T_eff − B` minutes before the
 pier, which depends on the mode and not on the clock. Switching modes moves
 **only the buoy** (a 600 ms slide). As the buoy crosses a boat, that boat
 changes its look, and the light hops to the first boat still behind the
-buoy. No boat appears, vanishes or moves because of a mode switch. The gap
+buoy. **No boat appears, vanishes or moves because of a mode switch, at any
+instant** (§3.5 says exactly how, and names the one case where your own boat
+is drawn differently). The gap
 between the lit boat's bow and the buoy **is** the countdown: at `Leave in
 13 min` the bow is 13 minutes of rail short of the buoy, and at `Leave now`
 it touches the float.
@@ -69,7 +75,9 @@ it touches the float.
   at Alameda's W). The buoy is drawn **in front** of missed and departed
   boats on a 3 pt `panel` halo, and the dashed hull shows on both sides of
   it. A mode switch never moves a boat: the focus window's pass gap is not
-  used.
+  used, and nothing holds a catchable boat back at the buoy (2026-12-09: an
+  earlier build held a catchable bow at the float, which moved it by up to
+  5.3 pt on a switch to Bike).
 - Dashed means **"not for you any more"** (past your leave time, including
   likely boarding). `tight` and `cannot` are in the caption's words (D).
 - The departed boat **sails on past the berth, under the pier**; it never
@@ -93,7 +101,7 @@ rule below is pinned by `service/fixtures/track/continuum.json`.
 ```
 h       = typicalHeadwayMinutes(board, date): the lower median of the gaps, in whole minutes,
           between the distinct scheduled departures (any status) of `date`'s sailings on the board;
-          null with fewer than two. date = the primary's service date, else today at the terminal.
+          null with fewer than two. date = today at the terminal (never the primary's, which is the mode's).
 T_slow  = max(slowestMinutes ?? 0, plan.accessMinutes + plan.marginMinutes)
           slowestMinutes: the largest T_eff (access + margin [+ parking] [+ line]) among the modes
           the picker offers, from the platform; absent (browsing, Woodstock): the plan's own.
@@ -117,18 +125,29 @@ W       = max(floor, min(want, fit))     (no h: max(floor, want))
 `mode` is `rest` (no boats, no marks, no buoy) for expired, unverified, and
 a leave answer whose board coverage is unknown, as today. Otherwise every
 **usable** sailing with `now < departsAt + TRACK_LINGER_MINUTES` (2) is a
-candidate, in departure order, with `departsAt = retainUntil`:
+candidate, in departure order, with `departsAt = retainUntil`. A candidate
+that hasn't departed is listed only if it is **today's** as the answer
+counts it: it departs today at the terminal, or it is on today's service
+date. That is time only, so every mode lists the same boats:
 
 | Role | Rule |
 |---|---|
 | `departed` | `departsAt ≤ now`. `minutesToDock` 0, `minutesSinceDeparture` 0 or 1 |
 | `pastLeave` | `leaveBy < now`, with `reach` (`tight`, `cannot` or null, the row's reach class) |
 | `primary` | the answer's primary (leave and leave now only) |
-| `later` | catchable, after the primary, on the primary's service date. The first one has `next: true` |
-| (not listed) | catchable with no primary, or on another service date |
+| `later` | catchable, after the primary (so the answer has one). The first one has `next: true` |
+| (not listed) | not today's, or catchable with no primary (no answer counts one today) |
 
-Then the window: a non-departed boat whose `minutesToDock` (the headline's
-minute grid, as today) is W or more is listed only if it is the **first**
+`minutesToDock` is the boat's own whole minutes to the pier,
+`floor((dockAt − now) / 1 min)`, clamped to 0…W. The primary's are the
+headline's (its leave-by is its `dockAt` less whole minutes), so it steps on
+the frame the number changes. A grid taken from the lit boat would shift
+every other boat by a minute for part of each minute when the lit boat's
+departure is off the minute (a fresh earlier estimate), and the lit boat is
+the mode's, so the rail never uses one (2026-12-09).
+
+Then the window: a non-departed boat whose `minutesToDock` is W or more is
+listed only if it is the **first**
 such boat, at `minutesToDock = W`; a `later` boat there takes the role
 `parked`. The rest wait their turn. A cancelled sailing is never listed; a
 delay moves a boat only through `effectiveDeparture`. Membership is **time
@@ -164,7 +183,7 @@ Woodstock `shuttle`). Titles are the scheduled departure (`5:20 ferry`).
 | Past leave | `past your leave time` | `Past your leave time.` |
 | Past leave, `tight` | `might make it if you leave now` | `Past your leave time. You might make it if you leave now.` |
 | Past leave, `cannot` | `can't walk there in time` (`row.cannot.*`) | `You can't walk there in time.` |
-| Likely boarding, past leave | `likely boarding`, `likely boarding · might make it`, `likely boarding · can't make it` | `Likely boarding.` then `Past your leave time.`, `You might make it if you leave now.` or `You can't walk there in time.` |
+| Likely boarding, past leave | `likely boarding`, `likely boarding · might make it`, `likely boarding · can't walk there in time` (`bike`, `drive`) | `Likely boarding.` then `Past your leave time.`, `You might make it if you leave now.` or `You can't walk there in time.` (`bike`, `drive`) |
 | Departed | `departed` (`row.departed`) | `Departed.` |
 
 The buoy: title `Leave by 5:01`; status the plan in the commute-window
@@ -190,30 +209,48 @@ plan's buoy captions, to reserve the lane. Never used: `approaching`,
 xBerth  = width − 53     xStartBow = 61     a hull's center is its bow − 19
 lin(m)  = xBerth − (min(m, W) / W) × (xBerth − xStartBow)
 buoyX   = min(lin(M) + 6, xBerth − 8)            +6: the bow touches the float at Leave now
-bow     = lin(minutesToDock); parked lin(W); departed xBerth + 42
-catchable (primary, later, parked) with a buoy: bow = min(bow, buoyX − 6)
+bow     = lin(minutesToDock) (parked: lin(W)); departed xBerth + 42
 opacity = 1; departed 0.55 in its first minute, 0.32 in its second
 ```
 
-The catchable hold bites only while the buoy is clamped near the pier
-(bike, M = 6): 5.3 pt at 288 pt and 1.8 pt at 358 pt. (The study's draft
-said "at most about 2 pt"; that holds from 358 pt up.)
+Positions are **time only**: no boat is held back at the buoy. Where the
+buoy is clamped near the pier (bike, M = 6, at 288 to 358 pt) your boat's
+bow at Leave now passes the float, by 5.3 pt at 288 pt and 1.8 pt at 358 pt,
+and is drawn over the buoy.
 
-**Crowding.** Glyphs are placed in priority order: the primary, the boarding
-boat, `later` (soonest first), `pastLeave` (latest first), departed,
-parked. A hull whose center is less than 44 pt from a placed hull's isn't
-drawn as a hull. A crowded `later` or `parked` boat becomes a **bead** and a
-crowded `pastLeave` boat a dashed **ring**, its right edge on its bow
-(center bow − 3), and a crowded parked boat waits at the rail's start (bow
-19, center 16). A bead needs 24 pt from every hull center and 10 pt from
-every bead, or it isn't drawn. The primary is never a bead; a departed boat
-that collides isn't drawn. Below 240 pt, or at rest, the foot is the static
-wave (`still`).
+**Crowding, by time alone.** Glyphs are placed farthest from the pier first
+(latest departure first), then the parked boat, then the departed one. A
+hull whose center is less than 44 pt from a placed hull's isn't drawn as a
+hull: it becomes a **bead** (outline) or a dashed **ring** (past your leave
+time), its right edge on its bow (center bow − 3), and a crowded parked
+boat waits as the bead at the rail's start (bow 19, center 16). A bead
+needs 24 pt from every hull center and 10 pt from every bead, or it isn't
+drawn; a departed boat that collides isn't drawn. Bead or ring is the
+boat's look; which boats are hulls, beads or not drawn depends only on
+their places, so it is the same in every mode. **Your boat is the one
+exception**, applied after: it is always a solid hull at
+`lin(minutesToDock)`, drawn over anything it overlaps. So a mode switch can
+change only how the old and the new lit boat are drawn, on their own bows
+(a bead or ring becoming a hull, or one crowding left undrawn appearing as
+your boat), and in one case the place of the lit boat itself: a parked boat
+that crowding makes the bead at the rail's start is, while it is your boat,
+a hull at the window's edge (it needs a trip whose buoy is within 44 pt of
+the edge, 100 minutes or more at Alameda). Nothing else changes. Below
+240 pt, or at rest, the foot is the static wave (`still`).
+
+`continuum.json` `invariance.sweeps` pins this at every instant across the
+day (37 s steps, so every second of the minute comes up), for every pair of
+plans, on the Alameda timetable, a fresh estimate off the minute, a
+15-minute route, two routes 8 minutes apart, a 105-minute trip and
+Woodstock's shuttle. All three engines and the Apple, Android and web
+panels run it with zero tolerance.
 
 **Known limit (F).** A boat holds the berth for B = 10 minutes, so on a
-15-minute route the next boat comes within 5 minutes of rail of it and
-isn't drawn for those minutes (its row is still there). This comes from time
-alone, never from a mode switch. Woodstock's shuttle has no boarding phase.
+15-minute route the next boat comes within 5 minutes of rail of it. The
+boat at the berth gives way: it is drawn as a dashed ring (or not at all at
+the narrowest widths) for those minutes, and its row is still there. This
+comes from time alone, never from a mode switch. Woodstock's shuttle has no
+boarding phase.
 
 ### 3.6 nextChange
 
@@ -269,10 +306,13 @@ midpoint is 0.175 s. The engines carry this as `continuumLookDelay` and
   wash. Pointer hover (Mac, web): 300 ms shows it, leaving hides it, a click
   pins it. No scrub in v1.
 - **Lane height** is reserved at the widest of `captionWidest` and this
-  plan's buoy captions in every offered mode, at the current width, text
-  size and language, so a tap, a mode switch or a minute step never moves
-  the rows. While a caption shows, the resting `⚠ Likely boarding` label
-  hides.
+  plan's buoy captions in every offered mode (a drive's with its boarding
+  line), at the current width, text size and language, so a tap, a mode
+  switch or a minute step never moves the rows. While a caption shows, the
+  resting `⚠ Likely boarding` label hides.
+- **Line breaks** fall only at a dot, which is then not drawn (`5:20 ferry
+  · your boat` over `leave by 5:01`); only a part wider than the lane wraps
+  inside it, and a number keeps its unit.
 
 ## 6. Accessibility
 
@@ -296,7 +336,10 @@ Each is open, and built with the default named here.
   Alternatives: one adjustable element, or keep the track hidden because the
   rows already say it.
 - **D. The dashed remap (Q14).** Default: dashed means "not for you any
-  more", with `can't` and `might` in the caption.
+  more", with `can't` and `might` in the caption. A boarding boat you can't
+  reach says the way, as every row does (`likely boarding · can't walk
+  there in time`), never the shorter `can't make it` (changed 2026-12-09:
+  it dropped the way and came close to `you'll miss it`).
 - **E. The bigger window (W = 120 at Alameda).** Default: the W rule; the
   lit boat creeps at 1.45 to 2 pt a minute. The bow-to-buoy gap and the
   number carry the countdown.
@@ -316,14 +359,19 @@ Each is open, and built with the default named here.
 ## Notes from building it on Apple
 
 - `slowestMinutes` on Apple is the walk, bike and drive estimates at the
-  fix in memory at the rider's pace, and the rider's own time, plus the
-  margin (`HereController.slowestAccessMinutes`); the line is not in it, so
-  a drive with a long boarding line could still widen the rail. Nil
-  without the mode row (browsing, the Mac, Woodstock).
+  fix in memory at the rider's pace (the drive plus the terminal's largest
+  boarding line), and the rider's own time, plus the margin
+  (`HereController.slowestAccessMinutes`). Android and the web take each
+  offered way's own answer instead; both cover every way, so no switch
+  rescales the rail. Nil without the mode row (browsing, the Mac,
+  Woodstock).
 - The lane also measures this plan's buoy in every way of getting there
-  (`Engine.buoyCaptionWidest`, two-digit minutes, the plan's parking but
-  no line). A caption breaks only at a dot (`DotSeparatedText`), so the
-  lane counts lines the same way.
+  (`Engine.buoyCaptionWidest`, two-digit minutes, the plan's parking and,
+  when the terminal has one, its boarding line on the drive). A caption
+  breaks only at a dot (`DotSeparatedText`), so the lane counts lines the
+  same way.
+- The Mac's Return or Space with no caption showing shows your boat's (the
+  web's tab stop starts there too), else the first glyph's.
 - The dashed look strokes the silhouette alone (no windows): dashed
   windows read as noise at 40 × 20 pt, as the study draws it.
 - A caption stays while `-WBTrackStill` is on (Debug screenshots); the 4 s
@@ -333,7 +381,9 @@ Each is open, and built with the default named here.
 
 - Android counts a mode not yet estimated from here with its usual time in
   `slowestMinutes`, so a new estimate that changes W cross-fades the rail
-  as a plan change instead of sliding. Its rail is one traversal group
+  as a plan change instead of sliding. Its caption breaks only at a dot, as
+  Apple's (2026-12-09: at 320 dp and 200 % text a line used to end in a
+  dangling ` ·`). Its rail is one traversal group
   whose label is a stop of its own (Android has no group name that isn't
   one). Whether a caption tap should splash is open there. The rest:
   [android.md](../platforms/android.md#the-track-boat-progress), "Open on

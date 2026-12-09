@@ -42,9 +42,8 @@ cross-platform recipe is
   `continuumLayout`, `continuumLookDelay`, `continuumLightHop`, pinned by
   `track/continuum.json` in `TrackContinuumFixtureTest`; the app draws it in
   `ui/TrackFoot.kt`) and Track (the older model: `track`, `boatPhase`,
-  `boardingLeadMinutes`, `trackLayout`, `track/cases.json`; the app still
-  reads its `panelSpoken` and resting `boarding` label, and the engine
-  cleanup removes the rest)). No Android imports.
+  `boardingLeadMinutes`, `track/cases.json`; the app reads only its
+  `panelSpoken` and resting `boarding` label)). No Android imports.
 - `app/` Compose app. `data/` (HTTP, file cache, bundled snapshot, sync,
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
   `DriverDefaults.kt`: each terminal's usual parking and boarding-line
@@ -140,9 +139,10 @@ advisory banner").
 - The rail never implies live tracking: each boat is a sailing, its x moves
   only in the engine's minute steps (and the departed boat's glide past the
   berth and 10 dp drift from the clock provider), and **a mode switch moves
-  only the buoy** (a catchable bow held at the buoy's float slides with it):
-  no boat appears, vanishes or moves because of a mode switch
-  (`noBoatMovesOnAModeSwitch`, and on screen in `TrackTapTest`). W comes
+  only the buoy**: no boat appears, vanishes or moves because of a mode
+  switch at any instant (`noBoatMovesOnAModeSwitch` and
+  `noBoatMovesOnAModeSwitchAtAnyInstant`, and on screen in `TrackTapTest`);
+  only your boat may change how it is drawn on its own bow. W comes
   from the slowest offered mode (`offered` in `MainModel.kt`); a plan change
   (`railKey`: pair, W, margin, typed time) cross-fades the whole rail. The
   ambient (drift and bob, ≤ 15 fps from the frame clock, never a decision)
