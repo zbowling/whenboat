@@ -260,17 +260,26 @@ final class StoreScreenshots: XCTestCase {
         }
     }
 
-    /// iOS draws a location arrow beside the status bar's clock for a few
-    /// seconds after each `requestLocation()`, so some shots of a set had it
-    /// and some didn't (2026-12-09). Waits (up to 30 s) until it's gone, read
-    /// from the screen's pixels: the status bar's override can't hide it. On
-    /// iPhone only (the iPad's date sits where the arrow would be); a set
+    /// iOS draws a location arrow beside the status bar's clock while a
+    /// `requestLocation()` is open and for a few seconds after, so some shots
+    /// of a set had it and some didn't (2026-12-09). A request stays open while
+    /// the simulator's location stands still: Core Location answers from its
+    /// cache, older than the ask, and the app asks again each second until its
+    /// timeout. So, until the arrow is gone (read from the screen's pixels; the
+    /// status bar's override can't hide it), the place is nudged by a metre,
+    /// as `hold` does, for a fresh reading that closes the request; up to 40 s.
+    /// On iPhone only (the iPad's date sits where the arrow would be); a set
     /// where it never goes still shoots, with a note in the log.
     private func waitForNoLocationArrow() {
         guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        for _ in 0..<30 {
+        for i in 0..<20 {
             guard Self.locationArrowShows(XCUIScreen.main.screenshot().image) else { return }
-            sleep(1)
+            if let place = lastLocation {
+                let nudge = i % 2 == 0 ? 0.00001 : -0.00001
+                XCUIDevice.shared.location = XCUILocation(
+                    location: CLLocation(latitude: place.coordinate.latitude + nudge, longitude: place.coordinate.longitude))
+            }
+            sleep(2)
         }
         print("store: the location arrow stayed in the status bar")
     }
