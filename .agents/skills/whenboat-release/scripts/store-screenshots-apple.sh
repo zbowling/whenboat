@@ -179,7 +179,9 @@ SIMS=()
 delete_sims() {
   [ "${KEEP:-0}" = 1 ] && return
   local u
-  for u in "${SIMS[@]:-}"; do [ -n "$u" ] && { xcrun simctl shutdown "$u" 2>/dev/null; xcrun simctl delete "$u" 2>/dev/null; }; done
+  # simctl fails (148) on a simulator the run already deleted: under set -e that
+  # was the script's exit code, even after a clean run.
+  for u in "${SIMS[@]:-}"; do [ -n "$u" ] && { xcrun simctl shutdown "$u" 2>/dev/null || true; xcrun simctl delete "$u" 2>/dev/null || true; }; done
   return 0
 }
 trap delete_sims EXIT

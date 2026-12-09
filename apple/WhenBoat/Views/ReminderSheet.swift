@@ -27,6 +27,7 @@ struct ReminderSheet: View {
                     let armed = model.armedReminders.first { $0.key == plan.key }
                     Section {
                         WBValueRow(String(localized: "From"), value: s.from.label(labels))
+                            .accessibilityIdentifier("reminder-from")
                         WBValueRow(String(localized: "To"), value: s.to.label(labels))
                         WBValueRow(
                             String(localized: "Ferry"),

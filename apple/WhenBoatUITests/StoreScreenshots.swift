@@ -235,8 +235,10 @@ final class StoreScreenshots: XCTestCase {
     }
 
     /// Scrolls the reminder sheet until its last button (On my way, or Show on
-    /// Lock Screen) sits clear of the screen's bottom edge: long translations
-    /// (`Voy en camino`) push it below the fold.
+    /// Lock Screen) sits clear of the screen's bottom edge (long translations,
+    /// `Voy en camino`, push it below the fold), then on until the From row is
+    /// wholly under the sheet's bar or wholly below it, so no line is cut in half
+    /// at either edge.
     private func revealSheetButtons(_ app: XCUIApplication) {
         let last = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"]
             .map { app.buttons[$0] }.first { $0.exists }
@@ -244,12 +246,22 @@ final class StoreScreenshots: XCTestCase {
         let height = app.frame.height
         for _ in 0..<3 {
             let overshoot = last.frame.maxY - (height - 56)
-            guard overshoot > 0 else { return }
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-            let end = start.withOffset(CGVector(dx: 0, dy: -(overshoot + 8)))
-            start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
-            sleep(1)
+            guard overshoot > 0 else { break }
+            scrollSheet(app, by: overshoot + 8)
         }
+        let from = app.descendants(matching: .any)["reminder-from"]
+        let bar = app.navigationBars.firstMatch
+        guard from.exists, bar.exists else { return }
+        let top = bar.frame.maxY
+        if from.frame.minY < top, from.frame.maxY > top { scrollSheet(app, by: from.frame.maxY - top + 2) }
+    }
+
+    /// Drags the sheet's content up by `points`, slowly, so it doesn't coast.
+    private func scrollSheet(_ app: XCUIApplication, by points: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+        let end = start.withOffset(CGVector(dx: 0, dy: -points))
+        start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(1)
     }
 
     private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }

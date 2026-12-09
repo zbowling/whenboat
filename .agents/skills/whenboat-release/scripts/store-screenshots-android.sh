@@ -353,24 +353,34 @@ expect_words() {
   [ "${3:-}" = quiet ] || fail "$2-missing-$word"
   return 1
 }
-# reveal_str <name>: scrolls a sheet until the string's node shows, clear of
-# the gesture bar (a node below the sheet's fold isn't in the dump at all).
+# reveal_str <name> [top]: scrolls a sheet until the string's node shows, clear
+# of the gesture bar (a node below the sheet's fold isn't in the dump at all);
+# then, with `top` (a string resource), on until that node's row starts at the
+# sheet's top edge, so no row is cut in half there.
 reveal_str() {
-  local text box i
-  text=$(str "$1")
+  local name=$1 top=${2:-} text box i
+  text=$(str "$name")
   for i in 1 2 3 4 5; do
     dump
     if box=$($UI bounds "$XML" "$text"); then
       # shellcheck disable=SC2086
       set -- $box
-      [ "$4" -le 1960 ] && return 0
+      [ "$4" -le 1960 ] && break
       A shell input swipe 540 1500 540 $((1500 - ($4 - 1900))) 800
     else
       A shell input swipe 540 1500 540 1000 800
     fi
     sleep 1
+    [ "$i" -lt 5 ] || { fail "step-not-revealed-$name"; return 1; }
   done
-  fail "step-not-revealed-$1"
+  [ -n "$top" ] || return 0
+  dump
+  box=$($UI bounds "$XML" "$(str "$top")") || return 0
+  # shellcheck disable=SC2086
+  set -- $box
+  # The row's label 24 px below the drag handle's band (the sheet's top 150 px).
+  [ "$2" -gt 190 ] && A shell input swipe 540 1500 540 $((1500 - ($2 - 174))) 1200
+  sleep 1
 }
 # segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
 segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
@@ -453,7 +463,7 @@ scene() {
       tap_str action_remind 20
       sleep 2
       # Nothing cut at the gesture bar: the sheet's button above it.
-      reveal_str set_reminder
+      reveal_str set_reminder ferry
       shot "$file" reminder ;;
     live-update)
       # Set the alert from the sheet, then the live countdown in the shade.
@@ -539,8 +549,12 @@ for app in ${APPS//,/ }; do
     # The device language first: the framework restart would lose permission
     # grants made just before it (they are written to disk a little later).
     system_locale "$(android_locale "$LANG_ID")"
-    # A fresh install's state, in this language, location and notifications allowed.
-    A shell pm clear "$PKG" >/dev/null
+    # A fresh install, in this language, location and notifications allowed. A
+    # reinstall, not `pm clear`: the last language's leave alert (live-update)
+    # survives a clear as a pending alarm and posted `Time to leave` into this
+    # language's shade.
+    A uninstall "$PKG" >/dev/null 2>&1 || true
+    A install -g "$apk" >/dev/null
     for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
       A shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true
     done
