@@ -20,13 +20,14 @@ light/dark toggle. (The owner flagged exactly that on Android.)
 - **Line:** a 2 pt dashed `blue` stroke at 55 % opacity between the dots.
   FROM is a 12 pt hollow dot (2.5 pt `blue` ring); TO is a 12 pt filled
   `blue` dot.
-- **Labels** above each name: the FROM label carries the direction caption
-  (`EVENING · FROM`, `MORNING · UNTIL 10:00 · FROM`, `BROWSING · FROM`), and
+- **Labels** above each name: the FROM label carries the engine's trip
+  caption (`NEAR YOU · FROM`, `YOUR CHOICE · FROM`, `YOUR WAY BACK · FROM`,
+  `ON YOUR WAY · FROM`, or `FROM` alone; commute-model.md "Captions"), and
   the TO label just says `TO`.
 - **Names** use the full official names, which wrap and never truncate.
 - **Flip:** a 44 pt `panel` circle with ↕︎ in `blue`. Labelled "Switch
   direction"; the hint names the new direction. Space bar on Mac and web.
-- **Accessibility:** the whole route reads as one element, "Evening. From
+- **Accessibility:** the whole route reads as one element, "Near you. From
   San Francisco Ferry Building to Alameda Seaplane Lagoon Ferry Terminal".
   Where FROM and TO are separate buttons (the trip pickers), FROM's spoken
   value is the engine's `spokenFrom`.
@@ -36,7 +37,7 @@ The route reads as a journey: you, the walk or drive, the ferry, and what
 comes after. Spec and states:
 [commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07).
 Sizes and opacities below are the design review's (UNVERIFIED until the
-screens are built and checked at 320 pt, AX2 and in dark).
+built screens are checked at 320 pt, AX2 and in dark).
 
 - **You line, above FROM:** the engine's `youLine.text` (`You · 0.6 mi away
   · 15 min walk`, or `You · 41 mi away` with no leg) in the route-label
@@ -65,7 +66,7 @@ screens are built and checked at 320 pt, AX2 and in dark).
 - **Accessibility:** the You line, its dot and leg are hidden too; what
   they say is in FROM's spoken value (`spokenFrom`), heard on FROM. Focus
   order stays FROM, TO, swap.
-- **Unchanged:** the `EVENING · AUTOMATIC · FROM` caption stays on FROM;
+- **Unchanged:** the route caption (`NEAR YOU · FROM`) stays on FROM;
   the chevrons, the swap button and `Not your trip? Tap to change.` stay.
   Rows keep no column headers.
 
@@ -81,13 +82,13 @@ and Woodstock. Spec, rules and files:
 - **Where:** directly under the route (WhenBoat) or the dock route
   (Woodstock): route → row 16 (Apple Woodstock's dock route → row 24, so
   the dots after TO clear the row by about 9 in both apps), row → panel 24;
-  an advisory banner goes
-  between the row and the panel. At accessibility text sizes it follows
+  an advisory banner goes between the row and the panel. At accessibility text sizes it follows
   the route below the answer.
 - **Look:** four equal segments (Walk, Bike, Drive, Bus or another way;
   five until `Walk or drive` was removed in 1.1, owner decision
-  2026-12-08), one per `Getting there` choice in the engine's order, spanning the answer panel's width (its 16 pt / 16 dp /
-  `--panel-inset` margins); 44 pt / 48 dp / 44 px tall; no track, dividers
+  2026-12-08), one per `Getting there` choice in the engine's order,
+  spanning the answer panel's width (its 16 pt / 16 dp / `--panel-inset`
+  margins); 44 pt / 48 dp / 44 px tall; no track, dividers
   or labels. Settings' glyph for each choice at 20 pt / 31 dp / 22 px
   (Android in a heavier line, to match the SF Symbols' size and weight),
   unselected `ink2`. The current choice: a capsule inset 2 from the
@@ -249,13 +250,15 @@ or in notifications.
 Platform-native grouped forms (SwiftUI `Form` / Material 3 lists / web
 `<dialog>`), with `blue` as the tint and no custom chrome. Section order:
 
-1. Commutes
+1. Your timing (replaced Commutes with the commute model;
+   [commute-model.md "Settings"](../domain/commute-model.md#settings))
 2. Leave alerts
 3. Display
-4. Mac only: Show in Dock / Show in menu bar
-5. Privacy
-6. About
-7. Reset
+4. Language (Apple and Android)
+5. Mac only: Show in Dock / Show in menu bar
+6. Privacy
+7. About
+8. Reset
 
 Destructive actions (`Reset WhenBoat`, `Reset Woodstock`, `Forget my
 trips`) are in the tint (`blue`), never the system red: red on a light row

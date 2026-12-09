@@ -74,9 +74,10 @@
 - **Reduce Motion** (iOS/macOS), animator scale 0 (Android) and
   `prefers-reduced-motion` (web) all mean no animation: the text switches at
   once, boats jump to their places, a departing boat is at once the standing
-  outline described above, and there is no drift or bob (the still v3 wave). On iOS, Prefer Cross-Fade
-  Transitions turns those immediate changes into 200 ms cross-fades. Auto-Play
-  Animated Images off (Accessibility → Motion) also stops the drift and bob.
+  outline described above, and there is no drift or bob (the still v3
+  wave). On iOS, Prefer Cross-Fade Transitions turns those immediate
+  changes into 200 ms cross-fades. Auto-Play Animated Images off
+  (Accessibility → Motion) also stops the drift and bob.
 - **Never:** a splash screen, a per-second countdown in the app, animated
   loading skeletons, bouncing UI, confetti, wakes, glows, a boat in port
   drawn at reduced opacity (only the departed, lingering outline is dimmed),
@@ -103,15 +104,16 @@
 - The answer panel is one element. Its label is the engine's spoken
   summary, e.g. "Leave in 12 minutes. Leave by 5:00 PM for the 5:20 PM
   ferry. Next option: leave at 5:45 PM." Its trait is "updates frequently".
-  Where the panel draws the track (Apple and Android so far), the label is the track's
-  `panelSpoken`: the same words, plus "The 5:20 PM ferry is likely
+  Where the panel draws the track (Apple and Android so far), the label is
+  the track's `panelSpoken`: the same words, plus "The 5:20 PM ferry is likely
   boarding." after the notes while the timetable says so. Nothing is
   announced when boarding starts or a boat moves.
 - The track (wave, buoy, boats, pier and the visible `Likely boarding`
   label with its warning glyph) is hidden from assistive tech: the spoken
   sentence above names the sailing instead. It is never a progress bar and has
   no value.
-- The route is one element: "Evening. From … to …".
+- The route is one element: "Near you. From … to …" (the caption's
+  spoken form, when there is one).
 - Rows read "5:20 PM ferry, leave by 5:00 PM, reminder set for 5:00 PM".
 - Icon-only buttons have labels: Settings, Switch direction, Dismiss.
 - Timetable section headers are headings.

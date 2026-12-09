@@ -714,7 +714,7 @@ Dark mode is designed, not inverted:
 
 ## What changed from the Harbor Signal study, and why
 
-| Judge's problem | Fix |
+| Problem | Fix |
 |---|---|
 | The Blue Peter flag meant nothing to most commuters, was faint on the sign (1.9:1), read as a "report" icon and crowded the 40/41 mm watch | Removed. The leave signal is now the **sign over the water with the owner's boat on a crest**. It needs no flag knowledge, it is the owner's own mark, and on the watch it scales down or hides by a width rule. |
 | No water anywhere; seafaring rested on a flag and a wheel | The waterline foot (foam plus swell) on the sign, the stub and the watch tile, and a sky-to-sea ground |

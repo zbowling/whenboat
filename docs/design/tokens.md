@@ -97,7 +97,9 @@ the lead removed.
 
 ## The wave and the boat
 
-The one playful touch. It's static.
+The one playful touch. It's static on widgets, the Live Activity, the
+watch and the menu bar; the answer panel draws it as the boat-progress
+track ([motion-accessibility.md](motion-accessibility.md)).
 
 - **Wave:** a single cubic path in a 390 × 34 box, stroked 2 pt in `blue`
   at 70 % opacity with round caps, and stretched to the panel's width:

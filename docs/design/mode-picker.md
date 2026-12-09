@@ -12,9 +12,7 @@
 > current minutes checked; Android's glyphs are 31 dp in a heavier
 > line, to match Apple's SF Symbols in size and weight (owner, 2026-12-08);
 > Android's row has no group name of its own (see
-> [Accessibility](#accessibility)). One recommended design, written
-> to be built as it stands on Apple, Android and the web board, in WhenBoat
-> and Woodstock. It changes no engine rule and no fixture: the row writes
+> [Accessibility](#accessibility)). It changes no engine rule and no fixture: the row writes
 > the same stored setting Settings writes, and every word it uses already
 > exists in every language (see [Strings](#strings)).
 >
@@ -22,11 +20,10 @@
 > its fork glyph are gone, leaving Walk, Bike, Drive and Bus or another
 > way, on every platform and in Woodstock. See
 > [Four segments: why Walk or drive went](#four-segments-why-walk-or-drive-went).
-> Where this page still says five (the original spec), read four.
 >
 > **Remembered per terminal (owner decision 2026-12-08, "Yes, per
-> terminal").** The owner drives to Alameda Seaplane and walks on the San
-> Francisco side, so one app-wide choice meant retapping it every leg. A tap
+> terminal").** A rider who drives to their home terminal and walks on the
+> San Francisco side retapped one app-wide choice every leg. A tap
 > on the row now sets the way of getting to **the trip's FROM only**
 > (`terminals[FROM].gettingThere`); the app-wide `gettingThere` is the
 > default for a terminal with no choice of its own, and the row shows the
@@ -47,8 +44,8 @@ option is without going into settings."
 **Core moment** ([product.md](../product.md) §3): "how much longer can I
 stay?" and "when do I leave?". The leave time depends on how the rider
 gets to the terminal, and riders change that day to day (drive in the
-rain, bike when it's dry). Today that's a trip into Settings, or the
-one-time `Not walking?` link. The row makes it one tap, and the answer
+rain, bike when it's dry). Before the row that was a trip into Settings,
+or the one-time `Not walking?` link. The row makes it one tap, and the answer
 changes in place.
 
 ## What it is
@@ -82,7 +79,7 @@ border and no surface of its own.)
 | Part | Value |
 |---|---|
 | Segments | Four (five until 1.1), equal width, spanning the answer panel's width (`panelMargin` 16 pt / 16 dp / `--panel-inset` from each edge), so the row's edges line up with the panel's. No track, no dividers. A fifth or sixth mode later still fits at 320 (48 each). |
-| Height | 44 pt on Apple, 48 dp on Android, 44 px on the web. Each whole segment is the tap target (at 320 wide a segment is 57 × 44). |
+| Height | 44 pt on Apple, 48 dp on Android, 44 px on the web. Each whole segment is the tap target (at 320 wide a segment is about 72 × 44; 57 with five). |
 | Glyph | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `bus` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `BusBold`: 2.1 for the walker, 1.9 for the car and bus and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 20 pt / 31 dp / 22 px, centred. |
 | Unselected | Glyph `ink2`. No fill, no stroke. |
 | Selected | A capsule inset 2 pt from the segment's sides, filled `panel`, with a 1.5 pt inside stroke in the accent role, and the glyph in the accent role. WhenBoat's accent is `blue` (Apple `WB.accent`, Android `WB.colors.blue`, web `--accent`); Woodstock's is `ink`, through the same role tokens. This is the selected half of Woodstock's direction switch ([woodstock.md](woodstock.md#direction-switch)) at icon size: no new token, no new shape. |
@@ -131,9 +128,9 @@ Android.
 
 | Platform | The one test (shared with Settings, never copied) |
 |---|---|
-| Apple | `model.locationOn && model.location.permission == .granted(precise: true)`, today inline in `TimingSettingsSection.body`; it moves to `AppModel.choosesGettingThere` and both read it |
+| Apple | `model.locationOn && model.location.permission == .granted(precise: true)`, as `AppModel.choosesGettingThere`, which the row and `TimingSettingsSection` both read |
 | Android | `settings.useLocation && location.access == LocationAccess.Precise` (`TimingSection`'s `located`); `MainUiState.gettingThere` is non-null exactly then |
-| Web | `on && !denied && deps.location.granted()` (`showTiming`'s `using` in `settings-ui.ts`); it becomes an exported `locationInUse(…)` both call |
+| Web | `on && !denied && deps.location.granted()`, the exported `locationInUse(…)` in `settings-ui.ts` that the row and `showTiming` both call |
 
 So it is **hidden** with location off, denied, not yet asked or approximate
 (the rider's typed `Time to the terminal` is the whole answer there, and
@@ -224,8 +221,8 @@ location request, permission, stored key or network call.
   `selectableGroup` carries the four radio buttons alone, as Woodstock's
   direction switch does. Reading order follows the layout direction;
   glyphs are not mirrored in right-to-left layouts.
-- **Each segment's name is the engine's mode label** (`Walk`, `Bike`, `Walk
-  or drive`, `Drive`, `Bus or another way`, from `Pace.gettingThere` /
+- **Each segment's name is the engine's mode label** (`Walk`, `Bike`,
+  `Drive`, `Bus or another way`, from `Pace.gettingThere` /
   `GettingThere.label` / `GETTING_THERE`), never a glyph name. The glyphs
   are hidden.
 - **Selected state, the platform's own way:**
@@ -290,7 +287,9 @@ the web board; WhenBoat and Woodstock):
 - **Each choice says exactly what it does:** Walk is always the walk,
   Drive always the drive. Switching is one tap on the row.
 - **A stored `auto` becomes Walk once** (WhenBoat never assumes a car), so
-  a rider who had it sees Walk chosen and can tap Drive
+  a rider who had it sees Walk chosen and can tap Drive. With the
+  per-terminal choice ([below](#per-terminal)) the released migration also
+  gives Drive to each terminal the rider has driven to
   ([commute-model.md "Getting there"](../domain/commute-model.md#getting-there)).
 - Four segments are wider than five (about 72 pt each at 320 wide instead
   of 57), with nothing else on the row changed: same height, capsule,
@@ -375,8 +374,8 @@ catalog on all three platforms, not translated.
 - `apple/WhenBoat/Views/TimingSettingsSection.swift`: `on` reads
   `model.choosesGettingThere`; `symbol` forwards to
   `TravelModeRow.symbol`.
-- `apple/WhenBoat/App/AppModel.swift`: drop `askMode` if nothing else
-  reads it (the kit's `askMode` stays).
+- `apple/WhenBoat/App/AppModel.swift`: drop `askMode` (the kit's went
+  too, in 1.1).
 
 ### Android (WhenBoat and the Woodstock flavor)
 
@@ -389,7 +388,7 @@ catalog on all three platforms, not translated.
   `MainUiState.gettingThere: GettingThere?` (null: hidden; `Other` for an
   own-time FROM) and `fromMinutes: Int?` (FROM's typed time, null when it
   has none of its own). The app's `askMode` (`MainUiState`, `HereTravel`)
-  is gone; the engine's stays, pinned by `pace/cases.json`.
+  is gone; the engine's went too, in 1.1.
 - `android/app/src/main/kotlin/dev/whenboat/app/ui/MainScreen.kt`:
   `MainContent` places the row after `Route(...)` in both orders; remove
   the `trip_not_walking` link and its footnote padding switch.
@@ -445,7 +444,7 @@ terminal`; an own-time FROM shows Bus selected and `Walk` clears it;
 Verify each product with `whenboat-verify` (`apple`, `android`, `web`).
 `make test-contracts` needs no change: no fixture moves.
 
-## Docs to update when it's built
+## Docs that describe it
 
 - [commute-model.md](../domain/commute-model.md): `Getting there` (the row
   replaces `Not walking?`), the

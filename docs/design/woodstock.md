@@ -53,9 +53,10 @@ wave.
   `ferry` stays in `5:26 ferry`, `Leave by 5:16 · 5:26 ferry` and the rest
   (the owner hasn't decided yet whether to say `ferry` for the shuttle).
 - Woodstock adds only these fixed UI labels: `Towards Oakland`,
-  `Towards Alameda`, the two [dock labels](#dock-labels), the footer's
-  `min to the dock` and the settings labels below. None of them is an
-  answer string.
+  `Towards Alameda`, the two [dock labels](#dock-labels) and the settings
+  labels below. None of them is an answer string. The footer's
+  `8 min to the dock` is the engine's (`footnote.toDock`; Apple
+  `WoodstockFooter`, Android `Shuttle.kt` `footnoteLine`).
 
 ## How riders use it (owner, 2026-12-06)
 
@@ -465,16 +466,19 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
    decision 2026-12-08, question 20); any other stored value is kept.
 2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
    the notification permission state, worded as in WhenBoat.
-3. **Privacy:** the anonymous daily count toggle and the privacy policy
-   link, worded as in WhenBoat.
-4. **About:** `Woodstock by WhenBoat` and the version; `Timetable data from
+3. **Display:** WhenBoat's `Wave motion` switch and the language setting,
+   as in WhenBoat.
+4. **Privacy:** the privacy policy link, worded as in WhenBoat. The
+   anonymous route-count switch appears only in a build with telemetry on
+   (off in v1, [../privacy/telemetry.md](../privacy/telemetry.md)).
+5. **About:** `Woodstock by WhenBoat` and the version; `Timetable data from
    San Francisco Bay Ferry.` followed directly by `Not affiliated with San
    Francisco Bay Ferry.`; then terms, licenses and support, the same pages
    as WhenBoat.
-5. **Reset:** as WhenBoat's. It also clears the remembered direction and
+6. **Reset:** as WhenBoat's. It also clears the remembered direction and
    both dock times.
 
-No Commutes, Display or Mac sections. The 24-hour clock follows the
+No Commutes or Mac sections. The 24-hour clock follows the
 system.
 
 **As built (checked 2026-12-07).** Both apps' timing section is now

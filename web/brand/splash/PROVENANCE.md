@@ -5,14 +5,14 @@
   [docs/design/studies/motion/spec-draft.md](../../../docs/design/studies/motion/spec-draft.md)).
   An easter egg: 0.22 s, played at 0.3 of this file's level, at most once a
   second, and never when the rider's sound setting is Quiet.
-- **Source:** **original and synthesized.** Nothing is sampled, recorded or
+- **Source:** original and synthesized. Nothing is sampled, recorded or
   downloaded, so there is no third-party license. `synth.py` (Python standard
   library only, a fixed seed) writes it: white noise, high-passed at 400 Hz,
   under a two-pole low-pass that falls from 6 kHz to 1.5 kHz, with a 4 ms
   attack, an exponential decay (τ 50 ms), a 10 ms release to zero, and the
   peak at −12 dBFS.
-- **Not yet approved by ear, and heard by nobody** (the builders and
-  reviewers had no speaker: simulator and headless emulator). The owner
+- **Not yet approved by ear, and not yet heard** (it has only run on a
+  simulator and a headless emulator, with no speaker). The owner
   rejected synthesized horns as fake (2026-12-05,
   [../horn/PROVENANCE.md](../horn/PROVENANCE.md)). **It must not ship until
   the owner has listened** on a real iPhone and Android phone. By the

@@ -273,7 +273,7 @@ and the scheduled departure are the same instant.
     steps alone it would sit before the buoy, as if there were still time.
     The layout holds it at `passX` until its steps reach the mark and then
     it steps on to the pier ([§3.1](#31-poses-owner-decision-2026-12-06),
-    pose 5; the builder's reading,
+    pose 5; an implementation reading,
     [question 27](#14-owner-questions)).
   - Pinned by the thirteen `line-*` scenarios in `track/cases.json` (two
     of them, `line-window-typed-plan` and its sibling without the line, pin
@@ -368,7 +368,7 @@ The first and third are layout, pinned in `track/cases.json` `layout`
    clear of the lamp). No boat's center is ever between `leaveX` and
    `passX`.
 5. **A boat past its own leave time is never short of the buoy**
-   (2026-12-07, with the boarding line; the builder's reading, not the
+   (2026-12-07, with the boarding line; an implementation reading, not the
    owner's words: [question 27](#14-owner-questions)). The buoy is the
    primary's, and a boat with a line can be past its own leave-by while it
    is still more steps out than a line-less primary's mark. Such a
@@ -400,8 +400,8 @@ has only 7 pt left to cover, so it waits just short of the berth; a boat at
 the pier outranks it there (the 44 pt rule) and it isn't drawn. The lower clamp only
 matters when a location basis puts the mark in the window's last minutes;
 the boat then waits at `xStart` with its bow at the buoy. **How the board's
-three poses become one rule for every minute is the builder's reading, not
-the owner's words**; the board shows only far, `Leave now`, docked and
+three poses become one rule for every minute is an implementation reading,
+not the owner's words**; the board shows only far, `Leave now`, docked and
 departing ([question 25](#14-owner-questions)).
 
 Known wart: under `No more boats today` there is no leave mark, so a boat
@@ -1342,7 +1342,7 @@ the reviews:
     line-less boat would, and the next boat has no line, so the buoy steps
     back toward the pier: for those 8 minutes the outline would be drawn
     before the buoy, in the pose of a boat you can still catch.
-    **Built (the builder's reading): the outline waits at `passX`, just
+    **Built (an implementation reading): the outline waits at `passX`, just
     past the buoy, for those minutes and then steps on** (pose 5 in §3.1;
     pinned in `track/cases.json` `layout`, cases
     `track-line-past-leave-short-of-the-buoy` and `…-steps-on`).
@@ -1383,7 +1383,7 @@ the measured contrast of each marker against its panel.
 Three studies illustrate the first draft
 ([web/brand/studies/motion/](../../../../web/brand/studies/motion/), stills
 here). The rankings are of those first versions; each page has since been
-revised (round 2) toward this revision, so check its header for what
+revised toward this revision, so check its header for what
 changed.
 
 | | A · Quiet tide | B · Harbor line | C · Little voyage |
@@ -1435,8 +1435,8 @@ web board, only the lingering boat of
 board never plays the splash). The engine half of §17.2
 (`track.departing`) is pinned in all three engines. The view numbers are in
 `track/cases.json` `motion.playful`; Apple's `TrackPlayTests`, Android's
-`TrackPlayfulTest` and the web's `test/track-motion.test.ts` read them. The linger window and every number here are the builder's
-proposals, not the owner's words.
+`TrackPlayfulTest` and the web's `test/track-motion.test.ts` read them. The linger window and every number here are
+proposals made while building, not the owner's words.
 
 **Unverified:** the splash has been heard by nobody (the owner included),
 on any speaker; the haptic has not been felt on a device; the Mac click has

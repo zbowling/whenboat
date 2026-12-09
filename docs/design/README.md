@@ -40,13 +40,20 @@ From top to bottom:
   cards.
 - **One** accent: blue. It goes on the lead, the middle dot, links, the
   route line, the bell and the wave. Status is never shown by color alone.
-- **One** playful element: the boat on the wave. No flags, wheels, stamps,
-  chips, badges or patterns.
+- **One** playful element: the boat on the wave (on the apps' and the
+  board's answer panel, the boat-progress track with its buoy and pier).
+  No flags, wheels, stamps, chips, badges or patterns.
 - **One** typeface: Helvetica Neue, with Helvetica and Arial as fallbacks.
   Only the logo isn't Helvetica.
-- **Nothing moves** except a single 200 ms cross-fade when the answer
-  switches to a different sailing. With Reduce Motion, it switches
-  instantly. The boat never bobs.
+- **Motion stays on the track.** The v3 study had nothing move but a
+  single 200 ms cross-fade when the answer switches to a different
+  sailing, and the boat never bobbed. Since 2026-12-06 (draft spec, built)
+  the answer panel's track also steps the boats a minute at a time, sails
+  them off at departure and, while `Wave motion` is on (the default),
+  drifts the wave and bobs the boats; widgets, the Live Activity, the
+  watch and the menu bar keep the still wave. With Reduce Motion the answer
+  switches instantly, the boats jump instead of gliding, and nothing drifts
+  or bobs ([motion-accessibility.md](motion-accessibility.md)).
 - When something must be added, take something away. If a reviewer could
   call it busy, it is.
 

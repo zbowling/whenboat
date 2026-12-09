@@ -53,10 +53,11 @@ its complications, the Mac menu bar, notifications). See
 | Lock Screen rectangular | `Leave 5:00` (bold), `5:20 ferry · Alameda Seaplane`, `Next option: leave 5:45`, each line fitting on one line. Use `ViewThatFits` to drop the third line before clipping. As built, the third line is the zone note when there is one, and with demo data it is `Demo timetable`, kept at every step (`widget-lock-rectangular-render.png`). |
 | Lock Screen inline | `Leave 5:00 · 5:20 ferry` (as built, `· Demo` is added with demo data) |
 | Lock Screen circular | `LEAVE` (9 semibold) over `5:00` (17 bold) (as built, `DEMO` under it with demo data) |
-| Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent). It changes direction until the next window end, the same as in the app. |
+| Interactive (iOS 17+) | The medium widget gets a ↕︎ flip button (an App Intent, `SwitchDirectionIntent`). As built, it shows the reversed trip until the decision's next leg, and the app makes it a pick the next time it runs (`TripSurface.flipped`). |
 
-The deep link opens the trip the widget shows (or the browsed pair) and
-never persists browsing.
+The deep link opens the main screen on the trip the app chooses and is
+never a pick (Apple `whenboat://trip`; Android the widget's pair with
+`auto=1`).
 
 ## Live Activity and Dynamic Island (iOS)
 

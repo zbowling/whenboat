@@ -1,5 +1,10 @@
 # WhenBoat design system
 
+> **Historical: the v1 design, kept as a record.** It was replaced by v3,
+> "Sky panel" (2026-12-05); the current system is [README.md](README.md),
+> and [history.md](history.md) says why. Nothing below describes the apps
+> today.
+
 A pocket ferry clock: somewhere between a handsome printed timetable and a
 small nautical instrument. Type, alignment and whitespace carry it. One
 accent. No glass card stacks, nautical clip art, map wallpaper, decorative
