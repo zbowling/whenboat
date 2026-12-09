@@ -115,12 +115,15 @@ class WoodstockTripTest {
     }
 
     /**
-     * Field report 2026-12-08: a fresh launch in Alameda in the
-     * afternoon showed `Towards Alameda`. The docks are close, so an indoor
-     * fix (over 30 m) is held for nothing and the time of day shows the way
-     * back of an Alameda-to-Oakland morning habit. Rule 5 reads the same
-     * fix's straight lines: Alameda Landing is plainly nearer, so the trip is
-     * turned round to `Towards Oakland`.
+     * Field report 2026-12-08: a fresh launch in Alameda in the afternoon
+     * showed `Towards Alameda`. Here the rider is indoors at a public
+     * landmark south of the docks, the Alameda Free Library's West End
+     * branch (`trip/cases.json` `woodstock-turn-fresh-launch-afternoon`).
+     * The docks are close, so an indoor fix (over 30 m) is held for nothing
+     * and the time of day shows the way back of an Alameda-to-Oakland
+     * morning habit. Rule 5 reads the same fix's straight lines: Alameda
+     * Landing is plainly nearer, so the trip is turned round to `Towards
+     * Oakland`.
      */
     @Test
     fun anIndoorFixSouthOfTheDocksTurnsTheWayBackRound() {

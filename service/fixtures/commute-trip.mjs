@@ -585,7 +585,7 @@ export function tripFixtures(h) {
         ),
         ct(
           "turn-ambiguous-habit",
-          "WhenBoat in Alameda with a precise fix near S, with M also a candidate (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
+          "WhenBoat in Alameda with a precise fix between S and M (ambiguous: candidates, no terminal). F → S picked near S on Dec 3 and Dec 4 (planning the way home before leaving): rule 3's new habit. No located terminal, so the straight line decides: F 7.9 km, S 0.6 km (Alameda Point Waterfront Park, by Seaplane Lagoon). Turned: S → F, with `NEAR YOU` from the confirmed candidates.",
           at("07:30"),
           { located: loc(null, { candidates: [S, M] }), memory: [entry("2026-12-03", S, F, S, "07:00", "07:00", { picked: true }), entry("2026-12-04", S, F, S, "07:00", "07:00", { picked: true })], fix: fixOf(at("07:29:58"), 12, { [F]: 7_900_000, [S]: 600_000, [M]: 1_400_000 }) },
           shows(S, F, "near", "near"),
