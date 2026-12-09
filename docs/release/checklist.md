@@ -492,9 +492,13 @@ the builds keep the engine's wording and the shared behaviour):
 - [ ] Attribution in About only (`Timetable data from San Francisco Bay
   Ferry.` next to `Not affiliated with San Francisco Bay Ferry.`): the
   approved footer drops WhenBoat's operator segment.
-- [x] Dock labels in notification bodies: done 2026-12-09. The alert card
-  and the leave alert say `Alameda Landing` / `Jack London Square` on both
-  platforms (design/woodstock.md, "Dock labels").
+- [ ] Dock labels in notification bodies: **owner to approve the
+  approach.** Built 2026-12-09 on branch `store-app-fixes`, app-side: both
+  apps plan the reminder on a board whose terminals carry the dock labels
+  as short names, so the alert card and the leave alert say `Alameda
+  Landing` / `Jack London Square`. No fixture case and no engine change,
+  which is not the route the store worksheet asked for (design/woodstock.md,
+  "Dock labels" and "Pending owner decisions").
 - [ ] Apple, from AX1 text sizes up: where the direction switch's halves
   stack, VoiceOver gets a tab row of the two halves instead of the
   segmented control (the spec allows either).
