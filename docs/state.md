@@ -158,11 +158,23 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
   Android and the web board, WhenBoat and Woodstock. Fixtures first
   (`pace/cases.json`, `migration/cases.json`, the engine strings in six
   languages); the engines' `askMode` and the 25-minute line went with it.
-  A stored `auto` becomes Walk once (Apple settings schema 5, Android v9,
-  web `wb:prefs` 8). The idea of a smarter version is in
+  **Remembered per terminal** (owner decision 2026-12-08, "Yes, per
+  terminal": the owner drives to Alameda Seaplane and walks on the San
+  Francisco side): `terminals[id].gettingThere`, with the app-wide choice
+  as the default for a terminal with none; the row and Settings set the
+  trip's FROM's only, Settings names it (`From {terminal}`, a new engine
+  string in six languages), and every reader (answer, journey line,
+  estimate, line, `Your usual`, `refixAt`, On my way, widgets, Live
+  Activity, watch, web board) reads the FROM's way (pace/cases.json
+  `gettingThereFor`). A stored `auto` becomes per-terminal choices once:
+  Drive at every terminal the rider drove to (`drove`, or a drive in the
+  trip memory), the default walk (Apple settings schema 6, Android v10,
+  web `wb:prefs` 9; migration/cases.json `gettingThere` and `notLater`).
+  The idea of a smarter version is in
   [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter).
   The 1.1 store listing (branch `store-1-1`) still names `walk or drive`
-  and needs the same change.
+  and needs the same change, and could mention that the way of getting
+  there is remembered for each terminal.
 
 - Branch `launch-fixes` (owner reports 2026-12-08, not in a build yet):
   which trip shows never heads towards where the rider plainly is (rule 5,

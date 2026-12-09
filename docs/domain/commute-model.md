@@ -252,7 +252,7 @@ labels, owner copy:
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
 | `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**; owner decisions 2026-12-07, was 0) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once (owner decision 2026-12-08; [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)). |
-| `Getting there` | `gettingThere`: `walk`, `bike`, `drive`, `other` | `walk` | Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1 (owner decision 2026-12-08); a stored `auto` becomes `walk` once. WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
+| `Getting there` | `terminals[id].gettingThere`: `walk`, `bike`, `drive`, `other`, per terminal; `gettingThere`, the same four, is the default for a terminal with no choice of its own | `walk` | **Remembered per terminal** (owner decision 2026-12-08, "Yes, per terminal"): it is the trip's FROM's, and Settings names it in one line, `From {terminal}`. Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1 (owner decision 2026-12-08); a stored `auto` becomes per-terminal choices once ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
 | `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
@@ -277,12 +277,15 @@ settings (backed up like today's settings)
   useLocation        = boolean                             the rider's wish; the OS grant is never stored
   pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
   bufferMinutes      = 0…30
-  gettingThere       = "walk" | "bike" | "drive" | "other"     bike: built 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk. "auto" (Walk or drive) until 1.1: migrated to walk once, and read as walk anywhere
+  gettingThere       = "walk" | "bike" | "drive" | "other"     the DEFAULT for a terminal with no choice of its own (per terminal since 2026-12-08); bike: built 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk. "auto" (Walk or drive) until 1.1: migrated to per-terminal choices once, and read as walk anywhere
   gettingThereAsked  = boolean                             the rider has chosen a way of getting there (Settings or the mode row; before 2026-12-08 also `Not walking?`)
-  terminals          = { [terminalId]: { typedMinutes, ownTime, drove } }
+  terminals          = { [terminalId]: { typedMinutes, ownTime, drove, gettingThere } }
                        typedMinutes: a time the rider chose, or one carried over by migration
                        ownTime: true when the rider gets to this terminal their own way (a migrated bike or bus leg); never an estimate there until they opt in
                        drove: true when a migrated drive leg left from it: its typed time keeps the boarding line (usualLine)
+                       gettingThere: the rider's way of getting to this terminal (the mode row and Settings write it for the
+                                     trip's FROM); absent: the default. A value a build doesn't know reads as walk
+  pendingGettingThereMigration = boolean (Apple and Android)  the auto migration's trip-memory half is still owed (see Getting there)
   carriedMinutes     = number | null                       a browse time a migrated rider had changed from 10: every terminal
                                                            with no time of its own reads it as its typed time
   legacy (passthrough, one release): commutes, defaultCommuteId, the heads-up flag, the old margins
@@ -1292,7 +1295,10 @@ computes for `confident`.
 ### Getting there
 
 ```
+gettingThereFor(settings, X) = terminals[X].gettingThere ?? gettingThere      per terminal since 2026-12-08
+                               a value this build doesn't know (auto included) → walk, a terminal's own one too
 gettingThere = walk (the default) | bike | drive | other              four explicit choices since 1.1
+setting      = gettingThereFor(settings, FROM)                         what every rule below reads for a leg
 
 mode(setting, walkBand, driveBand, bikeBand):
   walk   → walk when the walk band is usable; else none            however long the walk: never the drive
@@ -1317,18 +1323,59 @@ With it went the engine's `askMode` (the `Not walking?` question, unread
 since the mode row) and the 25-minute line. `gettingThereAsked` is still
 written by a tap or Settings, and read by nothing.
 
-**Migration (once, every platform).** A stored `auto` becomes `walk`,
-`gettingThereAsked` kept: Apple `SettingsCodec` schema 5 (`toV5`), Android
-settings v9 (`v8ToV9`), the web's `wb:prefs` schema 8. Any reader that
-meets an `auto` anyway (a widget reading a blob before the app saved it, a
-rolled-back build's file) reads it as walk, so nothing crashes and nothing
-drives. A legacy commute that mixed walk and drive legs migrates to `walk`
-(section 8), its drive terminal keeping the boarding line (`drove`). A
-running On my way trip keeps the mode it started with. Two consequences the
-owner should know: a migrated `auto` rider's typed time no longer takes the
-boarding line (Seaplane's weekday-morning 8 minutes) unless the terminal
-`drove`, and their learned usual time counts walk dates only, until they
-pick `Drive`.
+**Remembered per terminal (owner decision 2026-12-08, "Yes, per
+terminal").** The owner's habit: "drive to ferry on my side and then walk on the SF side". With one app-wide choice and no
+`Walk or drive`, that rider would retap the mode every leg. So the way of
+getting there is stored per terminal, `terminals[id].gettingThere`, and the
+app-wide `gettingThere` is the **default** for a terminal with no choice of
+its own (a new install: walk). The way for a leg is
+`gettingThereFor(settings, FROM)` (pace/cases.json `gettingThereFor`), and
+everything that reads the setting reads it for that leg's FROM: the answer
+(`chooseMode`), the journey line and footnote, the travel estimate and the
+drive floor beyond the walk table, the boarding line (`usualTakesLine`),
+`Your usual` (learned per terminal from that terminal's mode,
+`usualMinutes`), `refixAt`, On my way (a running trip keeps the mode it
+started with), the decision widgets, the Live Activity and the watch
+follow, and the web board. Choosing a way, on the mode row or in Settings,
+writes it **for the current FROM only**; Settings shows which terminal in
+one short line, `From {terminal}` (the engine's `gettingThere.from`, all six
+languages; pace/cases.json `gettingThereFrom`). Settings doesn't list other
+terminals' choices. Reset clears every terminal's choice.
+
+**Migration (once, every platform; migration/cases.json `gettingThere`).**
+A stored **`auto`** becomes per-terminal choices: every terminal the rider
+has **driven to** gets its own Drive (a migrated drive leg, `drove`, or any
+trip-memory entry FROM it whose estimate was a drive's), and the default
+becomes walk. A stored non-`auto` choice becomes the default with no
+per-terminal entries, so nothing changes for that rider. A terminal with a
+way of its own keeps it, so a second run changes nothing. Apple
+`SettingsCodec` schema 6 (`toV6`), Android settings v10 (`toV10`), the
+web's `wb:prefs` schema 9; the walk-only step the 1.1 branch first had
+(Apple 5, Android 9, web 8) was never released, and a file of it runs the
+same step. The web reads the trip memory beside the preferences and does it
+all at once; Apple and Android migrate settings where the device file isn't
+read, so their step sets the `drove` terminals and marks the memory's half
+pending (`pendingGettingThereMigration`), which the app applies once on
+launch (`AppModel.startTrips`, `AppGraph.settleTrips`). Until then, and for
+any reader that meets an `auto` anyway (a widget reading a blob before the
+app saved it, a rolled-back build's file), `auto` reads as walk, app-wide
+or a terminal's own, so nothing crashes and nothing assumes a car.
+
+**No leave-by gets later at a driven terminal** (migration/cases.json
+`notLater`, run by all three engines): there the usual time and the
+boarding line are what `Walk or drive` gave. The owner's case: five drives
+to Seaplane and three walks from the Ferry Building become Drive at
+Seaplane (15 min, a drive's, with the line) and Walk at the Ferry Building
+(13 min, no line), exactly what 1.0 gave. Two consequences the owner should
+know: a terminal never driven to loses the line a typed or default time had
+under `auto` (the rider walks there, so no car line applies), and a driven
+terminal whose memory also held longer walk dates counts its drive dates
+only from now on (one tap on Walk there gives them back).
+
+A legacy commute that mixed walk and drive legs migrates to the default
+`walk` (section 8), and a terminal whose walk and drive legs **all** drove
+gets its own Drive; one walked to as well stays on the default, its line
+kept through `drove`.
 
 | Setting | Label | Line under it |
 |---|---|---|
@@ -1391,11 +1438,11 @@ Every one of these has no estimate from here:
 ```
 typed(X)   = terminals[X].typedMinutes, else none        chosen by the rider in Settings, or carried over by migration
 base(X)    = typed(X), else 10                           (10 is today's default)
-dates(X)   = the most recent dates in memory, at most 5, that have an est from X in a mode the setting can give
+dates(X)   = the most recent dates in memory, at most 5, that have an est from X in a mode X's setting (gettingThereFor) can give
              (walk: walk · drive: drive · bike: bike; any other value counts as walk)
 learned(X) = paced over the largest est.hi among dates(X), with that entry's floor and mode
 
-usual(X) = base(X)                        when terminals[X].ownTime, or gettingThere = other    the rider's own way there
+usual(X) = base(X)                        when terminals[X].ownTime, or X's setting = other     the rider's own way there
            base(X)                        when useLocation is off and typed(X) exists          the rider chose a number
            base(X)                        when dates(X) is empty
            max(base(X), learned(X))       when dates(X) has 1 to 4 dates                       an estimate may only add time
@@ -2411,7 +2458,7 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | the web's `defaultCommuteId = null` | no seed; the board keeps showing the last trip |
 | each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
 | a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row). Unchanged by bike estimates (travel-time.md "Bike" B4): a bike commuter keeps their own minutes until they opt in (`migration` `bike-legs-keep-their-minutes`) |
-| the legs' modes | `gettingThere`: `drive` when every walk or drive leg drove, else `walk` (a mix was `auto` until 1.1; WhenBoat never assumes a car, and the drive leg's terminal keeps its line through `drove`). `gettingThereAsked` is true whenever a walk or drive leg exists. |
+| the legs' modes | `gettingThere`: `drive` when every walk or drive leg drove, else `walk` (a mix was `auto` until 1.1; WhenBoat never assumes a car, and the drive leg's terminal keeps its line through `drove`). With a mix, a terminal whose walk and drive legs all drove gets its own Drive (`terminals[id].gettingThere`, per terminal since 2026-12-08). `gettingThereAsked` is true whenever a walk or drive leg exists. |
 | the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it), 0 included. **A rider who already has a margin keeps it; only new installs start at the default** (5 since 2026-12-07, Woodstock 2; recommended; owner question 5). With no margin stored anywhere (a guard: every platform passes its browse margin), the default 5, in Woodstock too (the guard is variant-blind and unreachable; `no-margin-anywhere`). Pinned 2026-12-07 (Cross-platform parity). |
 | `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |
 | `Estimate from my location` off | the ask is shown once, on the first launch after the update |

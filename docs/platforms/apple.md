@@ -1229,9 +1229,17 @@ a simulator.
   Location; never the Mac or the menu-bar popover). `GettingThereRow`
   (`Views/GettingThereRow.swift`, shared with Woodstock) shows
   `AppModel.shownGettingThere` (`Bus or another way` at a FROM with
-  `ownTime`) and writes through `AppModel.chooseGettingThere` (Settings'
-  write, plus clearing FROM's `ownTime` for any other way, in one settings
-  write). `Bus or another way` asks `Time to {FROM}` when FROM has no
+  `ownTime`, else FROM's way: its own, else the default) and writes through
+  `AppModel.chooseGettingThere` (`UserSettings.setGettingThere(_:from:)`:
+  FROM's own way, plus clearing FROM's `ownTime` for any other way, in one
+  settings write). **Per terminal** (owner decision 2026-12-08): every
+  reader asks `UserSettings.gettingThere(from:)` for the leg's FROM
+  (`HereController.tripHere`, `ClockState.takesLine`, the usual time, the
+  Live Activity's starting mode `AppModel.liveMode(from:)` and
+  `LiveActivities.showDue` per alert, On my way's `tripMode`, the intents'
+  countdown); Settings' `Getting there` (`TimingSettingsSection`) shows and
+  sets `AppModel.settingsGettingThere`, FROM's, with the footer
+  `Pace.gettingThereFrom(name, lang:)` (`From {terminal}`). `Bus or another way` asks `Time to {FROM}` when FROM has no
   typed minutes, or when tapped again: `TypedTimeChoice`, a popover from
   the Bus segment itself (an invisible twin of each segment overlays the
   row, the popover on Bus's, `presentationCompactAdaptation(.popover)` on
@@ -1302,11 +1310,17 @@ a simulator.
   (`… 12 minute walk away, you picked this.`), and has `Forget my trips`,
   which also clears the pick and the decision, on the watch too. The
   estimate's floor has no words yet (owner copy, as on Android).
-- **Storage.** Settings schema 4 (schema 3 plus the one-time `Arrive
-  early` reset, `SettingsCodec.toV4`) in the App Group defaults (backed up, as
-  before): `useLocation`, `pace`, `bufferMinutes`, `gettingThere`,
-  `gettingThereAsked`, `terminals` (typed minutes, `ownTime` and, from
-  migration only, `drove` per terminal) and `seed` (the trip with nothing else to go on), with the
+- **Storage.** Settings schema 6 (schema 3 plus the one-time `Arrive
+  early` reset, `SettingsCodec.toV4`, and the per-terminal way of getting
+  there, `toV6`: a stored `auto` becomes the default walk with Drive at
+  every `drove` terminal, and `pendingGettingThereMigration` until
+  `AppModel.startTrips` adds Drive at each terminal the trip memory shows
+  was driven to; schema 5, the walk-only step, was never released) in the
+  App Group defaults (backed up, as
+  before): `useLocation`, `pace`, `bufferMinutes`, `gettingThere` (the
+  default), `gettingThereAsked`, `terminals` (typed minutes, `ownTime`,
+  the terminal's own `gettingThere` and, from migration only, `drove` per
+  terminal) and `seed` (the trip with nothing else to go on), with the
   legacy keys kept for one release. The **device file** (`trips.json`, the
   app's Application Support, `isExcludedFromBackup`, read by the app
   only): whether setup was answered, the memory, the pick. The **decision

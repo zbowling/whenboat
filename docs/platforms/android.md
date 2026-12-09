@@ -1382,10 +1382,20 @@ web board, and shows for any migrated commute, a retired heads-up, parking
 minutes or timed walks.
 
 **Stored.** Settings (backed up): `useLocation` (mirrored into the legacy
-`estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere`,
-`gettingThereAsked`, `terminals` (each with `typedMinutes`, `ownTime` and
-`drove`), `carriedMinutes`, `seed`, `carryOver`, beside the untouched
-commute-era keys. `bufferMinutes` starts at the variant's default
+`estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere` (the
+default for a terminal with no way of its own), `gettingThereAsked`,
+`terminals` (each with `typedMinutes`, `ownTime`, `drove` and its own
+`gettingThere`, per terminal since 2026-12-08), `carriedMinutes`, `seed`,
+`carryOver`, `pendingGettingThereMigration`, beside the untouched
+commute-era keys. Settings v10 (`SettingsMigrations.toV10`, run from v8 and
+from the unreleased v9): a stored `auto` becomes the default walk with
+Drive at every `drove` terminal, and `pendingGettingThereMigration` until
+`AppGraph.settleTrips` adds Drive at each terminal the trip memory shows
+was driven to (`:core` `gettingThereMigration`). Every reader asks
+`AppSettings.gettingThereFrom(id)` for the leg's FROM (`tripSide`, so the
+answer, the row, the journey line and the line; the reminder sheet's and
+On my way's `liveTripMode`); `typedTime` still reads a carried time at a
+terminal with only a way of its own. `bufferMinutes` starts at the variant's default
 (`Variant.bufferDefaultMinutes`: WhenBoat 5, Woodstock 2) on a new install,
 Reset, an unreadable file (a non-number `bufferMinutes` makes the whole
 file unreadable, so `AppSettings.fresh()` replaces every setting, unlike
@@ -1511,8 +1521,12 @@ precise grant, the rule Settings' `TimingSection` uses), else null: no row
 with location off, denied, not asked, approximate, or before a timetable.
 `MainActions.onGettingThere` → `AppViewModel.chooseGettingThere` (FROM is
 the route on screen's) → `TripController.gettingThere(choice, from)`
-(`AppSettings.choosingGettingThere`: `gettingThere`, `gettingThereAsked`,
-and FROM's `ownTime` cleared for any choice but Bus); `onTypedTime` →
+(`AppSettings.choosingGettingThere`: FROM's own `gettingThere` (the
+default and other terminals untouched; per terminal since 2026-12-08),
+`gettingThereAsked`, and FROM's `ownTime` cleared for any choice but Bus;
+Settings' `TimingSection` makes the same write for the first of
+`TripSettingsUi.terminals`, the trip's FROM, keeping `ownTime`, and shows
+`GettingThere.fromLabel` (`From {terminal}`) under the choices); `onTypedTime` →
 `AppViewModel.typeTimeToFrom` → `TripController.typedMinutes`
 (`withTypedMinutes`, Settings' `Time to` write). Placement: WhenBoat under the route (16 dp), then 24 dp to the panel
 (a banner goes between them with its usual spacing); Woodstock under the

@@ -23,6 +23,17 @@
 > way, on every platform and in Woodstock. See
 > [Four segments: why Walk or drive went](#four-segments-why-walk-or-drive-went).
 > Where this page still says five (the original spec), read four.
+>
+> **Remembered per terminal (owner decision 2026-12-08, "Yes, per
+> terminal").** The owner drives to Alameda Seaplane and walks on the San
+> Francisco side, so one app-wide choice meant retapping it every leg. A tap
+> on the row now sets the way of getting to **the trip's FROM only**
+> (`terminals[FROM].gettingThere`); the app-wide `gettingThere` is the
+> default for a terminal with no choice of its own, and the row shows the
+> FROM's way. Settings' `Getting there` is FROM's too, with one line naming
+> it (`From {terminal}`, the engine's `gettingThere.from`). See
+> [Per terminal](#per-terminal) and
+> [commute-model.md "Getting there"](../domain/commute-model.md#getting-there).
 
 ## The ask
 
@@ -147,9 +158,13 @@ through the same function, and nothing else:
 
 | Platform | Call |
 |---|---|
-| Apple | `AppModel.answerGettingThere(_:)` (`gettingThere`, `gettingThereAsked = true`) |
-| Android | `TripController.gettingThere(choice)` (the same write, then `afterDataChange`) |
-| Web | `setPrefs({ gettingThere, gettingThereAsked: true })` in `main.ts` (what Settings' radios call through `deps.set`) |
+| Apple | `AppModel.chooseGettingThere(_:)` → `UserSettings.setGettingThere(_:from:)` (`terminals[FROM].gettingThere`, `gettingThereAsked = true`); Settings' picker calls `answerGettingThere(_:)`, the same write |
+| Android | `TripController.gettingThere(choice, from)` → `AppSettings.choosingGettingThere(choice, from)` (the same write, then `afterDataChange`); Settings' radios call it too |
+| Web | `setWay(from, way)` in `main.ts` (`terminals[FROM].gettingThere`, `gettingThereAsked: true`); Settings' radios call it through `deps.setWay` |
+
+Since 2026-12-08 each write is **for the trip's FROM only**: the default
+(`gettingThere`) and every other terminal's choice stay as they were. With
+no trip on screen (no FROM to name), Settings writes the default.
 
 Then everything follows as it does after a change in Settings: the answer
 and rows recompute at once, the travel hold re-keys on the new mode, a new
@@ -292,10 +307,32 @@ shown under the same rule. It is the place that
 explains the choices; the row is the place that switches them. A change in
 either shows in the other.
 
+## Per terminal
+
+Owner decision 2026-12-08, "Yes, per terminal". The owner's habit: "drive
+to ferry on my side and then walk on the SF side".
+
+- **The row and Settings show and set the trip's FROM's way**: its own
+  choice when it has one, else the default (the engine's
+  `gettingThereFor`). Tap Drive at Seaplane and Seaplane is Drive from then
+  on; the Ferry Building keeps its own (or the default Walk), so the way
+  home is a walk with no tap.
+- **Settings says which terminal**: one short line under the choices on
+  Apple and Android (the section's footer), under the question on the web
+  board, `From {terminal}` with the FROM's name (the engine's
+  `gettingThere.from`, in all six languages; Woodstock names the dock as
+  its route does). It is read as it is; on the web it is the group's
+  description. Other terminals' remembered choices are not listed (one
+  terminal's choice is all Settings changes).
+- **Reset** clears every terminal's choice with the rest of the settings.
+- **A running On my way trip keeps the mode it started with**; the next
+  trip reads its own FROM's way.
+
 ## Strings
 
-**No new user-visible strings.** Everything the row says or speaks exists
-today:
+**No new user-visible strings on the row.** Everything the row says or
+speaks exists today (Settings' `From {terminal}` line, added with the
+per-terminal choice, is the engine's `gettingThere.from`):
 
 | What | Apple | Android | Web |
 |---|---|---|---|
