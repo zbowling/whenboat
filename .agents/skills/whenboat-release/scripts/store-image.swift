@@ -11,6 +11,10 @@
 //       strip next to the clock text, and <dir>/popover.png under the label
 //   store-image wallpaper <out.png> <w> <h>
 //       a calm night-sky gradient (the Mac's dark backdrop), Android's home screen behind the widget
+//   store-image mac-clock <ISO instant> <locale> <time zone>
+//       the menu bar's clock text for the instant in that language (`Tue Dec 8  9:41 AM`,
+//       `mar 8 dic  9:41 a. m.`, `12月8日 週二  上午9:41`): the weekday, month and day and the
+//       time from the locale's own patterns, without commas, as the Mac's menu bar draws them
 import AppKit
 import CoreGraphics
 import ImageIO
@@ -156,6 +160,19 @@ case "wallpaper":
     let g = CGGradient(colorsSpace: srgb, colors: [rgb(0x0B1A33), rgb(0x1E3A66)] as CFArray, locations: [0, 1])!
     c.drawLinearGradient(g, start: CGPoint(x: 0, y: CGFloat(h)), end: .zero, options: [])
     saveFlat(c.makeImage()!, a[2])
+case "mac-clock":
+    guard a.count == 5, let zone = TimeZone(identifier: a[4]) else { fail("mac-clock <ISO instant> <locale> <time zone>") }
+    let iso = ISO8601DateFormatter()
+    guard let date = iso.date(from: a[2]) else { fail("not an ISO instant: \(a[2])") }
+    let locale = Locale(identifier: a[3])
+    func format(_ template: String) -> String {
+        let f = DateFormatter()
+        f.locale = locale
+        f.timeZone = zone
+        f.setLocalizedDateFormatFromTemplate(template)
+        return f.string(from: date).replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "，", with: "")
+    }
+    print("\(format("EEEMMMd"))  \(format("jmm"))")
 default:
     fail("unknown step \(a[1])")
 }

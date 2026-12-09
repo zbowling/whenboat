@@ -14,9 +14,17 @@
 #   store-screenshots-mac.sh [--languages en,es,...] [--skip-build] <out-dir>
 #
 # Output: <out-dir>/whenboat/APP_DESKTOP/<language>/01-menu-bar.png,
-# 02-window.png, 03-window-dark.png (RGB, 2880x1800). Environment: STORE_NOW
-# (default 2026-12-08T09:41:00-08:00), APPLE_LOCK (as the iOS script).
-# UNVERIFIED: written 2026-12-08 and not yet run (iPhone and Android were proven first).
+# 02-window.png, 03-window-dark.png (RGB, 2880x1800), the set, assembled
+# from <out-dir>/manifest.jsonl as the iPhone's and Android's are
+# (store-manifest.py): each shot is recorded with the run id and commit, a
+# pass under runs/<run id>/ when the app drew it, a fail when it didn't, and
+# only a pass is in the set. The menu bar's clock is
+# drawn at STORE_NOW in the language's own format (store-image mac-clock:
+# `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`). Environment: STORE_NOW
+# (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
+# and Android's), APPLE_LOCK (as the iOS script).
+# UNVERIFIED: the Mac's shots don't check their words or edges yet, and this
+# version (on the manifest, the clock per language) hasn't run a whole set.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -30,7 +38,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     --languages) LANGUAGES=$2; shift 2 ;;
     --skip-build) BUILD=0; shift ;;
-    -h | --help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -38,8 +46,11 @@ done
 [ $# -eq 1 ] || die "usage: store-screenshots-mac.sh [--languages …] [--skip-build] <out-dir>"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw/mac" "$OUT/logs"
-NOW=${STORE_NOW:-2026-12-08T09:41:00-08:00}
+NOW=${STORE_NOW:-2026-12-08T09:28:00-08:00}
 DERIVED="$OUT/DerivedDataMac"
+RUN_ID=$(store_run_id)
+COMMIT=$(store_commit "$REPO")
+MANIFEST="python3 -I $HERE/store-manifest.py"
 
 with_lock() {
   if [ -z "${APPLE_LOCK:-}" ]; then "$@"; return; fi
@@ -70,11 +81,22 @@ apple_locale() {
 }
 
 FAILED=()
+# record <lang> <nn> <scene> <shot or ""> [reason]: the scene's result in the manifest.
+record() {
+  local rec=(run="$RUN_ID" commit="$COMMIT" app=whenboat display=APP_DESKTOP lang="$1" nn="$2" scene="$3")
+  if [ -n "$4" ] && [ -f "$OUT/$4" ]; then
+    $MANIFEST record "$OUT" "${rec[@]}" result=pass file="$4"
+  else
+    $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="${5:-no-shot}"
+    FAILED+=("mac $1: $3 ${5:-no-shot}")
+  fi
+}
 IFS=, read -ra langs <<<"$LANGUAGES"
 for lang in "${langs[@]}"; do
   locale=$(apple_locale "$lang")
-  dest="$OUT/whenboat/APP_DESKTOP/$lang"
-  mkdir -p "$dest"
+  runs="runs/$RUN_ID/whenboat/APP_DESKTOP/$lang"
+  mkdir -p "$OUT/$runs"
+  clock=$("$IMG" mac-clock "$NOW" "$locale" America/Los_Angeles)
   for look in light dark; do
     shots="$OUT/raw/mac/$lang-$look"
     home="$OUT/raw/mac/home-$lang"
@@ -84,26 +106,33 @@ for lang in "${langs[@]}"; do
     appearance=()
     [ $look = dark ] && appearance=(-AppleInterfaceStyle Dark)
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
-    CFFIXED_USER_HOME="$home" "$BIN" -AppleLanguages "($lang)" -AppleLocale "$locale" "${appearance[@]}" \
+    # (The light run's empty array expands to nothing: bash 3.2 under set -u needs the + form.)
+    CFFIXED_USER_HOME="$home" "$BIN" -AppleLanguages "($lang)" -AppleLocale "$locale" ${appearance[@]+"${appearance[@]}"} \
       -WBFixedNow "$NOW" -WBClock h12 -WBSetup done -WBStoreShot "$shots" \
       -WBOpenURL "whenboat://board?from=alameda-seaplane&to=sf-ferry-building" \
       >"$OUT/logs/mac-$lang-$look.log" 2>&1 &
     pid=$!
     for _ in $(seq 1 60); do [ -f "$shots/done" ] && break; sleep 2; done
     kill "$pid" 2>/dev/null || true
-    [ -f "$shots/window.png" ] || { FAILED+=("mac $lang $look: no window (logs/mac-$lang-$look.log)"); continue; }
     if [ $look = light ]; then
-      if [ -f "$shots/popover.png" ] && [ -f "$shots/label.png" ]; then
-        "$IMG" mac-menubar "$shots" "$dest/01-menu-bar.png" "${STORE_MAC_CLOCK:-Tue Dec 8  9:41 AM}"
+      if [ -f "$shots/window.png" ] && [ -f "$shots/popover.png" ] && [ -f "$shots/label.png" ]; then
+        "$IMG" mac-menubar "$shots" "$OUT/$runs/01-menu-bar.png" "$clock" || true
+        record "$lang" 01 menu-bar "$runs/01-menu-bar.png"
       else
-        FAILED+=("mac $lang: no menu-bar window")
+        record "$lang" 01 menu-bar "" no-menu-bar-window
       fi
-      "$IMG" mac-window "$shots/window.png" "$dest/02-window.png" light
+      [ -f "$shots/window.png" ] && { "$IMG" mac-window "$shots/window.png" "$OUT/$runs/02-window.png" light || true; }
+      record "$lang" 02 window "$([ -f "$shots/window.png" ] && echo "$runs/02-window.png")" no-window
     else
-      "$IMG" mac-window "$shots/window.png" "$dest/03-window-dark.png" dark
+      [ -f "$shots/window.png" ] && { "$IMG" mac-window "$shots/window.png" "$OUT/$runs/03-window-dark.png" dark || true; }
+      record "$lang" 03 window-dark "$([ -f "$shots/window.png" ] && echo "$runs/03-window-dark.png")" no-window
     fi
   done
 done
+
+# The sets, from the manifest alone (the iPhone's and Android's too, when they share <out-dir>).
+say "sets (run $RUN_ID, $COMMIT)"
+$MANIFEST assemble "$OUT"
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   printf '  %s\n' "${FAILED[@]}" >&2
