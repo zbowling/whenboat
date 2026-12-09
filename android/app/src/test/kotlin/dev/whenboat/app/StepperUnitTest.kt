@@ -4,8 +4,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.settings.AccessMode
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.ui.Stepper
 import dev.whenboat.app.ui.gettingThereWord
+import dev.whenboat.app.ui.tripWay
 import dev.whenboat.app.ui.theme.WhenBoatTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,8 +23,9 @@ import java.io.File
  * Every minutes stepper (the reminder sheet's, Settings', the trip editor's,
  * parking) writes its value with the app language's own unit
  * (`minutes_short`), never a literal `min`: `15 分鐘`, `15 phút`. And the
- * reminder sheet's `Getting there (…)` names the way in the engine's word for
- * the language, never the settings' English wire value.
+ * reminder sheet's `Travel to the terminal (…)` names the FROM terminal's way
+ * in the engine's word for the language, never the settings' English wire
+ * value.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "w393dp-h1200dp-xxhdpi")
@@ -82,5 +86,25 @@ class StepperUnitTest {
         assertEquals("開車", gettingThereWord(AccessMode.Drive, "zh-Hant"))
         assertNull(gettingThereWord(AccessMode.Transit, "es"))
         assertNull(gettingThereWord(null, "es"))
+    }
+
+    /** Under the trip model the sheet names the FROM terminal's own way, else the default; none for its own time. */
+    @Test fun theSheetNamesTheFromTerminalsWay() {
+        val s =
+            AppSettings(
+                tripModel = true,
+                gettingThere = "walk",
+                terminals =
+                    mapOf(
+                        "alameda-seaplane" to TerminalTime(gettingThere = "bike"),
+                        "oakland" to TerminalTime(gettingThere = "other"),
+                        "larkspur" to TerminalTime(typedMinutes = 20, ownTime = true),
+                    ),
+            )
+        assertEquals(AccessMode.Bike, tripWay(s, "alameda-seaplane"))
+        assertEquals(AccessMode.Walk, tripWay(s, "sf-ferry-building"))
+        assertNull(tripWay(s, "oakland"))
+        assertNull(tripWay(s, "larkspur"))
+        assertEquals(AccessMode.Drive, tripWay(s.copy(gettingThere = "drive"), "sf-ferry-building"))
     }
 }

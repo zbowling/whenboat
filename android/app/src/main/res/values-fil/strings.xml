@@ -35,8 +35,8 @@
     <string name="back">Bumalik</string>
     <string name="remind_title">Paalalahanan akong umalis</string>
     <string name="ferry">Ferry</string>
-    <string name="travel">biyahe</string>
-    <string name="getting_there">Paano ka pupunta (%1$s)</string>
+    <string name="travel_to_terminal">Biyahe papunta sa terminal</string>
+    <string name="travel_to_terminal_by">Biyahe papunta sa terminal (%1$s)</string>
     <string name="boarding_margin">Palugit sa pagsakay</string>
     <string name="alert_at">Alerto sa</string>
     <string name="route_and_ferry">Ruta at ferry</string>

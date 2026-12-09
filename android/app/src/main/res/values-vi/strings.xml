@@ -35,8 +35,8 @@
     <string name="back">Quay lại</string>
     <string name="remind_title">Nhắc tôi giờ đi</string>
     <string name="ferry">Chuyến phà</string>
-    <string name="travel">di chuyển</string>
-    <string name="getting_there">Cách đến (%1$s)</string>
+    <string name="travel_to_terminal">Đi đến bến phà</string>
+    <string name="travel_to_terminal_by">Đi đến bến phà (%1$s)</string>
     <string name="boarding_margin">Thời gian dự phòng lên phà</string>
     <string name="alert_at">Nhắc lúc</string>
     <string name="route_and_ferry">Tuyến và chuyến phà</string>

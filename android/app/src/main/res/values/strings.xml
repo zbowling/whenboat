@@ -47,8 +47,8 @@
     <!-- Reminder sheet -->
     <string name="remind_title">Remind me to leave</string>
     <string name="ferry">Ferry</string>
-    <string name="travel">travel</string>
-    <string name="getting_there">Getting there (%1$s)</string>
+    <string name="travel_to_terminal">Travel to the terminal</string>
+    <string name="travel_to_terminal_by">Travel to the terminal (%1$s)</string>
     <string name="boarding_margin">Boarding margin</string>
     <string name="alert_at">Alert at</string>
     <string name="route_and_ferry">Route and ferry</string>

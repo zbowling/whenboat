@@ -154,8 +154,10 @@ fun ReminderSheetContent(
             }
         }
         Group(stringResource(R.string.your_timing)) {
+            // iPhone's `Travel to the terminal`, with the way the FROM terminal is reached: `Trayecto a la terminal (a pie)`.
             Stepper(
-                stringResource(R.string.getting_there, gettingThereWord(st.mode, lang) ?: stringResource(R.string.travel)),
+                gettingThereWord(st.mode, lang)?.let { stringResource(R.string.travel_to_terminal_by, it) }
+                    ?: stringResource(R.string.travel_to_terminal),
                 st.accessMinutes,
                 { v -> onEdit { it.copy(accessMinutes = v) } },
             )
@@ -461,11 +463,12 @@ private fun SoundOption(
 }
 
 /**
- * The way in the travel stepper's label (`Getting there (walk)`, `Cómo llegas
- * (a pie)`, `前往方式（步行）`): the engine's word for it in [lang], as the
- * journey line words it; null for a way the engine has no word for (the
- * label says `travel` in the app language instead). Never the settings'
- * wire value, which is English in every language.
+ * The way in the travel stepper's label (`Travel to the terminal (walk)`,
+ * `Trayecto a la terminal (a pie)`, `前往碼頭（步行）`): the engine's word for
+ * it in [lang], as the journey line words it; null for a way the engine has
+ * no word for (`Bus or another way`: the label is `Travel to the terminal`,
+ * as on iPhone). Never the settings' wire value, which is English in every
+ * language.
  */
 internal fun gettingThereWord(
     mode: AccessMode?,
