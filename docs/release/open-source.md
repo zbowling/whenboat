@@ -869,33 +869,55 @@ the root `AGENTS.md`.
    or commit the small script instead.
 5. **Public places only.** Test, demo and survey coordinates are terminal
    gates, parks or public corners, never a residence or workplace.
-6. **Third-party material carries its terms.** No new data, font, sound or
-   image without a line in `THIRD_PARTY_NOTICES.md` (and NOTICE/REUSE.toml
+6. **Third-party material is listed.** No new data, font, sound or image
+   without a line in `THIRD_PARTY_NOTICES.md` (and NOTICE/REUSE.toml
    once they exist). Never commit an unaltered stock download, an operator
    ZIP or an OSM extract.
-7. **Binaries earn their place.** Downscale screenshots; don't commit
+7. **No legal analysis.** The repository is public, so no tracked file,
+   commit message or PR text gives a legal opinion or speculates: not on
+   whether data or content is licensed, copyrightable, permitted or risky;
+   no "no-go", "gate" or "needs written permission" calls; no App Review or
+   Play policy predictions about data rights; no drafted permission
+   requests or letters; no summaries or readings of another party's terms.
+   The owner's position, recorded as fact: timetables are published facts,
+   and the operators are public agencies.
+   - **Write instead:** where the data comes from (the feed or page URL),
+     how it is fetched, when it was checked, and the attribution line the
+     apps show ("Timetable data from San Francisco Bay Ferry.", "Timetable
+     data from Golden Gate Ferry.").
+   - **Stays:** real license texts and notices for third-party software,
+     fonts and OpenStreetMap-derived data (`LICENSE`, `NOTICE`,
+     `THIRD_PARTY_NOTICES.md`, `/licenses`, the Android license texts), and
+     the published terms and privacy pages (`web/src/pages/terms.md`,
+     `privacy.md`), which only the owner changes.
+   - **Goes elsewhere:** anything else about terms, rights or risk goes in
+     `.private/` (gitignored) or to the owner directly.
+8. **Binaries earn their place.** Downscale screenshots; don't commit
    renders a script can regenerate; explain any new file over 1 MB in the
    commit message.
-8. **Stage by path.** Never `git add -A` or `git add .` blindly; look at
+9. **Stage by path.** Never `git add -A` or `git add .` blindly; look at
    `git status` for untracked drafts (L14).
-9. **Scan the staged diff before every commit**, and the commit message and
-   PR text too:
+10. **Scan the staged diff before every commit**, and the commit message and
+    PR text too:
 
-   ```sh
-   # Personal paths, IDs and secret shapes in added lines
-   git diff --cached -U0 --no-color | grep -E '^\+[^+]' | grep -nEi \
-     '/Users/|/home/[a-z]|/private/(tmp|var)/|/var/folders/|scratchpad|[0-9]{3}-[0-9]{2}-[0-9]{4}|\bSSN\b|W-9|vendor (no|number|id)|case (no|number|#)|routing number|IBAN|BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-'
-   # Any email address that isn't public by design
-   git diff --cached -U0 --no-color | grep -E '^\+[^+]' \
-     | grep -oEi '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' \
-     | grep -viE '@(whenboat\.com|example\.(com|org|net)|users\.noreply\.github\.com|localhost)$' | sort -u
-   # New files over 1 MB
-   git diff --cached --name-only --diff-filter=A -z | xargs -0 -I{} sh -c '[ $(wc -c < "{}") -gt 1000000 ] && echo "large: {}"'
-   # The identity this commit will carry
-   git config user.email
-   ```
+    ```sh
+    # Personal paths, IDs and secret shapes in added lines
+    git diff --cached -U0 --no-color | grep -E '^\+[^+]' | grep -nEi \
+      '/Users/|/home/[a-z]|/private/(tmp|var)/|/var/folders/|scratchpad|[0-9]{3}-[0-9]{2}-[0-9]{4}|\bSSN\b|W-9|vendor (no|number|id)|case (no|number|#)|routing number|IBAN|BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-'
+    # Legal analysis (rule 7): read every hit; software, font and OSM notices are fine
+    git diff --cached -U0 --no-color | grep -E '^\+[^+]' | grep -nEi \
+      'copyrightab|no-go|written (permission|authori)|permission from|redistribut|legal (risk|review)|infring|fair use|guideline 5\.2|terms (allow|forbid|restrict|require)'
+    # Any email address that isn't public by design
+    git diff --cached -U0 --no-color | grep -E '^\+[^+]' \
+      | grep -oEi '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}' \
+      | grep -viE '@(whenboat\.com|example\.(com|org|net)|users\.noreply\.github\.com|localhost)$' | sort -u
+    # New files over 1 MB
+    git diff --cached --name-only --diff-filter=A -z | xargs -0 -I{} sh -c '[ $(wc -c < "{}") -gt 1000000 ] && echo "large: {}"'
+    # The identity this commit will carry
+    git config user.email
+    ```
 
-   The scan is a net, not a proof: it matches this page's own patterns, and
-   it can't recognise a name or a coordinate. Read the diff as well.
-10. **Push only `main`.** Never `--mirror` or `--all`, and never publish a
+    The scan is a net, not a proof: it matches this page's own patterns, and
+    it can't recognise a name or a coordinate. Read the diff as well.
+11. **Push only `main`.** Never `--mirror` or `--all`, and never publish a
     copy of `.git`.

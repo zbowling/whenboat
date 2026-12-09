@@ -29,6 +29,11 @@ and the `whenboat-release` skill.
 - [ ] No absolute local paths, personal data, account IDs or secrets in
       anything you write, and no AI attribution lines in commits
       ([open-source.md](../release/open-source.md#keep-it-clean)).
+- [ ] No legal analysis in any tracked file, commit or PR: the repo is
+      public. State facts about data (source URL, how it's fetched, when
+      checked, the attribution line), never whether something is licensed,
+      permitted or risky. Questions of terms, rights or risk go to the owner
+      or `.private/` ([root `AGENTS.md`](../../AGENTS.md)).
 
 ## Worktrees and branches
 
@@ -58,7 +63,9 @@ git worktree remove <scratch>/wt-<name>   # when merged
 
 For anything bigger than a one-file fix, four stages, each its own agent
 (or set of agents) with a fresh context. Every prompt names the worktree
-path, the docs to read first, the files in scope and what to return.
+path, the docs to read first, the files in scope and what to return, and
+says that the repo is public: no legal opinions or speculation in anything
+the agent writes (root `AGENTS.md`, "No legal analysis in public files").
 
 | Stage | Agents | Returns |
 |---|---|---|
@@ -75,8 +82,10 @@ engine and surfaces pass, each in its own worktree from that commit.
 Work only in <worktree> (branch <b>). Read AGENTS.md, docs/guides/add-a-feature.md
 and <domain page>. Change: <what riders see, word for word>. Fixtures first
 (service/fixtures/build.mjs, by hand), then <platform>. Run the targeted tests
-while iterating and verify.sh <products> once at the end. Commit with a plain
-message. Return: commits, checks run and results, anything not verified.
+while iterating and verify.sh <products> once at the end. The repo is public:
+write facts only, no legal analysis (licensing, permission, risk) in any file,
+comment or commit. Commit with a plain message. Return: commits, checks run and
+results, anything not verified.
 ```
 
 **Review.** Each reviewer gets one lens, because a reviewer told to look
@@ -89,7 +98,8 @@ have paid off, and what each one caught here:
 - *Parity and spec:* the three engines against each other and the domain
   page; docs honesty. Caught docs claiming parity that wasn't built.
 - *Hygiene and rules:* the `AGENTS.md` invariants, privacy, open-source
-  hygiene, Woodstock gating, generated files.
+  hygiene (including no legal analysis in tracked files), Woodstock gating,
+  generated files.
 
 ```text
 Review <branch> in <worktree> (diff origin/main...HEAD). Your lens: <lens>.

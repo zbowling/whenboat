@@ -65,6 +65,23 @@ identifiers, secrets, or absolute local paths. Owner-private notes go in
 `.private/` (gitignored). Scan the staged diff before every commit:
 [docs/release/open-source.md](docs/release/open-source.md#keep-it-clean).
 
+**No legal analysis in public files.** The repository is public. In any
+tracked file (docs, code comments, data notes, fixtures, store copy) and in
+commit messages and PR text, never write legal opinions or speculation:
+nothing on whether data or content is licensed, copyrightable, permitted or
+risky; no "no-go", "gate" or "needs written permission" calls; no App Review
+or Play policy predictions about data rights; no drafted permission requests
+or letters; no summaries or readings of another party's terms. The owner's
+position, recorded as fact: timetables are published facts, and the
+operators are public agencies. Write plain facts instead: where data comes
+from (the feed or page URL), how it is fetched, when it was checked, and the
+attribution line the apps show. Real license texts and notices for
+third-party software, fonts and OpenStreetMap-derived data stay (`LICENSE`,
+`NOTICE`, `THIRD_PARTY_NOTICES.md`, the licenses pages), and the published
+terms and privacy pages are the owner's: only the owner changes them.
+Anything else about terms, rights or risk goes in `.private/` or to the
+owner directly.
+
 **History.** The repository is public, and `main` is linear: no merge
 commits (GitHub refuses them; pull requests merge by rebase only, and
 branches delete themselves on merge). Bring a branch up to date with

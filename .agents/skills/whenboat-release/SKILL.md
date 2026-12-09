@@ -76,4 +76,6 @@ Connect call and whether it has really been made.
 - Don't paste key ids, issuer ids, app ids, group ids or tester addresses
   into docs, commits or reports, and don't quote the output folders' logs. Run the
   [hygiene scan](../../../docs/release/open-source.md#keep-it-clean)
-  before committing release notes.
+  before committing release notes. Release notes, store copy and reviewer
+  notes state facts about data sources and never legal analysis (root
+  `AGENTS.md`).

@@ -109,6 +109,10 @@ implement the closest honest behavior and record the difference in
 - Accessibility: one spoken summary for the answer, labels for icons, largest
   text size, reduced motion, contrast (see `docs/design/`).
 - Synthetic data is always visibly marked.
+- Public repo: docs, comments and commit messages state facts about data
+  (source URL, how it's fetched, when checked, the attribution line) and
+  never legal analysis (whether something is licensed, permitted or risky).
+  See root `AGENTS.md`, "No legal analysis in public files".
 
 ## 5. Verify, document, commit
 

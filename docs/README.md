@@ -99,7 +99,12 @@ Shuttle: a variant with the same engine, fixtures and API, not a fork.
      permission and SDK.
    - [Telemetry](privacy/telemetry.md): none in v1; what the opt-in
      anonymous route count would be, and isn't.
-   - Public drafts live in `web/src/pages/{privacy,terms,licenses,support}`.
+   - The published pages live in `web/src/pages/{privacy,terms,licenses,support}`;
+     terms and privacy are the owner's, and only the owner changes them.
+   - **No legal analysis in tracked files** (the repo is public): plain
+     facts about data sources and attribution only
+     ([root AGENTS.md](../AGENTS.md),
+     [open-source.md, rule 7](release/open-source.md#keep-it-clean)).
 8. **Release**
    - [Checklist and owner inputs](release/checklist.md): blockers only the
      owner can resolve, for WhenBoat and Woodstock.
