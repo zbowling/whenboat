@@ -211,14 +211,14 @@ jobs:
           done
           exit $missing
 
-      # Signing as the hand-run apple-upload.sh does it (builds 1 to 4): the
+      # Signing as the hand-run apple-upload.sh does it: the
       # project's automatic signing at archive, with -allowProvisioningUpdates
       # and the API key, then App Store signing at export by cloud signing,
       # which is why the key needs the Admin role. Forcing an identity here
       # conflicts with automatic signing, so none is passed. An Apple
       # Distribution .p12 is optional: when its secrets are set it goes in
-      # the temporary keychain. UNVERIFIED on a hosted runner until the first
-      # run (docs/release/ci-release.md).
+      # the temporary keychain. Untested on a hosted runner
+      # (docs/release/ci-release.md, "What is not verified").
       - name: Install signing identity and API key
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}

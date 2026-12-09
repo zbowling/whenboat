@@ -1,7 +1,7 @@
 # Regenerates the timetable snapshot every app bundles, from the LIVE SF Bay
 # Ferry feed, checks it, and uploads the files as an artifact. It never
-# commits: the artifact is reviewed (coverage, feed version, sizes) and
-# commits it with `make bundle-timetable` or by copying the files in.
+# commits: review the artifact (coverage, feed version, sizes), then commit
+# it with `make bundle-timetable` or by copying the files in.
 name: bundle-timetable
 
 on:
