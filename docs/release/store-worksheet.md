@@ -42,8 +42,9 @@ and age answers below still apply.
   not-affiliated line; no operator logo or colour in any screenshot.
   Keywords carry no operator names.
 - **The two transcribed operators (draft, for the owner).**
-  Nothing below is in a listing. In each description's "Which
-  ferries", after the Golden Gate Ferry line, add:
+  The 1.1 files in [store-listing/](store-listing/README.md) carry these
+  lines in every language; the 1.0 listings don't. In each
+  description's "Which ferries", after the Golden Gate Ferry line, add:
 
   ```
   Angel Island Tiburon Ferry: Tiburon (21 Main Street) to and from Angel Island.

@@ -13,13 +13,29 @@ of both apps on Google Play. 1.1 adds:
 - the apps in Español, 繁體中文, 简体中文, Tagalog and Tiếng Việt, with a
   language setting ([../../localization.md](../../localization.md));
 - **Getting there on the main screen**: a row of icons under the route
-  (walk, bike, walk or drive, drive, bus or another way), shown while
-  location is in use ([../../design/mode-picker.md](../../design/mode-picker.md));
+  (Walk, Bike, Drive, Bus or another way), shown while location is in use
+  ([../../design/mode-picker.md](../../design/mode-picker.md)). The copy
+  lists those four in every language and never `Walk or drive` (that
+  choice is being removed on the `remove-walk-or-drive` branch);
 - with location on, the trip the app opens on no longer heads back toward
   where you are (rule 5 of the trip engine: an automatic trip never heads
   towards where the rider plainly is, read from a fix on land at walking
   pace or slower);
+- the Angel Island Tiburon Ferry and Treasure Island Ferry timetables, on
+  `main` since 2026-12-08: every WhenBoat description's "Which ferries"
+  names them after Golden Gate Ferry, in the lines the
+  [store worksheet](../store-worksheet.md#rules-this-copy-follows) gives,
+  and the not-affiliated line names all four operators (Woodstock's copy
+  names none of them);
 - smaller fixes.
+
+> **TODO (before applying):** the `remove-walk-or-drive` branch also makes
+> the app remember the way of getting there per departure terminal. It
+> wasn't on `main` when this copy was written (2026-12-08), so no file
+> says so. When it lands, add one sentence to the Getting there bullet of
+> each WhenBoat and Woodstock description and What's New (for example
+> "It remembers your choice for each terminal you leave from"), in every
+> language, and run the check.
 
 **On `main` and in 1.1 (2026-12-08):** the Getting there row (Apple,
 Android, the web board) and the open-where-you-are fix (rule 5) are both on
@@ -114,9 +130,12 @@ character costs 3 and a Vietnamese letter with marks 2 or 3. It also fails
 on a missing locale or field, a name other than `WhenBoat` or `Woodstock by
 WhenBoat`, `<` or `>`, spaces around keyword commas, a repeated keyword, or
 a keyword with the app's name. Run it after every edit. All files passed on
-2026-12-08; the tightest are the Spanish iOS description (3962/4000) and
-the Filipino Play description (3974/4000), so a reviewer who lengthens
-either has to cut elsewhere.
+2026-12-08, after the two new operators went in; the tightest are the
+Vietnamese Play description (3989/4000), the Filipino Play description
+(3969/4000), the Spanish iOS descriptions (3962 and 3966/4000) and the
+Vietnamese iOS one (3958/4000), so a reviewer who lengthens one has to cut
+elsewhere. (Making room for the operators cut a few clauses from those
+files only: who picks you up, the alarm, bad weather.)
 
 ## Rules the copy follows
 
@@ -124,7 +143,8 @@ The [store worksheet](../store-worksheet.md#rules-this-copy-follows) rules,
 plus, for translations:
 
 - **Never translated**: WhenBoat, Woodstock by WhenBoat, Woodstock;
-  operator names (San Francisco Bay Ferry, Golden Gate Ferry); route,
+  operator names (San Francisco Bay Ferry, Golden Gate Ferry, Angel
+  Island Tiburon Ferry, Treasure Island Ferry); route,
   terminal, dock and place names as the timetable has them (San Francisco
   Ferry Building, Alameda Landing, Jack London Square, Oakland–Alameda
   Water Shuttle). The Chinese copy keeps them in Latin letters, as the app
