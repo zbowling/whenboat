@@ -42,7 +42,7 @@ export const sfbay: RegionConfig = {
       name: "San Francisco Bay Ferry",
       url: "https://sanfranciscobayferry.com",
       attribution: "Timetable data from San Francisco Bay Ferry.",
-      // UNVERIFIED: Mobility Database lists ODC-By; not confirmed on the operator site.
+      // Not published while `verified` is false: the manifest says `license: null` (api/app.ts).
       license: { name: "ODC-By-1.0", url: "https://opendatacommons.org/licenses/by/1-0/", verified: false },
       feed: { url: "https://gtfs.sanfranciscobayferry.com/gtfs.zip", maxBytes: 5 * 1024 * 1024 },
       // UNVERIFIED: Transitland reports 511 operator id "SB" for SF Bay Ferry.

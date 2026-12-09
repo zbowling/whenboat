@@ -192,8 +192,9 @@ export interface RegionConfig {
 
 /**
  * Where an access point came from. Never digitised from Google, Apple, Bing or
- * any other commercial imagery: their terms forbid it, and the table could not
- * be relicensed under ODbL.
+ * any other commercial imagery: points come only from OpenStreetMap, the
+ * operators' GTFS feeds or a survey, so the table stays OpenStreetMap-derived
+ * data under ODbL.
  */
 export type AccessSource = "osm" | "survey" | "gtfs";
 

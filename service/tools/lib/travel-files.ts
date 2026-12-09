@@ -206,9 +206,8 @@ export function sidecarFor(
     partial: opts.partial,
     terminals: Object.keys(table.terminals).sort(),
     license: { ...TRAVEL_LICENSE },
-    // UNVERIFIED: San Francisco Bay Ferry's GTFS licence (ODC-By per the Mobility
-    // Database). Golden Gate Ferry's feed publishes none. The table's own
-    // attribution carries the same credits, joined.
+    // The same credits as the table's own attribution, joined: OpenStreetMap's, then
+    // "Terminal locations: <operator>" for each operator feed a point came from.
     attribution: travelCredits(opts.gtfsPoints, opts.gtfsFeeds ?? []),
     attributionUrl: TRAVEL_ATTRIBUTION_URL,
     notice: TRAVEL_NOTICE,

@@ -34,9 +34,8 @@ export const LICENSE_NOTE =
   "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required.";
 
 /**
- * What the sidecar says about each bundled source's terms, by source id. A
- * source without an entry can't be bundled: someone has to write down what
- * its data may be used for first.
+ * The sidecar's note on each bundled source, by source id. A source without
+ * an entry can't be bundled: its note is written here first.
  */
 export const LICENSE_NOTES: Record<string, string> = {
   sfbayferry: LICENSE_NOTE,
