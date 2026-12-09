@@ -52,7 +52,10 @@ concurrency:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests take about 5 min. The rest is headroom for the Playwright
+    # install, whose apt step for WebKit's libraries can take over 15 min
+    # when the Ubuntu mirror is slow.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: web
@@ -87,7 +90,10 @@ jobs:
       - name: Client JS size
         run: node scripts/size.mjs | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # A stalled mirror fails this step on its own timeout rather than
+      # cancelling the whole job in the middle of the e2e run.
       - name: Install Playwright Chromium and WebKit
+        timeout-minutes: 25
         run: npx playwright install --with-deps chromium webkit
 
       - name: End-to-end tests (mocked API, fixed clock)
