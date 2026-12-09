@@ -625,10 +625,9 @@ no link points at the archive after a D1 publish. Docs link by relative
 path, and the PR template and the feature-request form name files as plain
 paths (relative links don't resolve in an issue or PR body). The one
 absolute URL GitHub requires, the security-advisory contact link in
-`.github/ISSUE_TEMPLATE/config.yml`, carries the placeholder `OWNER/REPO`.
-Either option replaces it with the public repository's path before the
-first public push (option A shows the command), and `CHANGELOG.md` gets
-its compare links then too. GitHub private vulnerability reporting, which
+`.github/ISSUE_TEMPLATE/config.yml`, points at the public repository
+(`zbowling/whenboat`) since 2026-12-08, and `CHANGELOG.md` gets its
+compare links with the first tagged release. GitHub private vulnerability reporting, which
 `SECURITY.md` prefers, works only once the repo is public and the setting
 is on ([GitHub-side cleanup and settings](#github-side-cleanup-and-settings)).
 
@@ -647,13 +646,9 @@ git config user.name "Zac Bowling"
 git config user.email "<public address>"   # GitHub noreply or hello@whenboat.com (D7)
 
 git checkout --orphan public               # index and files = main's tree, no history
-# Point the GitHub templates at the public repo (they carry an OWNER/REPO placeholder).
-git grep -l 'OWNER/REPO' -- .github | xargs sed -i.bak 's|OWNER/REPO|<owner>/<public-repo>|g'
-find .github -name '*.bak' -delete && git add .github
 git commit -m "Initial public release"
 
 # Checks before pushing
-git grep -n 'OWNER/REPO' public -- .github || echo "no template placeholders"
 git log --format='%an <%ae> | %cn <%ce>' public | sort -u   # one line: the public identity
 git grep -nIE '/Users/|/private/tmp/|/var/folders/' public || echo "no local paths"
 git ls-tree -r -l public | sort -k4 -n -r | head -20          # largest files
@@ -860,12 +855,20 @@ the root `AGENTS.md`.
      `privacy.md`), which only the owner changes.
    - **Goes elsewhere:** anything else about terms, rights or risk goes in
      `.private/` (gitignored) or to the owner directly.
-8. **Binaries earn their place.** Downscale screenshots; don't commit
+8. **Code says what it does, not who decided it.** No code, config,
+   fixture, data file or design study names the project's owner or AI
+   agents ("owner decision", "owner question", "until the owner decides",
+   "owner to time", "agent-recorded"), and no config tracks who signed off
+   on what. Write the fact instead ("decision 2026-12-06", "open question
+   6", "UNVERIFIED: to be timed"); who decides and what is open go in
+   `docs/`. `.github/scripts/plain-words.sh` checks it in CI (`hygiene`)
+   and in `verify.sh`.
+9. **Binaries earn their place.** Downscale screenshots; don't commit
    renders a script can regenerate; explain any new file over 1 MB in the
    commit message.
-9. **Stage by path.** Never `git add -A` or `git add .` blindly; look at
+10. **Stage by path.** Never `git add -A` or `git add .` blindly; look at
    `git status` for untracked drafts (L14).
-10. **Scan the staged diff before every commit**, and the commit message and
+11. **Scan the staged diff before every commit**, and the commit message and
     PR text too:
 
     ```sh
@@ -883,9 +886,11 @@ the root `AGENTS.md`.
     git diff --cached --name-only --diff-filter=A -z | xargs -0 -I{} sh -c '[ $(wc -c < "{}") -gt 1000000 ] && echo "large: {}"'
     # The identity this commit will carry
     git config user.email
+    # Owner or agent wording outside the docs (rule 8)
+    .github/scripts/plain-words.sh
     ```
 
     The scan is a net, not a proof: it matches this page's own patterns, and
     it can't recognise a name or a coordinate. Read the diff as well.
-11. **Push only `main`.** Never `--mirror` or `--all`, and never publish a
+12. **Push only `main`.** Never `--mirror` or `--all`, and never publish a
     copy of `.git`.

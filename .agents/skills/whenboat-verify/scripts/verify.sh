@@ -83,6 +83,10 @@ elif [ "$1" = "all" ]; then
 fi
 echo "Verifying: $*"
 
+# Every run, whatever the products: code says what it does, not who decided it
+# (docs/release/open-source.md, "Keep it clean", rule 8). CI: .github/workflows/hygiene.yml.
+step repo "plain words (no owner/agent)" .github/scripts/plain-words.sh
+
 for product in "$@"; do
   case "$product" in
     fixtures)

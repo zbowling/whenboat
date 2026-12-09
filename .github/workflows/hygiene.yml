@@ -1,0 +1,17 @@
+name: hygiene
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  plain-words:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Plain words outside the docs (code says what it does)
+        run: .github/scripts/plain-words.sh
