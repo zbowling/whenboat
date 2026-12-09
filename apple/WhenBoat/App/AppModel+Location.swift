@@ -43,6 +43,7 @@ extension AppModel {
         advisoryModel.setPolling(visible)
         if visible { location.show() } else { location.hide() }
         tripVisible(visible)
+        directionsVisible(visible)
     }
 
     /// Pull to refresh: a new fix when the switch is on, and the timetable.

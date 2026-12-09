@@ -128,6 +128,12 @@ final class AppModel {
     /// WhenBoat advisories for the pair on screen (docs/domain/advisories.md).
     let advisoryModel: AdvisoryModel
     @ObservationIgnored private(set) lazy var location = makeLocation()  // From where you are (AppModel+Location)
+    /// The directions button (AppModel+Directions): the tap's flow and the travel table's points.
+    @ObservationIgnored private(set) lazy var directions = makeDirections()
+    #if DEBUG
+    /// Under `-WBMapApps`: how many links a tap would have opened, and the last (`DirectionsOpenedMarker`).
+    var directionsOpened: (count: Int, last: String) = (0, "none")
+    #endif
 
     /// A pair shown for a moment (a reminder alternative) without a pick: widgets and the
     /// watch keep the rider's trip. Cleared when the app goes to the background.

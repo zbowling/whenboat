@@ -10,7 +10,9 @@ import UIKit
 /// `Arrive early`, `Getting there`, `Time to the terminal`, `Use my location`
 /// and `Trips WhenBoat remembers`. With location off it is three rows, in
 /// this order: one time, the buffer, and the switch with the memory. Labels are approved copy;
-/// the pace's effect line is the engine's (`Pace.paceEffect`).
+/// the pace's effect line is the engine's (`Pace.paceEffect`). Last, on iPhone
+/// and iPad, `Directions open in` when another map app is installed
+/// (docs/design/directions.md).
 struct TimingSettingsSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
@@ -61,6 +63,8 @@ struct TimingSettingsSection: View {
             )
             .font(.wbZone).wbFormNote()
         }
+        // The installed map apps are read again whenever Settings shows (`Directions open in`).
+        .onAppear { model.directions.refresh() }
         if on {
             Section {
                 // The same choice as the main screen's mode row: a change in either shows in the other.
@@ -121,7 +125,38 @@ struct TimingSettingsSection: View {
         } else {
             Section { memoryLink }
         }
+        #if os(iOS)
+        directionsSection
+        #endif
     }
+
+    #if os(iOS)
+    /// `Directions open in`: `Ask next time`, then the installed map apps;
+    /// hidden when Apple Maps is the only one (`DirectionsFlow.settingsChoices`).
+    /// The words are the engine's. Shown with location on or off.
+    @ViewBuilder private var directionsSection: some View {
+        let lang = model.lang
+        if let apps = model.directions.settingsChoices {
+            Section {
+                Picker(
+                    L10n.tr(lang, "directions.setting"),
+                    selection: Binding<String?>(
+                        // A saved app that's gone reads as `Ask next time`, as a tap does.
+                        get: { model.settings.directionsApp.flatMap { saved in apps.contains { $0.rawValue == saved } ? saved : nil } },
+                        set: { model.settings.directionsApp = $0 })
+                ) {
+                    Text(L10n.tr(lang, "directions.settingAsk")).tag(String?.none)
+                    ForEach(apps, id: \.self) { app in
+                        Text(Directions.appName(app, lang: lang) ?? app.rawValue).tag(String?.some(app.rawValue))
+                    }
+                }
+                .accessibilityIdentifier("timing-directions")
+            } footer: {
+                Text(L10n.tr(lang, "directions.settingLine")).font(.wbZone).wbFormNote()
+            }
+        }
+    }
+    #endif
 
     /// `Time to the terminal`: the rider's own minutes. A companion's two
     /// docks are both listed; WhenBoat lists the terminal on screen.

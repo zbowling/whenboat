@@ -326,6 +326,17 @@ The WhenBoat transit route, with no captions and no flip.
   a line, the one route element's FROM part is the engine's `spokenFrom`,
   given the same FROM wording as `from` (`From Alameda Landing, Alameda
   Bohol Circle Dock, 0.3 miles away in a straight line, 6 minutes' walk`).
+- **Directions to the dock (built on Apple 2026-12-08,
+  [directions.md](directions.md)):** WhenBoat's button, the same glyph and
+  rules: at the end of the You line, else after the FROM dock's label on
+  its first line. It routes to the FROM dock's travel-table point
+  (`alameda-bohol-circle`, `jack-london-water-shuttle`), and its label
+  uses the official name (`Directions to Alameda Bohol Circle Dock`). Its
+  own focus stop, after the route's one element (the route stays one
+  element, so it can't come between FROM and TO as in WhenBoat). iPhone
+  and iPad as WhenBoat's: `Open directions in` and the remembered choice,
+  and `Directions open in` last in Settings → Your timing (with another
+  map app installed). Android: not built yet.
 - **Accessibility:** one element: `From Alameda Landing, Alameda Bohol
   Circle Dock, to Jack London Square, Jack London Square Water Shuttle
   Dock. 7 minute ride.` The official names come from the terminal catalog's

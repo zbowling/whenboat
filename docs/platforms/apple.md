@@ -2183,6 +2183,66 @@ the menu-bar popover, widgets, the watch, the Live Activity or intents.
   `JourneyWiringTests`, `LocationTests`/`WoodstockLocationTests`
   `testJourneyLine…`. Mac screenshots: not taken.
 
+### Directions to the terminal (built 2026-12-08, UNVERIFIED on a device)
+
+Spec: [docs/design/directions.md](../design/directions.md). One quiet
+button on the main screen's route block (iPhone, iPad, the Mac window;
+Woodstock's `DockRoute`), never the menu-bar popover, widgets, the Live
+Activity, the watch or intents (`DirectionsSourceChecks`).
+
+- **Where:** WhenBoatUI's `DirectionsButton.swift`. The text it follows
+  lays out a hidden copy of the glyph (`DirectionsGlyph.placeholder`, SF
+  Symbol `arrow.triangle.turn.up.right.diamond` as `Text`, so it takes the
+  font and baseline): at the end of the You line (`YouRow(directions:)` →
+  `DotSeparatedText(trailingGlyph:)`, 6 pt after the last part and glued to
+  it), else after FROM's name (an `HStack` on the first baseline, 8 pt).
+  `.directionsButton(_:font:)` draws the real button over that copy (an
+  anchor preference) after the text's accessibility element: `ink2`, 44 ×
+  44 pt, no layout change. The You row sits above FROM (`zIndex`) so its
+  target wins the few points it reaches into FROM's row. The route caps
+  at AX2 like the line. The Mac never shows the You line, so its button
+  always follows FROM.
+- **The point:** `DirectionsFlow.loadLayers` reads the travel table's
+  `pointsE6` once, off the main thread, when the main view first shows
+  (`AppModel.directionsVisible`; demo mode's synthetic table, Debug
+  `-WBTravelTable`, else the bundled one, which the Mac now reads too);
+  `DirectionsTarget(terminalId:…)` picks the way's point (`Directions.point`).
+  No table or no entry (Treasure Island until the travel build that adds
+  it): no button.
+- **A tap:** `DirectionsFlow` (WhenBoatKit). iPhone and iPad: the installed
+  apps are read again (`MapAppAvailability`, the one `canOpenURL` call,
+  `LSApplicationQueriesSchemes` `comgooglemaps`, `waze` in WhenBoat's and
+  Woodstock's Info.plist only), then `Directions.tap` opens one app or shows
+  `Open directions in` (`confirmationDialog`, a popover on iPad). A pick is
+  saved in `UserSettings.directionsApp` (the settings file: backed up,
+  synced to the paired watch with the rest, reset with them), then opened;
+  Cancel saves nothing. The Mac (`asks: false`): Apple Maps, never asks.
+- **Opening:** `DirectionsOpener` (app target): Apple Maps as an
+  `MKMapItem` named for the terminal with `MKLaunchOptionsDirectionsModeKey`
+  (`init(location:address:)` on iOS and macOS 26, `MKPlacemark` before);
+  Google Maps and Waze by their https links (universal links; the browser
+  without the app). No position is ever passed.
+- **Settings:** `Directions open in`, the last section of
+  `TimingSettingsSection` (iPhone and iPad, WhenBoat and Woodstock), shown
+  with location on or off, hidden with Apple Maps alone; `Ask next time`
+  first. Its footer is the engine's `directions.settingLine`.
+- **Words:** every string is the engine's (`directions.*`: label, hint,
+  sheet title, app names, Settings); `Cancel` is the system's. No new
+  String Catalog entries.
+- **Tests:** `DirectionsFixtureTests`, `DirectionsFlowTests` (a fake probe
+  and opener: one app opens, more ask, a pick saves, Cancel doesn't, Waze
+  only for a drive, the Mac never asks, the shipped table's points, the
+  stored choice, the source and Info.plist checks), and the UI tests
+  `DirectionsTests` and `WoodstockDirectionsTests`
+  (`apple/scripts/directions-acceptance.sh`: a new iPhone and iPad, then
+  screenshots light, dark, AX5, Spanish and Traditional Chinese). Debug
+  `-WBMapApps none|googleMaps|waze|googleMaps,waze` stands in for the
+  installed apps, and a tap then only notes its link (`directions-opened`):
+  no test opens a real app. Not tested: a real Google Maps or Waze install,
+  the EU and Japan default navigation app, VoiceOver on a device, the
+  Mac's running window (no Mac UI test target; its route block was checked
+  rendered offscreen with `ImageRenderer`).
+
 ## Driver defaults (parking and the boarding line)
 
 Built 2026-12-07 on the engine's rule
@@ -2317,7 +2377,10 @@ in place of CoreLocation (`denied` and `approximate` stand for those
 answers from iOS) and, in demo mode, turns the switch on;
 `-WBTravelTable <folder>` reads `sfbay-travel.deflate` and its sidecar
 from a folder instead of the bundle (an acceptance run on a freshly built
-table before it ships; the sidecar's checks still apply). Boat progress
+table before it ships; the sidecar's checks still apply). Directions
+(Debug): `-WBMapApps none|googleMaps|waze|googleMaps,waze` stands in for
+the installed map apps, and a directions tap then notes its link for the UI
+tests instead of opening it. Boat progress
 (Debug): `-WBTrackStill YES` holds the track's ambient at phase 0 and
 skips its entrances, so screenshots of the track are exact. Live Activity
 (Debug, demo mode only): `-WBDemoLive show|trip` starts the answer's boat on

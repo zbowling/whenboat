@@ -79,6 +79,10 @@ targets:
         # only from the Settings switch, iPhone and iPad (the Mac never asks).
         # Draft copy (live-activity.md "Purpose strings").
         NSLocationWhenInUseUsageDescription: WhenBoat uses your location on this device to find your closest terminal, work out when you need to leave and, after you tap On my way, whether you'll make your boat. Your location never leaves this device.
+        # Directions to the terminal (docs/design/directions.md): only to ask whether Google Maps
+        # or Waze is installed, for `Open directions in`; it grants nothing. iPhone and iPad (the
+        # Mac slice carries the key unread: one Info.plist for both).
+        LSApplicationQueriesSchemes: [comgooglemaps, waze]
     settings:
       base:
         PRODUCT_NAME: WhenBoat
@@ -227,6 +231,9 @@ targets:
       - path: WhenBoat/Services/CoreLocationProvider.swift
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
+      # Directions to the dock (docs/design/directions.md): the tap, the sheet's flow and MapKit.
+      - path: WhenBoat/App/AppModel+Directions.swift
+      - path: WhenBoat/Services/DirectionsOpener.swift
       - path: WhenBoat/Views/TimingSettingsSection.swift
       - path: WhenBoat/Views/TripSetupView.swift
       - path: WhenBoat/Views/WaveMotionToggle.swift
@@ -281,6 +288,8 @@ targets:
         UIBackgroundModes: [fetch]
         # From where you are (docs/domain/travel-time.md): When In Use only, asked only from the Settings switch.
         NSLocationWhenInUseUsageDescription: Woodstock uses your location on this device to tell which dock you're closer to and when you need to leave. Your location never leaves this device.
+        # Directions to the dock (docs/design/directions.md): only to ask whether Google Maps or Waze is installed.
+        LSApplicationQueriesSchemes: [comgooglemaps, waze]
     settings:
       base:
         PRODUCT_NAME: Woodstock

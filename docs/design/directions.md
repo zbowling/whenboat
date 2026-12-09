@@ -1,13 +1,15 @@
 # Directions to the terminal
 
 > **Design spec, 2026-12-08, owner-approved ("Yes, build it"). Ships in
-> 1.2.** Built so far (step 1 of 3): this page, the engine functions in all
+> 1.2.** Built so far: step 1, this page, the engine functions in all
 > three engines (`directions.ts`, `Directions.swift`, `Directions.kt`), the
 > fixtures (`service/fixtures/directions/cases.json`) and the catalog
-> strings (`directions.*`, all six languages). **Not built yet:** every
-> button, sheet and Settings row below (Apple, Android, the web board).
-> Until they are, nothing a rider sees has changed. Items marked
-> UNVERIFIED haven't been checked on a device.
+> strings (`directions.*`, all six languages); step 2, **Apple** (iPhone,
+> iPad and the Mac window, WhenBoat and Woodstock: the button, the sheet,
+> the Settings row; as built in
+> [platforms/apple.md](../platforms/apple.md#directions-to-the-terminal-built-2026-12-08-unverified-on-a-device)).
+> **Not built yet:** Android and the web board. Items marked UNVERIFIED
+> haven't been checked on a device.
 
 ## The ask
 

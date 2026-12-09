@@ -132,6 +132,11 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// is applied by the app once (`TripSetup.gettingThereMigration`). Until
     /// then those terminals read the walk, as any `auto` does.
     public var pendingGettingThereMigration: Bool = false
+    /// Settings → `Directions open in` (iPhone and iPad; docs/design/directions.md):
+    /// `appleMaps`, `googleMaps` or `waze`, the map app a directions tap
+    /// opens. Nil: ask next time. A value another build wrote reads as
+    /// nothing saved (`Directions.tap`). Never on the Mac; nil is never encoded.
+    public var directionsApp: String?
 
     public init() {}
 
@@ -186,6 +191,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
         seed = try? c.decodeIfPresent(TripPair.self, forKey: .seed)
         pendingTripMigration = try? c.decodeIfPresent(TripSetup.Pending.self, forKey: .pendingTripMigration)
         pendingGettingThereMigration = (try? c.decodeIfPresent(Bool.self, forKey: .pendingGettingThereMigration)) ?? false
+        directionsApp = try? c.decodeIfPresent(String.self, forKey: .directionsApp)
     }
 
     public var defaultCommute: Commute? {

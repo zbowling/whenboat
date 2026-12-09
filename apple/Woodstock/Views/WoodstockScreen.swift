@@ -269,6 +269,7 @@ struct DirectionSwitch: View {
 /// block shows the two stops only.
 struct DockRoute: View {
     let state: ClockState
+    @Environment(AppModel.self) private var model
     @Environment(\.terminalLabels) private var labels
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
@@ -276,10 +277,13 @@ struct DockRoute: View {
         // The journey line (woodstock.md): the engine's line above FROM, heard as the route's FROM part.
         let you = state.youLine(from: Woodstock.spoken(state.from))
         let dotTop = max(0, stopLine / 2 - 6)
+        // The directions button (docs/design/directions.md): at the end of the You line, else after the FROM dock's name.
+        let directions = model.directionsControl(state)
+        let atFrom = directions != nil && you.line == nil
         VStack(alignment: .leading, spacing: 0) {
-            if let line = you.line { YouRow(line: line, toFromDot: dotTop) }
+            if let line = you.line { YouRow(line: line, toFromDot: dotTop, directions: directions != nil) }
             VStack(alignment: .leading, spacing: 10) {
-                stop(state.from.label(labels))
+                stop(state.from.label(labels), glyph: atFrom)
                 stop(state.to.label(labels))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -291,11 +295,23 @@ struct DockRoute: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(you.spokenFrom), to \(Woodstock.spoken(state.to))")
+        // Its own focus stop, after the route's one element.
+        .directionsButton(directions, font: atFrom ? .wbStop : .wbZone)
+        .background(alignment: .topLeading) { DirectionsOpenedMarker() }
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
-    private func stop(_ name: String) -> some View {
-        Text(name).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+    /// A dock's name; FROM's is followed on its first line by the directions glyph's hidden copy, 8 pt after it.
+    @ViewBuilder private func stop(_ name: String, glyph: Bool = false) -> some View {
+        let text = Text(name).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        if glyph {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                text
+                DirectionsGlyph.placeholder.font(.wbStop).fixedSize()
+            }
+        } else {
+            text
+        }
     }
 }
 

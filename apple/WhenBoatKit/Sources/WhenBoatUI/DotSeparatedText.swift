@@ -8,7 +8,10 @@ import SwiftUI
 /// stays the engine's; `5:00 PM` and `15 min` never split across lines. A
 /// part listed in `links` is a link (the footnote's `© OpenStreetMap
 /// contributors`), whose tap area reaches `linkReach` above and below its
-/// words: a finger's 44 pt without moving a line.
+/// words: a finger's 44 pt without moving a line. With `trailingGlyph` the
+/// last part ends in the directions glyph's hidden copy, `trailingGap` after
+/// its words and glued to it: it moves with the last part, never alone on a
+/// line (docs/design/directions.md; `directionsButton` draws the button).
 public struct DotSeparatedText: View {
     nonisolated public static let separator = " · "
     /// How far a link's tap area reaches past its words, above and below: a
@@ -20,6 +23,8 @@ public struct DotSeparatedText: View {
     let dot: Color?
     let links: [String: URL]
     let styling: ((Int, Text) -> Text)?
+    var trailingGlyph = false
+    var trailingGap: CGFloat = 6
 
     /// `dot` colors the middle dot (the panel's detail uses `blue`); `links`
     /// maps a part's exact text to where it goes; `styling` restyles part `i`
@@ -31,6 +36,13 @@ public struct DotSeparatedText: View {
         self.dot = dot
         self.links = links
         self.styling = styling
+    }
+
+    /// The same text ending in the directions glyph's hidden copy, `gap` after the last part.
+    public init(_ text: String, styling: ((Int, Text) -> Text)? = nil, trailingGlyph: Bool, gap: CGFloat = 6) {
+        self.init(text, styling: styling)
+        self.trailingGlyph = trailingGlyph
+        self.trailingGap = gap
     }
 
     /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one
@@ -70,7 +82,7 @@ public struct DotSeparatedText: View {
 
     @ViewBuilder private var lines: some View {
         if parts.count < 2 {
-            linkTarget(0, piece(0).fixedSize(horizontal: false, vertical: true))
+            withGlyph(last: true) { linkTarget(0, piece(0).fixedSize(horizontal: false, vertical: true)) }
         } else {
             // Engine strings have two or three parts, the footnote up to six (a band
             // label, the attribution and demo markers); past six, one line or stacked.
@@ -86,7 +98,7 @@ public struct DotSeparatedText: View {
                 // One part per line, each free to wrap.
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(parts.indices, id: \.self) { i in
-                        linkTarget(i, piece(i).fixedSize(horizontal: false, vertical: true))
+                        withGlyph(last: i == parts.count - 1) { linkTarget(i, piece(i).fixedSize(horizontal: false, vertical: true)) }
                     }
                 }
             }
@@ -96,6 +108,22 @@ public struct DotSeparatedText: View {
     /// One line: a single `Text`, or, when it holds a link, its runs side by
     /// side on one baseline so the link can take a larger tap area.
     @ViewBuilder private func line(_ line: Range<Int>) -> some View {
+        withGlyph(last: line.upperBound == parts.count) { plainLine(line) }
+    }
+
+    /// `content`, followed on its first baseline by the glyph's hidden copy when it holds the last part.
+    @ViewBuilder private func withGlyph(last: Bool, @ViewBuilder _ content: () -> some View) -> some View {
+        if trailingGlyph, last {
+            HStack(alignment: .firstTextBaseline, spacing: trailingGap) {
+                content()
+                DirectionsGlyph.placeholder.fixedSize()
+            }
+        } else {
+            content()
+        }
+    }
+
+    @ViewBuilder private func plainLine(_ line: Range<Int>) -> some View {
         if line.contains(where: isLink) {
             let runs = runs(line)
             HStack(alignment: .firstTextBaseline, spacing: 0) {

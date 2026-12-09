@@ -39,6 +39,11 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.travel</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>comgooglemaps</string>
+		<string>waze</string>
+	</array>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>

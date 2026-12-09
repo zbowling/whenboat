@@ -26,6 +26,10 @@ public struct RouteView: View {
     var spokenFrom: String?
     /// The dots fading out after TO: the trip goes on past the ferry.
     var continues = false
+    /// The directions button (docs/design/directions.md): at the end of the
+    /// You line when it shows, else after FROM's name. Nil: none (the
+    /// menu-bar popover, a terminal the travel table lacks).
+    var directions: DirectionsControl?
     @ScaledMetric(relativeTo: .caption2) private var labelLine: CGFloat = 13
     @ScaledMetric(relativeTo: .body) private var stopLine: CGFloat = 21
 
@@ -44,7 +48,7 @@ public struct RouteView: View {
     /// after TO; nil draws neither (the menu-bar popover).
     public init(
         caption: String?, spokenCaption: String?, from: String, to: String, onFlip: (() -> Void)?, onChooseFrom: @escaping () -> Void,
-        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil
+        onChooseTo: @escaping () -> Void, journey: YouLineResult? = nil, directions: DirectionsControl? = nil
     ) {
         self.init(caption: caption, from: from, to: to, onFlip: onFlip, onChooseRoute: nil)
         self.spokenCaption = spokenCaption
@@ -53,13 +57,19 @@ public struct RouteView: View {
         self.you = journey?.line
         self.spokenFrom = journey?.spokenFrom
         self.continues = journey != nil
+        self.directions = directions
     }
 
     public var body: some View {
         // The You line spans the width above the stops (the flip button stays centred on them), and
         // its leg runs down into the FROM dot.
         VStack(alignment: .leading, spacing: 0) {
-            if onChooseFrom != nil, let you { YouRow(line: you, toFromDot: fromDotTop) }
+            if onChooseFrom != nil, let you {
+                // Above FROM, so its 44 pt target wins the few points it reaches into FROM's row.
+                YouRow(line: you, toFromDot: fromDotTop, directions: directions != nil)
+                    .directionsButton(directions, font: .wbZone)
+                    .zIndex(1)
+            }
             stopsAndFlip
         }
     }
@@ -82,6 +92,22 @@ public struct RouteView: View {
         }
     }
 
+    /// The button follows FROM's name when there's no You line to end.
+    private var directionsAtFrom: DirectionsControl? { you == nil ? directions : nil }
+
+    /// FROM's name, followed on its first line by the directions glyph's hidden copy (8 pt after it) when the button is there.
+    @ViewBuilder private var fromName: some View {
+        let name = Text(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+        if directionsAtFrom != nil {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                name
+                DirectionsGlyph.placeholder.font(.wbStop).fixedSize()
+            }
+        } else {
+            name
+        }
+    }
+
     /// The FROM dot's top inside the stop buttons: centred on the caption line.
     private var fromDotTop: CGFloat { max(0, (WB.Metric.tapTarget - stopLine - labelLine) / 2 + labelLine / 2 - 6) }
 
@@ -90,7 +116,7 @@ public struct RouteView: View {
             Button(action: onFrom) {
                 VStack(alignment: .leading, spacing: 2) {
                     DotSeparatedText(fromLabel).wbLabelStyle()
-                    Text(from).font(.wbStop).foregroundStyle(WB.ink).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+                    fromName
                 }
                 .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
                 .contentShape(Rectangle())
@@ -103,6 +129,7 @@ public struct RouteView: View {
             .accessibilityHint(Text("Changes where you're leaving from.", bundle: .module))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("route-from")
+            .directionsButton(directionsAtFrom, font: .wbStop)
             Button(action: onTo) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("To", bundle: .module).wbLabelStyle()
@@ -226,20 +253,23 @@ public struct FadingDots: View {
 public struct YouRow: View {
     let line: YouLine
     let toFromDot: CGFloat
+    /// The line ends in the directions glyph's hidden copy (`directionsButton` draws the button).
+    var directions = false
     @ScaledMetric(relativeTo: .footnote) private var firstLine: CGFloat = 16
     /// Between this row and the FROM row.
     @ScaledMetric(relativeTo: .footnote) private var gap: CGFloat = 10
     static let dot: CGFloat = 8
     static let column: CGFloat = 18
 
-    public init(line: YouLine, toFromDot: CGFloat) {
+    public init(line: YouLine, toFromDot: CGFloat, directions: Bool = false) {
         self.line = line
         self.toFromDot = toFromDot
+        self.directions = directions
     }
 
     public var body: some View {
         // `You` (the engine's first part) at weight 500, as the study sets it.
-        DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t })
+        DotSeparatedText(line.text, styling: { i, t in i == 0 ? t.fontWeight(.medium) : t }, trailingGlyph: directions)
             .font(.wbZone)
             .foregroundStyle(WB.ink2)
             .fixedSize(horizontal: false, vertical: true)

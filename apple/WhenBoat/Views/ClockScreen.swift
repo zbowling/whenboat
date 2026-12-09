@@ -149,7 +149,11 @@ struct ClockBody: View {
             RouteView(
                 caption: s.caption, spokenCaption: s.spokenCaption, from: s.from.name, to: s.to.name,
                 onFlip: { model.flipDirection() }, onChooseFrom: { show(.pickFrom) }, onChooseTo: { show(.pickTo) },
-                journey: showsJourney ? s.youLine() : nil)
+                journey: showsJourney ? s.youLine() : nil,
+                // Directions to FROM (docs/design/directions.md): the main screen's, never the menu-bar popover's.
+                directions: showsJourney ? model.directionsControl(s) : nil
+            )
+            .background(alignment: .topLeading) { DirectionsOpenedMarker() }
             // One quiet line under a trip the app picked, until the rider's first pick or the third visit
             // (commute-model.md "The one-tap override"). Never a focus stop: the stops' hints already say it.
             if model.tripHintShows {

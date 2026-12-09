@@ -34,6 +34,7 @@ apple/scripts/live-activity-screenshots.sh # the Live Activity, both apps: every
 apple/scripts/track-motion.sh        # the track in motion on a running clock (-WBStartNow), recorded on new simulators and cut into stills
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
 apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark
+apple/scripts/directions-acceptance.sh # directions to the terminal, both apps: the flows on a new iPhone and iPad (fake installed map apps, nothing opens), then screenshots light/dark/AX5/es/zh-Hant
 apple/scripts/accessibility-audit.sh # both apps: performAccessibilityAudit (every type) + label checks on every screen, light/dark, default/AX5, a new iPhone 17 Pro; any issue not filtered as noise (`A11yFindings.notAnIssue`) fails (A11Y-IOS-01 to 07 are fixed; a new real finding that waits goes in `A11yFindings.known` as an expected failure)
 ```
 
@@ -363,6 +364,17 @@ its flows).
   (Woodstock) speaks `spokenFrom`. `JourneyWiringTests`, and
   `LocationTests`/`WoodstockLocationTests` `testJourneyLine…` (XCUITest
   still lists hidden SwiftUI text, so only the spoken label is asserted).
+- Directions to the terminal (docs/design/directions.md): one `ink2` glyph
+  button on the main screen's route block only (end of the You line, else
+  after FROM's name; iPhone, iPad, the Mac window, Woodstock's `DockRoute`),
+  never the menu-bar popover or any glance surface (`DirectionsSourceChecks`).
+  `DirectionsFlow` (WhenBoatKit) holds the travel table's points (read once)
+  and the tap: one app opens, more ask `Open directions in`, a pick is
+  `UserSettings.directionsApp`; the Mac opens Apple Maps only.
+  `MapAppAvailability` is the one `canOpenURL`; `DirectionsOpener` the one
+  opener (MapKit, https links; never a position). Words are the engine's
+  `directions.*`. Debug `-WBMapApps` fakes the installed apps and stops a
+  tap opening anything (`apple/scripts/directions-acceptance.sh`).
 - Shuttle-to-ferry connections (docs/domain/connections.md) show in the full
   timetable only (`TimetableView`, both apps): `AppModel.recompute` keeps
   `Connections.timetable` (WhenBoatKit; the ferry boards from the same cached
