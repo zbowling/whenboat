@@ -271,7 +271,8 @@ Up to 24 px of a list row's own padding may pass under the list's edge,
 never its text (the text sits 30 px or more inside each row; with rows of
 three heights no place showed every row to the last pixel). A sheet's last
 button counts by its own box, which must end 6 px above the gesture bar's
-inset. Both check their rules on recorded
+inset. The status bar's bottom is read again before every scene (63 or 74
+px, by the device language; read once at boot it once came out too large). Both check their rules on recorded
 cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
 `9:25 departed` row sat half under the header and passed;
 `store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a

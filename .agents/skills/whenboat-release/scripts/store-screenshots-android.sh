@@ -190,10 +190,19 @@ A shell settings put system time_12_24 12
 # Demo mode: a clean status bar.
 A shell settings put global sysui_demo_allowed 1
 demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
-# The status bar's bottom (its inset, 74 px here) and the line a sheet's last
-# button must end above (the gesture bar).
-STATUS_BOTTOM=$(A shell dumpsys window | grep -m1 -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]*\]$' | tr -d ']')
-STATUS_BOTTOM=${STATUS_BOTTOM:-74}
+# The status bar's bottom (its inset) and the line a sheet's last button must
+# end above (the gesture bar).
+# status_bottom: the status bar's bottom now, the smallest real one of the
+# statusBars frames (63 or 74 here, and it changes with the device language).
+# Read once at boot, it came out larger than the bar on one emulator: the
+# timetable's Back icon (117-180) counted as under the status bar and that
+# scene had no clean place (2026-12-09). Read again before every scene.
+status_bottom() {
+  local v
+  v=$(A shell dumpsys window | grep -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]*\]$' | tr -d ']' | awk '$1 >= 40' | sort -n | head -1)
+  echo "${v:-74}"
+}
+STATUS_BOTTOM=$(status_bottom)
 # The sheet's last button's own box (not just its text) ends above it: 6 px
 # above the gesture bar's inset (2097). It was 2040 for the button's text, which
 # left Woodstock's zh-Hans sheet no place: `From` 4 px under the sheet's top at
@@ -839,6 +848,8 @@ for app in ${APPS//,/ }; do
       # failed, 2026-12-09).
       place "$HOME_PLACE"
       rm -f "$OUT/raw/.failed"
+      STATUS_BOTTOM=$(status_bottom)
+      echo "   $s: status bar bottom $STATUS_BOTTOM" >>"$OUT/logs/$TAG.log"
       # Each row's whole height as the edge check sees it, from this scene's dumps only.
       export STORE_HEIGHTS="$OUT/raw/.heights"
       rm -f "$STORE_HEIGHTS"
