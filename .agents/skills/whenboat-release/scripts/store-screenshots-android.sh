@@ -182,6 +182,11 @@ A shell settings put global auto_time 0
 A shell settings put global auto_time_zone 0
 A shell settings put secure show_ime_with_hard_keyboard 0
 A shell settings put global window_animation_scale 0.5
+# The 12-hour clock in every language, as the story's figures are (`9:35 AM`,
+# `上午9:35`, `9:35 SA`) and Apple's status bar is (9:28). The app follows the
+# system clock, and zh-Hans-CN and vi-VN default to 24 hours (`09:35`, a
+# `09:28` status bar), so their sheets failed the words check (2026-12-09).
+A shell settings put system time_12_24 12
 # Demo mode: a clean status bar.
 A shell settings put global sysui_demo_allowed 1
 demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }

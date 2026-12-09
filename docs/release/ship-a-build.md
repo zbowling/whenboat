@@ -215,7 +215,10 @@ clock runs from a minute before it and stops there (`-WBStartNow`,
 after the first and then every language shows the same minute; on Android
 each scene cold-starts the app three minutes early on the emulator's
 running clock and takes the shot between 9:27:30 and 9:27:55, which shows
-the same rounded-down minutes as 9:28:00 (the status bar says 9:28).
+the same rounded-down minutes as 9:28:00 (the status bar says 9:28). The
+Android emulator uses the 12-hour clock in every language (zh-CN and vi-VN
+default to 24 hours, which would read `09:35` and `09:28`), as the figures
+and Apple's status bar do.
 
 **Every scene is checked twice, on both platforms**, with words from the
 engine catalog in that language (`store-expect.py`): its `place` words on
@@ -227,11 +230,11 @@ ferry and alert time (`10:10 AM ferry`, `9:35 AM`), the Lock Screen's
 Live Activity and Android's live countdown (`10:10 ferry`, `9:35`), the
 timetable's row (`leave by 9:35`), the widget's leave time and ferry, and on Android
 each main-screen scene's headline at the shot. Woodstock's scenes are
-checked the same way (`31 min walk` from Alameda Landing, with `NEAR YOU`
-on Android, whose Woodstock shows it and the iPhone's doesn't; at Jack
-London Square, where the rider is at the dock, Android's `NEAR YOU` and
-the iPhone's `Departs in`; and the catalog's own words on the sheet, the
-timetable and the widget).
+checked the same way, without `NEAR YOU` (Woodstock's route block has no
+captions on either platform): `31 min walk` from Alameda Landing; at Jack
+London Square, where the rider is at the dock, the iPhone's `Departs in`
+and Android's `You're at the dock`; and the catalog's own words on the
+sheet, the timetable and the widget.
 
 **Nothing cut at an edge.** Before the shot, every main screen, sheet and
 timetable is scrolled, in slow measured steps, to the nearest place where

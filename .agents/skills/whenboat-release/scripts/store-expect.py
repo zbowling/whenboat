@@ -38,9 +38,11 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
   anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
 - Woodstock, 5:04 PM: a 31 min walk to the Alameda dock from Alameda
   Landing; at Jack London Square the rider is at the dock (no journey
-  line; the iPhone counts down, `Departs in 11 min`). The iPhone's
-  Woodstock has no `NEAR YOU`; Android's does. Its surfaces are checked with the catalog's own fixed words (a
-  ferry, a leave-by), not figures.
+  line). The iPhone counts down at the dock (`Departs in 11 min`);
+  Android's answer says `You're at the dock`. Woodstock's route block has
+  no captions on either platform, so no `NEAR YOU` is checked. Its
+  surfaces are checked with the catalog's own fixed words (a ferry, a
+  leave-by), not figures.
 
 Change a place or the instant and these figures change with it: re-derive
 them with the engine (the travel band and the departures) before a run.
@@ -155,16 +157,17 @@ def whenboat(cat, platform):
 
 
 def woodstock(cat, platform):
+    # Woodstock's route block has no captions (no `NEAR YOU`, woodstock.md) on
+    # either platform: the place shows in the journey line's walk, or, at the
+    # dock, in the words each platform shows there.
     mode = fill(cat, f"mode.{WOODSTOCK_WALK['mode']}")
-    near = [fill(cat, "trip.near.spoken")]
-    leg = [fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]
-    # The iPhone's Woodstock shows its fixed pair of docks with no `NEAR YOU`
-    # (the first Apple run, 2026-12-09, found none in any scene); Android's shows it.
-    apple = platform == "apple"
-    walk = [leg] if apple else [near, leg]
+    walk = [[fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]]
     # At Jack London Square the rider is at the dock: no journey line. The
-    # iPhone says so with the dock's countdown (`Departs in 11 min`).
-    at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]] if apple else [near]
+    # iPhone counts down (`Departs in 11 min`); Android says `You're at the dock`.
+    if platform == "apple":
+        at_dock = [[literal(cat, "gate.departsInMin"), literal(cat, "gate.spoken.departsInMin")]]
+    else:
+        at_dock = [[literal(cat, "gate.spoken.atDock"), literal(cat, "gate.atDock")]]
     ferry_word = [literal(cat, "ferry.time")]
     return {
         "towards-oakland": {"place": walk, "shot": []},
