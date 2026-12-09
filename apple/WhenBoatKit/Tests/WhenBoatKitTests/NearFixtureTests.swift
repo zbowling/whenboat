@@ -92,6 +92,7 @@ struct NearFixtureTests {
         #expect(NearConstants.walkUnitMeters == sub("line")["walkUnitMeters"] as! Int)
         #expect(NearConstants.candidatesMax == c["candidatesMax"] as! Int)
         #expect(NearConstants.nearYouMax == c["nearYouMax"] as! Int)
+        #expect(NearConstants.nearYouReachMinutes == c["nearYouReachMinutes"] as! Int)
         #expect(NearConstants.holdKeepMinutes == sub("nearHold")["keepMinutes"] as! Int)
         #expect(NearConstants.holdConfirmSeconds == sub("nearHold")["confirmSeconds"] as! Int)
     }
@@ -181,7 +182,7 @@ struct NearFixtureTests {
         let count = { (g: String) in Fixtures.ids(Self.group(g)).count }
         #expect(
             ["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land"].map(count) == [
-                23, 56, 31, 40, 7, 25, 16, 10,
+                23, 56, 31, 40, 7, 30, 16, 10,
             ])
     }
 

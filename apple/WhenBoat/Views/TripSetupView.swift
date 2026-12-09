@@ -217,14 +217,20 @@ struct TripPickerSheet: View {
             ? all.filter { !$0.destinations.isEmpty }
             : all.filter { t in all.first { $0.id == from }?.destinations.contains(t.id) ?? false }
         // `Near you` (the engine's `nearYou`): the closest terminals, quickest first, at most 4, none when that
-        // is every terminal listed. `All terminals` lists every one, these included.
+        // is one terminal or every terminal listed. `All terminals` lists every one, these included.
         let nearIds = stop == .from && model.locationOn ? model.location.nearYou(listed: listed.map(\.id)) : []
         let near = nearIds.compactMap { id in listed.first { $0.id == id } }
         // Automatic is on while no pick is live: `Closest to me` is the selected row then.
         let automatic = model.state.map { $0.choice?.source != .pick } ?? true
+        let closestShown = stop == .from && model.location.available
+        // Assistive tech hears "selected" once: `Closest to me` while automatic, else the FROM under `Near you`
+        // when it is listed there, else under `All terminals`. The checkmarks stay on every row of the stop's terminal.
+        let current = stop == .from ? from : to
+        let selectedNear = stop == .from && !(automatic && closestShown) && nearIds.contains(from)
+        let selectedAll = stop == .to || (!(automatic && closestShown) && !selectedNear)
         NavigationStack {
             Form {
-                if stop == .from, model.location.available {
+                if closestShown {
                     Section {
                         Button {
                             model.closestToMe(); dismiss()
@@ -251,14 +257,14 @@ struct TripPickerSheet: View {
                 }
                 if stop == .from, !near.isEmpty {
                     Section {
-                        ForEach(near) { row($0, current: from) }
+                        ForEach(near) { row($0, checked: $0.id == from, selected: selectedNear && $0.id == from, id: "near-pick-\($0.id)") }
                     } header: {
                         Text("Near you").wbFormNote()
                     }
                     .listRowBackground(WB.panel)
                 }
                 Section {
-                    ForEach(listed) { row($0, current: stop == .from ? from : to) }
+                    ForEach(listed) { row($0, checked: $0.id == current, selected: selectedAll && $0.id == current, id: "pick-\($0.id)") }
                 } header: {
                     Text("All terminals").wbFormNote()
                 }
@@ -283,21 +289,22 @@ struct TripPickerSheet: View {
         return String(localized: "Not found yet")
     }
 
-    private func row(_ t: Terminal, current: String) -> some View {
+    /// A terminal's row: `checked` shows the checkmark, `selected` is what assistive tech hears (once per sheet).
+    private func row(_ t: Terminal, checked: Bool, selected: Bool, id: String) -> some View {
         Button {
             choose(t.id); dismiss()
         } label: {
             HStack {
                 Text(t.name).foregroundStyle(WB.ink).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
-                if t.id == current { Image(systemName: "checkmark").foregroundStyle(WB.accent).accessibilityHidden(true) }
+                if checked { Image(systemName: "checkmark").foregroundStyle(WB.accent).accessibilityHidden(true) }
             }
             .frame(maxWidth: .infinity, minHeight: WB.Metric.tapTarget, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(t.id == current ? .isSelected : [])
-        .accessibilityIdentifier("pick-\(t.id)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier(id)
     }
 
     /// A pick of FROM keeps TO while FROM still goes there, else fills in the likely destination.

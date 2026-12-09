@@ -59,6 +59,9 @@ public enum NearConstants {
     public static let candidatesMax = 3
     /// The FROM picker's `Near you` rows, at most (`nearYou`).
     public static let nearYouMax = 4
+    /// `nearYou` lists a terminal beyond the located ones only when its
+    /// quickest way there (walk or drive) is at most this many minutes.
+    public static let nearYouReachMinutes = 30
     /// `nearHold`: a show this long after the last confirming fix drops the
     /// terminal; a second fix counts once it is this much later than the first.
     public static let holdKeepMinutes = 15
@@ -537,16 +540,15 @@ extension Travel {
     /// terminals"; near/cases.json `nearYou`). The hold's terminal or
     /// candidates (`held`), then the terminals the rider could start from by
     /// `fix`: its closest terminal or candidates, then every other terminal
-    /// it gives a walk or drive value for and that isn't more than 20 km
-    /// away, the quickest to reach first (walk `hiMax`, then drive `hiMax`,
-    /// then id; no value last). Each once, only those in `listed` (the ids
+    /// not more than 20 km away whose quickest way there is at most
+    /// `NearConstants.nearYouReachMinutes`, the quickest first
+    /// (`NearGeometry.wayRank`). Each once, only those in `listed` (the ids
     /// `All terminals` lists; its order is not read), at most
     /// `NearConstants.nearYouMax`. None with nothing held, no readable table
-    /// or no precise grant, and none when the rows would be every listed
-    /// terminal (Woodstock's two docks). A fix that places nobody (stale,
-    /// moving, rough, close and imprecise…) leaves the held rows alone.
-    /// `fix` is the last fix `nearHold` acted on, with the `now` it was read
-    /// at. Names only: it changes no trip or answer. In memory only.
+    /// or no precise grant, and none when the rows would be one terminal
+    /// (`Closest to me` names it) or every listed terminal. A fix that places
+    /// nobody leaves the held rows alone. `fix` is the last fix `nearHold`
+    /// acted on, with its `now`. Names only; it changes no trip or answer.
     public static func nearYou(
         table: TravelTable?, fix: HereFix?, grant: LocationGrant, now: Date, held: [String], listed: [String]
     ) -> [String] {
@@ -562,10 +564,10 @@ extension Travel {
                 let cap = Int64(NearConstants.lineCapMeters)
                 let inReach = g.terminals.indices.filter { i in
                     let t = g.terminals[i]
-                    return g.crowCeilMeters(t) <= cap && (g.disc(t, .walk).hiMax != nil || g.disc(t, .drive).hiMax != nil)
+                    return g.crowCeilMeters(t) <= cap && g.wayRank(t)[0] <= NearConstants.nearYouReachMinutes
                 }
                 let ordered = inReach.sorted {
-                    let (x, y) = (g.reachRank(g.terminals[$0]), g.reachRank(g.terminals[$1]))
+                    let (x, y) = (g.wayRank(g.terminals[$0]), g.wayRank(g.terminals[$1]))
                     return x != y ? x.lexicographicallyPrecedes(y) : $0 < $1
                 }
                 reach = lead + ordered.map { g.terminals[$0].id }
@@ -575,7 +577,7 @@ extension Travel {
         var rows: [String] = []
         for id in held + reach where allowed.contains(id) && !rows.contains(id) { rows.append(id) }
         let shown = Array(rows.prefix(NearConstants.nearYouMax))
-        return shown.count == allowed.count ? [] : shown
+        return shown.count <= 1 || shown.count == allowed.count ? [] : shown
     }
 }
 
@@ -586,4 +588,12 @@ extension NearGeometry {
     /// A candidate's order: the smaller walk `hiMax`, then the smaller drive
     /// `hiMax`; a terminal with no value sorts after every terminal with one.
     func reachRank(_ t: NearTerminal) -> [Int] { [disc(t, .walk).hiMax ?? Int.max, disc(t, .drive).hiMax ?? Int.max] }
+
+    /// `nearYou`'s order: `min(⌈walk hiMax × 3 / 4⌉, drive hiMax)` minutes
+    /// (walk cells are 50 m), then walk `hiMax`; `Int.max` for no value.
+    func wayRank(_ t: NearTerminal) -> [Int] {
+        let walk = disc(t, .walk).hiMax
+        let walkMinutes = walk.map { Int(Travel.ceilDiv(Int64($0) * 3, 4)) } ?? Int.max
+        return [min(walkMinutes, disc(t, .drive).hiMax ?? Int.max), walk ?? Int.max]
+    }
 }

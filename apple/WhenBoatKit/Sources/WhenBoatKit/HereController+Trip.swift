@@ -83,9 +83,9 @@ extension HereController {
 
     /// The FROM picker's `Near you` rows among `listed` (the ids `All
     /// terminals` lists), `Travel.nearYou`: the located terminal or
-    /// candidates, then the terminals in reach of the fix `nearHold` last
-    /// acted on, the quickest first, at most 4; none when that is every
-    /// listed terminal. Empty with the switch off, without a precise grant,
+    /// candidates, then the terminals within 30 minutes of the fix `nearHold`
+    /// last acted on, the quickest first, at most 4; none when that is one
+    /// terminal or every listed terminal. Empty with the switch off, without a precise grant,
     /// or before anything is located. Names only; it changes no trip.
     public func nearYou(listed: [String]) -> [String] {
         guard let located else { return [] }
