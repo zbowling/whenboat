@@ -166,7 +166,7 @@ const commands = {
     await api('POST', `/v1/betaGroups/${groupId}/relationships/builds`, { data: [{ type: 'builds', id: buildId }] });
     console.log('added');
   },
-  // "What to Test" (en-US). UNVERIFIED: this call has not been run yet.
+  // "What to Test" (en-US).
   async 'what-to-test'(buildId, text) {
     const { json } = await api('GET', `/v1/builds/${buildId}/betaBuildLocalizations`);
     const loc = json.data.find((l) => l.attributes.locale === 'en-US');
@@ -179,9 +179,9 @@ const commands = {
     }
     console.log('set');
   },
-  // UNVERIFIED: the apps answer through ITSAppUsesNonExemptEncryption in
-  // Info.plist, so this has not been needed. Use it only if `builds` shows
-  // the encryption column empty.
+  // The apps answer through ITSAppUsesNonExemptEncryption in Info.plist, so
+  // this is not normally needed. Use it only if `builds` shows the
+  // encryption column empty.
   async 'set-encryption'(buildId) {
     await api('PATCH', `/v1/builds/${buildId}`, { data: { type: 'builds', id: buildId, attributes: { usesNonExemptEncryption: false } } });
     console.log('set');
@@ -211,7 +211,7 @@ const commands = {
     console.log(`attached build ${json.data.attributes.version}`);
   },
   // Replace one screenshot set with the PNGs in dir, in name order.
-  // Display types used so far: APP_IPHONE_67, APP_IPHONE_61,
+  // Display types used: APP_IPHONE_67, APP_IPHONE_61,
   // APP_IPAD_PRO_3GEN_129, APP_DESKTOP. --dry lists without changing.
   async screenshots(locId, type, dir, flag) {
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort();

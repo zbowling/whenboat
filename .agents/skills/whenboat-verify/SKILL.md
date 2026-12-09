@@ -90,6 +90,8 @@ End with a short table: product → checks run → result → where it ran
 (dev machine, simulator name, emulator image, CI). List anything you could not
 run and why (missing SDK, needs a physical device, needs owner credentials).
 Update `docs/testing.md` when you establish a new verified fact or a new gap.
+That page is where gaps live: don't mark code or other docs as unverified
+([`whenboat-writing`](../whenboat-writing/SKILL.md)).
 
 ## Reference
 

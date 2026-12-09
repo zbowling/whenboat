@@ -71,11 +71,9 @@ commit messages and PR text, never write legal opinions or speculation:
 nothing on whether data or content is licensed, copyrightable, permitted or
 risky; no "no-go", "gate" or "needs written permission" calls; no App Review
 or Play policy predictions about data rights; no drafted permission requests
-or letters; no summaries or readings of another party's terms. The owner's
-position, recorded as fact: timetables are published facts, and the
-operators are public agencies. Write plain facts instead: where data comes
-from (the feed or page URL), how it is fetched, when it was checked, and the
-attribution line the apps show. Real license texts and notices for
+or letters; no summaries or readings of another party's terms. Write plain
+facts instead: where data comes from (the feed or page URL), how it is
+fetched, when it was checked, and the attribution line the apps show. Real license texts and notices for
 third-party software, fonts and OpenStreetMap-derived data stay (`LICENSE`,
 `NOTICE`, `THIRD_PARTY_NOTICES.md`, the licenses pages), and the published
 terms and privacy pages are the owner's: only the owner changes them.
@@ -105,6 +103,7 @@ it is tied to a particular agent.
 | [`whenboat-feature`](.agents/skills/whenboat-feature/SKILL.md) | Any user-visible change: rules, strings, screens, settings, reminders, widgets, the API contract. It keeps Apple, Android and web in lockstep, starting from the spec and fixtures. |
 | [`whenboat-verify`](.agents/skills/whenboat-verify/SKILL.md) | After any change, before committing or pushing, and when CI fails. It runs lint, tests and builds for whatever you touched, plus the simulator, emulator and web acceptance recipes. |
 | [`whenboat-design`](.agents/skills/whenboat-design/SKILL.md) | Any visual or interaction work. It applies the design system (tokens, components, motifs, motion, accessibility) on each platform. |
+| [`whenboat-writing`](.agents/skills/whenboat-writing/SKILL.md) | Any text written into the repo: README, docs, AGENTS.md, code comments, commit messages, PR text, the changelog and store copy. It keeps text short, timeless and factual, and its scanner catches process residue, dated status and legal speculation. |
 | [`whenboat-release`](.agents/skills/whenboat-release/SKILL.md) | Shipping a build to TestFlight, the App Store or Google Play, with the owner's OK: build numbers, archive and upload, App Store Connect API steps, signed Android bundles. Runbook: [docs/release/ship-a-build.md](docs/release/ship-a-build.md). |
 
 **How we work:** one worktree per branch, then build, review, fix and
@@ -137,4 +136,8 @@ make assets          # brand assets from web/brand into every platform
 - CI lives in `.github/workflows/`, one workflow per product, path-filtered.
   GitHub Actions is the canonical build.
 - Docs: put a short summary in the nearest AGENTS.md and the detail in
-  `docs/`. Keep both accurate to what's built, and mark anything unverified.
+  `docs/`. Keep both accurate to what's built, and list what is unverified
+  in `docs/testing.md` or `docs/state.md`.
+- Writing: follow [`whenboat-writing`](.agents/skills/whenboat-writing/SKILL.md)
+  for every README, doc, comment, commit message and changelog entry, and
+  run its `slop-scan.py` on what you touched.

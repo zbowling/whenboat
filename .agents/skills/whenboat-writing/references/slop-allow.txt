@@ -1,0 +1,24 @@
+# Hits slop-scan.py should not report.
+#
+# One rule per line: <path glob> <pattern id or *> [text the line must contain]
+# The text is matched literally against the source line. Give a reason in a
+# comment above each rule. Prefer fixing the text to adding a rule.
+
+# The pages that state the no-legal-analysis rule name what it forbids.
+AGENTS.md legal never write legal opinions or speculation
+AGENTS.md legal licensed, copyrightable, permitted or
+AGENTS.md legal no "no-go", "gate" or "needs written permission" calls
+docs/release/open-source.md legal gives a legal opinion or speculates
+docs/release/open-source.md legal licensed, copyrightable, permitted or risky
+docs/release/open-source.md legal no "no-go", "gate" or "needs written permission" calls
+CONTRIBUTING.md legal never legal opinions
+docs/guides/agent-workflows.md legal no legal opinions
+
+# The release scripts stop at a real approval gate: uploads wait for the owner.
+.agents/skills/whenboat-release/scripts/* owner
+
+# The marketing pitch lists words the copy must avoid.
+docs/marketing/pitch.md puffery avoid "real-time"
+
+# A fact about old version ids, needed to read them.
+docs/data-pipeline.md build-history until 2026-12-07, before any multi-operator

@@ -1,12 +1,11 @@
 ---
 name: whenboat-design
-description: Apply and check WhenBoat's calm v3 "Sky panel" design (Helvetica only, blue and white, one sky panel, one playful boat-on-a-wave) on iOS/iPadOS/macOS/watchOS, Android and web. Use this for ANY visual or interaction work in this repo: a new screen, component, widget, Live Activity, Mac menu bar, empty or error state, color or font change, spacing tweak, or screenshot review, even if the request only says "make it look nicer" or names one platform. The owner rejected a busy design, so restraint is the core of this skill.
+description: Apply and check WhenBoat's calm v3 "Sky panel" design (Helvetica only, blue and white, one sky panel, one playful boat-on-a-wave) on iOS/iPadOS/macOS/watchOS, Android and web. Use this for ANY visual or interaction work in this repo: a new screen, component, widget, Live Activity, Mac menu bar, empty or error state, color or font change, spacing tweak, or screenshot review, even if the request only says "make it look nicer" or names one platform. Restraint is the core of this skill.
 ---
 
 # WhenBoat design
 
-The design is deliberately calm. The owner rejected an earlier version as
-"sooo busy… an AI slop poster" and chose a quiet one. Your job is to keep
+The design is deliberately calm; a busy earlier version was dropped. Keep
 it quiet while making each surface feel finished.
 
 ## 1. Read before you draw
@@ -54,8 +53,8 @@ platforms and in `tokens.md`.
 - Strings come from the engine, verbatim. Did you rephrase, abbreviate or
   add copy? Revert it.
 - Motion: a 200 ms cross-fade on a sailing change, plus the track's
-  motion on the app's answer panel only (DRAFT, built:
-  `docs/design/studies/motion/spec-draft.md`; ambient drift and bob,
+  motion on the app's answer panel only
+  (`docs/design/studies/motion/spec-draft.md`: ambient drift and bob,
   sail-offs, the playful wobble and splash). Nothing moves under reduced
   motion or with Wave motion off; widgets, the Live Activity, the watch
   and the menu-bar label stay static.
@@ -74,7 +73,8 @@ screenshots to `docs/screenshots/<platform>/`.
 
 ## 5. When the design itself changes
 
-Update `docs/design/*` first (and `history.md` if the direction moves),
+Update `docs/design/*` first (and `history.md` if the direction moves;
+write it with [`whenboat-writing`](../whenboat-writing/SKILL.md)),
 then the tokens on every platform, then the screenshots. Show the owner
 real-sized before and after renders with identical content. Taste decisions
 are theirs.

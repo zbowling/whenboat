@@ -78,3 +78,7 @@ apple/WhenBoatKit/.build/
 # Screenshot scratch (curated screenshots are committed under docs/screenshots)
 *.screenshot-tmp.png
 apple/Config/Local.xcconfig
+
+# Python bytecode (skill scripts)
+__pycache__/
+*.pyc

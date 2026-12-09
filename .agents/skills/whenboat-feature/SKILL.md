@@ -89,8 +89,9 @@ hero clock (`web/site`). The answer panel is one shared view per
 platform (`AnswerText` in `WhenBoatUI/Components.swift`, the private
 `AnswerText` in Android's `ui/MainScreen.kt`, `drawAnswer` on the web);
 change it there, not surface by surface. A new answer field also needs
-each scenario runner updated (they compare `text` field by field). Keep views dumb: they render `ClockState`/`Answer`
-and call the engine; they don't compute rules.
+each scenario runner updated (they compare `text` field by field). Keep
+views dumb: they render `ClockState`/`Answer` and call the engine; they
+don't compute rules.
 
 Decide Woodstock explicitly (same, gated, or not at all) and write the
 difference down. If a platform can't match (an OS limitation),
@@ -130,6 +131,8 @@ implement the closest honest behavior and record the difference in
    invariants changed.
 4. Commit per product (or one commit per feature touching all of them) with a
    message that says what changed for riders; CI must be green on every product.
+5. Write the docs, comments, commit message and the `CHANGELOG.md` line under
+   Unreleased with the [`whenboat-writing`](../whenboat-writing/SKILL.md) skill.
 
 ## Reference
 

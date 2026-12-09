@@ -41,7 +41,7 @@ launch `com.whenboat.app.watchkitapp` with the same arguments.
 
 ## 2. Reminder acceptance test (iOS)
 
-The brief's acceptance test: pick the 5:20 although an earlier boat is
+The test: pick the 5:20 although an earlier boat is
 catchable, 15 min travel + 5 min margin → exactly one 5:00 PM alert with the
 bundled horn.
 

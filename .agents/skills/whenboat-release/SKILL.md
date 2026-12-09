@@ -35,7 +35,7 @@ SKIP_ARCHIVE=1 $S/apple-upload.sh --upload <scratch>/release-N N <scratch>/apple
 node $S/asc.mjs wait-build com.whenboat.app N IOS              # also MAC_OS; com.whenboat.woodstock N IOS
 node $S/asc.mjs groups com.whenboat.app
 node $S/asc.mjs add-to-group <publicBetaGroupId> <buildId>
-node $S/asc.mjs what-to-test <buildId> "<owner-approved note>" # used for build 4; or type it in Test Details
+node $S/asc.mjs what-to-test <buildId> "<owner-approved note>" # or type it in Test Details
 node $S/asc.mjs submit-beta <buildId>
 # 4. App Store version: attach the build, screenshots (owner submits in App Store Connect)
 node $S/asc.mjs versions com.whenboat.app
@@ -43,7 +43,7 @@ node $S/asc.mjs attach-build <versionId> <buildId>
 node $S/asc.mjs screenshots <locId> APP_IPHONE_67 <dir> --dry
 # 5. Play: signed bundles for both flavors; upload and Send for review only after the owner's yes
 $S/android-bundles.sh <scratch>/release-N N <scratch>/android-N
-# 6. afterwards: testflight.md status, state.md, then a parity pass (runbook section 8)
+# 6. afterwards: testflight.md status, state.md, CHANGELOG.md, then a parity pass (runbook section 8)
 ```
 
 Run them from the main checkout or any worktree; every script reads the
@@ -58,14 +58,11 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-The scratch versions of these scripts shipped builds 1 to 3. Build 4's
-What to Test note went in with `asc.mjs what-to-test` (2026-12-08,
-runbook step 4). Otherwise the generalized versions here are recorded as
-syntax-checked and run offline only (usage, missing env, dry-run writes,
-the CI check against a real commit). Treat their first real run as
-UNVERIFIED and watch it.
+Apart from `asc.mjs what-to-test`, these scripts have run offline only
+(usage, missing env, dry-run writes, the CI check against a real commit).
+Watch the first real run of each.
 [references/asc-api.md](references/asc-api.md) lists each App Store
-Connect call and whether it has really been made.
+Connect call and whether it has been made against the real API.
 
 ## Don't
 
