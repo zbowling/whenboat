@@ -191,6 +191,14 @@ Golden Gate Ferry is the second source in `sfbay`, on in the config for staging 
 - **The District announces a change the feed doesn't have:** if any boat leaves earlier or stops running, add a `coverageCaps` entry at the change date with the notice's URL, and remove it when a corrected feed is out. An advisory can tell riders, but never changes an answer.
 - **Check the real feed locally:** save the ZIP as `service/.data/golden-gate/GTFSTransitData.zip` (git-ignored) or point `GOLDEN_GATE_FEED_ZIP` at it, and run `npm test`. A copy other than the one checked on 2026-12-06 runs the structural checks only.
 
+### Transcribed operators (Angel Island Tiburon Ferry, Treasure Island Ferry)
+
+Built 2026-12-08 and on in the config for staging and production in one commit, with sign-offs recorded by the agent session ([data-pipeline.md](data-pipeline.md) "Transcribed timetables"). As with Golden Gate, **they reach riders at your import run with `add_sources`**, after the board, whenboat.com and both Workers are deployed. Read each sign-off's `unconfirmed` list first (`service/src/regions/sfbay.ts`). To turn them off, revert that commit.
+
+- **Keeping one current:** nothing downloads anything, so nothing changes until someone edits the transcription (`service/src/regions/transcribed/`): its rows, `checked`, `through` and holidays. `/health` turns `degraded` a week before `through`. The Angel Island ferry posts each month's schedule when it's ready, so `through` is the last date it has posted. The Treasure Island page has no dates, so `through` may be at most 45 days past `checked`, and a test fails beyond that.
+- **A weather cancellation** (the Angel Island ferry posts them on its page): an owner advisory, never an edit.
+- **When San Francisco Bay Ferry takes over Treasure Island:** its feed will carry the route. Map its Treasure Island stop to `treasure-island`, and remove the transcribed source in the same commit.
+
 ## Alerts to configure
 
 | Alert | How | Action |

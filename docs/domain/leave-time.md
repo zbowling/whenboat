@@ -529,6 +529,17 @@ Built in all three engines and the service's `/departures`; pinned by
    first operator, `slug@source` for another), and keep `no estimate` for a
    pair two operators run. **Not built.**
 
+   **The transcribed operators (2026-12-08) add two
+   more such pairs.** Treasure Island Ferry boards at the Ferry Building
+   (its gate is the entry `sf-ferry-building@treasureislandferry`), and
+   the Angel Island Tiburon Ferry shares Golden Gate Ferry's Angel Island
+   landing. So San Francisco → Treasure Island and Angel Island →
+   Tiburon, 21 Main St read `no estimate from here`, while the reverse
+   directions are estimated from their own entries (`treasure-island`,
+   `tiburon-21-main`). Four-operator catalog cases in
+   `operators/cases.json` pin `pairOperators` and `locationApplies` for
+   them.
+
 **Carried-forward dates.** An operator that runs a set schedule can be
 published past the end of its feed's calendar by repeating its last weekly
 pattern, with its printed holidays applied

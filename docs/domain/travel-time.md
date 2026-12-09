@@ -408,6 +408,47 @@ table above):
 | tiburon | 1 | 6 | 0 | 0 |
 | angel-island | none (walk-only) | none | none | 0 |
 
+### The transcribed operators' terminals
+
+**Built 2026-12-08** for the Angel Island Tiburon Ferry and the Treasure
+Island Ferry ([data-pipeline.md](../data-pipeline.md), "Transcribed
+timetables"), and shipped in `tt-261205-d59d4878` with the other 16 entries
+unchanged ([data-pipeline.md](../data-pipeline.md), "Travel-time table"). Neither operator publishes stop coordinates
+or GTFS (and 511's copy is never used), so the points are
+**OpenStreetMap's**, read from the same norcal extract the graph is built
+from (data date 2026-12-05), plus Golden Gate Ferry's own GTFS gate at the
+Ferry Building. All of it is UNVERIFIED and owner-pending like the rest.
+
+- **`treasure-island`**: OSM node 9335172179, "Treasure Island Ferry
+  Terminal" (`foot` snaps it at 0 m). The drive point is `car`'s snap onto
+  Treasure Island Road, 131 m away. A drive from San Francisco or Oakland
+  crosses the Bay Bridge and is 254 (toll bridge, v1). There's no walk or
+  bike route over the west span (the existing landmarks pin that), so only
+  the island and Yerba Buena have walk and bike data.
+- **`tiburon-21-main`**: the Angel Island ferry's own pier, OSM node
+  1396367828 (network AITF), about 25 m from Golden Gate Ferry's. OSM tags
+  the pier `access=permit`, so `foot` snaps the stop 40 m away, on the
+  public end of Main Street. The walk routes there and `board` adds the
+  walk on to the stop to `hi`, as at Larkspur.
+- **`sf-ferry-building@treasureislandferry`**: Gate B, the same point as
+  Golden Gate Ferry's (its stop 43008), because the operator says "San
+  Francisco Ferry Building at Gate B". It's a third entry for the shared
+  terminal. No engine reads `slug@source` keys yet (rule 9), so San
+  Francisco → Treasure Island reads `no estimate from here`.
+- **Angel Island** needs no new entry: the Angel Island ferry lands at the
+  same Ayala Cove landing as Golden Gate Ferry. But the plain entry is the
+  terminal's first operator's, so Angel Island → Tiburon, 21 Main St has
+  no estimate either (rule 9).
+- **Credits.** OSM points need no operator credit. Treasure Island
+  Ferry's Gate B is Golden Gate Ferry's GTFS point, which the table
+  already credits.
+
+| Entry | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
+|---|---|---|---|---|
+| sf-ferry-building@treasureislandferry | 2 | 15 | 0 | 0 |
+| treasure-island | 1 | 5 (owner to time the landing's car park) | 0 | 0 |
+| tiburon-21-main | 1 | 6 (the operator points riders to public lots and street parking) | 0 | 0 |
+
 ### Format
 
 Three files, two of them like the timetable snapshot:

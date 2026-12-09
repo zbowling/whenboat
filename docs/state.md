@@ -37,6 +37,19 @@
   ([operations.md](operations.md), "Operators and standing schedules").
   The owner's sign-off still lists unconfirmed items
   (`service/src/regions/sfbay.ts`).
+- **Angel Island Tiburon Ferry** (Tiburon, 21 Main Street ↔ Angel Island)
+  and **Treasure Island Ferry** (the Ferry Building's Gate B ↔ Treasure
+  Island): built 2026-12-08. Neither publishes GTFS, so their timetables
+  are transcribed by hand from the schedules on their pages (never 511),
+  checked 2026-12-08: the Angel Island ferry through 2027-01-31 (its
+  page's last posted month), Treasure Island through 2027-01-17
+  ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
+  the config for staging and production with an agent-recorded sign-off,
+  and in the bundled timetable; they reach the API at the owner's
+  `add_sources` run. Store listings are unchanged (a draft is in the store
+  worksheet). The travel table holds their terminals (`treasure-island`,
+  `tiburon-21-main`, and Treasure Island Ferry's Gate B as
+  `sf-ferry-building@treasureislandferry`).
 - **Realtime (511 GTFS-RT): off in production.** Turning it on is the
   owner's call, and it needs a token.
 - **Bundled timetable** (every app and the web board): version
@@ -49,7 +62,10 @@
   Building, never a terminal) and the boarding line at Alameda Seaplane.
   Build 4 bundles `tt-261205-c541f28d` with a bike layer (bike cells
   across the water are 254), `TRAVEL_VERSION` 6, in every app and the
-  board.
+  board. On the branch with the transcribed operators (2026-12-08):
+  `tt-261205-d59d4878`, the same 16 entries byte for byte plus Treasure
+  Island, Tiburon (21 Main Street) and Treasure Island Ferry's Gate B,
+  190,680 B deflated.
 
 ## What's built, by platform
 

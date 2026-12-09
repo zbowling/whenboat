@@ -328,6 +328,15 @@ just do everything" didn't cover them ([§4](#4-principles)).
   just not even picking up on in this app, and we should."
   Copy names the two operators and still mustn't suggest WhenBoat covers
   every Bay Area ferry ([marketing/pitch.md](marketing/pitch.md)).
+- **Angel Island Tiburon Ferry and Treasure Island Ferry, built
+  2026-12-08** at the owner's request: Tiburon (21 Main Street) ↔ Angel
+  Island, and the Ferry Building (Gate B) ↔ Treasure Island. Neither
+  publishes GTFS, so their timetables are transcribed from the schedules
+  on the operators' pages, credited "Timetable data from Angel Island
+  Tiburon Ferry." and "Timetable data from Treasure Island Ferry."
+  ([data-pipeline.md](data-pipeline.md), "Transcribed timetables"). On in
+  the config and the bundled timetable; on the API from the owner's
+  `add_sources` run.
 
 ## 8. Where the specs live
 

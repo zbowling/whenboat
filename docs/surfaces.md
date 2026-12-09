@@ -602,6 +602,7 @@ The API and ingest publish data; they never compute a rider's answer.
 | `/departures` (server board) | `service/src/lib/board.ts`, a copy of `engine/board.ts` | none of the apps (they build boards locally) | `fx/boards/`, `fx/operators/` |
 | `/alerts` + owner advisories | `service/src/lib/advisories.ts`, CLI `service/tools/advisory.ts` | the advisory banner on every app and the board | `fx/advisories/` `serve` |
 | Ingest Worker `whenboat-ingest` | `service/src/ingest/` (realtime cron; the static import runs in `.github/workflows/ingest.yml`) | the published timetable | `service/test/unit/ingest.test.ts` |
+| Operators and transcribed timetables | `service/src/regions/sfbay.ts` (each operator's source, terminals and `enabledIn`), `service/src/regions/transcribed/` (operators with no GTFS: their printed tables, built into a feed by `service/src/lib/transcription.ts` and `lib/gtfs/source.ts`) | every surface's terminals, boards and credits, through the published timetable and the bundled snapshot; nothing in a client names an operator | `operators.test.ts`, `transcription.test.ts`, `fx/operators/` |
 | Bundled snapshot | `service/tools/bundle-snapshot.ts` → each app's bundle and `web/public/data/` | first launch and offline fallback everywhere | `service/test/unit/bundle.test.ts` |
 | Travel table | `service/tools/travel-table.ts`, `service/src/lib/travel/` | the estimate from where you are | `fx/travel/`, `travel-files.test.ts` |
 
