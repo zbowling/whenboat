@@ -14,7 +14,7 @@
 | Scope | What riders get | What it needs |
 |---|---|---|
 | **A. Typed minutes only** | A new `Getting there` choice (or the mode folded into `Bike, bus or another way`). The rider's typed or learned minutes; no estimate from location. | Spec, fixtures, the three engines' `GettingThere`, the footnote word, settings. No table change. |
-| **B. Estimated** | An estimate from where you are, like walk and drive today. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, a license review and a table-size check. All UNVERIFIED and for the owner. |
+| **B. Estimated** | An estimate from where you are, like walk and drive today. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, its data sources listed and a table-size check. All UNVERIFIED and for the owner. |
 
 ## Three different "mode" types
 

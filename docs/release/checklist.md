@@ -76,8 +76,9 @@ or production also need the owner's Cloudflare login.
   listings will too). Add it (iPhone, iPad, Android) to their scope before
   submitting it. It collects and sends the same data, so nothing else on
   them changes ([../privacy/inventory.md](../privacy/inventory.md#woodstock-by-whenboat)).
-- [ ] **Any change to `/privacy`, `/terms`, `/licenses` or `/support`** is
-  yours. The pages read as final now, so a change needs a new "Last
+- [ ] **Any change to `/privacy` or `/terms`** is yours. `/licenses` and
+  `/support` follow the public-files rule in `AGENTS.md` (data sources as
+  plain facts; 2026-12-08). A change to any of the four needs a new "Last
   updated" date.
 
 ## Data sources and names
