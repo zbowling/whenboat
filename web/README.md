@@ -88,7 +88,7 @@ Every site build (and `dev:site`) first cuts the home page's screenshot
 crops from `../docs/screenshots/` (`site/scripts/crops.mjs`).
 
 The site's one Worker script (`site/worker/`, `/api/*` only) is the
-private-beta sign-up: D1, Cloudflare Email Service, and the owner's
+private-beta sign-up: D1, Cloudflare Email Service, and two CLIs,
 `site/scripts/beta-retry-welcomes.mjs` and `beta-send-update.mjs` (dry run
 by default). Runbook: [`../docs/marketing/beta-signup.md`](../docs/marketing/beta-signup.md).
 

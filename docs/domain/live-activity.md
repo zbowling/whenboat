@@ -1,90 +1,67 @@
 # Live Activity: the leave countdown and "On my way"
 
-> **Owner decision 2026-12-06 (wording):** on the way the lead is
-> `You have` + time to get there (option A of the joint wording study,
-> web/brand/studies/words/; owner: "A: You have 14 min"), then
+> **Wording:** on the way the lead is `You have` + time to get there
+> (option A of the wording study, web/brand/studies/words/), then
 > `Departs in` near the end, with the claims `On track for` / `Might make`
 > / `Can't walk to … in time`. This settles open decisions 2 and 3. The
 > track marks match commute-model.md: buoy = be there by, pier = departure.
 >
-> **2026-12-07, built: bike.** A trip by bike reads location like walk and
-> drive ([travel-time.md "Bike"](travel-time.md#bike)): `Can't bike to the
+> **Bike.** A trip by bike reads location like walk and drive
+> ([travel-time.md "Bike"](travel-time.md#bike)): `Can't bike to the
 > 5:20 ferry in time`, maxAge 90 s, and **never** an arrival from the bike
 > band, as a drive: a bike's reach 0 is anything within about 500 m in a
 > straight line, and a 250 m bike cell could hold both shores of the
 > Oakland estuary, so a rider still riding along the far waterfront would
-> have lost the trip (review 2026-12-07). The trip keeps reading location
-> until departure. Pinned by `live/cases.json` `trip-bike-*` (6 cases,
-> `trip-bike-reach-0-not-arrived` and `trip-bike-reach-0-across-the-water`
-> among them; 110 in all), which the three engines pass.
+> lose the trip. The trip keeps reading location until departure. Pinned
+> by `live/cases.json` `trip-bike-*` (6 cases, `trip-bike-reach-0-not-arrived`
+> and `trip-bike-reach-0-across-the-water` among them; 110 in all), which
+> the three engines pass.
 >
-> **Fixtures exist (2026-12-07):** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
-> 104 hand-written cases (110 with the bike cases above) from `service/fixtures/live-content.mjs`, built on
+> **Fixtures:** [`live/cases.json`](../../service/fixtures/README.md#the-live-activity-live),
+> 110 hand-written cases from `service/fixtures/live-content.mjs`, built on
 > every **(recommended)** option below and the settled wording. Where this
 > page contradicted itself or the built commute model, the fixtures take the
 > conservative reading, listed under
 > [Pinned (fixtures, 2026-12-07)](#pinned-fixtures-2026-12-07); the fixtures
 > win over the prose.
 >
-> **Engines built (2026-12-07):** `liveContent` passes all 104 cases in
-> both clocks in TypeScript (`web/src/lib/engine/live.ts`, the reference),
-> Kotlin (`:core` `Live.kt`) and Swift (WhenBoatKit `LiveContent.make`,
-> `Live*.swift`), and each also reproduces `glance/cases.json` `live`'s
-> line and route.
+> **Engines:** `liveContent` passes every case in both clocks in TypeScript
+> (`web/src/lib/engine/live.ts`, the reference), Kotlin (`:core`
+> `Live.kt`) and Swift (WhenBoatKit `LiveContent.make`, `Live*.swift`), and
+> each also reproduces `glance/cases.json` `live`'s line and route.
 >
-> **Apps built (2026-12-07), on every (recommended) option:** the iPhone
-> Live Activity and Dynamic Island and the Android live countdown and trip
-> notification draw `liveContent`, with On my way (layer 2, WhenBoat only)
-> on both, and the review fixes under [Built: one rule on both
-> platforms](#built-one-rule-on-both-platforms). Woodstock's next shuttle
-> (13a) is built but **off** until the owner decides. Seen running: unit
-> tests, Robolectric renders and iOS simulator screenshots in demo mode
-> (scripted trips, never OS location). **Not seen:** anything on a physical
-> device, real background location, every probe under [Probes still to
-> run](#probes-still-to-run).
+> **Apps, on every (recommended) option:** the iPhone Live Activity and
+> Dynamic Island and the Android live countdown and trip notification draw
+> `liveContent`, with On my way (layer 2, WhenBoat only) on both; see
+> [Built: one rule on both platforms](#built-one-rule-on-both-platforms).
+> Woodstock's next shuttle (13a) is built but **off** until decided.
+> Checked by unit tests, Robolectric renders and iOS simulator screenshots
+> in demo mode (scripted trips, never OS location). **Not checked:**
+> anything on a physical device, real background location, every probe
+> under [Probes still to run](#probes-still-to-run).
 >
-> **Revision 4 of the spec, 2026-12-06; the decisions below are still the
-> owner's.** It answers the owner's request with the narrowest change,
-> folds in the owner's later direction from the same day, and lists every
-> consequence. Choices marked **(recommended)** are what's built and wait
-> for the owner's yes under [Open owner decisions](#open-owner-decisions).
-> Anything marked UNVERIFIED was not checked. Rules that change an approved
-> spec carry the label **owner decision 2026-12-06** and apply to an
+> Choices marked **(recommended)** are what's built and wait under
+> [Open owner decisions](#open-owner-decisions). Anything marked not
+> checked was not checked. Rules that change an approved spec apply to an
 > **active trip only**.
->
-> Revision 2 split the first draft's single "trip claim" into two layers,
-> framed the way there as time to get there, and added the arrival time,
-> the next boat, the rider's adjustment and Woodstock's next shuttle.
-> Revision 3 drew every state in one study
-> ([`web/brand/studies/live-activity/index.html`](../../web/brand/studies/live-activity/index.html))
-> and added `lines` and `ferry`. Revision 4 answers the review of
-> revision 3; what changed, and the three suggestions not taken as
-> written, are under [Revision 4 change notes](#revision-4-change-notes).
 
-The owner, verbatim (2026-12-06): "I want something in the dynamic island
-or lock screen to shows the count down of when to leave to make the boat.
-and if you started moving to towards the terminal if are going to make it
-or missed it. live activity thing."
+## The need
 
-Later the same day (owner direction, summarized, with the owner's own
-phrases quoted):
+A countdown on the Lock Screen and in the Dynamic Island for when to leave
+to make the boat, and, once you're moving toward the terminal, whether
+you'll make it or have missed it.
 
-- On the way it's "less about leave by time because you are leaving ...
-  you have this amount of time to get there", and "you're either beating
-  or not beating that estimate". "Ideally, you just stay above the green
-  line. You may fall below the red line there." They like the motion
-  draft's buoy, "but we just need to be clear".
-- The use case: at the office, "I just want to look and have a glance at
-  the timetable to see when should I leave if I wanted to make any one of
-  these boats", so they can tell someone picking them up when to come. Then
-  on the way: "did I leave too late?", and do they need to let that person
-  know?
-- Travel time is WhenBoat's estimate plus a personal adjustment, "add a
-  minute, subtract a minute, based on your typical pace", never a hard
-  value per commute.
-- Woodstock: "I'm shopping at Target and I want to walk over and catch the
-  thing home. Do I wrap up quickly?"
-- "I do want to keep this simple for this initial release."
+- On the way it's less about a leave-by time, because you've left: you
+  have this much time to get there, and you're either beating that
+  estimate or not.
+- At the office, a glance at the timetable says when to leave for each
+  boat, so you can tell someone picking you up when to come. On the way:
+  did I leave too late, and do I need to tell them?
+- Travel time is WhenBoat's estimate plus a personal adjustment (a minute
+  more or less for your typical pace), never a hard value per commute.
+- Woodstock: shopping nearby, do I wrap up quickly to walk over and catch
+  the shuttle home?
+- Keep it simple for v1.
 
 ## In one paragraph
 
@@ -121,8 +98,7 @@ around the next shuttle and the one after.
 
 ## What's built today
 
-As of 2026-12-06, before `liveContent` was built (code read for this
-page; details in
+The starting point, before `liveContent` (details in
 [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios),
 [platforms/android.md](../platforms/android.md#live-countdown-live-update)
 and [design/surfaces.md](../design/surfaces.md)):
@@ -166,8 +142,8 @@ and [design/surfaces.md](../design/surfaces.md)):
 - **Woodstock has none:** the Live Activity, Dynamic Island and Android
   live update are under [woodstock.md "Not in v1"](../design/woodstock.md#not-in-v1).
 
-So the first half of the request works today, after the rider arms an
-alert or taps Show on Lock Screen. This page keeps those starts, moves the
+So the countdown already worked, after the rider armed an alert or tapped
+Show on Lock Screen. This page keeps those starts, moves the
 text into one pinned engine function, and adds the rest.
 
 ## What this page assumes
@@ -180,13 +156,13 @@ text into one pinned engine function, and adds the rest.
   `inWindow` or the direction rule.
 - **The adjustment (`A`).** commute-model.md proposes one signed
   adjustment per FROM terminal, in whole minutes, range **−15…+30**
-  (its UNVERIFIED range), 0 when unset, for walk and drive only. This page
+  (its not checked range), 0 when unset, for walk and drive only. This page
   assumes exactly that, clamps to that range, and uses `A = 0` if that
   spec lands without it. It applies only to trips with location
   ([Claims](#claims-engine-rules)).
 - **Boarding lead (`B`).** `boardingLeadMinutes(routeId)` from the motion
   draft ([studies/motion/spec-draft.md §4.1](../design/studies/motion/spec-draft.md#41-when)):
-  10 minutes (owner-stated, UNVERIFIED), and a proposed 4 for the water
+  10 minutes (a rule of thumb, not checked), and a proposed 4 for the water
   shuttle (`77075`). Whichever spec lands first defines the constant. The
   strings `Likely boarding` and `The 5:20 PM ferry is likely boarding` are
   the motion draft's.
@@ -194,7 +170,7 @@ text into one pinned engine function, and adds the rest.
   [travel-time.md](travel-time.md#lookup-fix--band): `lo`, `hi`, `reach`,
   `observedAt`, `confident`, `maxAge` (walk 120 s, drive 90 s), `agePad`
   (3 min on both), the walk `moving` cutoff, the other-end rule and
-  last-boat slack. **One change (owner decision 2026-12-06):** the band
+  last-boat slack. **One change:** the band
   also exposes the two booleans `confident` is made of, `precise`
   (accuracy ≤ 30 m) and `agrees` (an earlier band at least 20 s older
   with a reach within 2 minutes). They are booleans, never an accuracy or
@@ -205,16 +181,16 @@ text into one pinned engine function, and adds the rest.
   (nullable). There are no arrival predictions in the data, and realtime
   is off in v1, so estimates appear only in fixtures.
 
-## Owner decision 2026-12-06: location during an active trip
+## Location during an active trip
 
 The approved location spec ([travel-time.md](travel-time.md)) says fixes
 are one-shot, only while the main screen shows, never continuous, never
 in the background, never in a Live Activity, and on Android never a
-location foreground service. The owner's request ("if you started moving
-towards the terminal ... going to make it or missed it") can't be met
-within those rules: the answer changes while the phone is in a pocket.
+location foreground service. Telling a rider on the way whether they'll
+make it can't be done within those rules: the answer changes while the
+phone is in a pocket.
 
-**Owner decision 2026-12-06** (the label for every changed doc): for an
+**The exception:** for an
 **active trip only**, in **WhenBoat only**, WhenBoat may read location
 continuously, including in the background, and may put the engine's claim
 into the Live Activity and the Android trip notification. Everything else
@@ -365,8 +341,8 @@ The design spends it where it matters most.
   nothing is re-armed: only the Lock Screen follows the next boat. Owner
   decision 7.
 - **How many.** It keeps switching until the last boat of the day, the
-  rider stops it, or iOS's 8-hour limit (recommended; the owner's "I could
-  work for 40 or 60 minutes" case). A cap is owner decision 6.
+  rider stops it, or iOS's 8-hour limit (recommended; it covers a rider who
+  works on for 40 or 60 minutes). A cap is owner decision 6.
 - **The last boat** has no next: after its last call the activity shows
   the main screen's words, `No more boats today` over `Next: tomorrow
   7:10 AM ferry · leave by 6:50 AM`, with `8:10 ferry departs in` and its
@@ -412,7 +388,7 @@ a UI label, not an engine string.
 | Entry point | How | Status |
 |---|---|---|
 | Reminder sheet, beside Show on Lock Screen | starts or reuses the activity and starts the trip | **(recommended)** |
-| The leave alert's notification action `On my way` | iOS: `UNNotificationAction` with `.foreground`; the app's notification delegate receives the action (not a URL) after unlock and starts the trip. Android: an explicit, immutable `PendingIntent` to the app's own non-exported component. Whether either keeps while-in-use access: UNVERIFIED (probes P3, A2) | **(recommended)** |
+| The leave alert's notification action `On my way` | iOS: `UNNotificationAction` with `.foreground`; the app's notification delegate receives the action (not a URL) after unlock and starts the trip. Android: an explicit, immutable `PendingIntent` to the app's own non-exported component. Whether either keeps while-in-use access: not checked (probes P3, A2) | **(recommended)** |
 | The `On my way` button on the Live Activity | opens WhenBoat to that sailing's reminder sheet, where the rider taps **On my way**. The link only navigates. | **(recommended)** |
 | The main screen (commute-model.md proposes it) | the same in-app button | with commute-model.md |
 | Automatically when the rider starts moving | needs background location or motion data | **not in v1** ([Later](#later)) |
@@ -437,18 +413,18 @@ a UI label, not an engine string.
 
 A trip starts **without location** (layer 1 only: `You have`, no claims,
 no arrival detection) when the switch is off, the grant isn't precise, the
-mode isn't walk, bike (specced 2026-12-07) or drive, the platform is iPad (owner decision 14), or on
+mode isn't walk, bike or drive, the platform is iPad (owner decision 14), or on
 Android when exact alarms aren't allowed. It starts **with location**
 otherwise:
 
 - **iOS:** a `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`,
   in `CoreLocationProvider` only. Configuration: `.automotiveNavigation`
   for drive; for walk `.fitness` or `.otherNavigation`, whichever probe P1
-  finds better for cadence, stationary pauses and battery (UNVERIFIED); for
-  bike `.fitness` (a ride; UNVERIFIED, the same probe).
+  finds better for cadence, stationary pauses and battery (not checked); for
+  bike `.fitness` (a ride; not checked, the same probe).
   `.maritime` doesn't apply: the rider isn't on the boat.
 - **Android:** a foreground service of type `location`, started from the
-  visible activity (or the notification action, UNVERIFIED), with
+  visible activity (or the notification action, not checked), with
   `LocationManagerCompat.requestLocationUpdates`, no Play services and no
   minimum distance (so fixes, which run the gate, keep coming while the
   rider stands still).
@@ -504,7 +480,7 @@ rider tap; Android stops the service. The trip continues without location
   "for the next update", and a session "may be resumed ... when the app is
   next run". The app resumes it only after the gate passes; otherwise it
   creates no session, or invalidates the one it made to check. Whether a
-  session the app never resumes ends by itself is UNVERIFIED (probe P13).
+  session the app never resumes ends by itself is not checked (probe P13).
   The trip's follow state comes back from the running activity's content;
   the bands and any pending "can't" start empty.
 - **Android.** `onStartCommand` returns `START_NOT_STICKY`; nothing
@@ -514,7 +490,7 @@ rider tap; Android stops the service. The trip continues without location
   both again on every fix. An `ELAPSED_REALTIME_WAKEUP`
   `setExactAndAllowWhileIdle` alarm at `P` stops the service (never
   `setTimeoutAfter` alone; whether a timeout cancels a foreground-service
-  notification is UNVERIFIED).
+  notification is not checked).
 - **Tests.** One per condition on each platform: an ended or dismissed
   activity, a stopped trip, departure, the cap, the switch, a lost or
   reduced grant, Live Activities off, a blocked channel, notifications
@@ -565,8 +541,8 @@ doesn't meet it clears it.
   sailing, never on `now` (except usability). It changes only when a band
   arrives or expires.
 - **The rider's own minutes don't enter the claim.** `T` sets the
-  countdown; on the way, the band is the estimate. That is the owner's
-  "you're either beating or not beating that estimate".
+  countdown; on the way, the band is the estimate, and the rider is either
+  beating it or not.
 
 ### Moving to the next boat, and back
 
@@ -611,7 +587,7 @@ doesn't meet it clears it.
   needs a cell under the fix's disk with a path of at most one table unit
   (50 m) to a gate and a straight line minus `r` under 100 m, so the rider
   is within about 160 m of a gate. A 150 m fix can no longer qualify (it
-  would have reached about 400 m). UNVERIFIED at real terminals and indoors
+  would have reached about 400 m). Not checked at real terminals and indoors
   (probe P9).
 - **Drive never latches `arrived`.** At the drop-off point (`reach = 0`)
   parking and the walk are still ahead. Location and claims keep running
@@ -664,8 +640,7 @@ run over 3 m/s on walk, a rough fix). In every case:
 
 ### Why GPS only
 
-The owner asked whether to use motion or health sensors ("see if it seems
-like you're stepping"). v1 reads **GPS only, and only while a trip runs**:
+Motion or health sensors could tell whether the rider is walking. v1 reads **GPS only, and only while a trip runs**:
 
 - **Another permission.** iOS Motion & Fitness (`NSMotionUsageDescription`,
   its own prompt), Android `ACTIVITY_RECOGNITION` (a runtime permission
@@ -823,7 +798,7 @@ Line = { text, spoken, timer?: { target }, plain?: Line }    // a timed line: te
   the followed boat (both edges exact, as in the motion draft). Spoken
   `The 5:20 PM ferry is likely boarding`. No warning glyph here, on
   purpose: the in-app track draws the engine's `track.boarding.glyph`
-  before the same words (owner, 2026-12-07, in place of the time), but
+  before the same words (in place of the time), but
   the Live Activity and the Android live notification keep the caption as
   bare text. Their compact glyph slot already says what the number counts
   to, and a second small symbol in a lock-screen row would compete with
@@ -946,8 +921,8 @@ This surface keeps it:
   reliably (no server state about riders; iOS suspends the app).
 - **Rounding.** iOS's timer rounds **up** to the second (719.5 s shows
   `12:00`), at most one second more than the engine's floor (verified on
-  macOS 27.2's formatter, assumed the same on iOS: UNVERIFIED). Android's
-  rounding is UNVERIFIED. A sub-second difference in `mm:ss` isn't a
+  macOS 27.2's formatter, assumed the same on iOS: not checked). Android's
+  rounding is not checked. A sub-second difference in `mm:ss` isn't a
   minute claim; whole minutes in the system's own words are owner
   decision 17.
 - **Spoken text never contains a relative duration.** It stays true for
@@ -1040,13 +1015,13 @@ draws the same slots: the **big row**, the **arrival**, **`lines[0]`** and
 study [`web/brand/studies/live-activity/index.html`](../../web/brand/studies/live-activity/index.html)
 (render it to `index-all.png` with `web/brand/studies/shoot-file.mjs`;
 the render isn't committed; static, one instant per frame; not checked on
-a device). `trip.html` in the same folder is revision 2's
-study, kept until the owner has seen both.
+a device). `trip.html` in the same folder is an earlier study, kept for
+comparison.
 
 ### Colors
 
-Built 2026-12-08 after the owner's report on build 4 ("oh that live
-activity dark mode looks unreadable"). Every color in the activity comes
+Built because the dark-mode activity was reported unreadable on build 4.
+Every color in the activity comes
 from one **palette** (`LivePalette`, WhenBoatUI), never the app's dynamic
 tokens. The palette is plain sRGB values chosen once per presentation
 from one reading of the appearance, so the background tint, the words and
@@ -1083,8 +1058,8 @@ Screen and in the compact and expanded island, in the light and the dark
 appearance, with Increase Contrast (every trip state in dark), at xxLarge
 (every trip state) and with the appearance switched while the activity
 ran. The simulator drew the Lock Screen activity in the dark set in both
-appearances and after each switch, so the owner's unreadable screen was
-not reproduced there. Every color measured its palette value (to
+appearances and after each switch, so the unreadable screen was not
+reproduced there. Every color measured its palette value (to
 within 1 per channel) on its ground. On the Lock Screen panel #0D2038: `ink2` #93A6C0 (the route,
 the tags, the second line, the dock) 6.60:1; the accent #6EAEFF (`You
 have`, `Stop` and its capsule) 7.15:1; `ink` #EAF2FF (the timer, the
@@ -1095,9 +1070,9 @@ the island, on black: `ink2` 8.46:1, the accent and `Stop`'s capsule
 Contrast). The bar's empty track (#263549 on #0D2038, 1.32:1) is
 the one part under 3:1; the fill and the glyphs carry the progress.
 
-**UNVERIFIED (device):** everything above on a device, including the
-owner's report itself. The cause above is the one consistent with that
-report, but it has not been seen on a device. Also unseen: the Lock
+**Not checked (device):** everything above on a device, including the
+reported unreadable screen. The cause above is the one consistent with
+that report, but it has not been seen on a device. Also unseen: the Lock
 Screen's light set (no simulator drew it), which appearance a device's
 Lock Screen gives the activity (it may follow the wallpaper), StandBy,
 the minimal island (two activities at once) and Always-On. One more
@@ -1105,7 +1080,7 @@ risk, seen only on the simulator: after a fresh install, while iOS's
 `Allow` question for the app's Live Activities is unanswered, it drops
 the app's updates to the activity it shows. A rider's first `On my way`
 starts the activity and the trip together, so on a device the trip may
-not show until the next update after `Allow` (UNVERIFIED).
+not show until the next update after `Allow` (not checked).
 
 ### The bar
 
@@ -1116,7 +1091,7 @@ small pier) at the trailing end. It's drawn with
 - **Countdown.** `start = boardingFrom − W`, `end = boardingFrom`, with
   the motion draft's `W = max(60, ceil10(T + M + 20))` minutes. The fill
   reaches the dock when boarding likely starts and stays full after its
-  end (UNVERIFIED that a finished `ProgressView(timerInterval:)` holds),
+  end (not checked that a finished `ProgressView(timerInterval:)` holds),
   matching the in-app track, where the boat docks at boarding start and
   sits under `Likely boarding` (here without the track's warning glyph;
   see `boarding` above). The hollow **buoy** marks `leaveBy`, as
@@ -1126,7 +1101,7 @@ small pier) at the trailing end. It's drawn with
 - **On a trip** (owner decision 4). `start = trip.startedAt`, `end = P`.
   The **boat is parked at the dock**: it is the destination, still, never
   a moving thing. The fill is time used. The **buoy** marks `beThereBy`,
-  the owner's "green line": stay before it. The dock is departure, the
+  the "green line": stay before it. The dock is departure, the
   "red line". There is **no "you" marker in v1**: a GPS-placed mark on the
   same track as a boat would read like a ride-share map of both of you,
   which the motion draft forbids. The words carry the claim.
@@ -1146,7 +1121,7 @@ small pier) at the trailing end. It's drawn with
 
 ### iPhone: Lock Screen (and the banner on devices without the island)
 
-Top to bottom, within Apple's 160 pt height (UNVERIFIED fit at the
+Top to bottom, within Apple's 160 pt height (not checked fit at the
 largest text sizes; probe P11):
 
 | Row | Content |
@@ -1180,12 +1155,12 @@ largest text sizes; probe P11):
 | Expanded bottom | the big row with `On my way` or `Stop` trailing, `lines[0]`, `lines[1]`, then the bar. The bar goes first when space is short; the claim or `cannot` sentence and its `Next:` line never do. |
 
 The route is left out of the expanded view so it fits in 160 pt (height
-limit for the island UNVERIFIED); the Lock Screen and VoiceOver carry it.
+limit for the island not checked); the Lock Screen and VoiceOver carry it.
 
 **The location indicator.** A `CLBackgroundActivitySession` shows the
 system's "Blue StatusBar/Pill" (CoreLocation header). On island iPhones it
 may share the island with WhenBoat's activity and push it into the minimal
-presentation for the whole trip (UNVERIFIED; probe P14). If it does, the
+presentation for the whole trip (not checked; probe P14). If it does, the
 minimal glyph and ring are the trip's main glance, which is why minimal
 carries the glyph that says what it counts to.
 
@@ -1199,7 +1174,7 @@ Can't walk to the 5:20` after a `cannot` move), then the tags. Updates may
 be limited to alerting ones there (`isActivityUpdateReduced`), so a claim
 can be older on the watch than on the phone; its stale switch still
 applies. The `cannot` alert's title and body show on the watch. The watch
-app needs nothing. What the watch draws without `.small` is UNVERIFIED
+app needs nothing. What the watch draws without `.small` is not checked
 (probe P5).
 
 ### iPad, Mac, web, CarPlay
@@ -1210,11 +1185,11 @@ app needs nothing. What the watch draws without `.small` is UNVERIFIED
   the background-location review case. Owner decision 14.
 - **Mac:** none. ActivityKit is unavailable on macOS; the system may show
   an iPhone's activity in the Mac menu bar (macOS 26+, mechanism
-  UNVERIFIED). The Mac app never uses location.
+  not checked). The Mac app never uses location.
 - **Web board:** none. The engine and fixtures only, for parity. The
   foreground alert sheet is unchanged.
 - **CarPlay:** the system shows Live Activities there and buttons don't
-  act (Apple's article; UNVERIFIED which family). A drive trip's content
+  act (Apple's article; not checked which family). A drive trip's content
   is glanceable as is; nothing asks for a tap.
 
 ### Android: Live Update
@@ -1276,7 +1251,7 @@ updating it by id. The horn alert keeps its own (null tag, reminder id).
   `lastCall`, the next one). Owner decision 16.
 - **Wear OS:** an unpromoted ongoing notification isn't bridged to a
   watch; a promoted Live Update may be on Wear OS 7, depending on the OEM
-  (UNVERIFIED). `setLocalOnly(true)` keeps it off watches (owner decision
+  (not checked). `setLocalOnly(true)` keeps it off watches (owner decision
   16).
 
 ### The stale switch on every surface
@@ -1300,7 +1275,7 @@ Woodstock riders "catch whichever one comes next" and decide on the spot
 the Live Activity, Dynamic Island and Android live update, so it is its
 own owner decision, split in two:
 
-- **13a, the countdown (recommended for v1; built 2026-12-07 but off until
+- **13a, the countdown (recommended for v1; built but off until
   the owner approves it, `LiveFeatures`, so Woodstock still follows
   [woodstock.md "Not in v1"](../design/woodstock.md#not-in-v1)).** Started
   from the main screen: `Show on Lock Screen` under the answer (the next
@@ -1337,7 +1312,7 @@ own owner decision, split in two:
 - **13b, Woodstock trips with location: Later.** A 7–10 minute walk gains
   little from a claim, and it would add background location, a
   foreground-service declaration and their review cases to Woodstock.
-  Revision 3's design (silent `cannot` moves, `You're at the dock`, the
+  The earlier design (silent `cannot` moves, `You're at the dock`, the
   other-end rule) is kept for then.
 
 ## Keeping it current without push
@@ -1356,7 +1331,7 @@ the bar and the ring keep moving, and at `staleAt` the view switches to
 the fallback by itself, **once**. That one switch is the only change iOS
 guarantees, so the fallback is written to stay true afterwards (the
 timeline's last column). That iOS re-renders at `staleDate` with the app
-suspended or killed is UNVERIFIED (probe P12); every guarantee here rests
+suspended or killed is not checked (probe P12); every guarantee here rests
 on it.
 
 **iOS, a trip.** Location updates keep the app running in the background
@@ -1373,7 +1348,7 @@ death the fallback isn't known, so the countdown is withdrawn until a
 verified board brings it back (never a rosier face).
 
 - **Boundaries are exact.** Every look at a posted face's `staleAt` is
-  `setExactAndAllowWhileIdle(RTC_WAKEUP)` (built 2026-12-07; the draft's
+  `setExactAndAllowWhileIdle(RTC_WAKEUP)` (built; the draft's
   non-waking `RTC` would leave `Leave now` for a boat the rider can no
   longer reach on screen in Doze or on Always On, and a chronometer runs
   negative past its target); other looks stay non-waking. During a
@@ -1381,7 +1356,7 @@ verified board brings it back (never a rosier face).
   and the service also re-evaluates on `SCREEN_ON`. The app already
   declares `SCHEDULE_EXACT_ALARM`. Today's inexact `set(RTC)` may deliver
   up to about 75% of its lead time late (AOSP `maxTriggerTime`;
-  UNVERIFIED on 36.1), long enough to leave `Leave now` up after last
+  not checked on 36.1), long enough to leave `Leave now` up after last
   call, so it is no longer used for these.
 - **Without exact alarms** (`canScheduleExactAlarms()` false), Android
   never posts content whose truth ends before `endAt`: it posts the
@@ -1415,11 +1390,10 @@ count on the real clock.
 
 WhenBoat sends nothing and stores nothing new. The operating system may
 mirror the activity to a paired watch, CarPlay and possibly the Mac menu
-bar (paths UNVERIFIED), and keeps an ended activity's content for up to 4
+bar (paths not checked), and keeps an ended activity's content for up to 4
 hours. What changes is that, during a trip the rider started, location is
 read continuously and the engine's claim is shown outside the app. Each
-line below changes in travel-time.md (not edited here) with the label
-**owner decision 2026-12-06**, for an active trip only:
+line below changes in travel-time.md, for an active trip only:
 
 | travel-time.md | Line today | During an active trip |
 |---|---|---|
@@ -1450,14 +1424,13 @@ it's going. Android: the trip notification is `VISIBILITY_PRIVATE`, so a
 Lock Screen set to hide sensitive content shows only the fallback.
 Notification history records the non-silent `cannot` post's title and text
 (it's an interruptive post); whether silent, only-alert-once ongoing posts
-are recorded is UNVERIFIED (probe A4). iOS has no per-notification
+are recorded is not checked (probe A4). iOS has no per-notification
 equivalent; whether `.privacySensitive()` redacts parts of a Live Activity
-on a locked phone is UNVERIFIED (probe P16).
+on a locked phone is not checked (probe P16).
 
 ## Consequences
 
-Each changes in the same change as the code, with the label "owner
-decision 2026-12-06".
+Each changes in the same change as the code.
 
 - **Permissions.**
   - iOS: still When In Use only; no new prompt (the Settings switch stays
@@ -1483,7 +1456,7 @@ decision 2026-12-06".
 - **Background modes.** `UIBackgroundModes` gains `location` in WhenBoat
   only. Every install carries it, whether or not the rider uses trips.
   The macOS build of the shared Info.plist probably ignores it
-  (UNVERIFIED).
+  (not checked).
 - **App Review.** Guidelines 2.5.4 (background location for its intended
   purpose), 5.1.5 (location directly relevant, explained in the app) and
   5.1.1(ii) (purpose strings complete). The case: a visible tap starts
@@ -1492,7 +1465,7 @@ decision 2026-12-06".
   the Bay sees no claims and may call the mode unused, and demo mode never
   uses OS location. Recommended: review notes with a screen recording of a
   real trip. Whether App Store Connect warns about a missing Always string
-  with the `location` mode is UNVERIFIED.
+  with the `location` mode is not checked.
 - **Play.** App content → Foreground service permissions for
   `FOREGROUND_SERVICE_LOCATION` (functionality, impact if interrupted, a
   video of the rider starting it, a use case), the precise-location
@@ -1500,7 +1473,7 @@ decision 2026-12-06".
   Updates guidance (ongoing, user-initiated, time-sensitive) fits a trip;
   today's automatic start 3 hours before leave-by may stretch it. Exact
   alarm use stays `SCHEDULE_EXACT_ALARM` (rider-granted). All read through
-  summaries: UNVERIFIED wording.
+  summaries: unchecked wording.
 - **Source checks and tests that change on purpose.** Apple
   `HereChecksTests`: `purposeStringsAndNoBackgroundLocation` (now expects
   the `location` mode in WhenBoat only and the new strings),
@@ -1526,7 +1499,7 @@ decision 2026-12-06".
 - **Store labels.** App Store privacy label unchanged while processing
   stays on the device (Apple's "not collected"); privacy manifests
   unchanged; Play Data safety unchanged while nothing leaves the device
-  (UNVERIFIED with a foreground service). Store and site copy that said
+  (not checked with a foreground service). Store and site copy that said
   location is used "only while it's open" now adds "and during a trip you
   start with On my way" (whenboat.com, the privacy page and the apps page
   changed 2026-12-08; travel-time.md lists the places).
@@ -1535,7 +1508,7 @@ decision 2026-12-06".
   last-boat `cannot` and at departure; iOS `stationary` pauses; one
   evaluation per 20 s; updates only on change or renewal. Suggested
   Android values: a fix every 15–30 s on walk, balanced power on drive, no
-  minimum distance (all UNVERIFIED). Measure a 20-minute walk and a
+  minimum distance (all unchecked). Measure a 20-minute walk and a
   30-minute drive on devices before shipping (probes P1, A1).
 - **Demo and screenshots.** Demo mode never calls OS location. A
   debug-only scripted trip (injected fixes, tagged `Demo location`) drives
@@ -1568,7 +1541,7 @@ decision 2026-12-06".
 - **The alerting update** (WhenBoat `cannot`) is a system alert, read like
   a notification. No other announcements while walking.
 - **TalkBack:** the notification's title and text are the display strings;
-  whether TalkBack reads the chronometer, and how, is UNVERIFIED (probe
+  whether TalkBack reads the chronometer, and how, is not checked (probe
   A5). The text always carries the clock times, so nothing depends on it.
 - **Reduce Motion:** the bar is drawn static at the last update's
   fraction; content changes use no transition (`.contentTransition(.identity)`);
@@ -1578,7 +1551,7 @@ decision 2026-12-06".
   a fixture-driven view test pins that the `cannot` sentence and its
   `Next:` line survive the largest size.
 - **Always On:** time text may drop seconds or show dashes at reduced
-  luminance (SwiftUICore docs); how `mm:ss` looks is UNVERIFIED (probe P7).
+  luminance (SwiftUICore docs); how `mm:ss` looks is not checked (probe P7).
 
 ## Fixture plan
 
@@ -1766,7 +1739,7 @@ written, and where a case differs from them the case wins.
    commute-model.md's `6:05 ferry instead · arrives 6:30` (its open
    question 10). Each is one string to change if the owner picks otherwise.
 4. **Buffer 0** (a rider's choice; commute-model.md's default was 0 and
-   is 5 since 2026-12-07, Woodstock 2) makes be-there-by the
+   is 5, Woodstock 2) makes be-there-by the
    departure. The trip caption is then commute-model.md's `For the 5:20
    ferry`; under a claim `lines[1]` is null (`Be there by 5:20` would only
    repeat the departure); the buoy sits at the pier, so it is dropped from
@@ -1882,8 +1855,7 @@ unchanged.
 
 ## Built: one rule on both platforms
 
-Review of the built apps, 2026-12-07. Where iOS and Android did something
-different, both now do the same, built on the reading that never claims
+Where iOS and Android could differ, both do the same, built on the reading that never claims
 more than the evidence supports. Each is pinned by a test on each platform
 (WhenBoatKit `LiveActivityRunTests`, `HereChecksTests`; Android
 `LiveTripTest`, `LiveTripModeTest`, `LiveNotificationTest`).
@@ -1907,7 +1879,7 @@ more than the evidence supports. Each is pinned by a test on each platform
   trip from a notification is never a walk (a false "can't" is the costly
   error). Until 1.1, `auto` (`Walk or drive`) took the mode the main screen
   chose for that pair (owner decision 23); with `Walk or drive` removed
-  (owner decision 2026-12-08) every setting names its own mode, a stored
+  every setting names its own mode, a stored
   `auto` reads as the walk, and the main screen's chosen mode is no longer
   passed in (iOS `LiveTripMode.mode(gettingThere:ownTime:)`, Android
   `liveTripMode(gettingThere, ownTime)`).
@@ -1968,17 +1940,17 @@ more than the evidence supports. Each is pinned by a test on each platform
 - **iOS, larger text:** the Lock Screen and the expanded island scale with
   Dynamic Type (capped at xxLarge); at xLarge the bar goes, at xxLarge
   `lines[1]` too unless it's the `Next:` line after a `cannot`. The fit in
-  160 pt at each size is UNVERIFIED on a device (probe P11).
+  160 pt at each size is not checked on a device (probe P11).
 - **iOS, Reduce Motion:** the still bar is drawn at the instant of the last
   update (`LiveActivityState.postedAt`), so `Leave now` never shows an
   empty bar.
 - **iOS, the buttons:** a 44 pt tap area around the same capsule (whether
-  the Lock Screen honors the larger area is UNVERIFIED on a device). With
+  the Lock Screen honors the larger area is not checked on a device). With
   tags on the route row the button moves under `lines[1]`, and its row is
   drawn even when there is no `lines[1]` (a trip on track with no buffer),
   so `Stop` never disappears. The words there are one VoiceOver element on
   the line that carries them, and the button is its own, so VoiceOver
-  reaches it (whether it does on a device's Lock Screen is UNVERIFIED).
+  reaches it (whether it does on a device's Lock Screen is not checked).
 
 **Platform differences kept on purpose** (the platforms can't do the same):
 
@@ -1989,13 +1961,13 @@ more than the evidence supports. Each is pinned by a test on each platform
 | `On my way` on the Lock Screen | opens the reminder sheet (a URL never starts location) | starts the trip at once (an explicit, immutable intent to the visible app) |
 | `Stop` on the Lock Screen | on a trip with location | on every trip |
 | The bar's boat | the fill moves by itself | moves only when the notification is reposted (at most once a minute on a trip, at `nextChangeAt` otherwise) |
-| `Leave now` text | in its slots | the two lines may wrap under the headline; whether the expanded template keeps the bar then is UNVERIFIED on a device |
+| `Leave now` text | in its slots | the two lines may wrap under the headline; whether the expanded template keeps the bar then is not checked on a device |
 | On my way with other minutes than the running countdown | a new activity with the tapped minutes replaces it (ActivityKit's attributes can't change), only after the engine offers On my way with them; its follow starts afresh | the running countdown takes the sheet's minutes and keeps its follow |
 | The arrival after a `cannot` move | the island's trailing corner and the Lock Screen's column switch to the next boat's `Arrives 6:30` ([Moving to the next boat](#moving-to-the-next-boat-and-back)), with `Next: 6:05 ferry · arrives 6:30` under the claim | no column: the notification's one text line leaves the arrival out when `lines[1]` already says it (`LiveNotification.parts`), as the spoken sentence does on both. Owner question: whether the iOS column should go blank instead |
 
 ## Later
 
-Not in v1 (the owner: "keep this simple for this initial release"):
+Not in v1, to keep it simple:
 
 - **Learned personal travel times** (the rider's own typical time to the
   terminal): needs background processing and history, which "really makes
@@ -2019,18 +1991,16 @@ Not in v1 (the owner: "keep this simple for this initial release"):
 
 ## Open owner decisions
 
-1. **Approve trips with location** under "owner decision 2026-12-06",
-   WhenBoat only, active trip only, including background location
+1. **Approve trips with location**, WhenBoat only, active trip only, including background location
    (recommended). **Built** on iPhone and Android, with the privacy docs
    updated to match (`docs/privacy/inventory.md`, `web/src/pages/privacy.md`,
    travel-time.md); none of it may ship without this yes and decision 24.
-2. **On-the-way wording and its timer.** `Be there in 12:00` (revision 3)
+2. **On-the-way wording and its timer.** `Be there in 12:00` (an earlier draft)
    reads like a navigation ETA ("you'll be there in 12 minutes"), the
-   opposite of the owner's "you have this many minutes to get there", so
-   it's dropped. Each option below can only read as a deadline:
+   opposite of "you have this many minutes to get there", so it's
+   dropped. Each option below can only read as a deadline:
    - **`You have 12:00`** to be-there-by, then `Departs in` (recommended:
-     the owner's words, and commute-model.md's main-screen `You have 14
-     min`). Captions `Be there by 5:15 · 5:20 ferry` / `Be there by 5:15`.
+     it matches commute-model.md's main-screen `You have 14 min`). Captions `Be there by 5:15 · 5:20 ferry` / `Be there by 5:15`.
    - `Get there within 12:00`, or `12:00 to get there` (the timer first).
    - **Option A:** `Departs in` the whole way, with `Be there by 5:15` as
      the caption and the buoy on the bar. It never freezes or jumps before
@@ -2099,14 +2069,14 @@ Not in v1 (the owner: "keep this simple for this initial release"):
     - long countdowns: an activity can start up to 8 hours (iOS) or 3
       hours (Android) ahead, so the compact view, minimal and chip tick
       `h:mm:ss` for hours (`7:42:13` is 7 characters, at the chip's limit,
-      UNVERIFIED). Options: keep ticking (recommended for v1, today's
+      not checked). Options: keep ticking (recommended for v1, today's
       behavior); show the absolute `Leave 5:00` until 60 minutes out
       (Android can, with an exact alarm; on iOS it would spend the one
       system switch, so leave-by would then need an app run); or start
       the activity no earlier than 60 minutes ahead (an alert armed in the
       morning would then get its activity only when WhenBoat is opened in
       that hour).
-18. **Tuning** (all UNVERIFIED): the 90-minute cap, renewal 45 s before
+18. **Tuning** (all unchecked): the 90-minute cap, renewal 45 s before
     `staleAt`, one evaluation per 20 s, the arrival rule, the 20 s between
     the two "can't" fixes, fix cadence and accuracy per mode, the walk
     `moving` cutoff (a rider running for the boat gets no claim).
@@ -2125,8 +2095,7 @@ Not in v1 (the owner: "keep this simple for this initial release"):
     main screen chose for that pair, only while it shows it, else no
     location (recommended, built on both); or always no location for
     `auto` (never a guess, but most auto riders then get no claims).
-    **Moot since 1.1:** `Walk or drive` was removed (owner decision
-    2026-12-08).
+    **Moot since 1.1:** `Walk or drive` was removed.
 24. **The privacy page and Settings footer copy** for trips (draft, built
     on both apps and the site): the privacy page's "On my way" bullet, and
     the footer's "while it's open and during a trip you start with On my
@@ -2152,7 +2121,7 @@ Not in v1 (the owner: "keep this simple for this initial release"):
   `ProgressView(timerInterval:)` inside a Live Activity, and whether a
   finished one stays full.
 - **P9** The arrival rule at real terminals, including inside buildings.
-- **P10** The UNVERIFIED timer rounding on iOS (measured on macOS).
+- **P10** The not checked timer rounding on iOS (measured on macOS).
 - **P11** The Lock Screen layout within 160 pt at the largest text sizes,
   with the `cannot` pair.
 - **P12** `staleDate` re-renders the Lock Screen, every island
@@ -2165,6 +2134,11 @@ Not in v1 (the owner: "keep this simple for this initial release"):
   glyph, the ring and `Now`, and the compact widths for `m:ss`, `mm:ss`,
   `h:mm:ss`.
 - **P16** `.privacySensitive()` inside a Live Activity on a locked phone.
+- **P17** Whether the Lock Screen honors the buttons' 44 pt tap area
+  (`tapTarget()` in `CatchLiveActivity.swift`).
+- **P18** Whether VoiceOver reaches the button beside `lines[1]` on a
+  device's Lock Screen (the source check is
+  `theLockScreenButtonIsReachableWithVoiceOver`).
 - **A1** Android: battery and cadence of the location service on a walk
   and a drive.
 - **A2** A location service started from a notification action keeps
@@ -2176,6 +2150,10 @@ Not in v1 (the owner: "keep this simple for this initial release"):
 - **A5** TalkBack's reading of the notification and its chronometer.
 - **A6** Exact non-waking `RTC` alarms with the screen off and in Doze:
   delivered on the next screen-on; and the chip showing the small icon.
+- **A7** The one-shot fix's timings on a real phone: how long a walk waits
+  for a reading within 30 m indoors and outdoors, and the 15 s trip
+  interval (`LocationSource.kt`). On Apple, whether a 40–150 m walk fix,
+  kept with no retry, hits the near hold.
 
 ## Research notes
 
@@ -2273,7 +2251,7 @@ bytecode from the API 36.0 (BE2A) and 36.1 (BE4B) emulator images
   never advances by itself.
 - **The chip** (36.1 SystemUI): `shortCriticalText` wins over a
   chronometer timer, which wins over a time; at most 96 dp, under 7
-  characters shown whole (docs; UNVERIFIED on device).
+  characters shown whole (docs; not checked on device).
 - **Foreground service.** Type `location` requires
   `FOREGROUND_SERVICE_LOCATION` and coarse or fine
   (`ForegroundServiceTypePolicy`, 36.1). Creating a while-in-use service
@@ -2285,85 +2263,7 @@ bytecode from the API 36.0 (BE2A) and 36.1 (BE4B) emulator images
   main manifest declares `SCHEDULE_EXACT_ALARM` and the literal
   `android.permission.POST_PROMOTED_NOTIFICATIONS`.
 - **Store:** Play's foreground-service declaration and Live Updates
-  guidance were read through fetch summaries (UNVERIFIED wording).
-
-## Revision 4 change notes
-
-Revision 4 answers a 37-item review of revision 3 (5 blockers). Every
-blocker and major item is fixed; most minor ones too. In order:
-
-- **Never later** (blocker): `floor(s)` from the shown leave-by and a
-  same-plan alert; `P`, `lastCall`, `boardingFrom` and `beThereBy` derive
-  from the clamped leave-by; `lastCall` rolls are latched. Fixtures
-  `countdown-earlier-estimate-expires`, `countdown-alert-moved-earlier`,
-  `countdown-estimate-expiry-no-unroll`, plus `countdown-alert-other-minutes`
-  (an alert with other minutes sets no floor, or Show on Lock Screen with
-  new minutes would end early).
-- **False arrival** (blocker): `Band` gains `precise` and `agrees`;
-  `arrived` is walk, precise and agreeing, `lo = 0`; drive never latches
-  it; the next line stays in `atTerminal` and ended content.
-- **Unmistakable "can't"** (blocker): the sentence takes the claim slot
-  with `Next: 6:05 ferry · arrives 6:30` under it, the arrival column
-  switches, the pair is never dropped, and the watch-only alert has a
-  short title.
-- **Android exact alarms**, the **iOS fallback**, **the stale switch on
-  every surface**, **the gate**, **no URL starts a trip**, **demo tags**,
-  **unresolvable sailings** and **midnight**: as specified in their
-  sections.
-- **Two-fix "can't" with undo** and **strict last call** (`P − T − 1 min`,
-  exclusive): done; owner decisions 12 and 5.
-- **One staleDate, one timer:** option B with `You have`; the trip
-  fallback keeps the trip's timer. **iOS switch without an app run:** the
-  timeline's last column, and a `leaveNow` post's fallback is the switch.
-- **Minimal and limited width:** the glyph in a ring. **Compact `5:45`
-  after departure:** no compact in final content, and Android posts it
-  non-promoted. **Compact meaning:** glyph per target, also Android's
-  small icon. **ETA misreading:** named in decision 2.
-- **Unconfident bands:** `none`. **Left without tapping:** the old-boat
-  timer line and a prominent On my way. **Woodstock:** the next-boat mark;
-  trips split to 13b (Later), so Woodstock has no background location.
-- **The location indicator in the island:** probe P14. **One Android
-  notification:** cancel the countdown at trip start, `DETACH` at
-  location stop.
-- **Minor items:** the countdown bar ends at `boardingFrom`; marks outside
-  the axis are dropped and segments sorted; the claim caption is `Be there
-  by 5:15` alone; `.fitness` is a walk candidate and `.maritime` doesn't
-  apply; promotion goes through `NotificationCompat`; an alarm at `P`
-  stops the service; long countdowns are in decision 17; the 1 ms error
-  (`17:16:00.002`) is fixed and every `.001` case rechecked; `follow` is
-  explicit (`picked`, `boats`) and multi-roll and third-boat cases are
-  pinned; `lines[0]` is nullable and ended lines defined; the last-boat
-  "can't" after expiry is pinned; `endAt = retainUntil` with
-  `trip-delayed`; a trip without location ends its `You have` timer at
-  be-there-by; restored boats past last call show no arrival; the
-  adjustment floor is `lo + agePad` and clamped; the privacy wording and
-  inventory list are corrected; the zone tag, DST, late relaunch, early
-  start, pending band, Woodstock break and last shuttle, and the demo
-  offset are covered.
-
-**Taken differently from the review's wording, and why:**
-
-1. **"State that lastCall rolls in the input are discarded and
-   recomputed"** (minor) conflicts with the never-later blocker's "latch a
-   lastCall roll once it has been shown". The blocker wins: rolls are
-   latched, and only the rider's On my way undoes a `lastCall` roll.
-2. **"The leaveNow post's fallback should be the rolled content ... the
-   next boat's `Leave in` → its leave-by ... and arrival"** conflicts with
-   the iOS fallback item ("restrict the fallback to statements true until
-   `endAt`"). A fallback may stay up until the 8-hour limit, where a
-   frozen `Leave in 0:00` or an arrival would over-claim. So the
-   `leaveNow` fallback is the switch (the next boat, its caption, the old
-   boat's departure timer) in the safe form: `Departs in`, no arrival.
-3. **`woodstock-other-end`** (complete it with times and a board) is
-   moved with Woodstock trips to decision 13b, which the review itself
-   recommended deferring; the case returns with that work.
-
-Cross-spec items for [commute-model.md](commute-model.md) as they stood
-when this page's revision 4 was written (that page wasn't edited from here): its basis floors the adjustment
-at `band.lo` (this page: `lo + agePad` for the trip claim); its `tight`
-covers any usable band (this page: unconfident bands say nothing); its
-fixture file is `trip/cases.json` (this page: `live/cases.json`); and its
-`Departing now` and `You have` are the same words used here.
+  guidance were read through fetch summaries (unchecked wording).
 
 ## Verification log
 
@@ -2378,12 +2278,12 @@ and a throwaway app (not in the repo):
 | a 5,000-character content state | same | "5,016 byte exceeded 4,096 byte" |
 | timer rounding | SwiftUICore on macOS 27.2 | as in [Engine text and OS timers](#engine-text-and-os-timers-invariant-2) |
 | Android promotion, chip order, service policy | 36.0 and 36.1 framework, services and SystemUI bytecode | as in [Android](#android) |
-| revision 4: `CLLiveUpdateConfigurationFitness`, `Maritime` (iOS 27), the "Blue StatusBar/Pill" text | `iPhoneOS27.2.sdk` CoreLocation headers | present, as quoted |
-| revision 4: `AlertConfiguration` title and body doc comments; `staleDate` doc comment | ActivityKit symbol docs from the 27.2 SDK | as quoted under [Apple](#apple) |
-| revision 4: promotion and service APIs | `android-36/android.jar` class constants | as listed under [Android](#android) |
-| revision 4: the never-later guards and the start alarm | `GlanceText.kt`, `LiveActivities.swift`, `LiveUpdate.kt`, the main manifest | as described under [What's built](#whats-built-today) |
+| `CLLiveUpdateConfigurationFitness`, `Maritime` (iOS 27), the "Blue StatusBar/Pill" text | `iPhoneOS27.2.sdk` CoreLocation headers | present, as quoted |
+| `AlertConfiguration` title and body doc comments; `staleDate` doc comment | ActivityKit symbol docs from the 27.2 SDK | as quoted under [Apple](#apple) |
+| promotion and service APIs | `android-36/android.jar` class constants | as listed under [Android](#android) |
+| the never-later guards and the start alarm | `GlanceText.kt`, `LiveActivities.swift`, `LiveUpdate.kt`, the main manifest | as described under [What's built](#whats-built-today) |
 
-For revisions 3 and 4: the study `web/brand/studies/live-activity/index.html`
+The study `web/brand/studies/live-activity/index.html`
 is written by `build.mjs` beside it (every string copied from
 [Text](#text); timer digits computed from each frame's instant with iOS's
 round-up) and rendered with `web/brand/studies/shoot-file.mjs` to
@@ -2412,12 +2312,11 @@ location.
   `apple/WhenBoatKit/Sources/WhenBoatKit/Glance.swift`;
   `android/core/…/engine/GlanceText.kt`,
   `android/app/…/reminders/LiveUpdate.kt`, the main `AndroidManifest.xml`;
-  `android/AGENTS.md`, `apple/AGENTS.md`; the owner's notes of 2026-12-06
-  (afternoon).
+  `android/AGENTS.md`, `apple/AGENTS.md`.
 - SDKs and images as listed under [Research notes](#research-notes).
 - Apple online (read 2026-12-06): "Displaying live data with Live
   Activities" (the 8-hour and 4-hour limits, platforms, CarPlay, the
   160 pt Lock Screen height) and the App Review Guidelines.
-- Android online (fetch summaries, UNVERIFIED wording): Live Updates
+- Android online (fetch summaries, unchecked wording): Live Updates
   guidance, foreground service types and the Play declaration, Wear OS
   bridging, inexact alarm windows.

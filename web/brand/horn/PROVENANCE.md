@@ -1,12 +1,11 @@
 # Boat horn: provenance
 
 - **What:** the WhenBoat leave alert, a real boat horn edited into a short,
-  friendly **"toot-toot"**: two quick blasts, about 1.08 s in total. The owner
-  chose it on 2026-12-05 over a single long toot and a pitched-up "little tug".
-  Earlier synthesized versions were rejected as sounding fake.
+  friendly **"toot-toot"**: two quick blasts, about 1.08 s in total. It is a
+  real recording because synthesized horns sounded fake.
 - **Source recording:** "boat horn", Pixabay sound effect ID **103003**,
-  uploaded by the **freesound_community** account. The owner supplied the
-  download (`freesound_community-boat-horn-103003.mp3`, 4.2 s, 24 kHz MP3).
+  uploaded by the **freesound_community** account. The download is
+  `freesound_community-boat-horn-103003.mp3` (4.2 s, 24 kHz MP3).
 - **License:** Pixabay Content License
   (`https://pixabay.com/service/license-summary/`). This repo does not
   include the original recording, only our edit.
@@ -34,6 +33,6 @@
   3. Copy `2-toot-toot.wav` to `horn.wav` and run the two `afconvert`
      commands above.
   4. `cd web && node brand/sync-assets.mjs`.
-- **Still to verify:** an audible check on a real iPhone and Android phone,
-  locked, with the app in the background. Also on the watch, which plays its
-  own system sound with a haptic. Tracked in `docs/testing.md`.
+- **Not checked by ear** on a real iPhone or Android phone, locked with the
+  app in the background, or on the watch, which plays its own system sound
+  with a haptic. Tracked in `docs/testing.md`.

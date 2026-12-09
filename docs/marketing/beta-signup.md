@@ -1,23 +1,19 @@
 # Private beta sign-up (whenboat.com)
 
-> **Status: deployed 2026-12-07** (steps 2 and 3 below: the D1 migration
-> applied to `whenboat-beta`, whenboat.com and the board redeployed). The
-> sending side (Cloudflare Email Service, Email Sending) is an open beta
-> product and is **UNVERIFIED** on this account: whether step 1 has been
-> run and a real welcome email arrives is not recorded.
+whenboat.com collects emails for the beta, stores them in D1, sends each
+person the TestFlight links with Cloudflare Email Service, and can email
+them about updates. It is deliberately simple. There is no third-party
+email provider and no third-party list: D1 is the list.
 
-The owner's request (2026-12-07): say on the marketing site that there is a
-private beta, collect emails for early access, store them in D1, send each
-person the TestFlight links with Cloudflare's email service, and be able to
-email them about updates later. Kept simple because it is temporary. The
-owner chose Cloudflare Email Service over Resend ("costs too much"), so there
-is no third-party email provider and no third-party list: D1 is the list.
+Steps 2 and 3 of the [owner steps](#owner-steps) have run (the D1
+migration and the deploys). Whether step 1 has run and a real welcome
+email arrives isn't recorded; Email Sending is an open beta product.
 
 ## What is built
 
 | Piece | Where |
 |---|---|
-| The "Get new versions first." section with the form (`#beta`), reached from the FAQ's apps answer. Since the App Store release (2026-12-08) the hero and the Woodstock aside link the stores instead (`web/site/components/StoreLinks.astro`, [site.md](site.md#store-links)); the section is the beta for upcoming versions: TestFlight stays open, and Android's beta (Play closed testing) isn't open to the list yet, so the page says to tick Android and updates to hear when | `web/site/views/Home.astro` (`#beta`, on `/` and each language's home; its words are `beta.*` in `web/site/i18n/strings/<lang>.ts`), styles in `web/site/styles/site.css` (`.beta-form`) |
+| The "Get new versions first." section with the form (`#beta`), reached from the FAQ's apps answer. The hero and the Woodstock aside link the stores instead (`web/site/components/StoreLinks.astro`, [site.md](site.md#store-links)); the section is the beta for upcoming versions: TestFlight stays open, and Android's beta (Play closed testing) isn't open to the list, so the page says to tick Android and updates to hear when | `web/site/views/Home.astro` (`#beta`, on `/` and each language's home; its words are `beta.*` in `web/site/i18n/strings/<lang>.ts`), styles in `web/site/styles/site.css` (`.beta-form`) |
 | The form's enhancement: JSON with `fetch`; a short thanks (or the problem) in the polite live region `#beta-status`, the links in `#beta-done`, and focus moved to them | `web/site/lib/beta-form.ts` (bundled, never inline) |
 | `/beta/thanks`, `/beta/try-again`, `/beta/unsubscribe` (the confirm page's shell), `/beta/unsubscribed`, and each under `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` | `web/site/views/beta/*.astro`, routed by `web/site/pages/beta/` and `web/site/pages/[lang]/beta/` (all `noindex`, no canonical) |
 | The Worker, only for `/api/*` (`assets.run_worker_first`) | `web/site/worker/` (`index.ts` wiring, `beta.ts` routes and rules, `store.ts` D1, `email.ts` the only sender, `message.ts` the emails, `clock.ts` the clock) |
@@ -84,8 +80,8 @@ is no third-party email provider and no third-party list: D1 is the list.
 
 ## Owner steps
 
-Run from `web/` with your own wrangler login. Steps 2 and 3 were run on
-2026-12-07; step 1 and a real sign-up's email are UNVERIFIED.
+Run from `web/` with your own wrangler login. Steps 2 and 3 have run;
+step 1 and a real sign-up's email haven't been checked.
 
 1. **Enable sending for the domain** (Email Sending, open beta):
 

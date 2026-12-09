@@ -11,8 +11,9 @@ Please report security problems privately, not in a public issue.
 
 Include what you found, how to reproduce it, and what an attacker could do
 with it. You'll get an acknowledgement within a few days. WhenBoat is a
-one-person project, so fixes are best effort; we'll keep you posted and
-credit you in the release notes unless you'd rather not be named.
+one-person project, so fixes are best effort. You'll hear how the fix is
+going, and you'll be credited in the release notes unless you'd rather not
+be named.
 
 Please give us a reasonable window to fix the problem before you disclose
 it publicly, and don't access riders' data or degrade the service while
@@ -47,5 +48,5 @@ email list. See [docs/privacy/](docs/privacy/).
 
 ## Supported versions
 
-Only the latest release of each app and the currently deployed service and
-websites get security fixes.
+Only the latest release of each app and the deployed service and websites
+get security fixes.

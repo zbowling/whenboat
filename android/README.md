@@ -112,7 +112,7 @@ adb shell dumpsys notification --noredact | grep -A30 "pkg=com.whenboat.app"
 The countdown is promoted to a Live Update (status-bar chip) only on Android
 16 QPR2 (API 36.1) images, e.g. `system-images;android-36.1;google_apis;arm64-v8a`.
 
-## Configuration (owner inputs)
+## Configuration
 
 `gradle.properties` holds development defaults; override with `-P`:
 
@@ -124,9 +124,9 @@ The countdown is promoted to a Live Update (status-bar chip) only on Android
 | `whenboat.webHost` | `whenboat.com` | Privacy/Terms/Licenses/Support pages |
 
 `whenboat.app` is the web departure board and `whenboat.com` the site and
-legal pages; neither redirects to the other. v1 claims no https app links:
-the manifest has no `autoVerify` filter until a host serves the paths and
-`/.well-known/assetlinks.json` with the release signing certificate
+legal pages; neither redirects to the other. The app claims no https app
+links: the manifest has no `autoVerify` filter, which needs a host serving the
+paths and `/.well-known/assetlinks.json` with the release signing certificate
 (`../docs/platforms/android.md`, "Deep links").
 
 Release signing reads an untracked `android/keystore.properties`

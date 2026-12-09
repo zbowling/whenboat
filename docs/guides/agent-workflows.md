@@ -1,16 +1,15 @@
 # How agents work on WhenBoat
 
 How the work is organized when one or many agents change this repo: where
-to work, the build, review, fix and verify shape that has worked, how
-branches come together into one push to `main`, and the pitfalls that cost
-the most time. It is drawn from building the commute model, the track,
-Golden Gate Ferry and the parity passes (2026-12-08).
+to work, the build, review, fix and verify stages, how branches come
+together into one push to `main`, and the pitfalls that cost the most time.
 
 This page is about *process*. What to change for a feature is in
 [add-a-feature.md](add-a-feature.md); how to check it is the
 [`whenboat-verify`](../../.agents/skills/whenboat-verify/SKILL.md) skill;
 shipping a build is [release/ship-a-build.md](../release/ship-a-build.md)
-and the `whenboat-release` skill.
+and the `whenboat-release` skill; text written into the repo follows the
+[`whenboat-writing`](../../.agents/skills/whenboat-writing/SKILL.md) skill.
 
 ## Before you start
 
@@ -168,18 +167,19 @@ everything merged since the last pass:
 2. Fix each gap through the normal build, review, fix and verify stages.
    A rule that only one engine follows needs a fixture case first.
 3. Record the pass in [testing.md](../testing.md) and
-   [state.md](../state.md#build-and-beta-history). Three passes so far,
-   the last after build 3 (2026-12-07).
+   [state.md](../state.md#build-and-beta-history).
 
-## Recording owner decisions
+## Recording decisions
 
-Decisions live in the docs, not in chat. When the owner decides or asks:
+Decisions live in the docs, not in chat. When the owner decides:
 
-- Write their words, quoted, with the date, where the rule lives: the
-  domain page's "The owner's direction" or "Owner questions" (see
-  [commute-model.md](../domain/commute-model.md)), or
-  [product.md §5](../product.md#5-decisions-still-open) while it's open.
-- Mark what is your recommendation and not theirs: `(recommended)`.
+- Write the rule the decision sets where the rule lives (the domain page),
+  with no who or when; the commit message carries that history. An open
+  question goes once under
+  [Open owner decisions](../state.md#open-owner-decisions) in state.md, or
+  in [product.md §5](../product.md#5-decisions-still-open), until it's
+  decided.
+- Mark a recommendation that isn't decided: `(recommended)`.
 - Present options for an open question; don't pick one and build it.
 - Keep in-flight state (what's running, what's next) in a private
   handoff note under `.private/` (gitignored), never in a committed doc.
@@ -204,7 +204,7 @@ ones:
   (`xcrun simctl shutdown <id> && xcrun simctl delete <id>`; `avdmanager
   delete avd`). Give them a recognizable name (`wb-<task>-…`). A booted
   simulator left behind shows up in the owner's Simulator panel waiting to
-  be attached; on 2026-12-08 several sat there for hours. The coordinator
+  be attached. The coordinator
   checks `xcrun simctl list devices booted` after each workflow and deletes
   agent-made leftovers; default-named devices may be the owner's, so leave
   them. Anything that waits on the owner (an access prompt, an attach, a

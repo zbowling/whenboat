@@ -14,7 +14,7 @@ It contains:
 | `WhenBoatWatch` | watchOS 11+ app | `WhenBoatWatch/` |
 | `WhenBoatWatchWidgets` | watch complications (WidgetKit) | `Shared/Widgets/` + `WhenBoatWatchWidgets/` |
 | `Woodstock` | iOS 18+ / iPadOS 18+: Woodstock by WhenBoat, the water-shuttle variant ([docs/design/woodstock.md](../docs/design/woodstock.md)) | `Woodstock/` + WhenBoat's model, views and services listed file by file in `project.yml` |
-| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity (off until decision 13a) | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
+| `WoodstockWidgets` | Woodstock's Home Screen and Lock Screen widgets, and the next shuttle's Live Activity (built, switched off: decision 13a in `docs/domain/live-activity.md`) | `WoodstockWidgets/` + `Shared/Widgets/LeaveTimeline.swift`, `WidgetParts.swift`, `CatchLiveActivity.swift`, `Shared/App/LiveActivityAttributes.swift` |
 | `WhenBoatKit` (local package) | all | `WhenBoatKit/Sources/WhenBoatKit` (domain, data, bundled timetable), `WhenBoatUI` (calm v3 tokens + components, and Woodstock's Harbor-night tokens) |
 
 ## Commands
@@ -35,7 +35,7 @@ apple/scripts/track-motion.sh        # the track in motion on a running clock (-
 apple/scripts/run-ios.sh             # what `make run-ios` runs: build, then launch in demo mode at the screenshot instant
 apple/scripts/timetable-screenshots.sh # the timetable's own scroll area (TimetableScrollTests) on a new iPad and iPhone, light and dark
 apple/scripts/directions-acceptance.sh # directions to the terminal, both apps: the flows on a new iPhone and iPad (fake installed map apps, nothing opens), then screenshots light/dark/AX5/es/zh-Hant
-apple/scripts/accessibility-audit.sh # both apps: performAccessibilityAudit (every type) + label checks on every screen, light/dark, default/AX5, a new iPhone 17 Pro; any issue not filtered as noise (`A11yFindings.notAnIssue`) fails (A11Y-IOS-01 to 07 are fixed; a new real finding that waits goes in `A11yFindings.known` as an expected failure)
+apple/scripts/accessibility-audit.sh # both apps: performAccessibilityAudit (every type) + label checks on every screen, light/dark, default/AX5, a new iPhone 17 Pro; any issue not filtered as noise (`A11yFindings.notAnIssue`) fails (a real finding that has to wait goes in `A11yFindings.known` as an expected failure)
 ```
 
 The acceptance scripts create their own simulators and delete them
@@ -62,7 +62,7 @@ its flows).
   a SwiftUI text API, or `String(localized:)` where a `String` is passed,
   whole sentences per variant, added translated to every catalog of every
   target that compiles the file
-  ([docs/platforms/apple.md](../docs/platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device),
+  ([docs/platforms/apple.md](../docs/platforms/apple.md#language-and-localized-chrome),
   glossary in [docs/localization.md](../docs/localization.md)).
   Settings → `Language` opens the system's per-app language; the app keeps
   no language setting. Engine words take `lang`: every surface passes
@@ -110,9 +110,9 @@ its flows).
   way there, quickest first, at most 4, and none when that is one terminal
   or every terminal the picker lists; pinned by `near/cases.json`
   `nearYou`, detail in
-  [commute-model.md](../docs/domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)),
-  never a list the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
-  used by a screen.
+  [commute-model.md](../docs/domain/commute-model.md#near-you-the-pickers-closest-terminals)),
+  never a list the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is not used by
+  any screen.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.
   Surfaces wake at `ClockState.nextRefresh` / `Engine.nextTextChange`
@@ -196,7 +196,7 @@ its flows).
 - Negative tracking goes through `Text(_:innerTracking:)` (WhenBoatUI
   `TrackedText.swift`): `.tracking(-…)` also takes the amount off the last
   glyph, SwiftUI clips a text to its frame, and the `8` of `Leave in 18 min`
-  lost its right edge (Woodstock build 1). SwiftLint's `negative_tracking`
+  lost its right edge. SwiftLint's `negative_tracking`
   refuses it (the system timer, `Text.leaveTimer`, is the one exemption: it
   can't be attributed, and its -0.02 em stays within a tabular digit's side
   bearing); `TrackedTextTests` renders every last digit at every number
@@ -237,8 +237,8 @@ its flows).
   `LiveTripGate.check` on every fix and at every launch, at most one
   evaluation per 20 s; bands and `LiveMemory` stay in its memory.
   `UIBackgroundModes` `location` is WhenBoat's only. Woodstock's countdown
-  (decision 13a: `Show on Lock Screen` under the answer) is built but off
-  until the owner approves it (`LiveFeatures.woodstockCountdown`). Debug:
+  (decision 13a: `Show on Lock Screen` under the answer) is built but
+  switched off (`LiveFeatures.woodstockCountdown`). Debug:
   `-WBDemoLive show|trip`, `-WBDemoTrip onTrack|close|cannot|arrived`,
   `-WBDemoLiveAt <instant>`. Surface screenshots run with
   `TEST_RUNNER_WB_SCREENSHOTS=1` (`WhenBoatUITests/SurfaceScreenshots`) and
@@ -276,7 +276,7 @@ its flows).
   the from-here travel table, lookup, band labels and hold
   ([docs/domain/travel-time.md](../docs/domain/travel-time.md)); its
   location types print redacted.
-- The Live Activity's content (DRAFT spec,
+- The Live Activity's content (spec:
   [docs/domain/live-activity.md](../docs/domain/live-activity.md)):
   `LiveContent.make` (`Live.swift` types, `LiveMake.swift`, with
   `LiveEngine`, `LiveWords`, `LiveCountdown` and `LiveTrip` beside it), the
@@ -284,8 +284,8 @@ its flows).
   `service/fixtures/live/cases.json` (`LiveFixtureTests`). The app's
   Live Activity uses it (above); `CatchGlance` stays for its glance tests
   and the two-operator state test only.
-- Boat progress, the track continuum (the stable rail, owner-approved
-  2026-12-08, spec [docs/design/track-continuum.md](../docs/design/track-continuum.md),
+- Boat progress, the track continuum (the stable rail, spec
+  [docs/design/track-continuum.md](../docs/design/track-continuum.md),
   [docs/platforms/apple.md](../docs/platforms/apple.md#boat-progress-the-answer-panels-track-iphone-ipad-mac)):
   the engine's `Engine.continuum` and `Engine.continuumLayout`
   (`TrackContinuum.swift`, pinned by `service/fixtures/track/continuum.json`)
@@ -295,8 +295,7 @@ its flows).
   `AppModel.rail(_:)` (`ClockState.rail(now:slowestMinutes:noun:)`; the
   mode row's slowest way, `AppModel.railSlowest`, so a mode switch never
   rescales the rail) with the `Track`'s `boarding` and `panelSpoken`
-  (`Engine.track` stays, pinned by `track/cases.json`, until Android and
-  the web switch). **A mode switch moves only the buoy** (600 ms sine; the
+  (`Engine.track`, pinned by `track/cases.json`). **A mode switch moves only the buoy** (600 ms sine; the
   looks change as it crosses them, the light hops at
   `Engine.continuumLightHop`); no boat moves, appears or vanishes
   (`TrackContinuumViewTests`). A tap or a resting pointer shows the
@@ -317,12 +316,12 @@ its flows).
   splash `SplashGate` allows (the sound setting, once a second, never over
   a leave alert or in the menu-bar popover; `splash.caf` from
   `web/brand/splash` via `make assets`, on `AppAudio`'s queue with the
-  horn preview). The splash has been heard by nobody: don't ship it unheard.
+  horn preview). Listen to the splash on a device before it ships.
 - From where you are (iPhone and iPad, WhenBoat and Woodstock; never the
   Mac): `Use my location`, asked once on first run (`TripSetupView`) and
   switched in `TimingSettingsSection`; those two taps and `Closest to me`
   are the only things that ask (When In Use only; background only during a
-  WhenBoat trip the rider started with On my way, owner decision 2026-12-06). CoreLocation only
+  WhenBoat trip the rider started with On my way). CoreLocation only
   in `WhenBoat/Services/CoreLocationProvider.swift` (`#if os(iOS)`), behind
   WhenBoatKit's `LocationProvider`; one-shot fixes only while the main
   screen shows, and only for a route with an estimate (walk, bike or
@@ -341,9 +340,9 @@ its flows).
   log, store, restore or put in the App Group anything location-derived.
   Demo mode injects a `Demo location` and a synthetic table (`DemoTravel`);
   Debug `-WBFixedLocation`, `-WBTravelTable` ([docs/platforms/apple.md](../docs/platforms/apple.md#from-where-you-are-location-iphone-and-ipad)).
-- The journey line (owner decision 2026-12-07, commute-model.md "The
-  journey line"): the main screen's route block only (iPhone, iPad, the Mac
-  window; Woodstock's `DockRoute`), never the menu-bar popover
+- The journey line (commute-model.md "The journey line"): the main
+  screen's route block only (iPhone, iPad, the Mac window; Woodstock's
+  `DockRoute`), never the menu-bar popover
   (`ClockBody.showsJourney`), widgets, the watch, the Live Activity or
   intents. `tripHere` adds the estimate's fix's `crowMm`
   (`Journey.crowMm`), `you` and `youUntil` (`Journey.youLocation`), `atTo`
@@ -385,12 +384,12 @@ its flows).
   Never on widgets, the watch, the Live Activity, intents, notifications,
   the menu-bar title or Woodstock (`SailingRowData.showsArrivals`, `#if
   WOODSTOCK`); `ArrivalRowTests` checks the sources.
-- No telemetry in v1 (owner decision 2026-12-06): `Telemetry.available`
-  (WhenBoatKit) is the one build-time flag and is `false`, so no
+- No telemetry in v1: `Telemetry.available` (WhenBoatKit) is the one
+  build-time flag and is `false`, so no
   `POST /v1/telemetry`, no once-a-day markers, no route counts switch or
-  copy, and every `PrivacyInfo.xcprivacy` collects nothing. A later
-  version may turn it on, opt-in only (`UserSettings.shareRouteCounts`,
-  off by default; earlier builds' `telemetryEnabled` is never read).
+  copy, and every `PrivacyInfo.xcprivacy` collects nothing. If it is ever
+  turned on, it is opt-in only (`UserSettings.shareRouteCounts`, off by
+  default; earlier builds' `telemetryEnabled` is never read).
   [docs/platforms/apple.md](../docs/platforms/apple.md#privacy-and-backups).
 - Owner inputs belong in `Config/Base.xcconfig` or the untracked
   `Config/Local.xcconfig`. Release talks to `https://api.whenboat.com`,
@@ -419,7 +418,8 @@ its flows).
   `WOODSTOCK` build condition leaves WhenBoat-only surfaces (On my way
   trips and their location, WhenBoat's intents, watch bridge) out of shared
   files; Woodstock's own two App Shortcuts are `Woodstock/Intents`;
-  Woodstock's next-shuttle Live Activity is compiled but off (decision 13a). Shared views take colors from the `WB` roles
+  Woodstock's next-shuttle Live Activity is compiled but off (decision
+  13a). Shared views take colors from the `WB` roles
   (`accent`, `lead`, `dot`, `number`, `sea`, `wave`, `routeLine`, `boat`,
   `boatEdge`), never `WB.blue`, unless the view is WhenBoat-only; in
   WhenBoat each role is the token it replaced. A file added to the app that
@@ -431,12 +431,12 @@ its flows).
 
 ## Several operators
 
-One region can hold several operators' boats (Golden Gate Ferry, live
-since 2026-12-07, beside San Francisco Bay Ferry). The rules are written once
+One region can hold several operators' boats (Golden Gate Ferry beside
+San Francisco Bay Ferry). The rules are written once
 in [leave-time.md](../docs/domain/leave-time.md#several-operators) and pinned
 by `service/fixtures/operators/cases.json`; the engine names (`pairOperators`,
 `operatorLine`, `operatorAlerts`, `locationApplies`) are in the feature
 skill's [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
 UI code never names an operator itself. Settings → About lists each
-operator's last date with `Labels.operatorRanges`. Screen-level tests on real two-operator data:
-`TwoOperatorStateTests` (not yet run in a simulator).
+operator's last date with `Labels.operatorRanges`. Screen-level tests on
+real two-operator data: `TwoOperatorStateTests` (not run in a simulator).

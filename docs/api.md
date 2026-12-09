@@ -6,7 +6,7 @@ rider's answer and never fetches upstream data while serving a request.
 
 - Contract (source of truth): [`service/contracts/openapi.yaml`](../service/contracts/openapi.yaml)
 - Implementation: [`service/src/api/`](../service/src/api/) — `app.ts` routes, `telemetry.ts`
-- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production, live since 2026-12-06). Staging runs on its workers.dev URL until the owner picks a host. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
+- Base URLs: `http://localhost:8787` (local, `npm run dev`), `https://api.whenboat.com` (production). Staging runs on its workers.dev URL. The production Worker route (`service/wrangler.api.jsonc`), the contract's `servers` and every release client (`apple/Config/Base.xcconfig` `WB_API_BASE`, `android/gradle.properties` `whenboat.apiBase.release`, `web/src/data/domains.json` `apiBase`) must name the same host; `service/test/unit/config.test.ts` fails when they drift.
 
 ## Quick tour
 
@@ -76,7 +76,7 @@ Local data comes from `npm run demo:seed` (synthetic demo feed, `schedule.synthe
 - Joins use (service date, trip id) only. Unknown or ambiguous trips are ignored. `CANCELED`/`DELETED` trips → `cancelled`; `SKIPPED` stops → `skipped: true`.
 - Stay-aboard through trips have their own entries, derived from the two feed trips they join: cancelled when either is, the first trip's estimate or skip at the boarding stop, the second's at the alighting stop. Clients join them like any trip.
 - Each stop update lands on one visit of the trip: by `stop_sequence` when it agrees with `stop_id` (so a trip that calls at a terminal twice gets each update on the right call), otherwise by `stop_id` searching forward from the previous match. `stop_sequence`-only updates (allowed by GTFS-RT) work against day files that carry `stopSequence`.
-- Known limit: `realtime.trips[].stops[]` has no visit index, so client board builders (and `/departures`) still join a terminal's first visit. Only matters for trips that revisit a terminal; none do in the fixtures or the demo feed (UNVERIFIED for the live SF Bay Ferry feed).
+- Known limit: `realtime.trips[].stops[]` has no visit index, so client board builders (and `/departures`) still join a terminal's first visit. Only matters for trips that revisit a terminal; none do in the fixtures or the demo feed (not checked against the live SF Bay Ferry feed).
 - Alerts never change predictions or trip status.
 
 ## Alerts and advisories

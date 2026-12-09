@@ -1,13 +1,12 @@
 # Siri, Shortcuts and Spotlight (phase 1)
 
-**Status:** spec and engine built (fixtures `service/fixtures/siri/cases.json`,
+The engine is built (fixtures `service/fixtures/siri/cases.json`; the
 Swift, Kotlin and TypeScript engines pass them), and the Apple intents use
-them (phase 1 of the owner-approved Siri work for build 4):
-[../platforms/apple.md](../platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls).
-Verified in `swift test` and on an iPhone 17 simulator (iOS 27.2) through
-Apple's AppIntentsTesting; nothing yet on a device or by voice. Android
-and the web use none of these strings yet, but their engines pass the same
-fixtures, so a later assistant surface starts from the same words.
+it: [../platforms/apple.md](../platforms/apple.md#app-intents-siri-shortcuts-spotlight-controls).
+Checked in `swift test` and on an iPhone 17 simulator (iOS 27.2) through
+Apple's AppIntentsTesting, not on a device or by voice. Android and the web
+use none of these strings, but their engines pass the same fixtures, so
+any assistant surface there starts from the same words.
 
 Siri is another way to ask the [core question](../product.md): "when do I
 leave?" Every word Siri says comes from the engine (invariant 2), from the
@@ -31,7 +30,7 @@ timetable on the device, with no network and no location.
 
 The phrases work on iPhone and iPad, and the same App Shortcuts are
 compiled into the Mac app (Spotlight, the Shortcuts app and Siri on macOS;
-not yet tried by voice on a Mac). The Siri tip and the Shortcuts link in
+not tried by voice on a Mac). The Siri tip and the Shortcuts link in
 Settings are iOS-only SwiftUI views, so the Mac's Settings has neither.
 
 Apple allows ten App Shortcuts per app and **one optional parameter per
@@ -39,7 +38,7 @@ phrase** (HIG, App Shortcuts). WhenBoat uses five (the one-terminal phrases
 are phrases of Next ferries' shortcut), Woodstock two; every phrase names
 the app (`AppShortcutsTests`). The phrases say "ferry"
 or "boat"; Woodstock's say "shuttle". Engine answers keep the noun `ferry`
-in both apps until the owner decides the shuttle noun
+in both apps until the shuttle noun is decided
 ([woodstock.md](../design/woodstock.md#pending-owner-decisions)).
 
 ## Rules and strings
@@ -310,7 +309,7 @@ the device (as the widgets read them); nothing is counted or logged.
 ## Next steps (not phase 1)
 
 - Android assistant (App Actions are going away with Assistant; AppFunctions
-  needs the owner's privacy call), the watch's own Siri phrases, and
+  needs a privacy decision), the watch's own Siri phrases, and
   `SnippetIntent` (a bell inside the Siri card, iOS 26).
 - Dialog-level intent tests: AppIntentsTesting (iOS 27) runs the intents
   and queries Spotlight, but returns an intent's value, not its dialog; the

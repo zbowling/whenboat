@@ -1,8 +1,7 @@
 # Getting there on the main screen (the mode row)
 
-> **Design spec, 2026-12-08. Built on all three platforms 2026-12-08**
-> (Apple iPhone and iPad, Android, the web board; WhenBoat and Woodstock;
-> in every language): [platforms/apple.md](../platforms/apple.md),
+> **Built on all three platforms** (Apple iPhone and iPad, Android, the
+> web board; WhenBoat and Woodstock; in every language): [platforms/apple.md](../platforms/apple.md),
 > [platforms/android.md](../platforms/android.md),
 > [platforms/web.md](../platforms/web.md#the-mode-row-getting-there-on-the-board).
 > As built: route → row is 16, except Apple Woodstock's dock route → row,
@@ -10,21 +9,20 @@
 > 9 in both apps on Apple and Android (the web board's by about 3 px);
 > Apple's `Time to {FROM}` is a popover from the Bus segment with the
 > current minutes checked; Android's glyphs are 31 dp in a heavier
-> line, to match Apple's SF Symbols in size and weight (owner, 2026-12-08);
+> line, to match Apple's SF Symbols in size and weight;
 > Android's row has no group name of its own (see
 > [Accessibility](#accessibility)). It changes no engine rule and no fixture: the row writes
 > the same stored setting Settings writes, and every word it uses already
 > exists in every language (see [Strings](#strings)).
 >
-> **1.1 (owner decision 2026-12-08): four segments.** `Walk or drive` and
+> **1.1: four segments.** `Walk or drive` and
 > its fork glyph are gone, leaving Walk, Bike, Drive and Bus or another
 > way, on every platform and in Woodstock. See
 > [Four segments: why Walk or drive went](#four-segments-why-walk-or-drive-went).
 >
-> **Remembered per terminal (owner decision 2026-12-08, "Yes, per
-> terminal").** A rider who drives to their home terminal and walks on the
-> San Francisco side retapped one app-wide choice every leg. A tap
-> on the row now sets the way of getting to **the trip's FROM only**
+> **Remembered per terminal.** A rider who drives to their home terminal and walks on the
+> San Francisco side would retap one app-wide choice every leg. A tap
+> on the row sets the way of getting to **the trip's FROM only**
 > (`terminals[FROM].gettingThere`); the app-wide `gettingThere` is the
 > default for a terminal with no choice of its own, and the row shows the
 > FROM's way. Settings' `Getting there` is FROM's too, with one line naming
@@ -34,12 +32,8 @@
 
 ## The ask
 
-The owner, 2026-12-08: "I really love the picker for saying how you're
-getting there, but if it's not too busy, I would love this to be not
-buried in the settings, but just always visible as maybe icons all the way
-across. We can have the settings version with the spelled out meanings,
-but ideally we should be able to pick on the main screen what our transit
-option is without going into settings."
+Pick how you're getting there on the main screen, as a row of icons,
+without opening Settings. Settings keeps the spelled-out choices.
 
 **Core moment** ([product.md](../product.md) §3): "how much longer can I
 stay?" and "when do I leave?". The leave time depends on how the rider
@@ -83,7 +77,7 @@ border and no surface of its own.)
 | Glyph | The Settings glyph for each choice, so the two can never differ: Apple SF Symbols `figure.walk`, `bicycle`, `car`, `bus` (`TravelModeRow.symbol`); Android `WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus` (`gettingThereGlyph`; the row draws the same paths in a heavier line, `WhenBoatIcons.WalkBold` … `BusBold`: 2.1 for the walker, 1.9 for the car and bus and 1.5 for the bicycle, in 24-grid units, so each reads with the weight of the SF Symbol beside it); the web draws the Android line icons' own paths inline (24 × 24 viewBox, `stroke="currentColor"`, as the gear is drawn). Size 20 pt / 31 dp / 22 px, centred. |
 | Unselected | Glyph `ink2`. No fill, no stroke. |
 | Selected | A capsule inset 2 pt from the segment's sides, filled `panel`, with a 1.5 pt inside stroke in the accent role, and the glyph in the accent role. WhenBoat's accent is `blue` (Apple `WB.accent`, Android `WB.colors.blue`, web `--accent`); Woodstock's is `ink`, through the same role tokens. This is the selected half of Woodstock's direction switch ([woodstock.md](woodstock.md#direction-switch)) at icon size: no new token, no new shape. |
-| Labels | None on screen. The owner asked for icons; the words are Settings' (with their lines), and the journey line and footnote already say the mode in use (`13 min bike ride`, `18 min drive from here`, `15 min to the terminal`). No tooltips: on iOS `.help` becomes a spoken hint that repeats the name, and a web `title` repeats it too. |
+| Labels | None on screen. The words are Settings' (with their lines), and the journey line and footnote already say the mode in use (`13 min bike ride`, `18 min drive from here`, `15 min to the terminal`). No tooltips: on iOS `.help` becomes a spoken hint that repeats the name, and a web `title` repeats it too. |
 | Motion | None. The capsule moves at once (no sliding pill, as the direction switch). If the answer switches to another sailing it cross-fades as always (200 ms; none with Reduce Motion). No haptics. |
 | Pressed, hover, focus | The platform's own pressed highlight. Web hover turns an unselected glyph `ink`. Keyboard focus draws the platform focus ring (web: `:focus-visible`, 2 px `--accent` outline, offset 2). |
 
@@ -110,8 +104,8 @@ it (`You · … · 13 min bike ride`). Above the route it would stack against
 Woodstock's direction switch into a block of controls; below the panel it
 would fall under the fold. The cost is about 44 pt above the panel: at
 393 × 852 with the You line and the first-trip hint, the third row stays
-on screen and `Full timetable` may move below the fold (UNVERIFIED until
-measured; nothing else is shrunk to make room).
+on screen and `Full timetable` may move below the fold (not measured;
+nothing else is shrunk to make room).
 
 The row never wraps or stacks. Its glyphs scale with text up to Dynamic
 Type xxxLarge (Apple `@ScaledMetric(relativeTo: .body)`, capped like the
@@ -159,7 +153,7 @@ through the same function, and nothing else:
 | Android | `TripController.gettingThere(choice, from)` → `AppSettings.choosingGettingThere(choice, from)` (the same write, then `afterDataChange`); Settings' radios call it too |
 | Web | `setWay(from, way)` in `main.ts` (`terminals[FROM].gettingThere`, `gettingThereAsked: true`); Settings' radios call it through `deps.setWay` |
 
-Since 2026-12-08 each write is **for the trip's FROM only**: the default
+Each write is **for the trip's FROM only**: the default
 (`gettingThere`) and every other terminal's choice stay as they were. With
 no trip on screen (no FROM to name), Settings writes the default.
 
@@ -266,17 +260,11 @@ the spot, so a one-tap mode fits them at least as well as commuters.
 
 ## Four segments: why Walk or drive went
 
-The owner, 2026-12-08: "when we have the auto walk or drive, we always
-show the worst time … We should communicate which the user should better.
-… That whole feature is feels a little half baked. … Just be explict
-instead of being magical until we can actually be magical and smart about
-it."
-
 `Walk or drive` walked while the walk was at most 25 minutes and drove
 beyond that. On screen it was a fork glyph that never said which way it
 had picked or why, and the time it showed was simply the figure it chose,
 with no word on whether driving, walking or a ride-hail would be better.
-So in 1.1 it goes, everywhere at once (fixtures first; Apple, Android and
+Being explicit beats a guess the rider can't see. So in 1.1 it goes, everywhere at once (fixtures first; Apple, Android and
 the web board; WhenBoat and Woodstock):
 
 - **The row has four segments**, Walk, Bike, Drive and Bus or another way,
@@ -308,8 +296,8 @@ either shows in the other.
 
 ## Per terminal
 
-Owner decision 2026-12-08, "Yes, per terminal". The owner's habit: "drive
-to ferry on my side and then walk on the SF side".
+A common commute drives to the ferry on the home side and walks on the
+San Francisco side.
 
 - **The row and Settings show and set the trip's FROM's way**: its own
   choice when it has one, else the default (the engine's
@@ -460,5 +448,4 @@ Verify each product with `whenboat-verify` (`apple`, `android`, `web`).
 - The platform pages and [state.md](../state.md).
 - Privacy and stores: nothing new is collected or asked. The main-screen
   store screenshots change; flag that in
-  [release/store-worksheet.md](../release/store-worksheet.md) for the
-  owner.
+  [release/store-worksheet.md](../release/store-worksheet.md).

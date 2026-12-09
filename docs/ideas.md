@@ -9,13 +9,13 @@ Facts below were checked **2026-12-06** against official operator/city pages
 (`sfbayferry.com`, `alamedaca.gov`, `harborbay.org`, `cityofvallejo.net`),
 local reporting, and WhenBoat's bundled SF Bay Ferry timetable
 (`2026-11-02` to `2027-02-28`). Items marked **community-reported** or
-**owner-reported** come from local riders (e.g. `r/alameda`, `r/bayarea`) and
+**rider-reported** come from local riders (e.g. `r/alameda`, `r/bayarea`) and
 haven't been confirmed against an official source.
 
 ## Rider-life gotchas ("the friendliest ferry app")
 
 The aim: tell riders the small local things a regular knows, just in time,
-without nagging. Added 2026-12-06.
+without nagging.
 
 ### Parking fills up
 
@@ -50,7 +50,7 @@ without nagging. Added 2026-12-06.
     **2–4 hour weekday street limits** with Alameda PD (`harborbay.org`,
     `alamedaca.gov`). Neighborhood overflow is routinely ticketed.
 
-Open design question (the owner's): how to say this in the app at the right
+Open design question: how to say this in the app at the right
 moment. Starting points, none decided:
 
 - A quiet per-terminal "good to know" line, shown only when it applies: the
@@ -91,7 +91,7 @@ Verified parking rules by terminal (checked 2026-12-06):
 
 ### Bikes
 
-**Built 2026-12-07: bike timing to the terminal.** `Bike` in `Getting
+**Built: bike timing to the terminal.** `Bike` in `Getting
 there` is estimated from where you are like walk and drive (the travel
 table's bike layer, the pace, On my way, the widgets' usual time and the
 web board): [travel-time.md "Bike"](domain/travel-time.md#bike). What
@@ -254,7 +254,7 @@ WhenBoat independent vessel awareness without 511 or Swiftly:
 
 ## Calibrating "when to leave" from real trips
 
-Added 2026-12-07 from a real morning. A rider driving to Alameda Seaplane
+From a real morning: a rider driving to Alameda Seaplane
 for the 7:25 AM boat set off 29 minutes before departure; the app's plan
 at that moment worked out to 17 minutes door to boat ("Leave in 12 min").
 The rider's own judgment was that the app's time was far too late: it has
@@ -277,11 +277,11 @@ What this says about the model:
   remembering trips on the device; the time a rider actually leaves for a
   boat is the best evidence of their real door-to-boat time, and should
   raise the app's time for that terminal quickly.
-- **It's a curve, not a number (owner, 2026-12-07):** at commute hours it
+- **It's a curve, not a number:** at commute hours it
   takes longer to park and the lines get long; off-peak both shrink. The
   allowance should follow the time of day at each terminal.
 - **San Francisco Ferry Building:** there is no parking, but the boarding
-  lines get very long at specific hours (owner-reported; hours to be
+  lines get very long at specific hours (rider-reported; hours to be
   pinned down). The line allowance there applies to everyone, whatever way
   they arrived.
 - **How people reach the Ferry Building:** some take a ride-hail or
@@ -291,16 +291,16 @@ What this says about the model:
   getting there, and later a transit connection.
 - Collect a handful of real door-to-lot, lot-to-line and line-to-boat
   times at Seaplane, Harbor Bay and Main Street before changing numbers.
-- **2026-12-07, owner decision:** raise the driver defaults now, marked
-  provisional, rather than wait for more trips: Seaplane's parking and
+- **Decided:** raise the driver defaults, marked provisional, rather than
+  wait for more trips: Seaplane's parking and
   walk 12 min (was 6) and an 8-minute line allowance on its weekday
   commute-hour boats. The rule, what is built and the open questions are
-  in [domain/travel-time.md](domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional).
+  in [domain/travel-time.md](domain/travel-time.md#driver-defaults-provisional).
   The timed trips are still wanted, to replace both numbers.
 
 ## Rider feedback and crowd-sourced terminal data
 
-Added 2026-12-07 (owner). The curves for parking, lines and travel time
+The curves for parking, lines and travel time
 should be fitted to what really happens, and riders are the only source.
 
 - **"Did you make it?"** After a boat the rider was aiming for, ask once,
@@ -313,7 +313,7 @@ should be fitted to what really happens, and riders are the only source.
   the line, the "often full by" notes, bike-space warnings, and the rider's
   own usual time.
 
-**Owner's position (2026-12-07): this stays inside the rules and goals.**
+**This stays inside the rules and goals.**
 The responses are opt-in, entirely optional and anonymized, and the data is
 used to improve the estimates for everyone. That is the same footing
 AGENTS.md invariant 5 already gives any future reporting: nothing is sent
@@ -346,20 +346,18 @@ The shape:
 
 ## Playful touches (easter eggs)
 
-Added 2026-12-06; the owner asked for these sooner rather than later. The
-owner wants to "humanize" the app with small, optional delights on the
-track. None of them carries information, so none may change what the track
+Small, optional delights on the track that make the app feel human. None of them carries information, so none may change what the track
 says about the timetable.
 
 **Specified** in the motion spec's
-[§17](design/studies/motion/spec-draft.md#17-playful-touches-owner-request-2026-12-06).
+[§17](design/studies/motion/spec-draft.md#17-playful-touches).
 **Built** on Apple and Android in both apps (the tap's wobble, the haptic,
 the synthesized splash); the web board has the wobble only (no haptic, no
 sound). The track continuum ([design/track-continuum.md](design/track-continuum.md),
 built on every panel) changed two of them: a tap now also shows the
 engine's caption for that boat or the buoy, and the boat that left no
 longer lingers as a mirrored outline but glides on under the pier at 55 %,
-then 32 %, for its 2 minutes and fades. **Unverified:**
+then 32 %, for its 2 minutes and fades. **Not checked:**
 nobody has heard the splash or felt the haptic on a device, the Mac click
 has not been driven, and Reduce Motion has not been checked on a device.
 
@@ -380,17 +378,17 @@ boats),
 haptics, Reduce Motion (no wobble, no linger animation), VoiceOver and
 TalkBack (decorative, not announced, not focusable; the track continuum
 has since made each drawn glyph an element that speaks the engine's
-sentence). Still for the owner:
+sentence). Still open:
 whether 2 minutes is right, which way the boat heads, whether the dimmed
 pull-away and the quiet turn read right, whether the wobble is big enough,
 and how the splash sounds (it must not ship unheard).
 
 ## Languages
 
-Built 2026-12-08: Spanish, Chinese (Traditional and Simplified), Tagalog and
+Built: Spanish, Chinese (Traditional and Simplified), Tagalog and
 Vietnamese on every surface ([localization.md](localization.md)). Spanish
-has had a first native speaker's review (2026-12-08); the rest of Spanish and
-every other language are still machine-translated. Still open: a
+has had a first native speaker's review; the rest of Spanish and every
+other language are machine-translated. Still open: a
 native-speaker review of each language, and more languages if riders ask.
 
 ## Smart getting there (removed in 1.1; to come back smarter)
@@ -401,15 +399,9 @@ drove beyond that. It was removed from every platform for 1.1
 ([commute-model.md "Getting
 there"](domain/commute-model.md#getting-there),
 [design/mode-picker.md](design/mode-picker.md#four-segments-why-walk-or-drive-went)).
-The owner, 2026-12-08:
-
-> when we have the auto walk or drive, we always show the worst time i feel
-> like show it shows always the upper bound time. We should communicate
-> which the user should better. Like try to suggest if they should drive or
-> uber/waymo based on distance. That whole feature is feels a little half
-> baked. The drive or walk. We maybe should just remove it? Just be explict
-> instead of being magical until we can actually be magical and smart about
-> it
+It always showed the upper-bound time of whichever mode it picked, and
+never said which way was better. Being explicit beats a guess the rider
+can't see.
 
 The idea, for when it can be done well: instead of silently showing the
 upper-bound time of whichever mode a rule picked, **say which way is better
@@ -431,7 +423,7 @@ It would be a suggestion beside the rider's own choice, never a silent
 switch: the answer stays the way the rider picked, one tap on the mode row
 changes it, and the conservative rules hold (round toward `Leave now`; a
 suggestion never makes a leave time later than the chosen way's). Open
-questions for the owner before it is specced: where it shows (the answer
+questions before it is specced: where it shows (the answer
 panel, the journey line, a note under the row), how often (only when the
 chosen way can't make the next boat, or always), whether naming ride-hail
 brands is wanted, and the copy in six languages. It is a rule change, so it
@@ -439,10 +431,8 @@ starts in the fixtures on all three engines.
 
 ## The App Clip (deferred)
 
-Running WhenBoat from a shared link on an iPhone without installing it: "people
-can share a link to ferry and the user can run it without doing a full app
-install". The owner moved it out of beta 3 on 2026-12-07: "Not as important
-and lot of work". The draft spec stays in
+Running WhenBoat from a shared link on an iPhone without installing it.
+Deferred: less important than the work it takes. The draft spec stays in
 [share-links.md](domain/share-links.md), "The App Clip". Share links
 themselves are not deferred: on a device without the app they open the
 whenboat.app board for that route.
@@ -452,7 +442,7 @@ whenboat.app board for that route.
 A full accessibility pass of both apps (WhenBoat and Woodstock) on both
 platforms (iOS and Android): VoiceOver and TalkBack on real devices, Dynamic
 Type and font scale at the largest sizes, contrast, Reduce Motion, Switch
-Control and keyboard access, and the new motion track. Added 2026-12-06.
+Control and keyboard access, and the motion track.
 Build 4 ran automated audits of every screen (XCUITest on Apple, ATF on
 Android, light and dark, default and largest text) and an axe pass on the
 web board; the pass by a person on real devices is still the idea.
@@ -463,7 +453,7 @@ See [README.md](README.md): share links (the apps open them but have no
 share button) and connections beyond the timetable. The commute model and
 the Live Activity's "On my way" were built in build 3 on their recommended
 options ([state.md](state.md)). Bike timing to the terminal is built
-(2026-12-07, above under Bikes). The App Clip is
-deferred (above). Golden Gate Ferry has been live in production since
-2026-12-07 ([data-pipeline.md](data-pipeline.md), "Several operators in one
+(above under Bikes). The App Clip is
+deferred (above). Golden Gate Ferry is live in production
+([data-pipeline.md](data-pipeline.md), "Several operators in one
 region").

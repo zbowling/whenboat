@@ -30,10 +30,10 @@ to the operator as the board's footer links it.
 
 ## Store links
 
-The apps went live on the App Store on 2026-12-08: WhenBoat (one record,
-`id6843750387`) and Woodstock by WhenBoat (`id6843750368`). Both Google Play
-listings (`com.whenboat.app`, `com.whenboat.woodstock`) are in review and
-answer 404 until Google approves them.
+WhenBoat (one record, `id6843750387`) and Woodstock by WhenBoat
+(`id6843750368`) are on the App Store. The Google Play listings
+(`com.whenboat.app`, `com.whenboat.woodstock`) answer 404 until Google
+approves them.
 
 - `web/site/lib/stores.ts` holds the listings (country-neutral App Store
   links, `https://apps.apple.com/app/…/id…`, so Apple sends each visitor to
@@ -42,12 +42,10 @@ answer 404 until Google approves them.
   builds one app's lines from a language's words.
 - The words are each language's `site/i18n/strings/<lang>.ts`
   ([localization.md](../localization.md)): `stores.*` (the store lines and
-  each link's spoken name), `home.wood` (the Woodstock aside, without the
-  old "In private beta" sentence), the FAQ's apps answer (`html` with
+  each link's spoken name), `home.wood` (the Woodstock aside), the FAQ's
+  apps answer (`html` with
   `SHOW_PLAY` off, `playHtml` with it on; `{appStore}` and `{googlePlay}`
-  are filled in by `rich`), and `beta.h` and `beta.intro`. The old hero
-  line's keys (`home.betaTeaser`, `home.getEarlyAccess`) are gone from
-  every language.
+  are filled in by `rich`), and `beta.h` and `beta.intro`.
 - `web/site/components/StoreLinks.astro` (props `app`, `lang`) draws one
   app's lines in the page's text style: for WhenBoat `iPhone, iPad and
   Apple Watch: App Store`, for Woodstock (no watch app) `iPhone and iPad:
@@ -59,10 +57,8 @@ answer 404 until Google approves them.
   badge artwork: whether to use Apple's and Google's official badges is an
   open owner decision.
 - Where, on the home page in every language (`/`, `/es`, `/zh-hant`,
-  `/zh-hans`, `/tl`, `/vi`; `views/Home.astro`): beside the hero's button
-  (replacing `iPhone, iPad and Mac: private beta. Get early access`),
-  under the Woodstock aside's words (replacing `In private beta on iPhone
-  and iPad.`), and in the FAQ's "Is there an Android app?" answer (App
+  `/zh-hans`, `/tl`, `/vi`; `views/Home.astro`): beside the hero's button,
+  under the Woodstock aside's words, and in the FAQ's "Is there an Android app?" answer (App
   Store linked; with `SHOW_PLAY` off, `Android is coming soon to Google
   Play. To hear when the Android app is ready, join the beta list and tick
   Android and occasional updates.`, the same promise as the privacy
@@ -70,20 +66,20 @@ answer 404 until Google approves them.
 - Every page in every language carries the Smart App Banner for WhenBoat
   (`<meta name="apple-itunes-app" content="app-id=6843750387">`, in
   `layouts/Site.astro`); Safari draws it, and nothing is requested.
-- The lines leave out Mac: on 2026-12-08 the listing read "Designed for
-  iPad. Not verified for macOS.", so the native Mac app wasn't confirmed
-  live there (UNVERIFIED). Once it is, change `stores.whenboatApple` in
+- The lines leave out Mac: the App Store listing (checked 2026-12-08) read
+  "Designed for iPad. Not verified for macOS.", so the native Mac app isn't
+  confirmed there. Once it is, change `stores.whenboatApple` in
   every language to name Mac (`iPhone, iPad, Mac and Apple Watch: {link}`
   in English) and the FAQ's answers with it.
 - The board's `/apps` page (whenboat.app) reads
   `web/src/data/store-links.json`, which has the App Store link and a null
   Google Play link; `site/test/stores.test.ts` keeps the two in step.
 - The beta section stays (its Worker, privacy section and
-  [beta-signup.md](beta-signup.md) depend on it), now as the beta for
+  [beta-signup.md](beta-signup.md) depend on it), as the beta for
   upcoming versions: "Get new versions first." TestFlight's public beta
   stays open; Android's beta (Play closed testing) isn't open to the list,
   so the page says to tick Android and updates to hear when it is, as the
-  welcome email already says.
+  welcome email says.
 
 ## The hero clock
 
@@ -225,8 +221,8 @@ the real bundled timetable.
 
 ## Screenshots on the home page
 
-The owner asked for the real app, in the chosen design, as the marketing
-pictures: no design iterations and no design page. Each picture comes from
+The marketing pictures are the real app, in the chosen design: no design
+iterations and no design page. Each picture comes from
 a real screenshot or render of a built app in `docs/screenshots/`, with a
 short caption that says first what the picture shows, and alt text saying
 what the screen shows. The apps' screens sit inside generic devices drawn
@@ -246,8 +242,8 @@ of its own, so its caption says "on the demo timetable" too. None of them is lis
 | Wherever you glance | phone | `android/main-dark.png` | Android, in dark mode, with a reminder set |
 | Wherever you glance | tablet | `ipad/main-light.png`, and `ipad/main-dark.png` for dark mode (both cropped) | The clock next to the full timetable. Dark-mode visitors get the dark capture, so the brightest thing on the dark page is never a white screenshot. |
 | Wherever you glance | watch | `watch/app.png` (cropped) | The answer on the wrist |
-| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | Supplied by the owner on 2026-12-06 (a capture of the Mac), cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
-| Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet yet, so on the dark page it is the one light screen (a dark capture is wanted). |
+| Wherever you glance, under the row of devices | the Mac's menu bar window, hanging from a drawn menu bar | `mac/menu-bar-popover.png` | A capture of the Mac, cropped to the window with its corners transparent: no other apps' menu bar icons and no wallpaper are in the file. Dark mode, on the real bundled timetable, Sun 12:35 PM: San Francisco Ferry Building → Alameda Seaplane Lagoon Ferry Terminal, `No more boats today`, `Next: tomorrow 6:55 AM ferry · leave by 6:40 AM`, rows 6:55 / 7:50 / 8:45, then `Open WhenBoat` and `Quit`. The drawn bar holds only what the app's label holds in that state (the mark alone: there's no time to leave for; `apple/WhenBoat/Mac/MenuBar.swift`) and the capture's time. Caption: "On the Mac, in the menu bar." There is no light capture, so it is dark on both of the page's modes (see "Drawn devices"). |
+| Toot-toot | phone | `ios/reminder-3-armed.png` | The alert sheet: sound `Boat horn`, `Boat horn set for 5:00 PM`, on the demo timetable. Light only: there is no dark capture of the sheet, so on the dark page it is the one light screen (a dark capture is wanted). |
 | Woodstock aside | phone | `woodstock/ios/main-dark.png` | Woodstock by WhenBoat as built (study D, "Harbor night"), on the real bundled timetable. It replaces the earlier crop of the study render. |
 
 The hero shows the main answer itself, live, in the visitor's light or
@@ -363,9 +359,8 @@ and `site/test/beta.test.ts` checks the two match.
 
 ## Third-party notices
 
-The page sends open-source code to the browser, so the notices travel with
-it. MIT asks for the copyright and permission notice in every copy, and
-Apache-2.0 (class-variance-authority) asks for its license text.
+The page sends open-source code to the browser, so each library's
+copyright notice and license text travel with it.
 
 - The libraries' own `/** @license … */` banners stay in the shipped
   JavaScript (`comments.legal` for the client build in
@@ -425,8 +420,8 @@ Apache-2.0 (class-variance-authority) asks for its license text.
 | `third-party-notices.txt` (not loaded by the page) | 21.8 KB | 5.0 KB | 3.8 KB |
 | Pictures, all 9 (AVIF, one color scheme; at 1x / at 2x; lazy, below the fold) | 56.4 / 126.2 KB | | |
 
-JavaScript totals 80.0 KB gzip (69.6 KB brotli). The build notes estimated
-about 75 KB gzip or less, and React DOM 19.3 alone is 67.7 KB of it.
+JavaScript totals 80.0 KB gzip (69.6 KB brotli); React DOM 19.3 alone is
+67.7 KB of it.
 Keeping the license banners adds about 0.2 KB gzip. LCP is the h1 text.
 HTML, CSS and JavaScript come to 84.7 KB brotli (97.5 KB gzip); with
 every picture scrolled into view on a 2x screen, about 210 KB, plus the
@@ -441,7 +436,7 @@ then read `Timetable expired` two weeks after each deploy, while the full
 file lasts as long as the board's own copy (see "The bundled timetable runs
 out" above). Loading it on idle or on first interaction would leave the
 controls inert for longer. The privacy page describes the board's download
-of this file. It doesn't yet say that the home page downloads it too (an
+of this file. It doesn't say that the home page downloads it too (an
 owner wording change, listed below).
 
 ## Flags and hosting
@@ -461,8 +456,8 @@ owner wording change, listed below).
 
 - `SHOW_OSS=true SOURCE_URL=https://…` renders the "Open source" block and a
   footer "Source code" link. The flag is off by default, and the build
-  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 (2026-12-08) and
-  the repository is now public on GitHub; turning the block on is an open
+  refuses `SHOW_OSS` without a URL. LICENSE is Apache-2.0 and the
+  repository is public on GitHub; turning the block on is an open
   owner decision (below).
 - `wrangler.site.jsonc` defines the `whenboat-site` Worker, serving
   `dist-site/` with Static Assets on custom domains `whenboat.com` and
@@ -489,15 +484,14 @@ owner wording change, listed below).
 - The Woodstock copy is the pitch's: "one little yellow boat: the Woodstock.
   So it gets its own little yellow app." The study's dropped "free" stays
   dropped until the owner confirms the fare (claim #41).
-- "Same timetable, same rules as the apps." is back under the clock now that
+- "Same timetable, same rules as the apps." sits under the clock, because
   it runs the real engine on the real snapshot.
 - The horn button appears only when its script runs, and it has the board's
   captions track.
-- The study's pictures were renders. The page now shows real screenshots of
+- The study's pictures were renders. The page shows real screenshots of
   the built apps, each in a drawn device, and the clock is drawn inside a
-  phone ("Screenshots on the home page"). The Woodstock aside's "Early
-  design" crop of the study D render (and `crop-woodstock.mjs`) is gone; it
-  shows the built Woodstock app instead.
+  phone ("Screenshots on the home page"). The Woodstock aside shows the
+  built Woodstock app.
 - The study's clock started on the pinned weekday. The built clock runs on
   the visitor's real time once the timetable is in; the weekday is the
   labelled static first paint and an opt-in example.
@@ -615,8 +609,7 @@ owner wording change, listed below).
 
 These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
 
-- Woodstock: the name and the fare claim. The aside now
-  shows the built app (`woodstock/ios/main-dark.png`).
+- Woodstock: the name and the fare claim. The aside shows the built app (`woodstock/ios/main-dark.png`).
 - The hero's default route. San Francisco Ferry Building → Alameda
   Seaplane has no weekend service, so on the real time the hero reads `No
   boats today` (with the next boat) on Saturdays and Sundays and `No more
@@ -635,16 +628,12 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   clock change together). Its `leave by 6:40 AM` is 15 minutes before the
   boat, so the Mac had other minutes than the site's 15 + 5.
 - A dark capture of the iPhone alert sheet (`ios/reminder-*`), so the
-  horn section's picture follows dark mode like the iPad's. Today it is
-  light in both.
+  horn section's picture follows dark mode like the iPad's. It is light in
+  both.
 - The open-source license (`SHOW_OSS`).
-- **Location copy, deployed 2026-12-08** (in `4b4f9ad`; your OK isn't
-  recorded, [state.md](../state.md)). Once the apps ask for
-  location, revision 1's `No location.` / `WhenBoat never asks where you
-  are. You tell it your minutes.` and the FAQ's `There's no account and no
-  location` stop being true. The home page's words
-  (`site/i18n/strings/en.ts`) now say (2026-12-08), in
-  "Private by design", `Location stays on your device.` / `Location is
+- **Location copy**, deployed in `cc73ca4` with the privacy-policy change
+  (your approval isn't recorded, [state.md](../state.md)). The home page's
+  words (`site/i18n/strings/en.ts`) say, in "Private by design", `Location stays on your device.` / `Location is
   optional. Turn it on and WhenBoat finds your closest terminal and works
   out when you need to leave, while it's open and during a trip you start
   with On my way. It keeps no coordinates and sends your location
@@ -656,33 +645,28 @@ These carry over from [pitch.md](pitch.md#owner-decisions-this-page-depends-on):
   account. Location is optional: WhenBoat uses it on your device while
   it's open and during a trip you start with On my way. Your location
   stays on your device, and WhenBoat keeps no coordinates. The trips it
-  remembers and your alerts stay on your device too.` Both follow the Settings footer in
-  [travel-time.md](../domain/travel-time.md) ([pitch.md](pitch.md#b-when-the-location-estimate-ships)
-  B1 and B2). They went out in the same deploy as the privacy-policy
-  change (B6).
-  whenboat.com itself still never asks for location (`geolocation=()`).
-  The privacy-policy change, owner legal copy, deployed the same day:
-  `web/src/pages/privacy.md` (served on both sites) now
+  remembers and your alerts stay on your device too.` Both follow the
+  Settings footer in [travel-time.md](../domain/travel-time.md)
+  ([pitch.md](pitch.md#b-when-the-location-estimate-ships) B1 and B2).
+  whenboat.com itself never asks for location (`geolocation=()`).
+  The privacy policy, `web/src/pages/privacy.md` (served on both sites),
   has a "Your location (optional)" section for the iPhone, iPad and Android
   apps and the board (whenboat.app), plus matching lines in the short
   version, Backups and "What WhenBoat does not do", following
   [travel-time.md](../domain/travel-time.md#privacy-doc-changes-same-change-as-the-platform-code).
   Its "Last updated" is December 8, 2026, the day of its last change (the
-  journey line's distance, shown on screen and never saved or sent); if it
-  deploys on a later day, set `lastUpdated` to that day.
+  journey line's distance, shown on screen and never saved or sent).
 - Deploying both Workers.
-- **Store links** (built and deployed 2026-12-08): the words in every
+- **Store links**: the words in every
   language (`stores.*`, `home.wood`, the FAQ's apps answer, `beta.h`,
   `beta.intro` in `site/i18n/strings/<lang>.ts`; the translations are
   machine translations, unreviewed), `iPhone, iPad and Apple Watch` for
   WhenBoat and `iPhone and iPad` for Woodstock, Mac left out until the Mac
   app is confirmed on the App Store, the plain store
   names instead of Apple's and Google's badges, and when to flip
-  `SHOW_PLAY`. The privacy policy's "Beta sign-up" section no longer says
-  "While the apps are in a private beta" (it went untrue); deploy it with
-  the site.
-- **The beta** (built 2026-12-07 as a private beta; reworded 2026-12-08
-  as "Get new versions first."): the section's copy, the email's words
+  `SHOW_PLAY`. The privacy policy's "Beta sign-up" section changes with
+  them; deploy the two together.
+- **The beta** ("Get new versions first."): the section's copy, the email's words
   (`web/site/worker/message.ts`), and showing the two public TestFlight
   links on the thanks page as well as in the email (they are public and
   shared freely, so nobody waits on an email that the open-beta sender

@@ -1,17 +1,17 @@
 # Advisories (owner-written banners)
 
-**Status: service, CLI, web, Android and Apple built.** Built:
+Built in the service, the CLI, the web board and both apps:
 the service read path (validation on read, the `/alerts` merge, the
-`manifest.links.alerts` link), the owner CLI (`npm run advisory`, verified
-against local miniflare state; staging and production through
-`wrangler --remote` are UNVERIFIED), the web board's banner and list
+`manifest.links.alerts` link), the owner CLI (`npm run advisory`, run
+against local miniflare state; not run against staging or production
+through `wrangler --remote`), the web board's banner and list
 (`web/src/lib/engine/advisory.ts`), and the Android banner, list and
 `/alerts` cache (`:core` `Advisory.kt`, `app` `data/Advisories.kt` and
 `ui/AdvisoryBanner.kt`; see
 [platforms/android.md](../platforms/android.md#advisory-banners)). Android's
 `:core` runs `hashVectors`, `dismissKeys`, `routeIds` and `cases`
 (`AdvisoryFixtureTest`); on a device it was checked against an on-device
-`/alerts` stub, not yet against the service. And the Apple banner, list
+`/alerts` stub, not against the service. And the Apple banner, list
 and `/alerts` cache on iPhone, iPad and the Mac window (WhenBoatKit
 `Advisories.swift`, `AdvisoryStore.swift`, `AdvisoryModel.swift`, WhenBoatUI
 `Advisory.swift`; see
@@ -19,7 +19,7 @@ and `/alerts` cache on iPhone, iPad and the Mac window (WhenBoatKit
 WhenBoatKit runs `hashVectors`, `dismissKeys`, `routeIds` and `cases`
 (`MoreFixtureTests.swift`); fetching is tested against a stubbed
 `URLSession`, and on a simulator with cached synthetic advisories
-(`-WBDemoAdvisory`), not yet against the service. Pinned by
+(`-WBDemoAdvisory`), not against the service. Pinned by
 [`service/fixtures/advisories/cases.json`](../../service/fixtures/advisories/cases.json).
 If prose and fixtures disagree, the fixtures win. Fix the prose.
 
@@ -29,8 +29,8 @@ Some outages never reach the timetable. The Oakland Alameda Water Shuttle
 (route `77075`, terminals `alameda-bohol-circle` and
 `jack-london-water-shuttle`) has one boat, MV Woodstock, and when it's out
 the static GTFS still lists every trip. Live operator alerts are off in
-production (511 realtime is off, and there is no Swiftly key). So the owner writes the advisory
-himself, for example "Woodstock is out of service today. SF Bay Ferry expects
+production (511 realtime is off, and there is no Swiftly key). So the owner writes the advisory,
+for example "Woodstock is out of service today. SF Bay Ferry expects
 it back Thursday.", and every WhenBoat client (including Woodstock by
 WhenBoat) shows it as a banner on the affected routes.
 
@@ -375,7 +375,7 @@ common: --env local|staging|production (default local), --yes (required for prod
 - Every write prints the before and after document and validates it before
   `put`. Writes are read-modify-write. The owner is the only writer, so the
   last write wins. (Whether `wrangler r2 object put` supports conditional
-  writes is UNVERIFIED.)
+  writes is not checked.)
 - Route ids can change between feed versions. The CLI warns when a stored
   route id no longer appears in the current version.
 

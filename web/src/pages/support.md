@@ -22,7 +22,7 @@ Every board is built from a specific timetable version, so with these details we
 
 ## Live updates
 
-In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island, "Angel Island Tiburon Ferry timetable" between Tiburon (21 Main Street) and Angel Island, or "Treasure Island Ferry timetable" for Treasure Island. Live predictions from 511 SF Bay are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
+In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island, "Angel Island Tiburon Ferry timetable" between Tiburon (21 Main Street) and Angel Island, or "Treasure Island Ferry timetable" for Treasure Island. Live predictions from 511 SF Bay are not used in this release. A missing live update never means a boat is on time.
 
 ## Service alerts
 

@@ -19,8 +19,8 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 - `npm run test:e2e` — Playwright; builds with a fake API host and serves
   `dist/` through `wrangler dev` (real `_headers`/404). API is mocked.
   Two projects: `e2e` (Chromium, every spec) and `webkit` (mobile WebKit,
-  `iPhone 15`, `e2e/row-tap.spec.ts`: row taps, which once broke only in
-  WebKit; rows don't use a button stretched with `::after`, as WebKit
+  `iPhone 15`, `e2e/row-tap.spec.ts`: row taps, which can break in WebKit
+  alone; rows don't use a button stretched with `::after`, as WebKit
   doesn't position against a `<tbody>`). Install both browsers first:
   `npx playwright install chromium webkit`.
 - `npm run screenshots` — writes `../docs/screenshots/web/*.png`. It is a
@@ -47,7 +47,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `wb:lang` in localStorage only. Legal pages stay English.
 - Rider-facing answer strings come only from `src/lib/engine`. Don't
   rephrase them in UI code. The one exception is advisory text (header,
-  description): the owner's words, shown verbatim and always attributed
+  description): owner-written text, shown verbatim and always attributed
   `WhenBoat advisory`. Advisories are a banner only, never an input to
   the answer, rows or alert. Engine behavior is pinned by the golden
   fixtures; formatting-only edits are fine, semantic edits are not.
@@ -64,8 +64,8 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   offered boat (else Close), and a delivered alert clears the sheet's
   `Boat horn set for …` line (`alertChanged` on every delivery).
 - The commute model (`../docs/domain/commute-model.md`;
-  `../docs/platforms/web.md` "Preferences and URLs"; built 2026-12-07,
-  UNVERIFIED on real devices): no saved commutes. The trip on screen is the
+  `../docs/platforms/web.md` "Preferences and URLs"; not checked on real
+  devices): no saved commutes. The trip on screen is the
   engine's `chooseTrip` (run on a show, a tap, a new located terminal or
   new data, never on a tick), its caption and `tripAnnouncement` are the
   engine's, and a flip, a picker, a share link or a notification click is
@@ -146,7 +146,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 - Connections (`../docs/domain/connections.md`, the water shuttle towards
   Oakland): the engine's line and note go in the full timetable only
   (`timetableConnections` in `model.ts`). The rules are `CONNECTION_RULES`
-  in `src/lib/config.ts` until the catalog publishes them, pinned to the
+  in `src/lib/config.ts`, pinned to the
   fixtures' `config`. They never appear on `#rows`, the answer, the
   reminder sheet or an alert. The shown line is `aria-hidden`; it is heard
   in the row button's label, or from a `.vh` span in a row with no button
@@ -167,8 +167,8 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   arrival (`departedRow` in `model.ts`). Never in the panel, the sheet or
   an alert (`../docs/platforms/web.md` "Arrivals on the rows and the
   timetable").
-- Driver defaults (`../docs/domain/travel-time.md` "Driver defaults",
-  provisional; `../docs/platforms/web.md` "Driver defaults"): every plan
+- Driver defaults (`../docs/domain/travel-time.md` "Driver defaults";
+  `../docs/platforms/web.md` "Driver defaults"): every plan
   is the engine's `commutePlan`, which `main.ts` gives the from-terminal's
   boarding-line windows (`planLine`); the engine alone decides which
   sailing takes them and words the footnote (`+ 8 min line`). Never add or
@@ -177,8 +177,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `../service/src/regions/sfbay.ts` (the service's
   `test/unit/driver-defaults.test.ts`); it is why a typed drive has the
   line with the location switch off, and it must not deploy ahead of the
-  apps' release (the travel table was re-shipped with the same numbers on
-  2026-12-07). There is no parking control any more.
+  apps' release. There is no parking control.
 - Every network call the board makes has a row in
   `../docs/privacy/inventory.md`; `e2e/privacy.spec.ts` fails on any that
   doesn't. Rider pages (`/support`) quote only what the board shows.
@@ -219,7 +218,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   plan (`commutePlan`) and the move from saved commutes
   (`tripFromCommutes`) on `trip.ts`, `near.ts` and `pace.ts` (pinned by
   the `commute-*` fixture tests; `commute.ts` itself by hand-worked tests
-  only, see web.md "Not verified yet");
+  only, see web.md "Not verified");
   `travel.ts` is the travel table lookup, band labels and hold (pinned by
   `../service/fixtures/travel/cases.json`). `track.ts` is the answer panel's
   track: `continuum()` and `continuumLayout()`, the stable rail
@@ -306,7 +305,7 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
   time by `site/scripts/crops.mjs` into the gitignored `site/assets/crops/`),
   drawn in CSS devices (`site/components/Device.astro`, `Shot.astro`: AVIF +
   WebP, lazy, a dark capture for dark mode where there is one). The Mac's
-  window (`docs/screenshots/mac/`, the owner's capture) hangs from a drawn
+  window (`docs/screenshots/mac/`, a real capture) hangs from a drawn
   menu bar (`kind="menubar"`: only the site's mark and the capture's clock). The widgets
   and the Live Activity sit on the page as themselves. Only the chosen
   design, never `docs/design/studies/`; no design page. The sources are
@@ -334,7 +333,7 @@ A second Astro build in this product (`astro.site.config.mjs`, srcDir
 - The private beta sign-up (`../docs/marketing/beta-signup.md`): the
   site's one Worker script, `site/worker/` (`index.ts` wiring, `beta.ts`
   routes, `store.ts` D1, `email.ts` the only sender, `message.ts` the
-  emails, also imported by the owner's `site/scripts/beta-*.mjs`, so it
+  emails, also imported by the `site/scripts/beta-*.mjs` CLIs, so it
   stays import-free and uses `.ts` import paths). It runs only for `/api/*`
   (`run_worker_first`); pages stay static. The form works without JS
   (`site/lib/beta-form.ts` enhances it); CSP `form-action 'self'`. Store

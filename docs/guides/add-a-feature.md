@@ -32,7 +32,7 @@ is the short form of this page. Use it with:
 | 9 | **Verify.** Run the verify script for every product you touched, then the acceptance recipe for each surface. | [`whenboat-verify`](../../.agents/skills/whenboat-verify/SKILL.md) | Every product is `ok` (a `SKIPPED` product is not verified; say so). |
 | 10 | **Look at it.** Re-record goldens and screenshots, then open the PNGs. | Roborazzi, `apple/scripts/*.sh`, `npm run screenshots` | You opened every changed image and compared it with `docs/design/`. |
 | 11 | **Parity check.** Walk the checklist below. | this page | Every box ticked or its difference written down. |
-| 12 | **Docs.** Domain page (rules), platform page (behavior as built, with the date), [surfaces.md](../surfaces.md) (a new or changed surface), [state.md](../state.md) (what's built), [testing.md](../testing.md) (what ran where), the product's `AGENTS.md` (commands or invariants). | `docs/`, `*/AGENTS.md` | A reader of the docs alone would build the same thing. |
+| 12 | **Docs.** Domain page (rules), platform page (behavior as built), [surfaces.md](../surfaces.md) (a new or changed surface), [state.md](../state.md) (what's built), [testing.md](../testing.md) (what ran where), the product's `AGENTS.md` (commands or invariants). | `docs/`, `*/AGENTS.md` | A reader of the docs alone would build the same thing. |
 
 ## Where each kind of change starts
 
@@ -131,9 +131,9 @@ Which surfaces show which lines today is the "Answer lines" rule in
 ## The rules (from the root AGENTS.md)
 
 - **Strings come from the engine.** UI code never rephrases, abbreviates or
-  adds answer words. The only exception is the owner's advisory text,
+  adds answer words. The only exception is owner-written advisory text,
   shown verbatim and labelled `WhenBoat advisory`. A few surface joins are
-  app-side today (Android widget's `Pick your terminal`, ` to {destination}`,
+  app-side (Android widget's `Pick your terminal`, ` to {destination}`,
   `Demo timetable`): keep them matched by hand across platforms.
 - **Injected clock everywhere.** Only the clock provider (`WBClock`, the
   Kotlin clock, the web's injected clock) reads system time. Work in
@@ -224,7 +224,7 @@ Which surfaces show which lines today is the "Answer lines" rule in
   [localization.md](../localization.md)). Times come in 12 h and 24 h
   (`text.h12` / `text.h24`). Distances follow the phone's region
   (`distanceUnits`,
-  [commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07));
+  [commute-model.md](../domain/commute-model.md#the-journey-line));
   a feature that shows a distance uses them.
 
 **Devices and environment**

@@ -1,23 +1,20 @@
 # Integrating several feature branches into one beta
 
-How the build 4 integration was done (2026-12-08: twelve branches, one at a
-time, onto `main`), so the next one costs fewer guesses. Use it when
-features were built in parallel and must ship together. Each feature
-itself follows [add-a-feature.md](add-a-feature.md).
+Use this when features were built in parallel and must ship together.
+Each feature itself follows [add-a-feature.md](add-a-feature.md).
 
 ## Order and shape
 
 - Work in a fresh worktree on a new integration branch cut from
   `origin/main`. Never change the source branches or their worktrees.
-- `main` is linear (since 2026-12-08: GitHub refuses merge commits and
-  pull requests merge by rebase only), so bring each branch in by rebasing
+- `main` is linear (GitHub refuses merge commits, and pull requests merge
+  by rebase only), so bring each branch in by rebasing
   its commits onto the integration branch, one branch at a time:
   `git rebase --onto integration origin/main <topic>` in the topic's own
   worktree copy, or `git cherry-pick origin/main..<topic>`. Never
   `git merge`. Put docs-only and small branches first, the branch based on
   the oldest `main` (the most conflicts) next, then the rest in the order
-  they depend on each other. (Build 4 was integrated with `--no-ff` merges,
-  before this rule.)
+  they depend on each other.
 - After each branch: resolve conflicts commit by commit, regenerate, run
   the fast checks (below), and continue only when they pass. Fix what the
   combination broke right after it, in `Beta N integration: <what>`.
@@ -52,8 +49,9 @@ row when a column widens: take one side, add the other side's rows, run
 
 ## Cross-branch checks the merge won't show
 
-Text merges cleanly while behavior doesn't compose. The build 4 cases,
-each fixed in an integration commit with fixtures first:
+Text merges cleanly while behavior doesn't compose. These cases came up
+when parallel branches met, and each was fixed in an integration commit
+with fixtures first:
 
 | Met | What broke | Where to look next time |
 |---|---|---|
@@ -114,8 +112,8 @@ pass before anything is pushed.
 3. Re-record the goldens taken from one side and open them.
 4. Have the merged branch reviewed per group of source branches (lost or
    reverted hunks, and where branches meet) and once for the integration
-   commits alone; the build 4 reviews found the two client-flag bugs and
-   the privacy line above after every check had passed.
+   commits alone. Reviews like these found the client-flag bugs and the
+   privacy line above after every check had passed.
 5. `verify.sh all`, a hygiene scan of the whole diff
    (`git diff origin/main...HEAD`: [open-source.md](../release/open-source.md#keep-it-clean)),
    and a check that no commit message in `origin/main..HEAD` has an

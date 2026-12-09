@@ -770,13 +770,13 @@ editor, with the mark (`ic_stat_whenboat`) as its icon.
 
 ### Live countdown (Live Update)
 
-Built 2026-12-07 from [live-activity.md](../domain/live-activity.md)'s
+Built from [live-activity.md](../domain/live-activity.md)'s
 "Android: Live Update" section. Every word on these notifications is `:core
 liveContent`'s (pinned by `service/fixtures/live/cases.json`); the system
 draws only the chronometer's digits and the `ProgressStyle` bar. Not yet run
 on an emulator or a device: what's below is checked by JVM and Robolectric
 tests (the notification drawn with Android 16's own templates), not on
-hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
+hardware. The chip, promotion and the Lock Screen aren't checked.
 
 **Layer 1, the countdown** (`reminders/LiveUpdate.kt`, typed only):
 
@@ -846,7 +846,7 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   dock status icons come from `make assets` (`web/brand/`), not made yet:
   `LiveNotification.smallIcon` is the one place to switch them in.
 
-**Layer 2, On my way** (`live/`, WhenBoat only; owner decision 2026-12-06):
+**Layer 2, On my way** (`live/`, WhenBoat only):
 
 - **Starts** only from a tap in the visible app: the reminder sheet's `On my
   way` link (when the engine offers it), or the `On my way` action on the
@@ -1002,7 +1002,7 @@ min` under it.
 
 ## Arrivals (main rows, full timetable)
 
-Built 2026-12-06 from [docs/domain/commute-model.md](../domain/commute-model.md)
+Built from [docs/domain/commute-model.md](../domain/commute-model.md)
 section 4, with owner question 9's recommended answers only (no route
 model, adjustment or direction changes).
 
@@ -1045,9 +1045,9 @@ model, adjustment or direction changes).
   Woodstock leaves arrivals out by layout (`Variant.arrivals` = false →
   `UiInputs.arrivals`), on its rows and its timetable, and has no departed
   row on its main screen. Its `Full timetable` does list the boat you're
-  on, as `6:10  departed` with its connection line and no arrival (since
-  2026-12-06; before, it had none, so a rider who had just boarded lost the
-  line; `WoodstockConnectionsTest.theBoatYoureOnKeepsItsLineInWoodstocksTimetable`).
+  on, as `6:10  departed` with its connection line and no arrival, so a
+  rider who has just boarded keeps the line
+  (`WoodstockConnectionsTest.theBoatYoureOnKeepsItsLineInWoodstocksTimetable`).
 - **Timetable times.** A timetable row is the engine's row words, verbatim,
   like a main row: `:core computeAnswer(dayBoard, …).rows` gives each
   sailing still in port its status (`leave 11:50`, `past leave time`,
@@ -1055,9 +1055,7 @@ model, adjustment or direction changes).
   `clockTime`. So every shown time on a row has no day period (`11:45
   leave 11:25 · arrives 12:10`, 24-hour `17:20  leave 17:00 · arrives
   17:45`), as on Apple and the web; a fresh estimate follows the same way
-  (`leave 5:00 · est. 5:15`). Before 2026-12-06
-  the departure and leave time carried `AM`/`PM` and the arrival didn't, on
-  one line, and `leave 5:00 PM` was words the engine never wrote. What
+  (`leave 5:00 · est. 5:15`). What
   TalkBack hears keeps the day period on every time (`5:20 PM ferry, leave
   by 5:00 PM, arrives at 5:45 PM`), and so does the armed reminder
   (`Reminder set · 5:00 PM`, a confirmation). Section headers say the day;
@@ -1073,7 +1071,7 @@ model, adjustment or direction changes).
 
 ## Connections (full timetable)
 
-Built 2026-12-06 from [docs/domain/connections.md](../domain/connections.md)
+Built from [docs/domain/connections.md](../domain/connections.md)
 with the spec's defaults (T 7, M 25, San Francisco and South San Francisco,
 towards Alameda off, Q5). Display only, like an advisory: it never changes
 the answer, a row's status, a reminder or a notification.
@@ -1148,7 +1146,7 @@ the answer, a row's status, a reminder or a notification.
 
 ## The commute model (trips, pace, memory)
 
-Built 2026-12-07 from [docs/domain/commute-model.md](../domain/commute-model.md)
+Built from [docs/domain/commute-model.md](../domain/commute-model.md)
 (phase B, Android). Verified by unit and Roborazzi tests only: **not yet run
 on a device or an emulator**, so the permission prompt, TalkBack's
 announcement, the real location provider, widgets on a launcher and an
@@ -1200,8 +1198,7 @@ which asks; after a refusal Android won't ask again (no rationale) so it
 opens the app's settings page; with location on it takes a fix. Below it,
 while location is on and holds a terminal or candidates, the FROM step has
 `Near you` (`TripController.near`, `HereState.nearYou`, :core `nearYou`,
-2026-12-08,
-[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
+[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals)):
 the located terminal or candidates, then the terminals within 30 minutes
 of the fix `nearHold` last acted on (within 20 km, by the quicker of its
 walk and drive values), the quickest way there first, at most 4, among the
@@ -1299,7 +1296,7 @@ minutes or timed walks.
 `estimateFromLocation`), `pace`, `bufferMinutes`, `gettingThere` (the
 default for a terminal with no way of its own), `gettingThereAsked`,
 `terminals` (each with `typedMinutes`, `ownTime`, `drove` and its own
-`gettingThere`, per terminal since 2026-12-08), `carriedMinutes`, `seed`,
+`gettingThere`, per terminal), `carriedMinutes`, `seed`,
 `carryOver`, `pendingGettingThereMigration`, beside the untouched
 commute-era keys. Settings v10 (`SettingsMigrations.toV10`, run from v8 and
 from the unreleased v9): a stored `auto` becomes the default walk with
@@ -1315,8 +1312,7 @@ Reset, an unreadable file (a non-number `bufferMinutes` makes the whole
 file unreadable, so `AppSettings.fresh()` replaces every setting, unlike
 Apple and the web, which keep the rest) or a file without the key
 (`SettingsSerializer.withBufferDefault`). A 0 stored at v7 (whose default
-was 0) becomes the variant's default once (`SettingsMigrations.v7ToV8`,
-owner decision 2026-12-08); the v8 written with it is the marker, so any
+was 0) becomes the variant's default once (`SettingsMigrations.v7ToV8`); the v8 written with it is the marker, so any
 other stored value, or a 0 chosen since, is kept. A v6 or earlier file
 migrates from its commutes straight to v8 and skips the reset. A v7 build
 saves any file it reads as v7, so a downgrade to one (only by a
@@ -1378,10 +1374,10 @@ in dock words (`app/src/woodstock/res/values/strings.xml`; the privacy
 footer's dock wording is Android's adaptation of the spec's text, owner
 copy to confirm).
 
-**Bike** (`docs/domain/travel-time.md` "Bike"; built 2026-12-07, not yet
-run on a device or emulator). `Getting there` lists the engine's
+**Bike** (`docs/domain/travel-time.md` "Bike"; not run on a device or
+emulator). `Getting there` lists the engine's
 `GettingThere` (Walk, Bike, Drive, Bus or another way; `Walk or drive`
-was removed in 1.1, owner decision 2026-12-08, and settings v10
+was removed in 1.1, and settings v10
 (`SettingsMigrations.toV10`) turns a stored `auto` into per-terminal
 choices once: **Stored**, above), in
 WhenBoat's and Woodstock's `Your timing` alike. Under Bike the trip's
@@ -1406,8 +1402,7 @@ the bike review the trip path never set it). A table whose bike layer is
 malformed (a bike layer without `bikeBoardingMinutes` or the other way
 round, or not in minutes) is refused whole at load (`decodeTravelTable`),
 as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
-**The `Getting there` row** (docs/design/mode-picker.md, built on Android
-2026-12-08) replaced `Not walking?` and its dialog (`GettingTherePicker.kt`,
+**The `Getting there` row** (docs/design/mode-picker.md) replaced `Not walking?` and its dialog (`GettingTherePicker.kt`,
 deleted with `R.string.trip_not_walking`). `ui/TravelModeRow.kt`:
 `TravelModeRow` draws four equal 48 dp segments (five until 1.1) across the answer panel's
 width (gutter − 8 dp each side), one per `GettingThere` in the engine's
@@ -1437,7 +1432,7 @@ with location off, denied, not asked, approximate, or before a timetable.
 `MainActions.onGettingThere` → `AppViewModel.chooseGettingThere` (FROM is
 the route on screen's) → `TripController.gettingThere(choice, from)`
 (`AppSettings.choosingGettingThere`: FROM's own `gettingThere` (the
-default and other terminals untouched; per terminal since 2026-12-08),
+default and other terminals untouched; per terminal),
 `gettingThereAsked`, and FROM's `ownTime` cleared for any choice but Bus;
 Settings' `TimingSection` makes the same write for the first of
 `TripSettingsUi.terminals`, the trip's FROM, keeping `ownTime`, and shows
@@ -1465,8 +1460,7 @@ location off), `TripModelTest` (`theRowShowsOnlyWithLocationInUse`,
 goldens `trip_main_getting_there{,_dark,_font_200,_w320,_bus_time}.png` and
 Woodstock's `trip_getting_there{,_dark}.png`, copied to
 `docs/screenshots/android/getting-there-*.png` and
-`docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs** (decision 2026-12-07, owner
-question B14): Settings' `Getting there` list draws a quiet `ink2` glyph
+`docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs** (decision B14): Settings' `Getting there` list draws a quiet `ink2` glyph
 beside each choice, as Apple's SF Symbols (`figure.walk`, `bicycle`,
 `car`, `bus`), in the app's own line-icon set
 (`WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus`; the fork `Branch` went with
@@ -1518,13 +1512,13 @@ cross-midnight or overlapping window can't be stored.
 
 ## Driver defaults
 
-[travel-time.md, "Driver defaults"](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional)
-(owner decision 2026-12-07, **provisional**). The engine owns the rule and
+[travel-time.md, "Driver defaults"](../domain/travel-time.md#driver-defaults-provisional)
+(**provisional**). The engine owns the rule and
 every word (`:core` `lineMinutes`, `planLine`, `footnotePlan`,
 `sheetAccessMinutes`); the app only puts the terminal's numbers on the plan.
 WhenBoat only: a Woodstock dock plan never carries a line.
 
-**The bundled table carries them since 2026-12-07.**
+**The bundled table carries them.**
 `assets/travel/sfbay-travel.deflate` was re-shipped from the new region
 config (12 min at Alameda Seaplane and its `line`), so riders get them
 with the next release. Everything below is checked against
@@ -1588,7 +1582,7 @@ the debug demo's synthetic table, whose Seaplane carries the same numbers
   spec's "no control").
 - **Settings, `From where you are`.** `Parking and walk to the gate` already
   starts at the table's value for the terminal browsed from, so Seaplane
-  reads 12 (the table re-shipped 2026-12-07). No sentence about the line there,
+  reads 12. No sentence about the line there,
   on any platform: the footnote names it.
 - **Not done here.** A saved commute keeps its own parking (owner question
   D3: recommended, never rewrite a saved number), so the rider of the real
@@ -1621,7 +1615,7 @@ the debug demo's synthetic table, whose Seaplane carries the same numbers
   "on" was a choice to share; a restored backup is migrated the same way).
   v4 → v5 adds location: `estimateFromLocation` (off for every earlier file),
   `browse.mode` (walk) and `browse.parkingMinutes` (unset). Never a position.
-  v5 → v6 adds `waveMotion` (on, as for a new install; the DRAFT motion
+  v5 → v6 adds `waveMotion` (on, as for a new install; the motion
   spec's `Wave motion` switch). Corrupt files fall back to defaults. A file
   from a newer build is read leniently. `SettingsMigrationTest` covers all of
   these against a real DataStore.
@@ -1673,9 +1667,8 @@ The terminal catalog lists each id the feed no longer uses with the one that
 replaced it (null when the terminal is gone). `settings/RetiredTerminals.kt`
 follows it for everything the rider saved by terminal id: each commute's
 home and work, the browsed pair, and the minutes to a terminal (Woodstock's
-dock times). Before 2026-12-06 the list was
-decoded and never used, so a renamed terminal silently dropped the saved
-commute to the browsing defaults (the web already followed it; Apple now
+dock times), so a renamed terminal never drops the saved commute to the
+browsing defaults (the web follows it too; Apple
 does too, [commute-model.md](../domain/commute-model.md)).
 
 - `resolveRetired(id, retired)` is the web's rule
@@ -1702,8 +1695,8 @@ does too, [commute-model.md](../domain/commute-model.md)).
   `bundleAction`: a rollback, or ingest that lags the APK), and on the
   catalog from before the rename the rewritten commute held an id that
   catalog neither knew nor retired, so the main screen fell to `BROWSING`
-  for good (fixed 2026-12-06;
-  `anOlderCatalogAfterTheRenameStillShowsTheCommute`).
+  for good. `anOlderCatalogAfterTheRenameStillShowsTheCommute` pins the
+  fix.
 - **Armed reminders follow too.** A reminder holds the ids it was armed
   with. `TimetableSnapshot.boardFor` asks for its board by the pair as the
   catalog names it now (`currentPair`), `:core reconcile` finds the boat
@@ -1737,9 +1730,8 @@ SIL Open Font License 1.1 (Arimo, with its copyright line), each with its
 full text read from the APK (`assets/licenses/apache-2.0.txt`,
 `assets/licenses/arimo-OFL.txt`), so it works offline. `Data sources and
 other notices` there opens whenboat.com/licenses for the timetable, the
-travel-time table, the horn and the mark. Both licenses ask that their text
-reach whoever gets the software; before 2026-12-06 Arimo's text was in the assets with nothing to open it, the
-Apache text wasn't in the APK, and the row only opened the web page.
+travel-time table, the horn and the mark. Both license texts ship in the
+APK and open from that row.
 
 - `arimo-OFL.txt`'s first line is the font's own copyright record
   (`Copyright 2020 The Arimo Project Authors`, read from the font's name
@@ -1772,7 +1764,7 @@ Apache text wasn't in the APK, and the row only opened the web page.
 - `whenboat://commute/{evening|morning}` and `whenboat://remind[?sailing={id}]`:
   shortcuts and the tile only, in explicit intents (not in the intent filter).
 - **No https link in v1.** The manifest has no https (App Links) filter and
-  `DeepLink.parse` reads no https address. Before 2026-12-06 it claimed `https://whenboat.com/board?…` and `/sailing/{id}`
+  `DeepLink.parse` reads no https address. Earlier builds claimed `https://whenboat.com/board?…` and `/sailing/{id}`
   with `autoVerify`: paths no WhenBoat host serves (the board is
   whenboat.app and writes `/?from=…&to=…`; whenboat.com is the site and the
   legal pages), with no `/.well-known/assetlinks.json` on either host. So
@@ -1812,8 +1804,7 @@ debug network security config).
 
 ## Telemetry
 
-**None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
-later"), in both flavors. One build-time flag, `whenboat.telemetryAvailable`
+**None in v1**, in both flavors. One build-time flag, `whenboat.telemetryAvailable`
 in `android/gradle.properties` (`false`), becomes
 `BuildConfig.TELEMETRY_AVAILABLE`. While it's off:
 
@@ -1959,7 +1950,7 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   emulator a balanced fused request never got the emulator's GPS fix, so the
   walk asks for high accuracy, as Apple asks for 10 m). A drive's request is
   removed by the first reading taken for it. **A walk's request waits for a
-  precise reading** (2026-12-07): it is removed by the first new reading
+  precise reading**: it is removed by the first new reading
   within the engine's `precise` (`PRECISE_METERS`, the smaller of
   `NearTuning` and `TravelTuning`'s `PRECISE_ACCURACY_METERS`, 30 m); a
   rougher one is kept if it is the most accurate so far, and at the 15 s
@@ -1972,7 +1963,7 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   a drive is different. Apple asks 10 m with
   `requestLocation()` and retries once at best after a `rough` fix (a walk's
   over 150 m, `⌈2 × accuracy⌉ > 300`) and, finding the terminal, after a fix
-  over 30 m near close terminals (2026-12-07, `wantsPrecise`); far from close
+  over 30 m near close terminals (`wantsPrecise`); far from close
   terminals its first fix decides, where Android's walk request still waits.
   Near close terminals, where the retry runs, Apple's ask can take 30 s (two
   15 s requests) to Android's 15 s, so the two reach the same answer with
@@ -1985,18 +1976,17 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   know in advance whether precision matters, and the mode is its only hint (a
   drive asks a balanced quality that is rarely under 30 m, as Apple's drive
   asks only 100 m). How long a real phone takes to get under 30 m indoors and
-  outdoors is UNVERIFIED. **A fix is a reading taken at or after the ask**
+  outdoors isn't checked. **A fix is a reading taken at or after the ask**
   (its `elapsedRealtime` on the graph's monotonic clock is not before the
   ask's), as the web's `maximumAge: 0`: a reading the platform had before it
-  is skipped, never the fix. Until 2026-12-07 this was
+  is skipped, never the fix. It doesn't use
   `LocationManager.getCurrentLocation`, which answers at once with the
   provider's last location while it is under 30 s old on API 31+ (10 s on
-  29). The confirming fix, asked for 20 s after the first, therefore came back
-  as the first reading itself: `nearHold` refused it (not 20 s apart), both
-  tries were spent, and the first run between close terminals (west Alameda,
-  Jack London Square near the shuttle docks) showed `Finding your terminal…`
-  for about 25 s, then `Couldn't find you just now` (owner report,
-  versionCode 3; reproduced on an API 36 emulator, `FindingTerminalTest`).
+  29): the confirming fix, asked for 20 s after the first, would come back
+  as the first reading itself, `nearHold` would refuse it (not 20 s apart),
+  and a first run between close terminals would show `Finding your
+  terminal…` for about 25 s, then `Couldn't find you just now`
+  (`FindingTerminalTest`, on an API 36 emulator).
   15 s timeout (also the request's own duration); the timeout and cancelling
   the coroutine remove the request, and hiding cancels it without a fix. The adapter (`fixOf`) turns
   the reading into the engine's `Fix` where it arrives: `floor(deg × 1e6 +
@@ -2012,7 +2002,7 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   with nothing to agree with) counts as usable for these decisions
   (`HereState.usableBand`), so a show inside its life takes no new fix; it
   waits at most until that band's re-fix (75 s walk, 45 s drive after it was
-  observed). Accepted (2026-12-06): an unconfident band can only turn
+  observed). An unconfident band can only turn
   `cannot` into `might make it`, never move a leave-by later, and asking
   again on every show would gain little before the timer does. One at a time; hiding cancels a pending one. Never from WorkManager, receivers, the
   widget, the tile, shortcuts or reminders. Android has no pull to refresh,
@@ -2063,8 +2053,7 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   row says `can't walk there in time` (or drive), the sheet shows `:core
   sheetCannotLine` (`Can't walk to the 5:20 PM ferry in time`) instead of
   `Time to leave now`, with the next boats, and keeps it under the alert when
-  the rider's own minutes arm it (since 2026-12-06; the web and Apple
-  do the same). It is worked out on every recompute of the main screen from
+  the rider's own minutes arm it (the web and Apple do the same). It is worked out on every recompute of the main screen from
   the live clock and fix (`ReminderSheetController.cannotLine`, into
   `SheetView`), so it comes and goes with the row while the sheet stays
   open, and it is never saved. **Tile and `Remind
@@ -2095,12 +2084,12 @@ fix, keeps the state in memory and passes `here` to `computeAnswer`.
   there at once (`HereSession.moved`). The permission and the switch still
   apply.
 
-### The journey line (built 2026-12-07, Robolectric only)
+### The journey line (Robolectric only)
 
 The main screen's route block (WhenBoat and the Woodstock flavor) carries
 the journey line
-([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
-[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line),
+[components.md](../design/components.md#the-journey-line)):
 `You · 0.6 mi away · 15 min walk` above FROM, a dimmed You dot and a dotted
 leg into the FROM dot, and three `blue` dots fading out after TO
 (`JourneyRail`). Never on the widget, the tile, the live countdown or
@@ -2187,8 +2176,8 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 | `POST_NOTIFICATIONS` | Leave alerts. Requested in context when setting a reminder. |
 | `SCHEDULE_EXACT_ALARM` | On-time alerts. Optional: denied means inexact, and the app says so. `USE_EXACT_ALARM` is not used. |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm alerts, the widget refresh and the countdown after a reboot. |
-| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only for now: Woodstock's manifest removes it while its countdown (decision 13a) is off. |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only (owner decision 2026-12-06): the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
+| `POST_PROMOTED_NOTIFICATIONS` | Android 16+: lets the leave countdown (and a trip) show as a Live Update (status-bar chip). A normal permission granted at install; riders can switch Live Updates off per app. WhenBoat only: Woodstock's manifest removes it while its countdown (decision 13a) is off. |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | WhenBoat only: the On my way trip's one `location` foreground service, started from the visible app after the rider's tap, stopped by the gate. Woodstock's manifest removes both. Play's foreground-service declaration is still to write. |
 | `ACCESS_COARSE_LOCATION` + `ACCESS_FINE_LOCATION` | `Use my location` (`Estimate from my location` before the commute model), off by default: asked together, only from a tap on it (the first run's ask or the Settings switch), never at launch. One-shot fixes while the app is visible; in WhenBoat, also continuous fixes during an On my way trip the rider started (the `location` foreground service above). Precise location is needed for walking: approximate (about 3 km²) always fails the 300 m radius. Both flavors. |
 
 `uses-feature` `android.hardware.location.gps` and `.network` are
@@ -2200,8 +2189,8 @@ precise-location declaration: [store-worksheet.md](../release/store-worksheet.md
 
 ## Languages (app chrome)
 
-Started 2026-12-08 ([localization.md](../localization.md)). Built and
-tested by CI (Robolectric); no device or emulator run yet. Machine
+See [localization.md](../localization.md). Built and tested by CI
+(Robolectric); not run on a device or emulator. Machine
 translations; Spanish has had a first native speaker's review
 (localization.md), the rest are unreviewed.
 
@@ -2251,8 +2240,7 @@ translations; Spanish has had a first native speaker's review
   (`locale/AppLanguage.kt`) returns `en`, `es`, `zh-Hant`, `zh-Hans`,
   `tl` or `vi`: the rider's pick, else the first supported system
   language by `:core matchLanguage` (localization.md's matching rule),
-  else `en`. Every `:core` call that words something passes it (built
-  2026-12-08; CI built and tested it, no device run yet): pure models through
+  else `en`. Every `:core` call that words something passes it (CI built and tested it, no device run yet): pure models through
   `UiInputs.lang`, composables through `rememberEngineLanguage()`
   (`ui/ChromeWords.kt`), and off-screen work through
   `AppGraph.engineLanguage()` (reminders via `ReminderManager`'s `lang`,
@@ -2269,7 +2257,7 @@ translations; Spanish has had a first native speaker's review
   pick switches the resources at once, with no configuration change; on
   13+ the call is a no-op until the configuration arrives).
   `LanguageChangeTest` covers both paths in Robolectric; the Android 13+
-  timing on a device is UNVERIFIED. `SystemEventsReceiver` also handles
+  timing on a device isn't checked. `SystemEventsReceiver` also handles
   `LOCALE_CHANGED` (a process that wasn't running). The tile words itself
   each time it is shown. An armed reminder keeps the words it was armed
   with until the engine words it again (reconcile, delivery).
@@ -2323,7 +2311,7 @@ translations; Spanish has had a first native speaker's review
   touch mode, so TalkBack says the pane title (`WhenBoat`) and the rider
   starts from the top. Apple's navigation usually restores VoiceOver focus
   by itself (not checked here).
-- **Track motion signals (DRAFT motion spec §7).** Apple also pauses the
+- **Track motion signals (motion spec §7).** Apple also pauses the
   ambient for thermal state and when Auto-Play Animated Images is off;
   Android has no Auto-Play setting and the app doesn't read the thermal
   status. Remove animations (animator scale 0) is Android's Reduce Motion.
@@ -2333,7 +2321,7 @@ translations; Spanish has had a first native speaker's review
   display's rate. The ambient's ≤ 15 fps holds everywhere.
 - **Number at 200 %.** Android 14+ scales large text non-linearly, so the
   96 sp number stays near 100 dp instead of reaching the 132 dp cap.
-- **Live countdown vs the iOS Live Activity** (built 2026-12-07; see
+- **Live countdown vs the iOS Live Activity** (see
   [Live countdown (Live Update)](#live-countdown-live-update)).
   The horn alert takes the countdown's place at leave-by (owner decision
   16) and the countdown comes back when the horn is dismissed or the app
@@ -2373,7 +2361,7 @@ translations; Spanish has had a first native speaker's review
   add-to-home button. The labels are now `Your trip`, `Your way back` and
   `Remind me for the next boat` (short: `Your trip`, `Way back`, `Remind
   me`), used wherever a launcher falls back; whether the long ones fit
-  there is UNVERIFIED.
+  there isn't checked.
 - **Tile size.** Android 16 QPR2 adds a new tile as a small, icon-only tile;
   the label shows once the rider makes it large. Earlier versions always show
   the label and subtitle.
@@ -2387,23 +2375,22 @@ translations; Spanish has had a first native speaker's review
   screen), and the show event is the activity starting. The one exception
   is an On my way trip (WhenBoat only), which follows location from its
   foreground service until the trip ends.
-- **The reminder sheet for a boat location says can't be made** (resolved
-  2026-12-06) opens with the default from the hold, so the leave
+- **The reminder sheet for a boat location says can't be made** opens with the default from the hold, so the leave
   time has passed: the alert block says the cannot line (`:core
   sheetCannotLine`), not `Time to leave now`, and offers the next boats; the
   rider can lower the stepper to arm it, and the line stays
   (`HereReminderTest`, which also opens the sheet at 5:05 and leaves it open
   to 5:12). Reminders `sheetCannot` pins it on all three platforms
   (`SheetFixtureTest`).
-- **Woodstock's unset dock time** (resolved 2026-12-06). A Woodstock dock
+- **Woodstock's unset dock time.** A Woodstock dock
   time is the rider's own (`ownMinutes` true) on both platforms, also on a
-  fresh install before any is set, as the spec's Woodstock interactions now
-  say: `RouteModel.browsePlan` no longer waits for the rider to set it, as
-  Apple's `ClockState` already did. A band that brackets the default 10
+  fresh install before any is set, as the spec's Woodstock interactions
+  say: `RouteModel.browsePlan` doesn't wait for the rider to set it, as
+  Apple's `ClockState` doesn't. A band that brackets the default 10
   keeps the typed answer (`WoodstockHereTest`
   `aFreshInstallsDefaultDockTimeIsTheRidersOwn`; Apple
   `HereLocationTests.aFreshWoodstockDockTimeIsTheRidersOwn`).
-- **A hold with location off** (resolved 2026-12-06). Denied, the device's
+- **A hold with location off.** Denied, the device's
   location off and approximate give the typed answer even with a hold in
   memory, as the spec's table says. Android's `HereState` passes no hold
   there, and every engine now ignores one anyway (`Here.notInUse`; fixtures
@@ -2413,7 +2400,7 @@ translations; Spanish has had a first native speaker's review
 
 ## Woodstock by WhenBoat (the `woodstock` flavor)
 
-Built 2026-12-06 from [`docs/design/woodstock.md`](../design/woodstock.md)
+Built from [`docs/design/woodstock.md`](../design/woodstock.md)
 (study D "Harbor night"). One Gradle flavor dimension, `variant`:
 `whenboat` (default, WhenBoat as before) and `woodstock` (application id
 `woodstock.applicationId` = `com.whenboat.woodstock`, label `Woodstock`).
@@ -2488,8 +2475,7 @@ Dock, to …`), a polite live region. Then the shared banner, panel, rows,
 `Full timetable ›` (`ink2` chevron) and the footer `8 min to the dock + 2
 min margin` (`· Demo timetable` on synthetic data), pushed to the bottom of a
 short screen. On a day the pair has no trips (the engine's
-`noServiceToday`: every Monday) the screen is the study's Monday (owner
-decision 2026-12-06): no rows, and no `Remind me to leave`, neither the
+`noServiceToday`: every Monday) the screen is the study's Monday: no rows, and no `Remind me to leave`, neither the
 action nor the panel's tap (the panel is plain text for TalkBack), with
 30 dp from the words to the wave's box (the study's `.quiet .wave`) and
 `Full timetable ›` 4 dp under the panel, as it sits under the rows. The
@@ -2549,7 +2535,7 @@ none in v1. Never on the main screen or the widget.
 **Not in Woodstock v1 on Android:** On my way (trips with location,
 decision 13b, Later), the commute heads-up (and its channel), app shortcuts,
 the Quick Settings tile, the ride line (no engine string yet), live boat
-position. The countdown is in (decision 13a, 2026-12-07): `Show on Lock
+position. The countdown is in (decision 13a): `Show on Lock
 Screen` under the answer, the next shuttle and the one after ([Live countdown
 (Live Update)](#live-countdown-live-update)).
 
@@ -2564,9 +2550,7 @@ and wraps between words. Monday's `Next: tomorrow 7:10 AM ferry · leave by
 ferry · leave` / `by 7:00 AM` on the emulator. This is older than Woodstock
 and the Monday change, and both left it alone: the detail is WhenBoat's
 panel too, so fixing it changes WhenBoat's screen and goldens and needs its
-own change. The rest matches since the Monday change (2026-12-06). Until
-then Monday showed tomorrow's rows and the remind action; the owner chose
-the study's version ("no rows on monday, match the study").
+own change. The rest matches the study: no rows on Monday.
 
 **Open question for the owner (the spec doesn't cover it):** on a day with
 no boats, a reminder already armed for tomorrow's boat (set on Sunday
@@ -2675,8 +2659,7 @@ On a fresh API 36 emulator (own AVD, America/Los_Angeles, Sun 2026-12-06
 
 ### Motion track (2026-12-06, macOS arm64, emulator-5580, AVD `whenboat-motion-track`, API 36, Pixel 7, America/Los_Angeles)
 
-Branch `motion-track`, debug APKs of both flavors, demo extras. DRAFT spec;
-not approved. The AVD was created for this run and deleted after it.
+Branch `motion-track`, debug APKs of both flavors, demo extras. The AVD was created for this run and deleted after it.
 
 - WhenBoat at Mon 4:48 PM: the 5:20 twelve steps before the buoy, the pier
   over the wave. Two captures 3 s apart differ only in the panel's foot (the
@@ -2724,7 +2707,7 @@ not approved. The AVD was created for this run and deleted after it.
 
 ### Finding your terminal, the confirming fix (2026-12-07, macOS arm64, emulator-5596, own AVD on API 36 Google APIs, deleted after)
 
-- Owner report (Play closed test, versionCode 3): `Use my location` stayed
+- On the Play closed test (versionCode 3), `Use my location` stayed
   on `Finding your terminal…`, then `Couldn't find you just now`. Cause:
   `getCurrentLocation` answered the confirming fix with the platform's
   cached first reading (above, "The provider"). Before the fix, at the
@@ -2759,7 +2742,7 @@ not approved. The AVD was created for this run and deleted after it.
   boats today`). Never `Couldn't find you`. The emulator never reports a
   reading over 30 m, so the wait itself (Wi-Fi first, GPS later) is tested
   only in Robolectric (`AndroidLocationSourceTest`, `FindingTerminalTest`);
-  real-phone timing UNVERIFIED.
+  real-phone timing not checked.
 
 ### From where you are (2026-12-06, macOS arm64, emulators 5562 and 5564, AVDs `whenboat-qa-1` and `whenboat-qa-2`, API 36)
 
@@ -2875,7 +2858,7 @@ not approved. The AVD was created for this run and deleted after it.
   run, below), Android 10–11 widget sizing, a release build on a device, the
   advisory banner from a served `/alerts` on the emulator (JVM only).
 
-### Woodstock flavor, round 2 (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36.1)
+### Woodstock flavor, second run (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36.1)
 
 - Links: on live bundled data (Sun 8:04 AM, `Towards Oakland`, `Leave in 6
   min`), `adb shell am start -a android.intent.action.VIEW -d
@@ -2934,7 +2917,7 @@ not approved. The AVD was created for this run and deleted after it.
 
 ### Woodstock Monday and the Reset check (2026-12-06, emulator-5562, AVD `whenboat-qa-1`, API 36)
 
-- **Monday, as the study** (owner decision 2026-12-06): demo Mon 9:12 AM,
+- **Monday, as the study**: demo Mon 9:12 AM,
   `Towards Oakland`: `No boats today` / `Next: tomorrow 7:10 AM ferry · leave
   by 7:00 AM`, then the wave, then `Full timetable ›` right under the panel,
   and the footer at the bottom. No rows and no `Remind me to leave`.
@@ -2995,7 +2978,7 @@ not approved. The AVD was created for this run and deleted after it.
   (WoodstockScreenshotTest 33); no golden re-recorded (the wave's test tag
   draws nothing), and `git status android/app/src/test/screenshots` empty.
 
-### Widget route gap, review fix (2026-12-06, emulator-5564, API 36, Pixel launcher)
+### Widget route gap (2026-12-06, emulator-5564, API 36, Pixel launcher)
 
 - The bug: the caption-less route's 8 dp gap above the TO name was only ever
   set, never taken off. WhenBoat's `Set up your commute` and `No timetable
@@ -3019,7 +3002,7 @@ not approved. The AVD was created for this run and deleted after it.
 
 ### No telemetry in v1 (2026-12-06, macOS arm64, JVM only)
 
-- Owner decision: "No telemetry in v1; opt-in later". `whenboat.telemetryAvailable=false`
+- No telemetry in v1: `whenboat.telemetryAvailable=false`
   (both flavors); see [Telemetry](#telemetry).
 - Goldens re-recorded only for the switch's removal and the Reset line that
   named route counts: WhenBoat `src/test/screenshots/settings.png` (the
@@ -3147,7 +3130,7 @@ medium, tall medium (`widget_medium_tall`), Pixel 4×2 (`widget_medium_pixel`),
 Linux with a 1 % pixel tolerance. If font rasterisation differs there,
 re-record on CI and commit.
 
-### Emulator: shared-rules follow-up, round 2 (API 36, emulator-5566, debug APK, 2026-12-06)
+### Emulator: shared-rules follow-up, second run (API 36, emulator-5566, debug APK, 2026-12-06)
 
 - Focus return with a keyboard (`adb shell input keyevent KEYCODE_TAB` /
   `KEYCODE_ENTER` / `KEYCODE_BACK`, demo at Mon 16:48; focus read from
@@ -3187,7 +3170,7 @@ re-record on CI and commit.
   the delivery rules are pinned by the `deliver` fixtures and
   ReminderManagerTest.
 
-### Emulator: round 2, day labels and the countdown (AVD `whenboat-qa-3`, API 36, emulator-5566)
+### Emulator: day labels and the countdown (AVD `whenboat-qa-3`, API 36, emulator-5566)
 
 Debug build from this change (`verify.sh android` green: `:core` 316, `:app`
 170), installed with `adb install -r`, America/Los_Angeles, 2026-12-06.
@@ -3250,7 +3233,7 @@ and the APK was built with `-Pwhenboat.apiBase.debug=http://127.0.0.1:8787`
 - Not seen on a device: a moved-earlier alert and fire-now (the demo has no
   estimates; covered by `ReminderManagerTest` and the reconcile fixtures).
 
-### Emulator: 2026-12-06 fix pass, round 2 (AVD `whenboat-api36`, API 36.0, emulator-5554)
+### Emulator: fix pass, second run (2026-12-06, AVD `whenboat-api36`, API 36.0, emulator-5554)
 
 Debug build, America/Los_Angeles; demo mode at Mon 2026-12-07 16:48 PT unless
 noted.
@@ -3305,7 +3288,7 @@ noted.
   Francisco`, `TO`, `Alameda Seaplane` and `Next option: leave 5:45`; nothing
   clipped. Both redrew at the new size when the app was opened.
 
-### Emulator: 2026-12-06 fix pass (AVD `whenboat-api36`, API 36.0, emulator-5554)
+### Emulator: fix pass (2026-12-06, AVD `whenboat-api36`, API 36.0, emulator-5554)
 
 Each item was first reproduced on the pre-fix build (`bfe65b2`), then
 checked on the new debug build, in demo mode at Mon 2026-12-07 16:48 PT unless
@@ -3453,8 +3436,7 @@ Screenshots are in [`docs/screenshots/android/`](../screenshots/android/):
   14+ lets riders swipe it) and on a `setTimeoutAfter` timeout; the
   `cannot` alert's sound on the `on_my_way` channel; `ACTION_APP_BLOCK_STATE_CHANGED`
   reaching a context-registered receiver. The tuning (15 s fixes, 20 s
-  evaluations, 90-minute cap, 8-hour Show on Lock Screen horizon) is
-  UNVERIFIED (owner decision 18).
+  evaluations, 90-minute cap, 8-hour Show on Lock Screen horizon) isn't checked (owner decision 18).
 
 - A full disk on hardware (checked on the emulator with `fallocate`).
 - When an inexact alert's window or its idle backup actually arrives in Doze

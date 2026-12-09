@@ -1,7 +1,8 @@
 # Store releases from CI
 
-**Status: drafted, never run.** Nothing here has uploaded a build yet. The
-first run of each half is the test; expect to fix something in it.
+This workflow has not uploaded a build. Its first run of each half is the
+test, and [What is not verified](#what-is-not-verified) lists what that run
+checks.
 
 [`.github/workflows/release.yml`](../../.github/workflows/release.yml)
 builds, signs and uploads the apps:
@@ -72,8 +73,7 @@ Bump both together before a new version.
 
 ## Signing, and why this way
 
-**Apple.** Signing works as in the hand-run `apple-upload.sh` that
-shipped builds 1 to 4: the project's automatic signing at archive, with
+**Apple.** Signing works as in the hand-run `apple-upload.sh`: the project's automatic signing at archive, with
 `-allowProvisioningUpdates` and the App Store Connect API key, then App
 Store signing at export by cloud signing, which needs the key's **Admin**
 role (as in [testflight.md](testflight.md#shipping-a-build)). No signing
@@ -106,7 +106,7 @@ can't be started from a branch.
 
 | Secret | What it is | How to get it |
 |---|---|---|
-| `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys. Reuse the Admin key you upload with today, or make one for CI with the **Admin** role. |
+| `ASC_KEY_ID` | App Store Connect API key ID (10 characters) | App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys. Reuse the Admin key you upload with, or make one for CI with the **Admin** role. |
 | `ASC_ISSUER_ID` | The issuer ID (a UUID) | The same page, above the key list |
 | `ASC_KEY_P8_BASE64` | The key file, `AuthKey_<ID>.p8`, base64 | `base64 -i AuthKey_XXXX.p8 \| pbcopy`. Apple lets you download it only once. |
 | `APPLE_DIST_CERT_P12_BASE64` | Optional. The Apple Distribution certificate **with its private key**, as a `.p12`, base64 | Keychain Access → My Certificates → "Apple Distribution: …" → Export → `.p12` with a password; `base64 -i dist.p12 \| pbcopy`. If the only distribution certificate is cloud-managed (its key never leaves Apple, so it can't be exported), make one in Xcode → Settings → Accounts → Manage Certificates → + → Apple Distribution. A team may hold several; adding one revokes nothing. |
@@ -147,18 +147,16 @@ signing → request an upload key reset), but it takes days.
 
 ## Before the first run
 
-- **Play:** both apps had their first upload by hand: `versionCode` 4 on
-  each app's closed testing (**Alpha**) track, sent for review on
-  2026-12-08 ([testflight.md](testflight.md#status),
-  [../state.md](../state.md)). Until that first review is approved, Play
-  accepts only **draft** releases, so leave `play_status` at `draft` and
-  roll the draft out in Play Console; switch to `completed` after. The
+- **Play:** until an app's first review on a testing track is approved,
+  Play accepts only **draft** releases, so leave `play_status` at `draft`
+  and roll the draft out in Play Console; switch to `completed` after
+  ([../state.md](../state.md) has where each app stands). The
   hand runbook releases to the Alpha track
   ([ship-a-build.md](ship-a-build.md#6-google-play)); the workflow
   defaults to `internal`, so pick `alpha` to follow it.
 - **Apple:** the App IDs and capabilities in
   [checklist.md](checklist.md#apple-signing-app-ids-and-capabilities) must
-  exist (the TestFlight builds already proved that).
+  exist.
 - Run it once with `platforms: android, apps: whenboat` and once with
   `platforms: apple, apps: woodstock` (the smallest Apple archive) before
   a full run.
@@ -166,8 +164,8 @@ signing → request an upload key reset), but it takes days.
 ## What is not verified
 
 - Automatic signing at archive on a fresh hosted runner, for all eight
-  signed targets (two of them watchOS): on the owner's Mac it uses the
-  development certificate already there; on a runner, Xcode has to get
+  signed targets (two of them watchOS). On a Mac that has a development
+  certificate, Xcode uses it; on a runner, Xcode has to get
   one through the API key, and a macOS development profile may register
   the runner as a device. If that fails, the fallbacks are importing the
   optional `.p12` and archiving with manual App Store profiles per target,

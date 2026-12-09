@@ -97,13 +97,12 @@ depends on them, and no case has a `now`. The web runs them in
 `web/test/connections.test.ts`, Android in
 `android/core/src/test/kotlin/dev/whenboat/core/ConnectionFixtureTest.kt`,
 and Apple in `apple/WhenBoatKit/Tests/WhenBoatKitTests/ConnectionTests.swift`.
-The service doesn't check `config` against `sfbay.ts` yet: the rule isn't in
+The service doesn't check `config` against `sfbay.ts`: the rule isn't in
 the region config or the terminal catalog
 ([connections.md](../../docs/domain/connections.md#build-order), step 3).
 
 - `boarding-starts` (track): at 5:10:00, exactly 10 minutes before the 5:20, the boat you're past your leave time for
-  reaches the pier and the label says `Likely boarding` (no time; `glyph: warning`, a small warning sign before it, owner
-  2026-12-07); the panel's spoken label adds `The 5:20 PM ferry is likely
+  reaches the pier and the label says `Likely boarding` (no time; `glyph: warning`, a small warning sign before it); the panel's spoken label adds `The 5:20 PM ferry is likely
 boarding` after the notes and before the zone note (`boarding-before-the-zone-note`). `answer.spoken` never changes.
   `boarding-one-second-before` changes the track at 5:10:00.000, a millisecond before the headline's minute.
 - `track-close-headway-rule-2-moves-on` (track): rule 2 moves on to the 5:35, but the 5:20 stays at the pier under
@@ -138,11 +137,10 @@ refuse the whole fixture file if it were written as JSON.
 
 Three families pin [commute-model.md](../../docs/domain/commute-model.md)
 sections 1 to 3 and its captions. The spec is a **draft**: the cases are
-built on its "(recommended)" choices, and each open owner choice sits in one
+built on its "(recommended)" choices, and each open choice sits in one
 place (`pace/cases.json` `paces` and `gettingThere`, and each file's
-`constants`, which includes the trip memory's `memoryShape`). They are
-additive: no existing file or expectation changed, and the functions take
-today's band, plan and board values as inputs.
+`constants`, which includes the trip memory's `memoryShape`). The functions
+take the band, plan and board values as inputs.
 
 How to run them, table-driven:
 
@@ -193,22 +191,20 @@ Must-know cases:
   `usual-restored-no-grant` (pace): a restore asks once and behaves as
   location off until it is answered.
 
-Not in these files yet: the full answer scenarios with a pace (plan E), the
+Not in these files: the full answer scenarios with a pace (plan E), the
 reminder sheet (F), the in-app minute forms of on the way (G; the Live
-Activity's content is in `live/cases.json`, below) and the widgets'
-decision. `travel/cases.json` and every scenario are unchanged, so
-`floorMinutes`, `precise` and `agrees` are inputs here, not yet outputs of
+Activity's content is in `live/cases.json`, below) and the widgets.
+`floorMinutes`, `precise` and `agrees` are inputs here, not outputs of
 `travelBand`.
 
-### Bike timing (2026-12-07; the engines pass every case)
+### Bike
 
 [travel-time.md "Bike"](../../docs/domain/travel-time.md#bike) makes bike an
 estimated way of getting there, like walk and drive. The cases are built on
-its default decisions B1 to B6 (each an owner question). Additive: no
-walk or drive expectation changed. Two things moved on purpose: `travel`
-`lookup`'s `bike-not-estimated` became `transit-not-estimated` and
-`other-not-estimated`, and `pace` `gettingThere` gained `bike` and relabels
-`other` to `Bus or another way` (its stored id is unchanged).
+its default decisions B1 to B6. `travel` `lookup` has `transit-not-estimated`
+and `other-not-estimated` (no `bike-not-estimated`), and `pace`
+`gettingThere` has `bike` and labels `other` `Bus or another way` (the
+stored id stays `other`).
 
 - `travel`: `constants.bike`; the synthetic t-dock gains `bikeBoardingMinutes`
   and a `bike` layer (minutes, the walk grid), t-shore has none (`noTable`);
@@ -234,11 +230,10 @@ they opt in), `trip-bike-arrived` (a bike is at the gate at reach 0).
 one engine function, `liveContent(board, follow, now, settings, alert,
 here, memory) → { status, content, follow, memory }`, for the iPhone Live
 Activity, the Dynamic Island and the Android live update. The spec is a
-**draft**: the cases are built on its "(recommended)" options, the owner's
+**draft**: the cases are built on its "(recommended)" options, its
 wording (`You have`, then `Departs in`; `On track for` / `Might make` /
 `Can't walk to … in time`) and the readings its "Pinned (fixtures,
-2026-12-07)" list gives. Nothing existing changed; `glance` still passes as
-it is.
+2026-12-07)" list gives. `glance` is unchanged.
 
 How to run them:
 
@@ -255,7 +250,7 @@ description, cases }`. A case has an `id`, a one-line `note`, `input` and
   (`*-latched`, `trip-cannot-again`, `trip-third-boat-second-fix`) show
   that rolls and the one alert are idempotent.
 - Bands are inputs with `floorMinutes`, `precise` and `agrees`, as in
-  `pace/cases.json`; `travelBand` doesn't emit them yet.
+  `pace/cases.json`; `travelBand` doesn't emit them.
 
 Must-know cases:
 

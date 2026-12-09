@@ -13,7 +13,7 @@ The gear is an **eight-tooth outline gear with a round hub**: SF Symbol
 `gearshape` on Apple, and the same silhouette drawn as one closed path on
 Android (`WhenBoatIcons.Settings`) and the web (`index.astro`). Never use a
 circle with separate rays: it reads as a sun, which riders take for a
-light/dark toggle. (The owner flagged exactly that on Android.)
+light/dark toggle.
 
 ## Route
 - A 3-column grid: line (18) | stops (flex) | flip (44).
@@ -32,12 +32,10 @@ light/dark toggle. (The owner flagged exactly that on Android.)
   Where FROM and TO are separate buttons (the trip pickers), FROM's spoken
   value is the engine's `spokenFrom`.
 
-### The journey line (owner decision 2026-12-07)
+### The journey line
 The route reads as a journey: you, the walk or drive, the ferry, and what
 comes after. Spec and states:
-[commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07).
-Sizes and opacities below are the design review's (UNVERIFIED until the
-built screens are checked at 320 pt, AX2 and in dark).
+[commute-model.md](../domain/commute-model.md#the-journey-line).
 
 - **You line, above FROM:** the engine's `youLine.text` (`You · 0.6 mi away
   · 15 min walk`, or `You · 41 mi away` with no leg) in the route-label
@@ -71,8 +69,8 @@ built screens are checked at 320 pt, AX2 and in dark).
   Rows keep no column headers.
 
 ## Getting there row (the mode row)
-Built 2026-12-08 on iPhone, iPad, Android and the web board, in WhenBoat
-and Woodstock. Spec, rules and files:
+On iPhone, iPad, Android and the web board, in WhenBoat and Woodstock.
+Spec, rules and files:
 [mode-picker.md](mode-picker.md).
 
 - **When:** exactly when Settings shows `Getting there` (location in use:
@@ -85,8 +83,7 @@ and Woodstock. Spec, rules and files:
   an advisory banner goes between the row and the panel. At accessibility text sizes it follows
   the route below the answer.
 - **Look:** four equal segments (Walk, Bike, Drive, Bus or another way;
-  five until `Walk or drive` was removed in 1.1, owner decision
-  2026-12-08), one per `Getting there` choice in the engine's order,
+  `Walk or drive` was removed in 1.1), one per `Getting there` choice in the engine's order,
   spanning the answer panel's width (its 16 pt / 16 dp / `--panel-inset`
   margins); 44 pt / 48 dp / 44 px tall; no track, dividers
   or labels. Settings' glyph for each choice at 20 pt / 31 dp / 22 px
@@ -176,7 +173,7 @@ flavors) and the web board. Glyphs and colors are in [tokens.md](tokens.md).
 
 The main screen shows up to three rows. The timetable shows them all.
 
-**A row from another day, as built (2026-12-06).** A main-screen row whose
+**A row from another day.** A main-screen row whose
 boat departs on another terminal-local day than today carries the engine's
 day under its time (`rowDay`, pinned by `labels/cases.json` `rowDays`:
 `tomorrow`, `Mon`, `Mon Dec 14`; nothing for today), in the small `ink2`
@@ -185,9 +182,9 @@ the same. A timetable row carries one only when its boat departs on
 another date than its section's (a GTFS 24:30 trip). On Apple and Android
 the spoken row says the day after the ferry (`7:10 AM ferry tomorrow`); on
 the web the day is in the time cell, but the row button's label (`… ferry,
-leave …. Remind me to leave`, `main.ts` `rowEl`) doesn't name it yet.
+leave …. Remind me to leave`, `main.ts` `rowEl`) doesn't name it.
 
-**The struck-through bell, as built (2026-12-06).** It marks a reminder
+**The struck-through bell.** It marks a reminder
 that is set but can't sound, never a missing one, and it is never shown by
 color alone (the words say it too).
 
@@ -258,7 +255,7 @@ the same size and `blue` as ⓘ and labelled `No service`, so no-service
 differs by shape, not color. Assistive tech hears the glyph label and the
 attribution as the header's description. No red, no surface, no badges.
 
-As built (2026-12-06; screenshots in
+As built (screenshots in
 `docs/screenshots/{ios,ipad,android,web}/advisory-*`):
 
 | Platform | Where | No-service glyph |

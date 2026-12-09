@@ -1,14 +1,12 @@
 # Store submission worksheet
 
-**Final App Store copy for the 1.0 submission of build 3 (`2a077ba`).**
-WhenBoat and Woodstock went live on the App Store on 2026-12-08
-([../state.md](../state.md)); whether the live listings carry exactly this
-copy isn't recorded (UNVERIFIED). The App Store text below is the copy
-for WhenBoat (iPhone, iPad, Apple Watch and Mac) and Woodstock by WhenBoat;
-it replaces the drafts written before the commute model, Golden Gate Ferry
-and the Live Activity. Every answer matches build 3 and
-[../privacy/inventory.md](../privacy/inventory.md). Google Play copy is
-still a draft: the Android apps aren't in this release. Woodstock by
+The store copy and privacy answers for WhenBoat (iPhone, iPad, Apple Watch
+and Mac) and Woodstock by WhenBoat. The App Store text below is the copy
+submitted for 1.0 (build 3, `cad2aaa`); whether the live listings carry
+exactly this copy isn't recorded ([../state.md](../state.md) has what is
+live). Every answer matches
+[../privacy/inventory.md](../privacy/inventory.md). The Google Play copy is
+a draft. Woodstock by
 WhenBoat, a separate store app, is at the end:
 [Woodstock by WhenBoat](#woodstock-by-whenboat).
 
@@ -36,8 +34,8 @@ estimates" below, stop being true) and adds the journey line
   Ferry are named as the timetables' publishers, always with the
   not-affiliated line; no operator logo or colour in any screenshot.
   Keywords carry no operator names.
-- **The two transcribed operators (draft, 2026-12-08, for the owner).**
-  Nothing below is in a listing yet. In each description's "Which
+- **The two transcribed operators (draft, for the owner).**
+  Nothing below is in a listing. In each description's "Which
   ferries", after the Golden Gate Ferry line, add:
 
   ```
@@ -66,7 +64,7 @@ estimates" below, stop being true) and adds the journey line
   recommends.
 - **Category:** Travel (primary), Navigation (secondary). Owner to confirm.
 - **Privacy policy:** `https://whenboat.com/privacy` (live since the
-  2a077ba deploy, with On my way). **Support:** `https://whenboat.com/support`.
+  cad2aaa deploy, with On my way). **Support:** `https://whenboat.com/support`.
 
 ### WhenBoat: iOS version (iPhone, iPad, Apple Watch)
 
@@ -301,11 +299,10 @@ How they were made, and what to know:
   ([../design/mode-picker.md](../design/mode-picker.md)). Shots taken
   without location in use are unchanged. Any main-screen shot taken with
   location in use (`golden-gate-larkspur-main` at least; which of the
-  others had it on is UNVERIFIED) no longer matches a build with the row:
+  others had it on isn't recorded) no longer matches a build with the row:
   reshoot it, or leave it out, before submitting that build. Nothing new is
   collected or asked, so the privacy answers stay.
-- **For the owner, 1.1:** `Walk or drive` is removed (owner decision
-  2026-12-08), so the row has four icons (walk, bike, drive, bus). Any
+- **For the owner, 1.1:** `Walk or drive` is removed, so the row has four icons (walk, bike, drive, bus). Any
   listing text that lists the ways of getting there (the 1.1 copy names
   "walk, bike, walk or drive, drive, or bus or another way" in every
   language, on branch `store-1-1`) and any shot of the row with five icons
@@ -340,9 +337,9 @@ app-side naming is what it replaces. Once approved, reshoot Woodstock's
 
 ## Apple: App Privacy ("nutrition label")
 
-v1 sends no route counts (owner decision 2026-12-06: "No telemetry in v1;
-opt-in later"; [../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)),
-so the label is **Data Not Collected**.
+v1 sends no route counts
+([../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)), so
+the label is **Data Not Collected**.
 
 | Question | Answer |
 |---|---|
@@ -372,7 +369,7 @@ purpose *Analytics*
 - Export compliance: `ITSAppUsesNonExemptEncryption = NO`. It uses only
   standard HTTPS.
 
-### Checked against build 3 (2a077ba, 2026-12-07)
+### Checked against build 3 (cad2aaa, 2026-12-07)
 
 **Data Not Collected is still right; nothing in the label changes.** Data
 processed only on the device isn't "collected" for the label, and nothing
@@ -471,12 +468,11 @@ Analytics.
     rider's tap and ending at the trip's gate (departure, 90 minutes,
     arrival, Stop, the switch or grant going). Play's foreground service
     declaration for the `location` type applies (with a short video, still
-    to write for the owner); its exact form wording is UNVERIFIED.
+    to make); check the form's exact wording in Play Console.
 - **Precise location declaration** (Play Console → App content; Google's
   "Minimum Scope" policy for precise location, open from December 2026 and
-  mandatory from 2027-01-27; read through a fetch summary, so the exact
-  form wording, and whether it applies at targetSdk 36, are UNVERIFIED).
-  Draft answers for the owner:
+  mandatory from 2027-01-27; check the form's exact wording and scope in
+  Play Console). Draft answers for the owner:
   - Why precise: the feature estimates a walk of a few hundred metres to a
     specific ferry gate. Approximate location (about 3 km²) can't tell which
     side of the water the rider is on, so it never gives an estimate; the
@@ -486,14 +482,13 @@ Analytics.
     works without any location.
   - Background: no background permission. On my way's foreground
     service runs only during a trip the rider starts (above), which
-    Android treats as foreground access (how the form words this is
-    UNVERIFIED).
+    Android treats as foreground access (check how the form words this).
   - Data use: on device only, in memory; not collected, not shared (so
     Data safety stays unchanged: local processing isn't disclosed, per the
     form's own guidance; the permissions are listed separately on the
     listing).
-  - Alternative considered: `ACCESS_COARSE_LOCATION` only (owner decision
-    12 in travel-time.md chose coarse + fine), and the location button at
+  - Alternative considered: `ACCESS_COARSE_LOCATION` only (decision 12 in
+    travel-time.md chose coarse + fine), and the location button at
     targetSdk 37 (later).
 - Data safety: unchanged with location (see above). The one
   location-derived value stored is an armed alert's minutes, on the device
@@ -549,9 +544,8 @@ the 1.0 submission; the Play copy is a draft.
 | Category | Travel (`LSApplicationCategoryType`); owner to confirm | Travel & Local; owner to confirm |
 | Icon | generated, `apple/Woodstock/Resources/Assets.xcassets` | `android/store/woodstock/play-icon-512.png` (generated) |
 
-The owner accepted the name "Woodstock by WhenBoat" on 2026-12-05;
-reserving the name is still open
-([checklist.md](checklist.md#data-sources-and-names)).
+The store name is "Woodstock by WhenBoat"; reserving it in both stores is
+open ([checklist.md](checklist.md#data-sources-and-names)).
 The name is the shuttle boat's, never a bird: no bird imagery anywhere,
 and no operator logos or colours.
 
@@ -559,13 +553,13 @@ and no operator logos or colours.
 
 Listing copy isn't engine text. The apps still say `ferry` in engine strings
 (an open owner decision); the listing says `boat` and `shuttle`, with no
-commute words ([woodstock.md](../design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+commute words ([woodstock.md](../design/woodstock.md#how-riders-use-it)).
 "Woodstock" is the shuttle boat's name.
 
 - **Subtitle (Apple)** (29/30): `Oakland–Alameda water shuttle`. It puts
   the route people search for next to a name that doesn't say it. The
   alternative is "When to leave for the shuttle" (29).
-- **Short description (Play, ≤ 80):** DRAFT "When to leave for the
+- **Short description (Play, ≤ 80):** "When to leave for the
   Oakland–Alameda Water Shuttle. Works offline, no account." (79)
 
 - **Promotional text** (160/170):
@@ -663,7 +657,7 @@ Play: the same, when the Android app is submitted.
 Shoot on the production timetable with the clock pinned to a Tuesday
 evening (as the dev captures: `-WBFixedNow 2026-12-08T17:04:00-08:00` on
 Apple, the `whenboat.fixedNow` extra on Android), at the sizes App Store
-Connect and Play Console currently require (the dev captures are iPhone
+Connect and Play Console require (the dev captures are iPhone
 17, 6.3-inch; check whether a 6.9-inch set is needed). Shots taken in
 demo mode show `Demo timetable` and can't be used as is.
 

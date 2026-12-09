@@ -1,33 +1,22 @@
 # WhenBoat: pitch and landing-page copy
 
-**Revision 2, 2026-12-06 (afternoon): rebuilt around ferry-first commuters
-(owner direction 2026-12-06). Draft for owner review.** Revision 1's copy has
-been live on whenboat.com since 2026-12-06. Nothing in revision 2 is
-published. [Site copy to change](#6-site-copy-to-change) lists each
-whenboat.com string that should change, with its file and when. A later step
-applies them, with the owner's approval to deploy. Every claim on the page
-is in the [claims checklist](#5-claims-checklist), with the file that
+The copy deck for whenboat.com and the store listings, written around the
+**ferry-first commuter**
+([product.md](../product.md#1-the-problem-ferry-first-commuters)). Every
+claim is in the [claims checklist](#5-claims-checklist), with the file that
 supports it, or `OWNER TO CONFIRM`.
+[Site copy to change](#6-site-copy-to-change) lists each whenboat.com
+string that should change, with its file and when; deploying them needs
+the owner's approval.
 
-> **Status, 2026-12-08: this revision is a dated draft, and many of its
-> "Coming", "draft" and "not built" labels are out of date.** WhenBoat and
-> Woodstock are on the App Store (Google Play in review); the trip picked
-> for you (the commute model, which replaced saved commutes), arrival times
-> on WhenBoat's rows, On my way, the estimate from where you are (walk, bike
-> and drive) and shuttle-to-ferry connections are built; Golden Gate Ferry
-> is live, and two more operators are built; whenboat.com is in six
-> languages; and the repository is public. [state.md](../state.md) is
-> current: check it before reusing any line or status below.
+> **This is a dated draft.** Many of its "Coming", "draft" and "not built"
+> labels are out of date. [state.md](../state.md) says what is built and
+> shipped: check it before reusing any line or status below.
 
 - **whenboat.com** is this marketing page, with a small working clock in the hero.
 - **whenboat.app** is the full web board (the existing `web/` app).
 
-What changed from revision 1: the positioning starts from the rider the
-owner described, the **ferry-first commuter**
-([product.md](../product.md#1-the-problem-ferry-first-commuters)). There's a
-new "Ferry first." section and new FAQ answers. Driving and parking and the
-next few boats get named. Woodstock gets its "do I wrap up quickly?" line.
-Everything that isn't built yet is labelled **Coming**
+Anything not built is labelled **Coming**
 ([Built and coming](#built-and-coming)).
 
 ## Ground rules for anyone editing this copy
@@ -64,8 +53,7 @@ Everything that isn't built yet is labelled **Coming**
 - **Don't promise "never miss a boat".** We can't keep that promise. Also
   avoid "real-time", "live", "smart", "AI", "seamless" and "revolutionary".
 - **Don't say "Bay Area ferries" or "every ferry".** Only San Francisco Bay
-  Ferry and Golden Gate Ferry routes are covered (Golden Gate Ferry since
-  2026-12-07; see #8). Don't write "yet" or "coming" for any other operator
+  Ferry and Golden Gate Ferry routes are covered (see #8). Don't write "yet" or "coming" for any other operator
   until the owner says so.
 - **No "notify me" email box** for the store launch. Collecting an email
   address would break "no accounts, nothing about you" and would need a
@@ -86,7 +74,7 @@ are, and when each one gets you there.
 
 ### The problem: ferry-first commuters
 
-The owner's framing (2026-12-06), in calm words for the page:
+The framing, in calm words for the page:
 
 - **Trip planners don't put the ferry first.** They look for the quickest
   trip door to door. A boat that comes every 30 to 60 minutes seldom wins
@@ -163,25 +151,25 @@ little bit, but not too much". WhenBoat does that little bit.
 
 ### Built and coming
 
-As of 2026-12-06. "Built" means in the apps' code, not in any store: the
-apps are "Coming soon" as a whole.
+"Built" means in the apps' code; [state.md](../state.md) says which build
+has it.
 
 | Feature | Status | On the page |
 |---|---|---|
 | Leave time for this boat and the next few | Built | Yes |
 | Walk, bike, or drive and park, with parking counted | Built (typed minutes; a commute's Drive asks about parking) | Yes |
-| Commute: morning to work, evening home, by time of day; one tap flips it | Built | Yes, until the commute model replaces it |
+| Commute: morning to work, evening home, by time of day; one tap flips it | Replaced by the commute model (a trip picked for you) | No |
 | Time your walk once (apps) | Built | Yes |
 | Leave alerts with the boat horn | Built (horn on real hardware untested, #14) | Yes |
 | Widgets, Lock Screen, Live Activity countdown, watch, Mac menu bar, Android tile | Built | Yes |
-| Estimate from where you are (location, on the device) | Built in the apps (When In Use only, behind `Estimate from my location`; [docs/testing.md](../testing.md), 2026-12-06) and on the web board (whenboat.app, [web.md](../platforms/web.md#from-where-you-are-location), the same day) | The privacy lines changed first (B1, B2, awaiting the owner's OK to deploy); "Coming", then a feature at release |
-| Arrival time at the other side ("when will I be home?") | Not built on 2026-12-06. Built since (`arrives 5:45` on WhenBoat's rows, not Woodstock's: [leave-time.md](../domain/leave-time.md), "Arrival"; [state.md](../state.md)). | "Coming", OWNER TO CONFIRM |
-| A minute more or less for your pace | Owner direction 2026-12-06; commute-model.md, a draft spec | "Coming", OWNER TO CONFIRM |
-| Direction from where you are ("at work I see the work terminal") | Owner decision 2026-12-06; commute-model.md, a draft spec | "Coming", OWNER TO CONFIRM |
-| "On my way" Lock Screen trip | Draft ([live-activity.md](../domain/live-activity.md)) | No |
+| Estimate from where you are (location, on the device) | Built in the apps (When In Use, and during a trip you start with On my way) and on the web board ([web.md](../platforms/web.md#from-where-you-are-location)) | Yes, with the privacy lines B1 and B2 |
+| Arrival time at the other side ("when will I be home?") | Built (`arrives 5:45` on WhenBoat's rows, not Woodstock's: [leave-time.md](../domain/leave-time.md), "Arrival") | "Coming", OWNER TO CONFIRM |
+| A minute more or less for your pace | Built ([commute-model.md](../domain/commute-model.md), section 3) | "Coming", OWNER TO CONFIRM |
+| Direction from where you are ("at work I see the work terminal") | Built ([commute-model.md](../domain/commute-model.md)) | "Coming", OWNER TO CONFIRM |
+| "On my way" Lock Screen trip | Built in WhenBoat for iPhone and Android ([live-activity.md](../domain/live-activity.md)) | No |
 | More of tomorrow in the evening | Draft ([plan-ahead](../design/studies/plan-ahead/spec-draft.md)) | No |
-| Shuttle-to-ferry connections | Draft ([connections.md](../domain/connections.md)) | No |
-| Golden Gate Ferry | Built; on in the config since 2026-12-07 (owner decision 2026-12-06) | Yes, once the turn-on commit is deployed |
+| Shuttle-to-ferry connections | Built ([connections.md](../domain/connections.md)) | No |
+| Golden Gate Ferry | Built and live | Yes |
 | Live boat positions | Owner: "not now" | Never imply it |
 
 **Why now:** phones finally have places for a glanceable answer (Lock Screen
@@ -204,7 +192,7 @@ the boat, never smug about anything else.
    revision 1. It's live, it names the difference in seven words, and the
    ferry-first framing sits right under it (subhead and the new section).
 2. Ferry first. (Recommended as the new section's heading. Also the
-   alternative hero headline, if the owner wants the framing louder.)
+   alternative hero headline, for a louder framing.)
 3. For people who'd rather take the boat.
 4. Plan around the boat. A little.
 5. Know when to leave for the boat. (Still the `<title>`.)
@@ -249,7 +237,7 @@ One calm page: Helvetica, blue and white, one sky panel, lots of space
 changed copy is marked **[new]** or **[changed]**; the exact edits are in
 [section 6](#6-site-copy-to-change).
 
-### Hero **[changed subhead]**
+### Hero
 
 > # Not when the boat leaves. When you do.
 >
@@ -278,7 +266,7 @@ engine on the real bundled timetable (claim #37).
 "iPhone and Android: coming soon" is plain text, not a button and not a
 badge.
 
-### Ferry first **[new]**
+### Ferry first
 
 Same layout as "Private by design": the heading in the left five columns,
 the words in the right six. No picture, no icons.
@@ -299,7 +287,7 @@ the words in the right six. No picture, no icons.
 > and rarely enough that you can't just turn up. So you plan around it a
 > little, but not too much. WhenBoat does that little bit.**
 
-### How it works **[changed]**
+### How it works
 
 > ## Three steps, then one number.
 >
@@ -385,7 +373,7 @@ Unchanged.
 >
 > On the web board, alerts work while the page is open.
 
-### Private by design **[location line changed; awaiting the owner's OK to deploy]**
+### Private by design
 
 > ## It doesn't need to know you.
 >
@@ -404,44 +392,38 @@ Unchanged.
 >
 > [Read the privacy policy →](/privacy)
 
-Revision 1's second item, `No location.` / `WhenBoat never asks where you
-are. You tell it your minutes.`, stops being true once the apps ask for
-location (owner decision 2026-12-06 made location part of the product). The
-new item ([B1](#b-when-the-location-estimate-ships)) is in
-`web/site/pages/index.astro` (the words now in
-`web/site/i18n/strings/`), deployed 2026-12-08 with the privacy-policy
-change (the owner's OK isn't recorded, [state.md](../state.md)). It matches the Settings footer
-the owner approved in
+The earlier second item, `No location.` / `WhenBoat never asks where you
+are. You tell it your minutes.`, stopped being true when the apps began to
+ask for location. The new item ([B1](#b-when-the-location-estimate-ships))
+is in `web/site/pages/index.astro` (the words are in
+`web/site/i18n/strings/`). It matches the Settings footer in
 [travel-time.md](../domain/travel-time.md#opt-in-and-permissions), and says
 "WhenBoat" rather than "the apps" because the board at whenboat.app offers
-it too. The "On my way" trip shipped in build 3 (2026-12-07), so "only
-while it's open" must become "only while it's open, or during a trip you
-start" in every line here and on whenboat.com (the apps already say so).
-Done on whenboat.com, the privacy page and the apps page on 2026-12-08,
-with the apps' words: "while it's open and during a trip you start with On
-my way" (still unreleased site copy for the owner to approve). The commute-model variant of the third
-item is in [section 6, part C](#c-when-the-commute-model-ships).
+it too. Since On my way (build 3), whenboat.com, the privacy page and the
+apps page use the apps' words: "while it's open and during a trip you
+start with On my way". The commute-model variant of the third item is in
+[section 6, part C](#c-when-the-commute-model-ships).
 
-*Note: owner decision (2026-12-06): no telemetry in v1, opt-in later. No
+*Note: v1 sends no telemetry (AGENTS.md, invariant 5). No
 v1 app or site sends route counts or shows a switch for them
 ([../privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1)). If a
 later version adds the opt-in, this paragraph says what it sends and that
 it's off unless you turn it on, and the privacy policy changes first.*
 
-### Free **[small change]**
+### Free
 
 > ## Free. That's it.
 >
 > No price, no subscription, no ads. WhenBoat is a small, independent
 > project for people who'd rather take the boat.
 
-### Woodstock by WhenBoat (yellow aside) **[changed]**
+### Woodstock by WhenBoat (yellow aside)
 
 A short aside in the Woodstock yellow, the only place on the page that isn't
 blue and white. The app is built (not yet in any store), so the page shows
 a screenshot of it on iPhone, captioned "Woodstock by WhenBoat on iPhone."
 No commute words here: shuttle riders catch whichever boat comes next
-([woodstock.md](../design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+([woodstock.md](../design/woodstock.md#how-riders-use-it)).
 
 > ## Meet Woodstock by WhenBoat.
 >
@@ -459,8 +441,8 @@ it's left out to keep the aside short. Don't name a store.
 Unchanged.
 
 > **OPTIONAL BLOCK. Leave it off the page until the owner approves it.**
-> `LICENSE` is Apache-2.0, and the repository has been public since
-> 2026-12-08 ([open-source.md](../release/open-source.md)).
+> `LICENSE` is Apache-2.0, and the repository is public
+> ([open-source.md](../release/open-source.md)).
 
 > ## Open source, so you can check our work.
 >
@@ -493,7 +475,7 @@ What it would *not* cover (for the owner):
   a security contact (done: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
   `SECURITY.md`).
 
-### FAQ **[two new answers; others change later]**
+### FAQ
 
 > ## Questions
 >
@@ -625,7 +607,7 @@ your ferry.") is over Apple's 30-character limit; use the one above.
 
 ### Woodstock by WhenBoat
 
-No commute words ([woodstock.md](../design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+No commute words ([woodstock.md](../design/woodstock.md#how-riders-use-it)).
 
 | Field | Text | Chars | Limit |
 |---|---|---|---|
@@ -659,10 +641,10 @@ line.
 | 5 | Computed on your device | docs/architecture.md (Principles) | OK |
 | 6 | Times come from SF Bay Ferry's published timetable, unchanged | [docs/data-pipeline.md](../data-pipeline.md); `service/src/regions/sfbay.ts`; [web/src/pages/licenses.md](../../web/src/pages/licenses.md) | OK. The attribution is "Timetable data from San Francisco Bay Ferry." |
 | 7 | Covers every SF Bay Ferry route, including the named terminals and the water shuttle | `service/src/regions/sfbay.ts` (terminal catalog) | OK |
-| 8 | Other ferry operators aren't included | `service/src/regions/sfbay.ts` (two operators since 2026-12-07) | OK: the page names San Francisco Bay Ferry and Golden Gate Ferry, and no other. See #55. |
+| 8 | Other ferry operators aren't included | `service/src/regions/sfbay.ts` | OK: the page names San Francisco Bay Ferry and Golden Gate Ferry, and no other. See #55. |
 | 9 | Timetable built into the apps; answers from the first launch, offline | [docs/platforms/apple.md](../platforms/apple.md) (Data flow, step 0); [docs/platforms/android.md](../platforms/android.md) (Bundled snapshot) | OK, caveat: the watch carries 8 days and the phone the full bundle (87 days when written). Once it runs out, it says expired. |
 | 10 | The web board keeps working after load and remembers about a week | [docs/platforms/web.md](../platforms/web.md) (Offline cache); [web/src/pages/support.md](../../web/src/pages/support.md) | OK, caveat: there's no service worker, so a reload with the site itself unreachable won't load the page. |
-| 11 | Commute mode: morning points to work, evening points home, automatically; one tap flips it | docs/domain/leave-time.md (Direction) | OK on 2026-12-06; out of date since the commute model replaced saved commutes (TestFlight build 3, [commute-model.md](../domain/commute-model.md)): use [C1](#c-when-the-commute-model-ships) instead. |
+| 11 | Commute mode: morning points to work, evening points home, automatically; one tap flips it | docs/domain/leave-time.md (Direction) | Out of date: the commute model replaced saved commutes in build 3 ([commute-model.md](../domain/commute-model.md)). Use [C1](#c-when-the-commute-model-ships) instead. |
 | 12 | In the apps you can time your walk | [docs/privacy/inventory.md](../privacy/inventory.md) (Stopwatch samples); web/src/pages/apps.astro | OK. Re-check against commute-model.md when it's approved. |
 | 13 | Leave alerts play a real boat-horn recording, "toot-toot"; Quiet option | [web/brand/horn/PROVENANCE.md](../../web/brand/horn/PROVENANCE.md); docs/domain/leave-time.md (Catch this boat) | OK |
 | 14 | Alerts go off with the app closed and no signal | docs/platforms/apple.md (Reminders); docs/platforms/android.md (`RECEIVE_BOOT_COMPLETED`, exact alarms) | OWNER TO CONFIRM: built, but the audible horn on real hardware isn't tested yet ([docs/testing.md](../testing.md)). Test before launch. |
@@ -680,44 +662,44 @@ line.
 | 26 | *Retired:* No location permission | docs/privacy/inventory.md (Permissions) | NOT TRUE ANY MORE: the apps ask for location (When In Use only, behind `Estimate from my location`; built 2026-12-06, [travel-time.md](../domain/travel-time.md)), and so does the board at whenboat.app (built the same day). Don't use it. The page's lines are replaced by #50 ([B1, B2](#b-when-the-location-estimate-ships)), awaiting the owner's OK to deploy with the privacy policy, before any store release with location. |
 | 27 | Commute, times and alerts stay on your device | docs/privacy/inventory.md; web/src/pages/privacy.md | OK. The commute-model wording ("terminals, pace and alerts") waits for that spec ([C5](#c-when-the-commute-model-ships)). |
 | 28 | No ads, no tracking, no third-party analytics | docs/privacy/inventory.md (SDKs); web/src/pages/privacy.md; `web/site/e2e/csp.spec.ts` | OK, caveat: the marketing page must keep this true. Built whenboat.com has no analytics, cookies, storage or third-party requests, and its tests check that ([site.md](site.md)). |
-| 29 | No usage data, not even an anonymous route count; a later version may offer one, off unless you turn it on | [docs/privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1); [web/src/pages/privacy.md](../../web/src/pages/privacy.md) | OK: owner decision 2026-12-06, "No telemetry in v1; opt-in later" (checklist, Policy decisions). Every platform's build flag is off, so no v1 app or site sends a count or shows the switch. |
+| 29 | No usage data, not even an anonymous route count; a later version may offer one, off unless you turn it on | [docs/privacy/telemetry.md](../privacy/telemetry.md#status-not-in-v1); [web/src/pages/privacy.md](../../web/src/pages/privacy.md) | OK: no telemetry in v1, opt-in later (checklist, Policy decisions). Every platform's build flag is off, so no v1 app or site sends a count or shows the switch. |
 | 30 | The host (Cloudflare) sees your IP address | docs/privacy/inventory.md; web/src/pages/privacy.md | OK |
 | 31 | Free, no subscription, no ads | Owner's brief. No repo file states a price or in-app purchases. | OWNER TO CONFIRM: set Free in both store consoles, with no in-app purchases. |
 | 32 | WhenBoat on the App Store for iPhone, iPad and Apple Watch, Woodstock for iPhone and iPad; Android "coming soon to Google Play" | `web/site/lib/stores.ts` (the App Store listings, live 2026-12-08; Google Play behind `SHOW_PLAY`), the words in `web/site/i18n/strings/<lang>.ts` (`stores`); `web/src/data/store-links.json` | OK: both App Store listings load (2026-12-08). Flip `SHOW_PLAY` only once both Play listings load. "Mac" is left out of the store line until the native Mac app is confirmed on the App Store ([site.md](site.md#store-links)). |
-| 33 | The full web board is at whenboat.app and works today | Owner decision (2026-12-06): board on whenboat.app; marketing, legal and support pages on whenboat.com; API on api.whenboat.com (`web/src/data/domains.json`, docs/platforms/web.md, the legal pages and the checklist all say so) | OK: the board was deployed at whenboat.app on 2026-12-06, from the bundled timetable. |
+| 33 | The full web board is at whenboat.app and works today | The board is on whenboat.app; marketing, legal and support pages on whenboat.com; API on api.whenboat.com (`web/src/data/domains.json`, docs/platforms/web.md, the legal pages and the checklist all say so) | OK: the board is live at whenboat.app. |
 | 34 | Independent; not affiliated with or endorsed by SF Bay Ferry, WETA, MTC or 511 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md); [web/src/pages/terms.md](../../web/src/pages/terms.md) | OK |
 | 35 | Live updates aren't on; the line under the answer says whose timetable it is (`San Francisco Bay Ferry timetable`) | web/src/pages/support.md; the engine's `operator.timetableOne`; checklist (511) | OK |
 | 36 | When live updates arrive: no extra time for delays; cancelled boats and their alerts drop out | docs/domain/leave-time.md (Per sailing, Catch this boat); docs/platforms/apple.md (reconcile) | OWNER TO CONFIRM: built and tested on synthetic data only. Live updates are not enabled yet. |
 | 37 | Same timetable and rules as the apps, in the hero clock | AGENTS.md invariant 1; docs/architecture.md (one spec, three engines); [site.md](site.md) (The hero clock) | OK: the built clock (`web/site/lib/clock.ts`) runs the shared engine on the real bundled timetable, `web/public/data/sfbay-snapshot.deflate`, and its tests compare it with `computeAnswer`. `web/brand/studies/marketing/demo-data.json` was a study-only slice. |
 | 38 | `Leave in 12 min` means the same everywhere (test cases all three pass) | AGENTS.md invariant 1; [service/fixtures/README.md](../../service/fixtures/README.md) | OK |
-| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built; on the App Store for iPhone and iPad since 2026-12-08, Android coming soon to Google Play. OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
+| 39 | Woodstock by WhenBoat: a yellow app for the water shuttle, one tap for direction | Built (iOS and Android, study D "Harbor night"): [docs/design/woodstock.md](../design/woodstock.md), `docs/screenshots/woodstock/`; whenboat.com's aside shows `woodstock/ios/main-dark.png`; [docs/domain/advisories.md](../domain/advisories.md) | OK as built ([state.md](../state.md) says where it ships). OWNER TO CONFIRM: the name (the studies called it "Where's Woodstock by WhenBoat"). Revision 2's aside drops "one tap for your direction"; the store text keeps it. |
 | 40 | The shuttle is one boat, the Woodstock | docs/domain/advisories.md | OK |
 | 41 | The water shuttle is free | Owner's brief | OWNER TO CONFIRM: no repo file says so, and fares can change. Still not on the page. |
-| 42 | Open source (optional block) | [LICENSE](../../LICENSE) (Apache-2.0); README; checklist | License chosen (Apache-2.0, 2026-12-08); the repository is public since 2026-12-08. Publish the block only on the owner's word. |
+| 42 | Open source (optional block) | [LICENSE](../../LICENSE) (Apache-2.0); README; checklist | Apache-2.0, and the repository is public. Publish the block only on the owner's word. |
 | 43 | Footer attribution "Timetable data from San Francisco Bay Ferry" | `OPERATOR_ATTRIBUTION` in web/src/lib/config.ts (the service manifest's words, `service/src/regions/sfbay.ts`); web/src/pages/licenses.md; web/src/pages/terms.md (Attribution line) | OK. The built footer takes the board's constant, so the two sites can't drift. terms.md still gives "Schedule data: San Francisco Bay Ferry" as an example in its reuse rules. |
-| 44 | Trip planners look for the quickest door-to-door trip; many don't plan for driving and parking; a poor bus connection can drop the ferry | The owner's experience ([product.md](../product.md#1-the-problem-ferry-first-commuters), owner direction 2026-12-06) | OK, caveat: an opinion, not a measured claim. Keep it general and hedged ("don't always", "many", "can"), and never name an app. |
+| 44 | Trip planners look for the quickest door-to-door trip; many don't plan for driving and parking; a poor bus connection can drop the ferry | [product.md](../product.md#1-the-problem-ferry-first-commuters) | OK, caveat: an opinion, not a measured claim. Keep it general and hedged ("don't always", "many", "can"), and never name an app. |
 | 45 | A boat every 30 to 60 minutes (at commute times, depending on the route) | Bundled timetable `sb-2026-12-04-e226a46c`, weekday Tue 2026-12-08: median gap between departures 6–10 AM and 4–8 PM. Seaplane → SF 30 / 42, SF → Seaplane 55 / 50, Oakland → SF 40 / 65, SF → Oakland 35 / 65, Harbor Bay → SF 60 / 60, Richmond → SF 58 / 60, Vallejo → SF 75 / 40. | OK, caveat: true of most routes at commute times. Vallejo's morning and some evening gaps are longer, and outside commute hours gaps reach 1.5 to 3 hours. Never write "every 30 minutes". Re-check when the timetable changes. |
 | 46 | WhenBoat assumes you're taking the boat; it doesn't compare modes or route around the ferry | [product.md](../product.md#1-the-problem-ferry-first-commuters) ("What follows for the product"); the engine has no trip planner | OK |
 | 47 | Walk, bike, or drive and park; a commute's Drive asks whether your minutes include parking and the walk to the gate, and counts them if not | docs/domain/leave-time.md (Inputs, Footnote `+ 6 min parking`, Access estimates "Drive"); `apple/WhenBoat/Views/CommuteSetupView.swift`; `android/app/src/main/kotlin/dev/whenboat/app/ui/CommuteEditor.kt` | OK. On the web board and while browsing it's typed minutes only, so the page says "your minutes", and the FAQ names the apps' commute setup. |
 | 48 | The next boats are listed, each with its own leave time | docs/domain/leave-time.md (Row status: `leave 5:00`); the screenshots' alt text on whenboat.com; the hero clock's rows | OK |
 | 49 | Woodstock: it comes often, Tuesday to Sunday; the app shows the next shuttle, the one after, and when to leave for each | Bundled timetable: no Monday trips (and none on Dec 25 and Jan 1); Tuesday (Tue 2026-12-08) 24 trips each way, mostly 22 or 36 min apart, with longer breaks (8:48 → 10:26 AM, 10:26 → 11:34 AM, 3:34 → 4:42 PM from Alameda); Saturday and Sunday 34 trips, 22 to 40 min apart. [woodstock.md](../design/woodstock.md) (rows); the Woodstock screenshot's alt text | OK, caveat: "often" is deliberate. Don't put a number on the page. Re-check when the timetable changes. |
-| 50 | Location is optional, used on your device only while the app is open to estimate your trip to the terminal, never sent or saved | [travel-time.md](../domain/travel-time.md) (approved 2026-12-06; built in the apps and on the web board, [docs/testing.md](../testing.md)), its owner-approved Settings footer | OK for the privacy lines (B1, B2) once the privacy policy has changed in the same deploy; the feature itself stays "Coming" until the apps ship. Replaces #26. On my way shipped in build 3 (2026-12-07): add "or during a trip you start" before using it. |
-| 51 | *Coming:* each boat's arrival time at the other side | Owner direction 2026-12-06 ([product.md](../product.md#at-the-office-how-much-longer-can-i-work)); [commute-model.md](../domain/commute-model.md). Built since this revision: the engine's `arrivalLabel` (`arrives 5:45`) on WhenBoat's rows in the apps and on the web board, not in Woodstock ([leave-time.md](../domain/leave-time.md), "Arrival"). | COMING, OWNER TO CONFIRM. It's the timetabled arrival at the terminal: never "home by", never live. |
-| 52 | *Coming:* a minute more or less for your pace, on top of the estimate | Owner direction 2026-12-06; commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |
-| 53 | *Coming:* direction from where you are ("at work, the boat home") | Owner decision 2026-12-06 (reverses "Location never picks the direction" in travel-time.md); commute-model.md, a draft spec | COMING, OWNER TO CONFIRM |
+| 50 | Location is optional, used on your device only while the app is open to estimate your trip to the terminal, never sent or saved | [travel-time.md](../domain/travel-time.md) (built in the apps and on the web board), its Settings footer | OK, with "or during a trip you start" for On my way (build 3). The privacy lines B1 and B2 are on whenboat.com. Replaces #26. |
+| 51 | *Coming:* each boat's arrival time at the other side | [product.md](../product.md#at-the-office-how-much-longer-can-i-work); [commute-model.md](../domain/commute-model.md). Built: the engine's `arrivalLabel` (`arrives 5:45`) on WhenBoat's rows in the apps and on the web board, not in Woodstock ([leave-time.md](../domain/leave-time.md), "Arrival"). | COMING, OWNER TO CONFIRM. It's the timetabled arrival at the terminal: never "home by", never live. |
+| 52 | *Coming:* a minute more or less for your pace, on top of the estimate | Built ([commute-model.md](../domain/commute-model.md), section 3) | COMING, OWNER TO CONFIRM |
+| 53 | *Coming:* direction from where you are ("at work, the boat home") | Built ([commute-model.md](../domain/commute-model.md); it reverses "Location never picks the direction" in travel-time.md) | COMING, OWNER TO CONFIRM |
 | 54 | *Not on the page:* the "On my way" trip, more of tomorrow, connections | live-activity.md, plan-ahead spec draft, connections.md (all drafts) | Not claimed. |
-| 55 | Golden Gate Ferry: the Ferry Building to and from Larkspur, Sausalito, Tiburon and Angel Island | [product.md](../product.md#7-coverage); `service/src/regions/sfbay.ts`; [data-pipeline.md](../data-pipeline.md) "Several operators in one region" | **On the page since 2026-12-07** (owner decision 2026-12-06: go). True once the owner deploys the turn-on commit; deploy the page with it, not before. |
+| 55 | Golden Gate Ferry: the Ferry Building to and from Larkspur, Sausalito, Tiburon and Angel Island | [product.md](../product.md#7-coverage); `service/src/regions/sfbay.ts`; [data-pipeline.md](../data-pipeline.md) "Several operators in one region" | **On the page**, and true: Golden Gate Ferry is live on the API. |
 
 ### Owner decisions this page depends on
 
 1. **Price:** Free in both stores, with no in-app purchases (#31).
-2. **Domains:** decided 2026-12-06 and applied everywhere: the board on
+2. **Domains:** applied everywhere: the board on
    whenboat.app; this page and `/privacy`, `/terms`, `/licenses` and
    `/support` on whenboat.com; the API on api.whenboat.com. Buying the
    domains and setting up DNS still need your approval (#33).
 3. **Deploy the board** at whenboat.app before this page goes live (#33).
-   Done 2026-12-06.
-4. **Telemetry** (#29): decided 2026-12-06, none in v1 and opt-in later.
+   Done.
+4. **Telemetry** (#29): none in v1, opt-in later.
 5. **Open source and a license** (#42).
 6. **Woodstock:** the name and the fare claim (#39, #41).
 7. **Horn and alerts on real devices** (#14).
@@ -740,11 +722,10 @@ line.
 10. **The "Coming to the apps" list** (new): which lines appear. Recommended:
     "From where you are" now (its spec is approved); "When you'll arrive"
     and "The right way round" once commute-model.md is approved (#51–#53).
-11. **Deploying the new location lines** (new): B1 and B2 went out on
-    2026-12-08 with the privacy-policy update (`web/src/pages/privacy.md`,
-    B6); your OK isn't recorded (#26, #50).
-12. **Golden Gate Ferry on the page**: decided 2026-12-06 (go) and written
-    into the page on 2026-12-07 with the turn-on (#55).
+11. **Deploying the new location lines** (new): B1 and B2 went out with
+    the privacy-policy update (`web/src/pages/privacy.md`, B6) (#26, #50).
+12. **Golden Gate Ferry on the page**: written into the page with the
+    turn-on (#55).
 13. **Frequency words** (new): "every 30 to 60 minutes" for the ferry
     (#45) and "often" for the shuttle, with no number (#49).
 
@@ -765,11 +746,11 @@ line breaks joined. Engine strings in `<span class="str">` stay as they are.
 |---|---|---|---|
 | A1 | `web/site/pages/index.astro` L47, `<Site description>` (also `og:description`, through `web/site/layouts/Site.astro`) | `WhenBoat tells you when to leave for the next San Francisco Bay Ferry boat. Free, private, and it works offline.` | `For ferry-first commuters: WhenBoat tells you when to leave for the next San Francisco Bay Ferry boats. Free, private, and it works offline.` (140 chars) |
 | A2 | index.astro L57–60, hero subhead `<p>` | `WhenBoat turns the San Francisco Bay Ferry timetable into one answer: how long you have before you need to head out. Free, private, and it works offline.` | `WhenBoat is for ferry-first commuters. It turns the San Francisco Bay Ferry timetable into when to leave, for this boat and the next few. Free, private, and it works offline.` |
-| A3 | index.astro, a **new section** after the hero `</section>` (L84), before "How it works" | (none) | The "Ferry first." section in [section 3](#ferry-first-new): `<h2>` `Ferry first.`, then the three paragraphs, the last one `font-medium text-ink` like "It rounds down…". Layout as "Private by design" (`lg:col-span-5` heading, `lg:col-span-6 lg:col-start-7` words). |
+| A3 | index.astro, a **new section** after the hero `</section>` (L84), before "How it works" | (none) | The "Ferry first." section in [section 3](#ferry-first): `<h2>` `Ferry first.`, then the three paragraphs, the last one `font-medium text-ink` like "It rounds down…". Layout as "Private by design" (`lg:col-span-5` heading, `lg:col-span-6 lg:col-start-7` words). |
 | A4 | index.astro L129, step 2 `<h3>` | `2. Say how long it takes you.` | `2. Say how you get there.` |
 | A5 | index.astro L132–133, step 2 `<p>` | `Your walk, ride or drive to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.` | `Walk, bike, or drive and park: your minutes to the terminal, plus a few minutes of margin. In the apps you can time your walk once and use that.` |
 | A6 | index.astro L141–144, step 3 `<p>` | `WhenBoat does the timetable math and counts down to the moment you need to go: Leave in 12 min. Underneath, Leave work by 5:00 · 5:20 ferry says why, and Next option: leave 5:45 is there if you miss it.` | Keep it, and add: ` The boats after it are listed too, each with its own leave time, so twenty more minutes or an hour more is a glance, not a sum.` |
-| A7 | index.astro, after the `<Separator>` and the two lines at L149–155 (**new block**, only the approved lines) | (none) | `Coming to the apps` with `From where you are.` `Turn on location and the apps estimate your trip to the terminal, on your phone. WhenBoat never sends or saves where you are.` Add `When you'll arrive.` and `The right way round.` only on the owner's word ([section 3](#how-it-works-changed)). |
+| A7 | index.astro, after the `<Separator>` and the two lines at L149–155 (**new block**, only the approved lines) | (none) | `Coming to the apps` with `From where you are.` `Turn on location and the apps estimate your trip to the terminal, on your phone. WhenBoat never sends or saves where you are.` Add `When you'll arrive.` and `The right way round.` only on the owner's word ([section 3](#how-it-works)). |
 | A8 | index.astro L376, Free `<p>` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who ride the boat.` | `No price, no subscription, no ads. WhenBoat is a small, independent project for people who'd rather take the boat.` (optional) |
 | A9 | index.astro L389–392, Woodstock aside `<p>` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. So it gets its own little yellow app. One tap for your direction, one answer for when to leave. Coming soon.` | `The Oakland–Alameda Water Shuttle is one little yellow boat: the Woodstock. It comes often, Tuesday to Sunday, so you don't plan your day around it. You just want to know: do I wrap up quickly? Its own little yellow app shows the next shuttle, the one after, and when to leave for each. Coming soon.` |
 | A10 | index.astro FAQ, a **new `<details>`** after "Which ferries does it cover?" (after L454) | (none) | Q `Why not just use a trip planner?` A `Do, for trips you don't know. WhenBoat is for the trip you make most days by boat. It doesn't weigh the ferry against the bus or the train: you've already chosen it. It counts how you get to the terminal, driving and parking included, and tells you when to leave for this boat and the next few.` |
@@ -826,7 +807,7 @@ of the direction, not its wording.
 
 | # | File, place | Current (exact) | New |
 |---|---|---|---|
-| D1 | index.astro, FAQ "Which ferries does it cover?" | `… plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't included.` | **Done 2026-12-07** (owner decision 2026-12-06, Golden Gate Ferry is a go): `… plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. Other ferry operators aren't included.` The description, the hero lead, step 1 and three more answers name both operators too. |
+| D1 | index.astro, FAQ "Which ferries does it cover?" | `… plus the Oakland–Alameda Water Shuttle. Other ferry operators aren't included.` | **Done 2026-12-07**: `… plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. Other ferry operators aren't included.` The description, the hero lead, step 1 and three more answers name both operators too. |
 | D2 | index.astro L53–56, `<h1>` | `Not when the boat leaves.` / `When you do.` | Only if the owner prefers it: `Ferry first.` Then the section A3 takes the heading `Not when the boat leaves. When you do.`, and `web/site/e2e/pages.spec.ts` L59 changes with it. |
 
 ### Unchanged on purpose

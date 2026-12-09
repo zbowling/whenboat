@@ -3,7 +3,7 @@
 > **Status: DRAFT, not adopted.** This proposes changes to
 > [`docs/domain/leave-time.md`](../../../domain/leave-time.md) and new
 > golden fixtures. Nothing in `service/fixtures/` or `docs/domain/` has been
-> edited. Once the owner approves, the order is: edit
+> edited. Once approved, the order is: edit
 > `service/fixtures/build.mjs` first, run `make fixtures`, then make Swift,
 > Kotlin and TypeScript pass (AGENTS.md invariant 1).
 >
@@ -12,7 +12,7 @@
 
 ## The need
 
-The owner works backward from the next boat. Two decisions come up:
+A rider works backward from the next boat. Two decisions come up:
 
 1. **Wrap up or keep going?** "Should I finish this conversation, or eat
    faster, or just keep going and take the next one?"

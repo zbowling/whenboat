@@ -86,7 +86,7 @@ and [woodstock.md](design/woodstock.md) measures about 20–22 min), but "it
 doesn't come every day of the week" (no Monday service). So "it can't really be a commuter
 thing", and "you don't have to live by the timetable as much". Riders catch
 whichever boat comes next, and missing one is low-stakes
-([woodstock.md, "How riders use it"](design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+([woodstock.md, "How riders use it"](design/woodstock.md#how-riders-use-it)).
 
 **Same engine, two mindsets.** What's right for the commuter (a "usual
 boat", a tense missed-boat moment) can be wrong for the shuttle rider, and
@@ -105,16 +105,15 @@ up.
 
 So the rider needs the next few boats, each with **when to leave** and
 **when it arrives** on the other side. The arrival is part of the answer:
-it's the pickup time the rider passes on. (Owner direction, 2026-12-06;
-draft spec [commute-model.md](domain/commute-model.md).)
+it's the pickup time the rider passes on
+([commute-model.md](domain/commute-model.md)).
 
 ### On the way: "did I leave too late? Do I need to call?"
 
 Once moving, the question isn't *when to leave* any more: "you're either
 beating or not beating that estimate", and "ideally, you just stay above the
 green line. You may fall below the red line there." If the rider won't make
-this boat, show the next one they can (the owner asked for that "in a fun
-way") and its arrival, the new time for the call. It has to be a glance:
+this boat, show the next one they can, in a fun way, and its arrival, the new time for the call. It has to be a glance:
 the Lock Screen or the Dynamic Island.
 
 The [live-activity draft](domain/live-activity.md) proposes three
@@ -125,7 +124,7 @@ progress at all is open ([§5](#5-decisions-still-open)).
 
 ### In the evening: planning tomorrow
 
-Riders "live backward from the next boat" (owner, 2026-12-05). Late in the
+Riders "live backward from the next boat". Late in the
 evening the question becomes when to leave tomorrow and when to set the
 alarm; one "first boat tomorrow" isn't enough. Through the day it's the
 smaller version: wrap up now, or keep going and catch the next one?
@@ -140,8 +139,8 @@ there.
 
 ## 4. Principles
 
-**A heads-up display for quick mental math.** The owner wants it to "give
-you that heads-up display so you can do that quick math in your head." The
+**A heads-up display for quick mental math.** It should "give you that
+heads-up display so you can do that quick math in your head." The
 headline is the engine's answer for the next boat you can catch, chosen by
 fixed rules ([leave-time.md](domain/leave-time.md#choosing-the-answer)).
 Beyond it, lay the options out (leave time and arrival for each) and let
@@ -163,7 +162,7 @@ Motion shows that the clock is live, never where the boat is. See
 [design/](design/README.md), [history.md](design/history.md) and the
 [motion spec draft](design/studies/motion/spec-draft.md) (not approved).
 
-**Dynamic, not hard-coded.** Firm (owner, 2026-12-06): no "name your
+**Dynamic, not hard-coded.** Firm: no "name your
 commute" setting and no hard per-commute values ("I don't want the user
 just to like set all of their commutes as a hard value in the app"). The
 app works out the time to the terminal from where the rider is.
@@ -174,18 +173,16 @@ your typical pace." Plus for the office elevator and security; minus for
 "it only takes me 10 minutes to walk to the ferry, but we're conservative
 and estimated 15."
 
-**Owner decisions, later on 2026-12-06** (draft spec
-[commute-model.md](domain/commute-model.md), revision 3; not yet approved,
-built on its recommended options since build 3):
+**Pace and buffer** ([commute-model.md](domain/commute-model.md), built on
+its recommended options):
 
 - The setting is a friendly **pace** choice, a percentage on the time
   WhenBoat works out ("I usually need a few more minutes", "I'm fast", "or
   something fun"), plus an explicit **buffer** to arrive early ("because
   maybe the line gets long"), default 0. No typed-minute steppers as the
-  normal control. (2026-12-07: the default is now 5, Woodstock's 2; on
-  2026-12-08 the owner had a 0 stored before that become the default once;
-  see
-  [Arrive early defaults to 5](domain/commute-model.md#arrive-early-defaults-to-5-owner-decision-2026-12-07).)
+  normal control. (The default is 5, Woodstock's 2; a 0
+  stored before that becomes the default once; see
+  [Arrive early defaults to 5](domain/commute-model.md#arrive-early-defaults-to-5).)
 - "We should just ask for location": one clear ask in setup, with the
   reason. The typed screen is only the fallback for a rider who refuses,
   with no nagging.
@@ -195,7 +192,7 @@ built on its recommended options since build 3):
   the return journey is assumed later the same day. A manual pick always
   wins with one tap. The draft keeps a little more than pairs and times
   (the terminal the rider was nearest and the estimate's minutes), says so
-  in its copy, and asks the owner whether to
+  in its copy, and asks whether to
   ([commute-model.md](domain/commute-model.md#trip-memory), question 4).
 - On the way the headline is `You have 14 min`.
 - **2026-12-07, the journey line**: "show roughly how long we think it
@@ -205,7 +202,7 @@ built on its recommended options since build 3):
   the end of your journey". One quiet line above FROM, `You · 0.6 mi away ·
   15 min walk`, and fading dots after TO; no column headers on the rows.
   Built in the engines and on the screens (build 4)
-  ([commute-model.md](domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)).
+  ([commute-model.md](domain/commute-model.md#the-journey-line)).
 
 - **Location is still the rider's choice**, and every moment in §3 must
   work with it off, denied or approximate. It is off by default. Since
@@ -214,30 +211,28 @@ built on its recommended options since build 3):
   prompts at launch
   ([commute-model.md](domain/commute-model.md#the-first-run),
   [travel-time.md](domain/travel-time.md#opt-in-and-permissions)).
-- **Owner decisions (2026-12-06), built on the drafts' recommended
-  options.** The owner hasn't approved those pages yet
+- **Built on the specs' recommended options**
   ([commute-model.md](domain/commute-model.md),
   [live-activity.md](domain/live-activity.md)); the share link is not
   built.
   - Pick the direction from location: "at work I see the work terminal, at
     home my local terminal". Reverses travel-time.md's "Location still
-    never picks the direction" (draft spec
-    [commute-model.md](domain/commute-model.md)).
+    never picks the direction"
+    ([commute-model.md](domain/commute-model.md)).
   - Keep reading location on the device during a Live Activity trip the
     rider starts, to say whether they'll make the boat. Reverses
     travel-time.md's "one-shot fixes only" and "never in v1" for the Live
-    Activity, for that trip only ([live-activity.md](domain/live-activity.md),
-    a draft).
+    Activity, for that trip only ([live-activity.md](domain/live-activity.md)).
   - Share a ferry as a link that opens without installing the app: "people
     can share a link to ferry and the user can run it without doing a full
-    app install" (an iOS App Clip, deferred by the owner on 2026-12-07 to
+    app install" (an iOS App Clip, deferred to
     [ideas.md](ideas.md#the-app-clip-deferred); the web board for everyone
     else; draft spec [share-links.md](domain/share-links.md)).
-- **The web board asks too** (owner decision 2026-12-06): "the web version
+- **The web board asks too**: "the web version
   should ask for location permissions and do the same things".
   travel-time.md's platform table says yes for the web board
   (whenboat.app), and it's built; whenboat.com stays location-free.
-- As of 2026-12-06, the opt-in location estimate (`Estimate from my
+- The opt-in location estimate (`Estimate from my
   location`, `Use my location` since the commute model) is built in the apps on iPhone, iPad and Android phones and on
   the web board; with it off, they use the rider's typed minutes. The
   commute model replaced the commute windows (morning to work, evening
@@ -268,7 +263,7 @@ big idea.
 ## 5. Decisions still open
 
 The owner's open questions from 2026-12-06. **Present options; don't
-decide.** The owner wants to pick ("I'm debating").
+decide.** The owner picks.
 
 1. **The wording on the way.** Before you leave, the answer counts down to
    the leave-by; once you're moving, "it's less about leave by time because
@@ -325,19 +320,16 @@ just do everything" didn't cover them ([§4](#4-principles)).
   timetable ([data-pipeline.md](data-pipeline.md)), including the
   Oakland–Alameda Water Shuttle, which works in WhenBoat as well as in
   Woodstock by WhenBoat.
-- **Golden Gate Ferry, since 2026-12-07** (in the config, the bundled
-  timetable from build 3, and live on the production API the same day): the Ferry
+- **Golden Gate Ferry** (in the bundled timetable from build 3, and live on
+  the API): the Ferry
   Building to and from Larkspur, Sausalito, Tiburon and Angel Island, from
   the District's own feed, credited "Timetable data from Golden Gate
   Ferry." ([data-pipeline.md](data-pipeline.md), "Several operators in one
-  region"). What the owner asked for: "We need to go get all the Golden Gate Ferry
-  times because we did the San Francisco Bay Ferry only in this whole thing.
-  And there's a whole other world of Golden Gate District ferries that we're
-  just not even picking up on in this app, and we should."
-  Copy names the two operators and still mustn't suggest WhenBoat covers
+  region"). San Francisco Bay Ferry alone left out a whole other set of
+  Bay Area ferries. Copy names the two operators and still mustn't suggest WhenBoat covers
   every Bay Area ferry ([marketing/pitch.md](marketing/pitch.md)).
 - **Angel Island Tiburon Ferry and Treasure Island Ferry, built
-  2026-12-08** at the owner's request: Tiburon (21 Main Street) ↔ Angel
+  2026-12-08**: Tiburon (21 Main Street) ↔ Angel
   Island, and the Ferry Building (Gate B) ↔ Treasure Island. Neither
   publishes GTFS, so their timetables are transcribed from the schedules
   on the operators' pages, credited "Timetable data from Angel Island
@@ -355,22 +347,21 @@ today: [state.md](state.md).
 | Spec | Covers |
 |---|---|
 | [domain/leave-time.md](domain/leave-time.md) | the rules and strings |
-| [domain/travel-time.md](domain/travel-time.md) | the estimate from where you are. Approved; three rules superseded by owner decisions of 2026-12-06 (direction from location, one-shot fixes, Live Activity never in v1), pending the commute-model spec and live-activity.md ([§4](#4-principles)) |
-| [domain/commute-model.md](domain/commute-model.md) | the ask for location, the trip picked for you (closest terminal, likely destination, trip memory), pace and buffer, arrival times. Draft spec, revision 3; built in every client on its recommended options (build 3), the owner's picks still open |
-| [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Draft spec; built on its recommended options (build 3) |
-| [domain/connections.md](domain/connections.md) | the shuttle-to-Oakland-ferry highlight. Draft spec |
+| [domain/travel-time.md](domain/travel-time.md) | the estimate from where you are. Three of its rules (direction from location, one-shot fixes, Live Activity never in v1) are superseded by commute-model.md and live-activity.md ([§4](#4-principles)) |
+| [domain/commute-model.md](domain/commute-model.md) | the ask for location, the trip picked for you (closest terminal, likely destination, trip memory), pace and buffer, arrival times. Built in every client on its recommended options; its open choices are listed in it |
+| [domain/live-activity.md](domain/live-activity.md) | the Lock Screen countdown and an "On my way" trip. Built on its recommended options |
+| [domain/connections.md](domain/connections.md) | the shuttle-to-Oakland-ferry highlight. Built |
 | [design/studies/motion/spec-draft.md](design/studies/motion/spec-draft.md) | boat-to-dock progress, the buoy |
 | [design/studies/plan-ahead/spec-draft.md](design/studies/plan-ahead/spec-draft.md) | keep going or wrap up; tomorrow |
-| [data-pipeline.md](data-pipeline.md), "Several operators in one region" | Golden Gate Ferry data. Built and live since 2026-12-07 |
-| [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Draft spec |
+| [data-pipeline.md](data-pipeline.md), "Several operators in one region" | Golden Gate Ferry data. Built and live |
+| [domain/share-links.md](domain/share-links.md) | shared ferry links, the iOS App Clip, the web fallback. Not built |
 
 ---
 
 ## Appendix: sources
 
-The owner's direction of 2026-12-06 (a voice message and a follow-up the
-same day) is captured in the sections above, with short quotes. The raw
-transcript is kept privately, outside the repo.
+The product direction is captured in the sections above, with short
+quotes. The raw notes are kept privately, outside the repo.
 
 ### Earlier direction not covered above
 

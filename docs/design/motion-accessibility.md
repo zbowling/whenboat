@@ -5,7 +5,7 @@
 - **The answer panel's text:** when the answer switches to a different
   sailing, it cross-fades over 200 ms ease-in-out.
 - **Boat progress, the panel's foot: the track continuum** (the stable
-  rail, owner-approved 2026-12-08: [track-continuum.md](track-continuum.md)
+  rail, [track-continuum.md](track-continuum.md)
   §4 to §6; it amends the motion draft,
   [studies/motion/spec-draft.md](studies/motion/spec-draft.md) revision 2,
   whose wave, pier, buoy, ambient and Wave motion it keeps). **Built on
@@ -110,8 +110,7 @@
 - No truncation of terminal names at any size. Rows wrap their middle
   column.
 - The track's `Likely boarding` caption (the engine's label, no time,
-  after a small warning glyph of the same size and color, owner
-  2026-12-07) scales with Caption 1, capped at AX2, and wraps rather than
+  after a small warning glyph of the same size and color) scales with Caption 1, capped at AX2, and wraps rather than
   truncate. Its lane under the wave is always
   reserved for it (one or two lines by width and text size), so nothing
   below the panel moves when it comes or goes.

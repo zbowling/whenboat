@@ -1,8 +1,7 @@
 # Ship a build
 
-How a WhenBoat build reaches TestFlight, the App Store and Google Play, as
-it was done for builds 1 to 4 (2026-12-06 to 2026-12-08). The runnable
-parts are in the
+How a WhenBoat build reaches TestFlight, the App Store and Google Play.
+The runnable parts are in the
 [`whenboat-release`](../../.agents/skills/whenboat-release/SKILL.md)
 skill. Related pages, not repeated here:
 
@@ -60,10 +59,10 @@ skill. Related pages, not repeated here:
 
 | Store | Where | Rule |
 |---|---|---|
-| App Store Connect | `CURRENT_PROJECT_VERSION` in `apple/project.yml`, then `(cd apple && mise exec -- xcodegen -q)` | Every upload needs a new number for the version. `MARKETING_VERSION` (`1.1.0` on `main`) changes only when the owner names a new version. |
+| App Store Connect | `CURRENT_PROJECT_VERSION` in `apple/project.yml`, then `(cd apple && mise exec -- xcodegen -q)` | Every upload needs a new number for the version. `MARKETING_VERSION` changes only when the owner names a new version. |
 | Google Play | `versionCode` in `android/app/build.gradle.kts` | Higher than any `versionCode` Play has seen, ever. `versionName` follows `MARKETING_VERSION`. |
 
-Keep the two numbers the same where you can (build 3 was 3 on both).
+Keep the two numbers the same where you can.
 Before picking them, read the Android row of
 [../state.md](../state.md#at-a-glance): it records the highest
 `versionCode` Play has seen when `main` is behind it.
@@ -122,28 +121,24 @@ main checkout itself. Bundle ids: `com.whenboat.app` (iOS and macOS) and
    group to a build".
 3. **Public beta** (external): `node $S/asc.mjs groups <bundleId>`, then
    `node $S/asc.mjs add-to-group <groupId> <buildId>`.
-4. **What to Test**: builds 1 and 2 had it typed on the build's page in
-   App Store Connect (Test Details). Build 4's notes went in with
-   `asc.mjs what-to-test` (2026-12-08). Whether build 3 got a note isn't
-   recorded (UNVERIFIED).
+4. **What to Test**: `node $S/asc.mjs what-to-test <buildId> "<note>"`,
+   or type it on the build's page in App Store Connect (Test Details).
 5. **Beta App Review** (owner OK): `node $S/asc.mjs submit-beta <buildId>`.
-   The answer is `WAITING_FOR_REVIEW`. Done this way for all three
-   products of build 3 on 2026-12-07.
+   The answer is `WAITING_FOR_REVIEW`.
 
 Apple reviews one build per version at a time. To replace a build that is
 still waiting, see [testflight.md](testflight.md#how-the-groups-work).
 
 ## 5. App Store: the version, screenshots and submission
 
-State on 2026-12-07: version 1.0 exists for WhenBoat iOS, WhenBoat macOS
-and Woodstock iOS, each with build 3 attached and release type `MANUAL`.
-Woodstock's empty macOS version was deleted, because Woodstock has no Mac
-app.
+Each product has its own App Store version, with release type `MANUAL`:
+WhenBoat iOS, WhenBoat macOS and Woodstock iOS. Woodstock has no macOS
+version, because it has no Mac app.
 
 1. **Find the ids**: `node $S/asc.mjs versions <bundleId>`, then
    `node $S/asc.mjs localizations <versionId>` for the en-US localization.
 2. **Listing copy** from [store-worksheet.md](store-worksheet.md), sent
-   with raw calls. These ran on 2026-12-07:
+   with raw calls:
 
    ```bash
    node $S/asc.mjs PATCH /v1/appStoreVersionLocalizations/<locId> \
@@ -159,14 +154,14 @@ app.
 4. **Screenshots** (section 7):
    `node $S/asc.mjs screenshots <locId> <DISPLAY_TYPE> <dir> --dry`, then
    again without `--dry`. It replaces the whole set with the folder's PNGs
-   in name order. Sets uploaded so far: `APP_IPHONE_67`, `APP_IPHONE_61`,
+   in name order. Sets used: `APP_IPHONE_67`, `APP_IPHONE_61`,
    `APP_IPAD_PRO_3GEN_129` and, for the Mac, `APP_DESKTOP`.
 5. **App Privacy**: the answers are in
    [store-worksheet.md](store-worksheet.md#apple-app-privacy-nutrition-label);
    the owner presses **Publish** for each app.
 6. **Submit** (owner OK): first check the attached build
    (`GET /v1/appStoreVersions/<id>/build`), then submit each version
-   through the API, as for build 4 (2026-12-08): the calls and the pitfalls
+   through the API: the calls and the pitfalls
    are in the skill's
    [references/asc-api.md](../../.agents/skills/whenboat-release/references/asc-api.md).
    Or **Add for Review**, then **Submit**, in App Store Connect.
@@ -193,7 +188,7 @@ app.
    signed-in browser. Either way the upload and Send for review each need
    the owner's yes for that `versionCode`.
 4. **Managed publishing** can't be turned on before an app's first
-   publish. The plan is review on closed testing first, then promote to
+   publish. Pass review on closed testing first, then promote to
    production.
 5. **Testers** join the testing Google Group, then opt in through the
    track's opt-in link. The group's address stays out of the repo.
@@ -201,13 +196,13 @@ app.
 ## 7. Screenshots
 
 The recipe is [store-worksheet.md](store-worksheet.md#screenshot-recipe)
-(and Woodstock's list at the end of that page). Rules learned so far:
+(and Woodstock's list at the end of that page). Rules:
 
 - Use the real production timetable. Demo mode shows `Demo timetable`, and
   those shots can't go to a store.
 - Retake them whenever the UI they show changes, and open every PNG before
   uploading it.
-- Play phone screenshots were 1080×2160. Apple's sizes are the display
+- Play phone screenshots are 1080×2160. Apple's sizes are the display
   types in section 5.
 - Raw store captures live outside the repo. Commit only downscaled ones
   under `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),
@@ -219,6 +214,10 @@ The recipe is [store-worksheet.md](store-worksheet.md#screenshot-recipe)
   build, date, what was uploaded and submitted.
 - Update [../state.md](../state.md): the "At a glance" table and the
   [build and beta history](../state.md#build-and-beta-history).
+- Update [CHANGELOG.md](../../CHANGELOG.md) with each build: its build
+  numbers under the version, and when a version reaches a store, move
+  `[Unreleased]` under `[x.y.z] - date`
+  ([whenboat-writing](../../.agents/skills/whenboat-writing/references/readme-and-changelog.md#changelog)).
 - Tick what's done in [checklist.md](checklist.md).
 - When a store version is released, add its link to
   `web/src/data/store-links.json` (public content: the owner's OK first).
@@ -234,14 +233,14 @@ The recipe is [store-worksheet.md](store-worksheet.md#screenshot-recipe)
 - **A bad TestFlight build already out**: expire it on its build page in
   App Store Connect and ship N+1. Build numbers are never reused. The API
   equivalent (`PATCH /v1/builds/<id>` with `expired: true`) hasn't been
-  tried (UNVERIFIED).
+  tried.
 - **App Store version in review**: "Remove from review" on the version
   page (or `PATCH /v1/reviewSubmissions/<id>` with `canceled: true`; the
   version then shows `DEVELOPER_REJECTED`, your own withdrawal, not Apple's),
-  attach the new build (`attach-build`), and submit again
-  (UNVERIFIED for this project).
+  attach the new build (`attach-build`), and submit again (the full
+  replacement hasn't been done for this project).
 - **Play release in review or live on a track**: create a new release on
   the same track with a higher `versionCode`; a `versionCode` is never
-  reused (UNVERIFIED for this project).
+  reused (not done for this project).
 - **A data or API problem** is not a build problem: see
   [../operations.md](../operations.md#roll-back) for the service.

@@ -104,7 +104,7 @@ track ([motion-accessibility.md](motion-accessibility.md)).
 - **Wave:** a single cubic path in a 390 × 34 box, stroked 2 pt in `blue`
   at 70 % opacity with round caps, and stretched to the panel's width:
   `M0 22 C40 22 60 14 100 14 S160 22 200 22 S260 14 300 14 S360 22 390 22`.
-- **Boat:** the owner's mark (`MarkShape` / `whenboat_mark.xml` /
+- **Boat:** the WhenBoat mark (`MarkShape` / `whenboat_mark.xml` /
   `mark.svg`), 40 × 20 pt, in `ink` with its speed dash in `blue`. It sits
   52 pt from the trailing edge with its hull on the wave crest, 9 pt above
   the wave box's top.

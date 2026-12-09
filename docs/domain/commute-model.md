@@ -1,49 +1,37 @@
 # The commute model: where you are, where you're going and your time to the terminal
 
-> **Built on its recommended options (2026-12-07):**
-> the apps (Apple and Android, WhenBoat and Woodstock) and the web board
-> run the commute model: the trip picked for you, trip memory and the
-> migration from saved commutes shipped in TestFlight build 3. The owner
-> has not yet approved the page or picked between its **(recommended)**
-> options, so it stays a draft; [Cross-platform parity](#cross-platform-parity-2026-12-07)
+> **Built on its recommended options.** The apps (Apple and Android,
+> WhenBoat and Woodstock) and the web board run the commute model: the trip
+> picked for you, trip memory and the migration from saved commutes. The
+> **(recommended)** options are open under [Owner questions](#owner-questions),
+> so the page stays a draft. [Cross-platform parity](#cross-platform-parity)
 > lists how the three builds were made the same, and
-> [state.md](../state.md) what is built where. Statements below that
-> something isn't built predate that.
+> [state.md](../state.md) what is built where. Every tuning number is
+> unchecked until fixtures pin it and real use confirms it. The geometry
+> numbers come from research on the beta travel table
+> `tt-261205-b30d9b2a` and are not checked in the field.
 >
-> **DRAFT, revision 3, 2026-12-06. Nothing on this page is approved to
-> build**, except the parts of [section 4](#4-the-office-glance-leave-and-arrive-for-each-boat)
-> marked **Built**. It is one spec written around the owner's decisions of
-> 2026-12-06 ([below](#the-owners-direction)). Choices marked **(recommended)** wait for the owner under
-> [Owner questions](#owner-questions). Every tuning number is UNVERIFIED
-> until fixtures pin it and real use confirms it. The geometry numbers come
-> from research run on the beta travel table `tt-261205-b30d9b2a` and are
-> UNVERIFIED in the field.
->
-> **Fixtures for sections 1 to 3 and the captions exist (2026-12-07), built
-> on the recommended defaults pending the owner's picks**: pace label set A
-> in three steps, the trip memory that keeps `near` and `est`, and every
-> other "(recommended)" choice. They are
-> [`near/`, `pace/` and `trip/cases.json`](../../service/fixtures/README.md#the-commute-model-near-pace-trip),
-> and the engines are built against them. Each open choice sits in one place
-> there (`paces`, `gettingThere`, `constants`), so a different pick is a
-> small change. Where this page was ambiguous or disagreed with itself, the
-> fixtures pin the conservative reading and say so in each group's
-> description; the fixtures win. Those readings (pinned 2026-12-07) are
+> **Fixtures for sections 1 to 3 and the captions** are built on the
+> recommended defaults: pace label set A in three steps, the trip memory
+> that keeps `near` and `est`, and every other "(recommended)" choice. They
+> are [`near/`, `pace/` and `trip/cases.json`](../../service/fixtures/README.md#the-commute-model-near-pace-trip),
+> and the engines (TypeScript, Swift and Kotlin) pass every case. Each open
+> choice sits in one place there (`paces`, `gettingThere`, `constants`), so
+> a different pick is a small change. Where this page was ambiguous or
+> disagreed with itself, the fixtures pin the conservative reading and say
+> so in each group's description; the fixtures win. Those readings are
 > written into the sections below and marked **Pinned**; two of them are
-> owner questions 18 and 19. The engines (TypeScript, Swift and Kotlin)
-> pass every case.
+> owner questions 18 and 19.
 >
-> **2026-12-07, spec, fixtures and engines: bike.** `Getting there` gains
-> `Bike`, estimated from the travel table's bike layer like walk and drive,
-> and `Bike, bus or another way` becomes `Bus or another way`. The rules are
-> in [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6, owner
-> questions B1 to B15); this page is amended where it lists modes, and
-> `pace/`, `near/`, `trip/` and `migration/cases.json` carry the bike cases,
-> which the three engines pass. **Built** in the apps (WhenBoat and
-> Woodstock on Apple and Android) and on the web board, on the bike table
-> (travel-time.md "Bike").
+> **Bike.** `Getting there` has `Bike`, estimated from the travel table's
+> bike layer like walk and drive, and `Bus or another way` replaces `Bike,
+> bus or another way`. The rules are in
+> [travel-time.md "Bike"](travel-time.md#bike) (decisions B1 to B6,
+> questions B1 to B15); `pace/`, `near/`, `trip/` and `migration/cases.json`
+> carry the bike cases, which the three engines pass. Built in the apps
+> (WhenBoat and Woodstock on Apple and Android) and on the web board.
 >
-> The study the owner picks from is
+> The design study is
 > [`web/brand/studies/setup/index.html`](../../web/brand/studies/setup/index.html)
 > (the ask, the auto-picked screen at home and at work, the one-tap
 > override, the three pace label sets with the buffer, the screen with
@@ -55,36 +43,31 @@ Rules on this page follow [leave-time.md](leave-time.md) and
 time zone, engine strings pinned by [`service/fixtures/`](../../service/fixtures/README.md).
 If prose and fixtures disagree, the fixtures win.
 
-## The owner's direction
+## Requirements
 
-All 2026-12-06, in order:
-
-1. "i want the apps to auto pick the correct direction towards based on the
-   current GPS based on which terminal I'm closest too. so if I'm at work I
-   see the ferry terminal and if I'm at home I see my local terminal."
-2. No "name your commute" setting, because it "needs to be a little bit
-   more dynamic". The app estimates the time to the terminal from where you
-   are. At the office they want to glance at the next boats, with when to
-   leave for each and when they'd arrive, so they can tell someone picking
-   them up when to come. On the way the words may flip: "you have this many
-   minutes to get to the ferry". "Keep this simple for this initial release."
+1. **Pick the direction from where you are.** Show the trip from the
+   terminal you're closest to: at work, the ferry terminal there; at home,
+   your local one.
+2. **No "name your commute" setting.** The app estimates the time to the
+   terminal from where you are. At the office, a glance shows the next
+   boats, with when to leave for each and when it arrives, so you can tell
+   someone picking you up when to come. On the way the words may flip to
+   "you have this many minutes to get to the ferry". Keep v1 simple.
 3. **Settings are two things, in friendly words.** A **pace** choice that
    scales the time WhenBoat works out, as a percentage, not minutes, and
-   that reads as "how fast you get to the terminal": "I usually need a few
-   more minutes (be conservative)", "I'm fast (I'm a fast runner or will
-   ignore red lights)", "or something fun". And below it an explicit
-   **buffer**: extra minutes to arrive early ("because maybe the line gets
-   long"), **default 0**. No typed-minute steppers as the normal control.
-   (2026-12-07: "the default 'arrive early' on every platform should be
-   5 minutes"; see [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07).)
-4. **"We should just ask for location."** One clear ask with the reason, as
-   part of setup. The typed screen is only the fallback for a rider who
-   refuses, and the app never nags.
-5. **"Just be automatically smart and try to do the right thing every
-   time."** Pick the **closest terminal** across all terminals, assume the
-   **likely destination**, **remember earlier trips on the device**
-   (terminal pairs and times only, never coordinates) and assume the return
-   journey later the same day. A manual pick always wins and is one tap.
+   reads as "how fast you get to the terminal" (from "I usually need a few
+   more minutes" to "I'm fast"). Below it, an explicit **buffer**: extra
+   minutes to arrive early (the line may be long), default 5
+   ([Arrive early defaults to 5](#arrive-early-defaults-to-5)).
+   No typed-minute steppers as the normal control.
+4. **Ask for location.** One clear ask with the reason, as part of setup.
+   The typed screen is only the fallback for a rider who refuses, and the
+   app never nags.
+5. **Be automatically smart.** Pick the **closest terminal** across all
+   terminals, assume the **likely destination**, **remember earlier trips
+   on the device** (terminal pairs and times only, never coordinates) and
+   assume the return journey later the same day. A manual pick always wins
+   and is one tap.
 6. **On the way the headline is `You have 14 min`**, with one line under it
    such as `On track · 5 min to spare`, or the `Can't walk to the 5:20
    ferry in time` note and the next boat. On the track the buoy is "be
@@ -111,8 +94,7 @@ have 14 min`.
 
 ## What v1 is
 
-The owner asked to "keep this simple for this initial release". Five
-pieces:
+v1 has five pieces:
 
 | | Piece | The rider's moment | Depends on |
 |---|---|---|---|
@@ -131,11 +113,11 @@ without the rest.
 
 | In the first slice | Waits for a later slice |
 |---|---|
-| The ask and the fallback ([section 1](#1-setting-up)), with their [accessibility](#accessibility) | The first-time hint line, if the owner wants it at all (question 3) |
+| The ask and the fallback ([section 1](#1-setting-up)), with their [accessibility](#accessibility) | The first-time hint line, if it's wanted at all (question 3) |
 | The closest terminal, the way back the same day, what you last chose from here, and the one-tap pick ([section 2](#2-which-trip-choosetrip)) | The after-midnight carry in the time-of-day rule |
 | The pace, in three steps ([Pace](#pace)) | Set C's five stops |
 | The buffer ([The buffer](#the-buffer)) | |
-| `Getting there`: `Walk` (the default) ([Getting there](#getting-there)) | `Drive` on its own; `Walk or drive`, removed in 1.1 (owner decision 2026-12-08) |
+| `Getting there`: `Walk` (the default) ([Getting there](#getting-there)) | `Drive` on its own; `Walk or drive`, removed in 1.1 |
 | The usual time: typed, 10, or learned once five days exist ([Without an estimate](#without-an-estimate-your-usual-time)) | A list of typed times for terminals other than the one on screen |
 | Migration, including a leg by bike or bus ([section 8](#8-migration-from-todays-commutes)) | |
 | Arrival (**built**) and the break line, which needs nothing else | On the way ([section 5](#5-on-the-way)) |
@@ -224,14 +206,14 @@ One list, in the app's design:
   |---|---|
   | Title | `Leaving from` on FROM, `Going to` on TO |
   | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
-  | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the quickest way there first, none when that is one terminal ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)) |
+  | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the quickest way there first, none when that is one terminal ([Near you](#near-you-the-pickers-closest-terminals)) |
   | The rest | `All terminals`: every terminal, by name in the catalog's order, the ones under `Near you` included; on TO, only terminals with service from FROM |
 
   **Rows are names only.** The picker never shows minutes, a distance or a
   way of getting there beside a terminal: that would be a second set of
   numbers derived from location, with no rule for firmness or pace behind
-  them. The time to the trip's FROM is shown in the footnote and, since
-  2026-12-07, on [the journey line](#the-journey-line-owner-decision-2026-12-07)
+  them. The time to the trip's FROM is shown in the footnote and on
+  [the journey line](#the-journey-line)
   above FROM, which repeats the footnote's own number beside an exact
   straight-line distance.
 - The first time the app picks a trip for a rider, one quiet line sits
@@ -241,15 +223,14 @@ One list, in the app's design:
 - A pick wins at once, shows `YOUR CHOICE`, and is remembered
   ([A manual pick](#a-manual-pick)).
 
-#### Near you: the picker's closest terminals (2026-12-08)
+#### Near you: the picker's closest terminals
 
-Built 2026-12-08 on the web board, Apple and Android, from one engine
-function on each (`nearYou` in `engine/near.ts`, `Travel.nearYou` in
-WhenBoatKit's `Near.swift`, `nearYou` in `android/core` `Near.kt`) and
-pinned by `near/cases.json` `nearYou`. Until then every platform listed
-`nearestTerminal`'s terminal or candidates, so once one terminal was
-decisive the group was one name, the same one `Closest to me` already
-shows. The rows are ordered by the time to get there.
+Built on the web board, Apple and Android, from one engine function on
+each (`nearYou` in `engine/near.ts`, `Travel.nearYou` in WhenBoatKit's
+`Near.swift`, `nearYou` in `android/core` `Near.kt`) and pinned by
+`near/cases.json` `nearYou`. Listing only `nearestTerminal`'s terminal or
+candidates would leave one name once one terminal is decisive, the same
+one `Closest to me` already shows. The rows are ordered by the time to get there.
 
 `nearYou(table, fix, grant, now, held, listed) → terminal ids`:
 
@@ -305,8 +286,8 @@ labels, owner copy:
 | Setting | Stored | Default | Notes |
 |---|---|---|---|
 | `Your pace` | `pace`: one of the steps in [Pace](#pace) | the middle step (100%) | Shown while location is on. Its footer shows the effect on the estimate in hand: `From here now: 21 min → 17 min`. |
-| `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**; owner decisions 2026-12-07, was 0) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once (owner decision 2026-12-08; [Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)). |
-| `Getting there` | `terminals[id].gettingThere`: `walk`, `bike`, `drive`, `other`, per terminal; `gettingThere`, the same four, is the default for a terminal with no choice of its own | `walk` | **Remembered per terminal** (owner decision 2026-12-08, "Yes, per terminal"): it is the trip's FROM's, and Settings names it in one line, `From {terminal}`. Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built 2026-12-07, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1 (owner decision 2026-12-08); a stored `auto` becomes per-terminal choices once ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
+| `Arrive early` | `bufferMinutes`, 0…30 | **5** (Woodstock **2**) | A stepper in whole minutes. Footer: `Extra minutes at the terminal, in case the line gets long.` A stored value is the rider's and is kept, except a 0 stored before the default became 5, which becomes the default once ([Arrive early defaults to 5](#arrive-early-defaults-to-5)). |
+| `Getting there` | `terminals[id].gettingThere`: `walk`, `bike`, `drive`, `other`, per terminal; `gettingThere`, the same four, is the default for a terminal with no choice of its own | `walk` | **Remembered per terminal** ("Yes, per terminal"): it is the trip's FROM's, and Settings names it in one line, `From {terminal}`. Shown while location is on (and precise), in Settings and as the main screen's [mode row](#getting-there) under the route, under one rule; a change in either shows in the other. Four explicit choices: `Walk`, `Bike` (built, [travel-time.md "Bike"](travel-time.md#bike)), `Drive`, `Bus or another way` (was `Bike, bus or another way`) ([Getting there](#getting-there)). `Walk or drive` (`auto`) was removed in 1.1; a stored `auto` becomes per-terminal choices once ([Getting there](#getting-there)). WhenBoat never assumes a car. `Bus or another way` has no estimate and uses a typed time. |
 | `Time to the terminal` | `terminals[id].typedMinutes` | 10 | **Only shown when there's no estimate to use**: location off, or `Bus or another way`. **One row, for the terminal on screen** (its name is the row's label). A short list of choices (5, 10, 15, 20, 30, 45, 60 min), not a stepper. Other terminals get their own time when the rider is leaving from them. |
 | `Use my location` | `useLocation` | on after `Use my location` in setup, else off | The switch; it reads on only with the OS grant ([The first run](#the-first-run)). Turning it on is a rider tap, so it may raise the OS prompt. Status rows `Location is off for WhenBoat` and `Precise Location is off`, each with `Open Settings`, as today. |
 | `Trips WhenBoat remembers` | the [trip memory](#trip-memory) | empty | Opens the list: everything the memory holds, in words, with `Forget my trips`. |
@@ -317,8 +298,8 @@ middle pace, `Arrive early` at 5 (Woodstock 2), a walk.
 **With location off, Settings is three rows**: `Time to the terminal` (one
 row), `Arrive early`, and `Use my location` with `Trips WhenBoat
 remembers`. No pace (there's nothing to scale) and no `Getting there`
-(there's no table to choose). That's the whole of the typed-minute controls
-the owner wanted gone: one number, from a list.
+(there's no table to choose). That's all that's left of the typed-minute
+controls: one number, from a list.
 
 ### Stored shape
 
@@ -331,7 +312,7 @@ settings (backed up like today's settings)
   useLocation        = boolean                             the rider's wish; the OS grant is never stored
   pace               = "quick" | "usual" | "unhurried"     (step ids, not labels; a 5-step set adds "brisk" and "easy")
   bufferMinutes      = 0…30
-  gettingThere       = "walk" | "bike" | "drive" | "other"     the DEFAULT for a terminal with no choice of its own (per terminal since 2026-12-08); bike: built 2026-12-07 (travel-time.md "Bike"); an older build reads it as walk. "auto" (Walk or drive) until 1.1: migrated to per-terminal choices once, and read as walk anywhere
+  gettingThere       = "walk" | "bike" | "drive" | "other"     the DEFAULT for a terminal with no choice of its own (per terminal); bike: built (travel-time.md "Bike"); an older build reads it as walk. "auto" (Walk or drive) until 1.1: migrated to per-terminal choices once, and read as walk anywhere
   gettingThereAsked  = boolean                             the rider has chosen a way of getting there (Settings or the mode row; before 2026-12-08 also `Not walking?`)
   terminals          = { [terminalId]: { typedMinutes, ownTime, drove, gettingThere } }
                        typedMinutes: a time the rider chose, or one carried over by migration
@@ -376,7 +357,7 @@ The first rule that applies wins.
    - **default:** `N →` its default destination.
 4. **No located terminal** (location off, denied, approximate, no fix, on
    the water, far away): [memory and time of day](#without-a-located-terminal).
-5. **Never towards where you are** (owner reports 2026-12-08): an automatic
+5. **Never towards where you are**: an automatic
    answer of rule 3 or 4 whose TO is plainly where the rider is gets turned
    round ([below](#never-towards-where-you-are-rule-5)). A trip in progress
    and a pick are never turned.
@@ -439,7 +420,7 @@ chooseTrip({
 
 ### Never towards where you are (rule 5)
 
-Owner reports 2026-12-08, both on a fresh launch in Alameda:
+Two cases, both on a fresh launch in Alameda:
 
 - **WhenBoat** showed `San Francisco Ferry Building → Alameda Seaplane
   Lagoon`, a trip towards the terminal the rider was much nearer. In
@@ -461,9 +442,9 @@ automatic   = source near, recent, return or timeOfDay (the seed alone included)
 towards     = located.terminal ≠ null ?  TO = located.terminal
             : fix usable and both ends measured ?  crowMm[TO] ≤ 20 km  and  crowMm[FROM] − crowMm[TO] > margin
             : false
-margin      = max(⌈3 × accuracy⌉, 150 m)                                         (UNVERIFIED tuning)
+margin      = max(⌈3 × accuracy⌉, 150 m)                                         (unchecked tuning)
 fix usable  ⇔ accuracy > 0, observedAt ≤ now + 5 s, now ≤ observedAt + 15 min,
-              onLand, and speed unknown or ≤ 2 m/s                               (UNVERIFIED tuning)
+              onLand, and speed unknown or ≤ 2 m/s                               (unchecked tuning)
 turned      = the reverse pair, when the catalog has it                          (guessed false)
             | else TO → defaultDestination(TO)                                   (guessed true)
             | else unchanged
@@ -629,10 +610,10 @@ close   = the fix is inside the walk grids of two or more candidates
   should get their terminal from location is owner question 19.
 - 55 pair comparisons per fix on the beta table's 11 terminals (136 on the
   17 terminals of `main`'s table); all integer arithmetic over the table already in
-  memory. UNVERIFIED on the slowest supported phone.
+  memory. Not checked on the slowest supported phone.
 - The research measured `nearerEnd` on the 12 pairs with service. Running
   it over all 55 pairs, and how often a rider at home or at work gets one
-  terminal rather than `ambiguous`, is UNVERIFIED: **re-run the research
+  terminal rather than `ambiguous`, is not checked: **re-run the research
   grid for `nearestTerminal` before build** ([build order](#10-build-order)
   step 2).
 
@@ -648,11 +629,11 @@ atTerminal(table, fix, grant, now) → terminal id | null
   null without a precise grant (denied, approximate): by the platform's grant, never by the reported accuracy
   null unless the fix passes nearerEnd's gates (noFix, future, stale, moving) and accuracyMeters ≤ 30
   for each terminal t in the table:  m(t) = max(0, floorDiv(crowMm(t), 1000) − r)     crowMm to t's nearest walk point, as travelBand
-  the one terminal with the smallest m(t) ≤ 100 (UNVERIFIED tuning); a tie → null
+  the one terminal with the smallest m(t) ≤ 100 (unchecked tuning); a tie → null
 ```
 
 - At ≤ 30 m that's within about 160 m of a gate. Its effect on the
-  research's measured pick rates is UNVERIFIED: re-run the research grid
+  research's measured pick rates is not checked: re-run the research grid
   with it before build.
 - It's `nearestTerminal`'s first step: a rider at a gate is at that
   terminal. At the FROM terminal it feeds "at the terminal" in the answer
@@ -668,7 +649,7 @@ The pair rule `nearestTerminal` runs over every pair.
 The geometry research compared five rules over 1.76 million land fixes on
 the beta table and recommends this one (`FINAL`): 0 disagreements with the
 walk table, 90.1% of land fixes inside the walk grids decided over all 12
-pairs, and abstention where the answer is genuinely unclear (UNVERIFIED in
+pairs, and abstention where the answer is genuinely unclear (not checked in
 the field). On top of `FINAL` it has the grant, the terminal step (0), the
 one-sided bridge step (b′) and the `far` precedence.
 
@@ -740,7 +721,7 @@ disc(e, mode)    = travelBand's disc for e and mode (the same dLat, dLon, row an
   8, hence the 150 m limit); land decided rises, for example 10.1% → 20.8%
   for Seaplane–SF at 30 m. Measured on the beta table: it decides Harbor Bay
   at Alameda Landing and at the Seaplane and Oakland gates. Emeryville to
-  Richmond still abstains (31 > 30). All UNVERIFIED in the field.
+  Richmond still abstains (31 > 30). All not checked in the field.
 - **254 at the docks.** Skipping 254 unless it's the fix's own cell lets the
   walk step decide near those docks; at a 254 gate cell the terminal step,
   the drive step or the line decides.
@@ -753,12 +734,12 @@ disc(e, mode)    = travelBand's disc for e and mode (the same dLat, dLon, row an
   `tables.directionWithBike`). A bike or transit rider gets a direction too.
 - **Approximate location never picks a direction**, by grant, not by the
   reported accuracy (an obfuscated position could report ≤ 750 m;
-  UNVERIFIED on Android). The Settings footer says direction needs Precise
+  not checked on Android). The Settings footer says direction needs Precise
   Location (owner copy). With 1–3 km accuracy the 2× line test can't pass
   for 10–14 km cross-bay pairs anyway; a different rule for that is
   [deferred](#deferred).
 
-What the research measured with `FINAL` (beta table, UNVERIFIED; steps 0
+What the research measured with `FINAL` (beta table, not checked; steps 0
 and b′ not included):
 
 | Pair kind | At an end's own boarding point | Within 1 km of an end | Fails safe |
@@ -771,9 +752,9 @@ and b′ not included):
 Moving: a ferry at 10 m/s with speed reported never decides; with speed
 unknown, the open-water gate leaves only near-shore fixes (SF→Vallejo 8 of
 49). A car at 25 m/s never decides. Whether ferries and cars report speed
-on both platforms is UNVERIFIED. The research simulated only "30 m reported,
+on both platforms is not checked. The research simulated only "30 m reported,
 3× worse" jumps (0 wrong first picks for Woodstock, 10 of 2,806 for Main
-Street–Oakland); bigger jumps are UNVERIFIED, which is why close pairs need
+Street–Oakland); bigger jumps are not checked, which is why close pairs need
 two fixes ([Hysteresis](#hysteresis-nearhold)).
 
 
@@ -781,7 +762,7 @@ two fixes ([Hysteresis](#hysteresis-nearhold)).
 
 One-shot fixes jitter. Without a hold, the research saw the screen change
 in up to 22.7% of visits on close pairs; with the hold, 0–0.47% (measured
-for pairs; UNVERIFIED for `nearestTerminal`).
+for pairs; not checked for `nearestTerminal`).
 
 ```
 NearHold = { terminal: id | null, candidates: id[], lastAt, confirmed, challenger: { terminal, at } | null, demo }
@@ -846,14 +827,14 @@ First match first:
   terminals ended `Couldn't find you just now`). Near close terminals a fix
   over 30 m counts for nothing. Android's walk request waits up to its 15 s
   for a new reading within 30 m and otherwise takes the most accurate new one
-  (real-phone timing UNVERIFIED). Apple asks 10 m with one
+  (real-phone timing not checked). Apple asks 10 m with one
   `requestLocation()`; finding the terminal, a result over 30 m near close
   terminals (`close && !precise`, the fix the near hold would ignore) gets
   the same one retry at best that a `rough` fix gets, and the more accurate
   of the two is the fix (2026-12-07). Far from close terminals the first
   result decides, with no wait. Each request keeps its own 15 s, so an ask
   with its retry can take up to 30 s; whether a real iPhone indoors gets
-  under 30 m within the retry is UNVERIFIED. `Finding your terminal…`'s
+  under 30 m within the retry is not checked. `Finding your terminal…`'s
   55 s cap was sized for one request per ask (15 s, 20 s, 15 s, as
   Android's), so on Apple a first ask and a confirming ask that both retry
   can run to 80 s and land the confirming fix after the cap:
@@ -869,7 +850,7 @@ First match first:
 ### Likely destination
 
 ```
-weight(entry) = picked ? 3 : guessed ? 0 : 1                                       (UNVERIFIED tuning)
+weight(entry) = picked ? 3 : guessed ? 0 : 1                                       (unchecked tuning)
 score(pair)   = Σ weight over the entries (56 days) with near = N and that (from, to)
 
 near N (rule 3):
@@ -905,8 +886,8 @@ defaultDestination(catalog, boards, N, now)
   outright from then on, whatever the old score. So a real change costs two
   taps on two days, never "many repeated picks", and a one-off costs none.
 - **With little history, one pick is enough**: 3 beats two looks.
-- **A habit towards here is turned round** (rule 5, owner report
-  2026-12-08: Woodstock, opened in Alameda, showed `Towards Alameda`). A
+- **A habit towards here is turned round** (rule 5: Woodstock, opened in
+  Alameda, must not show `Towards Alameda`). A
   rider at home who taps the way home to plan the evening (`F → S` near S)
   makes a pick near S worth 3, while the default they see there every other
   day (`S → F`) is a guess worth 0; two such taps are a new habit. Rule 5
@@ -921,7 +902,7 @@ the watch, the Mac, Siri), through the [decision](#widgets-the-watch-and-the-mac
 
 ```
 L         = the entry of today's date with the latest lastAt (none when there's no entry today)
-keepUntil = max(L.lastAt + 2 h, L.boatAt)                             (KEEP_HOURS = 2, UNVERIFIED; boatAt null → L.lastAt + 2 h)
+keepUntil = max(L.lastAt + 2 h, L.boatAt)                             (KEEP_HOURS = 2, not checked; boatAt null → L.lastAt + 2 h)
             boatAt = the departure of the boat the rider was shown at that look (Trip memory)
 
 recent     L exists AND now < keepUntil                               → L's pair
@@ -990,7 +971,7 @@ settlePick(pick, located, now) → pick | null              on every show and ev
   at has several AND located.terminal ∈ at      → at := [located.terminal]
   otherwise                                     → unchanged
 
-grace  = now < setAt + 15 min                             (PICK_GRACE: nearHold's own lifetime; UNVERIFIED tuning)
+grace  = now < setAt + 15 min                             (PICK_GRACE: nearHold's own lifetime; unchecked tuning)
 moved  = located.terminal ≠ null AND located.confirmed
          AND located.terminal ≠ pick.from AND located.terminal ∉ pick.at         (after settlePick)
 live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; a visit renews lastShownAt once, when it first shows it)
@@ -1023,7 +1004,7 @@ live   ⇔ now < lastShownAt + 2 h                         (KEEP_HOURS; a visit 
   wrong once, `Closest to me` is one tap, and it lapses two hours after
   it's last shown. The other choice (end the pick at the first confirmed
   terminal) flips the screen at home, which is the failure this rule
-  exists to prevent. UNVERIFIED how often either happens.
+  exists to prevent. Not checked how often either happens.
 - **It teaches.** A pick is a memory entry with `picked: true` (score 3),
   and it replaces the look recorded earlier in the same visit.
 - **Getting back to automatic** is one tap: `Closest to me` in the picker
@@ -1056,7 +1037,7 @@ that is null.
 | Situation | What `nearestTerminal` says | What the screen shows |
 |---|---|---|
 | Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. A habit whose TO the fix's straight lines say is plainly nearer than its FROM is turned round (rule 5). |
-| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the candidates first under `Near you`, then other terminals within 30 minutes, up to 4 ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)). |
+| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the candidates first under `Near you`, then other terminals within 30 minutes, up to 4 ([Near you](#near-you-the-pickers-closest-terminals)). |
 | At a gate | a terminal, via `at` | That terminal, and the answer is [at the terminal](#at-the-terminal). |
 | On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. Rule 5 never reads a fix over 2 m/s. |
 | On the boat, speed unknown | `onWater` | The same: rule 5 never reads a fix off land. |
@@ -1090,7 +1071,7 @@ recordLook(memory, look, now) → memory
   picked = any, guessed = all AND not picked, est = the one with the largest hi
   a picked look replaces the unpicked entry this visit created
   then prune: entries older than 56 days go, and entries dated after today (a wrong device clock);
-              at most 120 entries, the oldest first                                       (UNVERIFIED tuning)
+              at most 120 entries, the oldest first                                       (unchecked tuning)
 ```
 
 - **When a look is recorded:** when the main screen has shown one trip for
@@ -1223,7 +1204,7 @@ never in the background), with these changes:
 - **The first frame.** When the switch is on and nothing is held, rule 4's
   trip and its answer are drawn at once, without a caption, so a quick
   glance never reads a blank screen; the caption shows at the first fix or
-  after 1 s, whichever comes first (UNVERIFIED tuning). A first fix that
+  after 1 s, whichever comes first (unchecked tuning). A first fix that
   changes the trip is announced once ([Accessibility](#accessibility)).
 - Never from a widget, the watch, an intent, background refresh or a
   reminder.
@@ -1348,14 +1329,14 @@ computes for `confident`.
 ### Getting there
 
 ```
-gettingThereFor(settings, X) = terminals[X].gettingThere ?? gettingThere      per terminal since 2026-12-08
+gettingThereFor(settings, X) = terminals[X].gettingThere ?? gettingThere      per terminal
                                a value this build doesn't know (auto included) → walk, a terminal's own one too
 gettingThere = walk (the default) | bike | drive | other              four explicit choices since 1.1
 setting      = gettingThereFor(settings, FROM)                         what every rule below reads for a leg
 
 mode(setting, walkBand, driveBand, bikeBand):
   walk   → walk when the walk band is usable; else none            however long the walk: never the drive
-  bike   → bike when the bike band is usable; else none             (built 2026-12-07, travel-time.md "Bike"; never the walk or drive figure)
+  bike   → bike when the bike band is usable; else none             (built, travel-time.md "Bike"; never the walk or drive figure)
   drive  → drive when the drive band is usable; else none           never the walk
   other  → none (the typed time)
   a value this build doesn't know → walk                            "auto" included (Walk or drive, removed in 1.1)
@@ -1364,7 +1345,7 @@ beyond the walk table (setting = walk, no usable walk band, a usable drive band)
   no estimate; the basis is max(usual(FROM), paced(driveBand))          the drive figure can only add time here
 ```
 
-**`Walk or drive` was removed in 1.1** (owner decision 2026-12-08). It
+**`Walk or drive` was removed in 1.1**. It
 walked while the walk estimate was at most 25 minutes and drove beyond
 that, so a rider saw whichever figure it picked (often the longer one)
 without being told which way was better, or that a ride-hail would do. The
@@ -1376,7 +1357,7 @@ With it went the engine's `askMode` (the `Not walking?` question, unread
 since the mode row) and the 25-minute line. `gettingThereAsked` is still
 written by a tap or Settings, and read by nothing.
 
-**Remembered per terminal (owner decision 2026-12-08, "Yes, per
+**Remembered per terminal ("Yes, per
 terminal").** The owner's habit: "drive to ferry on my side and
 then walk on the SF side". With one app-wide choice and no
 `Walk or drive`, that rider would retap the mode every leg. So the way of
@@ -1422,7 +1403,7 @@ default) and whether the line applies don't change, so neither makes a
 leave-by later. For example, five drives to Seaplane and three walks
 from the Ferry Building become Drive at Seaplane (15 min, a drive's, with
 the line) and Walk at the Ferry Building (13 min, no line), exactly what
-1.0 gave. Three consequences the owner should know: a terminal never
+1.0 gave. Three consequences: a terminal never
 driven to loses the line a typed or default time had under `auto` (the
 rider walks there, so no car line applies); a driven terminal whose memory
 also held longer walk dates counts its drive dates only from now on (one
@@ -1449,7 +1430,7 @@ kept through `drove`.
   bike or on a bus is never shown a leave time that only a driver could
   keep (invariant 4: round toward `Leave now`). A drive estimate is used
   only after the rider has said they drive: `Drive`.
-- **The choice is always one tap away: the mode row** (built 2026-12-08
+- **The choice is always one tap away: the mode row** (built
   on iPhone, iPad, Android and the web board, WhenBoat and Woodstock;
   [design/mode-picker.md](../design/mode-picker.md)). Whenever Settings
   shows `Getting there` (location in use: the wish, the grant, Precise
@@ -1648,7 +1629,7 @@ is the state **`atTerminal`**:
   rows; no pace; the travel hold is ignored for that terminal (kept in
   memory); no reach classes (everything still in port is in the answer).
 - **The buffer isn't applied at the gate** (recommended; boarding-close
-  times are UNVERIFIED; owner question 7).
+  times are not checked; owner question 7).
 - Text (engine strings, owner copy):
 
   | | h12 | h24 | Spoken |
@@ -1670,12 +1651,12 @@ classes are suppressed**, and rule 2 uses its non-reach wording. Example: a
 pick of Main Street Alameda → San Francisco while standing at the Oakland
 gate: the walk band to Main Street through the tube is 44–83 (measured),
 which would otherwise say `Can't walk to the 6:05 ferry in time` for a boat
-that calls where the rider stands (stop order UNVERIFIED).
+that calls where the rider stands (stop order not checked).
 
 ### The buffer
 
-One number for the app, `bufferMinutes`, default 5 (Woodstock 2; owner
-decisions 2026-12-07, was 0). It's added to every
+One number for the app, `bufferMinutes`, default 5 (Woodstock 2). It's
+added to every
 leave-by, never scaled by the pace and never changed by location. On the
 way it's what makes "be there by" earlier than departure. At the terminal
 it isn't applied. It replaces every margin: the commute margins, the browse
@@ -1711,8 +1692,8 @@ This page keeps every rounding rule and adds these bounds:
 8. **A drive estimate needs the rider's word.** Until they've chosen
    `Drive` (or, before 1.1, `Walk or drive`), the estimate is the walk, or
    the usual time with the drive figure only as a floor under it.
-9. **A buffer of 0 is the rider's choice** (the default is 5 since
-   2026-12-07; it was the owner's 0 before), and it's safe only because
+9. **A buffer of 0 is the rider's choice** (the default is 5), and it's
+   safe only because
    everything above it is padded: the upper bound is rounded up and padded
    (cell diagonal, fix age, crossing delay, worst gate). With the `quick`
    pace and no buffer, a rider is trusting the floor. That's the rider's
@@ -1730,7 +1711,7 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 | the floor won | `at least 14 min walk from here` | `at least 14 minutes' walk from here` |
 | a held estimate | `21 min walk from where you were at 4:40` (h24 `16:40`) | `… from where you were at 4:40 PM` |
 | drive | `18 min drive from here`, `at least 13 min drive from here` | the same pattern |
-| bike (built 2026-12-07) | `9 min bike ride from here`, `8 min bike ride from here at your pace`, `at least 7 min bike ride from here` | `9 minutes' bike ride from here` |
+| bike (built) | `9 min bike ride from here`, `8 min bike ride from here at your pace`, `at least 7 min bike ride from here` | `9 minutes' bike ride from here` |
 | the usual time, when it is learned from estimates and a date before today gives it (`pastDate`) | `Your usual 21 min walk` (bike: `Your usual 10 min bike ride`) | `Your usual 21 minutes' walk` |
 | the usual time, learned from today's looks alone | `49 min to the terminal` (Woodstock `to the dock`) | `49 minutes to the terminal` |
 | beyond the walk table, the drive figure as a floor | `at least 18 min to the terminal` | `at least 18 minutes to the terminal` |
@@ -1746,17 +1727,14 @@ from here` range goes: a percentage of a range reads as arithmetic.)
 - The footnote is the engine's string alone. The way of getting there is
   switched by the mode row under the route
   ([Getting there](#getting-there)), never by a control beside the
-  footnote (`Not walking?` went on 2026-12-08).
+  footnote (`Not walking?` is gone).
 
-### The journey line (owner decision 2026-12-07)
+### The journey line
 
-The owner: "below the terminal, I'm thinking we should show roughly how
-long we think it takes to travel to that terminal somewhere subtle … don't
-clutter the UI too much", then, choosing the design review's **A6
-compact**: "yeah lets try the journey line thing. then after the
-destination terminal we can have a dots fade out after to imply it's not
-the end of your journey". The design review is summarised here; its
-renders stay with the owner.
+Show, subtly and below the terminal, roughly how long it takes to get to
+that terminal, without cluttering the screen. After the destination
+terminal, a few dots fade out: the terminal isn't the end of the journey.
+This is design option **A6 compact**.
 
 **What it is.** The route grows into a journey: one quiet `ink2` line
 **above** FROM, `You · 0.6 mi away · 15 min walk`, with a dimmed You dot
@@ -1765,8 +1743,8 @@ as today. After the TO dot, a few small dots fade out below it: the trip
 goes on past the ferry. No mode glyphs and no halos. Drawing:
 [components.md "Route"](../design/components.md#route).
 
-**Why it's allowed now.** This page used to keep the time to a terminal in
-one place, the footnote, so that no second location-derived number would
+**Why it's allowed.** The time to a terminal otherwise lives in one place,
+the footnote, so that no second location-derived number would
 appear without a firmness rule ([The one-tap override](#the-one-tap-override)).
 The journey line keeps that rule's purpose:
 
@@ -1857,21 +1835,20 @@ east of the Ferry Building, outside it. As built.
   element says it with its dock words), on Android it is inside the
   route's one element, and on the web the FROM picker is described
   (`aria-describedby`) by the spoken distance and minutes. Focus order
-  stays FROM, TO, swap. The design review's `Getting there` custom action
-  is not built (not required).
+  stays FROM, TO, swap. A `Getting there` custom action is not built (not
+  required).
 - **Not on other surfaces.** Widgets, the watch, the Live Activity, the
   Mac menu bar, Siri and App Intents never show it (they have no fresh
   fix, and a distance there would be a location shown off-device): see
   [surfaces.md](../design/surfaces.md).
-- **Column headers** on the rows: none (the review's B0, accepted by the
-  owner). Revisit only if riders say the full timetable is hard to scan.
+- **Column headers** on the rows: none (design option B0). Revisit only if riders say the full timetable is hard to scan.
 
 **Journey-line owner questions** (built on the recommendations; J1 and J7
 are decided):
 
 - J1. A6 compact, A6 minimal or A1? **Decided: A6 compact**, plus the
   fading dots after TO.
-- J2. Keep the route caption (`NEAR YOU · FROM`; the review drew
+- J2. Keep the route caption (`NEAR YOU · FROM`; the study drew
   `EVENING · AUTOMATIC · FROM`, which the commute model removed) on the
   station (recommended, built), or lift it above the You line (+16 pt)?
 - J3. `away` on screen and "in a straight line" heard (recommended,
@@ -1949,7 +1926,7 @@ arrivalLabel(sailing, now, timeZone, clock, style) → { text, spoken } | null  
   sheet in v1. Woodstock rows leave it out by layout: its 7-minute ride
   makes it redundant (owner question 11).
 - **A later boat that arrives first** (a direct boat overtaking one via
-  Oakland; whether the real feed has any is UNVERIFIED) shows both arrivals,
+  Oakland; whether the real feed has any is not checked) shows both arrivals,
   pinned (`arrival-order-differs`). Marking it is owner question 11; it never
   changes the answer.
 
@@ -2042,7 +2019,7 @@ once it's approved:
   moment a pickup time matters most. Then the panel carries them: detail
   `Leave by 8:45 · 9:05 ferry · arrives 9:30`, and the keep-going or break
   line `After this one, none until 10:35 · arrives 11:00` (board
-  `break-late-evening` with B0's 25-minute ride assumed, UNVERIFIED). Only
+  `break-late-evening` with B0's 25-minute ride assumed, not checked). Only
   when the block replaces the rows; pinned with plan-ahead's fixtures.
 - Block rows carry the arrival too: `6:00 leave 5:43 · arrives 6:20`, heard
   `Tuesday 6:00 AM ferry, leave by 5:43 AM, arrives at 6:20 AM`.
@@ -2081,7 +2058,7 @@ them plainly closer.
 - Automatic detection ("you seem to be walking to the terminal") is
   [deferred](#deferred).
 
-### The words (owner decision 2026-12-06)
+### The words
 
 The headline is **`You have 14 min`**: the time until "be there by". One
 line under it says how the rider is doing. This settles live-activity.md's
@@ -2154,12 +2131,12 @@ after?".
   on this close pair), with a small `NEAR YOU`. Without one, the trip they
   last looked at for two hours (or until its boat has left), then the way
   back, then time of day.
-  Indoors in a large store the fix may be too coarse (UNVERIFIED how often;
+  Indoors in a large store the fix may be too coarse (not checked how often;
   acceptance probe), and then the way back is what makes the switch right.
   Before the second fix (or with an indoor one that never confirms), a
   fix that plainly puts the rider at one dock's end turns a trip towards
-  that dock round, to leave from it ([rule 5](#never-towards-where-you-are-rule-5);
-  owner report 2026-12-08, in Alameda in the afternoon). The docks
+  that dock round, to leave from it ([rule 5](#never-towards-where-you-are-rule-5)).
+  The docks
   are 254 m apart, so that holds only roughly in line with them (owner
   question 22).
 - **A tap on the switch** is a pick: it wins at once, and it's remembered.
@@ -2172,11 +2149,11 @@ after?".
   ferry`, at the rider's pace.
 - **At the dock:** `Departs in 8 min` / `You're at the dock · 8:48 ferry`.
 - **Settings:** `Your timing` is the same `Your pace` and `Arrive early`.
-  `Arrive early` defaults to 2 in Woodstock (it was 0; WhenBoat's is 5;
-  owner decision 2026-12-07, question 21), the same as today's margin, and
+  `Arrive early` defaults to 2 in Woodstock (WhenBoat's is 5; question
+  21), the same as today's margin, and
   a rider who already has a margin keeps it. Without location, `Time to the
   dock` per dock, default 10 (today's 8 + 2, so nobody's leave time moves
-  later; UNVERIFIED).
+  later; not checked).
 - **Widgets** follow the [decision](#widgets-the-watch-and-the-mac), so
   they turn around for the way back. (Today they follow the last tap.)
 - **On the way:** not in v1 (live-activity.md's decision 13b), so
@@ -2263,7 +2240,7 @@ a surface shows the last leg whose `at` ≤ now; the last leg stays until the ap
 - **The watch.** The decision is sent through `WatchBridge` to the rider's
   own paired Apple Watch, and to nothing else. The watch keeps it in a file
   excluded from backup too (whether a watch backup made through the phone
-  honours that flag is UNVERIFIED: acceptance). This is the one thing
+  honours that flag is not checked: acceptance). This is the one thing
   derived from location that leaves the phone, so the copy names the watch
   ([Trip memory](#trip-memory)) and never says "nothing leaves this
   phone". The memory behind the decision is never sent to the watch.
@@ -2274,7 +2251,7 @@ a surface shows the last leg whose `at` ≤ now; the last leg stays until the ap
   pick, the migrated commute), else `Pick your terminal` / `Tap to choose
   where you catch the boat` with no answer. Glance surfaces never name the
   app, so not `Open WhenBoat` ([Cross-platform
-  parity](#cross-platform-parity-2026-12-07)).
+  parity](#cross-platform-parity)).
 - **The Mac app** has no location in v1. Its setup is the
   [fallback](#the-fallback-pick-a-terminal) with no ask; it keeps its own
   memory from picks and looks, and its menu bar and widgets follow its own
@@ -2292,9 +2269,8 @@ the difference.
 
 ### The web board (whenboat.app)
 
-The owner's decision (2026-12-06, recorded in
-[product.md §4](../product.md#4-principles)): **"the web version should ask
-for location permissions and do the same things"**.
+**The web version asks for location and does the same things**
+([product.md §4](../product.md#4-principles)).
 
 - **The board works the moment it loads**, for a visitor with a shared
   link as much as anyone. It opens on the shared or last trip, else the
@@ -2305,19 +2281,19 @@ for location permissions and do the same things"**.
   `Where are you leaving from?`, the reason, a `Use my location` button and
   a quiet `Not now`. It is the apps' ask in the board's own layout. It's
   shown once per browser (`wb:asked`) and goes after either button. This is
-  the reading of the owner's line that keeps the board usable at once.
+  the reading that keeps the board usable at once.
 - **With a shared link, or after the card:** no card. One quiet text action
   under the route, `Use my location`, stays until the rider uses it or
   dismisses it; Settings keeps the switch.
 - **The alternative** (owner question 14): no card at all, only the quiet
-  action. It is quieter, but it doesn't ask, which is what the owner said
-  the web version should do.
+  action. It is quieter, but it doesn't ask, which the web version should
+  do.
 - Denied, or dismissed: the card and the action go, and Settings keeps the
   switch. The board never asks again on its own.
 - With a grant, the board runs the same engine: `nearestTerminal`,
   `nearHold`, `chooseTrip`, the pace and the buffer (TypeScript is the
   reference implementation).
-- **Safari reports `prompt` on every visit** (travel-time.md, UNVERIFIED on
+- **Safari reports `prompt` on every visit** (travel-time.md, not checked on
   real devices). Then the board shows rule 4's trip and the quiet action
   stays as the one tap; the card isn't shown again, and nothing asks on
   its own.
@@ -2346,7 +2322,7 @@ for location permissions and do the same things"**.
   unchanged.
 - **Advisories.** Banners only, unchanged; location never changes them.
 - **Golden Gate Ferry** (a separate spec). The travel table has held its
-  terminals since 2026-12-07 (Larkspur, Sausalito, Tiburon, Angel Island,
+  terminals (Larkspur, Sausalito, Tiburon, Angel Island,
   and its Ferry Building gates as `sf-ferry-building@goldengateferry`), so
   `nearestTerminal` can return them; before that those riders got rule 4
   and typed times.
@@ -2447,7 +2423,7 @@ Settings at the largest text size (frames 4a and 4b).
   on screen.
 - **Not by colour alone.** A selected pace or terminal has a check mark and
   the selected state, not only a weight or a colour. `ink2` text on the
-  panel and on the background meets 4.5:1 in both designs (UNVERIFIED:
+  panel and on the background meets 4.5:1 in both designs (not checked:
   measure at build, with Increase Contrast and Bold Text on).
 - **Reduce Motion** (and Android's "Remove animations", the web's
   `prefers-reduced-motion`). The ask's boat sits still on its wave. A trip
@@ -2530,8 +2506,8 @@ schema 2 → 3, Android v5 → v6, the web's prefs 4 → 5).
 | the web's `defaultCommuteId = null` | no seed; the board keeps showing the last trip |
 | each leg's typed minutes (drive: parking included) | `terminals[id].typedMinutes`: that terminal's usual time until the rider has an estimate from there |
 | a leg by bike, transit or another way | the same, and `terminals[id].ownTime = true`: no estimate for that terminal until the rider clears it (`Use WhenBoat's estimate` on its row). Unchanged by bike estimates (travel-time.md "Bike" B4): a bike commuter keeps their own minutes until they opt in (`migration` `bike-legs-keep-their-minutes`) |
-| the legs' modes | `gettingThere`: `drive` when every walk or drive leg drove, else `walk` (a mix was `auto` until 1.1; WhenBoat never assumes a car, and the drive leg's terminal keeps its line through `drove`). With a mix, a terminal whose walk and drive legs all drove gets its own Drive (`terminals[id].gettingThere`, per terminal since 2026-12-08). `gettingThereAsked` is true whenever a walk or drive leg exists. |
-| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it), 0 included. **A rider who already has a margin keeps it; only new installs start at the default** (5 since 2026-12-07, Woodstock 2; recommended; owner question 5). With no margin stored anywhere (a guard: every platform passes its browse margin), the default 5, in Woodstock too (the guard is variant-blind and unreachable; `no-margin-anywhere`). Pinned 2026-12-07 (Cross-platform parity). |
+| the legs' modes | `gettingThere`: `drive` when every walk or drive leg drove, else `walk` (a mix was `auto` until 1.1; WhenBoat never assumes a car, and the drive leg's terminal keeps its line through `drove`). With a mix, a terminal whose walk and drive legs all drove gets its own Drive (`terminals[id].gettingThere`, per terminal). `gettingThereAsked` is true whenever a walk or drive leg exists. |
+| the margins (commute legs, browse, Woodstock) | `bufferMinutes` = the largest margin anywhere: every commute leg and the browse margin (every route that wasn't a commute used it), 0 included. **A rider who already has a margin keeps it; only new installs start at the default** (5, Woodstock 2; recommended; owner question 5). With no margin stored anywhere (a guard: every platform passes its browse margin), the default 5, in Woodstock too (the guard is variant-blind and unreachable; `no-margin-anywhere`). Pinned 2026-12-07 (Cross-platform parity). |
 | `Estimate from my location` on | `useLocation` on, and setup counts as shown on this device (`askedAt` in the device file): no ask |
 | `Estimate from my location` off | the ask is shown once, on the first launch after the update |
 | other commutes | their legs write their terminals too: a terminal two legs leave from keeps the **longest** time (a tie keeps the seed commute's), with `drove` when any leg from it drove; the commutes themselves are dropped and listed |
@@ -3089,7 +3065,7 @@ and 5. `glance` is unchanged.
 | `woodstock-dock-times` | `minutesToTerminal` {bohol 8, jls 6}, margin 2, remembered jls | terminals {bohol: 8, jls: 6}; buffer 2; seed jls → bohol |
 | `idempotent` | a migrated blob | unchanged |
 
-**Built 2026-12-07** in `service/fixtures/commute-migration.mjs` with these
+**Built** in `service/fixtures/commute-migration.mjs` with these
 readings (Cross-platform parity): the longest time per terminal and `drove`
 ORed (`second-commute-longer-at-shared-terminal`,
 `drive-leg-beside-walk-leg-keeps-drove`, `tie-keeps-the-seed-commute`), the
@@ -3218,8 +3194,7 @@ after each step.
 
 ### Approved rules this page reverses
 
-Every doc changed by this page carries the label **"owner decision
-2026-12-06"**. Each reversal is kept as narrow as it can be.
+Each reversal is kept as narrow as it can be.
 
 | Approved rule today | Where | Now |
 |---|---|---|
@@ -3227,11 +3202,11 @@ Every doc changed by this page carries the label **"owner decision
 | "Location never picks the direction" | travel-time.md "Other end", "Interactions: Commutes" | Location picks the FROM terminal across all terminals, and memory picks TO. Never during a trip, never over a manual pick. |
 | "Location **never makes a leave-by later than the typed one**" | travel-time.md "Goal", "The basis and the hold", decision 8 | There's no typed time for a rider with location. The estimate, scaled by the pace, is the basis; it gives more time than the rider's usual time only from a **firm, current** fix, for boats within 90 minutes, never below the floor. |
 | A located result is in memory only; nothing derived from location is stored | travel-time.md "In memory only" | The **trip memory** stores terminal ids (the trip's and the one the rider was nearest), 15-minute times and the estimate's minutes, on the device, outside backups ([Trip memory](#trip-memory)); the decision, outside backups, goes to widgets and the rider's own watch. Coordinates, accuracy, distances and fix times are still never stored. |
-| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0** (2026-12-06), then **5** (owner decision 2026-12-07; Woodstock **2**, owner decision the same day). A rider who already has a margin keeps their number. |
+| Margin: default 5 min (Woodstock 2) | leave-time.md "Inputs"; woodstock.md | Renamed the **buffer** (`Arrive early`), default **0**, then **5** (Woodstock **2**). A rider who already has a margin keeps their number. |
 | "Commute: home and work terminals, ISO days, morning and evening windows" | leave-time.md "Direction" | No commutes, windows, days, home or work. One function, `chooseTrip`. |
 | Per-window typed minutes; browse minutes | leave-time.md "Inputs" | A typed time only for a rider without location, or who gets there by bike, bus or another way, or (for a migrated rider) until five days of estimates replace it ([Without an estimate](#without-an-estimate-your-usual-time)). |
 | The routine heads-up (one per window) | leave-time.md "Direction"; `HeadsUp.swift`, `HeadsUp.kt` | Retired in v1 ([Migration](#8-migration-from-todays-commutes)). |
-| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0, then 2 (owner decision 2026-12-07). |
+| Woodstock: the remembered direction is what shows; margin 2 | woodstock.md "Direction switch" | The same `chooseTrip` over its two docks; buffer default 0, then 2. |
 | On the way: `Be there in 14 min` (an earlier draft's recommendation) | live-activity.md wording decisions 2 and 3 | `You have 14 min`, with one line under it ([section 5](#5-on-the-way)). |
 
 
@@ -3303,7 +3278,7 @@ kept in backed-up preferences.
 - **Privacy page (`web/src/pages/privacy.md`) and `docs/privacy/inventory.md`:**
   - The summary line and "No location unless you turn it on": WhenBoat asks
     once when you set it up, and only if you tap `Use my location`.
-  - "Your location (optional)": what it's used for now (the closest
+  - "Your location (optional)": what it's used for (the closest
     terminal as well as the time to it); when it asks (setup, the switch,
     `Closest to me`); Allow Once.
   - **A new section, "Trips WhenBoat remembers":** what's kept (the two
@@ -3345,11 +3320,10 @@ kept in backed-up preferences.
   (this page's [Accessibility](#accessibility) table); `docs/architecture.md`; `docs/testing.md`; the READMEs and
   AGENTS files; `.agents/skills/whenboat-feature/references/platform-map.md`.
 
-## Cross-platform parity (2026-12-07)
+## Cross-platform parity
 
-A review of the three builds against each other found where Apple, Android
-and the web board disagreed. Where the spec decides, all three now follow
-it. Where it was silent, the most conservative and least surprising reading
+Where Apple, Android and the web board could disagree, the spec decides,
+and all three follow it. Where it was silent, the most conservative and least surprising reading
 was picked, built on all three and listed under the owner questions below.
 
 **Pinned by shared fixtures** (TypeScript, Swift and Kotlin run each case):
@@ -3543,7 +3517,7 @@ both platforms"):
   next day's boat (`No more boats today`, `No boats today`, or an
   unverified timetable's `Next: …`) can't be reminded of there.
 
-**Owner questions from the parity review** (the built reading first):
+**Owner questions on parity** (the built reading first):
 
 - A. The line on a typed or default time under `Walk or drive`: built yes
   (conservative). The two apps had it only under `Drive`. Moot since 1.1:
@@ -3581,7 +3555,7 @@ both platforms"):
   like any other: missing data never removes it (leave-time.md,
   Reconcile, rule 2).
 
-## Arrive early defaults to 5 (owner decision 2026-12-07)
+## Arrive early defaults to 5
 
 The owner: "the default 'arrive early' on every platform should be 5
 minutes". Built on iPhone, iPad, Mac, Apple Watch, Android and the web
@@ -3592,10 +3566,9 @@ board from one constant, `constants.buffer.default` = 5 in
 terminal + 5 min early`, and every leave-by is 5 minutes earlier than with
 0 (conservative: never later).
 
-**A 0 stored before this change becomes the default once** (owner
-decision 2026-12-08: "reset 0 to 5 for beta 3 users"). The old default was
-0 and no platform could tell an untouched 0 from a chosen one, so the
-owner chose the reset: on the first load of the new build, a stored
+**A 0 stored before this change becomes the default once.** The old
+default was 0 and no platform could tell an untouched 0 from a chosen one,
+so on the first load of the new build, a stored
 `bufferMinutes` of exactly 0 from the earlier schema becomes the variant's
 default (5; Woodstock 2, its own default, never WhenBoat's 5). Any other
 stored value is kept. The marker is the settings schema version, bumped
@@ -3687,24 +3660,22 @@ and 16.
    want? "Never saves your location", "never saves where you are" and
    "nothing leaves this phone" can't stay under either choice. Kept for 8
    weeks, with `Forget my trips`.
-5. **The buffer.** `Arrive early`, default 5 since 2026-12-07 (it was 0;
-   Woodstock 2, question 21), and shown as ` + 5 min early` in the
+5. **The buffer.** `Arrive early`, default 5 (Woodstock 2, question 21), and shown as ` + 5 min early` in the
    footnote. Riders who already have a margin keep it (recommended), or
    does everyone go to 0? (A stored 0 from before the change becomes the
-   default once: question 20, decided 2026-12-08.)
+   default once: question 20, decided.)
 6. **Getting there, and never assuming a car.** New riders start at
    `Walk`. The first time the walk is over 25 minutes the answer still uses
    the walk, and one quiet `Not walking?` beside the footnote opens `Walk
    or drive`, `Drive` and `Bike, bus or another way` (recommended; frame
-   4c; built, then replaced on 2026-12-08 by the main screen's mode row,
+   4c; built, then replaced by the main screen's mode row,
    [design/mode-picker.md](../design/mode-picker.md)). Or: the first time it's a long walk, show a one-time `Walking or
    driving?` choice in the panel before any answer. Not recommended: an
    automatic mode that drives whenever the walk is long, which gives a
    rider on foot or on a bus a leave time only a car could keep. Is 25
    minutes the right line for `Walk or drive`? And the drive parking
    stepper goes, with the table's value and the buffer covering it
-   (recommended)? **Decided 2026-12-08: `Walk or drive` is removed in
-   1.1**; four explicit choices on the mode row (see
+   (recommended)? **Decided: `Walk or drive` is removed in 1.1**; four explicit choices on the mode row (see
    [Getting there](#getting-there)).
 7. **At the terminal.** `Departs in 8 min` / `You're at the terminal · 5:20
    ferry`, with no buffer at the gate (recommended)?
@@ -3761,15 +3732,14 @@ and 16.
     Vallejo gets their trip from memory and the time of day, never `NEAR
     YOU`, until they are closer. Raising the cap (`constants.line.capMeters`)
     widens "closest" for everyone.
-20. **Riders who never touched `Arrive early` before the default became 5**
-    (2026-12-07). Decided 2026-12-08: "reset 0 to 5 for beta 3 users".
-    A 0 stored before the change becomes the variant's default once (5;
+20. **Riders who never touched `Arrive early` before the default became 5.**
+    Decided: reset 0 to 5 once. A 0 stored before the change becomes the variant's default once (5;
     Woodstock 2) on Apple, Android and, for parity, the web board; any
     other stored value is kept, and a 0 chosen afterwards stays
-    ([Arrive early defaults to 5](#arrive-early-defaults-to-5-owner-decision-2026-12-07)).
-    The cost the owner accepted: a build 3 rider who had deliberately
+    ([Arrive early defaults to 5](#arrive-early-defaults-to-5)).
+    The accepted cost: a build 3 rider who had deliberately
     chosen 0 is moved to 5 once and has to choose 0 again.
-21. **Woodstock's default too?** Decided 2026-12-07: "2 minutes is fine".
+21. **Woodstock's default too?** Decided: 2 minutes.
     WhenBoat's default is 5; Woodstock's own is 2
     (`constants.buffer.woodstockDefault`), its short shuttle's old margin.
     A 0 stored before the change becomes Woodstock's 2, never WhenBoat's
@@ -3777,8 +3747,7 @@ and 16.
     stored anywhere) is engine-level and variant-blind, so it reads
     WhenBoat's 5 in Woodstock too; every platform passes a browse margin,
     so no rider gets it.
-22. **Woodstock in Alameda, away from the line of the docks** (rule 5,
-    owner report 2026-12-08). The straight-line rule turns `Towards Alameda`
+22. **Woodstock in Alameda, away from the line of the docks** (rule 5). The straight-line rule turns `Towards Alameda`
     round at once only where the difference to the two docks, at most
     their 254 m, beats 3 × the fix's accuracy: south and south-west of
     Bohol Circle for an indoor 65 m fix, not east of it. Elsewhere the time
@@ -3831,7 +3800,7 @@ and 16.
 ## Tuning settled by fixtures and probes
 
 Not owner questions; each is pinned by a fixture and checked by a probe or
-the research grid (all UNVERIFIED):
+the research grid (all unchecked):
 
 - the nearer rule and `nearestTerminal`'s candidate cap of 3;
 - hysteresis (two fixes 20 s apart, the confirming fix);
@@ -3846,13 +3815,9 @@ the research grid (all UNVERIFIED):
 
 ## Sources
 
-- The earlier draft of this page (git history: `783fb98`), whose geometry
+- The earlier draft of this page (git history: `681408d`), whose geometry
   research, hold rules, arrival rules and migration mechanics are kept.
-- A review of this draft (2026-12-06) found the manual-pick, usual-time,
-  privacy, getting-there and accessibility gaps that the current text
-  closes; its fixtures are in plan B, C, E and I.
-- The owner's decisions of 2026-12-06 ([above](#the-owners-direction)),
-  from this page's former header notes.
+- The [requirements](#requirements) above.
 - Repo (read 2026-12-06): `AGENTS.md`, `docs/product.md`, this folder's
   `leave-time.md`, `travel-time.md`, `live-activity.md`;
   `docs/design/README.md`, `tokens.md`, `woodstock.md`;
@@ -3867,4 +3832,4 @@ the research grid (all UNVERIFIED):
   [Fixtures](#fixtures-servicefixturesbuildmjs-first-by-hand)).
 - Platform permission behaviour (what iOS reports after Allow Once, Android
   "Only this time", Safari's `prompt`) is as travel-time.md records it,
-  UNVERIFIED for iOS 27 and Android 36 specifics.
+  not checked for iOS 27 and Android 36 specifics.

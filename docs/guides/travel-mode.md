@@ -1,30 +1,28 @@
 # Adding a way of getting there (a travel mode)
 
-> **Written on `main` on 2026-12-07; bike was then built this way (scope
-> B) for build 4**, so bike is now the worked example
-> ([travel-time.md "Bike"](../domain/travel-time.md#bike), owner questions
-> B1 to B11, and the `bike-*` fixture cases) and the next new mode (a
-> scooter) follows it. A worked case of
-> [add-a-feature.md](add-a-feature.md) for one kind of change that is
-> easy to get wrong. The owner decides first: [product.md](../product.md)
-> says WhenBoat doesn't compare modes.
->
-> **Since 1.1 (owner decision 2026-12-08) every choice is explicit**: the
-> automatic `Walk or drive` (`auto`) was removed, so a new mode is a fifth
-> plain choice, never a rule that picks between modes for the rider. Taking
-> a mode *out* is the same list in reverse; `Walk or drive`'s removal is the
-> worked case (fixtures and strings first, a once-only settings migration
-> of the stored value on each platform, the glyph, the row's tests and
-> screenshots). The way of getting there is remembered per terminal, so a
-> stored `auto` became walk, with Drive at each terminal the rider drove to
-> (`migration/cases.json` `gettingThere`).
+A worked case of [add-a-feature.md](add-a-feature.md) for a change that
+is easy to get wrong. Bike was built this way (scope B), so it is the
+example to follow for the next mode, such as a scooter
+([travel-time.md "Bike"](../domain/travel-time.md#bike), its questions B1
+to B11, and the `bike-*` fixture cases). The owner decides first whether a
+mode belongs: [product.md](../product.md) says WhenBoat doesn't compare
+modes.
+
+**Every choice is explicit.** There is no automatic mode, so a new mode is
+a fifth plain choice, never a rule that picks between modes for the rider.
+Taking a mode *out* is the same list in reverse; the removal of
+`Walk or drive` (`auto`) in 1.1 is the worked case (fixtures and strings
+first, a once-only settings migration of the stored value on each
+platform, the glyph, the row's tests and screenshots). The way of getting there is remembered per terminal, so a
+stored `auto` became walk, with Drive at each terminal the rider drove to
+(`migration/cases.json` `gettingThere`).
 
 ## Pick the scope first
 
 | Scope | What riders get | What it needs |
 |---|---|---|
 | **A. Typed minutes only** | A new `Getting there` choice (or the mode folded into `Bike, bus or another way`). The rider's typed or learned minutes; no estimate from location. | Spec, fixtures, the three engines' `GettingThere`, the footnote word, settings. No table change. |
-| **B. Estimated** | An estimate from where you are, like walk and drive today. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, its data sources listed and a table-size check. All UNVERIFIED and for the owner. |
+| **B. Estimated** | An estimate from where you are, like walk and drive. | Everything in A, plus a new travel-table layer built with GraphHopper (runs only on the owner's machine, so an agent can't build it), new lookup constants, a location-quality setting per platform, its data sources listed and a table-size check. Each needs the owner's sign-off. |
 
 ## Three different "mode" types
 
@@ -32,8 +30,8 @@ This is the main trap: three types share the word "mode".
 
 | Type | Meaning | TypeScript | Swift | Kotlin |
 |---|---|---|---|---|
-| `GettingThere` (setting) | walk, bike (since build 4), drive, other (`auto` until 1.1: a stored one becomes walk, with Drive at each terminal the rider drove to) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
-| `TravelMode` (estimate) | walk, drive, bike (since build 4) | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
+| `GettingThere` (setting) | walk, bike, drive, other (a stored `auto` from before 1.1 becomes walk, with Drive at each terminal the rider drove to) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
+| `TravelMode` (estimate) | walk, drive, bike | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
 | `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
 Unknown `gettingThere` values fall back to walk in all three engines
@@ -75,7 +73,7 @@ new mode down the walk or drive path:
 - `web/src/lib/client/prefs.ts`: the browse mode
 - `service/src/lib/travel/format.ts` (fixed `walk` and `drive` layers,
   `checkTable`) and `service/tools/lib/travel-build.ts` (`PROFILES`)
-- Two that bike's journey line hit (build 4): its leg
+- Two that bike's journey line hit: its leg
   word (`if Drive "drive" else "walk"` in Kotlin's `Journey.kt`, the raw
   mode name in Swift and TypeScript, where the footnote says `bike ride`)
   and the fix's limits (`youLocation` held a cyclist to the walk's 300 m

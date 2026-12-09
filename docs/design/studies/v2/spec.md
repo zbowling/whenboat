@@ -1,6 +1,6 @@
 # WhenBoat v2 design spec: Harbor Signal
 
-Status: **proposed** (owner review pending). This spec replaces the ivory,
+Status: **rejected**, kept for reference ([history.md](../../history.md)). This spec replaces the ivory,
 navy and vermilion "printed timetable" look in [history-v1-printed-timetable.md](../../history-v1-printed-timetable.md). Screen
 structure, strings and behavior stay as they are. Only the visual layer
 changes.
@@ -21,7 +21,7 @@ changes.
 ## The idea
 
 A harbor wayfinding sign standing over the water. One harbor-blue **sign**
-carries the answer. Its foot is a static **waterline**, and the owner's boat
+carries the answer. Its foot is a static **waterline**, and the WhenBoat boat
 rides the crest nearest the trailing edge. White route and timetable panels sit
 on a light-blue ground that shades from sky (top) to sea (bottom). At night the
 sign is dimmed and lit over a deep navy sea with a moonlit foam line.
@@ -38,7 +38,7 @@ nowhere else:
 | Ship's wheel | Settings | Masthead (accessibility label "Settings"; a gear is the fallback) |
 | Ticket tear line | A reminder is a ticket for one sailing | Reminder sheet only |
 
-The owner's mark appears at most three times on a screen, each time in a
+The WhenBoat mark appears at most three times on a screen, each time in a
 different role: brand (masthead), line (bullet) and leave signal (boat on the
 water). It is never used as decoration anywhere else.
 
@@ -57,7 +57,7 @@ All rider-facing answer strings come from the engine and are never rephrased
 - Reminder confirmation `Boat horn set for 5:00 PM`. Buttons `Remind me to leave` (or `Edit leave alert` when the answer's sailing is armed), `Update leave alert`, `Remove reminder`.
 - Demo marker `Demo timetable`. The long form is `Demo timetable — not real sailings`. The VoiceOver/TalkBack label is `Demo timetable. These are not real sailings.`
 
-**Proposed fixture change (not made yet).** The engine should bind each number
+**Proposed fixture change (not made).** The engine should bind each number
 to its unit with U+00A0 NO-BREAK SPACE (`12 min`, `1 hr`, `45 min`) and each
 time to its noun (`5:20 ferry`), so that no platform can ever break
 `12 / min`. Following invariant 1, edit `service/fixtures/build.mjs` first, run
@@ -386,7 +386,7 @@ instead of using OS text size.
 All geometry is in points. The mark's coordinates are in its own 100-unit
 `viewBox="0 30 100 50"`.
 
-### The mark (owner's, used as-is)
+### The mark (used as-is)
 
 ```svg
 <svg viewBox="0 30 100 50">
@@ -716,7 +716,7 @@ Dark mode is designed, not inverted:
 
 | Problem | Fix |
 |---|---|
-| The Blue Peter flag meant nothing to most commuters, was faint on the sign (1.9:1), read as a "report" icon and crowded the 40/41 mm watch | Removed. The leave signal is now the **sign over the water with the owner's boat on a crest**. It needs no flag knowledge, it is the owner's own mark, and on the watch it scales down or hides by a width rule. |
+| The Blue Peter flag meant nothing to most commuters, was faint on the sign (1.9:1), read as a "report" icon and crowded the 40/41 mm watch | Removed. The leave signal is now the **sign over the water with the WhenBoat boat on a crest**. It needs no flag knowledge, it is the brand's own mark, and on the watch it scales down or hides by a width rule. |
 | No water anywhere; seafaring rested on a flag and a wheel | The waterline foot (foam plus swell) on the sign, the stub and the watch tile, and a sky-to-sea ground |
 | The orange-and-white buoy band read as hazard tape, and SwiftUI has no repeating gradient | Removed. A filled buoy-orange **ARMED** pill with a bell and the word. Unarmed rows show an outline bell. |
 | The dark sign was loud for night use | Dimmed to `#0F4AAE → #0B3B8F` (white 8.0:1, next 6.1:1), with moonlit foam and a deeper sea gradient |

@@ -11,17 +11,16 @@
   under a two-pole low-pass that falls from 6 kHz to 1.5 kHz, with a 4 ms
   attack, an exponential decay (τ 50 ms), a 10 ms release to zero, and the
   peak at −12 dBFS.
-- **Not yet approved by ear, and not yet heard** (it has only run on a
-  simulator and a headless emulator, with no speaker). The owner
-  rejected synthesized horns as fake (2026-12-05,
-  [../horn/PROVENANCE.md](../horn/PROVENANCE.md)). **It must not ship until
-  the owner has listened** on a real iPhone and Android phone. By the
+- **Not heard on a phone.** It has run only on a simulator and a headless
+  emulator, with no speaker. It doesn't ship until someone listens on a real
+  iPhone and Android phone (`docs/state.md`): synthesized horns sounded fake
+  ([../horn/PROVENANCE.md](../horn/PROVENANCE.md)). By the
   numbers it is very quiet (peak −12 dBFS, then 0.3 gain: roughly 24 dB
   under the horn) and it is filtered noise, which can read as a hiss rather
   than water. If it is inaudible, raise `SPLASH_GAIN` in
-  `service/fixtures/build.mjs`; if it sounds fake, the fallback is a licensed
-  recording, edited by a script here and recorded in this file the way the
-  horn is, or the tap with its haptic only.
+  `service/fixtures/build.mjs`; if it sounds fake, replace it with a
+  recording, edited by a script here and documented in this file the way the
+  horn is, or keep the tap's haptic only.
 - **Files:**
   - `splash.wav`: the master, 44.1 kHz mono 16-bit PCM
     (SHA-1 `d996da1a4439765468b4f0dbcffb7d177e05b0fe`).

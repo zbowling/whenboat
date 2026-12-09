@@ -102,7 +102,7 @@ strict concurrency complete).
 
 ## Woodstock by WhenBoat (iPhone and iPad variant)
 
-Built 2026-12-06 from the approved study D "Harbor night"
+Built from the approved study D "Harbor night"
 ([../design/woodstock.md](../design/woodstock.md)). It's a second app target
 in the same project, not a fork: it compiles WhenBoat's model, views and
 services file by file (`project.yml` lists them) and links the same
@@ -133,7 +133,7 @@ targets:
   shared files: On my way trips and their location (`LiveTripController`,
   `StopTripIntent`, the leave alert's action, the adapter's trip session),
   App Intents and App Shortcuts (the intent-changed observer), the watch
-  bridge. Since 2026-12-07 Woodstock compiles the next shuttle's Live
+  bridge. Woodstock compiles the next shuttle's Live
   Activity (decision 13a): its app `LiveActivities.swift`,
   `LiveActivityAttributes.swift` and `AppModel+Live.swift`, its widget
   extension `CatchLiveActivity.swift`. It is **off** until the owner
@@ -143,8 +143,7 @@ targets:
   `WhenBoat/Intents/`, `WhenBoat/Mac/`, `WatchBridge.swift`,
   `SettingsView.swift` or `WhenBoatApp.swift`.
 
-**Settings on the fixed pair (before the commute model).** Since
-2026-12-07 Woodstock's direction, dock times and margin are the commute
+**Settings on the fixed pair.** Woodstock's direction, dock times and margin are the commute
 model's (`seed` and the pick, `terminals`, `bufferMinutes`; see
 [The commute model](#the-commute-model-which-trip-your-timing-trip-memory)),
 its Settings show `TimingSettingsSection(companion: true)`, and a direction
@@ -213,8 +212,7 @@ lists no rows (`ClockFooter(listsRows: false)`, `Full timetable ›` 6 pt
 under the panel, the track's 48 pt foot with its label lane between) and
 the panel puts 30 pt between its words and the wave
 (`ClockPanel(waveGap:)`, the study's `.quiet .wave`), with no `Remind me to
-leave`, which the panel offers only in the leave states; owner decision
-2026-12-06, UI test `testMondayShowsNoRowsAndNoRemindAction`; WhenBoat keeps
+leave`, which the panel offers only in the leave states, UI test `testMondayShowsNoRowsAndNoRemindAction`; WhenBoat keeps
 its rows and 32 pt in every state; the panel's
 `Reminder set · 5:00 PM` reads `AppModel.armedReminders`, the observable
 mirror of the scheduler's saved list that every arm, removal, reconcile and
@@ -557,7 +555,7 @@ Activity, controls, App Shortcuts, live boat position.
   this one), is presented unchanged, as before delivery was judged. When
   WhenBoat isn't in front, iOS and macOS present the alert themselves
   without running app code (see Platform differences).
-- **Routine heads-up: retired 2026-12-07** with the commute windows it
+- **Routine heads-up: retired** with the commute windows it
   needed (commute-model.md section 8). `rescheduleHeadsUps` now only
   removes an earlier build's pending requests; `HeadsUpPlanner` stays in
   WhenBoatKit, unused. A rider who had it on is told once. Before: same semantics as
@@ -590,7 +588,7 @@ timeline adds an entry when a row's day changes (at midnight).
 
 ## Arrivals (rows and the timetable)
 
-Built 2026-12-06 from [../domain/commute-model.md](../domain/commute-model.md)
+Built from [../domain/commute-model.md](../domain/commute-model.md)
 section 4 (v1 cut (a), owner question 9's recommended answers), in WhenBoat
 on iPhone, iPad and the Mac (window and the menu-bar popover's rows; never
 the menu-bar title):
@@ -647,7 +645,7 @@ sailings with `Labels.alternative` (`Use the 6:05 PM ferry`).
 
 ### The timetable's own scroll area
 
-Built 2026-12-07 with the web board's version (docs/platforms/web.md "The
+Built with the web board's version (docs/platforms/web.md "The
 timetable beside the answer"). `TimetableView` is its own `List` under the
 heading: beside the answer on iPad and in the Mac window it is as tall as
 the window, and on iPhone it fills the sheet.
@@ -668,12 +666,12 @@ the window, and on iPhone it fills the sheet.
   (`onScrollPhaseChange` `.interacting`/`.tracking`). On the Mac a mouse's
   wheel may not report a phase, so there the offset moving while the
   content keeps its height and no centering is in flight also counts. That
-  Mac path is UNVERIFIED (the Mac window wasn't run).
+  Mac path isn't checked (the Mac window wasn't run).
 - **Look.** Day headers are pinned, opaque and edge to edge. A short fade
   at the bottom marks more below. There is no top fade: the pinned header
   always covers that edge, so it could never show.
 - **Accessibility.** Beside the answer the column is one region named
-  `Timetable`, led by its heading. On the Mac that is UNVERIFIED.
+  `Timetable`, led by its heading. On the Mac that isn't checked.
 - **Centring mostly clamps.** The list holds no departed rows (the boat
   you're on aside), so the answer's boat is row 1 or 2 and the list stays
   at the top. Centring does visible work for a tapped alert's sailing
@@ -682,7 +680,7 @@ the window, and on iPhone it fills the sheet.
 
 ### Connections (shuttle to ferry)
 
-Built 2026-12-06 from [../domain/connections.md](../domain/connections.md)
+Built from [../domain/connections.md](../domain/connections.md)
 with its defaults, for the full timetable only: Woodstock's `Full
 timetable` (the iPhone sheet and the iPad's right-hand column) and
 WhenBoat's timetable when the pair is the water shuttle towards Oakland
@@ -805,7 +803,7 @@ Rules: [../domain/advisories.md](../domain/advisories.md). Pinned in
 
 ## Live Activity and Dynamic Island (iOS)
 
-Built 2026-12-07 from [live-activity.md](../domain/live-activity.md) (build
+Built from [live-activity.md](../domain/live-activity.md) (build
 order steps 4, 5 and 8 on Apple: layer 1, layer 2 and Woodstock 13a). Every
 word comes from the engine, `LiveContent.make` (WhenBoatKit, pinned by
 `service/fixtures/live/cases.json`); the OS draws only the ticking digits and
@@ -854,7 +852,7 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   updates the timers and bars move by themselves, and at `staleAt` every
   presentation draws the content's `fallback` (`context.isStale`), which is
   written to stay true however long it stays up. That iOS re-renders at the
-  stale date with the app suspended is UNVERIFIED (probe P12).
+  stale date with the app suspended isn't checked (probe P12).
 - **Lock Screen** (`LiveLockScreen`): the route (or Woodstock's direction)
   with the tags, or the button, trailing; the big row (lead 17 medium,
   system timer 40 bold, or a headline 36 bold scaled to one line) with
@@ -869,10 +867,9 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   engine's `spoken`, which never says a duration. The drop order at
   larger sizes (spec "When it doesn't fit") is built: from xLarge the bar
   goes, from xxLarge `lines[1]` (kept for a `cannot`), and the view caps
-  Dynamic Type at xxLarge. Whether it fits on a device at each size is
-  UNVERIFIED (probe P11).
-- **Colors** (2026-12-08, after the owner found build 4's dark activity
-  unreadable; spec: [live-activity.md "Colors"](../domain/live-activity.md#colors)).
+  Dynamic Type at xxLarge. Whether it fits on a device at each size isn't checked (probe P11).
+- **Colors** (a dark activity on a light Lock Screen was unreadable;
+  spec: [live-activity.md "Colors"](../domain/live-activity.md#colors)).
   Every view reads one `LivePalette` (WhenBoatUI `LivePalette.swift`)
   from the environment, never a `WB.*` token. The palette is plain sRGB
   values. `LiveLockScreenOrWatch` reads the appearance, the contrast and
@@ -894,14 +891,14 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   with the button, the two lines and the bar (no route).
 - **Apple Watch Smart Stack** (`.supplementalActivityFamilies([.small])`,
   `LiveWatch`): the glyph and big row, `6:05 ferry · Can't walk to the
-  5:20`, the tags. Not seen on a watch (probe P5, UNVERIFIED).
+  5:20`, the tags. Not seen on a watch (probe P5, not checked).
 - **Buttons** (UI labels). `On my way` (filled in `leaveNow` and after the
   switch) is a `Link` to `whenboat://remind/<sailing>`, which opens that
   sailing's reminder sheet: a URL only navigates (`openReminder`). `Stop`,
   during a trip with location, is `StopTripIntent` (a `LiveActivityIntent`
   that ends the activity, in the background too; the app's gate then stops
   location at once).
-- **On my way (layer 2, WhenBoat only; owner decision 2026-12-06).** In
+- **On my way (layer 2, WhenBoat only).** In
   the reminder sheet beside Show on Lock Screen (`On my way`, then `Stop`)
   while the engine offers it, and as the leave alert's `On my way` action
   (`LeaveAlertCategory`, `.foreground`, received by `NotificationRouter`,
@@ -914,7 +911,7 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   file, `#if !WOODSTOCK`) runs a `CLBackgroundActivitySession` and
   `CLLocationUpdate.liveUpdates` (`.fitness` walking and riding,
   `.automotiveNavigation` driving; which suits a walk or a ride best is
-  probe P1, UNVERIFIED). A ride's claims use the bike band (maxAge 90 s,
+  probe P1, not checked). A ride's claims use the bike band (maxAge 90 s,
   `Can't bike to the 5:20 ferry in time`; never arrived from the bike band, as a drive).
   Each fix passes `LiveTripGate.check` first (the activity running, a
   located trip not stopped, before `P`, within 90 minutes, the switch, a
@@ -972,8 +969,8 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   run that day photographed the plain countdown in place of every trip
   state without failing ([Live Activity states](#live-activity-states)),
   so the trip states (`Stop` and the claim lines) were seen only from the
-  second run. **UNVERIFIED:** anything on a device (the owner's unreadable
-  dark activity included; probes P1–P16 in the spec): the Lock Screen's
+  second run. **Not checked:** anything on a device (the dark activity's
+  readability included; probes P1–P16 in the spec): the Lock Screen's
   light set (no simulator drew it), StandBy, the minimal island (two
   activities at once), Always-On, background location in the real world,
   the stale switch with the app suspended, and the watch and CarPlay
@@ -985,7 +982,7 @@ All answers come from the timetable on this device; none of them reaches
 the network. The App Shortcuts appear in Spotlight and the Shortcuts app by
 themselves.
 
-**Phase 1 (build 4, owner-approved), built:** the rules and every string
+**Phase 1, built:** the rules and every string
 Siri says are specified in [../domain/siri.md](../domain/siri.md) and built
 in WhenBoatKit's `Voice` (pinned by `siri/cases.json`). Which state and
 which words each intent uses is `IntentAnswers` (WhenBoatKit,
@@ -1027,14 +1024,14 @@ both views are unavailable on macOS, so the Mac's Settings has neither.
 
 A Spotlight terminal that cold-launches the Mac app opens its window once
 the menu-bar label is up (`MenuBarContextMenu.showMain()` waits for
-`openMain`). **UNVERIFIED** on a Mac.
+`openMain`). not checked on a Mac.
 
 **Control** (`RemindNextBoatControl`, iOS 18 and macOS 26): a
 `ControlWidgetButton` for `RemindMeToLeaveIntent` labelled "Remind me for
 the next boat" with the bell symbol. The first tap asks for notification
 permission in context. On the Mac (`if #available(macOS 26.0, *)` in the
 widget bundle) the intent opens the menu-bar app and runs there.
-**UNVERIFIED:** the Mac control in Control Center (needs a signed build on
+**Not checked:** the Mac control in Control Center (needs a signed build on
 macOS 26+), the watch mirroring the iPhone control.
 
 **Woodstock** (`Woodstock/Intents/WoodstockIntents.swift`): its own
@@ -1064,8 +1061,8 @@ extension).
 
 ## The commute model (which trip, your timing, trip memory)
 
-Built 2026-12-07 from [../domain/commute-model.md](../domain/commute-model.md)
-(a DRAFT; its fixtures are the spec where they exist). It replaces saved
+Built from [../domain/commute-model.md](../domain/commute-model.md)
+(its fixtures are the spec where they exist). It replaces saved
 commutes, their windows, `Browsing other routes` and the routine heads-up
 in WhenBoat (iPhone, iPad, Mac, widgets, watch) and Woodstock. Everything
 below is on-device; the only thing that leaves the phone is the decision,
@@ -1133,8 +1130,8 @@ a simulator.
   stored wish alone; with location on it takes a fix now. A reminder alternative shows its pair for a moment
   (`transientRoute`): never a pick and never a look. The picker sheet is
   drawn on the app's own ground and panels, not the system's grouped grey.
-  `Near you` (2026-12-08;
-  [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08))
+  `Near you` (
+  [commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals))
   lists `HereController.nearYou(listed:)`, the engine's `Travel.nearYou`:
   the located terminal or candidates, then the terminals within 30 minutes
   of the fix `nearHold` last acted on, the quickest way there first, at
@@ -1200,7 +1197,7 @@ a simulator.
   Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
   `figure.walk`, `bicycle`, `car`, `bus`; a UI choice, the words are the
   engine's `Pace.gettingThere`; `Walk or drive` and its
-  `arrow.triangle.branch` were removed in 1.1, owner decision 2026-12-08,
+  `arrow.triangle.branch` were removed in 1.1,
   and `SettingsCodec` schema 6 (`toV6`) turns a stored `auto` into
   per-terminal choices once (see Storage below); Android draws the same four in its own line-icon set, the web board none: owner question
   B14 in travel-time.md), `Time to the terminal` (only when no estimate
@@ -1231,7 +1228,7 @@ a simulator.
   or the mode row sets `gettingThereAsked`. `Not walking?` is gone: the
   mode row answers it (the kit's `askMode` went in 1.1).
 - **The mode row** ([design/mode-picker.md](../design/mode-picker.md),
-  built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s four
+  iPhone and iPad in both apps). `Getting there`'s four
   choices as glyphs under the route (the route block, or Woodstock's dock
   route, → 16 → row → 24 → panel, `GettingThereRow.routeToRow` and
   `rowToPanel`; Woodstock's dock route → row is 24,
@@ -1256,7 +1253,7 @@ a simulator.
   `ownTime`, else FROM's way: its own, else the default) and writes through
   `AppModel.chooseGettingThere` (`UserSettings.setGettingThere(_:from:)`:
   FROM's own way, plus clearing FROM's `ownTime` for any other way, in one
-  settings write). **Per terminal** (owner decision 2026-12-08): every
+  settings write). **Per terminal**: every
   reader asks `UserSettings.gettingThere(from:)` for the leg's FROM
   (`HereController.tripHere`, `ClockState.takesLine`, the usual time, the
   Live Activity's starting mode `AppModel.liveMode(from:)` and
@@ -1307,7 +1304,7 @@ a simulator.
   same spot is `Leave here by 5:21 · 6:05 ferry`), Settings' list, the
   Lock Screen's `Can't bike to the 5:20 ferry in time` (scripted trip), and
   Woodstock's `15 min bike ride from here + 2 min early` and its list
-  (`LocationTests.testBikeFromHere`). UNVERIFIED: a real ride with
+  (`LocationTests.testBikeFromHere`). Not checked: a real ride with
   CoreLocation, `.fitness` for a ride on a device, and the real table's
   bands (wide until timed rides tune them).
 - **The line allowance.** Pinned by pace/cases.json `usualLine` and
@@ -1427,8 +1424,8 @@ a simulator.
 
 ## The watch's own choice (swap and trip picker)
 
-As built (2026-12-07), WhenBoat only (Woodstock has no watch app). Owner
-approved "add both": a swap button and a trip picker on the watch.
+WhenBoat only (Woodstock has no watch app): a swap button and a trip
+picker on the watch.
 
 - **Swap.** `WatchSwapButton`: the iPhone's flip (↑↓, `Switch direction`,
   hint `Shows … to …`) in the top-leading toolbar slot, across from the
@@ -1506,7 +1503,7 @@ approved "add both": a swap button and a trip picker on the watch.
   the default and the largest accessibility text size (where the route
   must leave room for the answer); `apple/scripts/watch-picker-screenshots.sh`
   runs it on new 46 mm and 42 mm simulators and deletes them.
-- **Owner decisions recorded** (approved with "add both"): the choice is
+- **Decisions:** the choice is
   local to the watch and never sent; it shows `YOUR CHOICE`; it lasts until
   the phone sends a new trip, which then wins; `Use iPhone's trip` clears
   it; complications follow it.
@@ -1534,7 +1531,7 @@ approved "add both": a swap button and a trip picker on the watch.
   - W6. The sheet's first header is `Choose terminals` (the iPhone's route
     hint, reused) so the sheet has a name; there is no iPhone string for
     the whole picker. Keep it, use another word (`Trips`), or none?
-  - W7. **Decided (owner, 2026-12-07): yes.** The choice ends when the
+  - W7. **Decided: yes.** The choice ends when the
     phone's own timeline comes round to it (a morning swap to the way home
     ends at the phone's evening leg, which is that trip): `YOUR CHOICE`
     goes, the app clears the stored choice (`WatchTrip.ended`), and the
@@ -1543,7 +1540,7 @@ approved "add both": a swap button and a trip picker on the watch.
 
 ## Commute setup (retired)
 
-**Retired 2026-12-07** with the commute model above: the commute editor
+**Retired** with the commute model above: the commute editor
 (`CommuteSetupView.swift`), the route picker and `Browsing other routes`
 are gone from both apps. `Commute`, `CommuteWindow` and their rules stay in
 WhenBoatKit for one release, because migration reads them and the legacy
@@ -1858,14 +1855,14 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
 
 ## From where you are (location, iPhone and iPad)
 
-Built 2026-12-06 (docs/domain/travel-time.md, build order step 7), in
+Built (docs/domain/travel-time.md, build order step 7), in
 WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
 widgets, the Lock Screen, the Live Activity, complications, the menu bar,
 App Intents, Siri, Shortcuts or controls, except a WhenBoat trip the rider
 started with On my way on an iPhone, whose claim the Live Activity shows
-(owner decision 2026-12-06, [Live Activity](#live-activity-and-dynamic-island-ios)).
+([Live Activity](#live-activity-and-dynamic-island-ios)).
 
-- **Since 2026-12-07 the switch is `Use my location`** in `Your timing`
+- **The switch is `Use my location`** in `Your timing`
   (`TimingSettingsSection`), asked once on first run, and the estimate
   feeds the commute model's pace and hold
   ([The commute model](#the-commute-model-which-trip-your-timing-trip-memory)).
@@ -1892,12 +1889,12 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   target tall (build 4 accessibility audit, A11Y-IOS-02; it was a 15 pt
   footer link). The main screen never nags.
 - **Permission.** When In Use only, never Always. Background location
-  only during a WhenBoat trip the rider started with On my way (owner
-  decision 2026-12-06: `UIBackgroundModes` gains `location` in WhenBoat
+  only during a WhenBoat trip the rider started with On my way
+  (`UIBackgroundModes` gains `location` in WhenBoat
   only; Woodstock stays `fetch`; [Live Activity](#live-activity-and-dynamic-island-ios)). The switch is the only
   thing that asks: `requestWhenInUseAuthorization()` on the tap, when iOS
   hasn't been asked. The purpose strings (`NSLocationWhenInUseUsageDescription`,
-  project.yml): WhenBoat's since 2026-12-07 (draft owner copy) "WhenBoat
+  project.yml): WhenBoat's (draft owner copy) "WhenBoat
   uses your location on this device to find your closest terminal, work out
   when you need to leave and, after you tap On my way, whether you'll make
   your boat. Your location never leaves this device."; Woodstock's is
@@ -1915,8 +1912,8 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   adapter's `TripLocationSource`, WhenBoat only); walk asks `kCLLocationAccuracyNearestTenMeters`, drive
   `kCLLocationAccuracyHundredMeters`, and a `rough` fix gets one retry at
   `kCLLocationAccuracyBest`; 15 s timeout. **Finding the terminal, an
-  imprecise fix near close terminals gets that retry too** (2026-12-07,
-  `HereController.wantsPrecise`): with `findsTerminal`, a first fix that
+  imprecise fix near close terminals gets that retry too**
+  (`HereController.wantsPrecise`): with `findsTerminal`, a first fix that
   `nearestTerminal` (or a companion's `nearerEnd`) calls `close` and not
   `precise` (over `TravelConstants.preciseAccuracyMeters`, 30 m) is one the
   near hold counts for nothing, so an indoor 40–150 m Wi-Fi answer (not
@@ -1945,13 +1942,13 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   band never waits; `aCompanionJudgesCloseByItsOwnTwoEnds`: Woodstock's
   `nearerEnd` decides `close`). Not checked on a real iPhone: how often
   `requestLocation()` at ten metres answers over 30 m indoors, and whether
-  best then gets under it, are UNVERIFIED. A fix is a reading taken at or
+  best then gets under it, aren't checked. A fix is a reading taken at or
   after its ask (`HereFix.taken`, as the web's `maximumAge: 0` and
   Android's provider): if Core Location answers with a reading from before
   the ask, it is skipped and one more `requestLocation()` follows a second
-  later, until a new reading or the 15 s timeout (2026-12-07, after Android's versionCode 3 spent its confirming fixes on
-  the platform's cached first reading; whether `requestLocation()` ever
-  returns such a reading is UNVERIFIED, so this is a guard). `CLLocation` never leaves the
+  later, until a new reading or the 15 s timeout. Android's platform can
+  answer with its cached first reading; whether `requestLocation()` ever
+  does isn't checked, so this is a guard. `CLLocation` never leaves the
   file: `HereFix.reading` makes integer microdegrees (`⌊deg × 1e6 + 0.5⌋`)
   and measures the age on the real clock (`WBClock.system`, never
   `Date()`), stamped on the app's injected clock (under `-WBFixedNow` the
@@ -2013,7 +2010,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   `Leave by 5:00` while the app says `Leave here by 4:39` (the spec's known
   disagreement). The Live Activity and an armed alert keep the minutes the
   rider armed (possibly the sheet's band default), never the position. The
-  one exception (owner decision 2026-12-06): during a trip the rider
+  one exception: during a trip the rider
   started with On my way, `LiveTripController` (in the app, never `Shared/`)
   gives the engine that trip's bands, and the activity shows the engine's
   claim ([Live Activity](#live-activity-and-dynamic-island-ios)).
@@ -2043,7 +2040,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   source checks: CoreLocation in one file, no persistence or log APIs in
   the location code, no location state in any typed surface's sources,
   the purpose strings, and the `location` background mode in WhenBoat's
-  plist only; since 2026-12-07 also the trip's checks: its session in the
+  plist only; also the trip's checks: its session in the
   adapter only, no URL or intent starts a trip, every Live Activity
   presentation has a stale branch, no persistence or log in the trip code).
   Simulator: `apple/scripts/location-acceptance.sh` (`LocationTests`,
@@ -2055,12 +2052,12 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   only for the off reasons TypeScript's `NO_ESTIMATE_REASONS` and Kotlin's
   `saysNoEstimate` list (never `denied`, `approximate` or `notEstimated`).
 
-### The journey line (built 2026-12-07, UNVERIFIED on a device)
+### The journey line
 
-The main screen's route block (iPhone, iPad, the Mac window; Woodstock's
+Not checked on a device. The main screen's route block (iPhone, iPad, the Mac window; Woodstock's
 `DockRoute`) carries the journey line
-([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
-[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line),
+[components.md](../design/components.md#the-journey-line)):
 `You · 0.6 mi away · 15 min walk` above FROM, a dimmed You dot and a dotted
 leg into the FROM dot, and three `blue` dots fading out after TO. Never on
 the menu-bar popover, widgets, the watch, the Live Activity or intents.
@@ -2157,11 +2154,10 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
 
 ## Driver defaults (parking and the boarding line)
 
-Built 2026-12-07 on the engine's rule
-([travel-time.md](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional),
-provisional). The travel table was re-shipped on 2026-12-07 with
-Seaplane's 12 and its `line`, so riders see the change with the next
-release; a table without them reads as "no allowance".
+Built on the engine's rule
+([travel-time.md](../domain/travel-time.md#driver-defaults-provisional),
+provisional). The bundled travel table carries Seaplane's 12 and its
+`line`; a table without them reads as "no allowance".
 
 - **Where the numbers live.** `DriverDefaults` (WhenBoatKit): each
   terminal's usual `parkAndWalkMinutes` and its boarding-line windows,
@@ -2220,7 +2216,7 @@ release; a table without them reads as "no allowance".
   while that parking is above 0.
 - **Settings.** `Parking and walk to the gate` (From where you are, with
   Drive) already starts at the table's value for the terminal on screen,
-  so it reads 12 at Seaplane (the table re-shipped 2026-12-07). Its footer is the
+  so it reads 12 at Seaplane. Its footer is the
   owner's copy and is unchanged: the line has no control and no sentence
   of its own (owner question D1/D3 in the spec).
 - **Not covered.** A terminal renamed after the table was built has no
@@ -2240,7 +2236,7 @@ release; a table without them reads as "no allowance".
   with the line in the footnote, and the sheet opens at `32 min`. Passed
   2026-12-07 on an iPhone 17 simulator against a scratch copy of the
   shipped table with those two values added (not shipped).
-  **Retired with the commute model (2026-12-07):** that UI test drove the
+  **Retired with the commute model:** that UI test drove the
   commute editor, which is gone, and a rider no longer types a drive (a
   typed time is one number per terminal). The line and parking now reach
   an answer through the trip engine only; no UI test covers that path yet
@@ -2323,8 +2319,7 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   they are in the device's own backups (UserDefaults can't be excluded key
   by key). WhenBoat sends neither anywhere, and `GET /alerts` names no
   route, terminal or rider.
-- **No telemetry in v1.** Owner decision 2026-12-06: "No telemetry in v1;
-  opt-in later". The anonymous route count (`POST /v1/telemetry`) is behind
+- **No telemetry in v1.** The anonymous route count (`POST /v1/telemetry`) is behind
   one build-time flag, `Telemetry.available` in WhenBoatKit
   (`Telemetry.swift`), which is `false`. Every Apple app (WhenBoat on
   iPhone, iPad, Mac and watch, Woodstock and all the widgets) builds with it
@@ -2365,8 +2360,7 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   popover or window, which share `AppModel`) reads what Reset wrote (unit
   test `resetStoresEveryDefaultAtOnce`; UI test `SettingsResetTests`: the
   boarding margin set to 6 min goes back to 5, and is still 5 on the next
-  launch). Until 2026-12-06 Reset kept the rider's route-count choice,
-  because route counts were on by default.
+  launch).
 - The privacy manifests (`PrivacyInfo.xcprivacy`, one per app and widget
   extension: WhenBoat, its widgets, the watch app and its complications,
   Woodstock and its widgets) collect nothing: `NSPrivacyCollectedDataTypes`
@@ -2385,9 +2379,9 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
   Activity). The privacy manifests are unchanged (on-device processing
   isn't collection). No third-party SDKs, no maps.
 
-## Language and localized chrome (built 2026-12-08, UNVERIFIED on a device)
+## Language and localized chrome
 
-Languages, glossary and the engine plan: [../localization.md](../localization.md).
+Not checked on a device. Languages, glossary and the engine plan: [../localization.md](../localization.md).
 Every translation is a machine translation. Spanish has had a first native
 speaker's review, which changed three engine terms (localization.md); the
 rest is unreviewed.
@@ -2441,7 +2435,7 @@ rest is unreviewed.
 - **Siri:** App Shortcut phrases are translated in `AppShortcuts.xcstrings`,
   each still with `${applicationName}`. Siri doesn't speak Tagalog or
   Vietnamese, so there those phrases only show in Shortcuts and Spotlight;
-  `es` and Chinese phrases are for Siri too (UNVERIFIED).
+  `es` and Chinese phrases are for Siri too (not checked).
 - **Fonts:** Helvetica Neue has no CJK glyphs; Chinese falls back to the
   system's (PingFang). Check that Vietnamese stacked diacritics aren't
   clipped by the tight line spacing of the headline and the widgets.
@@ -2455,9 +2449,8 @@ rest is unreviewed.
 
 ### Engine language
 
-Written 2026-12-08. CI (`apple` build-and-test on PR #5) built it and
-passed the English fixtures and `L10nFixtureTests`; no device run in
-another language yet (UNVERIFIED).
+CI (`apple` build-and-test) builds it and passes the English fixtures and
+`L10nFixtureTests`; it hasn't run on a device in another language.
 
 - **The engine** (`WhenBoatKit`): `L10n` (`I18n.swift`) ports i18n.ts
   (`tr`, `formIndex`, `matchLanguage`, `vehicle`, `said`, `sentences`,
@@ -2501,7 +2494,7 @@ another language yet (UNVERIFIED).
   tags); row speech is the engine's whole `voice.row…` sentence
   (`SailingRowData.spoken`, `SailingRowModel.spokenRow`) joined with the
   catalog's `punct.*`; `Demo timetable` markers are `operator.demo`.
-- **Still English, by design for now:** the short forms with no catalog
+- **Still English, by design:** the short forms with no catalog
   key (`Answer.absoluteTitle` `Leave 5:00` and `ClockState.compactTitle`
   fall back to `answer.leaveAt` and the headline in other languages;
   `HeadlineParts` splits English headlines only, so other languages show
@@ -2528,8 +2521,8 @@ another language yet (UNVERIFIED).
   leave early, cancelled or gone. Whether iOS or macOS ever hands over a
   missed calendar alert late (after the device was off or the Mac asleep at
   its time) is not verified.
-- **Heads-up planning (retired 2026-12-07 with the routine heads-up; kept
-  as a record).** Android set one inexact alarm and computed the
+- **Heads-up planning (retired with the routine heads-up; kept as a
+  record).** Android set one inexact alarm and computed the
   text when it fired. iOS can't run code at fire time, so it planned every
   heads-up for today and the next two days ahead, with the text computed for
   that instant from local data, and re-planned on every data refresh,
@@ -2559,7 +2552,7 @@ another language yet (UNVERIFIED).
 - **Live Activity without push.** With local updates only, iOS can change
   an activity only while WhenBoat runs. At `staleAt` every presentation
   switches to the content's fallback by itself (the only change iOS makes
-  on its own, UNVERIFIED with the app suspended, probe P12); the next-boat
+  on its own, not checked with the app suspended, probe P12); the next-boat
   switch, `Likely boarding`, the end at departure and a cancellation happen
   at the next foreground, background refresh (one is requested for the
   next change, which iOS may delay) or, during a trip with location, the
@@ -2665,7 +2658,7 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
 - `WB_SITE_BASE = https://whenboat.com` (legal and support pages).
   whenboat.com hosts the marketing site and the legal and support pages;
   the web departure board is whenboat.app (`web/src/data/domains.json`).
-  Neither redirects to the other (owner decision, 2026-12-06). The Apple
+  Neither redirects to the other. The Apple
   apps claim no universal links on either host. The comment in
   `Base.xcconfig` still describes the withdrawn whenboat.app → .com
   redirect.
@@ -2831,7 +2824,7 @@ expanded (`LiveActivityScreens.testLiveActivityState`), into
 6:05 ferry · arrives 6:30`), the scripted trips `on-track`, `might-make`,
 `cannot-next-boat` (`Can't walk to the 5:20 ferry in time` over `Next: 6:05
 ferry · arrives 6:30`), `arrived` (`You're at the terminal`) and `ended`
-(final content at 17:20). Since 2026-12-08 it photographs every state
+(final content at 17:20). It photographs every state
 again in dark (`<state>-dark`); with Increase Contrast on (`-hc`) the
 countdown and `cannot-next-boat` in light and the countdown and every trip
 state (`on-my-way` to `ended`) in dark; the appearance changing while the
@@ -2864,8 +2857,7 @@ activity. The status bar, and with it the
 Lock Screen clock, is pinned to each state's instant. The system timers run on the real clock from
 each state's instant, so the digits are a few seconds under the round
 figure. The scripted trips are bands chosen for each claim
-(`LiveDemoTrip`), never OS location: background location on a device is
-UNVERIFIED.
+(`LiveDemoTrip`), never OS location: background location on a device isn't checked.
 
 ### From where you are (`location-*`)
 
@@ -2964,8 +2956,7 @@ text size), `monday-no-service` and `-dark` (Mon 9:12 AM: `No boats today`,
 `Next: tomorrow 7:20 AM ferry` / `leave by 7:10 AM`, 30 pt above the wave,
 no rows and no remind action, `Full timetable ›` under the panel, as in the
 study; the footer at the foot of the screen; recaptured 2026-12-06 on a new
-iPhone 17 after the owner's decision, where they showed tomorrow's rows
-before), `ipad-light`, `ipad-dark`. Demo mode (`-WBDemo YES`, the
+iPhone 17), `ipad-light`, `ipad-dark`. Demo mode (`-WBDemo YES`, the
 synthetic shuttle, `· Demo timetable`): `advisory-banner-demo-light`
 (`+1 more`, `ink` glyph and links) and `advisory-banner-demo-no-service-dark`.
 Widgets (`-WBWidgetDemo YES`, added through the gallery by

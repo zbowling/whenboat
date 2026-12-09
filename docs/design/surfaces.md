@@ -23,11 +23,11 @@ exists only in leave states, so outside them a surface shows the headline
 and detail and never a dayless `7:10 ferry`. Joins such as `to Alameda
 Seaplane`, the `LEAVE` labels and the Demo markers are the surfaces' own
 (see [leave-time.md](../domain/leave-time.md)); whether to keep `to …` on
-the widgets and where the Demo marker goes are still owner decisions.
+the widgets and where the Demo marker goes are open questions.
 
-**The journey line is the main screen's only** (owner decision
-2026-12-07; [components.md](components.md#the-journey-line-owner-decision-2026-12-07),
-[commute-model.md](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07)).
+**The journey line is the main screen's only**
+([components.md](components.md#the-journey-line),
+[commute-model.md](../domain/commute-model.md#the-journey-line)).
 It is drawn in the route block of the iPhone and iPad app, the Mac window,
 the Android app, the web board and Woodstock (iPhone, iPad, Android), with
 the fading dots after TO. No surface on this page shows it, its distance
@@ -77,7 +77,7 @@ is cancelled. It runs on local updates only; there's no push server.
   content says `Time to leave` until departure, then the activity ends. A
   cancellation updates it to `5:20 ferry cancelled`, then ends it after
   10 minutes.
-- **As built (2026-12-06):** the Lock Screen puts `Leave in` before the
+- **As built:** the Lock Screen puts `Leave in` before the
   timer so the big number never reads as the time of day; the expanded view
   puts `Leave by 5:00` under `5:20 ferry` on the trailing side rather than
   in the center (it sat on a third baseline there). It starts only for a
@@ -86,15 +86,14 @@ is cancelled. It runs on local updates only; there's no push server.
   Each data refresh re-plans it: an earlier estimate moves leave-by
   earlier, a delay never moves it later. Details:
   [platforms/apple.md](../platforms/apple.md#live-activity-and-dynamic-island-ios).
-- **Rebuilt 2026-12-07 (build 3):** every word now comes from the shared
+- **Words:** every word comes from the shared
   live content (`liveContent` / `LiveContent.make`, pinned by
   `service/fixtures/live/cases.json`), with On my way's phases (`You have`,
   `On track for`, `Might make`, `Can't walk to … in time`, `Departs in`).
   Where the bullets above disagree with
   [domain/live-activity.md](../domain/live-activity.md) or the fixtures,
-  those win; the exact layout as built is in
-  `apple/Shared/Widgets/CatchLiveActivity.swift` (UNVERIFIED against the
-  bullets above).
+  those win; the exact layout is in
+  `apple/Shared/Widgets/CatchLiveActivity.swift`.
 
 ## Apple Watch
 
@@ -104,8 +103,7 @@ is cancelled. It runs on local updates only; there's no push server.
   (number 44 bold with its unit), then the detail and the next line. The
   wave runs under the answer without the boat. Dark tokens, Helvetica, the
   system's side margins (`scenePadding`).
-- **Swap and trip picker** (as built, 2026-12-07; owner approved "add
-  both"). The swap reverses the trip. Tapping the route opens a short list
+- **Swap and trip picker.** The swap reverses the trip. Tapping the route opens a short list
   the Digital Crown scrolls: `Use iPhone's trip`, `Your trips` (the phone's
   trip and the seed, and their reverses, from the decision the phone
   already sends; never the trip memory), then `Leaving from`, whose
@@ -114,15 +112,15 @@ is cancelled. It runs on local updates only; there's no push server.
   checkmark at most (`Leaving from` rows are never checked); the first
   header is `Choose terminals`. A swap or pick that lands on the phone's
   own trip is no choice: the watch follows the phone again.
-  - **Decisions (owner):** the choice is local to the watch (a file in its
+  - **Rules:** the choice is local to the watch (a file in its
     App Group, never sent anywhere) and shows `YOUR CHOICE` over the route,
     as a pick does on the iPhone. It lasts until the phone sends a new trip
     (a new automatic choice or a change on the phone), which then wins, or
     until the phone's own timeline comes round to the chosen trip (a
-    morning swap to the way home ends at the phone's evening leg; owner,
-    2026-12-07); `Use iPhone's trip` clears it at once. Complications
+    morning swap to the way home ends at the phone's evening leg);
+    `Use iPhone's trip` clears it at once. Complications
     follow the watch's current choice.
-  - **Owner questions (open):** should the choice also lapse on its own
+  - **Open questions:** should the choice also lapse on its own
     like the phone's pick (2 hours unseen)? Should an explicit pick of the
     same trip on the phone win too? Is `Your trips` (at most four, reverses
     included) the right size? Keep the wording `Use iPhone's trip`? Short
@@ -130,7 +128,7 @@ is cancelled. It runs on local updates only; there's no push server.
     the iPhone? Keep `Choose terminals` as the sheet's header? Should the
     choice end when the phone's own trip comes round to it?
     Details: [platforms/apple.md](../platforms/apple.md#the-watchs-own-choice-swap-and-trip-picker).
-- **Complications** (as built, 2026-12-06): the watch shares the Lock
+- **Complications:** the watch shares the Lock
   Screen accessories (`WhenBoatWidget.swift`). The rectangular shows `Leave
   5:00`, `5:20 ferry · Alameda Seaplane` (just `5:20 ferry` when that
   doesn't fit) and the engine's next line, `Next option: leave 5:45` (the
@@ -143,7 +141,7 @@ is cancelled. It runs on local updates only; there's no push server.
 
 ## Mac menu bar
 
-- **Label:** the owner's mark only, as a 28 × 14 pt template image. In
+- **Label:** the WhenBoat mark only, as a 28 × 14 pt template image. In
   `leave` and `leaveNow` states it adds one short time: `12 min` under an
   hour, `Leave 5:00` otherwise, or `Leave now`. Never the app name or a
   sentence; the details are in the popover. The VoiceOver label is the
@@ -160,7 +158,7 @@ is cancelled. It runs on local updates only; there's no push server.
 - **Live update** (Android 16 progress-style ongoing notification): the
   route, `Leave by 5:00`, and a chronometer counting down to leave-by.
   Started and ended the same way as the iOS Live Activity.
-  As built (2026-12-06): title `Leave by 5:00 · 5:20 ferry` (the engine's
+  As built: title `Leave by 5:00 · 5:20 ferry` (the engine's
   `live` glance line), text `San Francisco → Alameda Seaplane`, a system
   chronometer to leave-by, and on Android 16 a `ProgressStyle` route line
   with the boat at the start; promoted, it shows a status-bar chip with the
@@ -170,7 +168,7 @@ is cancelled. It runs on local updates only; there's no push server.
   only, and ends at departure, on removal or Reset, or when the horn alert
   or a cancellation notice takes its place. The start and end differ from
   the iOS Live Activity (8 hours, and Show on Lock Screen without an alert
-  exists only on iOS); whether to align them is an open owner decision.
+  exists only on iOS); whether to align them is an open question.
 - **App shortcuts:** "Your trip", "Your way back" (picks of the rider's
   first trip and its reverse; ids `morning` and `evening`), "Remind me for
   the next boat".

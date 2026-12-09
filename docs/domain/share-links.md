@@ -1,26 +1,21 @@
 # Share links and the App Clip
 
-> **DRAFT, 2026-12-06, revised the same day after an engineering, privacy
-> and design review. Nothing on this page is built or approved.** It
-> answers the owner's request below. Sources: the installed Xcode 27.2 /
-> iOS 27.2 SDK, Apple's developer documentation, App Store Connect Help,
-> Apple Support and the HIG; Google's and Cloudflare's documentation; the
-> Android 36 SDK; the repo; a local `wrangler dev`; and scratch builds.
-> Choices marked **(recommended)** wait for the owner under
-> [Owner decisions](#owner-decisions). Anything marked UNVERIFIED was not
-> checked. [Review notes](#review-notes) lists every review point and what
-> changed. When fixtures exist (`service/fixtures/links/cases.json`,
+> **Draft spec. Nothing on this page is built or approved.** Sources: the
+> installed Xcode 27.2 / iOS 27.2 SDK, Apple's developer documentation, App
+> Store Connect Help, Apple Support and the HIG; Google's and Cloudflare's
+> documentation; the Android 36 SDK; the repo; a local `wrangler dev`; and
+> scratch builds. Choices marked **(recommended)** wait under
+> [Owner decisions](#owner-decisions). Anything marked "not checked" was not
+> checked. When fixtures exist (`service/fixtures/links/cases.json`,
 > [planned](#pinned-by-fixtures-plan)), they win over this prose.
 
-> **The App Clip is deferred (owner, 2026-12-07): "lets put off app clips to
-> future ideas. Not as important and lot of work".** It is not in beta 3 and
-> is listed in [ideas.md](../ideas.md#the-app-clip-deferred). The
-> link format, the app opening a link, and the web board for everyone without
-> the app still apply; read every App Clip part below as future work.
+> **The App Clip is deferred** and listed in
+> [ideas.md](../ideas.md#the-app-clip-deferred). The link format, the app
+> opening a link, and the web board for everyone without the app still
+> apply; read every App Clip part below as future work.
 
-The owner, verbatim (2026-12-06): "ohh app clips. that thing toast app does.
-I would love to support that if possible. people can share a link to ferry
-and the user can run it without doing a full app install".
+The need: share a link to a ferry, and let the person who opens it use
+WhenBoat without a full app install, as App Clips allow.
 
 ## In one paragraph
 
@@ -43,7 +38,7 @@ device.
 ## Walkthroughs
 
 What the person who receives a link does. The tap counts come from
-Apple's documents and are **UNVERIFIED** until someone records them on a
+Apple's documents and are **not checked** until someone records them on a
 device after the release with the clip. Record the real counts here.
 
 The **first frame** is always, top to bottom: the route, the
@@ -63,7 +58,7 @@ view or from their armed alert's sheet ([Which boats can be shared](#which-boats
 |---|---|---|---|---|
 | i | iPhone without the app, iMessage, sender in Contacts, iOS 14+ | 2 | Messages shows an App Clip link bubble built from the **default** experience's metadata (WWDC20 session 10146), not the page's per-route card. Tap the bubble: the App Clip card (header image, title, subtitle, action, the 8-hour notification note). Tap the action: the clip opens on the route. | Local Experiences: Messages works when the sender is a contact on the test device ("Testing the launch experience of your App Clip"). |
 | ii | The same over SMS, or a green bubble | 3 | One more tap to load the rich link first (Apple: "the recipient must opt to load the rich link"). | Local Experiences, sending as SMS |
-| iii | Sender not in Contacts, or the link opened from WhatsApp, Slack or Mail into Safari | 2 + a page load | The board loads and the card covers it (iOS 15+, `app-clip-display=card`). Tap the action. Dismissing leaves the board, and Safari remembers. Which apps open Safari or `SFSafariViewController` rather than their own web view: UNVERIFIED. | Only after release (the card needs a released clip). |
+| iii | Sender not in Contacts, or the link opened from WhatsApp, Slack or Mail into Safari | 2 + a page load | The board loads and the card covers it (iOS 15+, `app-clip-display=card`). Tap the action. Dismissing leaves the board, and Safari remembers. Which apps open Safari or `SFSafariViewController` rather than their own web view: not checked. | Only after release (the card needs a released clip). |
 | iv | Chrome on iOS, an in-app web view, Private Browsing, App Clips off in Screen Time or MDM | 1 | The board, prerendered for that route | Today, on the staging board |
 | v | Android or desktop without the app | 1 | The chat app's preview card ([below](#the-preview-card)), then the board in the browser | Today, on the staging board |
 | vi | iPhone, iPad or Android phone with the app | 1 | The app, on that route ([The installed app](#the-installed-app-universal-link-or-app-link)) | iOS: `-WBOpenURL` and the staging host in developer mode ([Testing](#testflight-and-testing)). Android: `adb` commands under [Android](#android). |
@@ -76,11 +71,11 @@ view or from their armed alert's sheet ([Which boats can be shared](#which-boats
   website that displays the Smart App Banner in the Messages app" opens
   "in the default browser" when it doesn't launch the clip. For a recipient
   whose default browser is Chrome, that means journey iv (the board), not
-  iii. UNVERIFIED on a device.
+  iii. Not checked on a device.
 - **Links shared from the apps.** If the app hands the share sheet its own
   preview metadata, Messages may never fetch the page, never see the
   banner tag, and open Safari instead of the clip
-  ([Per platform](#per-platform)). UNVERIFIED; test both ways.
+  ([Per platform](#per-platform)). Not checked; test both ways.
 
 The person picking them up, at the Oakland terminal, taps the link at
 three moments:
@@ -119,10 +114,8 @@ boats in that direction, whichever comes.
   Workers Logs off. No `og:*`, `twitter:*` or `apple-itunes-app` tags. No
   `/.well-known/apple-app-site-association` and no
   `/.well-known/assetlinks.json` (both 404). Apple's CDN has no entry for
-  whenboat.app or whenboat.com. `/apps` said each store was "not yet
-  available" (its visible `[OWNER: …]` placeholders were removed on
-  2026-12-06); since 2026-12-08 it links the App Store, and Google Play
-  is still "not yet available". The staging board is served on workers.dev
+  whenboat.app or whenboat.com. `/apps` links the App Store, and says
+  Google Play is "not yet available". The staging board is served on workers.dev
   (`env.staging`, `workers_dev: true`).
 - **Apple.** WhenBoat has `.onOpenURL { model.open($0) }`
   (`apple/WhenBoat/App/WhenBoatApp.swift`), and `AppModel.open` starts
@@ -132,13 +125,10 @@ boats in that direction, whichever comes.
   ([platforms/apple.md](../platforms/apple.md#owner-inputs)).
   `Base.xcconfig` has `WB_SITE_BASE = https://whenboat.com`, no link-host
   setting, and a stale comment ("whenboat.app redirects to .com").
-- **Android.** Until 2026-12-06 the manifest claimed
-  `https://${webHost}/board` and `/sailing/` with `autoVerify` (`webHost =
-  whenboat.com`). Those paths don't exist on whenboat.com, and on the
-  emulator `pm get-app-links` reported verification failed (`1024`). On
-  2026-12-06 the claim and the https branch of `DeepLink.parse`
-  (`ui/Navigation.kt`) were removed: the app now claims and reads no
-  https link until this page's [App Links](#app-links-recommended) are
+- **Android.** The app claims and reads no https link (an earlier claim of
+  `https://${webHost}/board` and `/sailing/` failed verification, and was
+  removed with the https branch of `DeepLink.parse` in `ui/Navigation.kt`)
+  until this page's [App Links](#app-links-recommended) are
   built, with `assetlinks.json` published first. Woodstock uses
   `woodstock://` in explicit intents only and claims no scheme or host.
   `:core` is pure JVM (`core/build.gradle.kts`): no `android.net.Uri`.
@@ -146,7 +136,7 @@ boats in that direction, whichever comes.
   links carry only `from` and `to`. [platforms/web.md](../platforms/web.md)
   says share links are exactly `/?from&to`, and that no app claims
   whenboat.app. The privacy policy's scope lists "iPhone, iPad, Mac, Apple
-  Watch and Android" and (since 2026-12-06) Woodstock by WhenBoat, with no
+  Watch and Android" and Woodstock by WhenBoat, with no
   App Clips, and says share links carry only `/?from=…&to=…`.
 
 Only the TypeScript board parses share links. No fixture pins the format, so
@@ -180,7 +170,7 @@ Examples: `https://whenboat.app/from/oakland/to/sf-ferry-building`
 server or to a preview fetcher, so Cloudflare and crawlers would see only
 the route. The card is static anyway. Whether a fragment survives universal
 links, App Clip invocation (`webpageURL`), Android App Links and Cloudflare's
-301s is UNVERIFIED. If the owner prefers it, pin it in `links/cases.json`
+301s is not checked. If the owner prefers it, pin it in `links/cases.json`
 and test it on devices before choosing it. Parsers then read `at` from the
 fragment first and the query second.
 
@@ -253,7 +243,7 @@ pure, lives in each engine (proposed: `web/src/lib/engine/links.ts`, `:core`
 is the surface's terminal catalog with its `retired` list. Each surface
 passes the **raw string**: `location.href` on the web, `intent.dataString`
 on Android, `url.absoluteString` on Apple. Whether iOS normalizes a
-universal-link URL before handing it over is UNVERIFIED; the fixtures cover
+universal-link URL before handing it over is not checked; the fixtures cover
 the forms that matter either way.
 
 The three platforms' URL parsers disagree, so no engine uses one.
@@ -358,7 +348,7 @@ Evaluate in order. The first match wins.
 - **Overnight cutoff.** A region constant, proposed `04:00` for `sfbay`:
   later than any after-midnight departure in the feed. It keeps rule 10
   from firing for an ordinary afternoon link on the first day of coverage.
-  The value is UNVERIFIED against the feed; the fixtures pin it.
+  The value is not checked against the feed; the fixtures pin it.
 - **Coverage is checked only without a match.** A board lists sailings only
   for dates it verifies, so a match already proves its service date is
   covered.
@@ -374,7 +364,7 @@ Evaluate in order. The first match wins.
   [owner decision 8](#owner-decisions)). The sharer's minutes are never in
   the link.
 
-### The cases the owner's request raises
+### The cases a shared link raises
 
 | Case | Result |
 |---|---|
@@ -427,7 +417,7 @@ Evaluate in order. The first match wins.
   - Maps place cards (a place association needs the business owner's
     approval through Apple Business Connect, that is, the operator's);
   - Apple's `appclip.apple.com` default link: what it shows on Android and
-    desktop is UNVERIFIED, and a whenboat.app link works everywhere.
+    desktop is not checked, and a whenboat.app link works everywhere.
 
   The first two involve the operator's own places and could read as
   endorsement.
@@ -548,7 +538,7 @@ Set on each prerendered page at build time:
 - **Sizes.** Apple asks for at least 900 px wide images with no text,
   the main page at most 1 MB, and all resources at most 10 MB (TN3156).
   Meta recommends 1200×630 at most 8 MB. WhatsApp's own requirements are
-  UNVERIFIED.
+  not checked.
 - **The card is static, so it never shows a sailing time.** The time goes
   in the [share text](#share-strings-engine).
 - **Crawlers.** Preview crawlers, Apple's CDN and Google's verifier must get
@@ -601,7 +591,7 @@ glyph in the same place on every app for the route share.
   directly" to Messages "with no unnecessary loading". If `SharePreview`
   supplies that metadata, Messages may never fetch the page, never see the
   `app-clip-bundle-id` tag, and open Safari instead of the clip.
-  UNVERIFIED. After release, test on a device by sharing to a contact on
+  not checked. After release, test on a device by sharing to a contact on
   iOS 18+, once with `SharePreview` and once with a plain URL item. Ship
   the plain URL item if the clip bubble doesn't appear with
   `SharePreview`.
@@ -619,7 +609,7 @@ glyph in the same place on every app for the route share.
   - Support: Safari 12.1+ (macOS) and 12.2+ (iOS), Chrome desktop 128+,
     Edge 95+ and Samsung Internet; Firefox desktop has none (caniuse).
   - The e2e tests that assert `Link copied.` need a stub. Whether headless
-    Chromium has `navigator.share` is UNVERIFIED.
+    Chromium has `navigator.share` is not checked.
 
 ### Share strings (engine)
 
@@ -754,14 +744,14 @@ to bottom:
   its footnote, and a recipient who never saw the store listing must not
   read it as an official operator clip. Guideline 5.1.1(i) asks for a
   privacy-policy link "within the app in an easily accessible manner";
-  whether App Review applies that to clips is UNVERIFIED, and the link
+  whether App Review applies that to clips is not checked, and the link
   costs almost nothing. A UI test launched through `_XCAppClipURL` pins
   the block.
 - **A quiet `Get WhenBoat`** row at the foot (Woodstock: `Get Woodstock`)
   ([Upgrade](#upgrade-to-the-full-app)).
 
 **Names.** Each clip's `CFBundleDisplayName` is its parent's: `WhenBoat`,
-`Woodstock`. The card title (probably the display name; UNVERIFIED), the
+`Woodstock`. The card title (probably the display name; not checked), the
 card subtitle and the banner never name a route or the operator.
 
 ### First frame and weak signal
@@ -775,7 +765,7 @@ approved build, so its bundled timetable is as old as the last release.
   time budget (2 s, as the web board uses), then the `dateLine` or the
   empty state with `Try again`.
 - A CI check fails a release whose bundled snapshot covers fewer than
-  21 days from the build date (proposed number, UNVERIFIED as enough).
+  21 days from the build date (proposed number, not checked as enough).
 - Test `_XCAppClipURL` launches with the Network Link Conditioner on a
   weak profile.
 
@@ -788,7 +778,7 @@ approved build, so its bundled timetable is as old as the last release.
   live position ([whenboat-design](../../.agents/skills/whenboat-design/SKILL.md)).
 - The HIG rules out splash screens, so any delight lives in the screen
   itself.
-- Whether the horn works as an ephemeral-notification sound is UNVERIFIED.
+- Whether the horn works as an ephemeral-notification sound is not checked.
   Test it in a Local Experience early ([Remind me](#remind-me-ephemeral-notifications)).
 
 ### On iPad
@@ -866,7 +856,7 @@ If either clip gets location later, the same rules apply:
 - Offer the alert only when its `fireAt` is within 8 hours of the clip's
   last launch. Further ahead, the sheet says `Alerts more than 8 hours
   ahead need the WhenBoat app` (Woodstock: `the Woodstock app`). What iOS
-  does with a request past the window is UNVERIFIED, so don't arm one.
+  does with a request past the window is not checked, so don't arm one.
 - The reminder rules don't change ([leave-time.md](leave-time.md#catch-this-boat-one-off-reminders)):
   the same key, `fireAt`, title and body, and the confirmation only after
   the OS accepted.
@@ -886,7 +876,7 @@ If either clip gets location later, the same rules apply:
   The clip UI test pins all three.
 - **Sound and interruption level.** `ReminderScheduler.request` sets
   `.timeSensitive` and the horn unconditionally. Whether a clip may use the
-  Time Sensitive entitlement or a custom sound is UNVERIFIED, so the clip
+  Time Sensitive entitlement or a custom sound is not checked, so the clip
   build plans for the default sound and the `active` level until a Local
   Experience proves otherwise.
 
@@ -897,7 +887,7 @@ If either clip gets location later, the same rules apply:
   adds only a quiet `Get WhenBoat` row at the foot. It presents the App
   Store overlay: `.appStoreOverlay(isPresented:configuration:)` with
   `SKOverlay.AppClipConfiguration` (StoreKit, iOS 14+).
-- **(Recommended)** Never automatic in v1. If the owner wants the overlay
+- **(Recommended)** Never automatic in v1. If the overlay is wanted
   after an alert is set ([owner decision 7](#owner-decisions), "a natural
   pause" in the HIG's words), it shows at most once per clip install, at
   the next foreground after the confirmation, never over the sheet or the
@@ -914,7 +904,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
 | Store | What the clip leaves for the full app |
 |---|---|
 | `whenboat.settings` | The last route, in browse mode (Woodstock: `browseRoute`), and the browse time to the terminal if decision 8 adds the inline ±. No commutes, no dock times, no first-run flags. The clip must not mark onboarding as done. |
-| `whenboat.reminders` | Alerts the rider set. The full app reconciles them at first launch and resubmits an identical OS request if one is missing, which the reminder rules already allow. Whether requests the clip scheduled survive the install is UNVERIFIED. |
+| `whenboat.reminders` | Alerts the rider set. The full app reconciles them at first launch and resubmits an identical OS request if one is missing, which the reminder rules already allow. Whether requests the clip scheduled survive the install is not checked. |
 | `whenboat.advisories.dismissed` | Dismissals |
 | Timetable cache | Saves the first download |
 
@@ -929,13 +919,13 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
   automatically removed from your device after 30 days of non-use."
   Installing the full app moves the data: "your data will be transferred to
   the app". Whether the App Group container follows the 10-day rule is
-  UNVERIFIED.
+  not checked.
 - **Removing it.** Apple's page names Settings › Screen Time › Content &
   Privacy Restrictions › Content Restrictions › App Clips › Don't Allow,
   which deletes every clip. Removing one clip from Settings › App Clips is
-  UNVERIFIED. The clip has no Reset of its own.
+  not checked. The clip has no Reset of its own.
 - **Permissions.** Whether location or notification permission carries over
-  to the full app is UNVERIFIED. The app asks the normal way.
+  to the full app is not checked. The app asks the normal way.
 
 ### Size
 
@@ -946,7 +936,7 @@ the clip's Info.plist has `WBAppGroup`** ([Info.plist](#infoplist-entitlements-a
 | Upper bound, Woodstock | The scratch `WoodstockClip` was the full Woodstock app built as a clip, **with no gating**: it links CoreLocation, references `CLLocationManager`, has a location purpose string (`probe`) and bundles the ODbL travel table. Its binary is 5,363,144 bytes (Woodstock's is 5,349,744); both strip to 2,262,656 bytes. With the timetable (0.31 MB), travel table and sidecar (0.18 MB), horn (29 KB) and asset catalog (79 KB): **about 2.85 MB, an upper bound equal to the full app.** |
 | Upper bound, WhenBoat | No WhenBoat source was ever compiled as a clip. The Release arm64 `WhenBoat.app` gives the bound: a 6.1 MB binary, 3.0 MB stripped (3,005,368 bytes), plus about 0.6 MB of resources: **about 3.6 MB.** |
 | CI check | In the Apple workflow: `xcodebuild -project apple/WhenBoat.xcodeproj -scheme WhenBoat -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build`, the same for `Woodstock`. Then copy `AppClips/*.app`, run `strip -x` on the copy's binary, and sum the bundle against 10 MB. The same step fails if `otool -L` lists CoreLocation, `nm -u` lists `_OBJC_CLASS_$_CLLocationManager`, or the bundle holds `sfbay-travel.*`. CI builds only Debug simulator products today, which can't be measured meaningfully. About 3–5 more minutes on a job that takes 8–10. |
-| UNVERIFIED | The App Store's own figure, which needs an App Thinning report from a signed archive and export (owner), and whether a Live Activity extension inside the clip would count toward the limit |
+| Not checked | The App Store's own figure, which needs an App Thinning report from a signed archive and export (owner), and whether a Live Activity extension inside the clip would count toward the limit |
 
 ### Targets, build settings and code sharing
 
@@ -1025,7 +1015,7 @@ capability conditions in `SWIFT_ACTIVE_COMPILATION_CONDITIONS` in
 Refactor the existing `!WOODSTOCK` checks to these conditions first, with
 no behavior change in either app, then add the clips. Without the gating,
 App Store Connect may flag linked location APIs with no purpose string
-(ITMS-90683; UNVERIFIED for clips).
+(ITMS-90683; not checked for clips).
 
 #### Info.plist, entitlements and build settings
 
@@ -1074,7 +1064,7 @@ site; `WB_LINK_HOST` is where share links live (the board).
   `com.apple.developer.associated-domains: [appclips:$(WB_LINK_HOST)]`;
   `com.apple.security.application-groups: [$(WB_APP_GROUP)]`.
 - Xcode adds `associated-appclip-app-identifiers` to the parent at archive
-  time. Signed acceptance of all of these is UNVERIFIED: the probes were
+  time. Signed acceptance of all of these is not checked: the probes were
   unsigned.
 
 **Privacy manifest.** One `PrivacyInfo.xcprivacy` per clip: UserDefaults
@@ -1155,11 +1145,11 @@ of [owner decision 5](#owner-decisions).
 
 | Who | What they see | New? |
 |---|---|---|
-| whenboat.app (Cloudflare as host) | A link opened in a browser requests that page: the route is in the path, and `at` in the query form | The route isn't new: today's `/?from&to` already puts it in the URL. `at` is new (query form only). whenboat.app has no Worker script and Workers Logs is off, so WhenBoat keeps no request log. Cloudflare processes request metadata as the host, as the privacy policy already says. Whether zone analytics keep top paths on the owner's plan is UNVERIFIED. |
-| The receiving chat app, when a link is shared | Something fetches the whenboat.app page, with the route and `at`, to build the preview: the service's servers (Slack, WhatsApp, Meta, X), or a device. Which device fetches for Messages (sender or recipient) isn't stated in TN3156: UNVERIFIED. | A request for a route page, from a bot or a device. Nothing about the sharer beyond what they chose to post. |
+| whenboat.app (Cloudflare as host) | A link opened in a browser requests that page: the route is in the path, and `at` in the query form | The route isn't new: today's `/?from&to` already puts it in the URL. `at` is new (query form only). whenboat.app has no Worker script and Workers Logs is off, so WhenBoat keeps no request log. Cloudflare processes request metadata as the host, as the privacy policy already says. Whether zone analytics keep top paths on the owner's plan is not checked. |
+| The receiving chat app, when a link is shared | Something fetches the whenboat.app page, with the route and `at`, to build the preview: the service's servers (Slack, WhatsApp, Meta, X), or a device. Which device fetches for Messages (sender or recipient) isn't stated in TN3156: not checked. | A request for a route page, from a bot or a device. Nothing about the sharer beyond what they chose to post. |
 | The app or clip opening a link | The app parses the URL on the device and fetches nothing for it. The clip then makes the **same** region requests to `api.whenboat.com` as the app (manifest, catalog, day files, realtime, alerts), none of which names a route; Cloudflare sees their request metadata (IP, user agent) as it does for the app. | No |
-| Apple, at launch | "When you launch an App Clip, your device sends to Apple information about which App Clip to retrieve and download to your device. This information does not reveal what link, tag, or code you interacted with to launch the App Clip." (Apple Support 102093) | Apple's platform behavior; the privacy policy says so. Whether rendering the card's metadata is a separate fetch that reveals the URL: UNVERIFIED. |
-| Apple, App Clip analytics to the owner | App Store Connect's App Clip Usage report: aggregated card views, installs, sessions, crashes and source type (Messages, web referrer, app referrer…), from users who opted in to share with developers. Clips "share the same App Apple Identifier as their parent app". | Apple's own opt-in aggregate data, not WhenBoat telemetry. It doesn't change the label. The detailed report's `Source Info` contents are UNVERIFIED. |
+| Apple, at launch | "When you launch an App Clip, your device sends to Apple information about which App Clip to retrieve and download to your device. This information does not reveal what link, tag, or code you interacted with to launch the App Clip." (Apple Support 102093) | Apple's platform behavior; the privacy policy says so. Whether rendering the card's metadata is a separate fetch that reveals the URL: not checked. |
+| Apple, App Clip analytics to the owner | App Store Connect's App Clip Usage report: aggregated card views, installs, sessions, crashes and source type (Messages, web referrer, app referrer…), from users who opted in to share with developers. Clips "share the same App Apple Identifier as their parent app". | Apple's own opt-in aggregate data, not WhenBoat telemetry. It doesn't change the label. The detailed report's `Source Info` contents are not checked. |
 | Google | Its verifier fetches `assetlinks.json` (not per rider) | No |
 | WhenBoat (the share action) | Nothing. The OS share sheet hands the text to the app the rider picks, and no result callback is registered. | No |
 
@@ -1179,7 +1169,7 @@ count, which is telemetry by another door (invariant 5).
   the share action (it sends nothing; the receiving app fetches a preview);
   `/.well-known/apple-app-site-association` and `assetlinks.json` (public
   static files); the `apple-itunes-app` banner tag (whether Safari contacts
-  Apple to render it is UNVERIFIED, so it's listed until checked); Apple's
+  Apple to render it is not checked, so it's listed until checked); Apple's
   App Clip analytics (Apple's, opt-in, aggregate).
 - Woodstock's "no associated domains" and "no link filters" rows flip.
 
@@ -1269,7 +1259,7 @@ only.
   whenboat.app -j web/public/.well-known/apple-app-site-association -u
   <url>` (TN3155: it checks a local JSON file) and expects a match exactly
   for the `route`/`woodstock` results the fixture names, and the right app
-  for each. Pattern matching stays UNVERIFIED until that step has run;
+  for each. Pattern matching stays not checked until that step has run;
   nobody has run it (it needs root).
 - **Requirements.** The file is at
   `https://whenboat.app/.well-known/apple-app-site-association` over https
@@ -1307,7 +1297,7 @@ signing** SHA-256.
 
 `_headers` additions (checked with `wrangler dev` 4.171.0: the AASA returns 200 with `application/json`, `assetlinks.json` is
 JSON automatically, the `/og/*` override works, `/from/x/to/y/` gets a 307 to
-the no-slash form; production is UNVERIFIED):
+the no-slash form; production is not checked):
 
 ```
 /.well-known/apple-app-site-association
@@ -1392,13 +1382,13 @@ the no-slash form; production is UNVERIFIED):
     routes ([Privacy](#who-learns-what)). They're only for App Clip Codes,
     Maps, iOS 16.3 and earlier, or a second card. Whether two apps can
     register advanced experiences on one domain with different prefixes is
-    UNVERIFIED.
+    not checked.
 
 ### App Clip card copy (draft, owner copy)
 
 - **Limits** (HIG, App Clips; WWDC20 session 10146): a title of at most 30
   characters and a subtitle of at most 56. Which name the default card
-  shows as its title is UNVERIFIED (probably the display name).
+  shows as its title is not checked (probably the display name).
 - **Header image** (HIG; App Store Connect Help): 1800×1200 px, 3:2, PNG or
   JPEG, **without transparency**. From `web/brand` through `make assets`,
   no text, the same artwork as the `og:image`.
@@ -1464,7 +1454,7 @@ must be described with specificity in the Notes for Review". These go into
 > direction; long-press a departure row to share one boat.
 
 The exact flow App Review uses to launch a clip from those URLs is
-UNVERIFIED.
+Not checked.
 
 ### TestFlight and testing
 
@@ -1724,7 +1714,7 @@ The service passes nothing: it serves no link.
    boat the sharer picked, which is often their own trip; and in the query
    form Cloudflare and preview crawlers receive it with an IP. And which
    form: the query (`?at=`, recommended until devices prove the fragment),
-   or the fragment (`#at=`, never sent to servers; survival UNVERIFIED)?
+   or the fragment (`#at=`, never sent to servers; survival not checked)?
 6. **Wording.**
    - The share text: plain prose with the arrival early and the date in
      parentheses (recommended), or the earlier dotted form.
@@ -1773,7 +1763,7 @@ The service passes nothing: it serves no link.
     - the App Store submissions with the clips;
     - the banner tags after release.
 
-## UNVERIFIED (collected)
+## Not checked (collected)
 
 **Size and limits**
 
@@ -1839,60 +1829,3 @@ The service passes nothing: it serves no link.
 - Cloudflare zone analytics keeping top paths.
 - Whether 21 days of bundled timetable is enough for the clip's first
   frame.
-
-## Review notes
-
-The 2026-12-06 review raised 43 points: 2 blockers, 15 major, 26 minor.
-None were rejected. Where the change differs from the suggested fix, the
-reason is given.
-
-| # | Point (severity) | What changed |
-|---|---|---|
-| 1 | Universal links go to `onOpenURL`, not `onContinueUserActivity` (blocker) | Verified in the iOS 27.2 SDK's SwiftUI doc comments. One `AppModel.open` entry point, both modifiers everywhere, dedupe, `-WBOpenURL`. |
-| 2 | A sailing link opens on the wrong boat (blocker) | The shared-boat block leads, with a new engine line (departure, leave-by, arrival); tapping opens the sheet; owner decision 10. |
-| 3 | App Review can't launch the clip (major) | Owner step 7 with the App Clip URLs (verified in App Store Connect Help); notes rewritten; only the exact flow stays UNVERIFIED. |
-| 4 | No independence line or privacy link in the clip (major) | The footer block, pinned by a UI test; display names. Adapted: each app's already-approved About wording is reused (WhenBoat's names no operator, which also fits Golden Gate data later). |
-| 5 | Privacy policy step and content (major) | Owner step 4; the paragraph rewritten with Apple Support 102093's figures; the 30-day item closed. 102093 names the Screen Time path for removal; per-clip removal from Settings stays UNVERIFIED. |
-| 6 | XcodeGen recipe breaks the build (major) | File-by-file sources recommended, excludes given; reproduced the resource duplication in scratch (Info.plist, both privacy manifests and the travel table land in the clip's resources). The scratch `WhenBoatClip` is stated to be a stub. |
-| 7 | `#if APPCLIP` gating understated (major) | Capability conditions and the full call-site table, including `requestPermission`, the interruption level and `.backgroundTask`. Adapted: `APPCLIP` stays, only for clip-only UI, since that UI has no capability to name. |
-| 8 | Clip Info.plist keys (major) | The required-key table, `WB_LINK_HOST`, `WBLinkOrigin`, `$(AppIdentifierPrefix)` parents, plist checks. |
-| 9 | `at` resolution ambiguous (major) | D−1..D boards, instants, coverage only without a match, fixtures. Adapted: rule 10 adds an overnight cutoff so a link on the first day of coverage doesn't read `notCovered` for a past date. |
-| 10 | URL grammar not defined closely enough (major) | The hand-split algorithm and every rule as fixtures. `/FROM/…` is `notOurs` (step 4) while uppercase ids still parse. |
-| 11 | `departed` drops the arrival (major) | `underway` and `arrived` results. Adapted: `was due at` instead of `arrived at`, so no line asserts a live fact. |
-| 12 | Can't share a boat after it leaves (major) | Shareable until its scheduled arrival, from the timetable view and an armed alert's sheet. |
-| 13 | Share action placement (major) | Row long-press menus, the sheet toolbar glyph, the masthead glyph on every app; plus an accessibility action. |
-| 14 | No walkthroughs (major) | The Walkthroughs section, near the top, with tap counts marked UNVERIFIED. |
-| 15 | iMessage won't show the per-route card (major) | Stated; subtitle `Ferry times and when to leave`; share text carries the route and time. |
-| 16 | Woodstock dock names (major) | Share functions take a label table (owner decision 6); Woodstock card, og tags and the direction link as its main share; relaxed-tone drafts. |
-| 17 | Shared row often off screen (major) | Pinned after the next rows with its day label; accessible label; desktop scroll and highlight. |
-| 18 | Time-to-terminal inconsistent and hidden (major) | Assumption line under the headline; decision 8 recommends the inline ± tied to commute-model.md's browse time, prefilling the steppers. |
-| 19 | "Never carries anything about the sharer" overstated (minor) | Reworded everywhere; the trade-off in decision 5; the fragment form as an option, UNVERIFIED until devices prove it. |
-| 20 | Server table incomplete (minor) | Preview fetch row, 102093 for the launch request, App Clip analytics, the no-measurement rule, the label item rewritten from Apple's pages. |
-| 21 | Reviewer note says "sends nothing" (minor) | Both notes rewritten per guideline 2.3.1(a), with Woodstock's Monday case; added to store-worksheet.md in the docs step. |
-| 22 | The size probe wasn't the v1 clip (minor) | Stated as an upper bound; the linkage check; App Clips added to the places that carry the snapshot. |
-| 23 | Clip alerts go stale silently (minor) | The confirmation caption and the sheet footer, pinned in the clip UI test. |
-| 24 | Arrival given as fact in share text (minor) | Three wordings under decision 6, `scheduled to arrive` recommended, pinned for h12 and h24. |
-| 25 | `SharePreview` may stop the clip launch (minor) | UNVERIFIED with a device test; the plain URL item as the fallback. |
-| 26 | Offline claim overstated (minor) | "While the page stays open" here; the board's meta description is listed for the web step. Other docs already say "after load" (web.md); the native apps' "works offline once it has one" is accurate. |
-| 27 | Card copy accuracy (minor) | `View` recommended; "without transparency"; limits cited to the HIG and WWDC20. |
-| 28 | Fixture plan gaps (minor) | `replacedBy` then `from ≠ to`, hop cap and cycles, every listed case, the `swcutil` and `IntentFilter.match` checks. Adapted: AASA matching stays UNVERIFIED until the `swcutil` step has actually run, since nobody has run it. |
-| 29 | whenboat.com writes links too (minor) | web/site in the build order; decision 12 with the `?via=site` exclusion. On Android, which can't match queries below API 35, that link would open the app; noted. |
-| 30 | Size section misread its sources (minor) | All three rows cited; 15 MB kept as a budget; upper bounds for both apps; the CI method. |
-| 31 | CI, lint and test wiring (minor) | The CI and checks list. |
-| 32 | Hosting details (minor) | Bot Fight Mode off for the zone (verified in Cloudflare's docs), the user agents (verified in Apple's App Clip doc), the prefix check, the staging host in developer mode. |
-| 33 | `resolveSharedSailing` edge cases (minor) | Cancelled wins at any time; several matches use the latest effective departure. |
-| 34 | Clip sheet copy wrong (minor) | Merged with 23: the clip footer, `Show on Lock Screen` hidden. |
-| 35 | First frame on stale data or weak signal (minor) | Its own section, with a 2 s budget, a coverage check and a throttled test. |
-| 36 | Nothing says the clip is fun (minor) | Motion unchanged; one calm signature on the block; the horn tested early. |
-| 37 | Share text reads like a machine (minor) | Plain prose recommended under decision 6. |
-| 38 | og:description long and cold (minor) | One line, no operator. Adapted: `nothing to install` instead of `works offline`, because of point 26. |
-| 39 | Web gaps for Android and desktop (minor) | Route in static HTML; the button labelled by what it does. |
-| 40 | Installed app after a link (minor) | Never the launch view; sheets dismissed; the override timeout. |
-| 41 | iPad missing (minor) | iPad rows and decision 11. |
-| 42 | Prompts stack up (minor) | Only the quiet row; the optional overlay at most once, never over the sheet. |
-| 43 | Woodstock clip location (minor) | A separate item under decision 7. |
-
-One more change came from the specs written since the first draft: the
-arrival everywhere on this page is commute-model.md's `arrivalLabel`, the
-timetable arrival, because v1 ignores realtime for arrivals. The review
-suggested a fresh estimate where one exists; commute-model.md defers that.

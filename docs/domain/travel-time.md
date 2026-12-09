@@ -1,114 +1,71 @@
 # Travel time from where you are
 
-> **Approved 2026-12-06: build as recommended.** The owner accepted every
-> "(recommended)" choice under [Open owner decisions](#open-owner-decisions),
-> including the v1 surfaces (iPhone, iPad and Android phones), Android
-> precise location, publishing the table under ODbL 1.0 on
-> whenboat.com, and "location only moves leave-by earlier".
-> They also approved downloading the operator GTFS ZIP for stop coordinates.
-> Tuning numbers stay UNVERIFIED until real data replaces them.
+> **Built as recommended.** Every "(recommended)" choice under
+> [Open owner decisions](#open-owner-decisions) is built, including the v1
+> surfaces (iPhone, iPad and Android phones), Android precise location,
+> publishing the table under ODbL 1.0 on whenboat.com, and "location only
+> moves leave-by earlier". Stop coordinates come from the operator GTFS
+> ZIP. Tuning numbers stay unchecked until real data replaces them.
 >
-> **Built: fixtures, engines, the precompute, the table (shipped as a
-> beta on 2026-12-06), and the location UI in the apps and on the web
-> board, which read the beta table.** Revision 2, built in this order
-> (build order steps 2–6, then step 7 below):
+> **Built:** the fixtures, engines, precompute, table and location UI, in
+> this order (build order steps 2–6, then step 7 below):
 > - the `travel` fixtures (synthetic table, decode, lookups, labels, hold),
 >   the `here` answer scenarios and the `reminders` additions, which the
 >   TypeScript, Kotlin and Swift engines pass;
 > - the region config (`access`, `bridges` in `service/src/regions/sfbay.ts`)
 >   and the precompute, `npm run travel` (details and the full run in
 >   [data-pipeline.md](../data-pipeline.md) "Travel-time table");
-> - the table, version `tt-261205-b30d9b2a`, shipped with
->   `npm run travel -- ship --field-checks-open` to
+> - the table, shipped with `npm run travel -- ship --field-checks-open` to
 >   `apple/WhenBoat/Resources/Travel/`, `android/app/src/main/assets/travel/`
 >   and `web/public/data/` (whenboat.com `/data/` through `SHARED`), with
 >   `/licenses#travel` and `THIRD_PARTY_NOTICES.md`.
 >
-> **Rebuilt 2026-12-07 with Golden Gate Ferry's terminals**, shipped the
-> same way: version `tt-261205-2e3f0133`, 16 entries, 123,444 B deflated.
-> It adds Larkspur, Sausalito, Tiburon, Angel Island (walk-only) and
-> Golden Gate Ferry's Gates B and C at the Ferry Building (a second entry
-> that no estimate reads yet); the 11 earlier terminals are byte-identical.
-> See [Golden Gate Ferry's terminals](#golden-gate-ferrys-terminals).
+> **Table versions.** `tt-261205-b30d9b2a` was the first. `tt-261205-2e3f0133`
+> (16 entries, 123,444 B deflated) adds Larkspur, Sausalito, Tiburon, Angel
+> Island (walk-only) and Golden Gate Ferry's Gates B and C at the Ferry
+> Building (a second entry that no estimate reads); the 11 earlier
+> terminals are byte-identical
+> ([Golden Gate Ferry's terminals](#golden-gate-ferrys-terminals)).
+> `tt-261205-3fe2c72e` (123,511 B) raises the driver defaults, provisionally
+> (Alameda Seaplane's parking 12, an 8-minute boarding-line allowance on
+> its weekday commute-hour boats); every routing cell is byte-identical,
+> and only Seaplane's two numbers, the version and the sidecar moved
+> ([Driver defaults](#driver-defaults-provisional)).
+> `tt-261205-c541f28d` (174,462 B) adds the bike layer.
 >
-> **2026-12-07, provisional:** the driver defaults were raised (Alameda
-> Seaplane's parking 12, an 8-minute boarding-line allowance on its weekday
-> commute-hour boats). The engines, the table format and all three
-> platforms' wiring are built, and the table was **rebuilt and re-shipped
-> the same day with both** (`ship --field-checks-open`): version
-> `tt-261205-3fe2c72e`, the same 16 entries, 123,511 B deflated. Every
-> routing cell is byte-identical to `tt-261205-2e3f0133`; only Seaplane's
-> two numbers, the version and the sidecar moved. See
-> [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
->
-> **2026-12-07, built: bike.** Bike is an estimated way of getting there,
-> like walk and drive, from an optional bike layer in the same table. See
-> [Bike](#bike): the decisions B1 to B6 are built as defaults and listed as
-> owner questions (B1 to B15). Built: the fixtures, the three engines, the
-> pipeline (`TRAVEL_VERSION` 6, the `bike` and `bike_lo` profiles in the
-> fresh graph `graph-travel-v5`), the table (**`tt-261205-c541f28d`**, 174,462 B
-> deflated, shipped with `ship --field-checks-open`), and `Getting there` and
-> On my way on Apple, Android and the web board, in WhenBoat and
-> Woodstock. After the review of the first bike table
-> (`tt-261205-50579de0`, not released) a bike's band never says "at the
-> terminal" or "arrived", a bike cell that holds both shores of the water
-> is 254, and the upper bound is tuned down (hill factor 1.2, 75 s cell
-> pad): [Review 2026-12-07](#review-2026-12-07-the-first-bike-table).
+> **Bike** is an estimated way of getting there, like walk and drive, from
+> an optional bike layer in the same table. See [Bike](#bike): the
+> decisions B1 to B6 are built as defaults and listed as open questions
+> (B1 to B15). Built: the fixtures, the three engines, the pipeline
+> (`TRAVEL_VERSION` 6, the `bike` and `bike_lo` profiles in the graph
+> `graph-travel-v5`), the table, and `Getting there` and On my way on
+> Apple, Android and the web board, in WhenBoat and Woodstock. A bike's
+> band never says "at the terminal" or "arrived", a bike cell that holds
+> both shores of the water is 254, and the upper bound is tuned down (hill
+> factor 1.2, 75 s cell pad):
+> [The first bike table](#the-first-bike-table).
 >
 > It is a **beta**: every automated check passed (format, size, checksums,
 > ferry, snaps, gate walks, graph consistency at every terminal and mode
 > that has estimates), but the owner's ground truth (30 walks, 10 drives)
-> and seven landmarks (five unplaced, two placeholder ranges) are still open. The
+> and seven landmarks (five unplaced, two placeholder ranges) are open. The
 > sidecar's `fieldChecksOpen` names them, and CI accepts exactly that.
 > Step 7 is built on that beta table: the Apple and Android providers and
 > the `From where you are` Settings section in WhenBoat and Woodstock on
 > iPhone, iPad and Android phones, and the web board's section
-> (whenboat.app, owner decision 2026-12-06). Details and acceptance runs:
+> (whenboat.app). Details and acceptance runs:
 > [apple.md](../platforms/apple.md#from-where-you-are-location-iphone-and-ipad),
 > [android.md](../platforms/android.md#from-where-you-are-location),
 > [web.md](../platforms/web.md#from-where-you-are-location) and
-> [testing.md](../testing.md). Every number marked UNVERIFIED is a
+> [testing.md](../testing.md). Every number marked not checked is a
 > placeholder until real data or an owner decision replaces it.
-
-Revision 2 answers two reviews (invariants and accuracy). Every blocker and
-major point is fixed below. Where a fix was changed or narrowed, a
-**Review:** note in that section says why.
-
-- Location only moves a leave-by **earlier** than the typed one. The old
-  "first estimate may be later" exception is gone.
-- A from-here basis applies only near departure (a 90 min horizon). The
-  reminder sheet's default can only move an alert earlier
-  (`sheetAccessMinutes`, pinned).
-- "Can't make it" now:
-  - uses a running bound counted from the fix time;
-  - needs a confident fix;
-  - gets 5 min of slack on the last boat;
-  - names the mode.
-- Fix age: a shorter `maxAge`, an age pad in the upper bound and a walking
-  speed cutoff.
-- The table:
-  - `254` (no estimate) is now separate from `255` (no network);
-  - edges are interpolated, and lower bounds come from their own profiles;
-  - ferries are removed, and each terminal has a list of gates;
-  - snaps are checked, and drives across toll bridges are excluded;
-  - car routing uses turn costs;
-  - validation is two-sided, with owner ground truth.
-- Privacy:
-  - the one stored, location-derived value (the minutes of an alert) is now
-    stated;
-  - the types are redacted, and state restoration is forbidden;
-  - logs are checked.
-- ODbL: the offer now reaches riders through `/licenses#travel`, and both
-  websites serve a plain copy. The Mac app carries the file and says so.
-- Spoken strings are added, and every scenario has exact strings.
-- The real local GraphHopper build, on a local macOS arm64 machine, is recorded.
 
 ## Goal
 
 - Answer "when do I leave **from here**?" using the phone's current
   position, with no network request and no map.
 - Give two bounds for walking, biking or driving from here to the terminal
-  (bike: [Bike](#bike), specced 2026-12-07):
+  (bike: [Bike](#bike)):
   - the **upper bound** sets the leave-by (conservative);
   - a **running lower bound**, counted from the moment of the fix, is the
     only thing that can say a boat **can't be made**.
@@ -120,8 +77,8 @@ major point is fixed below. Where a fix was changed or narrowed, a
 - v1 is calm: no map, no address, no pin, no new panel line. The estimate
   **replaces** words that are already on screen. The one distance shown is
   the journey line's rounded straight line to FROM on the main screen
-  (`You · 0.6 mi away`, owner decision 2026-12-07,
-  [commute-model.md](commute-model.md#the-journey-line-owner-decision-2026-12-07)).
+  (`You · 0.6 mi away`,
+  [commute-model.md](commute-model.md#the-journey-line)).
 
 ## What stays on the device
 
@@ -131,15 +88,14 @@ major point is fixed below. Where a fix was changed or narrowed, a
   - the current band;
   - the hold;
   - the straight-line distance from the fix to FROM on the main screen's
-    journey line (`You · 0.6 mi away`, owner decision 2026-12-07,
-    [commute-model.md](commute-model.md#the-journey-line-owner-decision-2026-12-07)),
+    journey line (`You · 0.6 mi away`,
+    [commute-model.md](commute-model.md#the-journey-line)),
     computed from the fix the leave time used and rounded for display.
 
   None of it is ever stored, backed up, restored, logged, sent, or put into
   a URL, share link, widget, notification, Live Activity or telemetry. How
   this is enforced: [In memory only](#in-memory-only-how-it-is-enforced).
-  **Owner decision 2026-12-06, an active trip only (WhenBoat on iPhone and
-  Android):** during a trip the rider started with On my way, the engine's
+  **An active trip only (WhenBoat on iPhone and Android):** during a trip the rider started with On my way, the engine's
   claim (an enum and its sentences), the roll reasons and whether location
   ended at the terminal or on the last boat go into the Live Activity's
   content and the Android trip notification; the fix, the bands, the hold,
@@ -180,7 +136,7 @@ major point is fixed below. Where a fix was changed or narrowed, a
   service may use Wi-Fi and cell observations. It may contact Apple's or
   Google's servers under their own terms, depending on device settings
   (Location Services, Google Location Accuracy, fused or network provider;
-  details UNVERIFIED). WhenBoat sends nothing itself and can't see or
+  details not checked). WhenBoat sends nothing itself and can't see or
   control that. The purpose strings and the privacy page say so.
 
 ## Data path (recommended)
@@ -193,7 +149,7 @@ lower and upper bounds, bundled as its own ODbL-licensed file.**
 |---|---|---|
 | **GraphHopper 11.1** (Apache-2.0), one jar on the JDK 21 already installed with mise | **Recommended; already running locally** | One import serves foot and car. The open-source `/spt` endpoint with `reverse_flow=true` gives time and distance from every reachable node to one point in one call: about 52 localhost calls in all (gates × 2 walk profiles, terminals × 2 drive profiles). No Docker, no Homebrew, no Python. |
 | Valhalla 3.9.3 (MIT) | Runner-up | Not in homebrew-core; the `pyvalhalla` wheel works but adds Python packaging and its own tile config. |
-| OSRM 26.11.0 (BSD-2) | Works, heavier | Brew pulls boost, tbb, lua and libarchive (sizes UNVERIFIED); one dataset and server per profile. |
+| OSRM 26.11.0 (BSD-2) | Works, heavier | Brew pulls boost, tbb, lua and libarchive (sizes not checked); one dataset and server per profile. |
 | Google Routes / Distance Matrix | **Not used** | The table is built from OpenStreetMap only. Runtime use would also send rider coordinates to Google. |
 | OSRM / FOSSGIS / `valhalla1.openstreetmap.de` demo servers | **Not used** | Shared public demo servers; WhenBoat runs its own router instead. |
 | openrouteservice (HeiGIT) | Fallback only | Needs an account and key only the owner can create. |
@@ -238,7 +194,7 @@ nothing here was re-run for this revision):
   This spec moves both into committed files under `service/travel/`.
 - A server on `localhost:8989`. It was not probed for this spec, and no
   routing API was called.
-- `/spt` disables CH and LM (SPTResource, per the accuracy review), so CH
+- `/spt` disables CH and LM (SPTResource), so CH
   only speeds up `/route` and the validation.
 
 ### Access points (region config)
@@ -251,7 +207,7 @@ access: {
   "sf-ferry-building": {
     // Every boarding gate. The table takes lo = min and hi = max over gates.
     walk: [
-      { e6: [37795500, -122393700], name: "Gate E", source: "gtfs", ref: "platform stop (id UNVERIFIED)" },
+      { e6: [37795500, -122393700], name: "Gate E", source: "gtfs", ref: "platform stop (id not checked)" },
       { e6: [37795900, -122393400], name: "Gate F", source: "gtfs", ref: "…" },
       { e6: [37796300, -122393100], name: "Gate G", source: "gtfs", ref: "…" },
     ],
@@ -287,11 +243,11 @@ All coordinates above are placeholders.
   `attribution` stays one string, because every reader decodes it as one:
   the credits joined with "; " (`© OpenStreetMap contributors; Terminal
   locations: San Francisco Bay Ferry; Terminal locations: Golden Gate
-  Ferry` since 2026-12-07). The sidecar lists the same credits as an
+  Ferry`). The sidecar lists the same credits as an
   array, and CI checks that the two agree and that every operator whose
   feed gave a point is credited.
 - Walking routes to each **gate**, so no separate gate walk is added.
-  **Built 2026-12-06 (owner to confirm):** where routing can't end at the
+  **Built (to confirm):** where routing can't end at the
   boat, the gap is added to the upper bound only. San Francisco's platform
   stops (72011, 72013, 72012) sit on gangways OSM tags private, which the
   `foot` profile never uses, so the walk routes to the feed's gate
@@ -308,7 +264,7 @@ All coordinates above are placeholders.
   validation checks `hi` against the route plus this walk.
 - Driving routes to one point. The drop-off and park-and-walk buffers
   cover the difference between a drop-off and parking.
-- Placeholders (minutes, all UNVERIFIED, owner to set):
+- Placeholders (minutes, all unchecked, owner to set):
 
 | Terminal | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
 |---|---|---|---|---|
@@ -318,7 +274,7 @@ All coordinates above are placeholders.
 | vallejo | 2 | 10 | 0 | 0 |
 | harbor-bay | 1 | 8 | 0 | 0 |
 | main-street-alameda | 1 | 6 | 0 | 0 |
-| alameda-seaplane | 1 | 12 (was 6; [driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional), provisional) | 0 | 0 |
+| alameda-seaplane | 1 | 12 (was 6; [driver defaults](#driver-defaults-provisional), provisional) | 0 | 0 |
 | alameda-bohol-circle | 1 | 6 | 0 | 0 |
 | richmond | 1 | 6 | 0 | 0 |
 | south-san-francisco | 1 | 5 | 0 | 0 |
@@ -329,12 +285,11 @@ terminal without an entry has no table and no estimate.
 
 A terminal may also list `line`, its boarding-line windows (only
 alameda-seaplane does): see
-[Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional).
+[Driver defaults](#driver-defaults-provisional).
 
 ### Golden Gate Ferry's terminals
 
-**Built 2026-12-07** (owner decision 2026-12-06: Golden Gate Ferry is a go).
-Everything here is UNVERIFIED and field-checks-open like the rest of the table.
+**Built.** Everything here is not checked and field-checks-open like the rest of the table.
 
 - **Sources.** Gates are the stop coordinates in the District's own feed
   (`GTFSTransitData.zip`, sha256 `3bf02b79…`, `stops.txt` dated 2026-09-04,
@@ -393,15 +348,14 @@ Everything here is UNVERIFIED and field-checks-open like the rest of the table.
     its own: a rider at Gate B is at `sf-ferry-building`, and no result
     names `sf-ferry-building@goldengateferry`
     ([commute-model.md](commute-model.md#closest-terminal-nearestterminal),
-    pinned by near/cases.json `tables.shared`). Before 2026-12-08 they
-    listed the keys, so near Golden Gate Ferry's gates they could name the
-    key (not a catalog terminal) or split the Ferry Building into two
-    candidates.
+    pinned by near/cases.json `tables.shared`). Listing the keys instead
+    would, near Golden Gate Ferry's gates, name the key (not a catalog
+    terminal) or split the Ferry Building into two candidates.
 - **Toll bridges** need no new box: a drive to a Marin terminal over the
   Golden Gate or the Richmond–San Rafael Bridge is 254, like every other
   toll-bridge drive in v1.
 
-Placeholders (minutes, all UNVERIFIED, owner to set; by analogy with the
+Placeholders (minutes, all unchecked, owner to set; by analogy with the
 table above):
 
 | Entry | Drop-off | Park and walk | Approach delay (drive) | Crossing delay (walk) |
@@ -414,14 +368,14 @@ table above):
 
 ### The transcribed operators' terminals
 
-**Built 2026-12-08** for the Angel Island Tiburon Ferry and the Treasure
+**Built** for the Angel Island Tiburon Ferry and the Treasure
 Island Ferry ([data-pipeline.md](../data-pipeline.md), "Transcribed
 timetables"), and shipped in `tt-261205-d59d4878` with the other 16 entries
 unchanged ([data-pipeline.md](../data-pipeline.md), "Travel-time table"). Neither operator publishes stop coordinates
 or GTFS (and 511's copy is never used), so the points are
 **OpenStreetMap's**, read from the same norcal extract the graph is built
 from (data date 2026-12-05), plus Golden Gate Ferry's own GTFS gate at the
-Ferry Building. All of it is UNVERIFIED and field-checks-open like the rest.
+Ferry Building. All of it is not checked and field-checks-open like the rest.
 
 - **`treasure-island`**: OSM node 9335172179, "Treasure Island Ferry
   Terminal" (`foot` snaps it at 0 m). The drive point is `car`'s snap onto
@@ -521,12 +475,12 @@ Inside the deflate:
   - `255`: **no network**. Nothing of the graph is in the cell: water or
     unmapped land. Lookup ignores these cells.
 - A terminal may carry an optional `line` (its boarding-line windows,
-  [Driver defaults](#driver-defaults-owner-decision-2026-12-07-provisional)),
+  [Driver defaults](#driver-defaults-provisional)),
   after `crossingDelayMinutes`. Absent means none, so it needed no new
   `apiVersion`.
 - Readers refuse an unknown `apiVersion` (no estimate). Changing the format
   bumps `apiVersion` and updates every reader.
-- Two things were added on 2026-12-07 without a format change, because
+- Two things were added without a format change, because
   every reader already reads them correctly:
   - a key in `terminals` may be `slug@source`: another operator's gates at
     a shared terminal. `travelBand` and the driver defaults look terminals
@@ -536,13 +490,12 @@ Inside the deflate:
     keys: they merge each `slug@source` entry into its slug's terminal (its
     walk points, layers and discs), so they only ever name catalog slugs;
   - a walk-only terminal's `drive` layer is 254 in every cell.
-- **Built 2026-12-07: bike.** A terminal may carry an optional `bike`
+- **Bike.** A terminal may carry an optional `bike`
   layer (minutes) with its `bikeBoardingMinutes`, inside `apiVersion` 1 for
   the same reason: [Format (bike)](#format-bike).
 
-**Review:** the two reviews proposed opposite meanings for 254 and 255.
-This spec follows the accuracy review: 255 keeps its old "nothing here"
-meaning, so the first draft's ignore rule still holds for water.
+255 keeps its old "nothing here" meaning, so the ignore rule still holds
+for water.
 
 ### Coverage and size
 
@@ -552,14 +505,14 @@ meaning, so the first draft's ignore rule still holds for water.
 | drive | about 500 m | 40 km square centred on the drive point (±20 km) | 6,400 |
 | bike (specced, [Bike](#bike)) | about 250 m | 16 km square centred on the terminal (±8 km) | 4,096 |
 
-- Size: about **85–150 KB deflated** for all 11 terminals (UNVERIFIED):
+- Size: about **85–150 KB deflated** for all 11 terminals (not checked):
   - 85 KB came from a smooth synthetic field;
-  - the accuracy review's noisy per-cell simulation gave 108–132 KB.
+  - a noisy per-cell simulation gave 108–132 KB.
 
   The bundled timetable is 310 KB.
-- **Built:** 96,754 B for the 11 terminals (2026-12-06), 123,444 B for
-  the 16 entries with Golden Gate Ferry's (2026-12-07) and 123,511 B with
-  Seaplane's driver defaults (the same day). The budget below is
+- **Built:** 96,754 B for the 11 terminals, 123,444 B for the 16 entries
+  with Golden Gate Ferry's and 123,511 B with Seaplane's driver
+  defaults. The budget below is
   unchanged.
 - Budget: **200 KB deflated**. A CI test fails above it.
 - Optional encodings, decided only after the first real build:
@@ -598,9 +551,9 @@ meaning, so the first draft's ignore rule still holds for water.
 
 | Copy | Used by |
 |---|---|
-| `apple/WhenBoat/Resources/Travel/` (`.deflate` + `.json`) | WhenBoat on iPhone and iPad. The WhenBoat target builds for iOS **and macOS** (`apple/project.yml`), so the **Mac app carries the file too**. It reads only the terminals' facts from it (the driver defaults, `refreshDriverDefaults`, and the directions points, docs/design/directions.md), never with a position, and the notices and inventory say so. Excluding it from the macOS slice is optional later (UNVERIFIED that XcodeGen can filter resources by destination). The Woodstock target (iOS only) bundles the same folder, as it does `Timetable/`. Never the watch or the widget extensions. |
+| `apple/WhenBoat/Resources/Travel/` (`.deflate` + `.json`) | WhenBoat on iPhone and iPad. The WhenBoat target builds for iOS **and macOS** (`apple/project.yml`), so the **Mac app carries the file too**. It reads only the terminals' facts from it (the driver defaults, `refreshDriverDefaults`, and the directions points, docs/design/directions.md), never with a position, and the notices and inventory say so. Excluding it from the macOS slice is optional later (not checked that XcodeGen can filter resources by destination). The Woodstock target (iOS only) bundles the same folder, as it does `Timetable/`. Never the watch or the widget extensions. |
 | `android/app/src/main/assets/travel/` | Both flavors (WhenBoat and Woodstock) |
-| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies. **Owner decision 2026-12-06:** the board reads its own `/data/sfbay-travel.deflate` (same origin, the same bytes for everyone), and only while `Estimate from my location` is on; the home page never does. |
+| `web/public/data/` (`.deflate`, `.json` and `sfbay-travel-table.json`) | Served by whenboat.app. Copied to **whenboat.com `/data/`** by three new entries in `SHARED` (`web/astro.site.config.mjs`); without them nothing is copied. These are the plain, unrestricted public copies. The board reads its own `/data/sfbay-travel.deflate` (same origin, the same bytes for everyone), and only while `Estimate from my location` is on; the home page never does. |
 
 Every `.deflate` copy is byte-identical, and `sfbay-travel-table.json`
 equals its inflated content. Apps load the table lazily, only when the
@@ -609,7 +562,7 @@ switch is on, and keep it in memory.
 ### License and attribution
 
 - **The table is published under ODbL 1.0**, as data derived from
-  OpenStreetMap (owner decision 2026-12-06).
+  OpenStreetMap.
   - License the file under ODbL 1.0, with the license, attribution and
     notice inside it and in the sidecar.
   - Keep it a **separate file**, never merged into `sfbay-snapshot`.
@@ -676,27 +629,27 @@ git" exception, which is an owner decision.
   `npm run travel -- validate`, plus `make travel-table`.
 - Jar, extract and graph cache stay under `service/.data/routing/`
   (git-ignored, never committed).
-- **Built 2026-12-06:** GraphHopper 11.1 refuses a custom model file named
+- **Built:** GraphHopper 11.1 refuses a custom model file named
   like a built-in. So the realistic profiles are the built-in `foot.json`
   and `car.json` plus the committed `no_private_foot.json` and
   `no_private_car.json` (the private rules above) and `no_ferry.json`. Other
   build notes and the full run are in
   [data-pipeline.md](../data-pipeline.md) "Travel-time table".
-- **Built 2026-12-06, after the first full run** (owner to confirm; each is
-  listed in data-pipeline.md). Graph consistency missed the targets at 10
+- **Built after the first full run** (to confirm; each is listed in
+  data-pipeline.md). Graph consistency missed the targets at 10
   of 11 terminals with steps 7–10 as written. Four additions bring every
   terminal and mode to 100%:
   - a `/nearest` hit counts as presence only where some profile can snap,
     so ferry lines no longer turn open water into 254;
   - each cell's values also cover samples within 40 m of it (the snap limit);
   - cells with tree samples also get a `/route` lattice (25 m walk, 125 m
-    drive, UNVERIFIED), which sees curving streets and edges outside the
+    drive, not checked), which sees curving streets and edges outside the
     tree;
   - a point that snaps onto network it can't route from (a cut-off
     component) makes its cell 254.
 
 Config sketch. The option syntax for `block_private` and `turn_costs` in
-11.1 is UNVERIFIED; the rest matches the local config that already runs.
+11.1 is not checked; the rest matches the local config that already runs.
 
 ```yaml
 graphhopper:
@@ -717,14 +670,13 @@ server:  # both connectors bind_host: localhost, as now
 ```
 
 - **Ferries:** GraphHopper's foot and car access parsers accept ferry ways
-  that carry no foot or motor tags (per the accuracy review's reading of
-  the 11.1 source). Without `no_ferry.json`, two things go wrong:
+  that carry no foot or motor tags (from a reading of the 11.1 source). Without `no_ferry.json`, two things go wrong:
   - the walk tree from the Jack London dock crosses the estuary on the
     shuttle's own line;
   - the SF tree reaches Treasure Island on the TI ferry.
 
   With priority 0, the ferry edge is also not snappable by profile (snap
-  filter behaviour UNVERIFIED). The snap check and the ferry check below
+  filter behaviour not checked). The snap check and the ferry check below
   catch it either way.
 - **Lower-bound profiles:** `/spt` grows the tree by the profile's
   **weight**, not by distance. So with the realistic models, `min d` and
@@ -734,7 +686,7 @@ server:  # both connectors bind_host: localhost, as now
   path is never shorter, so upper bounds stay conservative with the
   realistic profiles.
 - **Turn costs** for car cost one re-import. Whether `/spt` honours them is
-  UNVERIFIED; the sidecar records what was used.
+  not checked; the sidecar records what was used.
 
 ### Steps
 
@@ -746,12 +698,12 @@ server:  # both connectors bind_host: localhost, as now
      `graph-cache/properties.txt` for the version.
 2. **Start.** The owner starts GraphHopper on localhost
    (`java -Xmx8g -jar graphhopper-web-11.1.jar server graphhopper.yml`).
-   Import plus CH for four profiles takes UNVERIFIED time; two took about
+   Import plus CH for four profiles takes unchecked time; two took about
    100 s.
 3. **Snap check.** For each access point and each profile it uses:
    - request localhost `/route` from the point to a point 30 m away, and
      read `snapped_waypoints`. That should be the same profile-aware snap
-     filter as `/spt` (UNVERIFIED);
+     filter as `/spt` (not checked);
    - fail the build if the snap moves more than **25 m**;
    - store the snapped coordinates and the distance in the sidecar.
 
@@ -759,9 +711,8 @@ server:  # both connectors bind_host: localhost, as now
    `prepare.min_network_size` and snapped to the far shore. Otherwise the
    whole terminal's table would be mirrored across the estuary.
 
-   **Review:** the accuracy review suggested `/nearest`. Its snap may not
-   check the profile (UNVERIFIED), so the check reads the profile's own
-   snap from `/route`. `/nearest` is still logged beside it in the sidecar.
+   Not `/nearest`: its snap may not check the profile (not checked), so the
+   check reads the profile's own snap from `/route`. `/nearest` is still logged beside it in the sidecar.
 4. **Trees.** Run one call per gate for walk (profiles `foot` and
    `foot_lo`), and one per drive point (`car` and `car_lo`):
    `/spt?point={lat},{lon}&profile={p}&reverse_flow=true&columns=longitude,latitude,time,distance,prev_longitude,prev_latitude,prev_time,prev_distance,node_id,prev_node_id,road_environment`
@@ -769,11 +720,11 @@ server:  # both connectors bind_host: localhost, as now
      - walk: `distance_limit=12000` (metres);
      - drive: `time_limit=2700` (**seconds**: 45 min of free flow is well
        beyond ±20 km).
-   - The units come from SPTResource 11.1 as read by the accuracy review:
+   - The units come from a reading of SPTResource 11.1:
      `time_limit` is in seconds, defaults to 600, and is ignored when
      `distance_limit` is set.
    - The `prev_*` columns were confirmed by the same reading. `node_id`,
-     `prev_node_id` and the encoded-value column are UNVERIFIED until the
+     `prev_node_id` and the encoded-value column are not checked until the
      first run.
    - In all, about 30 walk trees (11 terminals, 1–3 gates each, 2
      profiles) and 22 drive trees.
@@ -792,7 +743,7 @@ server:  # both connectors bind_host: localhost, as now
    - any of the mode's trees put a sample in it; or
    - localhost `/nearest` from the cell centre snaps to a point inside the
      cell. Whether `/nearest` sees edges in removed subnetworks is
-     UNVERIFIED; a landmark below covers the fenced port case.
+     not checked; a landmark below covers the fenced port case.
 8. **Fill.** A cell with presence but no sample from a profile gets a
    25 m lattice of localhost `/route` requests to the gate with that
    profile. `/route` snaps to the middle of an edge, so it covers edges
@@ -832,7 +783,7 @@ server:  # both connectors bind_host: localhost, as now
     - `hi = ceil(max(t × m) / 60 s) + 1`; `hi > 253` gives `254`.
 
     The ±1 min covers the drive from anywhere in the cell to a node. All
-    factors are UNVERIFIED placeholders: owner decision 7, calibrated with
+    factors are not checked placeholders: owner decision 7, calibrated with
     owner-timed drives.
 11. **Write** the files into the three folders (the plain table JSON only
     to `web/public/data/`). Print the version, the sizes and the validation
@@ -843,7 +794,7 @@ Call counts (all localhost):
 - about 52 `/spt` calls;
 - one `/nearest` per cell centre that has no tree sample (at most about
   115,000; far fewer in practice);
-- `/route` calls for the lattice fill (UNVERIFIED count; likely thousands);
+- `/route` calls for the lattice fill (unchecked count; likely thousands);
 - `/route` calls for validation (below).
 
 ### Validation (`npm run travel -- validate`, by hand)
@@ -880,12 +831,12 @@ truth and the landmarks test the graph against the world.
   - Below target, the build fails. Every failure is listed in the sidecar.
 - **Landmarks**, owner-written and two-sided. They run in CI against the
   committed file, as pure lookups at accuracy 10 m and age 0. All are
-  UNVERIFIED until real data:
+  not checked until real data:
   - Bohol Circle dock → `jack-london-water-shuttle`, walk:
     - the path is between 2,500 m and 3,500 m, which is the Posey Tube
       walk, never 650 m;
-    - the accuracy review saw a 3.95 km central-Alameda → Oakland walk in
-      the local server log, consistent with the tube (UNVERIFIED).
+    - a 3.95 km central-Alameda → Oakland walk appeared in
+      the local server log, consistent with the tube (not checked).
   - Same side, for every dock and terminal: a point 150 m inland on its
     own shore has walk `hi` ≤ 500 m of path. This catches mirrored snaps.
   - Treasure Island → `sf-ferry-building`, walk: `off(noRoute)`.
@@ -906,8 +857,8 @@ truth and the landmarks test the graph against the world.
   size budget.
 - The notices test, the landmark checks, and the sidecar's ferry and snap
   flags.
-- **Built 2026-12-06 (owner to confirm): a beta ship mode.** The owner
-  wanted a v1 beta with location before the ground truth exists.
+- **Built (to confirm): a beta ship mode,** so a v1 beta can have
+  location before the ground truth exists.
   `npm run travel -- ship --field-checks-open` ships a build whose validation
   fails **only** because the owner's own checks are open: ground truth
   incomplete, landmarks unplaced (`point: null`), or landmarks whose range
@@ -1052,7 +1003,7 @@ Then to minutes:
   - `noTable`: no table, an unknown `apiVersion`, or the terminal isn't in
     the table;
   - `notEstimated`: mode `transit` or `other` (bike has its own layer since
-    the 2026-12-07 spec, [Lookup (bike)](#lookup-bike); a terminal without
+    [Lookup (bike)](#lookup-bike); a terminal without
     one is `noTable` for bike);
   - `denied`, `approximate`: passed through by the platform.
 - The result is
@@ -1060,8 +1011,8 @@ Then to minutes:
   - `demo.table` is true for a synthetic table.
   - `demo.location` is true for an injected fix.
 
-**Review:** the invariants review suggested an allowance that grows with
-the fix's age, `hi + ceil(k × age / 60 s)`. This spec uses a fixed pad at
+**Why a fixed pad:** an allowance that grows with the fix's age,
+`hi + ceil(k × age / 60 s)`, was considered. This spec uses a fixed pad at
 `maxAge` instead, with a shorter `maxAge`. A growing allowance would:
 
 - change the band label every minute, or leave it out of step with the
@@ -1072,11 +1023,11 @@ The fixed pad keeps the label equal to what the leave-by uses, and adds no
 time-driven text changes. The cost is up to 3 min of extra margin on a
 fresh fix.
 
-The review's speed cap (`maxAge` 60 s above 3 m/s) became a walk-only
-`moving` cutoff. A walking estimate from a moving vehicle is wrong at any
+A speed cap (`maxAge` 60 s above 3 m/s) became a walk-only `moving`
+cutoff. A walking estimate from a moving vehicle is wrong at any
 age, and drive `maxAge` is already 90 s.
 
-### Constants (pinned by fixtures; all UNVERIFIED tuning)
+### Constants (pinned by fixtures; all unchecked tuning)
 
 | | walk | drive |
 |---|---|---|
@@ -1148,7 +1099,7 @@ near     = typed.primary departs today AND typed.primary.effectiveDep ≤ now + 
 - For a given sailing `near` only turns on: `effectiveDep` never moves
   later, because delays never add time.
 
-**Review:** the review suggested a horizon per sailing. One switch, taken
+**Why one switch:** rather than a horizon per sailing, one switch, taken
 from the typed primary, keeps the primary and `next` on the same basis, so
 the footnote explains both. The reminder sheet does use a horizon per
 sailing (below).
@@ -1202,8 +1153,8 @@ it stays in memory and applies again once location is back (pinned by
   The footnote then says `from where you were at 4:40`.
 - The basis comes **from a band** exactly when `basis > T`.
 
-**Review:** the invariants review suggested keeping the hold until the
-held band's `observedAt + maxAge`. That is 120 s, which wouldn't stop
+**Why 15 min:** holding only until the held band's `observedAt + maxAge`
+is 120 s, which wouldn't stop
 jitter on a reopen a few minutes later. 15 min does, and it's still in
 memory only.
 
@@ -1324,7 +1275,7 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
   - a closer band keeps `T`;
   - a re-arm never goes below the armed minutes;
   - a sailing beyond the horizon, or on another day, gets today's default.
-- **Review:** the review suggested `max(T, armed, B)`. That would change
+- **Not `max(T, armed, B)`:** that would change
   today's re-arm default whenever the rider had armed fewer minutes than
   `T`. Location adds only `B`.
 - The rider can still change the stepper, as today. Whatever they choose
@@ -1373,13 +1324,13 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
 - Every surface that can't hold the in-memory state is typed-only
   (Interactions).
 
-## Driver defaults (owner decision 2026-12-07, provisional)
+## Driver defaults (provisional)
 
-> **Approved 2026-12-07, provisional.** Raise the driver defaults for beta 3:
+> **Approved, provisional.** The raised driver defaults:
 > Alameda Seaplane's park-and-walk goes from 6 to **12 min**, and a new
 > **boarding-line allowance of 8 min** applies to drivers on its weekday
 > commute-hour boats. Both numbers come from one real trip, so they stay
-> UNVERIFIED tuning until more trips are timed
+> unchecked tuning until more trips are timed
 > ([ideas.md](../ideas.md#calibrating-when-to-leave-from-real-trips)).
 >
 > **Built:** the fixtures, the three engines (TypeScript, Kotlin, Swift), the
@@ -1611,7 +1562,7 @@ answer's boat only.
   owner's answer. The service's `test/unit/driver-defaults.test.ts` holds
   them together: the web bundle must equal the region config, and the
   shipped table must equal it too, or be exactly the older numbers the
-  test records as waiting for a re-ship (none since 2026-12-07; it also
+  test records as waiting for a re-ship (none; it also
   pins that no terminal a Golden Gate Ferry pair leaves from has a line).
 - **The commute editor** on all three starts `Parking and walk` at the
   terminal's usual minutes **only at a terminal with approved driver
@@ -1620,8 +1571,7 @@ answer's boat only.
   still only the band's number (D3, D4). New answers only, earlier only,
   and a saved number is never rewritten.
 - **Merge checklist. The web must not deploy ahead of the apps: step
-  6.** Steps 1 to 5 were done on
-  2026-12-07 (merged onto the Golden Gate Ferry table, rebuilt as
+  6.** Steps 1 to 5 are done (merged onto the Golden Gate Ferry table, rebuilt as
   `tt-261205-3fe2c72e`, shipped with `--field-checks-open`); **step 6 is the
   owner's and is open**:
   1. Merge after the travel-table branch.
@@ -1701,7 +1651,7 @@ answer's boat only.
   | oakland, jack-london-water-shuttle | 10 | keep | Garage parking a few blocks away; already cautious. |
   | sf-ferry-building | 15 | keep | Already the most cautious. |
 
-  All are guesses from the layout (UNVERIFIED): time one trip at each
+  All are guesses from the layout (not checked): time one trip at each
   before changing any.
 - **D5. Where the line lives (built pending the owner).** Built: the
   region config is the source; the apps read it from the bundled travel
@@ -1721,8 +1671,7 @@ answer's boat only.
   line. It is the least cautious drive path and short of "cautious for
   drivers by default". Not changed here; should browsing by car take the
   terminal's parking and line without a band?
-- **D8. The editor's line hint and the leg's hours** (review 2026-12-07,
-  not changed). `Busy boats from Alameda Seaplane get 8 min more for the
+- **D8. The editor's line hint and the leg's hours** (not changed). `Busy boats from Alameda Seaplane get 8 min more for the
   boarding line.` shows under any drive leg that leaves Seaplane with its
   parking apart, whatever that leg's hours. A reverse commuter (work at
   Seaplane) sees it under an evening leg whose boats are never in
@@ -1731,8 +1680,7 @@ answer's boat only.
   only when a line window overlaps the leg's hours and days (all three
   platforms), or put the hours in the sentence. The copy is draft either
   way (D3).
-- **D9. Rows with and without the line** (review 2026-12-07, not
-  changed). The footnote names the line only for the answer's boat, while
+- **D9. Rows with and without the line** (not changed). The footnote names the line only for the answer's boat, while
   the rows under it mix boats that carry it and boats that don't, with no
   mark: the weekday 7:00 reads `leave 6:31` and Saturday's 7:00 reads
   `leave 6:39`, and after the last commute-hour boat's leave-by the
@@ -1741,18 +1689,18 @@ answer's boat only.
   rider just can't see why two like departures differ. Accept as is, or
   should the engine mark the rows whose leave-by includes the line (new
   engine strings and fixtures)?
-- **D10. The track when the buoy steps back** (review 2026-12-07; built
-  on one reading, pending the owner). When the answer moves from a boat with the
+- **D10. The track when the buoy steps back** (built on one reading,
+  pending). When the answer moves from a boat with the
   line to one without, the buoy steps toward the pier and the boat just
-  missed is still more steps out than it. It is now drawn just past the
+  missed is still more steps out than it. It is drawn just past the
   buoy until its steps catch up, never before it. The options are in the
   motion spec,
   [question 27](../design/studies/motion/spec-draft.md#14-owner-questions).
 
 ## Bike
 
-> **Owner request 2026-12-07: bike timing to the terminal, estimated from
-> where you are exactly like walk and drive.** The band from the table, the
+> **Bike timing to the terminal, estimated from where you are exactly
+> like walk and drive.** The band from the table, the
 > pace and the buffer, the terminal picked for you, On my way with location
 > (the iPhone Live Activity and the Android trip notification), the widgets'
 > usual time and the web board. It is for people who ride to the ferry, so
@@ -1766,14 +1714,14 @@ answer's boat only.
 > (shipped `--field-checks-open`: no timed ride exists yet) and the platforms'
 > screens, on the default decisions B1 to B6 below, each of which is also
 > an [owner question](#owner-questions-bike). Every number in this section
-> is UNVERIFIED tuning, and `bikeBoardingMinutes` is PROVISIONAL, until
+> is not checked tuning, and `bikeBoardingMinutes` is PROVISIONAL, until
 > timed rides replace them (none of the 10 owner-timed rides exists).
 
 ### Decisions (built as the defaults; each is an owner question)
 
 - **B1. The bike comes aboard.** Bikes ride free on San Francisco Bay Ferry
   and Golden Gate Ferry (the owner's statement; each operator's current
-  policy and its capacity per boat are UNVERIFIED, and capacity is not
+  policy and its capacity per boat are not checked, and capacity is not
   modelled). So the ride ends where bikes board, and the
   only extra is getting the bike there:
   - **Bike access points** per terminal, in the region config: where bikes
@@ -1792,17 +1740,17 @@ answer's boat only.
   to dismount, and never crosses a bridge span bikes may not use (there is
   no such edge in a bike tree, so no bridge box is needed). The lower-bound
   profile `bike_lo` is a fast rider: a constant 25 km/h (an e-bike's
-  assisted speed, UNVERIFIED), `distance_influence: 0`, every way a bike may
+  assisted speed, not checked), `distance_influence: 0`, every way a bike may
   use in either direction, private ways allowed, like `foot_lo` and
   `car_lo`. **Hills:** the local GraphHopper setup has no elevation (the
   committed config sets no `graph.elevation.provider`, and the built graph's
-  encoded values include no slope), so the climb is **UNVERIFIED** and the
+  encoded values include no slope), so the climb is **not checked** and the
   upper bound is padded instead (`hillFactor` 1.5, below). Adding elevation
   needs a download (SRTM or CGIAR tiles) and is question B2b.
 - **B3. The table: an optional bike layer, `apiVersion` stays 1.** See
   [Format (bike)](#format-bike). Old app builds (beta 2 and 3) and every
   older reader keep working; `TRAVEL_VERSION` goes to 5 (6 since the
-  [review](#review-2026-12-07-the-first-bike-table)); the graph is built
+  [review](#the-first-bike-table)); the graph is built
   in a **fresh folder**, `graph-travel-v5` (the existing `graph-travel` is
   never deleted). Attribution is unchanged: `© OpenStreetMap contributors`.
 - **B4. Bike is a choice wherever the rider says how they get there.**
@@ -1821,7 +1769,7 @@ answer's boat only.
 - **B5. Woodstock offers Bike too.** The water shuttle carries bikes, and
   Woodstock's `Getting there` is the same list as WhenBoat's (one shared
   settings section on Apple and one list on Android, from `pace/cases.json`
-  `gettingThere`; the Android list is UNVERIFIED), so adding Bike there is
+  `gettingThere`; the Android list is not checked), so adding Bike there is
   the same one line. Both docks get
   bike layers like every terminal.
 - **B6. Docs.** This section; commute-model.md and live-activity.md where
@@ -1852,7 +1800,7 @@ so it is in the table's version hash:
   allowed on the island's perimeter road and riders bring them on the
   boats, so this is a gap, not a rule; the likely cause is GraphHopper's
   `prepare.min_network_size` 200 dropping the island's small bike network,
-  or its OSM bicycle tags (UNVERIFIED, owner question B13). Bike there
+  or its OSM bicycle tags (not checked, owner question B13). Bike there
   keeps the usual time, as at a terminal with no table.
 - Placeholder `bikeBoardingMinutes`: **1 at every terminal**, PROVISIONAL.
   The Ferry Building's gates and Larkspur's long pier may need 2 (owner to
@@ -1878,7 +1826,7 @@ Additive inside `apiVersion` 1, like `line`:
   with its pads. `pointsE6` lists the bike points (several, like walk
   gates), used only for the straight-line floor. Grid `BIKE_GRID`: 64 × 64
   cells of about 250 m, a 16 km square (±8 km) centred on the terminal
-  (UNVERIFIED coverage, question B9). The codes 254 and 255 mean what they
+  (not checked coverage, question B9). The codes 254 and 255 mean what they
   mean in every layer.
 - **`bikeBoardingMinutes`**: an integer ≥ 0, written after `line` (or after
   `crossingDelayMinutes` when there's no line), and present exactly when
@@ -1901,8 +1849,8 @@ Additive inside `apiVersion` 1, like `line`:
   isn't 1 or whose grid isn't `BIKE_GRID`, and the usual code mismatches.
 - **Size:** bike adds 16 × 4,096 × 2 bytes before base64. Scaled from the
   built table (123,511 B deflated for 16 entries), about 165–190 KB in all,
-  under the 200 KB budget (UNVERIFIED until the build; question B10).
-- **Version:** `TRAVEL_VERSION` 5 (6 since the review's straddle rule). The hash already covers every config and
+  under the 200 KB budget (not checked until the build; question B10).
+- **Version:** `TRAVEL_VERSION` 6 (5 before the straddle rule). The hash already covers every config and
   custom-model file and every constant, so `no_private_bike.json`,
   `bike_lo.json`, the bike constants and the bike access points all move the
   version; the built-in `bike.json` is pinned by the jar's sha1.
@@ -1920,12 +1868,12 @@ graphhopper:
 ```
 
 The exact encoded values the 11.1 built-in `bike.json` needs are
-UNVERIFIED (the import fails loudly when one is missing). The two new files:
+Not checked (the import fails loudly when one is missing). The two new files:
 
 - `no_private_bike.json`: `{"priority":[{"if":"bike_road_access == PRIVATE","multiply_by":"0"}]}`.
 - `bike_lo.json`: `{"distance_influence":0, "priority":[{"if":"!bike_access && !backward_bike_access","multiply_by":"0"}], "speed":[{"if":"true","limit_to":"25"}]}`.
   The `backward_` form (both directions, so a one-way never lengthens the
-  lower bound: a rider may walk the bike against it) is UNVERIFIED syntax in
+  lower bound: a rider may walk the bike against it) is not checked syntax in
   11.1; if it isn't accepted, `bike_lo` keeps one-ways and the reach's
   `− 1` and the 30 km/h straight line stay the only slack (validation
   checks `reach ≤ truth`).
@@ -1935,9 +1883,9 @@ Steps, as walk's and drive's:
 1. **Snap check** of every bike point under `bike` and `bike_lo` (25 m).
 2. **Trees:** one `/spt` per bike point per profile, `time_limit=3600`
    (seconds: an hour at 25 km/h is far beyond ±8 km). About two calls per
-   walk gate (UNVERIFIED count).
+   walk gate (unchecked count).
 3. **Ferry check, samples, presence and fill** as walk's, with a 50 m
-   `/route` lattice (UNVERIFIED, between walk's 25 m and drive's 125 m).
+   `/route` lattice (not checked, between walk's 25 m and drive's 125 m).
 4. **Bike cell** (per point, then combined like walk's gates: `lo` min,
    `hi` max, 254 if any point gives 254):
    - no presence: `255`;
@@ -1946,13 +1894,14 @@ Steps, as walk's and drive's:
    - `lo = max(0, floor(min t_lo / 60 s) − 1)` from `bike_lo` (the −1 covers
      the cell);
    - `hi = ceil((hillFactor × max t_bike + 75 s) / 60 s)`, `hillFactor` 1.2
-     with no elevation (UNVERIFIED, B2b and B7), 75 s half a cell's diagonal
+     with no elevation (not checked, B2b and B7), 75 s half a cell's diagonal
      (177 m) at about 8.5 km/h, a rider wheeling to the street; `hi > 253`
      gives `254`. The first bike table used 1.5 and 150 s: its upper bound
-     read as walking pace beside the terminals (see the review below).
+     read as walking pace beside the terminals (see
+     [the first bike table](#the-first-bike-table)).
      GraphHopper's own pushing sections (a dock approach OSM says to walk)
      are in `t_bike` already, so they are scaled by the factor too
-     (UNVERIFIED how much that adds at the Ferry Building).
+     (not checked how much that adds at the Ferry Building).
    - **Straddle:** a cell whose own `bike` rides differ by more than
      `straddleS` 480 s (the realistic tree's largest time in the cell minus
      its smallest, the 40 m margin included) is `254`. Such a cell holds two
@@ -1960,22 +1909,22 @@ Steps, as walk's and drive's:
      both shores of the Oakland estuary at the Jack London and Bohol Circle
      docks: its `lo` would come from one shore and its `hi` from the other.
      A 250 m cell with its margin is under 0.5 km across, about 2 min at
-     GraphHopper's bike speeds and 6 min wheeled (UNVERIFIED). Walk cells
+     GraphHopper's bike speeds and 6 min wheeled (not checked). Walk cells
      (125 m) keep their own barrier rule; drive is unchanged.
    - No bridge boxes: a toll bridge with a bike path (the Bay Bridge's east
      span to Yerba Buena Island; the Richmond–San Rafael path, its status
-     UNVERIFIED) is ridden as OSM maps it.
+     not checked) is ridden as OSM maps it.
 5. **Validation:**
    - graph consistency per terminal for bike, with `bike` for `hi` and
      `bike_lo` for `lo` and reach, against the same targets;
-   - **ground truth:** at least 10 owner-timed rides (UNVERIFIED count),
+   - **ground truth:** at least 10 owner-timed rides (unchecked count),
      including climbs (Vallejo, Sausalito, Tiburon, San Francisco) and both
      Woodstock docks; `reach ≤ truth`, `lo ≤ truth` and `hi ≥ truth` for an
      everyday rider;
-   - **landmarks** (two-sided, UNVERIFIED): Bohol Circle dock →
+   - **landmarks** (two-sided, not checked): Bohol Circle dock →
      `jack-london-water-shuttle` by bike is a band whose reach is ≥ 5 min
      (through the Posey Tube or round by a bridge, never the 650 m straight
-     line; whether OSM lets bikes use the tube's walkway is UNVERIFIED);
+     line; whether OSM lets bikes use the tube's walkway is not checked);
      Treasure Island → `sf-ferry-building` by bike is `off(noRoute)`; a
      point 150 m inland on each terminal's own shore has bike `hi` ≤ 6 min.
    - `ship --field-checks-open` names the open bike ground truth like the
@@ -2019,7 +1968,7 @@ floorMinutes (commute-model.md) = min(hi, reach + bikeBoardingMinutes + agePad +
 | upper | table `hi` (realistic ride × hill factor + cell pad) + boarding + age pad + crossing delay |
 | `confident` | as walk and drive |
 
-All of it UNVERIFIED tuning (question B7).
+All of it unchecked tuning (question B7).
 
 ### Engine rules and strings (bike)
 
@@ -2068,7 +2017,7 @@ PM`.
   line** on a bike's usual time or rows.
 - **On my way:** a trip reads location for `bike` as set (live-activity.md
   "Which way a trip reads location for"); iOS asks `CLLocationUpdate`'s
-  `.fitness` configuration for a ride (UNVERIFIED, probe P1 as for walk),
+  `.fitness` configuration for a ride (not checked, probe P1 as for walk),
   Android the same request as walk. The claims use the bike band: maxAge
   90 s and `Can't bike to …`. **A bike never latches `arrived`** from its
   band, as a drive doesn't: the trip keeps location until departure
@@ -2125,9 +2074,8 @@ Hand-written, additive (no walk or drive expectation changed):
 2. **Service:** `TerminalAccess.bike` and `bikeBoardingMinutes`,
    `BIKE_GRID`, the bike constants, `checkTable`, the aggregation for bike
    cells (unit-tested with a synthetic SPT CSV), the CLI's bike trees,
-   `TRAVEL_VERSION` 5, `graph-travel-v5`, and the bike landmarks and ground
-   truth; after the review, `TRAVEL_VERSION` 6 (the straddle rule) and the
-   across-the-water check.
+   `graph-travel-v5`, the bike landmarks and ground truth,
+   `TRAVEL_VERSION` 6 (the straddle rule) and the across-the-water check.
 3. **The owner runs the build** on the local GraphHopper and ships the
    table (`ship --field-checks-open` until the bike ground truth exists).
 4. **Platforms:** `Bike` in `Getting there` on Apple, Android and the web
@@ -2142,8 +2090,8 @@ Hand-written, additive (no walk or drive expectation changed):
   ride to the racks plus a walk to the gate)? Not in v1.
 - **B2.** GraphHopper's bike model, a 25 km/h lower bound, one-ways kept
   for the upper bound only (built). **B2b:** download elevation (SRTM/CGIAR,
-  a few hundred MB, UNVERIFIED) so the climbs are routed rather than padded
-  (by 1.2 since the review; the first table's 1.5 read as walking pace)?
+  a few hundred MB, not checked) so the climbs are routed rather than padded
+  (by 1.2; the first table's 1.5 read as walking pace)?
 - **B3.** An optional layer inside `apiVersion` 1 (built), not a new table
   file or version path.
 - **B4.** `Bike` second in `Getting there`, `other` relabelled `Bus or
@@ -2155,9 +2103,9 @@ Hand-written, additive (no walk or drive expectation changed):
   `Can't bike to …`), or `by bike` / `cycle`?
 - **B7.** The tuning: maxAge 90 s, `moving` above 12 m/s, maxRadius 600 m,
   spread 30 min, noNetPad 2 min, 30 km/h straight line, the hill factor
-  (1.5, then **1.2** after the review), the cell pad (150 s, then **75 s**)
-  and the straddle limit (**480 s**). The measured bands are in the
-  [review](#review-2026-12-07-the-first-bike-table): a handful of timed
+  (**1.2**; the first table's 1.5), the cell pad (**75 s**; the first 150 s)
+  and the straddle limit (**480 s**). The measured bands are in
+  [the first bike table](#the-first-bike-table): a handful of timed
   rides should settle them before tuning is called done.
 - **B12.** At the terminal by bike (built: only the walk gates' 100 m
   `atTerminal` says so, never the bike band; and On my way by bike never
@@ -2177,7 +2125,7 @@ Hand-written, additive (no walk or drive expectation changed):
   there, the usual time). Or the spec's later "refinement of cells that
   straddle a barrier" (finer bike cells near the water)?
 - **B8.** `Walk or drive` stays walk-or-drive (built). A `Walk or bike`
-  mode is not proposed. **Superseded 2026-12-08:** `Walk or drive` itself
+  mode is not proposed. **Superseded:** `Walk or drive` itself
   was removed in 1.1 (commute-model.md "Getting there").
 - **B9.** Coverage ±8 km at about 250 m (built in the format), or ±6 km to
   save space?
@@ -2186,11 +2134,10 @@ Hand-written, additive (no walk or drive expectation changed):
 - **B11.** Bike capacity per boat (full bike racks) stays an idea, not a
   rule (built: nothing models it).
 
-### Review 2026-12-07: the first bike table
+### The first bike table
 
-The first bike table, `tt-261205-50579de0` (built and copied into the
-apps, never released), was reviewed against the code and the table itself.
-What it found, and what changed:
+The first bike table, `tt-261205-50579de0` (never released), had three
+problems. Each set a rule:
 
 - **"At the terminal" and "arrived" from a bike band (blocker).** The
   engines treated a firm bike reach 0 as at the gate (basis 0) and, on the
@@ -2224,18 +2171,10 @@ What it found, and what changed:
   fails the build when the bound drifts back up. The new
   table's sample bands are below. The 3 min age pad and the 1 min boarding
   stay: they are engine constants, pinned by fixtures.
-- **Docs, parity and copy (minor):** the status notes, Angel Island, the
-  privacy inventory and the store text (`walk, bike or drive`), ideas.md;
-  Android now passes the other end's band (the other-end rule) and refuses
-  a malformed bike layer at load, as Apple and the web do; the glyph
-  decision is B14 (`Not walking?` has since given way to the `Getting
-  there` row); the `I'm quick` line is mode-neutral
-  (`I get going and don't hang about.`); the licenses page no longer says
-  no road reaches Angel Island.
 
 Sample bands on **`tt-261205-c541f28d`** (web engine, 10 m accuracy, age 0, pace
 `About right`; `bike` is the band label's `lo–hi` including the boarding
-minute, the 3 min age pad and the crossing delay; UNVERIFIED: no timed
+minute, the 3 min age pad and the crossing delay; not checked: no timed
 ride yet):
 
 | From | walk (`tt-261205-c541f28d`) | bike (first table) | bike (`tt-261205-c541f28d`) |
@@ -2261,7 +2200,7 @@ and 5.0 min from Oakland's 1 km point; the band's `hi` also covers the
 farthest corner of its 250 m cell, every bike point, the 3 min age pad and
 the boarding minute. `noRoute` rows are bike cells the straddle rule left
 254 (at the Jack London dock, and 2 km west of Larkspur, why there is
-UNVERIFIED);
+Not checked);
 the rider there keeps the usual time, and at a dock `atTerminal` still
 says `You're at the dock`. A bike's reach 0 still covers about 515 m
 (619 m and 652 m at the Ferry Building's two entries), which is why it is
@@ -2325,7 +2264,7 @@ scenario `expect.text`, `expect.spoken`, `footnoteSegments` and
     estimates; `bike`, `transit` and `other` keep typed minutes. A saved
     window that bikes stays the rider's own minutes, as migration keeps them
     (`ownTime`, [Bike](#bike) B4): bike estimates come only through `Getting
-    there` = `Bike` (engines built 2026-12-07; the Apple and Android route
+    there` = `Bike` (the Apple and Android route
     for a saved window keeps bike typed-only, pinned by their
     `aCommuteThatBikes…` and `HereReminderTest` cases).
   - `ownMinutes` is true, so a commuter at their usual origin or closer
@@ -2467,8 +2406,7 @@ When a fix is taken:
 4. While visible, at `band.observedAt + maxAge − 45 s`: 75 s for walk,
    45 s for drive. With the 15 s timeout, a new band normally lands before
    the old one expires, so the footnote doesn't flicker.
-5. **Owner decision 2026-12-06 (WhenBoat on iPhone and Android, an active
-   trip only):** while a trip the rider started with On my way runs, until
+5. **WhenBoat on iPhone and Android, an active trip only:** while a trip the rider started with On my way runs, until
    [the gate](live-activity.md#the-gate-when-location-must-stop) stops it;
    at most one evaluation every 20 s.
 
@@ -2481,8 +2419,8 @@ Fixes are one-shot only, never continuous updates, except during that trip:
   reminders or reconcile. The trip's own session (iOS
   `CLBackgroundActivitySession`) or location service (Android), started by
   a rider's tap inside WhenBoat and never by a URL, is the only background
-  source (owner decision 2026-12-06).
-- **Web board (owner decision 2026-12-06):** the same triggers, with no
+  source.
+- **Web board:** the same triggers, with no
   pull to refresh. The page becoming visible is the show (its first render,
   `visibilitychange` to visible, a `pageshow` from the back/forward cache).
   A hidden page never starts a fix, and a result that arrives after a hide,
@@ -2506,10 +2444,10 @@ Fixes are one-shot only, never continuous updates, except during that trip:
 
 | Platform | v1 | How |
 |---|---|---|
-| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). **Owner decision 2026-12-06:** WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.requestLocation()`, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`; a reading from before the ask is skipped and one more `requestLocation()` follows a second later (until a new reading or the timeout), as the web's `maximumAge: 0`. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (UNVERIFIED how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
-| Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (owner decision 2026-12-06; Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation`, used until 2026-12-07, returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is UNVERIFIED. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are UNVERIFIED. The location button comes with targetSdk 37. |
-| Web board (whenboat.app) | **yes (owner decision 2026-12-06)** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, read for location only while the switch is on (since 2026-12-08 also fetched once per page load with the switch off, for the directions link's point: [directions.md](../design/directions.md#web-board)), kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, UNVERIFIED on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
-| Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception (owner decision 2026-12-06):** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. |
+| iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.requestLocation()`, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`; a reading from before the ask is skipped and one more `requestLocation()` follows a second later (until a new reading or the timeout), as the web's `maximumAge: 0`. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
+| Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation` (no longer used) returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is not checked. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are not checked. The location button comes with targetSdk 37. |
+| Web board (whenboat.app) | **yes** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, read for location only while the switch is on (since 2026-12-08 also fetched once per page load with the switch off, for the directions link's point: [directions.md](../design/directions.md#web-board)), kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, not checked on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
+| Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception:** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. |
 
 Store labels:
 
@@ -2586,12 +2524,12 @@ Store labels:
     - iPhone and iPad, When In Use;
     - Android COARSE + FINE;
     - the web board (whenboat.app): the browser's geolocation permission
-      (owner decision 2026-12-06);
+     ;
     - why, and that it's asked only from the Settings toggle;
     - "never on Mac, watch, widgets, Lock Screen, Live Activity,
       complications, the tile, the menu bar, intents or whenboat.com; no
       background location".
-  - **Network (web board, owner decision 2026-12-06):** `GET
+  - **Network (web board):** `GET
     /data/sfbay-travel.deflate` from whenboat.app itself, only while the
     switch is on: the same file for everyone, never chosen by position.
   - **Embedded:** a new row for `sfbay-travel.deflate` + `.json` (OSM,
@@ -2728,8 +2666,8 @@ Store labels:
       gives `lo ≥ 29` and `reach ≥ 17`, never the 4–8 min a straight line
       would suggest.
   20. Mode `transit` or `other`: `notEstimated`. An unknown terminal, or
-      `apiVersion` 2: `noTable`. (Mode `bike` was `notEstimated` until the
-      2026-12-07 spec; its cases are in [Fixtures (bike)](#fixtures-bike).)
+      `apiVersion` 2: `noTable`. (Mode `bike` has its own
+      cases, in [Fixtures (bike)](#fixtures-bike).)
   21. Any lookup on the synthetic table gives `demo.table: true`. An
       injected fix gives `demo.location: true`.
   22. `confident`:
@@ -2826,7 +2764,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
   amended to point here. Its "Main Street ↔ Jack London Square ~650 m"
   pair should be re-checked once GTFS coordinates are read: the ~0.7 km
   cross-estuary pairs look like Bohol Circle ↔ Oakland or Jack London
-  (UNVERIFIED).
+  (not checked).
 
 ### C. `reminders` additions (Apple, Android, web)
 
@@ -2885,11 +2823,11 @@ unless noted. `held` is given when it's not simply the band's candidate.
    in-memory checks (logs, containers, backups, network, process death).
 8. **Privacy, store, licenses and site copy**, in the same change as step
    7.
-9. **Later** (bike is built: [Bike](#bike); the web board UI moved into
-   v1 by owner decision 2026-12-06, see the platform table):
+9. **Later** (bike is built: [Bike](#bike); the web board UI is in v1,
+   see the platform table):
    - reminder notices;
    - refinement of cells that straddle a barrier (bike cells that hold
-     both shores are 254 for now: [Bike](#bike), B15);
+     both shores are 254: [Bike](#bike), B15);
    - off-peak drive bounds;
    - a slower-walker setting;
    - a table versioned through R2.
@@ -2924,7 +2862,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
      on-site survey, GTFS), never commercial imagery.
    - Set the per-terminal drop-off, park-and-walk, approach delay (SF) and
      crossing delay (Oakland and Jack London: how long do trains block
-     Embarcadero West? UNVERIFIED).
+     Embarcadero West? Not checked).
    - Coordinates stay out of the terminals API contract in v1
      (recommended).
 6. **Coverage.**
@@ -2941,9 +2879,8 @@ unless noted. `held` is given when it's not simply the band's candidate.
    - Recommended: yes.
    - "More time when you're closer" would be a separate rule, with its own
      fixtures and decision.
-   - **Review:** the first draft allowed one later move per visit. Both
-     reviews showed it breaks invariant 4 (a wrong first fix, a reopen
-     resetting it), so it's withdrawn.
+   - One later move per visit is not allowed: it breaks invariant 4 (a
+     wrong first fix, a reopen resetting it).
 9. **"Can't make it" test.**
    - Recommended:
      - a running bound (10 km/h walk; 0.7 × lower-bound free flow for
@@ -2960,7 +2897,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
       `lastChance` state later.
 11. **Surfaces.**
     - v1 on iPhone, iPad and Android phones (both apps); the web board
-      later. **Owner decision 2026-12-06:** the web board (whenboat.app)
+      later. The web board (whenboat.app)
       too ("the web version should ask for location permissions and do the
       same things"); whenboat.com never.
     - Never on Mac, watch, widgets, intents, Siri, Shortcuts or Control
@@ -2980,7 +2917,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
     - The `/licenses#travel` paragraph.
     - The attribution segment (`© OpenStreetMap contributors`, recommended,
       vs a shorter form).
-14. **Tuning** (all UNVERIFIED), pinned by fixtures once chosen:
+14. **Tuning** (all unchecked), pinned by fixtures once chosen:
     - paces: 4, 6 and 10 km/h;
     - radius caps: 300 m and 1.5 km;
     - fix ages: 120 s and 90 s, and the age pads;
@@ -2998,12 +2935,11 @@ unless noted. `held` is given when it's not simply the band's candidate.
       Alameda Access Project is adding a Webster-side path).
     - Bundled only, or also versioned in R2?
 16. **Later features.**
-    - Bike estimates: specced with fixtures 2026-12-07 ([Bike](#bike),
-      owner questions B1 to B11).
+    - Bike estimates: built ([Bike](#bike), questions B1 to B11).
     - Another estimated mode (a scooter) needs its own `maxAge`,
       `maxRadius`, `maxSpread`, `noNetPad` and `moving` rule, as bike got,
       plus a routing profile with its data sources listed and a table-size check;
-      the agent-side steps are in
+      the steps are in
       [guides/travel-mode.md](../guides/travel-mode.md).
     - An in-app "move alert earlier" notice for an armed reminder when the
       leave-by from here is earlier.
@@ -3036,7 +2972,7 @@ unless noted. `held` is given when it's not simply the band's candidate.
     `android/app/src/main/kotlin/dev/whenboat/app/AppGraph.kt`;
   - `service/.data/routing/` (git-ignored): `config.yml`, `import.log`,
     `graph-cache/properties.txt`, `osm/*.md5`.
-- Reported by the accuracy review and not re-read for this revision:
+- Read once and not re-read:
   - GraphHopper 11.1 `SPTResource` (columns, `time_limit` in seconds,
     CH and LM disabled);
   - `FootAccessParser` and `CarAccessParser` (ferry handling);

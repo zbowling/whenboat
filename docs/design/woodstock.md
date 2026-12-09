@@ -6,8 +6,7 @@ service). It's a variant of the WhenBoat apps, not a fork. It uses the same
 engine, fixtures, bundled timetable snapshot and API, and the shuttle keeps
 working in the main WhenBoat app unchanged.
 
-The owner chose study **D, "Harbor night"** on 2026-12-05. This page turns
-that study into a spec. It covers only what differs from the WhenBoat pages
+This page turns study **D, "Harbor night"** into a spec. It covers only what differs from the WhenBoat pages
 ([README](README.md), [tokens](tokens.md), [components](components.md),
 [surfaces](surfaces.md), [motion and accessibility](motion-accessibility.md)).
 Anything it doesn't mention is identical to WhenBoat.
@@ -18,14 +17,14 @@ Source: [`web/brand/studies/woodstock/d-harbor-night.html`](../../web/brand/stud
 The token values in that file's `.light`/`.dark` blocks, and the
 increased-contrast sets in its comment, are authoritative.
 
-**Status (2026-12-06).** Built on both platforms from the shared code: the
+**Built on both platforms** from the shared code: the
 Apple `Woodstock` target (iPhone and iPad) with its widget extension, and
 the Android `woodstock` product flavor (`com.whenboat.woodstock`), plus
 the icons (`make assets`, see [Icon](#icon)). What was verified, and on
 what, is in [../testing.md](../testing.md#woodstock-by-whenboat); the
 platform notes are in [../platforms/apple.md](../platforms/apple.md) and
 [../platforms/android.md](../platforms/android.md). Not built: the ride line
-(no engine string yet, see [Ride line](#ride-line)). Open owner decisions
+(no engine string, see [Ride line](#ride-line)). Open owner decisions
 are listed under [Pending owner decisions](#pending-owner-decisions).
 
 ## In one line
@@ -51,21 +50,19 @@ wave.
 - No operator branding, logos, colors or typefaces.
 - Rider-facing answer text comes from the engine, verbatim. The noun
   `ferry` stays in `5:26 ferry`, `Leave by 5:16 · 5:26 ferry` and the rest
-  (the owner hasn't decided yet whether to say `ferry` for the shuttle).
+  (whether to say `ferry` for the shuttle is an open decision).
 - Woodstock adds only these fixed UI labels: `Towards Oakland`,
   `Towards Alameda`, the two [dock labels](#dock-labels) and the settings
   labels below. None of them is an answer string. The footer's
   `8 min to the dock` is the engine's (`footnote.toDock`; Apple
   `WoodstockFooter`, Android `Shuttle.kt` `footnoteLine`).
 
-## How riders use it (owner, 2026-12-06)
+## How riders use it
 
-The owner, verbatim: "woodstock is not typically used for commuting. the
-regular ferries are. so in the woodstock app, people don't usually have
-regular boats. it also comes frequent enough it's more about just catching
-whatever one comes".
+The shuttle is rarely a commute: riders have no regular boat, and it runs
+often enough that they catch whichever one comes.
 
-What this means for design (guidance; nothing here is built yet unless it
+What this means for design (guidance; nothing here is built unless it
 says so):
 
 - **The answer is "whichever boat comes next".** There is no "your boat"
@@ -73,11 +70,11 @@ says so):
   it that way, and keep "usual" wording (for example `Past your usual
   leave time`) off Woodstock screens. The engine's browsing answer is the
   right one.
-  **Not done yet (knowingly deferred, 2026-12-06):** the engine's rule-2
+  **Not done (deferred):** the engine's rule-2
   note still reads `Past your usual leave time for the 5:04 ferry` in
   Woodstock, visibly and in the panel's spoken label, and the boat-progress
-  track now draws beside it on iPhone, iPad and Android. Changing it is an
-  engine change, fixtures first, and waits for the owner's wording (motion
+  track draws beside it on iPhone, iPad and Android. Changing it is an
+  engine change, fixtures first, and waits on the wording (motion
   spec [§10.3 and question 8](studies/motion/spec-draft.md#103-prerequisite-engine-changes-before-any-track-fixture)).
 - **Missing a boat is low-stakes.** The next one is about 20 minutes away.
   Motion and copy should feel relaxed: when you'd miss one, the next is
@@ -90,11 +87,11 @@ says so):
   A medium widget showing the next few boats is a natural follow-up.
 - **"From here" fits best.** Riders decide on the spot, so the location
   estimate ([../domain/travel-time.md](../domain/travel-time.md)) is
-  especially useful in Woodstock. Built 2026-12-06 in Woodstock on iOS and
+  especially useful in Woodstock. Built in Woodstock on iOS and
   Android: Settings, `From where you are`, opt-in and off by default.
 - **Reminders are secondary.** Keep them (someone may still plan a
   specific boat), but don't push them.
-- **Possible engine addition (owner decision):** a frequency hint such as
+- **Possible engine addition (open decision):** a frequency hint such as
   "every ~22 min" would need a new engine string pinned in the fixtures.
 - **Store and listing copy** already avoid commute language for Woodstock;
   keep it that way.
@@ -132,7 +129,7 @@ rules; the horn; the status-bar icon; the Demo markers.
 
 Names are the same on every platform. The page follows the system's
 light/dark setting, as WhenBoat does. Whether Woodstock should default to
-dark is an open owner decision, so don't add an appearance setting.
+dark is an open decision, so don't add an appearance setting.
 
 | Token | Light | Dark | Light, increased contrast | Dark, increased contrast | Use |
 |---|---|---|---|---|---|
@@ -196,7 +193,7 @@ Top to bottom, as in the study:
 4. The `Getting there` mode row, while location is in use
    ([mode-picker.md](mode-picker.md#woodstock): the same row as WhenBoat's,
    in Woodstock's roles: the chosen capsule `panel` with an `ink` ring and
-   glyph, the others `ink2`; built 2026-12-08 on iPhone, iPad and Android)
+   glyph, the others `ink2`; on iPhone, iPad and Android)
 5. Advisory banner, when there is one (as in
    [components.md](components.md#notices-after-a-cancellation-and-similar), colors from the role table)
 6. Answer panel (identical structure; colors from the role table)
@@ -225,7 +222,7 @@ shared components stay unchanged:
 
 ### Masthead
 
-- The owner's mark at 34 × 17, hull and funnel `ink`, speed dash `sea`
+- The WhenBoat mark at 34 × 17, hull and funnel `ink`, speed dash `sea`
   (Apple `WhenBoatMark(boat: ink, dash: sea)`; Android `Mark()` with the
   dash recolored to `sea`). Decorative, hidden from assistive tech.
 - 8 pt, then `Woodstock` in 17 bold `ink`, tracking −0.2 pt.
@@ -294,7 +291,7 @@ its selected state, not as two plain buttons.
   represents them as a tab row of the two drawn halves, so each
   accessibility frame matches its drawn half (a stacked segmented Picker
   put both side by side). Whether VoiceOver announces the tab-row trait
-  is unverified on a device, and this choice awaits the owner.
+  is not checked on a device, and this choice is an open decision.
 - **Android:** `Row(Modifier.selectableGroup())`, and on each half
   `Modifier.selectable(selected = …, role = Role.Tab, onClick = …)` with a
   48 dp minimum. TalkBack announces the label, `Selected` on the chosen half,
@@ -316,8 +313,8 @@ The WhenBoat transit route, with no captions and no flip.
 - **Ride line** between them: `7 min ride`, 13/18 regular `ink2`, 3 pt
   above and below.
 - No `EVENING · FROM` / `TO` labels: there are no commutes.
-- **Journey line (owner decision 2026-12-07):** as WhenBoat's
-  ([components.md](components.md#the-journey-line-owner-decision-2026-12-07)):
+- **Journey line:** as WhenBoat's
+  ([components.md](components.md#the-journey-line)):
   the engine's `You · 0.3 mi away · 6 min walk` above FROM with a dimmed
   You dot and a dotted leg (`ink2`), and the dots fading out after TO
   (`sea`). The ferry dash between the docks stays at full strength, so it
@@ -347,7 +344,7 @@ The WhenBoat transit route, with no captions and no flip.
 
 #### Dock labels
 
-Riders, the operator's own shuttle timetable and the approved design call
+Riders, the operator's own shuttle timetable and the design call
 the docks by their places, so the visible labels are:
 
 | Terminal id | Visible label | Official name (data, spoken after the label) |
@@ -361,8 +358,7 @@ the docks by their places, so the visible labels are:
 - **Use the dock labels in:** the route block, the timetable subtitle
   (`Alameda Landing → Jack London Square`), the reminder sheet's From and
   To rows, the settings labels and the widgets' destination.
-- **And in the reminder's words** (built 2026-12-09 after the store
-  review, on branch `store-app-fixes`; **owner to approve**, see
+- **And in the reminder's words** (waiting for the owner's approval:
   [Pending owner decisions](#pending-owner-decisions)): the
   sheet's alert card (`Alameda Landing → Jack London Square · 5:26 PM ferry
   · …`), the leave alert's body (`Leave now for the 5:26 PM ferry from
@@ -386,7 +382,7 @@ the docks by their places, so the visible labels are:
   the sailing named in the `Next: …` detail. With neither, or without an
   arrival time, leave the line out. The spoken form is `7 minute ride`.
 - **Not built.** Invariant 2 says rider-facing strings come from the
-  engine, and no engine function makes this one yet (2026-12-06). It needs
+  engine, and no engine function makes this one. It needs
   a ride label in the engine, pinned in `service/fixtures/` (for example
   beside `rowDays` in `labels/cases.json`), on all three engines before
   any UI shows it. Until then, the route block shows no ride line.
@@ -399,7 +395,7 @@ above.
 
 - The wave runs edge to edge in `sea` at 2 pt, the same path and box as
   WhenBoat's.
-- **The boat** is the owner's mark at 40 × 20, placed exactly as WhenBoat's
+- **The boat** is the WhenBoat mark at 40 × 20, placed exactly as WhenBoat's
   boat (tokens.md). Hull and funnel are filled with `boat`; the speed dash
   is `sea`. In the light sets, hull and funnel (window cut-outs included)
   get a 2.4-unit `edge` stroke in the mark's 100-unit grid (about 1 pt at
@@ -439,8 +435,8 @@ All engine strings, verbatim. No new strings and no new layouts.
 |---|---|
 | A boat is catchable | `Leave in` / `12 min` / `Leave by 5:16 · 5:26 ferry` / `Next option: leave 5:38` / `Remind me to leave` |
 | Under a minute | `Leave now` (40 bold `num`) |
-| Monday, and any day the pair has no trips (the engine's `noServiceToday`) | `No boats today` / `Next: tomorrow 7:20 AM ferry · leave by 7:10 AM`, as in study D: **no rows and no `Remind me to leave`**, and 30 pt between the words and the wave (`.quiet .wave` in the study). The switch, route block, `Full timetable ›` and footer stay. Owner decision 2026-12-06 ("no rows on Monday, match the study"). This is Woodstock only: WhenBoat keeps its rows in every state. |
-| After the last boat | `No more boats today` / the `Next: …` detail / `Last boat today was …` / `Remind me to leave` for the next morning's shuttle (on iPhone with its Lock Screen link, as for a catchable boat). Built on both apps (Android first, iOS from the 2026-12-07 parity pass); owner to confirm ([commute-model.md](../domain/commute-model.md) owner question J). |
+| Monday, and any day the pair has no trips (the engine's `noServiceToday`) | `No boats today` / `Next: tomorrow 7:20 AM ferry · leave by 7:10 AM`, as in study D: **no rows and no `Remind me to leave`**, and 30 pt between the words and the wave (`.quiet .wave` in the study). The switch, route block, `Full timetable ›` and footer stay. This is Woodstock only: WhenBoat keeps its rows in every state. |
+| After the last boat | `No more boats today` / the `Next: …` detail / `Last boat today was …` / `Remind me to leave` for the next morning's shuttle (on iPhone with its Lock Screen link, as for a catchable boat). Built on both apps; open question J in [commute-model.md](../domain/commute-model.md). |
 | Expired, unverified | `Timetable expired`, `Timetable unverified`, with their details. Never `No boats today`. |
 | Demo data | as above, plus `· Demo timetable` in the footer |
 
@@ -461,7 +457,7 @@ As in [components.md](components.md), with these changes:
   connects with the Oakland ferry gets the engine's line under it (`For the
   8:00 AM ferry to San Francisco`) in `ink2`, never yellow, and the engine's
   note (`WhenBoat's connections, from the timetable. Not guaranteed.`) sits
-  once at the top of the list. No glyph (owner question Q15). Rules:
+  once at the top of the list. No glyph (open question Q15). Rules:
   [connections.md](../domain/connections.md).
 - **Reminder sheet:** From and To use the dock labels. The steppers are the
   saved time to the FROM dock and the margin. The alert block is on
@@ -479,11 +475,10 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 1. **Your timing:** `Time to Alameda Landing`, `Time to Jack London Square`
    (minute steppers) and `Margin`. The study shows 8 and 2 as examples,
    not as defaults. In the commute model this is `Arrive early`, whose
-   default is **2** in Woodstock while WhenBoat's is 5 (owner decisions
-   2026-12-07: "2 minutes is fine"; `constants.buffer.woodstockDefault`;
-   commute-model.md "Arrive early defaults to 5" and owner question 21).
-   A 0 stored before that change becomes Woodstock's 2 once (owner
-   decision 2026-12-08, question 20); any other stored value is kept.
+   default is **2** in Woodstock while WhenBoat's is 5
+   (`constants.buffer.woodstockDefault`; commute-model.md "Arrive early
+   defaults to 5" and question 21). A stored 0 becomes Woodstock's 2 once
+   (question 20); any other stored value is kept.
 2. **Leave alerts:** Sound (`Boat horn` / `Quiet`), the horn preview, and
    the notification permission state, worded as in WhenBoat.
 3. **Display:** WhenBoat's `Wave motion` switch and the language setting,
@@ -501,7 +496,7 @@ A platform-native grouped form (SwiftUI `Form` / Material 3 list) with
 No Commutes or Mac sections. The 24-hour clock follows the
 system.
 
-**As built (checked 2026-12-07).** Both apps' timing section is now
+**As built.** Both apps' timing section is
 WhenBoat's trip-model one, in Woodstock's words, so `Getting there` offers
 the same options as WhenBoat (and so does the mode row on the main screen,
 under the same rule, writing the same setting):
@@ -572,7 +567,7 @@ direction setting of their own and no flip button.
   the increased-contrast one.
 - **Gallery copy:** the same as WhenBoat's (`Leave for the ferry`), with
   the description `When to leave for the ferry, from the timetable on this
-  device.` until the owner decides the noun.
+  device.` until the noun is decided.
 
 ## Notifications and sounds
 
@@ -598,7 +593,7 @@ text.
   a 100-unit grid with parts named `tile`, `sea`, `boat` (`hull`, `funnel`,
   `wake`). It redraws study D's app-icon panels: the study's wave, windowed
   so a crest sits at the center (x 50, y 65.6), stroked 2.78 units in dark
-  `sea` `#5E8DCC` and drawn past both edges. On it sits the owner's mark
+  `sea` `#5E8DCC` and drawn past both edges. On it sits the WhenBoat mark
   verbatim, scale 0.811, with the hull's center (mark x 50.5) on the crest
   and the keel resting on the stroke. The hull and funnel are `#FFC93C` and
   the speed dash is `#5E8DCC`. The tile is `#13243B`. Boat and wave
@@ -622,33 +617,32 @@ text.
 | `android/app/src/woodstock/res/mipmap-anydpi-v26/ic_launcher.xml`, `ic_launcher_round.xml` | The adaptive icon. The names match `src/main`, so the flavor overrides WhenBoat's icon and the manifest's `@mipmap/ic_launcher` needs no change. |
 | `android/store/woodstock/play-icon-512.png` | Play listing icon |
 
-Checked 2026-12-06: the asset catalog compiles with `actool` (iPhone and
+Checked: the asset catalog compiles with `actool` (iPhone and
 iPad, iOS 18) with no warnings, the Android resources compile with `aapt2`
 36.1.0, and a render beside the study's icon panel matches it. WhenBoat's
 generated files stayed byte-identical (42 files, SHA-256 before and after).
-Since then the icons have been seen on the iPhone 17 simulator's Home
-Screen (`docs/screenshots/woodstock/ios/home-screen-icon-dark.png`) and in
-the Android launcher's widget picker on the API 36.1 emulator. Not yet seen
-on a physical device.
+The icons have been seen on the iPhone 17 simulator's Home Screen
+(`docs/screenshots/woodstock/ios/home-screen-icon-dark.png`) and in the
+Android launcher's widget picker on the API 36.1 emulator, not on a
+physical device.
 
 ## Not in v1
 
 Apple Watch and complications, the Mac app and menu bar, the Live Activity
 and Dynamic Island, the Android live update, the Quick Settings tile,
-Control Center controls, app shortcuts, live boat position (the owner
-declined a Swiftly key for now), a web board, and plan-ahead (more of
-tomorrow in the evening, an open owner decision for both apps). Don't add
+Control Center controls, app shortcuts, live boat position (no Swiftly key), a web board, and plan-ahead (more of
+tomorrow in the evening, an open decision for both apps). Don't add
 them through shared code either. Gate WhenBoat-only surfaces off in the
 Woodstock target and flavor.
 
-**Lifted for Siri (owner, build 4):** two App Shortcuts, "When's the next
+**Siri:** two App Shortcuts, "When's the next
 shuttle in Woodstock?" and "Remind me for the next shuttle in Woodstock",
 with Woodstock's own `AppShortcutsProvider`. Their words are the engine's
 (`Voice.shuttle`, `Voice.reminded`, [../domain/siri.md](../domain/siri.md)):
 the data's short names and the noun `ferry`, as every engine string here.
 No controls. Built (`Woodstock/Intents`): spoken only, no snippet (no new
 layouts), a `SiriTipView` in Settings above Display, no app-name synonym
-yet (owner question in siri.md). The remind shortcut asks `Which way are
+(open question in siri.md). The remind shortcut asks `Which way are
 you going?` between the two ways (Siri's own chooser, no new layout),
 since the way the app shows is only where the rider went last.
 
@@ -659,7 +653,7 @@ but **off**: `LiveFeatures.woodstockCountdown` (WhenBoatKit) and
 target has no `NSSupportsLiveActivities`, the flavor manifest removes
 `POST_PROMOTED_NOTIFICATIONS`, and neither app offers `Show on Lock Screen`
 (`testShowOnLockScreenIsOffInWoodstock`, `woodstocksCountdownIsOffUntilApproved`
-on both). Turning it on is the owner's decision 13a below; On my way trips
+on both). Turning it on is open decision 13a below; On my way trips
 with location stay Later (13b).
 
 ## Pending owner decisions
@@ -669,20 +663,16 @@ These are noted here and not decided:
 - **The noun `ferry`** in engine strings for the shuttle (`5:26 ferry`,
   `Time to leave for the ferry`) and in the widget gallery copy. Until it's
   decided, keep the engine's wording.
-- **Light or dark by default.** Woodstock follows the system setting until
-  the owner decides.
+- **Light or dark by default.** Woodstock follows the system setting.
 - **The name** (`docs/release/checklist.md`, "Woodstock" name) and **no
   operator endorsement** (the About line covers the app side).
 - **Attribution placement.** WhenBoat's footnote names the operator; the
-  approved Woodstock footer doesn't, and the attribution sits in About.
-- **Dock labels in the reminder's words: the approach.** This page left
-  them to the owner ("would need an engine change"). The store review
-  (2026-12-09) found the alert card contradicting the From and To rows, and
-  branch `store-app-fixes` fixed it app-side: the apps plan the reminder on
-  a board `named` with the dock labels, with no engine change and no
-  fixture case. The owner approves that, or asks for the spec route
-  instead (the engine taking a terminal's display label, pinned in
-  `service/fixtures/build.mjs`).
+  Woodstock footer doesn't, and the attribution sits in About.
+- **Dock labels in the reminder's words: the approach.** The apps plan the
+  reminder on a board `named` with the dock labels, so the alert card
+  matches the From and To rows, with no engine change and no fixture case.
+  The other route is the engine taking a terminal's display label, pinned
+  in `service/fixtures/build.mjs`.
 - **Dock labels in Siri's words** (`When's the next shuttle`): they keep the
   data's short names.
 - **The next shuttle on the Lock Screen** (live-activity.md decision 13a,

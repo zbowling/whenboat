@@ -48,7 +48,7 @@ cross-platform recipe is
   WorkManager, `Advisories.kt`: the `/alerts` cache and dismissals,
   `DriverDefaults.kt`: each terminal's usual parking and boarding-line
   windows from the bundled travel table, read whatever the location switch
-  says and put on every plan through `UiInputs.driver`; provisional,
+  says and put on every plan through `UiInputs.driver`;
   `../docs/platforms/android.md` "Driver defaults"), `settings/` (DataStore + schema migrations), `reminders/`
   (alarms, channels, receivers, the retired commute heads-up (`HeadsUp.kt`,
   run only for `headsUp && !tripModel`); the live countdown: `LiveUpdate`,
@@ -86,10 +86,10 @@ cross-platform recipe is
   (`src/woodstock/res`) rename the app, give the widget its always-dark
   `widget_*` colours, and the generated icons (`make assets`, never edit).
   `src/woodstock/AndroidManifest.xml` removes the whenboat:// link
-  filter (no flavor claims an https link in v1), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
+  filter (no flavor claims an https link), the shortcuts, the QS tile, On my way (the trip's service, its permissions, receiver and alias) and `POST_PROMOTED_NOTIFICATIONS` (while its countdown is off).
 - Fixtures: `../service/fixtures` (read by relative path; never edit them).
 - The answer panel's foot is the stable rail (docs/design/track-continuum.md,
-  approved 2026-12-08, both flavors): `ui/TrackModel.kt` (pure: `TrackUi`
+  both flavors): `ui/TrackModel.kt` (pure: `TrackUi`
   with the engine's `continuum`, the rail key and the lane captions;
   `footTarget` from `continuumLayout`; how it moves: `footChange`,
   `glyphMotion`, `slideBeat`, `buoyMove`; taps and captions: `tapped`,
@@ -128,7 +128,7 @@ to watch a departure), `whenboat.demo.cancel=T1720` (synthetic realtime cancella
 `whenboat.demo.location=37795500,-122418700,10` (the injected fix, `Demo
 location`; the switch and the grant still apply).
 Emulators: create your own AVD for a run and delete it afterwards; never
-use or change the owner's running emulator (`emulator-5560`).
+use or change an emulator you didn't create (`emulator-5560` is in use).
 Live Updates (promoted countdown, status-bar chip) need an API 36.1 image;
 36.0 shows the notification unpromoted. The demo has no advisories; to see the
 banner on a device, serve `/alerts` to the debug build (see
@@ -163,8 +163,8 @@ advisory banner").
   hoisted by the screen). The panel above stays one stop with
   `track.panelSpoken`; never progress semantics. A tap wobbles the glyph
   (never its x; none under Remove animations) with the haptic and the
-  splash request. The splash goes through `SplashGate` only and has been
-  heard by nobody: don't ship it unheard. `res/raw/whenboat_splash.wav` is
+  splash request. The splash goes through `SplashGate` only. Check it by
+  ear before it ships (`../docs/testing.md`). `res/raw/whenboat_splash.wav` is
   `web/brand/splash/splash.wav` (`make assets`; `TrackPlayfulTest` compares
   the bytes).
 - App chrome is in strings.xml in six languages (`values`, `-es`,
@@ -198,8 +198,8 @@ advisory banner").
   `woodstock://` intents), and has no commutes, heads-up, shortcuts, tile or
   On my way (their channels aren't created). Its countdown, `Show on Lock
   Screen` under the answer (decision 13a: the next shuttle and the one
-  after; its alerts don't start one), is built but off until the owner
-  approves it (`LiveFeatures.WOODSTOCK_COUNTDOWN`).
+  after; its alerts don't start one), is built but off
+  (`LiveFeatures.WOODSTOCK_COUNTDOWN`).
 - Woodstock shows only the shuttle. Every pair passes `BrowseRoute.inProduct`
   (`RouteModel.kt`, from `variantRoutes`): `resolveRoute`, `defaultPair` (none
   rather than another route), `AppViewModel.setBrowse`, board and sailing
@@ -221,7 +221,7 @@ advisory banner").
   the app are system chronometers.
 - The route caption is `:core directionCaption` (or `BROWSING_CAPTION`); the
   commute editor shows `validateCommute` messages and can't save until empty.
-- The commute heads-up is retired (2026-12-07): it runs only for a migrated
+- The commute heads-up is retired: it runs only for a migrated
   setting (`headsUp && !tripModel`; new installs are `tripModel = true`).
   While it runs it never duplicates a one-off reminder for the same sailing.
   Every notification tap opens its sailing without entering browsing mode.
@@ -240,7 +240,7 @@ advisory banner").
   non-exported `.OnMyWay` alias from a notification action), never a link
   (`LiveTripSourceTest`); its location runs only in `TripService` while the
   gate (`TripGate`) holds, and nothing restores a trip with location after
-  the process ends. Not yet run on a device or emulator.
+  the process ends.
 - A row time never describes another day's boat without its day: main rows
   show `:core rowDay` under the time (labels fixture `rowDays`), timetable
   rows after midnight `:core dayLabel`, as on the web.
@@ -273,12 +273,12 @@ advisory banner").
   AlarmManager accepted it. An alert sounds once: the reminder is then kept
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
-- The commute model (`docs/domain/commute-model.md`, phase B): stored
+- The commute model (`docs/domain/commute-model.md`): stored
   settings are schema v10 (v8 added the one-time `Arrive early` reset, v10
   the way of getting there per terminal) with `tripModel` on, and the main screen shows the
   engine's trip (`ui/TripController.kt`), not a commute. `AppSettings()` in
-  code is still the commute-era shape, kept with its tests until the
-  cleanup; use `AppSettings.fresh()` for a new install. The trip memory, the
+  code is the commute-era shape, kept with its tests; use
+  `AppSettings.fresh()` for a new install. The trip memory, the
   pick and the decision live in `trips/TripStore.kt` under
   `noBackupFilesDir`: never in settings, never in a backup, never a
   coordinate. Widgets and the tile follow the decision, never the in-memory
@@ -286,11 +286,11 @@ advisory banner").
   path: `HereSession` takes every fix; a fix between close terminals gets
   one confirming fix 20 s later (`HereController.confirm`), and the gate
   result expires with its fix (120 s). Migration never moves a leave-by
-  later (`TerminalTime.drove`, `carriedMinutes`). Not yet run on a device.
+  later (`TerminalTime.drove`, `carriedMinutes`).
   Detail:
   [docs/platforms/android.md](../docs/platforms/android.md#the-commute-model-trips-pace-memory).
-- The journey line (`docs/domain/commute-model.md` "The journey line",
-  owner decision 2026-12-07; both flavors, main screen only): `:core
+- The journey line (`docs/domain/commute-model.md` "The journey line";
+  both flavors, main screen only): `:core
   youLine`'s `You · 0.6 mi away · 15 min walk` above FROM
   (`ui/JourneyModel.kt` gathers its inputs, `ui/JourneyRail.kt` draws it).
   Its basis is the footnote's own (`Answer.travel`), its distance the
@@ -326,8 +326,8 @@ advisory banner").
   timetable (`TimetableModel.connectionsOn` → `:core connections`, the
   engine's label and heard line verbatim, the note once above the list), never
   on main rows, widgets, the tile, the countdown, reminders or notifications.
-  The rule is `data/ConnectionRules.kt` (the fixtures' `config`) until the
-  catalog publishes it. `ink2`, no glyph, never Woodstock's yellow.
+  The rule is `data/ConnectionRules.kt` (the fixtures' `config`), not the
+  catalog. `ink2`, no glyph, never Woodstock's yellow.
 - Advisory banners (`docs/domain/advisories.md`): one per view, above the
   answer panel and above the timetable list, chosen by `:core
   selectAdvisories` from the cached `/alerts` list only. Fetched only while
@@ -383,7 +383,7 @@ advisory banner").
   off; settings v5), coarse + fine asked only from that switch, never
   `ACCESS_BACKGROUND_LOCATION`, no Play services. One-shot fixes only while
   the activity is visible (`LocationSource`), except during an On my way
-  trip (owner decision 2026-12-06): `AndroidLocationUpdates` inside
+  trip: `AndroidLocationUpdates` inside
   `TripService` until the gate stops it. `here/LocationSource.kt` is the only
   file that sees `android.location.Location`. Fix, bands and hold live in
   `AppGraph.here` memory only: never in SavedStateHandle, rememberSaveable,
@@ -404,22 +404,22 @@ advisory banner").
   non-null (location on and precise, Settings' own rule), writes what
   Settings writes (`choosingGettingThere`, which also clears an own-time
   FROM) and asks `Time to {FROM}` for `Bus or another way` without a typed
-  time. It replaced `Not walking?` and `GettingTherePicker`. Four choices
-  since 1.1: `Walk or drive` (`auto`) was removed (owner decision
-  2026-12-08). The way of getting there is remembered per terminal
+  time. It replaced `Not walking?` and `GettingTherePicker`. Four choices:
+  `Walk or drive` (`auto`) was removed in 1.1. The way of getting there is
+  remembered per terminal
   (`TerminalTime.gettingThere`; read it only through
   `AppSettings.gettingThereFrom(id)`): the row and Settings write the
   trip's FROM's, and settings v10 turns a stored `auto` into Drive at each
   driven terminal and the default walk (the memory's half in
   `AppGraph.settleTrips`).
 - No third-party SDKs, no analytics. No telemetry in
-  v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
+  v1: `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means
   `AppGraph.telemetry` is null (no `POST /v1/telemetry`, no
   `telemetry.json`; an earlier build's is deleted at start and on Reset), no
   `Share anonymous route counts` switch (`RouteCountsToggle`) and no
-  route-count copy (`resetExplain()`). A later build may turn it on, opt-in
-  only (`telemetryEnabled` defaults off; v4 turned every older "on" off).
+  route-count copy (`resetExplain()`). If it comes back it is opt-in only
+  (`telemetryEnabled` defaults off; v4 turned every older "on" off).
   `RouteCountsOffTest`, `WoodstockRouteCountsOffTest` and AppGraphTest's
   `v1*` cases fail if it comes back by accident.
 - The footnote, the main rows' words and the spoken answer come from
@@ -432,7 +432,7 @@ advisory banner").
   version, so a failed update never pairs a new catalog with old days.
 - Versions: `gradle/libs.versions.toml` (pinned) + `*/gradle.lockfile`.
   compileSdk/targetSdk 36 caps Compose BOM at 2026.06.01 (see catalog note);
-  `androidx.appfunctions` needs compileSdk 37 (see docs, follow-up).
+  `androidx.appfunctions` needs compileSdk 37 (see docs).
 - A full-timetable row is the engine's row words, like a main row
   (`computeAnswer(dayBoard).rows`: `5:20  leave 5:00 · arrives 5:45`, no day
   period in any column; TalkBack and the armed reminder keep it). The boat
@@ -445,8 +445,8 @@ advisory banner").
   by its pair as named now (`TimetableSnapshot.boardFor`).
 - Woodstock's `Full timetable` lists the boat you're on (no arrival, with
   its connection line); its main screen doesn't.
-- No https app link is claimed or parsed in v1 (no `autoVerify` until a
-  host publishes `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
+- No https app link is claimed or parsed (no `autoVerify`, which needs a
+  host publishing `assetlinks.json`; `DeepLinkTest`, service `config.test.ts`).
 - Third-party license texts live in `assets/licenses/` and are listed in
   `LICENSES` (`ui/LicenseEntry.kt`): a new license needs its text there, a
   row in `../THIRD_PARTY_NOTICES.md` and `/licenses`. Don't add packaging
@@ -464,13 +464,12 @@ verification).
 
 ## Several operators
 
-One region can hold several operators' boats (Golden Gate Ferry, live
-since 2026-12-07, beside San Francisco Bay Ferry). The rules are written once
+One region can hold several operators' boats (Golden Gate Ferry beside
+San Francisco Bay Ferry). The rules are written once
 in [leave-time.md](../docs/domain/leave-time.md#several-operators) and pinned
 by `service/fixtures/operators/cases.json`; the engine names (`pairOperators`,
 `operatorLine`, `operatorAlerts`, `locationApplies`) are in the feature
 skill's [platform map](../.agents/skills/whenboat-feature/references/platform-map.md).
 UI code never names an operator itself. Settings → About lists each
 operator's last date with `operatorRanges`. Screen-level tests on real two-operator data:
-`TwoOperatorModelTest`, `TwoOperatorScreenshotTest` (`TwoOperators.kt`; not
-yet run on an emulator).
+`TwoOperatorModelTest`, `TwoOperatorScreenshotTest` (`TwoOperators.kt`).

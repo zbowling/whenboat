@@ -1,7 +1,7 @@
 # WhenBoat design system
 
 > **Historical: the v1 design, kept as a record.** It was replaced by v3,
-> "Sky panel" (2026-12-05); the current system is [README.md](README.md),
+> "Sky panel"; the current system is [README.md](README.md),
 > and [history.md](history.md) says why. Nothing below describes the apps
 > today.
 
@@ -108,7 +108,7 @@ detail stay first.
 
 ## The mark and the icon
 
-The logo is the owner-supplied mark in
+The logo is the WhenBoat mark in
 [`web/brand/whenboat-wake.svg`](../../web/brand/whenboat-wake.svg), drawn on
 a 100-unit grid. It is a ferry moving right: three cabin windows, a wake
 swoosh carved into the hull, a raked funnel and one speed dash. The boat is
@@ -134,7 +134,7 @@ the outputs are committed:
 The icon is the navy boat on chart-paper ivory, or ivory on night navy for
 dark. It has no text, no gradient and no border. The mark reads at 24 px.
 
-The visual studies above were drawn before the owner's mark existed, so they
+The visual studies above were drawn before the WhenBoat mark existed, so they
 show an earlier placeholder silhouette.
 
 ## Motion

@@ -1,6 +1,6 @@
 # Connections: the water shuttle and the Oakland ferry
 
-> **Partly built (2026-12-06).** Built and passing: the fixtures
+> **Partly built.** Built and passing: the fixtures
 > (`service/fixtures/connections/cases.json`, every section of the
 > [Fixture plan](#fixture-plan) except the three Q5 `ours-*` cases), the
 > engine functions and strings in all three engines (Build order steps 2
@@ -10,23 +10,21 @@
 > only, towards Oakland only: the engine's line in `ink2` and the note at
 > the top, with no glyph. They use this page's defaults (T 7, M 25, South
 > San Francisco included, towards Alameda off). Not done: the design study
-> (step 5) was not run, so the glyph is still open
+> (step 5) was not run, so the glyph is open
 > ([Q15](#owner-questions)); and the service rule, catalog field and
 > OpenAPI (step 3) are unbuilt. Until step 3 ships, the six published
 > fields are hard-coded in each client (`Connections.rules` in
 > WhenBoatKit, `data/ConnectionRules.kt` on Android, `CONNECTION_RULES` in
 > `web/src/lib/config.ts`), and a test in each pins its copy to the
 > fixtures' `config`. The numbers come from the bundled timetable
-> `sb-2026-12-04-e226a46c` and the local GraphHopper. This page replaces
-> the earlier research draft, which proposed a longer transfer: 8 minutes
-> drops four of the operator's marks and 10 minutes drops five
+> `sb-2026-12-04-e226a46c` and the local GraphHopper. A longer transfer
+> drops the operator's marks: 8 minutes drops four and 10 minutes drops five
 > ([How T and M were set](#how-t-and-m-were-set)). Each open decision has
 > a default ([Owner questions](#owner-questions)).
 
-The owner, verbatim: "now some woodstock ferries are good making a connect
-to the oakland ferry to san francisco. we should highlight those in the
-timetable". Woodstock riders mostly catch whichever boat comes next
-([woodstock.md](../design/woodstock.md#how-riders-use-it-owner-2026-12-06)).
+Some Woodstock shuttles make a good connection with the Oakland ferry to
+San Francisco, and the timetable should highlight them. Woodstock riders mostly catch whichever boat comes next
+([woodstock.md](../design/woodstock.md#how-riders-use-it)).
 Someone going on to San Francisco is the exception. For them one shuttle is
 the right one, and the timetable should point it out without getting in
 everyone else's way.
@@ -186,7 +184,7 @@ WhenBoat's own walking paces are 4–5 km/h in the
 [access-estimate formula](leave-time.md#access-estimates-optional) (metres ×
 60 / (km/h × 1000), rounded up), and 4 km/h for the cautious end of the
 location estimate ([travel-time.md](travel-time.md), `hi`). So 379 m is **6
-min at 4 km/h** and 5 min at 5 km/h. Nobody has timed it yet, and nothing
+min at 4 km/h** and 5 min at 5 km/h. Nobody has timed it, and nothing
 here knows when SF Bay Ferry closes the gangway before departure.
 
 ## Definitions
@@ -219,10 +217,10 @@ here knows when SF Bay Ferry closes the gangway before departure.
   fitted to the operator's marks ([How T and M were set](#how-t-and-m-were-set)):
   - Towards Oakland, **T = 7 min**: the 379 m walk at 4 km/h (6 min), plus 1
     min to step off the shuttle. That's one minute more than the operator's
-    two tightest marks (D5, D6), and it is UNVERIFIED until the owner times
+    two tightest marks (D5, D6), and it is not checked until someone times
     the walk and the gangway close (Q1).
   - Towards Alameda, **T = 9 min**: the same 6-minute walk, plus 3 min to
-    get off a ferry at Oakland (UNVERIFIED; a full boat may take longer).
+    get off a ferry at Oakland (not timed; a full boat may take longer).
     There are no operator marks to check it against. It matters only if
     the owner opts in (Q5).
 - **Maximum wait M = 25 min,** in both directions. The rule's job is to name
@@ -416,9 +414,8 @@ fromFerry (F feeds S):
   in WhenBoat and in Woodstock alike. Woodstock shows no arrivals, so its
   row reads `departed` and then the line (heard: `6:10 PM ferry, departed.
   For the 6:30 PM ferry to San Francisco`); its main screen still has no
-  such row. Before 2026-12-06 Woodstock's timetable had no departed row,
-  so a rider who had just boarded lost the boat's line the
-  moment it left.
+  such row. Without the departed row, a rider who had just boarded would
+  lose the boat's line the moment it left.
 
 ## Against the operator's marks
 
@@ -594,13 +591,14 @@ The reasons:
   → 14:05 and 16:42 → 16:55), which is shorter than WhenBoat's cautious
   walk at 4 km/h. With T = 7 the 14:05 and the 16:55 get no shuttle: the
   one before each waits over M. The operator may well know its own
-  gangway timing. If the owner's timing shows 6 minutes is enough, T = 6
+  gangway timing. If timing shows 6 minutes is enough, T = 6
   restores both (Q1).
 - **`staleEvening`** (D1, D2, and possibly D3): the current evening ferries
   are 18:00, 18:30, 19:35 and 22:05, so the marked 18:32 waits 56 minutes,
   and the 18:10 is the shuttle for the 18:30. The marks probably fit an
   older evening schedule: the page's shuttle times are dated March 10,
-  2026, and the feed's ferry period began 2026-11-02 (UNVERIFIED).
+  2026, and the feed's ferry period appears to begin 2026-11-02 (not
+  confirmed).
 - **`maxWait`** (D3, D4): the operator never marks a Tuesday-to-Thursday
   wait over 19 minutes, and these are 20 and 22. WhenBoat's 25 keeps the
   operator's weekend 20:38 → 21:10 (25), and no single cap gives both. 10:26
@@ -613,14 +611,14 @@ The reasons:
   rules it out as well. Only dropping the clause and raising M to 34 or more
   would label it, and then the 9:46 too. Every other current mark follows
   the latest-shuttle pattern, so this one is probably stale against an
-  older weekend ferry time (UNVERIFIED). On Friday the weekday and weekend
+  older weekend ferry time (not confirmed). On Friday the weekday and weekend
   10:05 coincide, so the same holds.
 - **`unmarkedFerry`** (D9, D10): the operator marks no shuttle for the
   weekend 14:55 and 17:15. Both are the first westbound Oakland departures
   of GTFS block `OA WKND3`, the same boat that runs the 18:35, 19:55 and
   21:10, whose shuttles the operator does mark (18:12, 19:32, 20:38). So the
   boat isn't new to the marks. Why these two aren't marked is unexplained
-  (UNVERIFIED): those two departures may have moved, or been added, after
+  (not confirmed): those two departures may have moved, or been added, after
   the marks were made.
 - **`fridayFerries`** (D12–D20, D22–D28): Friday's ferries run the weekday
   schedule, and the operator's one Fri–Sun mark set fits the weekend ones
@@ -642,10 +640,10 @@ tighter transfer than WhenBoat does.
   minutes, GraphHopper's own estimate is 4.6, and the operator's two
   tightest marks are 6, so 6 is plausible for a brisk walker. Nothing here
   allows for the gangway closing before departure, because nobody knows
-  when it closes (Q1). T is UNVERIFIED for an average walker until the
-  owner times it.
+  when it closes (Q1). T is not checked for an average walker until
+  someone times it.
 - **Towards Alameda, T = 9:** the same 6-minute walk, plus 3 minutes to get
-  off a ferry at Oakland (UNVERIFIED).
+  off a ferry at Oakland (not timed).
 - **The lower bound doesn't rest on the operator.** T = 7 comes from the
   walk. It doesn't depend on the operator's not marking 17:48 → 18:00 (5
   min), which is an evening non-mark and may be as stale as D1.
@@ -820,8 +818,7 @@ These are rider-facing, so they come from the engine and are pinned in
 
 ## Where it shows
 
-The owner asked to highlight these "in the timetable", and v1 does exactly
-that.
+v1 highlights these in the timetable and nowhere else.
 
 | Surface | v1 |
 |---|---|
@@ -863,7 +860,7 @@ It all works offline, and nothing about the rider leaves the device.
   `ink2`. An optional small connector glyph may lead the line, in `sea` in
   Woodstock and `blue` in WhenBoat. It's graphic only and hidden from
   assistive tech, and the words carry the meaning. Whether it's used is
-  decided in the study (Build order step 5) and approved by the owner.
+  decided in the study (Build order step 5).
 - **Quiet.** Close to half the rows on a day carry the line (11 of 24 on
   Tuesday to Thursday, 15 of 34 on Friday, 14 of 34 on Saturday and
   Sunday), so it must be the quietest text in the row. The operator uses a
@@ -943,7 +940,7 @@ It all works offline, and nothing about the rider leaves the device.
     stays. Store and marketing copy must not say "official connections".
 - **The transfer time is WhenBoat's cautious walk.** T towards Oakland is 7
   minutes, one more than the operator's tightest published transfer (6),
-  and it's UNVERIFIED for an average walker until the owner times the walk
+  and it's not checked for an average walker until someone times the walk
   and the gangway close. Realtime only removes, a delay never helps, a
   cancellation is final, and missing or unverified data gives no label.
 - **Synthetic data** gets connections by the same rule, and shows the Demo
@@ -1214,7 +1211,7 @@ shape (no operator marks, so no `marks` or `differences`):
    the Tuesday-to-Thursday and Friday timetables in Woodstock's Harbor
    night (light and dark) and in WhenBoat's Sky panel, at the default text
    size and at AX1, with the label line, the optional glyph and the note.
-   Show it to the owner and get approval.
+   Get it approved.
 6. **Surfaces** (timetables only):
    - the boards for the ferry pairs, from the cached day files;
    - Woodstock's `Full timetable` (Apple and Android);
@@ -1256,8 +1253,8 @@ Each has a default, so building can start without the answers.
    reproduces both Tuesday-to-Thursday `^` marks and the Friday one. It
    affects a few weekday trips. The other choice is the Ferry Building
    only, which makes a row's output a single connection or none.
-5. **Towards Alameda: off in v1 unless you opt in.** You asked about
-   connecting "to the oakland ferry to san francisco", and the operator
+5. **Towards Alameda: off in v1 unless turned on.** The need is the
+   connection to the Oakland ferry to San Francisco, and the operator
    marks only that direction. Turning it on adds labels to 10 of 24 rows on
    Tuesday to Thursday, 14 of 33 on Friday and 8 of 33 on Saturday and
    Sunday in Towards Alameda. Its wording is `After the 9:20 ferry from San
@@ -1268,8 +1265,8 @@ Each has a default, so building can start without the answers.
    `WhenBoat's connections, from the timetable. Not guaranteed.` The
    alternative is `Connects with the 7:35 ferry to San Francisco`: longer
    (it wraps on most phones), and it sounds like the only boat that works.
-7. **Main-screen rows: not in v1.** You asked to "highlight those in the
-   timetable", and v1 does just that. Whether main-screen rows should carry
+7. **Main-screen rows: not in v1.** v1 highlights them in the timetable
+   only. Whether main-screen rows should carry
    the label too is a follow-up, to be answered from a study. On Tuesday to
    Thursday, 18 of the 22 three-row windows would contain a labelled row
    (25 of 32 on Friday, 31 of 32 on weekends), fixed 48 pt rows would

@@ -2,11 +2,10 @@
 
 ## Status: not in v1
 
-**Version 1 sends no route counts, on any app or site.** Owner decision
-(2026-12-06): "No telemetry in v1; opt-in later". That covers WhenBoat on
-iPhone, iPad, Mac and Apple Watch, WhenBoat for Android, Woodstock by
-WhenBoat on Apple and Android, the web board (whenboat.app) and
-whenboat.com.
+**Version 1 sends no route counts, on any app or site.** That covers
+WhenBoat on iPhone, iPad, Mac and Apple Watch, WhenBoat for Android,
+Woodstock by WhenBoat on Apple and Android, the web board (whenboat.app)
+and whenboat.com.
 
 Each platform keeps the code behind one build-time flag, **off** in v1:
 
@@ -45,9 +44,9 @@ policy (`web/src/pages/privacy.md`, which says it will say so first), the
 Store label and Play Data safety change from "no data collected") and the
 marketing copy. The design below is what the code behind the flags does.
 
-**Purpose.** The owner wants to know which terminal pairs people use and
-roughly where they use WhenBoat. The design answers those two questions
-and nothing else.
+**Purpose.** To learn which terminal pairs people use and roughly where
+they use WhenBoat. The design answers those two questions and nothing
+else.
 
 ### What would be sent
 

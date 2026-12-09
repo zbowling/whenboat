@@ -1,15 +1,13 @@
 # Google Play listing: WhenBoat
 
-> **Out of date (noted 2026-12-08):** this draft still describes saved
-> commutes, morning and evening windows and the walk timer, which build 3
-> replaced with the trip picked for you
+> **Out of date:** this draft describes saved commutes, morning and evening
+> windows and the walk timer, which the trip picked for you replaced
 > ([../../docs/domain/commute-model.md](../../docs/domain/commute-model.md)),
-> and names San Francisco Bay Ferry as the only operator, though Golden
-> Gate Ferry has been live since 2026-12-07
+> and names San Francisco Bay Ferry as the only operator
 > ([../../docs/state.md](../../docs/state.md) "Coverage").
 > Rewrite it from the iOS copy in
 > [../../docs/release/store-worksheet.md](../../docs/release/store-worksheet.md),
-> in Android's words, before the Play submission; the owner approves it.
+> in Android's words, before the Play submission.
 
 ## App name
 
@@ -74,10 +72,9 @@ operator's published schedules. WhenBoat is an independent app and is not
 affiliated with or endorsed by any ferry operator. Always check the operator
 for service changes.
 
-## Notes for the owner (not part of the listing)
+## Notes (not part of the listing)
 
-- The listing should describe only shipped features (it doesn't yet: see
-  the note at the top). The application id (`com.whenboat.app`), API host
+- The listing describes only shipped features (see the note at the top). The application id (`com.whenboat.app`), API host
   (`api.whenboat.com`) and web host (`whenboat.com`, for Privacy, Terms
   and Support) are set in `android/gradle.properties`. Check the operator
   attribution text against the apps before publishing ("Timetable data

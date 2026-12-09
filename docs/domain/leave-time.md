@@ -40,7 +40,7 @@ secondsLeft   = floor((leaveBy − now) / 1 s)      ← rounds toward "leave now
 - A delay never grants extra time. A fresh *earlier* estimate brings the
   deadline forward.
 - `lineMinutes` is the boarding-line allowance of
-  [travel-time.md "Driver defaults"](travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional):
+  [travel-time.md "Driver defaults"](travel-time.md#driver-defaults-provisional):
   0 unless the plan carries a `line` for its terminal, the sailing's
   scheduled departure is in one of its windows, and the plan drives with
   its parking kept apart (or the leave-by comes from a drive band). It
@@ -137,7 +137,7 @@ class, also for `noMoreToday`), in this order:
    - cannot (a confident band whose running bound, counted from the fix,
      arrives after `retainUntil`, plus 5 min on the day's last boat): `Can't
      walk to the 5:20 ferry in time`, `Can't drive to the 5:20 ferry in
-     time` or, by bike (specced 2026-12-07, travel-time.md "Bike"), `Can't
+     time` or, by bike (travel-time.md "Bike"), `Can't
      bike to the 5:20 ferry in time`;
    - no reach class, but the deadline came from location: `Past your leave
      time for the 5:20 ferry`.
@@ -200,8 +200,8 @@ listed).
     time`, `can't bike there in time`;
   - `past leave time`;
   - otherwise `leave 5:00` (heard `leave by 5:00 PM`).
-- **Arrival** on each row (owner decision 2026-12-06,
-  [commute-model.md section 4](commute-model.md#4-the-office-glance-leave-and-arrive-for-each-boat)):
+- **Arrival** on each row
+  ([commute-model.md section 4](commute-model.md#4-the-office-glance-leave-and-arrive-for-each-boat)):
   `arrives 5:45` (heard `arrives at 5:45 PM`) from the timetable's arrival
   at the destination, `arrivalLabel`; none on `cancelled`, `skips this
   stop`, `no boarding here`, `no drop-off at …` and `can't … there in
@@ -275,7 +275,7 @@ commute's. `reconcile(reminder, board, now)` is pure.
 board's sailing with its service date and trip id. A new timetable version
 can rename trip ids. SF Bay Ferry's ids embed the calendar period
 (`20261102_20270228_…`), so a changed period would rename every trip in it
-(UNVERIFIED across two real versions). So when the board verifies the
+(not yet seen across two real versions). So when the board verifies the
 reminder's service date (`service`/`noService`) and doesn't list its trip
 id, the sailing is the one on the board (built for the reminder's pair) with
 the same service date and the same scheduled departure as the saved one:
@@ -515,14 +515,14 @@ Built in all three engines and the service's `/departures`; pinned by
    location denied, approximate or a mode with no table, nothing is said,
    as everywhere.
 
-   **Since 2026-12-07 the table holds the data, and this rule is unchanged.**
-   The travel table now has Larkspur, Sausalito, Tiburon and Angel Island
+   **The table holds the data, and this rule is unchanged.**
+   The travel table has Larkspur, Sausalito, Tiburon and Angel Island
    (walk-only), so a pair **from** one of them is estimated like any other:
    Larkspur → San Francisco gets a band. It also has Golden Gate Ferry's
    own gates at the Ferry Building, as a second entry keyed
    `sf-ferry-building@goldengateferry`
    ([travel-time.md](travel-time.md#golden-gate-ferrys-terminals)). No
-   estimate reads that entry yet (the where-you-are rules read it only as
+   estimate reads that entry (the where-you-are rules read it only as
    more gates of the Ferry Building), so San Francisco → Larkspur still reads
    `no estimate from here`, and the two directions of that commute differ
    until it does. Lifting it is an engine change, fixtures first: choose the
@@ -530,8 +530,7 @@ Built in all three engines and the service's `/departures`; pinned by
    first operator, `slug@source` for another), and keep `no estimate` for a
    pair two operators run. **Not built.**
 
-   **The transcribed operators (2026-12-08) add two
-   more such pairs.** Treasure Island Ferry boards at the Ferry Building
+   **The transcribed operators add two more such pairs.** Treasure Island Ferry boards at the Ferry Building
    (its gate is the entry `sf-ferry-building@treasureislandferry`), and
    the Angel Island Tiburon Ferry shares Golden Gate Ferry's Angel Island
    landing. So San Francisco → Treasure Island and Angel Island →
@@ -588,15 +587,15 @@ The name says whose times these are and nothing else: no logo, no "official".
    whole pair (built), or the other operator's boats alone?
 4. San Francisco → Larkspur, Sausalito, Tiburon and Angel Island get no
    location estimate until an engine reads Golden Gate Ferry's own entry
-   (rule 9: the table has held Gates B and C since 2026-12-07, and the way
-   back is estimated). Near departure they say `no estimate from here`.
+   (rule 9: the table holds Gates B and C, and the way back is
+   estimated). Near departure they say `no estimate from here`.
    Ship that way, or hold those pairs until the engines read the entry?
 5. Settings → About shows each operator's last date, the engine's
    `operatorRanges` (`Golden Gate Ferry through Sun Jan 10`), the same on
    every platform and only with more than one operator. Is "through" the
    right word for a range that is partly carried forward?
-6. The full timetable and About on carried-forward dates (review
-   2026-12-07; this sharpens 1 and 5). The footnote follows the answer's
+6. The full timetable and About on carried-forward dates (this sharpens
+   1 and 5). The footnote follows the answer's
    date, so on Golden Gate's last verified day it reads `Golden Gate Ferry
    timetable` while the full timetable under it lists the carried days with
    nothing to tell them apart, and About reads `Golden Gate Ferry through
@@ -611,16 +610,15 @@ The name says whose times these are and nothing else: no logo, no "official".
    named San Francisco Bay Ferry. Drop the segment there, or name the
    `from` terminal's operators? Not changed. The web board adds its own
    line, "No direct ferry from Larkspur to Oakland in the current
-   timetable."; the apps don't (it isn't an engine string yet). On iPhone
-   the picker can no longer produce such a pair (2026-12-07); a shortcut
-   or a link still can.
+   timetable."; the apps don't (it isn't an engine string). On iPhone
+   the picker can't produce such a pair; a shortcut or a link still can.
 8. A boat that a later one overtakes. San Francisco → Larkspur has a 5:35
    pm boat by way of Tiburon that arrives at 6:50, after the 6:00 direct
    boat's 6:35 (the feed and the printed card agree). Between 5:10 and
    5:20 it is the headline, and before that the `Next option`, and the
    panel shows no arrival; the rows show both. Mark it (`arrives after
    the 6:00`), or skip it as the next option? Not built
-   ([commute-model.md](commute-model.md), owner question 11).
+   ([commute-model.md](commute-model.md), question 11).
 
 ## Widgets and other surfaces that can't tick
 
@@ -687,6 +685,6 @@ pinned by `service/fixtures/glance/cases.json`):
 - Not engine strings, so not pinned: layout joins of the pieces above
   (`Leave 5:00 · 5:20 ferry`, `5:20 ferry · Alameda Seaplane`), the static
   `LEAVE` / `Leave` / `Leave by` labels, the `to Alameda Seaplane` line
-  (owner decision pending), Demo markers (placement pending), the Live
+  (decision pending), Demo markers (placement pending), the Live
   Activity's `Time to leave` / `5:20 ferry cancelled` phases (Apple only;
   lifecycle pending) and the Mac menu bar's `12 min` (Apple only).

@@ -14,7 +14,7 @@ Commands: [`web/README.md`](../../web/README.md).
 | --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`                                           | `src/pages/index.astro`                  | Board. Route pickers and `<noscript>` are in the static HTML.                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `/privacy`, `/terms`, `/licenses`, `/support` | `src/pages/*.md` + `layouts/Legal.astro` | Final public text: no draft note and no `[OWNER: …]` placeholders (`e2e/a11y.spec.ts`, `site/e2e/pages.spec.ts`); the questions still open for the owner are in [release/checklist.md](../release/checklist.md). "Last updated" comes from each page's front matter. One source: whenboat.com renders the same Markdown (`web/site/content.config.ts`). In production the board links to `https://whenboat.com/<page>`, and this build's own copies name that URL as canonical. |
-| `/apps`                                       | `src/pages/apps.astro`                   | Store links from `src/data/store-links.json` (owner-configurable): the App Store since 2026-12-08; Google Play null ("not yet available on the …") until its listing is live.                                                                                                                                                                                                                                                                                                                                                                    |
+| `/apps`                                       | `src/pages/apps.astro`                   | Store links from `src/data/store-links.json` (owner-configurable): the App Store; Google Play null ("not yet available on the …") until its listing is live.                                                                                                                                                                                                                                                                                                                                                                    |
 | 404                                           | `src/pages/404.astro`                    | Served by `not_found_handling: "404-page"`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## How the board works
@@ -82,7 +82,7 @@ Keys (all prefixed `wb:` so Reset can remove exactly ours):
   written): the old catalog stays the latest while its day files answer,
   `catalogOf` has none for the new version, and the sync fails and retries.
 - **The terminal catalog goes with the timetable that answers**
-  (`DataCache.activeCatalog`, 2026-12-06). The board reads
+  (`DataCache.activeCatalog`). The board reads
   the catalog published with the version `boardFromCache` reads (the
   bundled timetable's own catalog when it answers), and reads it again
   before every render. So a new catalog that renames or retires a terminal
@@ -282,7 +282,7 @@ feeds it and keeps the dismissal keys; `main.ts` draws it.
 
 ### Connections in the timetable
 
-Built 2026-12-06 from [connections.md](../domain/connections.md), with its
+Built from [connections.md](../domain/connections.md), with its
 defaults: towards Oakland only, T 7, M 25, San Francisco and South San
 Francisco. It's display only, like an advisory. Nothing here feeds the
 answer, a row's words, the reminder sheet, an alert or a notification.
@@ -343,12 +343,11 @@ arrives at 5:22 PM. Remind me to leave`.
 Francisco and the 5:40 PM to South San Francisco`.
   - The note is a paragraph, read before the first day's heading. A
     connection is never a focus stop of its own.
-  - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) are
-    UNVERIFIED.
+  - Real screen readers (VoiceOver, NVDA, TalkBack on Chrome) aren't checked.
 
 ### Arrivals on the rows and the timetable
 
-Built 2026-12-06 from [commute-model.md](../domain/commute-model.md)
+Built from [commute-model.md](../domain/commute-model.md)
 section 4 with owner question 9's recommended answers (the v1 cut's item
 a): the timetable's arrival at the destination terminal, next to each
 row's words. Display only: it never changes the answer, a leave-by, a
@@ -410,13 +409,13 @@ for 4:58 PM. Edit or remove` once set); a row with no button reads its
   then in the timetable the connection's heard line from its own hidden
   span (never `past leave time est. 5:28, arrives at 5:45 PM`). The shown `·`
   and the time without a day period are never heard. Real screen readers
-  are UNVERIFIED.
+  aren't checked.
 
 ### The timetable beside the answer
 
-Built 2026-12-07 for the owner's "too much scrolling, days of schedules"
-(`client/tt-scroll.ts`, `board.css`). Real devices and screen readers are
-UNVERIFIED.
+Built so the timetable doesn't mean scrolling through days of schedules
+(`client/tt-scroll.ts`, `board.css`). Real devices and screen readers
+aren't checked.
 
 - **Two columns (from 720 px, `45em`).** `#tt-days` is its own scroll area
   inside `#tt-frame`. The column is sticky, at most the window's height
@@ -468,12 +467,11 @@ UNVERIFIED.
 
 ### The track (the stable rail, on the panel's foot)
 
-Built 2026-12-08 on the owner-approved track continuum
-([../design/track-continuum.md](../design/track-continuum.md), "Yes, build
-it", in 1.1, build 6; its owner questions B to J apply here too, each built
-with the spec's default). It replaces the 2026-12-06 track of the motion
-draft (its piecewise poses, the rescale cross-fade, the mirrored lingering
-boat and the sail-off are gone from the board). The panel's foot draws the
+Built on the track continuum
+([../design/track-continuum.md](../design/track-continuum.md); its
+questions B to J are built with the spec's defaults). It replaces the motion
+draft's track: its piecewise poses, the rescale cross-fade, the mirrored
+lingering boat and the sail-off are gone from the board. The panel's foot draws the
 engine's `continuum()` and `continuumLayout()` (`src/lib/engine/track.ts`,
 pinned by `service/fixtures/track/continuum.json`): the wave, **every
 boat on the timetable within the window W at its own time**, the lamp buoy
@@ -595,7 +593,7 @@ and the lane under the wave for captions and the boarding label.
     sentence; `trackLayout()` and the superseded fixture groups are gone
     (2026-12-09), and every panel on every platform draws the rail
     (track-continuum.md "What's built").
-- **UNVERIFIED:**
+- **Not checked:**
   - Safari and Firefox. Every track test runs in Chromium only: SVG
     `role`, `tabindex` and `:focus-visible` on a `rect`, the canvas
     measure against the SVG text's own width, and VoiceOver's and NVDA's
@@ -627,16 +625,16 @@ trip id doesn't fade or re-announce the answer.
 The board follows the commute model
 ([domain/commute-model.md](../domain/commute-model.md)): no saved commutes,
 no windows, no place names. The engine picks the trip (`chooseTrip`), and
-Settings holds a pace, a buffer and a time to each terminal. Built
-2026-12-07; **not yet checked on a real phone or with a real rider's stored
-data** (see [Not verified yet](#not-verified-yet)).
+Settings holds a pace, a buffer and a time to each terminal. **Not checked
+on a real phone or with a real rider's stored data** (see
+[Not verified](#not-verified)).
 
 **What is stored** (this browser's localStorage only; never in a URL, a
 request or the console):
 
 | Key                   | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Module            |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5 since 2026-12-07; a 0 stored at schema 6 (the board before 2026-12-08, default 0) becomes 5 once, for parity with the apps, and the schema written with it (7, now 8) is the marker; any other stored value, or a 0 chosen since, is kept (except that a rollback, or a tab left open from before the update, saves at schema 6, so a 0 it saves is reset once more on the next load; accepted), and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default (`Forget my trips` never touches `wb:prefs`); a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own, per terminal since 2026-12-08; a stored `auto`, the `Walk or drive` removed in 1.1, becomes per-terminal choices once at schema 9 (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there, since 2026-12-08; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
+| `wb:prefs` (schema 9) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5; a 0 stored at schema 6 (the board before 2026-12-08, default 0) becomes 5 once, for parity with the apps, and the schema written with it (7, now 8) is the marker; any other stored value, or a 0 chosen since, is kept (except that a rollback, or a tab left open from before the update, saves at schema 6, so a 0 it saves is reset once more on the next load; accepted), and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default (`Forget my trips` never touches `wb:prefs`); a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `bike`, `drive`, `other`: the default for a terminal with no way of its own, per terminal; a stored `auto`, the `Walk or drive` removed in 1.1, becomes per-terminal choices once at schema 9 (Drive at each terminal the rider drove to: `drove`, or a drive in `wb:trips`, read beside the preferences at load; the engine's `gettingThereMigration`), and the sanitizer reads any unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, `gettingThere` (its own way of getting there; none means the default), and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
 | `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks.                                                                                                                                                                                                                                                                                                                                                                         | `client/trips.ts` |
 | `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                           | `client/trips.ts` |
 | `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip). | `client/trips.ts` |
@@ -718,8 +716,8 @@ names the located terminal, `Not found yet` or `Location is off` in its
 brackets, drops the pick and goes back to automatic; while the browser blocks location for
 the site it asks nothing, leaves the switch as it was, and says `Location is
 off for WhenBoat` under the route. Under it, while location has placed the
-rider, the `Near you` group lists the engine's `nearYou` rows (2026-12-08;
-[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
+rider, the `Near you` group lists the engine's `nearYou` rows (
+[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals)):
 the located terminal or candidates, then the terminals within 30 minutes
 of the fix `nearHold` last acted on, the quickest way there first, at most
 4, and no group when that is one terminal or every terminal listed. `HereState` keeps that fix and the instant it
@@ -794,7 +792,7 @@ navigation, copied link or telemetry body contains them.
   the sailing, editable access and margin, the alert time and the engine's
   summary (`planReminder`), and says **"While this page is open — for alerts
   when the page is closed, use the WhenBoat app."**
-- **An open sheet stays live** (2026-12-06): every `render()`
+- **An open sheet stays live**: every `render()`
   redraws it (`sheet.update()`) from the same clock, data and in-memory fix
   as the board, so the alert time that passes turns into `Time to leave
 now`, and a fix that lands under it brings the cannot line, without
@@ -806,7 +804,7 @@ now`, and a fix that lands under it brings the cannot line, without
   offered boat's button, or to Close when none is offered, never to the
   page behind the dialog. When the sheet's own alert sounds (or is removed)
   while it is open, the `Boat horn set for 5:00 PM` line is cleared, so it
-  never sits under `Time to leave now` (2026-12-06).
+  never sits under `Time to leave now`.
 - **The alert's terminals are saved ids like any other**: before each
   reconcile they are read through `resolveId`, so a new timetable that
   renames a terminal keeps the alert on its boat under the new id
@@ -816,7 +814,7 @@ now`, and a fix that lands under it brings the cannot line, without
   terminals it was opened on, before every redraw (`SheetDeps.resolve`), and
   then finds its boat by day and departure, with or without an alert: a
   rename that lands while the sheet is open leaves it on its boat, still
-  armable (2026-12-06; `e2e/alert.spec.ts` "renames the
+  armable (`e2e/alert.spec.ts` "renames the
   terminal under an open sheet").
 - The sheet follows the design's reminder sheet: `Route and ferry`
   (From, To, Ferry), `Your timing` (minutes, margin, and a Sound choice:
@@ -923,8 +921,7 @@ longer in the timetable`) with up to two later boats
 
 ## From where you are (location)
 
-Owner direction for the commute model: "We should just ask for location."
-The board asks once, falls back quietly when the answer is no, and uses the
+The board asks for location once, falls back quietly when the answer is no, and uses the
 same engine as the apps (`near.ts`, `pace.ts`, `trip.ts`, `travel.ts`,
 `commute.ts`). whenboat.com never asks (`Permissions-Policy:
 geolocation=()` there). "On the way" progress (`live-activity.md`) is not
@@ -1042,8 +1039,8 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   shows: the trip, the terminal the rider was nearest (`near`, the pick's
   `at`) and the estimate's minutes and mode (`est`). A reload or a closed
   tab is process death.
-- **By bike** (built 2026-12-07; [travel-time.md "Bike"](../domain/travel-time.md#bike),
-  every number UNVERIFIED and `bikeBoardingMinutes` PROVISIONAL). `Bike` in
+- **By bike** ([travel-time.md "Bike"](../domain/travel-time.md#bike),
+  every number not checked and `bikeBoardingMinutes` PROVISIONAL). `Bike` in
   `Getting there` reads the table's bike layer through the engine, like
   walk and drive: `HereState` looks up all three modes for the
   from-terminal, `chooseMode` takes the bike band or none (the usual time,
@@ -1065,11 +1062,11 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   the tab title, share links and the whenboat.com clock. `reconcile` and
   `deliver` never see location.
 
-### The journey line (built 2026-12-07, UNVERIFIED beyond headless Chromium)
+### The journey line
 
-The board's route block carries the journey line
-([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line-owner-decision-2026-12-07),
-[components.md](../design/components.md#the-journey-line-owner-decision-2026-12-07)):
+Not checked beyond headless Chromium. The board's route block carries the journey line
+([commute-model.md "The journey line"](../domain/commute-model.md#the-journey-line),
+[components.md](../design/components.md#the-journey-line)):
 `You · 0.6 mi away · 26 min walk` above FROM, a dimmed You dot and a dotted
 leg into the FROM ring, and three blue dots fading out after TO.
 
@@ -1121,13 +1118,13 @@ leg into the FROM ring, and three blue dots fading out after TO.
   inputs"), `test/commute-answer.test.ts` (the answer's travel basis);
   screenshots `journey-*` in the screenshots project.
 - Not built on the web: whenboat.com's hero clock (it never asks for
-  location). UNVERIFIED: VoiceOver/TalkBack reading of the description in
+  location). Not checked: VoiceOver/TalkBack reading of the description in
   Safari and Chrome for Android; Safari and Firefox layout.
 
 ### The mode row: Getting there on the board
 
-Built 2026-12-08 from [design/mode-picker.md](../design/mode-picker.md);
-UNVERIFIED beyond headless Chromium (VoiceOver, TalkBack, Safari and
+Built from [design/mode-picker.md](../design/mode-picker.md);
+not checked beyond headless Chromium (VoiceOver, TalkBack, Safari and
 Firefox not tried).
 
 - **What.** `#modes` in `index.astro`, the last thing in `.route-block`:
@@ -1156,7 +1153,7 @@ Firefox not tried).
   journey line and the footnote say.
 - **A tap** (`chooseMode` in `main.ts`) is Settings' write, `setWay(FROM,
   way, true)` through `setPrefs` (`terminals[FROM].gettingThere`,
-  `gettingThereAsked: true`; per terminal since 2026-12-08, the default
+  `gettingThereAsked: true`; per terminal, the default
   and other terminals untouched), and the board redraws at once. Settings'
   radios make the same write for the trip's FROM (`deps.setWay`) and show
   `From {terminal}` under the question (`#s-getting-from`, the engine's
@@ -1258,8 +1255,8 @@ pinned by `service/fixtures/directions/cases.json`.
 
 ## Driver defaults (parking and the boarding line)
 
-Owner decision 2026-12-07, **provisional** (one real trip):
-[travel-time.md](../domain/travel-time.md#driver-defaults-owner-decision-2026-12-07-provisional).
+**Provisional** (one real trip):
+[travel-time.md](../domain/travel-time.md#driver-defaults-provisional).
 The engine decides which sailing takes the line and writes every word about
 it; the board only hands it the terminal's windows and starts the parking
 fields at the terminal's number.
@@ -1279,8 +1276,7 @@ fields at the terminal's number.
   8 min for the line on weekday departures 6:00–9:30; no other terminal has
   a line. **The bundle goes live with a web deploy and the apps read the
   table, so this must not deploy ahead of the apps' release** (the
-  spec's merge checklist: the table was re-shipped 2026-12-07, and the
-  three platforms go out together); until then web and apps would
+  spec's merge checklist: the three platforms go out together); until then web and apps would
   disagree.
 - **The plan.** Every plan is the engine's `commutePlan`, which `main.ts`
   gives `lineFor(from, zone, table's)` for a terminal with windows
@@ -1308,13 +1304,12 @@ fields at the terminal's number.
 - **Not on the web:** a control for the line (none anywhere), and the
   whenboat.com clock, which only browses on the generic minutes.
 - **The board's drive estimate** at Seaplane adds the re-shipped table's
-  12 min of parking (it was 6 until 2026-12-07); the line comes from the
+  12 min of parking; the line comes from the
   bundle.
 
 ## Telemetry
 
-**None in v1** (owner decision 2026-12-06: "No telemetry in v1; opt-in
-later"). `TELEMETRY_AVAILABLE` in `src/lib/config.ts` is the build-time
+**None in v1.** `TELEMETRY_AVAILABLE` in `src/lib/config.ts` is the build-time
 flag, and it is `false`:
 
 - `telemetryAllowed` is false whatever `wb:prefs` says (a schema 1 or 2
@@ -1366,8 +1361,8 @@ answers change before that build ships; see
   announces `{headline}. {detail}` with the times as shown. Apple and
   Android speak the engine's `spokenAnswer` (`Leave in 12 minutes. Leave
 work by 5:00 PM for the 5:20 PM ferry. …`); the engine computes the same
-  sentence here (`answer.spoken`), and the live region doesn't use it yet.
-  Everything else is heard as the apps say it (2026-12-06): a row's button
+  sentence here (`answer.spoken`), and the live region doesn't use it.
+  Everything else is heard as the apps say it: a row's button
   is `5:20 PM ferry, leave by 5:00 PM, arrives at 5:45 PM. Remind me to
 leave` (the engine's row `spoken` and `arrivalSpoken`, with day periods); the footnote's `#foot-heard` and the
   reminder sheet's caption read the engine's spoken segments (`12 to 30
@@ -1375,7 +1370,7 @@ minutes' walk from here, plus 5 minutes' margin. San Francisco Bay Ferry
 timetable`), with the shown words aria-hidden and the
   attribution link named `Copyright OpenStreetMap contributors`. The
   rows' table cells keep the shown words (`leave now · might make it`).
-- **Location (owner decision 2026-12-06), how the web differs from the
+- **Location, how the web differs from the
   apps:**
   - **No precise/approximate grant.** iOS Safari with Precise Location
     off, Chrome on Android with approximate only, and desktops on IP or
@@ -1428,8 +1423,8 @@ this data` open in a new tab: leaving the board would be process death
 'self'`, `style-src 'self'`, `connect-src 'self' <API origin>` (substituted
 from `PUBLIC_API_BASE` at build), `frame-ancestors 'none'`;
 `Referrer-Policy: no-referrer`; `Permissions-Policy` allowing geolocation
-for the board's own origin only (`geolocation=(self)`, owner decision
-2026-12-06: the Settings switch asks) and denying camera, microphone and
+for the board's own origin only (`geolocation=(self)`: the Settings
+switch asks) and denying camera, microphone and
 more; whenboat.com keeps `geolocation=()`; `nosniff`, `X-Frame-Options: DENY`, COOP/CORP.
 Astro is configured to emit no inline scripts or styles
 (`assetsInlineLimit: 0`, `inlineStylesheets: "never"`); the e2e suite runs
@@ -1450,8 +1445,8 @@ writes them to the job summary.
 
 ## Domains and deployment
 
-Owner decision (2026-12-06): **the board is whenboat.app; the marketing page
-and the legal and support pages are whenboat.com.** `src/data/domains.json`
+**The board is whenboat.app; the marketing page and the legal and support
+pages are whenboat.com.** `src/data/domains.json`
 holds all of them:
 
 | Key          | Value                      | Used for                                                                                                                                   |
@@ -1474,19 +1469,17 @@ holds all of them:
   origin. Share links use the page's own origin, so in production they are
   `https://whenboat.app/?from=…&to=…`.
 - **Worker:** `wrangler.jsonc` → `env.production` serves the `whenboat.app`
-  apex as a custom domain. Deployed 2026-12-06 as `whenboat-web` (version
-  `bd5c93b6`) on the owner's go-ahead. whenboat.com is the marketing site's
-  Worker, `whenboat-site`, deployed the same day (version `69b54af7`, on
-  whenboat.com and www.whenboat.com; `wrangler.site.jsonc`). Staging stays on
-  workers.dev; build it with
+  apex as a custom domain, as `whenboat-web`. whenboat.com is the marketing
+  site's Worker, `whenboat-site` (on whenboat.com and www.whenboat.com;
+  `wrangler.site.jsonc`). Staging runs on workers.dev; build it with
   `PUBLIC_API_BASE=<staging API> npm run deploy:staging`.
 - **Owner, in Cloudflare:** both zones on the owner's account; `www.` of
   each redirected to its apex if wanted (a Redirect Rule, status 301,
-  preserving path and query). The earlier plan, a whenboat.app →
-  whenboat.com redirect, is withdrawn: don't create it.
+  preserving path and query). Don't create a whenboat.app → whenboat.com
+  redirect.
 - **Other clients:** Android claims no verified app links in v1 (its
-  manifest's `/board` and `/sailing/{id}` claim on whenboat.com was removed
-  on 2026-12-06: no host serves those paths or `assetlinks.json`;
+  manifest's `/board` and `/sailing/{id}` claim on whenboat.com is gone:
+  no host serves those paths or `assetlinks.json`;
   `whenboat.webHost` in `android/gradle.properties` is only the legal
   pages' host). The Apple apps claim no universal links;
   the comment in `apple/Config/Base.xcconfig` still describes the
@@ -1495,7 +1488,7 @@ holds all of them:
 
 ## Tests
 
-**Commute model (2026-12-07).** The entries below that name saved commutes,
+**Commute model.** The entries below that name saved commutes,
 commute windows, `planFor`, the parking stepper, `Save`/`Cancel` or the
 `+ 5 min margin` footnote describe the build before; the specs they name
 were rewritten for the model and now check what this paragraph lists. All
@@ -1536,7 +1529,7 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   fixes and a missing table (the usual time, no comment), a hidden page,
   the confirming fix and the hold's release, the sheet's default and
   caption, off/on/Reset, and the real Geolocation API (granted, blocked).
-  By bike (2026-12-07): the bike estimate from the synthetic dock's bike
+  By bike: the bike estimate from the synthetic dock's bike
   layer (`16 min bike ride from here`, the rows, the sheet's default and
   caption, Bike checked), `can't bike there in time` with its note, row
   name and sheet line, and a table with no bike layer giving the usual
@@ -1544,12 +1537,12 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   `test/trips.test.ts`: a bike `est` survives the round trip and reads
   `16 min bike ride away`.
 - `npm run screenshots`: `mobile-location-bike` (light and dark),
-  `mobile-location-cant-bike` and `mobile-location-settings-bike` are new
-  (2026-12-07); `mobile-ask`, `mobile-settings-timing` and
-  `mobile-settings-trips` are new; `mobile-settings-errors` and
-  `mobile-settings-drive` are gone with the commute editor.
+  `mobile-location-cant-bike`, `mobile-location-settings-bike`,
+  `mobile-ask`, `mobile-settings-timing` and `mobile-settings-trips`.
+  `mobile-settings-errors` and `mobile-settings-drive` are gone with the
+  commute editor.
 
-- The track, the stable rail (2026-12-08): `test/track-motion.test.ts`
+- The track, the stable rail: `test/track-motion.test.ts`
   (the motion model against `continuum.json` `motion`: the view numbers
   and the draw order with the buoy in front of missed and departed boats;
   **no boat moves on a mode switch** in Drive, Walk, Bike and Bus or
@@ -1577,7 +1570,7 @@ early`'s limits; `Your timing` with location off and on; a terminal the
   dark, a tapped boat and the buoy, the keyboard, 320 px, the largest text,
   es, zh-Hant, past your leave time, boarding, departed, and a mode
   switch's start, mid-slide, end and Reduce Motion). Chromium only
-  (UNVERIFIED in Safari and Firefox).
+  (not checked in Safari and Firefox).
 - Vitest: the shared golden fixtures (engine: scenarios with
   `expect.nextChange`, `spoken`, `footnoteSegments`, `footnoteSpoken` and
   `rows` (with each row's `arrival` and `arrivalSpoken`) and `departed`,
@@ -1967,7 +1960,7 @@ follow `docs/design/components.md`; screenshots: `docs/screenshots/web/`.
   a button stretched over the row with `::after`: WebKit doesn't make a
   `<tbody>` the containing block of an absolutely positioned box, so on
   iPhone Safari every stretched timetable button covered the top of the
-  page and any tap opened the last row's sheet (fixed 2026-12-08). The
+  page and any tap opened the last row's sheet. The
   `webkit` Playwright project (`iPhone 15`, `e2e/row-tap.spec.ts`) runs
   these taps in mobile WebKit; departed rows have no button and don't
   react. A boat that departs on another day
@@ -2031,10 +2024,10 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   `mobile-zoom-200*.png`, `mobile-text-22.png`.
 - **Narrow screens.** At ≤ 360 px the gutter is 16 and the panel keeps its
   16 side margin (tokens.md); it was 8 before.
-- **Masthead.** Mark + wordmark + gear, as in the studies. (The owner's
-  "just the icon" applies to the Mac menu bar, which the web doesn't have.)
+- **Masthead.** Mark + wordmark + gear, as in the studies. (The icon-only
+  mark is for the Mac menu bar, which the web doesn't have.)
 
-## Not verified yet
+## Not verified
 
 - **Directions (built 2026-12-08) are UNVERIFIED beyond headless
   Chromium:** that `maps.apple.com/directions` opens Apple Maps from
@@ -2042,7 +2035,7 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   Google's link opens the Google Maps app where installed, and how a
   screen reader reads the link inside the journey line.
 
-- **The commute model on the board (built 2026-12-07) is UNVERIFIED beyond
+- **The commute model on the board isn't checked beyond
   headless Chromium:** no real phone, no real browser prompt, no real
   rider's stored preferences. In particular: the migration against a real
   browser's `wb:prefs` from the deployed build; the ask card and the
@@ -2064,7 +2057,7 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   Seaplane Lagoon, as on the apps), with no caption, never a look; the
   caption waits on a show's first frame (`FIRST_FRAME_MS`), and `Remind me
   to leave` never shows at the gate.
-- **Bike on the board (built 2026-12-07) is UNVERIFIED beyond headless
+- **Bike on the board isn't checked beyond headless
   Chromium and the synthetic table:** no real ride timed against the
   shipped table's bike layer, no phone browser. The pace's lines (`I walk
   fast and don't hang about.`) are the engine's and speak of walking under
@@ -2089,7 +2082,7 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   browsers falls back to Helvetica/Arial (not checked).
 - The production domains themselves: `whenboat.app` (board),
   `whenboat.com` (marketing and legal) and `api.whenboat.com` are deployed
-  (2026-12-06; [state.md](../state.md)).
+  ([state.md](../state.md)).
 - Screen readers beyond axe and keyboard checks. That includes the
   connection's heard line in a timetable row
   ([Connections in the timetable](#connections-in-the-timetable)), which
@@ -2101,7 +2094,7 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   - `text-wrap: pretty` and `contain: inline-size`. A browser without
     them may leave a last word alone on a line, or widen the time column
     a little.
-- Location on real browsers and devices (UNVERIFIED): iOS Safari (the
+- Location on real browsers and devices (not checked): iOS Safari (the
   Permissions API's `prompt` until use, Precise Location off, the
   website and system prompts), Chrome on Android (approximate only,
   "Allow this time"), Firefox's temporary grant and whether its `query`
@@ -2109,9 +2102,8 @@ minmax(17.5rem, 1fr)`: the timetable never gets less than 280 px, so the
   each, that `GeolocationPosition.timestamp` is epoch milliseconds on the
   same clock as `Date.now()` (another epoch would make every fix `stale`
   or `future`: conservative, but the feature would silently never
-  estimate). Which location services each browser contacts is UNVERIFIED.
-  The battery cost of a high-accuracy fix every 75 s while visible is
-  UNVERIFIED.
+  estimate). Which location services each browser contacts isn't checked.
+  The battery cost of a high-accuracy fix every 75 s while visible isn't checked.
 - **Owner decision pending on that check:** if Safari does report
   `prompt` on every new visit, an iPhone or Mac Safari rider gets no
   estimate on a visit until they open Settings and tap `Use my location`

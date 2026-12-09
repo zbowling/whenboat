@@ -6,13 +6,13 @@ touch: your boat riding a single wave.
 
 ![Calm v3, "Sky panel", light and dark](studies/v3/calm-comparison.png)
 
-*(The owner chose B, "Sky panel": the right two frames.)*
+*(B, "Sky panel", is the right two frames.)*
 
 ## The screen
 
 From top to bottom:
 
-1. **Masthead.** The owner's mark and the wordmark "WhenBoat" on the left,
+1. **Masthead.** The mark and the wordmark "WhenBoat" on the left,
    a settings gear on the right. Nothing else.
 2. **Route.** Two stops joined by a dashed ferry line, in the transit-map
    style: a hollow dot for FROM, a filled dot for TO. The FROM label carries
@@ -47,8 +47,7 @@ From top to bottom:
   Only the logo isn't Helvetica.
 - **Motion stays on the track.** The v3 study had nothing move but a
   single 200 ms cross-fade when the answer switches to a different
-  sailing, and the boat never bobbed. Since 2026-12-06 (draft spec, built)
-  the answer panel's track also steps the boats a minute at a time, sails
+  sailing, and the boat never bobbed. The answer panel's track also steps the boats a minute at a time, sails
   them off at departure and, while `Wave motion` is on (the default),
   drifts the wave and bobs the boats; widgets, the Live Activity, the
   watch and the menu bar keep the still wave. With Reduce Motion the answer
@@ -65,8 +64,8 @@ From top to bottom:
 | [components.md](components.md) | Masthead, route, flip, answer panel, rows (every state), timetable, reminder sheet, notices, empty and error states, settings |
 | [surfaces.md](surfaces.md) | Widgets (small, medium, large, Lock Screen, Mac), Live Activity and Dynamic Island, Apple Watch, Mac menu bar, Android widget, tile and live update, web layouts |
 | [motion-accessibility.md](motion-accessibility.md) | The one transition, reduced motion, Dynamic Type and font scale, VoiceOver and TalkBack, contrast, RTL, keyboard |
-| [history.md](history.md) | How we got here: v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
-| [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons under the route, the same setting as Settings (design spec, 2026-12-08; built on Apple, Android and the web board) |
+| [history.md](history.md) | v1 printed timetable → v2 "Harbor Signal" (rejected as busy) → v3 calm (chosen) |
+| [mode-picker.md](mode-picker.md) | Getting there on the main screen: one row of mode icons under the route, the same setting as Settings (Apple, Android and the web board) |
 | [directions.md](directions.md) | Directions to the terminal: a quiet glyph after the journey line or the FROM name that opens the rider's map app (Apple Maps, Google Maps, Waze; Android's maps app; the web's link), the per-app links and modes, the iPhone sheet and Settings row (design spec, 2026-12-08, owner-approved; engine and fixtures built, screens not yet) |
 | [track-continuum.md](track-continuum.md) | The track continuum (the stable rail): every boat keeps its time place, a mode switch moves only the buoy, and a tap on any boat or the buoy says why it looks that way (owner-approved 2026-12-08, for 1.2; built in the engines and on every answer panel: Apple, Android and the web board) |
 | [woodstock.md](woodstock.md) | Woodstock by WhenBoat, the water-shuttle variant (study D "Harbor night"): its tokens, masthead, direction switch, dock labels, footer, widgets and icon, and what differs from WhenBoat |

@@ -1,17 +1,15 @@
 # Localization
 
-> Started 2026-12-08 at the owner's ask: "translate the whole app. Chinese,
-> Spanish, Tagalog, and Vietnamese (the most popular languages in the Bay
-> Area) ... Same with the marketing page. Language selector too."
-> Every translation here is a **machine translation** (written by an agent)
+> The whole app and the marketing site, in Chinese, Spanish, Tagalog and
+> Vietnamese (the most common languages in the Bay Area after English), with
+> a language selector. Every translation here is a **machine translation**
 > and is **unreviewed by native speakers**. Get a native-speaker pass per
 > language before calling it final; until then each language is "beta".
 >
-> Spanish has had a first native speaker's review (2026-12-08, from the
-> screenshots): the arrival label is the noun (`llegada 5:45`, not
+> Spanish has had a first native speaker's review, from the screenshots: the arrival label is the noun (`llegada 5:45`, not
 > `llega 5:45`), a sailing's label is `inicio de viaje a las 5:20` (not
 > `ferry de las 5:20`), and the trip hint asks `¿No es tu destino?`. The
-> glossary below has the three. Everything else in Spanish is still
+> glossary below has the three. Everything else in Spanish is
 > machine-translated.
 
 ## Languages
@@ -85,7 +83,7 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
 
 ### Catalog format
 
-`service/fixtures/strings/<id>.json` (built 2026-12-08; 394 keys):
+`service/fixtures/strings/<id>.json` (built; 394 keys):
 
 ```json
 {
@@ -158,7 +156,7 @@ catalog (`web/test/l10n.test.ts`).
 
 ## App and page chrome
 
-- **Web board** (whenboat.app; built 2026-12-08): its own words are a
+- **Web board** (whenboat.app; built): its own words are a
   string table per language, `web/src/lib/client/ui-strings.ts` (pages,
   components, Settings, the reminder sheet, notices, 404, Get the apps,
   aria-labels, titles and meta descriptions). The language is the first
@@ -174,7 +172,7 @@ catalog (`web/test/l10n.test.ts`).
   legal pages (privacy, terms, licenses, support) stay English and keep
   `lang="en"`. whenboat.com's hero clock imports the same view model and
   passes its page's language (`en` is every default).
-- **whenboat.com** (built 2026-12-08): static pages per language at `/`
+- **whenboat.com** (built): static pages per language at `/`
   (English), `/es`, `/zh-hant`, `/zh-hans`, `/tl`, `/vi` (no trailing
   slash, like the rest of the site), each with `/<lang>/beta/{thanks,
   try-again,unsubscribe,unsubscribed}` and a `/<lang>/404.html` that Static
@@ -187,7 +185,7 @@ catalog (`web/test/l10n.test.ts`).
   303 lands on that language's page; the language is never stored, and the
   emails stay English (each translated page says so). The legal and support
   pages stay English (the footer says the English text governs). The hero
-  clock (built 2026-12-08) speaks the page's language: `LeaveClock.astro`
+  clock (built) speaks the page's language: `LeaveClock.astro`
   passes `engineLang(lang)` (`zh-hant` → `zh-Hant`) and the page's
   `clock` words (`site/i18n/strings/<lang>.ts`) into `serverProps`, which
   ride in `data-props`, so the server render and hydration use the same
@@ -201,7 +199,7 @@ catalog (`web/test/l10n.test.ts`).
   in the copy follow the engine catalog (answer words) and Apple's chrome
   (button labels). Tests: `site/test/clock.test.ts`, `site/e2e/languages.spec.ts`
   (each language's first paint and running clock against the engine).
-  **Store links** (built 2026-12-08, [marketing/site.md](marketing/site.md#store-links)):
+  **Store links** (built, [marketing/site.md](marketing/site.md#store-links)):
   each language's `stores` section holds the store lines
   (`whenboatApple` `iPhone, iPad and Apple Watch: {link}`,
   `woodstockApple` `iPhone and iPad: {link}`, `androidPlay`
@@ -216,8 +214,7 @@ catalog (`web/test/l10n.test.ts`).
   `site/test/stores.test.ts` (both flag states in every language) and
   `site/e2e/languages.spec.ts` (each home page's store lines, FAQ and beta
   section in the build's `SHOW_PLAY` state).
-- **A time's article in the apps' and pages' own words** (built
-  2026-12-08): no translation hard-codes the article before a time
+- **A time's article in the apps' and pages' own words:** no translation hard-codes the article before a time
   (Spanish `la 1:00` but `las 5:20`, `las 13:00`). A string that needs one
   says `{time|art}` before its time (`Recordatorio para {time|art} %@`,
   `hacia {time|art} {time}`), and the engine's `fill` picks the word from
@@ -332,10 +329,10 @@ natural; Vietnamese without pronouns where possible).
 |---|---|---|
 | Engine catalog (`service/fixtures/strings/`, 394 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed, except Spanish's three reviewed terms (top of page). Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
-| Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08. CI (`apple` build-and-test, PR #5) built it and passed every English fixture and `L10nFixtureTests` (`l10n/cases.json`). No device run in another language yet (UNVERIFIED) |
-| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |
+| Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | CI (`apple` build-and-test, PR #5) built it and passed every English fixture and `L10nFixtureTests` (`l10n/cases.json`). No device run in another language |
+| Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (JVM). |
 | Web board (whenboat.app): chrome string table, Settings → Language, engine text | all six | Machine translation, unreviewed. Unit (`test/ui-strings.test.ts`, `test/l10n.test.ts`) and e2e (`e2e/language.spec.ts`). Not translated: legal pages, `<noscript>`, the store names and platform lists on Get the apps |
-| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated (2026-12-08). Store lines, FAQ apps answer and the reworded beta section (2026-12-08, machine, unreviewed). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
-| Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets (2026-12-08; [platforms/apple.md](platforms/apple.md#language-and-localized-chrome-built-2026-12-08-unverified-on-a-device)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed. CI built and tested it (PR #5); the remembered-trips list was localized 2026-12-08 (`TripMemoryWords`). Not run on a device in another language (UNVERIFIED) |
+| whenboat.com (`web/site`): home, beta pages, 404, hero clock (engine `lang` + the page's clock words) | es, zh-Hant, zh-Hans, tl, vi | Machine translated, needs native review. Hero clock translated. Store lines, FAQ apps answer and the reworded beta section (machine, unreviewed). Not translated: legal and support pages, beta emails, the screenshots (English pictures, translated alt text) |
+| Apple chrome: iPhone, iPad, Mac (+ menu bar), watch, widgets, Live Activity views, Siri phrases and intents, location prompt, Woodstock and its widgets ([platforms/apple.md](platforms/apple.md#language-and-localized-chrome)) | es, zh-Hant, zh-Hans, tl (+ `fil`, same strings), vi | Machine, unreviewed. CI built and tested it (PR #5); the remembered-trips list is localized (`TripMemoryWords`). Not run on a device in another language |
 | Android app chrome, both flavors (app, widget, tile, shortcuts, channel names, Settings, TalkBack labels) + Language picker | es, zh-Hant, zh-Hans, tl, vi | Machine, unreviewed. Robolectric only, no device run |
-| Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | Wired 2026-12-08. CI (`android` build, PR #5) compiled it and ran the Robolectric suites, the re-recorded screenshot goldens and the a11y baseline. No device run in another language yet (UNVERIFIED) |
+| Android engine text: every `:core` call in both flavors (main screen, timetable, sheet, widget, tile, heads-up, reminders, live countdown and On my way, trips, Settings) passes `currentEngineLanguage` ([platforms/android.md](platforms/android.md#languages-app-chrome)) | all six | CI (`android` build, PR #5) compiled it and ran the Robolectric suites, the re-recorded screenshot goldens and the a11y baseline. No device run in another language |
