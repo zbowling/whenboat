@@ -977,11 +977,12 @@ describe("the picker's `Near you` rows (here.ts `nearYou`, near/cases.json `near
     expect(s.nearYou(table, "granted", catalog)).toEqual([]);
     s = s.locatedAt(read(...BOHOL_GATE, { at: T0 + 21_000 }), table, null, T0 + 21_000);
     expect(s.where("granted")?.terminal).toBe("alameda-bohol-circle");
+    // Then the quickest way there: Oakland (an 11-minute drive), then Main Street and Seaplane Lagoon (14 each).
     expect(s.nearYou(table, "granted", catalog)).toEqual([
       "alameda-bohol-circle",
+      "oakland",
       "main-street-alameda",
       SEA,
-      "jack-london-water-shuttle",
     ]);
     // Woodstock's picker would list only its two docks: both are rows, so no group.
     expect(s.nearYou(table, "granted", ["alameda-bohol-circle", "jack-london-water-shuttle"])).toEqual([]);

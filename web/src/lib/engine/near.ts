@@ -36,6 +36,8 @@ export const NEAR = {
   candidatesMax: 3,
   /** The FROM picker's `Near you` rows, at most. */
   nearYouMax: 4,
+  /** `Near you` lists a terminal beyond the located ones only when its quickest way there is at most this. */
+  nearYouReachMinutes: 30,
   hold: { keepMinutes: 15, confirmSeconds: 20 },
 } as const;
 
@@ -512,16 +514,33 @@ function quickest(x: View, y: View): number {
 }
 
 /**
- * The FROM picker's `Near you` rows (commute-model.md, "The one-tap
- * override"; near/cases.json `nearYou`): the hold's terminal or candidates
- * (`held`), then the terminals the rider could start from by this fix (its
- * closest terminal or candidates, then every other terminal it gives a walk
- * or drive value for and that isn't more than 20 km away, the quickest to
- * reach first), each once, only those the picker lists, at most 4. None with
- * nothing held, no readable table or no precise grant, and none when the rows
- * would be every terminal the picker lists. `fix` is the last fix `nearHold`
- * acted on, with the `now` it was read at. Names only; it changes no trip or
- * answer. In memory only.
+ * The quickest way there in minutes, from the cells alone: walk cells are
+ * 50 m, so ⌈walk hiMax × 3 / 4⌉ (travelBand's walk minutes before its pads),
+ * against the drive hiMax (minutes). Infinity with no value in either mode.
+ */
+function wayMinutes(v: View): number {
+  const walk = v.walk.disc ? ceilDiv(v.walk.disc.hiMax * 3, 4) : Infinity;
+  return Math.min(walk, v.drive.disc?.hiMax ?? Infinity);
+}
+
+/** `Near you`'s order: the quicker way there, then the smaller walk hiMax (a walk value before none), then id. */
+function byWay(x: View, y: View): number {
+  const walk = (v: View) => v.walk.disc?.hiMax ?? Infinity;
+  return cmp(wayMinutes(x), wayMinutes(y)) || cmp(walk(x), walk(y)) || cmp(x.id, y.id);
+}
+
+/**
+ * The FROM picker's `Near you` rows (commute-model.md, "Near you: the
+ * picker's closest terminals"; near/cases.json `nearYou`): the hold's
+ * terminal or candidates (`held`), then this fix's closest terminal or
+ * candidates, then every other terminal not more than 20 km away whose
+ * quickest way there (walk or drive) is at most 30 minutes, the quickest
+ * first. Each once, only those the picker lists, at most 4. None with
+ * nothing held, no readable table or no precise grant, and none when the
+ * rows would be one terminal (`Closest to me` already names it) or every
+ * terminal the picker lists. `fix` is the last fix `nearHold` acted on, with
+ * the `now` it was read at. Names only; it changes no trip or answer. In
+ * memory only.
  */
 export function nearYou(args: {
   table: TravelTable | null;
@@ -542,8 +561,8 @@ export function nearYou(args: {
       const r = radius(fix);
       const inReach = [...terminalsOf(table)]
         .map(([id, entries]) => viewOf(id, entries, fix, r))
-        .filter((v) => !far(v) && (v.walk.disc !== null || v.drive.disc !== null))
-        .sort(quickest)
+        .filter((v) => !far(v) && wayMinutes(v) <= NEAR.nearYouReachMinutes)
+        .sort(byWay)
         .map((v) => v.id);
       reach.push(...lead, ...inReach);
     }
@@ -552,7 +571,7 @@ export function nearYou(args: {
   const rows: string[] = [];
   for (const id of [...held, ...reach]) if (allowed.has(id) && !rows.includes(id)) rows.push(id);
   const shown = rows.slice(0, NEAR.nearYouMax);
-  return shown.length === allowed.size ? [] : shown;
+  return shown.length <= 1 || shown.length === allowed.size ? [] : shown;
 }
 
 // ─── The hold ───

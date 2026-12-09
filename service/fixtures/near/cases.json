@@ -1,5 +1,5 @@
 {
-  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. tables.nearby has eight terminals for nearYou; tables.alamedaCityHall and tables.boholCircleGate are the shipped table's own cells (version tt-261205-d59d4878, 3 × 3 around the point, or the origin cell where the grid doesn't hold it) around Alameda City Hall and the Bohol Circle Dock gate, so every rule reads there what it reads on the whole table. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every synthetic terminal here has e6PerKm [8994, 11381] (the slices of the shipped table keep its own, e.g. [9010, 11412]). Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × e6PerKm[0] / 1000⌉ and dLon = ⌈r × e6PerKm[1] / 1000⌉ µ° (8994 and 11381 here: 271 and 343 on the slices at 15 m); crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋, dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋, isqrt of the sum of squares). Instants are compared as instants.",
+  "description": "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. tables.nearby has eight terminals for nearYou; tables.alamedaCityHall, tables.boholCircleGate and tables.ferryBuilding are the shipped table's own cells (version tt-261205-d59d4878, 3 × 3 around the point, or the origin cell where the grid doesn't hold it, with each layer's own pointsE6) around Alameda City Hall, the Bohol Circle Dock gate and the San Francisco Ferry Building's first gate, so every rule reads there what it reads on the whole table. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every synthetic terminal here has e6PerKm [8994, 11381] (the slices of the shipped table keep its own, e.g. [9010, 11412]). Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × e6PerKm[0] / 1000⌉ and dLon = ⌈r × e6PerKm[1] / 1000⌉ µ° (8994 and 11381 here: 271 and 343 on the slices at 15 m); crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋, dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋, isqrt of the sum of squares). Instants are compared as instants.",
   "constants": {
     "note": "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
     "maxAgeSeconds": 120,
@@ -30,6 +30,7 @@
     },
     "candidatesMax": 3,
     "nearYouMax": 4,
+    "nearYouReachMinutes": 30,
     "nearHold": {
       "keepMinutes": 15,
       "confirmSeconds": 20
@@ -1584,7 +1585,7 @@
             "cols": 1,
             "unit": 1,
             "lo": "BA==",
-            "hi": "CA=="
+            "hi": "IA=="
           }
         },
         "e-dock": {
@@ -1636,7 +1637,7 @@
             "cols": 1,
             "unit": 1,
             "lo": "BQ==",
-            "hi": "CQ=="
+            "hi": "Hw=="
           }
         },
         "f-dock": {
@@ -1687,8 +1688,8 @@
             "rows": 1,
             "cols": 1,
             "unit": 1,
-            "lo": "AQ==",
-            "hi": "Ag=="
+            "lo": "Ag==",
+            "hi": "Bg=="
           }
         },
         "g-far": {
@@ -1843,8 +1844,8 @@
           "drive": {
             "pointsE6": [
               [
-                37791950,
-                -122278450
+                37791312,
+                -122278672
               ]
             ],
             "originE6": [
@@ -1895,8 +1896,8 @@
           "drive": {
             "pointsE6": [
               [
-                37777170,
-                -122298320
+                37777165,
+                -122298224
               ]
             ],
             "originE6": [
@@ -1999,8 +2000,8 @@
           "drive": {
             "pointsE6": [
               [
-                37736600,
-                -122256920
+                37736716,
+                -122256758
               ]
             ],
             "originE6": [
@@ -2051,8 +2052,8 @@
           "drive": {
             "pointsE6": [
               [
-                37794170,
-                -122277730
+                37794795,
+                -122277327
               ]
             ],
             "originE6": [
@@ -2103,8 +2104,8 @@
           "drive": {
             "pointsE6": [
               [
-                37944804,
-                -122508702
+                37944789,
+                -122508912
               ]
             ],
             "originE6": [
@@ -2155,8 +2156,8 @@
           "drive": {
             "pointsE6": [
               [
-                37790760,
-                -122293980
+                37790558,
+                -122293983
               ]
             ],
             "originE6": [
@@ -2207,8 +2208,8 @@
           "drive": {
             "pointsE6": [
               [
-                38101270,
-                -122269490
+                38100973,
+                -122269549
               ]
             ],
             "originE6": [
@@ -2259,8 +2260,8 @@
           "drive": {
             "pointsE6": [
               [
-                37795090,
-                -122279760
+                37795631,
+                -122279426
               ]
             ],
             "originE6": [
@@ -2311,8 +2312,8 @@
           "drive": {
             "pointsE6": [
               [
-                37909510,
-                -122359250
+                37909644,
+                -122359253
               ]
             ],
             "originE6": [
@@ -2363,8 +2364,8 @@
           "drive": {
             "pointsE6": [
               [
-                37856370,
-                -122478298
+                37856523,
+                -122478462
               ]
             ],
             "originE6": [
@@ -2423,16 +2424,8 @@
           "drive": {
             "pointsE6": [
               [
-                37794760,
-                -122392200
-              ],
-              [
-                37794380,
-                -122391860
-              ],
-              [
-                37794020,
-                -122391540
+                37794535,
+                -122392109
               ]
             ],
             "originE6": [
@@ -2487,12 +2480,8 @@
           "drive": {
             "pointsE6": [
               [
-                37796533,
-                -122393763
-              ],
-              [
-                37795921,
-                -122392427
+                37796032,
+                -122394642
               ]
             ],
             "originE6": [
@@ -2543,8 +2532,8 @@
           "drive": {
             "pointsE6": [
               [
-                37796533,
-                -122393763
+                37796032,
+                -122394642
               ]
             ],
             "originE6": [
@@ -2595,8 +2584,8 @@
           "drive": {
             "pointsE6": [
               [
-                37662676,
-                -122377245
+                37662458,
+                -122377282
               ]
             ],
             "originE6": [
@@ -2647,8 +2636,8 @@
           "drive": {
             "pointsE6": [
               [
-                37872732,
-                -122455917
+                37873297,
+                -122456225
               ]
             ],
             "originE6": [
@@ -2699,8 +2688,8 @@
           "drive": {
             "pointsE6": [
               [
-                37872734,
-                -122455883
+                37873174,
+                -122455074
               ]
             ],
             "originE6": [
@@ -2751,8 +2740,8 @@
           "drive": {
             "pointsE6": [
               [
-                37816160,
-                -122373201
+                37816747,
+                -122371910
               ]
             ],
             "originE6": [
@@ -2803,8 +2792,8 @@
           "drive": {
             "pointsE6": [
               [
-                38100120,
-                -122262630
+                38100252,
+                -122262359
               ]
             ],
             "originE6": [
@@ -2870,8 +2859,8 @@
           "drive": {
             "pointsE6": [
               [
-                37791950,
-                -122278450
+                37791312,
+                -122278672
               ]
             ],
             "originE6": [
@@ -2922,8 +2911,8 @@
           "drive": {
             "pointsE6": [
               [
-                37777170,
-                -122298320
+                37777165,
+                -122298224
               ]
             ],
             "originE6": [
@@ -3026,8 +3015,8 @@
           "drive": {
             "pointsE6": [
               [
-                37736600,
-                -122256920
+                37736716,
+                -122256758
               ]
             ],
             "originE6": [
@@ -3078,8 +3067,8 @@
           "drive": {
             "pointsE6": [
               [
-                37794170,
-                -122277730
+                37794795,
+                -122277327
               ]
             ],
             "originE6": [
@@ -3130,8 +3119,8 @@
           "drive": {
             "pointsE6": [
               [
-                37944804,
-                -122508702
+                37944789,
+                -122508912
               ]
             ],
             "originE6": [
@@ -3182,8 +3171,8 @@
           "drive": {
             "pointsE6": [
               [
-                37790760,
-                -122293980
+                37790558,
+                -122293983
               ]
             ],
             "originE6": [
@@ -3234,8 +3223,8 @@
           "drive": {
             "pointsE6": [
               [
-                38101270,
-                -122269490
+                38100973,
+                -122269549
               ]
             ],
             "originE6": [
@@ -3286,8 +3275,8 @@
           "drive": {
             "pointsE6": [
               [
-                37795090,
-                -122279760
+                37795631,
+                -122279426
               ]
             ],
             "originE6": [
@@ -3338,8 +3327,8 @@
           "drive": {
             "pointsE6": [
               [
-                37909510,
-                -122359250
+                37909644,
+                -122359253
               ]
             ],
             "originE6": [
@@ -3390,8 +3379,8 @@
           "drive": {
             "pointsE6": [
               [
-                37856370,
-                -122478298
+                37856523,
+                -122478462
               ]
             ],
             "originE6": [
@@ -3450,16 +3439,8 @@
           "drive": {
             "pointsE6": [
               [
-                37794760,
-                -122392200
-              ],
-              [
-                37794380,
-                -122391860
-              ],
-              [
-                37794020,
-                -122391540
+                37794535,
+                -122392109
               ]
             ],
             "originE6": [
@@ -3514,12 +3495,8 @@
           "drive": {
             "pointsE6": [
               [
-                37796533,
-                -122393763
-              ],
-              [
-                37795921,
-                -122392427
+                37796032,
+                -122394642
               ]
             ],
             "originE6": [
@@ -3570,8 +3547,8 @@
           "drive": {
             "pointsE6": [
               [
-                37796533,
-                -122393763
+                37796032,
+                -122394642
               ]
             ],
             "originE6": [
@@ -3622,8 +3599,8 @@
           "drive": {
             "pointsE6": [
               [
-                37662676,
-                -122377245
+                37662458,
+                -122377282
               ]
             ],
             "originE6": [
@@ -3674,8 +3651,8 @@
           "drive": {
             "pointsE6": [
               [
-                37872732,
-                -122455917
+                37873297,
+                -122456225
               ]
             ],
             "originE6": [
@@ -3726,8 +3703,8 @@
           "drive": {
             "pointsE6": [
               [
-                37872734,
-                -122455883
+                37873174,
+                -122455074
               ]
             ],
             "originE6": [
@@ -3778,8 +3755,8 @@
           "drive": {
             "pointsE6": [
               [
-                37816160,
-                -122373201
+                37816747,
+                -122371910
               ]
             ],
             "originE6": [
@@ -3830,8 +3807,1023 @@
           "drive": {
             "pointsE6": [
               [
+                38100252,
+                -122262359
+              ]
+            ],
+            "originE6": [
+              37920052,
+              -122491559
+            ],
+            "stepE6": [
+              4505,
+              5730
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "/g==",
+            "hi": "/g=="
+          }
+        }
+      }
+    },
+    "ferryBuilding": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "synthetic": false,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors; Terminal locations: San Francisco Bay Ferry; Terminal locations: Golden Gate Ferry",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "version": "tt-261205-slicefb0",
+      "terminals": {
+        "alameda-bohol-circle": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 6,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37791950,
+                -122278450
+              ]
+            ],
+            "originE6": [
+              37755886,
+              -122324114
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37791312,
+                -122278672
+              ]
+            ],
+            "originE6": [
+              37786807,
+              -122398498
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "alameda-seaplane": {
+          "e6PerKm": [
+            9010,
+            11410
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 12,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37777170,
+                -122298320
+              ]
+            ],
+            "originE6": [
+              37741106,
+              -122343984
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37777165,
+                -122298224
+              ]
+            ],
+            "originE6": [
+              37786175,
+              -122400914
+            ],
+            "stepE6": [
+              4505,
+              5705
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "angel-island": {
+          "e6PerKm": [
+            9010,
+            11424
+          ],
+          "dropOffMinutes": 0,
+          "parkAndWalkMinutes": 0,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37868518,
+                -122434917
+              ]
+            ],
+            "originE6": [
+              37832454,
+              -122480613
+            ],
+            "stepE6": [
+              1127,
+              1428
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/g==",
+            "hi": "/g=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37868518,
+                -122434917
+              ]
+            ],
+            "originE6": [
+              37787428,
+              -122400645
+            ],
+            "stepE6": [
+              4505,
+              5712
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7+",
+            "hi": "/v7+/v7+/v7+"
+          }
+        },
+        "harbor-bay": {
+          "e6PerKm": [
+            9011,
+            11403
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 8,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37736600,
+                -122256920
+              ]
+            ],
+            "originE6": [
+              37700536,
+              -122302552
+            ],
+            "stepE6": [
+              1127,
+              1426
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37736716,
+                -122256758
+              ]
+            ],
+            "originE6": [
+              37786282,
+              -122399308
+            ],
+            "stepE6": [
+              4506,
+              5702
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "jack-london-water-shuttle": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 2,
+          "walk": {
+            "pointsE6": [
+              [
+                37794170,
+                -122277730
+              ]
+            ],
+            "originE6": [
+              37758106,
+              -122323394
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37794795,
+                -122277327
+              ]
+            ],
+            "originE6": [
+              37785785,
+              -122402859
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "larkspur": {
+          "e6PerKm": [
+            9010,
+            11436
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37944804,
+                -122508702
+              ]
+            ],
+            "originE6": [
+              37908740,
+              -122554462
+            ],
+            "stepE6": [
+              1127,
+              1430
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "pw==",
+            "hi": "tQ=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37944789,
+                -122508912
+              ]
+            ],
+            "originE6": [
+              37787114,
+              -122400270
+            ],
+            "stepE6": [
+              4505,
+              5718
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "main-street-alameda": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 6,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37790760,
+                -122293980
+              ]
+            ],
+            "originE6": [
+              37754696,
+              -122339644
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37790558,
+                -122293983
+              ]
+            ],
+            "originE6": [
+              37786053,
+              -122402397
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "mare-island": {
+          "e6PerKm": [
+            9010,
+            11460
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 4,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                38101270,
+                -122269490
+              ]
+            ],
+            "originE6": [
+              38065206,
+              -122315346
+            ],
+            "stepE6": [
+              1127,
+              1433
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                38100973,
+                -122269549
+              ]
+            ],
+            "originE6": [
+              37920773,
+              -122498749
+            ],
+            "stepE6": [
+              4505,
+              5730
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 1,
+            "lo": "/g==",
+            "hi": "/g=="
+          }
+        },
+        "oakland": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 2,
+          "walk": {
+            "pointsE6": [
+              [
+                37795090,
+                -122279760
+              ]
+            ],
+            "originE6": [
+              37759026,
+              -122325424
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37795631,
+                -122279426
+              ]
+            ],
+            "originE6": [
+              37786621,
+              -122399252
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "richmond": {
+          "e6PerKm": [
+            9010,
+            11430
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 6,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37909510,
+                -122359250
+              ]
+            ],
+            "originE6": [
+              37873446,
+              -122404978
+            ],
+            "stepE6": [
+              1127,
+              1429
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37909644,
+                -122359253
+              ]
+            ],
+            "originE6": [
+              37788009,
+              -122399258
+            ],
+            "stepE6": [
+              4505,
+              5715
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "sausalito": {
+          "e6PerKm": [
+            9010,
+            11422
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 8,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37856370,
+                -122478298
+              ]
+            ],
+            "originE6": [
+              37820306,
+              -122523994
+            ],
+            "stepE6": [
+              1127,
+              1428
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37856523,
+                -122478462
+              ]
+            ],
+            "originE6": [
+              37788948,
+              -122398508
+            ],
+            "stepE6": [
+              4505,
+              5711
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v//",
+            "hi": "/v7+/v7+/v//"
+          }
+        },
+        "sf-ferry-building": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 15,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37794760,
+                -122392200
+              ],
+              [
+                37794380,
+                -122391860
+              ],
+              [
+                37794020,
+                -122391540
+              ]
+            ],
+            "originE6": [
+              37793260,
+              -122394721
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 50,
+            "lo": "AAAAAAAAAAAA",
+            "hi": "DwwNDwwNEAwM"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37794535,
+                -122392109
+              ]
+            ],
+            "originE6": [
+              37790030,
+              -122403521
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "AAD+AAAAAAD/",
+            "hi": "Bwb+BwgFCAf/"
+          }
+        },
+        "sf-ferry-building@goldengateferry": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 15,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37796533,
+                -122393763
+              ],
+              [
+                37795921,
+                -122392427
+              ]
+            ],
+            "originE6": [
+              37792846,
+              -122394522
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 50,
+            "lo": "AgICAAAAAAAA",
+            "hi": "ERERDw4RDQwM"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37796032,
+                -122394642
+              ]
+            ],
+            "originE6": [
+              37787022,
+              -122400348
+            ],
+            "stepE6": [
+              4505,
+              5706
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "AP7+AAD+AAD/",
+            "hi": "B/7+BwX+Bwf/"
+          }
+        },
+        "sf-ferry-building@treasureislandferry": {
+          "e6PerKm": [
+            9010,
+            11413
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 15,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37796533,
+                -122393763
+              ]
+            ],
+            "originE6": [
+              37793152,
+              -122393763
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 50,
+            "lo": "AwMFAAEFAAH/",
+            "hi": "DxARDQ8RCgz/"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37796032,
+                -122394642
+              ]
+            ],
+            "originE6": [
+              37787022,
+              -122400349
+            ],
+            "stepE6": [
+              4505,
+              5707
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "AP7+AAD+AAD/",
+            "hi": "B/7+BwX+Bwf/"
+          }
+        },
+        "south-san-francisco": {
+          "e6PerKm": [
+            9011,
+            11392
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 5,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37662676,
+                -122377245
+              ]
+            ],
+            "originE6": [
+              37626612,
+              -122422813
+            ],
+            "stepE6": [
+              1127,
+              1424
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "gQ==",
+            "hi": "lQ=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37662458,
+                -122377282
+              ]
+            ],
+            "originE6": [
+              37788626,
+              -122400066
+            ],
+            "stepE6": [
+              4506,
+              5696
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "Cf7+CQn+Cgv/",
+            "hi": "I/7+JyP+Jyb/"
+          }
+        },
+        "tiburon": {
+          "e6PerKm": [
+            9010,
+            11424
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 6,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37872732,
+                -122455917
+              ]
+            ],
+            "originE6": [
+              37836668,
+              -122501613
+            ],
+            "stepE6": [
+              1127,
+              1428
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/g==",
+            "hi": "/g=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37873297,
+                -122456225
+              ]
+            ],
+            "originE6": [
+              37787702,
+              -122399105
+            ],
+            "stepE6": [
+              4505,
+              5712
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v7/",
+            "hi": "/v7+/v7+/v7/"
+          }
+        },
+        "tiburon-21-main": {
+          "e6PerKm": [
+            9010,
+            11424
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 6,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37872734,
+                -122455883
+              ]
+            ],
+            "originE6": [
+              37836670,
+              -122501579
+            ],
+            "stepE6": [
+              1127,
+              1428
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/g==",
+            "hi": "/g=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37873174,
+                -122455074
+              ]
+            ],
+            "originE6": [
+              37787579,
+              -122397954
+            ],
+            "stepE6": [
+              4505,
+              5712
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7+/v//",
+            "hi": "/v7+/v7+/v//"
+          }
+        },
+        "treasure-island": {
+          "e6PerKm": [
+            9010,
+            11416
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 5,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
+                37816160,
+                -122373201
+              ]
+            ],
+            "originE6": [
+              37793620,
+              -122394606
+            ],
+            "stepE6": [
+              1127,
+              1427
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 50,
+            "lo": "/v7+/v7+/v7+",
+            "hi": "/v7+/v7+/v7+"
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37816747,
+                -122371910
+              ]
+            ],
+            "originE6": [
+              37789717,
+              -122400450
+            ],
+            "stepE6": [
+              4505,
+              5708
+            ],
+            "rows": 3,
+            "cols": 3,
+            "unit": 1,
+            "lo": "/v7+/v7//v7/",
+            "hi": "/v7+/v7//v7/"
+          }
+        },
+        "vallejo": {
+          "e6PerKm": [
+            9010,
+            11460
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 10,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "walk": {
+            "pointsE6": [
+              [
                 38100120,
                 -122262630
+              ]
+            ],
+            "originE6": [
+              38064056,
+              -122308486
+            ],
+            "stepE6": [
+              1127,
+              1433
+            ],
+            "rows": 1,
+            "cols": 1,
+            "unit": 50,
+            "lo": "/w==",
+            "hi": "/w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                38100252,
+                -122262359
               ]
             ],
             "originE6": [
@@ -10493,11 +11485,11 @@
     ]
   },
   "nearYou": {
-    "description": "nearYou(table, fix, grant, now, held, listed) → terminal ids: the FROM picker's `Near you` rows, in order. held = the hold's terminal as a one-item list, else its candidates (located(nearHold): [] when it is null), so `Closest to me`'s terminal is always one of the rows. listed = the ids the picker's `All terminals` lists (its order is not read). fix is the last fix nearHold acted on (its nearestTerminal result named a terminal or candidates and was not close and imprecise), with the `now` it was read at, or null; platforms keep it in memory beside the hold and never store it. [] when held is empty (nothing located: as before, no `Near you`), when there is no readable table (none, or an unknown apiVersion), or when grant is denied or approximate. reach: [] when fix is null, or when R = nearestTerminal(table, fix, grant, now) names no terminal and no candidates (every gate, rough, outOfArea, onWater, far), or R is close and not precise (a fix nearHold ignores). Otherwise R's terminal (or its candidates, in R's order), then every other terminal of the table (slugs, entries merged as above) that is not far (⌈crowMm / 1000⌉ > 20,000) and has a walk value or a drive value from the fix (disc(e, mode) as nearerEnd reads it: none when the disc leaves the grid, the own cell is 254, or no data cell is left; a 255 own cell keeps its value with noNetPad), ordered as nearestTerminal orders candidates: the smaller walk hiMax, then the smaller drive hiMax, then id, a terminal with no value in a mode sorting after every terminal with one. The rows: held, then reach, each id once (its first place), keeping only ids in listed, at most 4 (constants.nearYouMax). When the rows are every id in listed: [] (the group would repeat `All terminals`; Woodstock's two docks). Rows are names only. It never changes the trip, the hold or any answer. Pure; computed on the device and never stored or sent.",
+    "description": "nearYou(table, fix, grant, now, held, listed) → terminal ids: the FROM picker's `Near you` rows, in order. held = the hold's terminal as a one-item list, else its candidates (located(nearHold): [] when it is null), so `Closest to me`'s terminal is always one of the rows. listed = the ids the picker's `All terminals` lists (its order is not read). fix is the last fix nearHold acted on (its nearestTerminal result named a terminal or candidates and was not close and imprecise), with the `now` it was read at, or null; platforms keep it in memory beside the hold and never store it. [] when held is empty (nothing located: as before, no `Near you`), when there is no readable table (none, or an unknown apiVersion), or when grant is denied or approximate. reach: [] when fix is null, or when R = nearestTerminal(table, fix, grant, now) names no terminal and no candidates (every gate, rough, outOfArea, onWater, far), or R is close and not precise (a fix nearHold ignores). Otherwise R's terminal (or its candidates, in R's order), then every other terminal of the table (slugs, entries merged as above) that is not far (⌈crowMm / 1000⌉ > 20,000) and whose way there is at most 30 minutes (constants.nearYouReachMinutes), the quickest first. The way there, in minutes: q = min(⌈walk hiMax × 3 / 4⌉, drive hiMax) over the modes the fix gives a value for (disc(e, mode) as nearerEnd reads it: none when the disc leaves the grid, the own cell is 254, or no data cell is left; a 255 own cell keeps its value with noNetPad); walk cells are 50 m, so ⌈× 3 / 4⌉ is travelBand's walk minutes before its pads, and drive cells are minutes; no value in either mode: no q, never in reach. Ordered by the smaller q, then the smaller walk hiMax (a terminal with a walk value before one without), then id. The rows: held, then reach, each id once (its first place), keeping only ids in listed, at most 4 (constants.nearYouMax). [] when the rows are one terminal (`Closest to me` already names it) or every id in listed (the group would repeat `All terminals`; Woodstock's two docks). Rows are names only. It never changes the trip, the hold or any answer. Pure; computed on the device and never stored or sent.",
     "cases": [
       {
         "id": "at-a-gate-closest-first-capped",
-        "note": "tables.nearby, on a-dock's gate at 15 m (r 30, dLat 270, dLon 342): every disc is the one shared cell. atTerminal: a-dock (m 0; b-dock and c-dock 299 − 30 = 269, the rest further), so R is a-dock, close (six walk boxes hold the fix) and precise. In reach: a-dock (walk hiMax 4, drive 3), b-dock and c-dock (20, 6), d-dock (40, 8), e-dock (50, 9), f-dock (no walk value: its own walk cell is 254; drive 2). g-far has a drive value (30) but is 25,000 m away: far. h-cut has no walk box here and its drive cell is 254: no value. b-dock and c-dock tie on walk and drive: id. a-dock, b-dock, c-dock, d-dock, e-dock, f-dock; the first 4. listed is given last to first: its order is not read.",
+        "note": "tables.nearby, on a-dock's gate at 15 m (r 30, dLat 270, dLon 342): every disc is the one shared cell. atTerminal: a-dock (m 0; b-dock and c-dock 299 − 30 = 269, the rest further), so R is a-dock, close (six walk boxes hold the fix) and precise. In reach, by q: a-dock 3 (walk ⌈4 × 3 / 4⌉ = 3, drive 3), b-dock and c-dock 6 (walk ⌈20 × 3 / 4⌉ = 15, drive 6), f-dock 6 (no walk value: its own walk cell is 254; drive 6), d-dock 30 (walk ⌈40 × 3 / 4⌉ = 30, drive 32). e-dock's q is 31 (walk ⌈50 × 3 / 4⌉ = 38, drive 31): over 30, not in reach. g-far has a drive value (30) but is 25,000 m away: far. h-cut has no walk box here and its drive cell is 254: no value. b-dock, c-dock and f-dock tie on q 6: b-dock and c-dock have a walk value (20) and f-dock none, so f-dock after them; b-dock and c-dock tie on walk: id. a-dock, b-dock, c-dock, f-dock, d-dock; the first 4. listed is given last to first: its order is not read.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10526,12 +11518,41 @@
           "a-dock",
           "b-dock",
           "c-dock",
+          "f-dock"
+        ]
+      },
+      {
+        "id": "drive-only-before-a-long-walk",
+        "note": "The same fix with a picker that lists a-dock, d-dock, f-dock and h-cut: f-dock (drive only, q 6) before d-dock (a walk value, but q 30), the quicker way there first though only d-dock can be walked to; h-cut has no value. Three rows of four listed.",
+        "table": "nearby",
+        "fix": {
+          "latE6": 37602250,
+          "lonE6": -122297150,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "held": [
+          "a-dock"
+        ],
+        "listed": [
+          "h-cut",
+          "d-dock",
+          "f-dock",
+          "a-dock"
+        ],
+        "expect": [
+          "a-dock",
+          "f-dock",
           "d-dock"
         ]
       },
       {
-        "id": "listed-only-no-value-last",
-        "note": "The same fix with a picker that lists a-dock, e-dock, f-dock, g-far and h-cut: f-dock, with no walk value, after e-dock (walk 50) though its drive (2) is the quickest; g-far (far) and h-cut (no value) are not rows. Three rows of five listed.",
+        "id": "reach-cutoff-30-minutes",
+        "note": "The same fix with a picker that lists a-dock, d-dock, e-dock, g-far and h-cut: d-dock (q 30: its walk, 30, beats its drive, 32) is in reach; e-dock (q 31: its drive, 31, beats its walk, 38) is not; g-far (q 30) is far; h-cut has no value.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10549,15 +11570,40 @@
         "listed": [
           "h-cut",
           "g-far",
-          "f-dock",
           "e-dock",
+          "d-dock",
           "a-dock"
         ],
         "expect": [
           "a-dock",
-          "e-dock",
-          "f-dock"
+          "d-dock"
         ]
+      },
+      {
+        "id": "one-in-reach-no-group",
+        "note": "The same fix with a picker that lists a-dock, e-dock, g-far, h-cut and pier-x: a-dock is the one row (e-dock is over 30 minutes, g-far far, h-cut and pier-x have no value), the terminal `Closest to me` already names, so no `Near you`.",
+        "table": "nearby",
+        "fix": {
+          "latE6": 37602250,
+          "lonE6": -122297150,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "held": [
+          "a-dock"
+        ],
+        "listed": [
+          "a-dock",
+          "e-dock",
+          "g-far",
+          "h-cut",
+          "pier-x"
+        ],
+        "expect": []
       },
       {
         "id": "every-listed-is-no-group",
@@ -10645,7 +11691,7 @@
       },
       {
         "id": "held-candidates-lead",
-        "note": "The hold is between d-dock and e-dock: both first, in the hold's order, then a-dock (R) and b-dock.",
+        "note": "The hold is between d-dock and e-dock: both first, in the hold's order (e-dock though its q is 31: what is held always leads), then a-dock (R) and b-dock.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10706,8 +11752,8 @@
         "expect": []
       },
       {
-        "id": "no-fix-held-only",
-        "note": "No fix in memory: the held terminal alone.",
+        "id": "no-fix-one-held-no-group",
+        "note": "No fix in memory and one held terminal: one row, the one `Closest to me` names, so no `Near you`.",
         "table": "nearby",
         "fix": null,
         "grant": "precise",
@@ -10725,13 +11771,37 @@
           "g-far",
           "h-cut"
         ],
+        "expect": []
+      },
+      {
+        "id": "no-fix-held-only",
+        "note": "No fix in memory: the hold's candidates alone.",
+        "table": "nearby",
+        "fix": null,
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "held": [
+          "d-dock",
+          "e-dock"
+        ],
+        "listed": [
+          "a-dock",
+          "b-dock",
+          "c-dock",
+          "d-dock",
+          "e-dock",
+          "f-dock",
+          "g-far",
+          "h-cut"
+        ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
         "id": "imprecise-close-held-only",
-        "note": "a-dock's gate at 45 m: not at (over 30 m). R is ambiguous (a-dock, f-dock: f-dock has no walk value, the drive table doesn't separate them and the line abstains for a close pair whose rival has no walk floor), close and not precise: a fix nearHold ignores, so no reach. The held terminal alone.",
+        "note": "a-dock's gate at 45 m: not at (over 30 m). R is ambiguous (a-dock, f-dock: f-dock has no walk value, the drive table doesn't separate them and the line abstains for a close pair whose rival has no walk floor), close and not precise: a fix nearHold ignores, so no reach. The hold's candidates alone.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10744,7 +11814,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "a-dock",
+          "f-dock"
         ],
         "listed": [
           "a-dock",
@@ -10757,12 +11828,13 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "a-dock",
+          "f-dock"
         ]
       },
       {
         "id": "stale-held-only",
-        "note": "Observed 120.001 s before now: stale, no reach.",
+        "note": "Observed 120.001 s before now: stale, no reach. The hold's candidates alone.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10775,7 +11847,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10788,12 +11861,13 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
         "id": "age-120-s-reaches",
-        "note": "Observed exactly 120 s before now: not stale.",
+        "note": "Observed exactly 120 s before now: not stale. The hold's candidates, then a-dock (R) and b-dock.",
         "table": "nearby",
         "fix": {
           "latE6": 37602250,
@@ -10806,7 +11880,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10819,10 +11894,10 @@
           "h-cut"
         ],
         "expect": [
+          "d-dock",
+          "e-dock",
           "a-dock",
-          "b-dock",
-          "c-dock",
-          "d-dock"
+          "b-dock"
         ]
       },
       {
@@ -10840,7 +11915,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10853,7 +11929,8 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
@@ -10871,7 +11948,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10884,7 +11962,8 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
@@ -10902,7 +11981,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10915,12 +11995,13 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
         "id": "out-of-area-held-only",
-        "note": "New York: outOfArea, no reach. The hold keeps its terminal (nearHold), so it stays the one row.",
+        "note": "New York: outOfArea, no reach. The hold keeps its candidates (nearHold), so they stay the rows.",
         "table": "nearby",
         "fix": {
           "latE6": 40712800,
@@ -10933,7 +12014,8 @@
         "grant": "precise",
         "now": "2026-12-07T16:40:00-08:00",
         "held": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ],
         "listed": [
           "a-dock",
@@ -10946,7 +12028,8 @@
           "h-cut"
         ],
         "expect": [
-          "a-dock"
+          "d-dock",
+          "e-dock"
         ]
       },
       {
@@ -11064,7 +12147,7 @@
       },
       {
         "id": "between-two-docks",
-        "note": "tables.direction, nearest-ambiguous-pair's fix (mid-channel): R is ambiguous, s-dock then n-dock; the hold is between them in that order. x-far is 25 km away (far); p-port's and p-across's grids don't hold the fix. Two rows of five listed.",
+        "note": "tables.direction, nearest-ambiguous-pair's fix (mid-channel): R is ambiguous, s-dock then n-dock; the hold is between them in that order. x-far is 25 km away (far); p-port's and p-across's grids don't hold the fix (no value). Two rows of five listed.",
         "table": "direction",
         "fix": {
           "latE6": 37786750,
@@ -11123,7 +12206,7 @@
       },
       {
         "id": "alameda-city-hall",
-        "note": "tables.alamedaCityHall, Alameda City Hall at 15 m, WhenBoat's catalog listed. Walk hiMax there: Bohol Circle 115 (row 1, cols 1–2: hi 113, 115), Harbor Bay 120 (120, 120), Jack London 134 (col 1), Oakland 138 (138, 135); Seaplane Lagoon and Main Street have no walk value (their walk grids end west of the point). Bohol Circle beats Harbor Bay, Jack London and Oakland by walk (115 < their hiMin 120, 134, 135); nothing beats Seaplane Lagoon or Main Street (no walk value, the drive table doesn't separate them, and the line abstains), so R is ambiguous: Bohol Circle (walk 115), Seaplane Lagoon (drive hiMax 18), Main Street (drive 19), as the hold holds them. Then Harbor Bay (walk 120), Jack London (134), Oakland (138), Richmond (drive only, 47). San Francisco, South San Francisco and Treasure Island are 254 in every drive cell here (no estimate: across the water); Angel Island, Tiburon, Tiburon 21 Main, Sausalito, Larkspur, Vallejo and Mare Island are more than 20 km away. The first 4: the four Alameda terminals.",
+        "note": "tables.alamedaCityHall, Alameda City Hall at 15 m (r 30, dLat 271, dLon 343), WhenBoat's catalog listed. Walk hiMax there: Bohol Circle 115 (row 1, cols 1–2: hi 113, 115), Harbor Bay 120 (120, 120), Jack London 134 (col 1), Oakland 138 (138, 135); Seaplane Lagoon and Main Street have no walk value (their walk grids end west of the point). Bohol Circle beats Harbor Bay, Jack London and Oakland by walk (115 < their hiMin 120, 134, 135); nothing beats Seaplane Lagoon or Main Street (no walk value, the drive table doesn't separate them, and the line abstains), so R is ambiguous: Bohol Circle (walk 115), Seaplane Lagoon (drive hiMax 18), Main Street (drive 19), as the hold holds them. Drive hiMax (each disc in row 1 of the 3 × 3): Harbor Bay 15 (col 1), Bohol Circle 16 (col 1), Oakland 16 (col 1), Jack London 17 (cols 0–1: 17, 16), Seaplane Lagoon 18, Main Street 19 (cols 1–2: 18, 19), Richmond 47 (col 1); every walk is longer (Bohol Circle ⌈115 × 3 / 4⌉ = 87 minutes), so q is the drive. In reach after R: Harbor Bay 15, Oakland 16, Jack London 17; Richmond 47 is over 30. San Francisco, South San Francisco and Treasure Island are 254 in every drive cell here (no estimate: across the water); Angel Island, Tiburon, Tiburon 21 Main, Sausalito, Larkspur, Vallejo and Mare Island are more than 20 km away. The first 4: the three candidates, then Harbor Bay.",
         "table": "alamedaCityHall",
         "fix": {
           "latE6": 37765200,
@@ -11170,7 +12253,7 @@
       },
       {
         "id": "bohol-circle-gate",
-        "note": "tables.boholCircleGate, on the Bohol Circle Dock gate at 15 m: at Bohol Circle (Jack London's gate is 254 m away: 254 − 30 > 100), the hold's terminal. Its own walk cell is 254, so it has no walk value (drive 12) and would sort after every terminal with one: R puts it first. Then by walk hiMax: Main Street 50 (rows 0–1, cols 1–2: 46, 50, 50; one 255 skipped), Seaplane Lagoon 72, Jack London 81, Oakland 85 (across the estuary: 367 m in a straight line, a long walk round), then drive only: Harbor Bay 28, Richmond 43. The first 4.",
+        "note": "tables.boholCircleGate, on the Bohol Circle Dock gate at 15 m: at Bohol Circle (Jack London's gate is 254 m away: 254 − 30 > 100), the hold's terminal, first as R. Drive hiMax (each disc in row 1 of the 3 × 3): Oakland 11 (col 1), Bohol Circle 12 (cols 0–1: 12, 11), Main Street 14 (col 1), Seaplane Lagoon 14 (col 1), Jack London 17 (col 1), Harbor Bay 28 (col 1), Richmond 43 (col 1). Walk hiMax: Main Street 50 (rows 0–1, cols 1–2: 50, 50, 46; one 255 skipped), Seaplane Lagoon 72, Jack London 81, Oakland 85 (across the estuary: 367 m in a straight line, a long walk round); Bohol Circle's own walk cell is 254 (no walk value). Every walk is longer than the drive (Main Street ⌈50 × 3 / 4⌉ = 38 minutes), so q is the drive: Oakland 11, then Main Street and Seaplane Lagoon tie on 14 and Main Street's walk (50) is the shorter; Jack London 17 and Harbor Bay 28 come after; Richmond 43 is over 30. The first 4: Bohol Circle, Oakland, Main Street, Seaplane Lagoon.",
         "table": "boholCircleGate",
         "fix": {
           "latE6": 37791950,
@@ -11208,14 +12291,14 @@
         ],
         "expect": [
           "alameda-bohol-circle",
+          "oakland",
           "main-street-alameda",
-          "alameda-seaplane",
-          "jack-london-water-shuttle"
+          "alameda-seaplane"
         ]
       },
       {
         "id": "bohol-circle-gate-another-held",
-        "note": "The same fix while the hold still carries Main Street (this fix waits as its challenger): Main Street first, then R's Bohol Circle; without R first, Bohol Circle (no walk value) would come after Oakland and miss the 4.",
+        "note": "The same fix while the hold still carries Main Street (this fix waits as its challenger): Main Street first, then R's Bohol Circle, then Oakland (11) and Seaplane Lagoon (14; Main Street already a row).",
         "table": "boholCircleGate",
         "fix": {
           "latE6": 37791950,
@@ -11254,13 +12337,13 @@
         "expect": [
           "main-street-alameda",
           "alameda-bohol-circle",
-          "alameda-seaplane",
-          "jack-london-water-shuttle"
+          "oakland",
+          "alameda-seaplane"
         ]
       },
       {
         "id": "bohol-circle-gate-woodstock",
-        "note": "The same fix in Woodstock, whose picker would list its two docks: Bohol Circle and Jack London are both rows, every listed terminal, so no `Near you`.",
+        "note": "The same fix in Woodstock, whose picker would list its two docks: Bohol Circle and Jack London (q 17) are both rows, every listed terminal, so no `Near you`.",
         "table": "boholCircleGate",
         "fix": {
           "latE6": 37791950,
@@ -11280,6 +12363,89 @@
           "jack-london-water-shuttle"
         ],
         "expect": []
+      },
+      {
+        "id": "ferry-building",
+        "note": "tables.ferryBuilding, on the San Francisco Ferry Building's first gate at 15 m (r 30, dLat 271, dLon 343): at the Ferry Building (m 0), the hold's terminal. Its three entries merge: walk hiMax 13 (sf-ferry-building, row 1, cols 1–2: 12, 13; @goldengateferry 14; @treasureislandferry 15 → the least, 13), drive hiMax 5 (sf-ferry-building rows 0–1, cols 1–2: 6, 8, 5 with one 254 skipped → 8; both @ entries 5 → the least, 5): q 5. South San Francisco is 14.7 km away (not far) and its drive disc is its own cell, row 1 col 1, lo 9 hi 35: q 35, over 30, so not in reach. Every other terminal is 254 in its own drive cell here (Treasure Island and the East Bay are across a listed bridge) and has no walk value, or is more than 20 km away. The rows are the Ferry Building alone, the terminal `Closest to me` names: no `Near you`.",
+        "table": "ferryBuilding",
+        "fix": {
+          "latE6": 37794760,
+          "lonE6": -122392200,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "held": [
+          "sf-ferry-building"
+        ],
+        "listed": [
+          "sf-ferry-building",
+          "alameda-seaplane",
+          "main-street-alameda",
+          "harbor-bay",
+          "oakland",
+          "south-san-francisco",
+          "richmond",
+          "vallejo",
+          "mare-island",
+          "pier-41",
+          "pier-48",
+          "jack-london-water-shuttle",
+          "alameda-bohol-circle",
+          "larkspur",
+          "sausalito",
+          "tiburon",
+          "angel-island",
+          "tiburon-21-main",
+          "treasure-island"
+        ],
+        "expect": []
+      },
+      {
+        "id": "ferry-building-another-held",
+        "note": "The same fix while the hold still carries Treasure Island (this fix waits as its challenger): Treasure Island, then the Ferry Building (R). South San Francisco (q 35) stays out.",
+        "table": "ferryBuilding",
+        "fix": {
+          "latE6": 37794760,
+          "lonE6": -122392200,
+          "accuracyMeters": 15,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "grant": "precise",
+        "now": "2026-12-07T16:40:00-08:00",
+        "held": [
+          "treasure-island"
+        ],
+        "listed": [
+          "sf-ferry-building",
+          "alameda-seaplane",
+          "main-street-alameda",
+          "harbor-bay",
+          "oakland",
+          "south-san-francisco",
+          "richmond",
+          "vallejo",
+          "mare-island",
+          "pier-41",
+          "pier-48",
+          "jack-london-water-shuttle",
+          "alameda-bohol-circle",
+          "larkspur",
+          "sausalito",
+          "tiburon",
+          "angel-island",
+          "tiburon-21-main",
+          "treasure-island"
+        ],
+        "expect": [
+          "treasure-island",
+          "sf-ferry-building"
+        ]
       }
     ]
   },

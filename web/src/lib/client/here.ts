@@ -404,8 +404,8 @@ export class HereState {
 
   /**
    * The picker's `Near you` rows (near.ts `nearYou`): the located terminal
-   * or candidates, then the terminals in reach of the fix `nearHold` last
-   * acted on, among `listed`. None without the grant or with nothing located.
+   * or candidates, then the terminals within 30 minutes of the fix `nearHold`
+   * last acted on, among `listed`; none when that is one terminal or all of them. None without the grant or with nothing located.
    */
   nearYou(table: TravelTable | null, access: Access, listed: readonly string[]): string[] {
     const where = this.where(access);

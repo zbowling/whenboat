@@ -52,6 +52,7 @@ describe("near fixtures: the pinned tuning", () => {
     expect(NEAR.line).toEqual(k.line);
     expect(NEAR.candidatesMax).toBe(k.candidatesMax);
     expect(NEAR.nearYouMax).toBe(k.nearYouMax);
+    expect(NEAR.nearYouReachMinutes).toBe(k.nearYouReachMinutes);
     expect(NEAR.hold).toEqual(k.nearHold);
   });
 });
@@ -132,6 +133,6 @@ describe("near fixtures: every case ran", () => {
     const count = (g: string) => doc[g].cases.length;
     expect(
       ["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land"].map(count),
-    ).toEqual([23, 56, 31, 40, 7, 25, 16, 10]);
+    ).toEqual([23, 56, 31, 40, 7, 30, 16, 10]);
   });
 });
