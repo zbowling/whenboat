@@ -13,6 +13,13 @@
 #
 #   apple/scripts/woodstock-acceptance.sh            # creates, runs, deletes a simulator
 #   KEEP=1 apple/scripts/woodstock-acceptance.sh     # keeps it for inspection
+#   SIM_NAME=my-sim apple/scripts/woodstock-acceptance.sh   # names the simulator it creates
+#
+# The test pins the app's clock to Dec 8; the OS keeps the alert because the
+# app moves a pinned clock's requests onto the real clock by whole days
+# (`AppConfig.alertShift`), and the dump reports them back on the app's clock.
+# The alert's body must name the docks as the screen does (`Alameda Landing`,
+# `Jack London Square`), never the data's names: the run fails otherwise.
 #
 # Why the simulator boots twice: on a just-created simulator SpringBoard's
 # notification server can lack a just-installed app's local client
@@ -35,7 +42,7 @@ xcodebuild build-for-testing -project WhenBoat.xcodeproj -scheme WoodstockUITest
 XCTESTRUN=$(find "$DERIVED/Build/Products" -maxdepth 1 -name 'WoodstockUITests_*.xctestrun' | head -1)
 APP="$DERIVED/Build/Products/Debug-iphonesimulator/Woodstock.app"
 
-udid=$(xcrun simctl create "Woodstock acceptance $$" "$DEVICE_TYPE")
+udid=$(xcrun simctl create "${SIM_NAME:-Woodstock acceptance $$}" "$DEVICE_TYPE")
 cleanup() { [ "${KEEP:-0}" = 1 ] || xcrun simctl delete "$udid" 2>/dev/null || true; }
 trap cleanup EXIT
 xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -64,10 +71,17 @@ echo "OS notification queue after each change (expect one horn.caf alert at 2026
 # The test run reinstalls the app, so its data container is a new one.
 python3 -I - "$(xcrun simctl get_app_container "$udid" "$BUNDLE" data)/Documents/pending-notifications.log.jsonl" <<'PY'
 import json, sys
+bodies = []
 for i, line in enumerate(open(sys.argv[1])):
     d = json.loads(line)
     alerts = [(p["identifier"], p["fireAt"], p["sound"], p["interruptionLevel"]) for p in d["pending"]
               if not p["identifier"].startswith("routine")]
+    bodies += [p["body"] for p in d["pending"] if not p["identifier"].startswith("routine")]
     print(i, "authorization", d["authorization"], alerts)
+for b in sorted(set(bodies)):
+    print("body:", b)
+named = [b for b in bodies if "Alameda Landing" in b and "Jack London Square" in b]
+assert bodies, "no leave alert was ever pending"
+assert named == bodies, "an alert's body uses the data's names, not the dock labels"
 PY
 echo "Screenshots: xcrun xcresulttool export attachments --path $RESULTS/flow.xcresult --output-path <dir>"

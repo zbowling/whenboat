@@ -947,7 +947,12 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   place of OS location (tagged `Demo location`, `Demo travel times`), and
   `-WBDemoLiveAt <instant>` evaluates every activity at a later instant.
   `apple/scripts/live-activity-screenshots.sh` photographs each state on a
-  fresh iPhone 17.
+  fresh iPhone 17. A leave alert's request moves the same way, by whole
+  days (`AppConfig.alertShift`), when the pinned day is already past: the
+  OS drops a calendar trigger in the past, so without it every UI test
+  pinned to an earlier day failed with `The system didn't keep the alert`
+  (review of store-app-fixes, 2026-12-09). `-WBDumpNotifications` reports
+  the alert's `fireAt` on the app's clock.
 - **Verified** on an iPhone 17 simulator (iOS 27.2), 2026-12-07: see
   [Screenshots](#live-activity-states). The colors were checked again on
   2026-12-08 on the same simulator, from `apple/scripts/live-activity-screenshots.sh`

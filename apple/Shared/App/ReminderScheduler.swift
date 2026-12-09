@@ -48,7 +48,7 @@ final class ReminderScheduler {
     nonisolated static let hornSound = UNNotificationSoundName("horn.caf")
     private let center = UNUserNotificationCenter.current()
     /// The leave alerts' requests (`ReminderQueue` keeps them in step).
-    private let queue: any AlertQueue = SystemAlertQueue()
+    private let queue: any AlertQueue
     /// The saved reminders and their edit record, shared with every other
     /// scheduler on this store (each App Intent makes its own): a reconcile
     /// here sees a change made through Siri or Shortcuts meanwhile (code
@@ -57,7 +57,10 @@ final class ReminderScheduler {
 
     /// `lockFile`: the App Group's lock for the saved reminders
     /// (`AppConfig.remindersLockFile`), shared with the widget extension.
-    init(defaults: UserDefaults, lockFile: URL?) { reminders = SavedReminders(defaults: defaults, lockFile: lockFile) }
+    init(defaults: UserDefaults, lockFile: URL?) {
+        reminders = SavedReminders(defaults: defaults, lockFile: lockFile)
+        queue = SystemAlertQueue(shift: AppConfig.current.alertShift)
+    }
 
     // MARK: Persistence (the source of truth for the bell markers)
 
@@ -131,8 +134,9 @@ final class ReminderScheduler {
         await ReminderQueue.schedule(r, trigger: trigger, in: queue)
     }
 
-    /// The OS request for a leave alert.
-    nonisolated static func request(_ r: ArmedReminder, trigger: AlertTrigger) -> UNNotificationRequest {
+    /// The OS request for a leave alert. `shift`: `AppConfig.alertShift`, 0
+    /// on the real clock.
+    nonisolated static func request(_ r: ArmedReminder, trigger: AlertTrigger, shift: TimeInterval = 0) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = r.title ?? String(localized: "Time to leave for the ferry")
         content.body = r.body ?? ""
@@ -147,7 +151,7 @@ final class ReminderScheduler {
         content.targetContentIdentifier = r.sailingId
         let t: UNNotificationTrigger =
             switch trigger {
-            case .at(let instant, let zone): Self.trigger(at: instant, zone: zone)
+            case .at(let instant, let zone): Self.trigger(at: instant.addingTimeInterval(shift), zone: zone)
             case .after(let seconds): UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
             }
         return UNNotificationRequest(identifier: r.key, content: content, trigger: t)
@@ -454,8 +458,11 @@ final class ReminderScheduler {
 /// The OS queue of leave alerts: `UNUserNotificationCenter`, with each
 /// reminder's request built by `ReminderScheduler.request`.
 struct SystemAlertQueue: AlertQueue {
+    /// `AppConfig.alertShift`: a pinned clock's alerts on the real clock; 0 otherwise.
+    var shift: TimeInterval = 0
+
     func add(_ reminder: ArmedReminder, trigger: AlertTrigger) async throws {
-        try await UNUserNotificationCenter.current().add(ReminderScheduler.request(reminder, trigger: trigger))
+        try await UNUserNotificationCenter.current().add(ReminderScheduler.request(reminder, trigger: trigger, shift: shift))
     }
 
     func remove(_ identifiers: [String]) {

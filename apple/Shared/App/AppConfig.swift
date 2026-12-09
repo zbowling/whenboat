@@ -82,6 +82,20 @@ struct AppConfig: Sendable {
         return -(clockOffset ?? 0)
     }
 
+    /// How far a leave alert's OS request is moved onto the real clock when
+    /// the app's clock is pinned (`-WBFixedNow`) to a day already past: whole
+    /// days, so the alert keeps its time of day and the OS keeps the request
+    /// (it drops a calendar trigger in the past, and the app then says `The
+    /// system didn't keep the alert`; review of store-app-fixes, 2026-12-09:
+    /// every UI test pinned to Dec 7 or 8 failed so from Dec 9). Only the
+    /// request moves: the reminder, its words and the screen keep the app's
+    /// instant. 0 on the real clock and for a pinned instant still ahead.
+    var alertShift: TimeInterval {
+        guard let fixedNow else { return 0 }
+        let behind = WBClock.system.now().timeIntervalSince(fixedNow)
+        return behind > 0 ? (behind / 86_400).rounded(.up) * 86_400 : 0
+    }
+
     /// `-WBStartNow <instant>` as an offset from the launch instant (debug builds only).
     private static func startOffset(_ args: UserDefaults) -> TimeInterval? {
         #if DEBUG

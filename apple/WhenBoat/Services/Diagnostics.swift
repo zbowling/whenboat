@@ -45,14 +45,17 @@ enum Diagnostics {
 
     /// `-WBDumpNotifications YES`: writes the OS's pending notification requests
     /// to Documents/pending-notifications.json so a test can verify exactly what
-    /// was scheduled (identifier, fire date, sound) without UI scraping.
+    /// was scheduled (identifier, fire date, sound) without UI scraping. A
+    /// leave alert's `fireAt` is on the app's clock: under `-WBFixedNow` its
+    /// request sits `alertShift` later on the real clock (`AppConfig.alertShift`).
     @MainActor
     static func dumpPendingNotifications() async {
         guard UserDefaults.standard.bool(forKey: "WBDumpNotifications") else { return }
         let requests = await UNUserNotificationCenter.current().pendingNotificationRequests()
+        let shift = AppConfig.current.alertShift
         let rows: [[String: String]] = requests.map { r in
             let fire =
-                (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()
+                (r.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate()?.addingTimeInterval(-shift)
                 ?? (r.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
             return [
                 "identifier": r.identifier,

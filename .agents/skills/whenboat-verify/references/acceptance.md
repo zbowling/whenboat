@@ -30,6 +30,9 @@ Launch arguments: `-WBDemo YES`, `-WBFixedNow <RFC3339>`, `-WBClock h12|h24`,
 `-WBOpen timetable|reminder|settings|route|route-to|notices`, `-WBSetup ask|fallback|done`
 (the first run), `-WBDumpNotifications YES`
 (debug builds), `-WBDemoCancel <tripId>` (debug: synthetic cancellation).
+A pinned day already past still arms leave alerts: the OS request moves
+onto the real clock by whole days (`AppConfig.alertShift`), and the dump
+reports `fireAt` on the app's clock.
 
 iPad: same with `"iPad Pro 13-inch (M5)"` (two-column layout).
 Watch: build the `WhenBoatWatch` scheme for `platform=watchOS Simulator`,

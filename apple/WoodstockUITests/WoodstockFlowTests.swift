@@ -368,6 +368,10 @@ final class WoodstockFlowTests: XCTestCase {
 
         app.buttons["Settings"].tap()
         let row = answer(app, containing: "Notifications are off for Woodstock, so your leave alerts can't sound.")
+        // Leave alerts sit below Your timing and the location rows, past the
+        // first screen: the Form draws a row only once it is scrolled to.
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !(row.exists && app.buttons["Turn on notifications"].isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "denied: the row says so")
         attach("permission-0-denied")
         app.buttons["Turn on notifications"].tap()
