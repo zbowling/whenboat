@@ -1188,7 +1188,7 @@ const vi: Table = {
   "board.tripHint": "Không phải chuyến của bạn? Nhấn để đổi.",
   "board.movedNote": "Các lộ trình đi làm đã lưu của bạn đã được chuyển: giờ WhenBoat chọn chuyến cho bạn.",
   "board.movedOpen": "Xem thay đổi",
-  "loc.off": "Quyền vị trí của WhenBoat đang tắt",
+  "loc.off": "Vị trí đang tắt cho WhenBoat",
   "loc.finding": "Đang tìm bến phà của bạn…",
   "loc.noFix": "Chưa tìm được vị trí của bạn. Chọn một bến phà và WhenBoat sẽ thử lại lần sau.",
   "loc.far": "Hiện bạn đang ở xa bến phà. Chọn bến bạn sẽ dùng.",
@@ -1270,7 +1270,7 @@ const vi: Table = {
   "settings.minutes": "{n} phút",
   "settings.gettingThere": "Cách đến bến",
   "settings.useLocation": "Dùng vị trí của tôi",
-  "settings.locationOff": "Quyền vị trí của WhenBoat đang tắt",
+  "settings.locationOff": "Vị trí đang tắt cho WhenBoat",
   "settings.notUsingYet": "Chưa dùng vị trí của bạn",
   "settings.allowHelp":
     "Bật quyền vị trí cho trang này trong cài đặt của trình duyệt, và kiểm tra xem thiết bị có cho phép trình duyệt dùng vị trí không.",

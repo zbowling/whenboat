@@ -286,7 +286,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo · Hora límite"
+            "value" : "Demo · Sal antes de"
           }
         },
         "fil" : {
@@ -486,7 +486,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hora límite"
+            "value" : "Sal antes de"
           }
         },
         "fil" : {

@@ -2961,7 +2961,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quyền vị trí của %@ đang tắt"
+            "value" : "Vị trí đang tắt cho %@"
           }
         },
         "zh-Hans" : {

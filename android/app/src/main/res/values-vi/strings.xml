@@ -129,7 +129,7 @@
     <string name="here_section">Từ vị trí của bạn</string>
     <string name="here_toggle">Ước tính từ vị trí của tôi</string>
     <string name="here_mode">Cách đến khi xem tuyến</string>
-    <string name="here_location_off">Quyền vị trí của WhenBoat đang tắt</string>
+    <string name="here_location_off">Vị trí đang tắt cho WhenBoat</string>
     <string name="here_precise_off">Vị trí chính xác đang tắt</string>
     <string name="open_settings">Mở Cài đặt</string>
     <string name="here_footer">WhenBoat dùng vị trí của bạn trên thiết bị này, chỉ khi ứng dụng đang mở hoặc trong chuyến đi bạn bắt đầu bằng Tôi đang đến, để ước tính bạn mất bao lâu để đến bến phà. WhenBoat không bao giờ gửi hay lưu vị trí của bạn. Lộ trình đi làm dùng cách đến riêng của từng khung giờ. Thời gian di chuyển lấy từ dữ liệu OpenStreetMap.</string>
