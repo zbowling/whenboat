@@ -218,9 +218,11 @@ final class StoreScreenshots: XCTestCase {
                 waitFor(app, "timetable-list", 20)
                 sleep(2)
                 // The list's own 28 pt fade at its bottom (`BottomFade`, there's more below).
+                // And no row's text within 12 pt of the screen's bottom: whole but 4 pt from it,
+                // Woodstock's last row read as running off the screen (2026-12-09).
                 settleEdges(
                     app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true,
-                    fade: 28)
+                    fade: 28, bottomMargin: Self.timetableBottomMargin)
             } else {
                 settleMain(app)
             }
@@ -361,7 +363,10 @@ final class StoreScreenshots: XCTestCase {
         // Show on Lock Screen, else Set leave alert (On my way then waits wholly
         // below the fold in the longest languages).
         let buttons = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"].filter { app.buttons[$0].exists }
-        settleEdges(app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) })
+        // The form's cards (its cells) count by their own frame at the top: a card whose
+        // rounded top is under the bar reads as cut even with its text whole below it
+        // (Woodstock es, 2026-12-09: the From card's fill ran up to the bar's divider).
+        settleEdges(app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) }, cards: true)
     }
 
     /// A main screen: nothing under the status bar and nothing cut at the
@@ -395,7 +400,14 @@ final class StoreScreenshots: XCTestCase {
         var block: CGRect
         /// In a list (`block` is its row or header).
         var listed = false
+        /// A card's own frame (a form's cell, its rounded fill): counted at the top
+        /// edge only, so a card whose top is under the bar is cut even with its text
+        /// whole below it. At the bottom its texts count, as anywhere.
+        var card = false
     }
+
+    /// How close (pt) a timetable row's text may come to the screen's bottom.
+    static let timetableBottomMargin: CGFloat = 12
 
     /// The texts and controls under `root` (not in a bar), with their frames:
     /// static texts, controls, and an element that speaks its own label with
@@ -403,8 +415,10 @@ final class StoreScreenshots: XCTestCase {
     /// them, since its frame takes in its padding). A link's frame is
     /// its 44 pt tap target; what shows is the text in its middle, so a
     /// narrow button counts as that band (a full-width button's fill shows
-    /// whole), and a list row that is one button counts by its texts.
-    private func pieces(_ root: XCUIElement) -> [Piece] {
+    /// whole), and a list row that is one button counts by its texts. With
+    /// `cards`, each cell of a list (a form's card, with its own fill) is a
+    /// piece too, by its frame (`Piece.card`).
+    private func pieces(_ root: XCUIElement, cards: Bool = false) -> [Piece] {
         guard let snap = try? root.snapshot() else { return [] }
         let kinds: Set<XCUIElement.ElementType> = [.staticText, .button, .link, .stepper, .switch, .segmentedControl, .textField]
         let bars: Set<XCUIElement.ElementType> = [.navigationBar, .statusBar, .toolbar, .tabBar, .keyboard]
@@ -440,6 +454,12 @@ final class StoreScreenshots: XCTestCase {
                 // A control's own parts (a stepper's buttons) move with it.
                 if e.elementType == .stepper || e.elementType == .segmentedControl { return }
             }
+            if cards, e.elementType == .cell, block != nil, e.frame.height > 1, e.frame.width > width * 0.5,
+                e.frame.height < snap.frame.height * 0.5
+            {
+                let name = e.identifier.isEmpty ? (e.label.isEmpty ? "card \(Int(e.frame.minY))" : e.label) : e.identifier
+                out.append(Piece(key: "card|\(name)", frame: e.frame, block: e.frame, listed: true, card: true))
+            }
             // A list's children are its rows and headers: each piece in one keeps its frame as its block.
             let lists = scrollers.contains(e.elementType)
             e.children.forEach { walk($0, block: lists ? $0.frame : block) }
@@ -464,11 +484,15 @@ final class StoreScreenshots: XCTestCase {
     /// `fade`: the root draws a fade that tall at its bottom (the timetable's),
     /// ending above the home indicator while the rows go on, sharp, under it:
     /// no text may cross the fade's bottom (half faded, half sharp, it reads
-    /// as cut; a line in the fade fades whole, as the app means it to). Rejects the scene, naming the first
-    /// piece cut, when no such position exists.
+    /// as cut; a line in the fade fades whole, as the app means it to).
+    /// `bottomMargin`: no text may end within that many points above the
+    /// screen's bottom (whole, but so close it reads as running off it).
+    /// `cards`: a list's cells count by their own frame at the top
+    /// (`Piece.card`). Rejects the scene, naming the first piece cut, when no
+    /// such position exists.
     private func settleEdges(
         _ app: XCUIApplication, root: XCUIElement, top: CGFloat, mayHideUnderTop: Bool = false, required: [(String, CGFloat)] = [],
-        fade: CGFloat = 0
+        fade: CGFloat = 0, bottomMargin: CGFloat = 0, cards: Bool = false
     ) {
         guard root.waitForExistence(timeout: 5) else {
             dump(app, "edges-no-root")
@@ -492,20 +516,23 @@ final class StoreScreenshots: XCTestCase {
         var slop: CGFloat = 10
         // Pieces seen to stay put while the content moved: pinned.
         var stayed: Set<String> = []
-        var now = pieces(root)
+        var now = pieces(root, cards: cards)
         for attempt in 0..<6 {
-            let (edge, pinned) = Self.pinnedTop(now, top: visibleTop, known: stayed)
+            let (edge, pinned) = Self.pinnedTop(now.filter { !$0.card }, top: visibleTop, known: stayed)
             let moving = now.filter { !pinned.contains($0.key) }
             // The first required piece a clean position can show whole (none required: any clean position).
             let options: [(CGRect, CGFloat)?] = required.isEmpty
-                ? [nil] : required.compactMap { r in moving.first { $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
+                ? [nil] : required.compactMap { r in moving.first { !$0.card && $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
             let shifts = options.lazy.compactMap {
                 Self.edgeShift(
-                    moving.map(\.frame), top: edge, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop, required: $0, fade: band)
+                    moving.filter { !$0.card }.map(\.frame), top: edge, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop,
+                    required: $0, fade: band, bottomMargin: bottomMargin, cards: moving.filter(\.card).map(\.frame))
             }
             guard let t = shifts.first
             else {
-                let cut = Self.cutPiece(now, top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band)
+                let cut = Self.cutPiece(
+                    now, top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band,
+                    bottomMargin: bottomMargin)
                 print("store: edges: no clean position (\(cut ?? "?"))")
                 dump(app, "edges-cut \(cut ?? "?")", fail: false)
                 reject("cut-at-edge-\(cut ?? "?")")
@@ -513,7 +540,7 @@ final class StoreScreenshots: XCTestCase {
             }
             if abs(t) < 0.5 { return }
             guard attempt < 5 else { break }
-            let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root)
+            let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root, cards: cards)
             scrolled = true
             offset += moved
             print("store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")")
@@ -529,7 +556,10 @@ final class StoreScreenshots: XCTestCase {
             if abs(moved) < abs(t) - 0.5 { slop = min(40, slop + (abs(t) - abs(moved))) }
             if abs(moved) > abs(t) + 0.5 { slop = max(0, slop - (abs(moved) - abs(t))) }
         }
-        if let cut = Self.cutPiece(pieces(root), top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band) {
+        if let cut = Self.cutPiece(
+            pieces(root, cards: cards), top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed, fade: band,
+            bottomMargin: bottomMargin)
+        {
             dump(app, "edges-cut \(cut)", fail: false)
             reject("cut-at-edge-\(cut)")
         }
@@ -571,17 +601,22 @@ final class StoreScreenshots: XCTestCase {
     /// under `top` while still on screen), none crosses the bottom of `fade`, and
     /// `required` is wholly visible: of those, the one leaving the content
     /// nearest its top (from the top, the smallest move; past a clean
-    /// position, back to it); nil when there is none.
+    /// position, back to it); nil when there is none. `bottomMargin`: no frame
+    /// ends within that many points above `bottom` while still on screen.
+    /// `cards`: frames held to the top edge only (`Piece.card`).
     static func edgeShift(
         _ frames: [CGRect], top: CGFloat, bottom: CGFloat, minShift: CGFloat, mayHideUnderTop: Bool, required: (CGRect, CGFloat)?,
-        fade: ClosedRange<CGFloat>? = nil
+        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = []
     ) -> CGFloat? {
         // Each frame forbids an open interval of shifts.
         var forbidden: [(CGFloat, CGFloat)] = []
         for f in frames {
-            forbidden.append((f.minY - bottom, f.maxY - bottom))
+            forbidden.append((f.minY - bottom, f.maxY - bottom + bottomMargin))
             forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
             if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound)) }
+        }
+        for f in cards {
+            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
         }
         var lo = minShift
         // Never past the end of what's there (the content can't scroll further).
@@ -604,15 +639,22 @@ final class StoreScreenshots: XCTestCase {
     /// The first piece cut at an edge now, or nil: one that straddles the
     /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
     /// `mayHideUnderTop` sits under the top while still on screen, or crosses
-    /// the bottom of `fade`.
+    /// the bottom of `fade`, or ends within `bottomMargin` above the bottom. A
+    /// card (`Piece.card`) only at the top.
     static func cutPiece(
         _ now: [Piece], top visibleTop: CGFloat, bottom: CGFloat, mayHideUnderTop: Bool, known: Set<String> = [],
-        fade: ClosedRange<CGFloat>? = nil
+        fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0
     ) -> String? {
-        let (top, pinned) = pinnedTop(now, top: visibleTop, known: known)
+        let (top, pinned) = pinnedTop(now.filter { !$0.card }, top: visibleTop, known: known)
         for p in now where !pinned.contains(p.key) {
             let f = p.frame
-            let atBottom = f.minY < bottom - inkless && f.maxY > bottom + inkless
+            if p.card {
+                let under =
+                    mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
+                if under { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
+                continue
+            }
+            let atBottom = f.minY < bottom - inkless && f.maxY > bottom - bottomMargin + inkless
             let atTop = mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
             let faded = fade.map { f.minY < $0.upperBound - inkless && f.maxY > $0.upperBound + inkless } ?? false
             if atBottom || atTop || faded { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
@@ -625,7 +667,7 @@ final class StoreScreenshots: XCTestCase {
     /// of the pieces in `before` seen again: pass the ones that move) and the
     /// pieces after.
     private func scrollContent(
-        _ app: XCUIApplication, by points: CGFloat, compare before: [Piece], root: XCUIElement
+        _ app: XCUIApplication, by points: CGFloat, compare before: [Piece], root: XCUIElement, cards: Bool = false
     ) -> (moved: CGFloat, after: [Piece]) {
         let height = app.frame.height
         let startY = points > 0 ? 0.75 : 0.35
@@ -634,7 +676,7 @@ final class StoreScreenshots: XCTestCase {
         let end = start.withOffset(CGVector(dx: 0, dy: points > 0 ? -distance : distance))
         start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
         sleep(1)
-        let now = pieces(root)
+        let now = pieces(root, cards: cards)
         let after = Dictionary(now.map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
         let shifts = before.compactMap { p in after[p.key].map { p.frame.minY - $0 } }.sorted()
         return (shifts.isEmpty ? 0 : shifts[shifts.count / 2], now)
@@ -1030,6 +1072,55 @@ final class StoreEdgeChecks: XCTestCase {
         else { return "no position with no row across the bottom of the list's fade" }
         if let left = StoreScreenshots.cutPiece(timetable(rowShift: -10 + u), top: listTop, bottom: bottom, mayHideUnderTop: true, fade: band) {
             return "after a shift of \(u) pt, \(left) is still cut or across the fade's bottom"
+        }
+        // A row whole but 4 pt from the screen's bottom (Woodstock's timetable, 2026-12-09:
+        // `10:26 leave 9:53` read as running off the screen): cut within the margin, and the
+        // solver finds a position with no text that close.
+        let margin = StoreScreenshots.timetableBottomMargin
+        let low = timetable(rowShift: 18)
+        if StoreScreenshots.cutPiece(low, top: listTop, bottom: bottom, mayHideUnderTop: true) != nil {
+            return "a whole row clear of every edge is cut"
+        }
+        guard let lowCut = StoreScreenshots.cutPiece(low, top: listTop, bottom: bottom, mayHideUnderTop: true, bottomMargin: margin),
+            lowCut.contains("14")
+        else { return "a row 4 pt from the screen's bottom isn't cut within the \(margin) pt margin" }
+        let (lowEdge, lowPinned) = StoreScreenshots.pinnedTop(low, top: listTop)
+        guard
+            let v = StoreScreenshots.edgeShift(
+                low.filter { !lowPinned.contains($0.key) }.map(\.frame), top: lowEdge, bottom: bottom, minShift: -100,
+                mayHideUnderTop: true, required: nil, bottomMargin: margin)
+        else { return "no position with no row within \(margin) pt of the screen's bottom" }
+        if let left = StoreScreenshots.cutPiece(
+            timetable(rowShift: 18 + v), top: listTop, bottom: bottom, mayHideUnderTop: true, bottomMargin: margin)
+        {
+            return "after a shift of \(v) pt, \(left) is still within the bottom margin or cut"
+        }
+        // A sheet's first card (a form's cell, its fill) with its top under the bar and its
+        // text whole below it (Woodstock es reminder, 2026-12-09): cut; and the solver shows
+        // the card whole (the content starts 40 pt above, at its top).
+        let bar: CGFloat = 110
+        func sheet(_ shift: CGFloat) -> [Piece] {
+            let card = CGRect(x: 20, y: 100 - shift, width: 390, height: 190)
+            return [
+                Piece(key: "card|reminder-from", frame: card, block: card, listed: true, card: true),
+                Piece(key: "48|From", frame: CGRect(x: 40, y: 120 - shift, width: 60, height: 22), block: card, listed: true),
+                Piece(key: "48|To", frame: CGRect(x: 40, y: 200 - shift, width: 60, height: 22), block: card, listed: true),
+            ]
+        }
+        guard StoreScreenshots.cutPiece(sheet(0), top: bar, bottom: bottom, mayHideUnderTop: false) == "reminder-from" else {
+            return "a card whose top is under the sheet's bar, its text whole, isn't cut"
+        }
+        if let c = StoreScreenshots.cutPiece(sheet(0).filter { !$0.card }, top: bar, bottom: bottom, mayHideUnderTop: false) {
+            return "the card's texts alone are cut (\(c)): the case doesn't test the card"
+        }
+        let now = sheet(0)
+        guard
+            let w = StoreScreenshots.edgeShift(
+                now.filter { !$0.card }.map(\.frame), top: bar, bottom: bottom, minShift: -40, mayHideUnderTop: false, required: nil,
+                cards: now.filter(\.card).map(\.frame))
+        else { return "no position with the sheet's first card whole" }
+        if let left = StoreScreenshots.cutPiece(sheet(w), top: bar, bottom: bottom, mayHideUnderTop: false) {
+            return "after a shift of \(w) pt, \(left) is still under the sheet's bar"
         }
         return nil
     }
