@@ -297,7 +297,8 @@ export const sfbay: RegionConfig = {
         ref: "car snap of GTFS stop 7212 onto Mare Island Way (28 m)",
       },
       dropOffMinutes: 2,
-      parkAndWalkMinutes: 10,
+      // Provisional, untimed: the garage and lot across Mare Island Way.
+      parkAndWalkMinutes: 5,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -307,7 +308,8 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37736600, -122256920], source: "gtfs", ref: "stop 7206" }],
       drive: { e6: [37736716, -122256758], source: "osm", ref: "car snap of GTFS stop 7206 (19 m, unnamed way)" },
       dropOffMinutes: 1,
-      parkAndWalkMinutes: 8,
+      // Provisional, untimed: a large free lot beside the terminal.
+      parkAndWalkMinutes: 4,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -317,7 +319,8 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37790760, -122293980], source: "gtfs", ref: "stop 7208" }],
       drive: { e6: [37790558, -122293983], source: "osm", ref: "car snap of GTFS stop 7208 (23 m, unnamed way)" },
       dropOffMinutes: 1,
-      parkAndWalkMinutes: 6,
+      // Provisional, untimed: a large free lot beside the terminal.
+      parkAndWalkMinutes: 4,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -327,12 +330,13 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
       drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
       dropOffMinutes: 1,
-      // travel-time.md "Driver defaults": 6 was far too short on a real weekday-morning drive
-      // (finding a space, the walk from the lot).
-      parkAndWalkMinutes: 12,
+      // Owner's figure: about 3 min to park. From central Alameda, about 2 mi from Seaplane
+      // (public proxy: Littlejohn Park), under 15 min door to the ferry by car, most days.
+      parkAndWalkMinutes: 3,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
-      // The boarding line on weekday commute-hour boats (the same driver defaults).
+      // Weekday commute-hour boats, when the boarding line may be long. It adds no minutes: the
+      // answer shows a note (travel-time.md "Driver defaults"). `minutes` is kept but ignored.
       line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -355,7 +359,8 @@ export const sfbay: RegionConfig = {
         ref: "car snap of GTFS stop 7211 onto Harbour Way South (15 m)",
       },
       dropOffMinutes: 1,
-      parkAndWalkMinutes: 6,
+      // Provisional, untimed: a free lot beside the terminal.
+      parkAndWalkMinutes: 4,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -435,8 +440,8 @@ export const sfbay: RegionConfig = {
       ],
       drive: { e6: [37944789, -122508912], source: "osm", ref: "car snap of GTFS stop 43004 (50 m, unnamed way)" },
       dropOffMinutes: 2,
-      // Untimed: a large car park, so the walk from its far end may be longer.
-      parkAndWalkMinutes: 10,
+      // Provisional, untimed: a very large car park, so the walk from its far rows may be longer.
+      parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -455,7 +460,8 @@ export const sfbay: RegionConfig = {
       ],
       drive: { e6: [37856523, -122478462], source: "osm", ref: "car snap of GTFS stop 43003 (90 m, unnamed way)" },
       dropOffMinutes: 1,
-      parkAndWalkMinutes: 8,
+      // Provisional, untimed: city lots one to three blocks away.
+      parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
