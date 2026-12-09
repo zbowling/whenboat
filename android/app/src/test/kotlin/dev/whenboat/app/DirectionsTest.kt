@@ -160,7 +160,7 @@ class DirectionsTest {
         assertEquals("Cómo llegar a $sfName", es.label)
         assertEquals("abrir una app de mapas", es.action)
         val zh = assertNotNull(directionsUi(layered, sf, "舊金山渡輪大廈", "walk", lang = "zh-Hant"))
-        assertEquals("前往舊金山渡輪大廈的路線", zh.label)
+        assertEquals("前往 舊金山渡輪大廈 的路線", zh.label)
         assertTrue(zh.geo.endsWith("(%E8%88%8A%E9%87%91%E5%B1%B1%E6%B8%A1%E8%BC%AA%E5%A4%A7%E5%BB%88)"), zh.geo)
     }
 

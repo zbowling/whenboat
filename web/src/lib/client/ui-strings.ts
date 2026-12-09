@@ -272,7 +272,7 @@ const es: Table = {
   "board.to": "Hasta",
   "board.chooseTerminal": "Elige una terminal",
   "board.flip": "Cambiar sentido",
-  "board.closest": "La más cercana ({value})",
+  "board.closest": "Más cerca de mí ({value})",
   "board.locationOff": "Ubicación desactivada",
   "board.notFoundYet": "Aún no se encontró",
   "board.nearYou": "Cerca de ti",

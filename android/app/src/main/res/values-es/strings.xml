@@ -232,7 +232,7 @@
     <string name="trip_pick_no_fix">No pudimos ubicarte ahora. Elige una terminal y WhenBoat lo intentará de nuevo la próxima vez.</string>
     <string name="trip_pick_far">Ahora estás lejos del ferry. Elige la terminal que vas a usar.</string>
     <string name="trip_pick_footer">Puedes cambiarlo cuando quieras tocando la ruta.</string>
-    <string name="trip_closest">La más cercana</string>
+    <string name="trip_closest">Más cerca de mí</string>
     <string name="trip_closest_off">La ubicación está desactivada</string>
     <string name="trip_closest_not_found">Aún no se encontró</string>
     <string name="trip_use_estimate">Usar la estimación de WhenBoat</string>
