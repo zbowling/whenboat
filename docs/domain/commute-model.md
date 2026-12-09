@@ -245,11 +245,13 @@ One list, in the app's design:
 
 #### Near you: the picker's closest terminals (2026-12-08)
 
-Built on the web board 2026-12-08 (`nearYou` in `engine/near.ts`); Apple
-and Android still list the located terminal or the candidates only. Until
-then every platform listed `nearestTerminal`'s terminal or candidates, so
-once one terminal was decisive the group was one name, the same one
-`Closest to me` already shows. Pinned by `near/cases.json` `nearYou`.
+Built 2026-12-08 on the web board, Apple and Android, from one engine
+function on each (`nearYou` in `engine/near.ts`, `Travel.nearYou` in
+WhenBoatKit's `Near.swift`, `nearYou` in `android/core` `Near.kt`) and
+pinned by `near/cases.json` `nearYou`. Until then every platform listed
+`nearestTerminal`'s terminal or candidates, so once one terminal was
+decisive the group was one name, the same one `Closest to me` already
+shows.
 
 `nearYou(table, fix, grant, now, held, listed) → terminal ids`:
 
@@ -2567,7 +2569,7 @@ existing fixture keeps passing while platforms move one at a time.
 | which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `TravelEngine.nearerEnd(…)` | `nearerEnd(…)` |
 | closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `TravelEngine.nearestTerminal(…)` | `nearestTerminal(…)` |
 | hysteresis | `nearHold(held, call): NearHold \| null` | `NearHold.next(_:_:)` | `nearHold(held, call)` |
-| the picker's `Near you` | `nearYou({ table, fix, grant, now, held, listed }): string[]` | not yet | not yet |
+| the picker's `Near you` | `nearYou({ table, fix, grant, now, held, listed }): string[]` | `Travel.nearYou(table:fix:grant:now:held:listed:)` | `nearYou(table, fix, grant, now, held, listed)` |
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
 | pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
 | mode | `chooseMode(setting, walkBand, driveBand, bikeBand)` → `{ mode }` (`askMode` until 1.1) | `Pace.chooseMode(…)` | `chooseMode(…)` |

@@ -101,7 +101,10 @@ its flows).
   release and for the older fixtures: new surfaces use `TripSurface`.
 - The picker sheet (`TripPickerSheet`) lists terminals by the catalog's
   order with names only: never minutes, a distance or a way of getting
-  there. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
+  there. Its `Near you` group is the engine's rows
+  (`HereController.nearYou(listed:)` → `Travel.nearYou`, at most 4,
+  quickest first; pinned by `near/cases.json` `nearYou`), never a list
+  the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
   used by a screen.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.
