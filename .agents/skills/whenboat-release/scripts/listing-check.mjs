@@ -9,11 +9,13 @@
 // Lengths are Unicode characters (code points), as both stores count them,
 // except Apple keywords: 100 UTF-8 bytes, so a CJK character costs 3 and a
 // Vietnamese letter with marks 2 or 3. The words, in every language: no
-// `Walk or drive`; WhenBoat's descriptions name all four operators twice
-// (Which ferries and the not-affiliated line); Woodstock's name San Francisco
-// Bay Ferry and no other operator.
+// `Walk or drive`; no terminal the app doesn't have (the bundled timetable's
+// catalog: never Pier 41); WhenBoat's descriptions name all four operators
+// twice (Which ferries and the not-affiliated line); Woodstock's name San
+// Francisco Bay Ferry and no other operator.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -56,6 +58,48 @@ const WALK_OR_DRIVE = [
   /đi bộ hoặc lái xe/i,
 ];
 
+// Terminals: a listing names only terminals the app has, the ones in the
+// bundled timetable's catalog (apple/WhenBoat/Resources/Timetable, the same
+// file as Android's). The names to look for are every terminal the region
+// knows (web/src/data/sfbay-terminals.json, the curated catalog) and a few
+// more on the bay: any of them the bundled catalog lacks (Pier 41, Pier 48:
+// no boat calls there) fails, and so does any `Pier <n>` or `<name> Ferry
+// Terminal/Landing` the bundled catalog doesn't have.
+const repo = path.resolve(here, '../../../..');
+const OTHER_BAY_TERMINALS = ['Pier 39', 'Pier 1', 'Pier 15', 'Mission Bay', 'Chase Center', 'Berkeley', 'Redwood City', 'Hercules', 'Martinez', 'Antioch', 'Oyster Point'];
+function terminalRules() {
+  const file = path.join(repo, 'apple/WhenBoat/Resources/Timetable/sfbay-snapshot.deflate');
+  const curated = JSON.parse(fs.readFileSync(path.join(repo, 'web/src/data/sfbay-terminals.json'), 'utf8')).terminals;
+  const bundled = JSON.parse(zlib.inflateRawSync(fs.readFileSync(file)).toString('utf8')).terminals.terminals;
+  const ids = new Set(bundled.map((t) => t.id));
+  if (!ids.size) throw new Error(`no terminals in ${file}`);
+  // A terminal's names: its name, short name and the place without `Ferry Terminal`, `Ferry Landing`, `Dock`.
+  const namesOf = (t) => [t.name, t.shortName, t.name.replace(/\s+(Ferry Terminal|Ferry Landing|Water Shuttle Dock|Dock)$/, '')];
+  const allowed = new Set(bundled.flatMap(namesOf));
+  const missing = [...new Set(curated.filter((t) => !ids.has(t.id)).flatMap(namesOf).concat(OTHER_BAY_TERMINALS))]
+    .filter((n) => ![...allowed].some((a) => a === n));
+  return { allowed, missing };
+}
+let TERMINALS;
+try {
+  TERMINALS = terminalRules();
+} catch (e) {
+  console.error(`listing-check: can't read the terminal catalogs: ${e.message}`);
+  process.exit(2);
+}
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The first terminal `value` names that the app doesn't have, or null. */
+function unknownTerminal(value) {
+  for (const n of TERMINALS.missing) if (new RegExp(`(^|[^\\p{L}\\p{N}])${escapeRe(n)}(?![\\p{L}\\p{N}])`, 'u').test(value)) return n;
+  for (const m of value.matchAll(/\bPier\s*\d+\b|\b(?:[A-Z][\p{L}.']*\s+){1,4}Ferry (?:Terminal|Landing)\b/gu)) {
+    // `the Larkspur Ferry Terminal`, `Visit Larkspur Ferry Terminal`: the name is the match's end.
+    const words = m[0].split(/\s+/);
+    if (!words.some((_, i) => TERMINALS.allowed.has(words.slice(i).join(' ')))) return m[0];
+  }
+  return null;
+}
+
 const chars = (s) => [...s].length;
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
@@ -96,6 +140,8 @@ function words(file, app, fields, descriptions) {
   for (const [label, value] of Object.entries(fields)) {
     if (typeof value !== 'string') continue;
     for (const re of WALK_OR_DRIVE) if (re.test(value)) fail(file, `${label} says "${value.match(re)[0]}": Walk or drive was removed in 1.1`);
+    const terminal = unknownTerminal(value);
+    if (terminal) fail(file, `${label} names "${terminal}": the app has no such terminal (not in the bundled catalog)`);
     if (app === 'woodstock') {
       for (const op of OPERATORS.slice(1)) if (value.includes(op)) fail(file, `${label} names ${op}: Woodstock names San Francisco Bay Ferry only`);
     }
@@ -202,4 +248,4 @@ if (problems.length) {
   console.error(`\n${problems.length} problem(s):\n${problems.join('\n')}`);
   process.exit(1);
 }
-console.log(`\nok: ${rows.length} fields in ${dir.split(path.sep).slice(-3).join('/')} within the limits, the operators named, no Walk or drive`);
+console.log(`\nok: ${rows.length} fields in ${dir.split(path.sep).slice(-3).join('/')} within the limits, the operators named, only the app's terminals, no Walk or drive`);

@@ -134,14 +134,24 @@ a keyword with the app's name. And on the words, in every language: a
 WhenBoat description (iOS, macOS, Play) that doesn't name all four
 operators twice (Which ferries and the not-affiliated line), a Woodstock
 field that names any operator but San Francisco Bay Ferry (or a Woodstock
-description without it), and `Walk or drive` or a translation of it
-anywhere. Run it after every edit. All files passed on 2026-12-08, after
-the per-terminal sentence went in; the tightest are the Spanish iOS
-descriptions (3999 and 3996/4000), the Filipino and Vietnamese Play
-descriptions (3995 and 3987/4000) and the English iOS one (3986/4000), so
-a reviewer who lengthens one has to cut elsewhere. (Making room cut a few
-clauses from those files only: who picks you up, the alarm, bad weather,
-the pace choices spelled out, the estimate's list of ways.)
+description without it), `Walk or drive` or a translation of it
+anywhere, and **a terminal the app doesn't have**: only terminals in the
+bundled timetable's catalog (`apple/WhenBoat/Resources/Timetable`, the
+same file as Android's) may be named. The check reads that catalog and the
+region's curated list (`web/src/data/sfbay-terminals.json`) and fails on
+any curated terminal the bundle lacks (Pier 41 and Pier 48: no boat calls
+there), a few other bay landings it names by hand, any `Pier <n>`, and any
+`<name> Ferry Terminal` or `Ferry Landing` not in the bundle. Play's
+WhenBoat copy named Pier 41 until 2026-12-09; every listing now names the
+Apple copy's terminals (the San Francisco Ferry Building, Main Street and
+Seaplane Lagoon in Alameda, …). Run it after every edit. All files passed
+on 2026-12-09; the tightest are the Spanish iOS descriptions (3999 and
+3996/4000), the Filipino Play description (3998/4000) and the English iOS
+one (3986/4000), so a reviewer who lengthens one has to cut elsewhere.
+(Making room cut a few clauses from those files only: who picks you up,
+the alarm, bad weather, the pace choices spelled out, the estimate's list
+of ways; in Filipino also `sa phone mo` after the trips, which the privacy
+section says, and in Vietnamese Play the alarm again.)
 
 ## Rules the copy follows
 

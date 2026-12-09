@@ -122,7 +122,14 @@ release notes) live as one JSON per app and locale in
 [docs/release/store-listing/](../../../docs/release/store-listing/README.md),
 which also says how to apply them. After any edit, run
 `node $S/listing-check.mjs`: it fails on any field over its store's limit
-(Apple keywords in UTF-8 bytes). `node $S/listing-check.mjs --play-notes
+(Apple keywords in UTF-8 bytes), a missing locale or field, a wrong app
+name, markup or a bad keyword list, and on the words in every language:
+`Walk or drive` or a translation of it, a terminal the bundled timetable's
+catalog doesn't have (Pier 41, any `Pier <n>`), a WhenBoat description that
+doesn't name all four operators twice, or a Woodstock field naming any
+operator but San Francisco Bay Ferry (the full list:
+[store-listing/README.md](../../../docs/release/store-listing/README.md)).
+`node $S/listing-check.mjs --play-notes
 whenboat` prints Play's release notes in its `<locale>` tag form.
 
 ## Don't
