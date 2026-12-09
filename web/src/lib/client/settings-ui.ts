@@ -33,7 +33,11 @@ export interface SettingsDeps {
    */
   terminal(): { id: string; name: string; minutes: number; ownTime: boolean; way: GettingThere } | null;
   setTerminal(id: string, time: TerminalTime): void;
-  /** `Getting there` for one terminal: its own choice (per terminal since 2026-12-08). */
+  /**
+   * `Getting there` for one terminal: its own choice (per terminal since
+   * 2026-12-08). Keeps the terminal's `ownTime`: clearing it is `Use
+   * WhenBoat's estimate`'s job here (only the mode row clears it).
+   */
   setWay(id: string, way: GettingThere): void;
   /** What a pace does to the estimate in hand (the engine's `paceEffect`), or null with none or at 100%. */
   paceEffect(pace: string): Said | null;

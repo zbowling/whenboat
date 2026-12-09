@@ -1361,16 +1361,22 @@ any reader that meets an `auto` anyway (a widget reading a blob before the
 app saved it, a rolled-back build's file), `auto` reads as walk, app-wide
 or a terminal's own, so nothing crashes and nothing assumes a car.
 
-**No leave-by gets later at a driven terminal** (migration/cases.json
-`notLater`, run by all three engines): there the usual time and the
-boarding line are what `Walk or drive` gave. The owner's case: five drives
-to Seaplane and three walks from the Ferry Building become Drive at
-Seaplane (15 min, a drive's, with the line) and Walk at the Ferry Building
-(13 min, no line), exactly what 1.0 gave. Two consequences the owner should
-know: a terminal never driven to loses the line a typed or default time had
-under `auto` (the rider walks there, so no car line applies), and a driven
-terminal whose memory also held longer walk dates counts its drive dates
-only from now on (one tap on Walk there gives them back).
+**At a driven terminal the usual time and the boarding line are what
+`Walk or drive` gave** (migration/cases.json `notLater`, run by all three
+engines): the time used with no estimate from here (typed, learned or the
+default) and whether the line applies don't change, so neither makes a
+leave-by later. The owner's case: five drives to Seaplane and three walks
+from the Ferry Building become Drive at Seaplane (15 min, a drive's, with
+the line) and Walk at the Ferry Building (13 min, no line), exactly what
+1.0 gave. Three consequences the owner should know: a terminal never
+driven to loses the line a typed or default time had under `auto` (the
+rider walks there, so no car line applies); a driven terminal whose memory
+also held longer walk dates counts its drive dates only from now on (one
+tap on Walk there gives them back); and near a driven terminal, where
+1.0's `auto` used the walk estimate (a walk of 25 minutes or less), that
+terminal is now Drive, so the answer uses the drive estimate plus parking
+and the line, which can be shorter than that walk and so give a later
+leave-by (one tap on Walk there gives the walk back).
 
 A legacy commute that mixed walk and drive legs migrates to the default
 `walk` (section 8), and a terminal whose walk and drive legs **all** drove
@@ -1397,9 +1403,11 @@ kept through `drove`.
   choices as glyphs in one row under the route, the current one in a
   capsule, each named with the engine's label for assistive technology.
   One tap on `Drive` and the answer becomes the drive estimate at once,
-  here and from then on. A tap writes what Settings writes
-  (`gettingThere`, `gettingThereAsked`) and, away from `Bus or another
-  way`, clears FROM's `ownTime`; `Bus or another way` with no time of
+  here and from then on. A tap writes what Settings writes, FROM's own
+  choice (`terminals[FROM].gettingThere`, not the app-wide `gettingThere`
+  default) and `gettingThereAsked`, and, away from `Bus or another way`,
+  also clears FROM's `ownTime` (Settings' `Getting there` keeps it; there
+  that's `Use WhenBoat's estimate`); `Bus or another way` with no time of
   FROM's own asks `Time to {FROM}`. It replaced `Not walking?`, the
   one-time text action that followed the footnote on a long walk (the
   engine's `askMode`, removed in 1.1).

@@ -217,6 +217,32 @@ test("a terminal the rider reaches their own way shows Bus; Walk clears it and e
   });
 });
 
+test("Settings' Getting there keeps the rider's own way (as on Apple and Android); only the row clears it", async ({
+  page,
+}) => {
+  await openOn(page, { terminals: { "sf-ferry-building": { typedMinutes: 12, ownTime: true } } });
+  await expect(foot(page)).toHaveText("12 min to the terminal · Demo timetable");
+  const before = await page.locator("#detail").textContent();
+  // Drive in Settings: the choice is stored, "my own way" stays (that is `Use WhenBoat's estimate`'s job there).
+  await page.locator("#open-settings").click();
+  await settings(page).getByRole("radio", { name: "Drive", exact: true }).check();
+  expect(await storedPrefs(page)).toMatchObject({
+    terminals: { "sf-ferry-building": { typedMinutes: 12, ownTime: true, gettingThere: "drive" } },
+  });
+  await page.locator("#s-done").click();
+  // The answer stays on the typed 12, and the row still shows the rider's own way.
+  await expect(foot(page)).toHaveText("12 min to the terminal · Demo timetable");
+  await expect(page.locator("#detail")).toHaveText(before ?? "");
+  expect(await pressed(page)).toEqual(["Bus or another way"]);
+  // The row's Drive asks for an estimate here: it clears "my own way".
+  await seg(page, "Drive").click();
+  await expect(foot(page)).toContainText("drive from here");
+  expect(await pressed(page)).toEqual(["Drive"]);
+  expect(await storedPrefs(page)).toMatchObject({
+    terminals: { "sf-ferry-building": { typedMinutes: 12, ownTime: false, gettingThere: "drive" } },
+  });
+});
+
 test("keyboard: one tab stop; arrows, Home and End move focus and never choose; Enter and Space choose", async ({
   page,
 }) => {

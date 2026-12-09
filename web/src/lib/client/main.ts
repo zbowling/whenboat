@@ -1970,18 +1970,20 @@ export function boot() {
     const own = timeFor(r.from);
     const shown = settingFor(r.from);
     const askTime = way === "other" && (shown === "other" || own?.typedMinutes == null);
-    if (way !== shown) setWay(r.from, way);
+    if (way !== shown) setWay(r.from, way, true);
     if (askTime) settings.open("time");
   }
 
   /**
    * Sets the way of getting to `from` (Settings and the mode row): its own
-   * choice, never the default. Away from `Bus or another way` it also clears
-   * "my own way"; the time stays the usual time.
+   * choice, never the default. The mode row (`clearsOwnTime`) away from `Bus
+   * or another way` also clears "my own way"; Settings keeps it, since there
+   * that's `Use WhenBoat's estimate`'s job (as on Apple and Android). The
+   * time stays the usual time.
    */
-  function setWay(from: string, way: GettingThere) {
+  function setWay(from: string, way: GettingThere, clearsOwnTime: boolean) {
     const own = timeFor(from);
-    const clearOwn = way !== "other" && own?.ownTime === true;
+    const clearOwn = clearsOwnTime && way !== "other" && own?.ownTime === true;
     setPrefs({
       gettingThereAsked: true,
       terminals: terminalsWith(from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
@@ -2238,8 +2240,9 @@ export function boot() {
         way: gettingThereFor({ ...prefs, terminals: terminalTimes() }, t.id),
       };
     },
+    // Settings keeps "my own way" (that's `Use WhenBoat's estimate`); only the mode row clears it.
     setWay: (id, way) => {
-      setWay(id, way);
+      setWay(id, way, false);
     },
     name: shortName,
     setTerminal: (id, time) => {
