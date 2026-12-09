@@ -2,20 +2,20 @@
 layout: ../layouts/Legal.astro
 title: Terms
 description: Terms for the WhenBoat website, the WhenBoat and Woodstock by WhenBoat apps and the public API, including data licenses and the Android end-user license.
-lastUpdated: "December 6, 2026"
+lastUpdated: "December 8, 2026"
 ---
 
 These terms cover the WhenBoat website (whenboat.com), the web departure board (whenboat.app), the WhenBoat apps, Woodstock by WhenBoat (the Oakland Alameda Water Shuttle app for iPhone, iPad and Android, built from the same code), and the WhenBoat public API. In these terms "WhenBoat" includes Woodstock by WhenBoat. They are offered by Zac Bowling ("we"). By using WhenBoat you agree to them.
 
 ## WhenBoat is independent
 
-WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data. Woodstock by WhenBoat takes its name from the water shuttle's boat; it is just as independent of the Oakland Alameda Water Shuttle and of everyone who runs or funds it.
+WhenBoat is an independent project. It is **not affiliated with, endorsed by or operated by** San Francisco Bay Ferry, the San Francisco Bay Area Water Emergency Transportation Authority (WETA), Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, the Metropolitan Transportation Commission (MTC) or 511 SF Bay. Operator and agency names are used only to identify the source of timetable data. Woodstock by WhenBoat takes its name from the water shuttle's boat; it is just as independent of the Oakland Alameda Water Shuttle and of everyone who runs or funds it.
 
 ## Schedules can be wrong
 
 WhenBoat computes leave times from published timetables and, where available, live updates. Timetables change, boats run late, sailings are cancelled, and data can be wrong, late or incomplete. A missing live update is not a sign that a boat is on time.
 
-- Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) and, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/).
+- Always check official sources and operator service notices before you travel, especially for the last boat of the day, holidays and bad weather. See [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) and, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/); for Tiburon (21 Main Street) to Angel Island, [Angel Island Tiburon Ferry](https://angelislandferry.com/schedule); for Treasure Island, [Treasure Island Ferry](https://www.tisf.com/ferry).
 - Leave times depend on the access time and margin you enter. They are estimates, not promises.
 - When WhenBoat can't verify a timetable, it says so ("Timetable expired", "Timetable unverified") rather than guessing.
 - Reminders on the web board work only while the page is open.
@@ -45,6 +45,7 @@ Upstream terms apply to the data WhenBoat redistributes:
 
 - **San Francisco Bay Ferry timetable (GTFS)**: reported by the [Mobility Database](https://mobilitydatabase.org/) as licensed under the [Open Data Commons Attribution License](https://opendatacommons.org/licenses/by/) (ODC-By). Attribution: "Timetable data from San Francisco Bay Ferry."
 - **Golden Gate Ferry timetable (GTFS)**: published by the Golden Gate Bridge, Highway and Transportation District. WhenBoat uses only its ferry routes and credits it: "Timetable data from Golden Gate Ferry."
+- **Angel Island Tiburon Ferry and Treasure Island Ferry schedules**: copied by hand from the schedules each operator posts on its website (`https://angelislandferry.com/schedule` and `https://www.tisf.com/ferry`; neither publishes a timetable feed), without changing any times. Attribution: "Timetable data from Angel Island Tiburon Ferry." and "Timetable data from Treasure Island Ferry."
 - **511 SF Bay realtime data**: redistribution requires MTC's written authorization. Realtime from 511 is **not enabled in this release**.
 
 ## Android end-user license
