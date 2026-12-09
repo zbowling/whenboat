@@ -701,7 +701,17 @@ me (…)`, the first option of the From picker where location is available,
 names the located terminal, `Not found yet` or `Location is off` in its
 brackets, drops the pick and goes back to automatic; while the browser blocks location for
 the site it asks nothing, leaves the switch as it was, and says `Location is
-off for WhenBoat` under the route. The address bar never carries a trip
+off for WhenBoat` under the route. Under it, while location has placed the
+rider, the `Near you` group lists the engine's `nearYou` rows (2026-12-08;
+[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
+the located terminal or candidates, then the terminals in reach of the fix
+`nearHold` last acted on, the quickest first, at most 4, and no group when
+that is every terminal listed. `HereState` keeps that fix and the instant it
+was read in memory beside the hold (`nearFix`), never stored, and drops
+nothing else; `HereSession.nearYou(listed)` is empty with the switch off or
+without the grant. `All terminals` then lists every terminal by name, the
+ones under `Near you` included (a terminal can be in both groups; selecting
+either is the same pick). Names only. The address bar never carries a trip
 the engine chose. Each look is recorded with the engine's `recordLook`
 (times rounded as the engine rounds them).
 

@@ -879,12 +879,14 @@ export function boot() {
 
   /**
    * The FROM picker: `Closest to me` first (where the browser has
-   * location), then, while location has candidates, `Near you` and `All
-   * terminals`. Names only: never minutes or a distance beside a terminal.
+   * location), then, while location has placed the rider, `Near you` (the
+   * engine's `nearYou`: the closest terminals, quickest first, at most 4)
+   * and `All terminals`, every one. Names only: never minutes or a distance
+   * beside a terminal.
    */
   function fillFrom(list: Term[], value: string) {
-    const loc = here.where();
-    const near = (loc ? (loc.terminal ? [loc.terminal] : loc.candidates) : [])
+    const near = here
+      .nearYou(list.map((t) => t.id))
       .map((id) => terms.get(id))
       .filter((t): t is Term => t !== undefined);
     // The row's value, as on the apps: the located terminal's name, else `Not found yet`, else `Location is off`.
@@ -902,7 +904,7 @@ export function boot() {
         ...(near.length
           ? [
               h("optgroup", { label: ui("board.nearYou") }, ...near.map(option)),
-              h("optgroup", { label: ui("board.allTerminals") }, ...list.filter((t) => !near.includes(t)).map(option)),
+              h("optgroup", { label: ui("board.allTerminals") }, ...list.map(option)),
             ]
           : list.map(option)),
       );

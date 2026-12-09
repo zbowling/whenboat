@@ -16,9 +16,11 @@ import {
   journeyCrowMm,
   type Located,
   located,
+  type Nearest,
   type NearHold,
   nearHold,
   nearestTerminal,
+  nearYou,
   onLand,
 } from "../engine/near";
 import {
@@ -93,9 +95,12 @@ const NO_DEMO: Demo = Object.freeze({ table: false, location: false });
 
 export const REDACTED = "Here(redacted)";
 
+/** A result `nearHold` acts on: it names a terminal or candidates, and isn't a close fix too rough to count. */
+const places = (r: Nearest) => (r.terminal !== null || r.candidates.length > 0) && !(r.close && !r.precise);
+
 export class HereState {
   /** Nothing known: the switch was just turned on, the page just loaded, or the state was dropped. */
-  static readonly EMPTY = new HereState(null, false, null, new Map(), new Map(), null, null, null, null);
+  static readonly EMPTY = new HereState(null, false, null, new Map(), new Map(), null, null, null, null, null);
 
   /** The fix the bands come from, and how the demo marks them (a synthetic table, an injected fix). */
   readonly #latest: { fix: Fix; demo: Demo } | null;
@@ -107,6 +112,8 @@ export class HereState {
   readonly #previous: ReadonlyMap<string, Band>;
   /** The located terminal as `nearHold` left it. */
   readonly #near: NearHold | null;
+  /** The last fix `nearHold` acted on, and when it was read: the picker's `Near you` rows come from it. */
+  readonly #nearFix: { fix: Fix; now: number } | null;
   /** `atTerminal` for the current fix. */
   readonly #at: string | null;
   /** The visit's way of getting to a terminal: an expired band keeps the hold's key. */
@@ -124,6 +131,7 @@ export class HereState {
     near: NearHold | null,
     at: string | null,
     modeOf: { terminal: string; setting: string; mode: TravelMode } | null,
+    nearFix: { fix: Fix; now: number } | null,
   ) {
     this.#latest = latest;
     this.#failure = failure;
@@ -132,6 +140,7 @@ export class HereState {
     this.#near = near;
     this.#at = at;
     this.#modeOf = modeOf;
+    this.#nearFix = nearFix;
   }
 
   private copy(c: {
@@ -144,6 +153,7 @@ export class HereState {
     near?: NearHold | null;
     at?: string | null;
     modeOf?: { terminal: string; setting: string; mode: TravelMode } | null;
+    nearFix?: { fix: Fix; now: number } | null;
   }): HereState {
     return new HereState(
       c.latest === undefined ? this.#latest : c.latest,
@@ -155,6 +165,7 @@ export class HereState {
       c.near === undefined ? this.#near : c.near,
       c.at === undefined ? this.#at : c.at,
       c.modeOf === undefined ? this.#modeOf : c.modeOf,
+      c.nearFix === undefined ? this.#nearFix : c.nearFix,
     );
   }
 
@@ -193,10 +204,13 @@ export class HereState {
     const previous = new Map(this.#previous);
     for (const [k, v] of this.#lookups) if (v.lookup.band) previous.set(k, v.lookup.band);
     let near = this.#near;
+    let nearFix = this.#nearFix;
     let at: string | null = null;
     try {
       // A browser's grant is all or nothing: there is no approximate grant to read, so accuracy alone gates it.
-      near = nearHold(near, { event: "fix", result: nearestTerminal({ table, fix, grant: "precise", now }) });
+      const result = nearestTerminal({ table, fix, grant: "precise", now });
+      near = nearHold(near, { event: "fix", result });
+      if (places(result)) nearFix = { fix, now };
       at = atTerminal({ table, fix, grant: "precise", now });
     } catch {
       // A table the engine can't read is no table: nothing located, never a board that stops drawing.
@@ -209,6 +223,7 @@ export class HereState {
       previous,
       near,
       at,
+      nearFix,
     });
     return route ? next.lookedUp(table, route, now) : next;
   }
@@ -385,6 +400,30 @@ export class HereState {
     };
     this.#tripFixMemo = { table, value };
     return value;
+  }
+
+  /**
+   * The picker's `Near you` rows (near.ts `nearYou`): the located terminal
+   * or candidates, then the terminals in reach of the fix `nearHold` last
+   * acted on, among `listed`. None without the grant or with nothing located.
+   */
+  nearYou(table: TravelTable | null, access: Access, listed: readonly string[]): string[] {
+    const where = this.where(access);
+    if (!where) return [];
+    const held = where.terminal !== null ? [where.terminal] : where.candidates;
+    try {
+      return nearYou({
+        table,
+        fix: this.#nearFix?.fix ?? null,
+        grant: "precise",
+        now: this.#nearFix?.now ?? 0,
+        held,
+        listed,
+      });
+    } catch {
+      // A table the engine can't read is no table: no rows.
+      return [];
+    }
   }
 
   /** The located terminal's id for the picker's `Closest to me` row, or null. */

@@ -8,11 +8,13 @@ import { detail, expectDefaultPair, headline, openBoard } from "./support/board"
 import {
   answerFix,
   AT_GATE,
+  CITY_HALL,
   FAR_SHORE,
   geoCalls,
   NEAR_GATE,
   OUT_OF_AREA,
   seedStorage,
+  serveNearSlice,
   serveNearTable,
   serveTravelTable,
   stubGeolocation,
@@ -249,6 +251,32 @@ test("a manual pick always wins, and Closest to me goes back to automatic", asyn
   await expect(caption(page)).toHaveText("NEAR YOU");
   await expect(page.locator("#from")).toHaveValue("sf-ferry-building");
   expect(await stored(page, "wb:pick")).toBeNull();
+});
+
+test("Near you: the terminals around the rider, the closest first, at most 4; All terminals lists every one", async ({
+  page,
+}) => {
+  await stubGeolocation(page, { state: "granted" });
+  await serveNearSlice(page, "alamedaCityHall");
+  await seedStorage(page, tripStorage());
+  await openBoard(page);
+  await answerFix(page, CITY_HALL);
+  // Between three Alameda terminals (near/cases.json `alameda-city-hall`): the hold's candidates, then Harbor Bay.
+  const near = page.locator('#from optgroup[label="Near you"] option');
+  await expect(near).toHaveText([
+    "Alameda Bohol Circle Dock",
+    "Alameda Seaplane Lagoon Ferry Terminal",
+    "Main Street Alameda Ferry Terminal",
+    "Harbor Bay Ferry Terminal",
+  ]);
+  // Names only. `All terminals` is every terminal, the four above included.
+  const all = page.locator('#from optgroup[label="All terminals"] option');
+  await expect(all).toHaveCount(19);
+  await expect(all.filter({ hasText: "Alameda Bohol Circle Dock" })).toHaveCount(1);
+  await expect(all.filter({ hasText: "Harbor Bay Ferry Terminal" })).toHaveCount(1);
+  // Nothing is decided between them: `Closest to me` names no terminal.
+  await expect(page.locator("#from option").nth(1)).toHaveText(/^Closest to me \(Not found yet\)$/);
+  await demo(page, "12-near-you-list");
 });
 
 test("Settings: the pace scales the estimate in hand, the buffer moves the leave time earlier", async ({ page }) => {

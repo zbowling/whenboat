@@ -926,6 +926,76 @@ describe("the location session: when a fix is taken", () => {
   });
 });
 
+// ---------- the picker's Near you rows ----------
+
+describe("the picker's `Near you` rows (here.ts `nearYou`, near/cases.json `nearYou`)", () => {
+  // The shipped table: near/cases.json pins these two points on its own cells
+  // (`alameda-city-hall`, `bohol-circle-gate`), so the rows are the fixtures'.
+  const real = () =>
+    parseTravelTable(
+      JSON.parse(readFileSync(new URL("../public/data/sfbay-travel-table.json", import.meta.url), "utf8")),
+      "sfbay",
+    )!;
+  const catalog = (
+    JSON.parse(readFileSync(new URL("../src/data/sfbay-terminals.json", import.meta.url), "utf8")) as {
+      terminals: { id: string }[];
+    }
+  ).terminals.map((t) => t.id);
+  const read = (lat: number, lon: number, o: { accuracy?: number; speed?: number | null; at?: number } = {}) =>
+    toFix(
+      { latitude: lat, longitude: lon, accuracy: o.accuracy ?? 15, speed: o.speed ?? null, timestamp: o.at ?? T0 },
+      o.at ?? T0,
+    )!;
+  const CITY_HALL = [37.7652, -122.2428] as const;
+  const BOHOL_GATE = [37.79195, -122.27845] as const;
+  const ALAMEDA = ["alameda-bohol-circle", SEA, "main-street-alameda", "harbor-bay"];
+
+  it("Alameda City Hall: the four Alameda terminals, the hold's candidates first", () => {
+    const table = real();
+    const s = HereState.EMPTY.locatedAt(read(...CITY_HALL), table, null, T0);
+    expect(s.where("granted")?.candidates).toEqual(["alameda-bohol-circle", SEA, "main-street-alameda"]);
+    expect(s.nearYou(table, "granted", catalog)).toEqual(ALAMEDA);
+  });
+
+  it("follows the fix the hold used: a moving, imprecise or stale fix later changes nothing", () => {
+    const table = real();
+    let s = HereState.EMPTY.locatedAt(read(...CITY_HALL), table, null, T0);
+    s = s.locatedAt(read(...BOHOL_GATE, { speed: 5, at: T0 + 30_000 }), table, null, T0 + 30_000);
+    expect(s.nearYou(table, "granted", catalog)).toEqual(ALAMEDA);
+    s = s.locatedAt(read(...BOHOL_GATE, { accuracy: 45, at: T0 + 60_000 }), table, null, T0 + 60_000);
+    expect(s.nearYou(table, "granted", catalog)).toEqual(ALAMEDA);
+    // 10 minutes on, a stale reading: the rows are still the first fix's, read at the time it was taken.
+    s = s.locatedAt(read(...BOHOL_GATE, { at: T0 + 400_000 }), table, null, T0 + 600_000);
+    expect(s.nearYou(table, "granted", catalog)).toEqual(ALAMEDA);
+  });
+
+  it("a fix the hold acts on replaces them; the gate's own terminal first", () => {
+    const table = real();
+    let s = HereState.EMPTY.locatedAt(read(...BOHOL_GATE), table, null, T0);
+    // A close terminal waits for its second fix: nothing located yet, so no rows.
+    expect(s.where("granted")).toBeNull();
+    expect(s.nearYou(table, "granted", catalog)).toEqual([]);
+    s = s.locatedAt(read(...BOHOL_GATE, { at: T0 + 21_000 }), table, null, T0 + 21_000);
+    expect(s.where("granted")?.terminal).toBe("alameda-bohol-circle");
+    expect(s.nearYou(table, "granted", catalog)).toEqual([
+      "alameda-bohol-circle",
+      "main-street-alameda",
+      SEA,
+      "jack-london-water-shuttle",
+    ]);
+    // Woodstock's picker would list only its two docks: both are rows, so no group.
+    expect(s.nearYou(table, "granted", ["alameda-bohol-circle", "jack-london-water-shuttle"])).toEqual([]);
+  });
+
+  it("none without the grant, and none once the hold is gone", () => {
+    const table = real();
+    const s = HereState.EMPTY.locatedAt(read(...CITY_HALL), table, null, T0);
+    expect(s.nearYou(table, "denied", catalog)).toEqual([]);
+    // Candidates only: a show drops them, and the rows with them.
+    expect(s.shown(T0 + 60_000).nearYou(table, "granted", catalog)).toEqual([]);
+  });
+});
+
 // ---------- the journey line's inputs ----------
 
 describe('the journey line\'s inputs (here.ts `journey`, commute-model.md "The journey line")', () => {

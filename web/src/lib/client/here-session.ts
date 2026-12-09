@@ -282,6 +282,14 @@ export class HereSession {
     return this.#live();
   }
 
+  /**
+   * The picker's `Near you` rows among `listed` (near.ts `nearYou`): none
+   * with the switch off, without the grant, or before anything is located.
+   */
+  nearYou(listed: readonly string[]): string[] {
+    return this.#live() ? this.#state.nearYou(this.#table ?? null, this.#effectiveAccess(), listed) : [];
+  }
+
   /** The located terminal's id, for the picker's `Closest to me` row. */
   closest(): string | null {
     return this.#live() ? this.#state.closest(this.#effectiveAccess()) : null;

@@ -206,7 +206,9 @@ export async function serveTravelTable(
 
 const nearFixtures = JSON.parse(
   readFileSync(new URL("../../../service/fixtures/near/cases.json", import.meta.url), "utf8"),
-) as { tables: { direction: { terminals: Record<string, unknown> } & Record<string, unknown> } };
+) as {
+  tables: { direction: { terminals: Record<string, unknown> } & Record<string, unknown> } & Record<string, unknown>;
+};
 
 /** The near fixtures' `at-the-north-gate` fix: on the n-dock gate (`atTerminal` and `nearestTerminal` both say n-dock). */
 export const AT_GATE = { kind: "fix", latitude: 37.7895, longitude: -122.293, accuracy: 15 } as const;
@@ -234,6 +236,21 @@ export async function serveNearTable(
     },
   };
   const body = deflateRawSync(Buffer.from(JSON.stringify(table), "utf8"));
+  await page.route(`**${TRAVEL_PATH}`, (route: Route) =>
+    route.fulfill({ status: 200, contentType: "application/octet-stream", body }),
+  );
+}
+
+/** The near fixtures' `alameda-city-hall` fix: Alameda City Hall, between three Alameda terminals. */
+export const CITY_HALL = { kind: "fix", latitude: 37.7652, longitude: -122.2428, accuracy: 15 } as const;
+
+/**
+ * A slice of the shipped table from the near fixtures (`alamedaCityHall`:
+ * its own cells around Alameda City Hall, every terminal under its real id),
+ * served at the board's table URL.
+ */
+export async function serveNearSlice(page: Page, name: "alamedaCityHall" | "boholCircleGate"): Promise<void> {
+  const body = deflateRawSync(Buffer.from(JSON.stringify(nearFixtures.tables[name]), "utf8"));
   await page.route(`**${TRAVEL_PATH}`, (route: Route) =>
     route.fulfill({ status: 200, contentType: "application/octet-stream", body }),
   );
