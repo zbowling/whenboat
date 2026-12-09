@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { ADVISORY_LABELS, advisoryLabels } from "../src/lib/engine/advisory";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { CONNECTIONS_NOTE, connectionsNote } from "../src/lib/engine/connections";
-import { formIndex, LANGUAGES, matchLanguage, tr } from "../src/lib/engine/i18n";
+import { fill, formIndex, LANGUAGES, matchLanguage, tr } from "../src/lib/engine/i18n";
 import { alternativeLabel, dateLine } from "../src/lib/engine/labels";
 import { liveContent } from "../src/lib/engine/live";
 import { GETTING_THERE, gettingThereChoices, paceEffect, PACES, paceSteps } from "../src/lib/engine/pace";
-import { planReminder } from "../src/lib/engine/reminder";
+import { planReminder, reminderLine } from "../src/lib/engine/reminder";
 import { absoluteDate, dayLabel, fullTime, parseInstant } from "../src/lib/engine/time";
 import { WAVE_MOTION_FOOTER, WAVE_MOTION_LABEL, waveMotionWords } from "../src/lib/engine/track";
 import {
@@ -87,6 +87,22 @@ describe("l10n/cases.json", () => {
           expect(alternativeLabel(parseInstant(c.departure), parseInstant(c.now), c.timeZone, clock, c.lang)).toBe(
             c.expect[clock],
           ));
+    for (const c of L.reminderLines as Json[])
+      for (const clock of ["h12", "h24"] as const)
+        it(`reminderLine ${c.departure} ${c.lang} [${clock}]`, () =>
+          expect(
+            reminderLine({
+              from: c.from,
+              to: c.to,
+              departure: parseInstant(c.departure),
+              fireAt: parseInstant(c.fireAt),
+              timeZone: PT,
+              clock,
+              lang: c.lang,
+            }),
+          ).toBe(c.expect[clock]));
+    for (const c of L.fill as Json[])
+      it(`fill ${c.lang} ${c.template}`, () => expect(fill(c.lang, c.template, c.params)).toBe(c.expect));
   });
 
   describe("reminders", () => {

@@ -26,8 +26,11 @@ struct SettingsView: View {
                         ForEach(model.armedReminders) { r in
                             HStack {
                                 Image(systemName: "bell.fill").foregroundStyle(WB.blue)
+                                // The engine's line (`reminder.line`), so each time carries its own article.
                                 Text(
-                                    "\(r.from.shortName) → \(r.to.shortName), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle, lang: model.lang)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle, lang: model.lang))"
+                                    ReminderPlanner.line(
+                                        from: r.from.shortName, to: r.to.shortName, departure: r.scheduledDeparture, fireAt: r.fireAt,
+                                        timeZone: r.timeZone, style: model.settings.clockStyle, lang: model.lang)
                                 )
                                 .font(.wbNote)
                             }

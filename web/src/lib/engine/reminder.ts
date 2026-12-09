@@ -93,6 +93,30 @@ function alertText(
   };
 }
 
+/**
+ * An armed reminder's line in the apps' Settings (`reminder.line`):
+ * `San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM`
+ * (Spanish `…, inicio de viaje a la 1:00 p. m. · alerta a las 12:40 p. m.`).
+ * Both times carry their day period on a 12-hour clock.
+ */
+export function reminderLine(args: {
+  from: string;
+  to: string;
+  departure: number;
+  fireAt: number;
+  timeZone: string;
+  clock: Clock;
+  lang?: Lang;
+}): string {
+  const lang = args.lang ?? "en";
+  return tr(lang, "reminder.line", {
+    from: args.from,
+    to: args.to,
+    time: fullTime(args.departure, args.timeZone, args.clock, lang),
+    alert: fullTime(args.fireAt, args.timeZone, args.clock, lang),
+  });
+}
+
 export function planReminder(args: {
   board: DepartureBoard;
   sailingId: string;

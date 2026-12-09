@@ -130,6 +130,26 @@ struct L10nFixtureTests {
         }
     }
 
+    @Test func reminderLines() {
+        for c in L10nFixture.labels("reminderLines") {
+            let e = c["expect"] as! [String: String]
+            for style in ClockStyle.allCases {
+                let got = ReminderPlanner.line(
+                    from: c["from"] as! String, to: c["to"] as! String, departure: Fixtures.date(c["departure"])!,
+                    fireAt: Fixtures.date(c["fireAt"])!, timeZone: L10nFixture.pt, style: style, lang: c["lang"] as! String)
+                #expect(got == e[style.rawValue], "\(c)")
+            }
+        }
+    }
+
+    /// The apps' own words with `{time|art}`, filled by the engine (never a hard-coded `las`).
+    @Test func fill() {
+        for c in L10nFixture.labels("fill") {
+            let got = L10n.fill(c["lang"] as! String, c["template"] as! String, c["params"] as! [String: String])
+            #expect(got == c["expect"] as? String, "\(c)")
+        }
+    }
+
     // MARK: Reminders
 
     @Test(arguments: L10nCase.all("reminders") { "\($0["case"] as! String) \($0["lang"] as! String) [\($0["clock"] as! String)]" })

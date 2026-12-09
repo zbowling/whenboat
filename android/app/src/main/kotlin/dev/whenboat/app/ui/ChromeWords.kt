@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import dev.whenboat.app.R
 import dev.whenboat.app.locale.currentEngineLanguage
+import dev.whenboat.app.locale.engineLanguage
 
 /**
  * The app's own words that pure models (`*Model.kt`, `WidgetUiState.kt`)
@@ -46,6 +47,8 @@ data class ChromeWords(
     val operator: String = "Operator",
     /** For a flavor's own words (Woodstock's direction labels); null in plain JVM tests. */
     val resources: Resources? = null,
+    /** The engine language of these words, for a time's article (`{time|art}`, [withTimeArticle]). */
+    val lang: String = "en",
 ) {
     fun to(destination: String): String = toDestination.format(destination)
 
@@ -78,6 +81,7 @@ data class ChromeWords(
                 estimatedSpoken = res.getString(R.string.timetable_estimated_spoken),
                 operator = res.getString(R.string.advisory_operator),
                 resources = res,
+                lang = engineLanguage(res.configuration.locales.let { l -> (0 until l.size()).map { l[it] } }),
             )
     }
 }

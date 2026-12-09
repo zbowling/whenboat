@@ -17,6 +17,7 @@ import {
   clockView,
   coverageEnd,
   pickPin,
+  pinLabel,
   routes,
   serverProps,
   step,
@@ -24,6 +25,7 @@ import {
   withOrigin,
 } from "../lib/clock";
 import { readSnapshot } from "../lib/snapshot-node";
+import es from "../i18n/strings/es";
 
 const tt = timetable(readSnapshot());
 const tz = tt.timeZone;
@@ -93,6 +95,15 @@ describe("pinned weekday", () => {
     expect(props.pin).toBe(pin);
     expect(props.pinLabel).toBe(`Show a weekday at ${fullTime(pin, tz, "h12")}`);
     expect(props.view.clock).toMatch(/^(Mon|Tue|Wed|Thu|Fri) \d{1,2}:\d{2} PM$/);
+  });
+  it("gives a Spanish pin the time's own article (a la 1:05, a las 5:53)", () => {
+    const at = (iso: string) => Date.parse(iso);
+    expect(pinLabel(tt, at("2026-12-07T13:05:00-08:00"), "es", es.clock.pinLabel)).toBe(
+      "Mostrar un día entre semana a la 1:05 p. m.",
+    );
+    expect(pinLabel(tt, at("2026-12-07T17:53:00-08:00"), "es", es.clock.pinLabel)).toBe(
+      "Mostrar un día entre semana a las 5:53 p. m.",
+    );
   });
   it("speaks the page's language: the same pin, the engine's words in it", () => {
     const words = { ...EN_WORDS, pinLabel: "顯示平日 {time}" };

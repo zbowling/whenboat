@@ -17,7 +17,7 @@
 
 import { computeAnswer } from "../../src/lib/engine/answer";
 import { clockTime, fullTime, isoWeekday, localDate, zonedInstant } from "../../src/lib/engine/time";
-import { type Lang, tr } from "../../src/lib/engine/i18n";
+import { fill, type Lang, tr } from "../../src/lib/engine/i18n";
 import type { DepartureBoard, Plan } from "../../src/lib/engine/types";
 import type { PairTerminal } from "../../src/lib/engine/board";
 import { operatorLine } from "../../src/lib/engine/labels";
@@ -283,9 +283,13 @@ export function pickPin(tt: Timetable, today: string, s: ClockState = DEFAULT_ST
   return null;
 }
 
-/** "Show a weekday at 5:53 PM": the pinned clock's label, from the pin itself, in the page's words. */
+/**
+ * "Show a weekday at 5:53 PM": the pinned clock's label, from the pin itself,
+ * in the page's words. Filled by the engine's `fill`, so a Spanish
+ * `{time|art}` is the time's own article (`a la 1:05`, `a las 5:53`).
+ */
 export const pinLabel = (tt: Timetable, pin: number, lang: Lang = "en", words: string = EN_WORDS.pinLabel) =>
-  fillWords(words, { time: fullTime(pin, tt.timeZone, "h12", lang) });
+  fill(lang, words, { time: fullTime(pin, tt.timeZone, "h12", lang) });
 
 /** whenboat.app for this route. URLs carry from/to only. */
 export const boardHref = (s: ClockState) =>

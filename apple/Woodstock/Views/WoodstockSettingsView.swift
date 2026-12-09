@@ -44,8 +44,12 @@ struct WoodstockSettingsView: View {
                     ForEach(model.armedReminders) { r in
                         HStack {
                             Image(systemName: "bell.fill").foregroundStyle(WB.accent).accessibilityHidden(true)
+                            // The engine's line (`reminder.line`), so each time carries its own article.
                             Text(
-                                "\(r.from.label(labels, short: true)) → \(r.to.label(labels, short: true)), \(WBTime.full(r.scheduledDeparture, r.timeZone, model.settings.clockStyle, lang: model.lang)) ferry · alert \(WBTime.full(r.fireAt, r.timeZone, model.settings.clockStyle, lang: model.lang))"
+                                ReminderPlanner.line(
+                                    from: r.from.label(labels, short: true), to: r.to.label(labels, short: true),
+                                    departure: r.scheduledDeparture, fireAt: r.fireAt, timeZone: r.timeZone,
+                                    style: model.settings.clockStyle, lang: model.lang)
                             )
                             .font(.wbNote)
                         }

@@ -104,6 +104,31 @@ private fun cancelledMessage(
     lang: String,
 ) = tr(lang, "reminder.cancelled", "time" to departure)
 
+/**
+ * An armed reminder's line in the apps' Settings (`reminder.line`):
+ * `San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM`
+ * (Spanish `…, inicio de viaje a la 1:00 p. m. · alerta a las 12:40 p. m.`).
+ * Both times carry their day period on a 12-hour clock (TypeScript's `reminderLine`).
+ */
+@Suppress("LongParameterList") // The route, both instants, the zone, clock and language.
+fun reminderLine(
+    from: String,
+    to: String,
+    departure: Instant,
+    fireAt: Instant,
+    timeZone: String,
+    clock: ClockFormat,
+    lang: String = ENGLISH,
+): String =
+    tr(
+        lang,
+        "reminder.line",
+        "from" to from,
+        "to" to to,
+        "time" to fullTime(departure, timeZone, clock, lang),
+        "alert" to fullTime(fireAt, timeZone, clock, lang),
+    )
+
 /** Title, body, confirmation and summary of an alert for [e] at [fireAt]. */
 @Suppress("LongParameterList") // The alert's sailing, minutes, sound, clock and language.
 private fun armedText(

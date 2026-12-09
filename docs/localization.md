@@ -79,7 +79,7 @@ language. Spanish needs `a la 1:20` but `a las 5:20`: the `art` form below.
 
 ### Catalog format
 
-`service/fixtures/strings/<id>.json` (built 2026-12-08; 351 keys):
+`service/fixtures/strings/<id>.json` (built 2026-12-08; 355 keys):
 
 ```json
 {
@@ -210,6 +210,21 @@ catalog (`web/test/l10n.test.ts`).
   `site/test/stores.test.ts` (both flag states in every language) and
   `site/e2e/languages.spec.ts` (each home page's store lines, FAQ and beta
   section in the build's `SHOW_PLAY` state).
+- **A time's article in the apps' and pages' own words** (built
+  2026-12-08): no translation hard-codes the article before a time
+  (Spanish `la 1:00` but `las 5:20`, `las 13:00`). A string that needs one
+  says `{time|art}` before its time (`Recordatorio para {time|art} %@`,
+  `hacia {time|art} {time}`), and the engine's `fill` picks the word from
+  the time shown, in the engine's language: the web board's `t` and
+  whenboat.com's `pinLabel` fill every string; Apple calls `L10n.fill(lang,
+  String(localized: …), ["time": time])` (the row's `Reminder set for`, the
+  `Alert set for … sounds are off` notice, the remembered trips' `around`,
+  `boat around` and `your choice at`); Android calls `timedString` /
+  `withTimeArticle` (the reminder sheet's and answer panel's reminder lines,
+  TalkBack's `reminder set for`, the remembered trips). Settings' line for an
+  armed reminder on Apple is the engine's `reminder.line` (`reminderLine`).
+  Pinned by `l10n/cases.json` `labels.fill` and `labels.reminderLines`, and
+  Android's `LocalizationTest` (no `values-es` string says `las %1$s`).
 - **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
   and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
   `AppShortcuts.xcstrings` for Siri phrases. Language selector: a
@@ -276,7 +291,7 @@ natural; Vietnamese without pronouns where possible).
 
 | Surface | Languages | Review |
 |---|---|---|
-| Engine catalog (`service/fixtures/strings/`, 351 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
+| Engine catalog (`service/fixtures/strings/`, 355 keys) and generated TS, Swift, Kotlin data | en, es, zh-Hant, zh-Hans, tl, vi | Machine translation, unreviewed. Hand-written localized fixtures: `service/fixtures/l10n/cases.json` |
 | TypeScript engine (`web/src/lib/engine`): every string through the catalog, `lang` input | all six | Passes every English fixture unchanged and `l10n/cases.json` |
 | Swift engine (`WhenBoatKit`, `I18n.swift` = i18n.ts): every string through the catalog, trailing `lang` (default `en`) on every function that words something; the apps pass `EngineLanguage.current` ([platforms/apple.md](platforms/apple.md#engine-language)) | all six | Written 2026-12-08. CI (`apple` build-and-test, PR #5) built it and passed every English fixture and `L10nFixtureTests` (`l10n/cases.json`). No device run in another language yet (UNVERIFIED) |
 | Kotlin engine (`android/core`, `engine/I18n.kt`): every string through the catalog, `lang` input on every wording function (default `en`) | all six | Passes every English fixture unchanged and `l10n/cases.json` (2026-12-08, JVM). |

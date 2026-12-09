@@ -237,6 +237,15 @@ describe("the list's words: every stored field, in words", () => {
       ).detail,
     ).toBe("11:45 AM to 12:15 PM");
   });
+  it("Spanish puts the time's own article before each time: hacia la 1:00, barco hacia las 5:20", () => {
+    const one = entry({ firstAt: 13 * 60, lastAt: 13 * 60, boatAt: 17 * 60 + 20, near: null, est: null });
+    expect(entryWords(one, name, TZ, "h12", "es").detail).toBe("hacia la 1:00 p. m. · barco hacia las 5:20 p. m.");
+    expect(entryWords(one, name, TZ, "h24", "es").detail).toBe("hacia las 13:00 · barco hacia las 17:20");
+    const night = entry({ firstAt: 60, lastAt: 60, boatAt: 80, near: null, est: null });
+    expect(entryWords(night, name, TZ, "h24", "es").detail).toBe("hacia la 01:00 · barco hacia la 01:20");
+    const pick = { from: F, to: S, setAt: at("2026-12-07T13:00:00-08:00"), lastShownAt: 0, at: [F] };
+    expect(pickWords(pick, name, TZ, "h12", "es").detail.startsWith("tu elección a la 1:00 p. m. · ")).toBe(true);
+  });
   it("a terminal the catalog no longer names reads as stored", () => {
     expect(entryWords(entry({ from: "old-dock", near: null, est: null, boatAt: null }), name, TZ, "h12").title).toBe(
       "old-dock → San Francisco",

@@ -563,7 +563,7 @@ private fun RemindAction(
             reminderAt == null -> stringResource(R.string.action_remind)
             delivery == ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
             delivery == ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
-            delivery == ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, reminderAt)
+            delivery == ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, reminderAt)
             else -> stringResource(R.string.reminder_set_short, reminderAt)
         }.keepTimesTogether()
     TextLink(
@@ -726,7 +726,7 @@ private fun MovedLine(n: NoticeUi) {
     val text =
         when (n.delivery) {
             ReminderDelivery.OnTime -> n.message
-            ReminderDelivery.About -> stringResource(R.string.reminder_set_short_inexact, at)
+            ReminderDelivery.About -> timedString(R.string.reminder_set_short_inexact, at)
             ReminderDelivery.NotificationsOff -> stringResource(R.string.reminder_set_notifications_off)
             ReminderDelivery.Restricted -> stringResource(R.string.reminder_set_restricted)
         }.keepTimesTogether()

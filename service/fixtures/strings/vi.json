@@ -298,6 +298,7 @@
     "reminder.hornSet": "Đã đặt còi phà lúc {time}",
     "reminder.quietSet": "Đã đặt lời nhắc im lặng lúc {time}",
     "reminder.summary": "{from} → {to} · chuyến phà {time} · {access} phút di chuyển + {margin} phút dự phòng · nhắc lúc {alert}",
+    "reminder.line": "{from} → {to}, chuyến {time} · nhắc lúc {alert}",
     "reminder.leaveNow": "Đến giờ đi rồi",
     "voice.demo": "Lịch phà demo.",
     "voice.sailingGone": "Chuyến đó không còn trong lịch phà.",

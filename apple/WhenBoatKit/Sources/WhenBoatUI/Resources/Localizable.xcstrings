@@ -1,46 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ ferry%@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inicio de viaje a las %1$@%2$@"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ferry ng %1$@%2$@"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ferry ng %1$@%2$@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuyến %1$@%2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 班次%2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 班次%2$@"
-          }
-        }
-      }
-    },
     "Changes where you're going." : {
       "localizations" : {
         "es" : {
@@ -286,7 +246,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recordatorio para las %@"
+            "value" : "Recordatorio para {time|art} %@"
           }
         },
         "fil" : {
@@ -517,46 +477,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 出發"
-          }
-        }
-      }
-    },
-    "leave by %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "sal a más tardar a las %@"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "umalis bago mag-%@"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "umalis bago mag-%@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "đi trước %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前出发"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前出發"
           }
         }
       }

@@ -186,8 +186,11 @@ fun tripRows(
         val common =
             listOfNotNull(
                 // `around 6:45 AM`, or `6:45 to 7:30 AM` for a span.
-                if (e.firstAt == e.lastAt) res.getString(R.string.trip_row_around, looked) else looked,
-                e.boatAt?.let { res.getString(R.string.trip_row_boat, timeOfDay(e.date, it, snapshot.timeZone, clock, lang)) },
+                if (e.firstAt == e.lastAt) withTimeArticle(lang, res.getString(R.string.trip_row_around, looked), looked) else looked,
+                e.boatAt?.let {
+                    val boat = timeOfDay(e.date, it, snapshot.timeZone, clock, lang)
+                    withTimeArticle(lang, res.getString(R.string.trip_row_boat, boat), boat)
+                },
                 e.near?.let { res.getString(R.string.trip_row_nearest, name(it)) },
             )
         // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`), as on Apple and the web.
@@ -227,7 +230,7 @@ fun pickRow(
     val near = pick.at.takeIf { it.isNotEmpty() }?.joinToString(res.getString(R.string.trip_pick_or)) { name(it) }
     val parts =
         listOfNotNull(
-            res.getString(R.string.trip_pick_at, at),
+            withTimeArticle(lang, res.getString(R.string.trip_pick_at, at), at),
             near?.let { res.getString(R.string.trip_pick_near, it) },
             res.getString(R.string.trip_pick_kept),
         )

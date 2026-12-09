@@ -294,12 +294,12 @@ private fun ExistingReminder(
 ) {
     when (delivery) {
         ReminderDelivery.OnTime -> {
-            BellLine(stringResource(R.string.reminder_set_for, at))
+            BellLine(timedString(R.string.reminder_set_for, at))
         }
 
         ReminderDelivery.About -> {
             Text(
-                stringResource(R.string.armed_inexact, at).keepTimesTogether(),
+                timedString(R.string.armed_inexact, at).keepTimesTogether(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -309,7 +309,7 @@ private fun ExistingReminder(
 
         ReminderDelivery.Restricted -> {
             Text(
-                stringResource(R.string.armed_restricted, at).keepTimesTogether(),
+                timedString(R.string.armed_restricted, at).keepTimesTogether(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -319,7 +319,7 @@ private fun ExistingReminder(
 
         ReminderDelivery.NotificationsOff -> {
             Text(
-                stringResource(R.string.set_but_silenced, at).keepTimesTogether(),
+                timedString(R.string.set_but_silenced, at).keepTimesTogether(),
                 Modifier.padding(top = 14.dp),
                 style = WB.type.note,
                 color = WB.colors.ink,
@@ -362,9 +362,9 @@ private fun OutcomeBlock(
             val text =
                 when {
                     outcome.confirmed -> outcome.confirmation
-                    outcome.restricted -> stringResource(R.string.armed_restricted, outcome.fireAtText)
-                    outcome.channel == ChannelState.Silent -> stringResource(R.string.armed_but_silent, outcome.fireAtText)
-                    else -> stringResource(R.string.armed_inexact, outcome.fireAtText)
+                    outcome.restricted -> timedString(R.string.armed_restricted, outcome.fireAtText)
+                    outcome.channel == ChannelState.Silent -> timedString(R.string.armed_but_silent, outcome.fireAtText)
+                    else -> timedString(R.string.armed_inexact, outcome.fireAtText)
                 }
             if (outcome.confirmed) {
                 BellLine(text)

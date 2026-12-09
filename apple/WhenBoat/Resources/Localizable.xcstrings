@@ -323,46 +323,6 @@
         }
       }
     },
-    "%@ → %@, %@ ferry · alert %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@, inicio de viaje a las %3$@ · alerta a las %4$@"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@, ferry ng %3$@ · alerto %4$@"
-          }
-        },
-        "tl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@, ferry ng %3$@ · alerto %4$@"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@, chuyến %3$@ · nhắc lúc %4$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@，%3$@ 班次 · %4$@ 提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ → %2$@，%3$@ 班次 · %4$@ 提醒"
-          }
-        }
-      }
-    },
     "%@'s guess" : {
       "comment" : "Remembered trips: the app's name, then guess",
       "localizations" : {
@@ -851,7 +811,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerta puesta para las %1$@; los sonidos de %2$@ están desactivados en Ajustes"
+            "value" : "Alerta puesta para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
           }
         },
         "fil" : {
@@ -7134,7 +7094,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "hacia las %@"
+            "value" : "hacia {time|art} %@"
           }
         },
         "fil" : {
@@ -7175,7 +7135,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "barco hacia las %@"
+            "value" : "barco hacia {time|art} %@"
           }
         },
         "fil" : {
@@ -7541,7 +7501,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tu elección a las %@"
+            "value" : "tu elección a {time|art} %@"
           }
         },
         "fil" : {

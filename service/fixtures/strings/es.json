@@ -298,6 +298,7 @@
     "reminder.hornSet": "Bocina de barco programada para {time|art} {time}",
     "reminder.quietSet": "Alerta silenciosa programada para {time|art} {time}",
     "reminder.summary": "{from} → {to} · inicio de viaje a {time|art} {time} · {access} min para llegar + {margin} min de margen · alerta a {alert|art} {alert}",
+    "reminder.line": "{from} → {to}, inicio de viaje a {time|art} {time} · alerta a {alert|art} {alert}",
     "reminder.leaveNow": "Hora de salir ya",
     "voice.demo": "Horario de demostración.",
     "voice.sailingGone": "Esa salida ya no está en el horario.",

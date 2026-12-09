@@ -384,12 +384,16 @@ fun spokenReminder(
     delivery: ReminderDelivery,
     words: ChromeWords = ChromeWords.English,
 ): String =
-    when (delivery) {
-        ReminderDelivery.OnTime -> words.reminderOnTime
-        ReminderDelivery.About -> words.reminderAbout
-        ReminderDelivery.NotificationsOff -> words.reminderNotificationsOff
-        ReminderDelivery.Restricted -> words.reminderRestricted
-    }.format(at)
+    withTimeArticle(
+        words.lang,
+        when (delivery) {
+            ReminderDelivery.OnTime -> words.reminderOnTime
+            ReminderDelivery.About -> words.reminderAbout
+            ReminderDelivery.NotificationsOff -> words.reminderNotificationsOff
+            ReminderDelivery.Restricted -> words.reminderRestricted
+        }.format(at),
+        at,
+    )
 
 /**
  * Notices about reminders: removed ones with the alternatives the rider may

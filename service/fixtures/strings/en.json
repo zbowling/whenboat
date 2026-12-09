@@ -298,6 +298,7 @@
     "reminder.hornSet": "Boat horn set for {time}",
     "reminder.quietSet": "Quiet alert set for {time}",
     "reminder.summary": "{from} → {to} · {time} ferry · {access} min travel + {margin} min margin · alert at {alert}",
+    "reminder.line": "{from} → {to}, {time} ferry · alert {alert}",
     "reminder.leaveNow": "Time to leave now",
     "voice.demo": "Demo timetable.",
     "voice.sailingGone": "That sailing is no longer in the timetable.",

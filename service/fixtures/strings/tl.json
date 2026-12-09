@@ -298,6 +298,7 @@
     "reminder.hornSet": "Naka-set ang busina ng barko sa {time}",
     "reminder.quietSet": "Naka-set ang tahimik na alerto sa {time}",
     "reminder.summary": "{from} → {to} · {time} na ferry · {access} min na biyahe + {margin} min na palugit · alerto sa {alert}",
+    "reminder.line": "{from} → {to}, ferry ng {time} · alerto {alert}",
     "reminder.leaveNow": "Oras na para umalis",
     "voice.demo": "Demo na iskedyul.",
     "voice.sailingGone": "Wala na sa iskedyul ang biyaheng iyon.",

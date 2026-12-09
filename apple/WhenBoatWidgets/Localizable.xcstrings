@@ -126,7 +126,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alerta puesta para las %1$@; los sonidos de %2$@ están desactivados en Ajustes"
+            "value" : "Alerta puesta para {time|art} %1$@; los sonidos de %2$@ están desactivados en Ajustes"
           }
         },
         "fil" : {

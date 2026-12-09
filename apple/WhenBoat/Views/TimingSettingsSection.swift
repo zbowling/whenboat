@@ -438,9 +438,12 @@ extension TripMemoryWords {
         w.lang = lang
         w.today = String(localized: "Today", comment: "Remembered trips: the heading over today's trips")
         w.yesterday = String(localized: "Yesterday", comment: "Remembered trips: the heading over yesterday's trips")
-        w.around = { String(localized: "around \($0)", comment: "Remembered trips: when the rider looked (a time)") }
+        // A translation that puts an article before a time says `{time|art}`
+        // (Spanish `hacia la 1:00`, `hacia las 5:20`): the engine fills it.
+        let timed: @Sendable (String, String) -> String = { s, time in L10n.fill(lang, s, ["time": time]) }
+        w.around = { timed(String(localized: "around \($0)", comment: "Remembered trips: when the rider looked (a time)"), $0) }
         w.span = { String(localized: "\($0) to \($1)", comment: "Remembered trips: from one time to another (6:45 to 7:30 AM)") }
-        w.boat = { String(localized: "boat around \($0)", comment: "Remembered trips: the boat's time") }
+        w.boat = { timed(String(localized: "boat around \($0)", comment: "Remembered trips: the boat's time"), $0) }
         w.nearest = { String(localized: "nearest \($0)", comment: "Remembered trips: the terminal the rider was nearest") }
         w.away = { String(localized: "\($0) min \($1) away", comment: "Remembered trips: minutes and the way there (12 min walk away)") }
         w.awaySpoken = {
@@ -449,7 +452,7 @@ extension TripMemoryWords {
         w.picked = String(localized: "you picked this", comment: "Remembered trips: the rider chose this route")
         w.guess = { String(localized: "\($0)'s guess", comment: "Remembered trips: the app's name, then guess") }
         w.seeded = String(localized: "from your old commute", comment: "Remembered trips: carried over from the old commute")
-        w.pickAt = { String(localized: "your choice at \($0)", comment: "Remembered trips: when the rider picked (a time)") }
+        w.pickAt = { timed(String(localized: "your choice at \($0)", comment: "Remembered trips: when the rider picked (a time)"), $0) }
         w.pickNear = { String(localized: "picked near \($0)", comment: "Remembered trips: terminal names joined by ' or '") }
         w.pickOr = String(localized: " or ", comment: "Remembered trips: between two terminal names")
         w.pickKept = String(localized: "kept for 2 hours after you last look", comment: "Remembered trips: how long a pick is kept")

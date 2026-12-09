@@ -27,6 +27,7 @@ import dev.whenboat.core.engine.countdownLayout
 import dev.whenboat.core.engine.dateLine
 import dev.whenboat.core.engine.dayLabel
 import dev.whenboat.core.engine.engineLanguages
+import dev.whenboat.core.engine.fill
 import dev.whenboat.core.engine.firstSentence
 import dev.whenboat.core.engine.formIndex
 import dev.whenboat.core.engine.fullTime
@@ -36,6 +37,7 @@ import dev.whenboat.core.engine.matchLanguage
 import dev.whenboat.core.engine.paceEffect
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
+import dev.whenboat.core.engine.reminderLine
 import dev.whenboat.core.engine.sentences
 import dev.whenboat.core.engine.tr
 import dev.whenboat.core.engine.waveMotionWords
@@ -154,6 +156,28 @@ class L10nFixtureTest {
                     "alternativeLabel $c [$clock]",
                 )
             }
+        }
+        for (c in each("reminderLines")) {
+            for (clock in ClockFormat.entries) {
+                assertEquals(
+                    c["expect"]!!.jsonObject[Fixtures.clockKey(clock)].str,
+                    reminderLine(
+                        c["from"].str!!,
+                        c["to"].str!!,
+                        parseInstant(c["departure"].str!!),
+                        parseInstant(c["fireAt"].str!!),
+                        pt,
+                        clock,
+                        c["lang"].str!!,
+                    ),
+                    "reminderLine $c [$clock]",
+                )
+            }
+        }
+        // The apps' own words with `{time|art}`, filled by the engine (never a hard-coded `las`).
+        for (c in each("fill")) {
+            val params = c["params"]!!.jsonObject.mapValues { it.value.str!! }
+            assertEquals(c["expect"].str, fill(c["lang"].str!!, c["template"].str!!, params), "fill $c")
         }
     }
 

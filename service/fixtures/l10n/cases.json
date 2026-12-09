@@ -301,7 +301,7 @@
     ]
   },
   "labels": {
-    "description": "fullTime(at, timeZone America/Los_Angeles, clock, lang); absoluteDate(date, lang); dayLabel(date, today, lang); dateLine(date, status, today, lang); alternativeLabel(departure, now, timeZone, clock, lang).",
+    "description": "fullTime(at, timeZone America/Los_Angeles, clock, lang); absoluteDate(date, lang); dayLabel(date, today, lang); dateLine(date, status, today, lang); alternativeLabel(departure, now, timeZone, clock, lang); reminderLine(from, to, departure, fireAt, timeZone America/Los_Angeles, clock, lang), Settings' line for an armed reminder (reminder.line); fill(lang, template, params), a template kept outside the catalog (the apps' and pages' own words) filled by the catalog's rules and lang's forms, so a time's article comes from `{time|art}`, never a hard-coded word.",
     "fullTime": [
       {
         "at": "2026-12-07T17:20:00-08:00",
@@ -526,6 +526,151 @@
           "h12": "Sumakay sa 7:10 AM na ferry sa Lun, Dis 14",
           "h24": "Sumakay sa 07:10 na ferry sa Lun, Dis 14"
         }
+      }
+    ],
+    "reminderLines": [
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "fireAt": "2026-12-07T17:00:00-08:00",
+        "lang": "en",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM",
+          "h24": "San Francisco → Alameda Seaplane, 17:20 ferry · alert 17:00"
+        }
+      },
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "fireAt": "2026-12-07T17:00:00-08:00",
+        "lang": "es",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane, inicio de viaje a las 5:20 p. m. · alerta a las 5:00 p. m.",
+          "h24": "San Francisco → Alameda Seaplane, inicio de viaje a las 17:20 · alerta a las 17:00"
+        }
+      },
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-07T13:00:00-08:00",
+        "fireAt": "2026-12-07T12:40:00-08:00",
+        "lang": "es",
+        "note": "One o'clock in the afternoon takes `la` on a 12-hour clock (1:00 p. m.) and `las` on a 24-hour one (13:00).",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane, inicio de viaje a la 1:00 p. m. · alerta a las 12:40 p. m.",
+          "h24": "San Francisco → Alameda Seaplane, inicio de viaje a las 13:00 · alerta a las 12:40"
+        }
+      },
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-08T01:20:00-08:00",
+        "fireAt": "2026-12-08T01:00:00-08:00",
+        "lang": "es",
+        "note": "One o'clock at night takes `la` on both clocks (1:00 a. m., 01:00), and so does 1:20.",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane, inicio de viaje a la 1:20 a. m. · alerta a la 1:00 a. m.",
+          "h24": "San Francisco → Alameda Seaplane, inicio de viaje a la 01:20 · alerta a la 01:00"
+        }
+      },
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-07T13:00:00-08:00",
+        "fireAt": "2026-12-07T12:40:00-08:00",
+        "lang": "zh-Hant",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane，下午1:00 班次 · 下午12:40 提醒",
+          "h24": "San Francisco → Alameda Seaplane，13:00 班次 · 12:40 提醒"
+        }
+      },
+      {
+        "from": "San Francisco",
+        "to": "Alameda Seaplane",
+        "departure": "2026-12-07T17:20:00-08:00",
+        "fireAt": "2026-12-07T17:00:00-08:00",
+        "lang": "vi",
+        "expect": {
+          "h12": "San Francisco → Alameda Seaplane, chuyến 5:20 CH · nhắc lúc 5:00 CH",
+          "h24": "San Francisco → Alameda Seaplane, chuyến 17:20 · nhắc lúc 17:00"
+        }
+      }
+    ],
+    "fill": [
+      {
+        "lang": "es",
+        "template": "Recordatorio para {time|art} {time}",
+        "params": {
+          "time": "1:00 p. m."
+        },
+        "expect": "Recordatorio para la 1:00 p. m."
+      },
+      {
+        "lang": "es",
+        "template": "Recordatorio para {time|art} {time}",
+        "params": {
+          "time": "1:00 a. m."
+        },
+        "expect": "Recordatorio para la 1:00 a. m."
+      },
+      {
+        "lang": "es",
+        "template": "Recordatorio para {time|art} {time}",
+        "params": {
+          "time": "01:00"
+        },
+        "expect": "Recordatorio para la 01:00"
+      },
+      {
+        "lang": "es",
+        "template": "Recordatorio para {time|art} {time}",
+        "params": {
+          "time": "13:00"
+        },
+        "expect": "Recordatorio para las 13:00"
+      },
+      {
+        "lang": "es",
+        "template": "Recordatorio para {time|art} {time}",
+        "params": {
+          "time": "5:20 p. m."
+        },
+        "expect": "Recordatorio para las 5:20 p. m."
+      },
+      {
+        "lang": "es",
+        "template": "barco hacia {time|art} {time}",
+        "params": {
+          "time": "12:59 p. m."
+        },
+        "expect": "barco hacia las 12:59 p. m."
+      },
+      {
+        "lang": "es",
+        "template": "Alerta puesta para {time|art} 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes",
+        "params": {
+          "time": "1:15 p. m."
+        },
+        "note": "The apps format their own string first (the time already in it), then fill the article from the same time.",
+        "expect": "Alerta puesta para la 1:15 p. m.; los sonidos de WhenBoat están desactivados en Ajustes"
+      },
+      {
+        "lang": "en",
+        "template": "Reminder set for {time}",
+        "params": {
+          "time": "1:00 PM"
+        },
+        "expect": "Reminder set for 1:00 PM"
+      },
+      {
+        "lang": "en",
+        "template": "Reminder set for 1:00 PM",
+        "params": {
+          "time": "1:00 PM"
+        },
+        "expect": "Reminder set for 1:00 PM"
       }
     ]
   },

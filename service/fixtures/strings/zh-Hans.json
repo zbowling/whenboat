@@ -298,6 +298,7 @@
     "reminder.hornSet": "已设定 {time} 响起船笛",
     "reminder.quietSet": "已设定 {time} 的静音提醒",
     "reminder.summary": "{from} → {to} · {time} 的渡轮 · 交通 {access} 分钟 + 缓冲 {margin} 分钟 · {alert} 提醒",
+    "reminder.line": "{from} → {to}，{time} 班次 · {alert} 提醒",
     "reminder.leaveNow": "现在就该出发",
     "voice.demo": "演示时刻表。",
     "voice.sailingGone": "该班次已不在时刻表中。",

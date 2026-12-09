@@ -90,7 +90,9 @@ public struct SailingRowModel: Identifiable, Hashable, Sendable {
         let comma = L10n.tr(lang, "punct.spokenSeparator")
         let row = spokenRow ?? L10n.tr(lang, "voice.row", ["time": spokenDeparture, "status": spokenStatus])
         let head = [row, spokenArrival].compactMap { $0 }.joined(separator: comma)
-        let reminder = armedAt.map { String(localized: "Reminder set for \($0)", bundle: .module) }
+        // A translation that puts an article before the time says `{time|art}`
+        // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
+        let reminder = armedAt.map { L10n.fill(lang, String(localized: "Reminder set for \($0)", bundle: .module), ["time": $0]) }
         guard let spokenConnection else { return [head, reminder].compactMap { $0 }.joined(separator: comma) }
         return [head, spokenConnection, reminder].compactMap { $0 }.joined(separator: L10n.tr(lang, "punct.sentenceJoin"))
     }

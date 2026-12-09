@@ -180,7 +180,7 @@ const es: Strings = {
     whenToLeave: "Cuándo salir",
     nextSailings: "Próximas salidas",
     margin: "Margen",
-    pinLabel: "Mostrar un día entre semana a las {time}",
+    pinLabel: "Mostrar un día entre semana a {time|art} {time}",
     pinHint: "Desactivado, usa la hora real.",
     failed:
       "El horario no se cargó, así que el reloj se queda en una tarde entre semana. La versión web tiene tu barco.",

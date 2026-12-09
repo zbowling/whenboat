@@ -24,3 +24,20 @@ extension ReminderPlanner {
             ])
     }
 }
+
+extension ReminderPlanner {
+    /// An armed reminder's line in Settings (`reminder.line`):
+    /// `San Francisco → Alameda Seaplane, 5:20 PM ferry · alert 5:00 PM`
+    /// (Spanish `…, inicio de viaje a la 1:00 p. m. · alerta a las 12:40 p. m.`).
+    /// Both times carry their day period on a 12-hour clock (TypeScript's `reminderLine`).
+    public static func line(
+        from: String, to: String, departure: Date, fireAt: Date, timeZone: String, style: ClockStyle, lang: String = "en"
+    ) -> String {
+        L10n.tr(
+            lang, "reminder.line",
+            [
+                "from": from, "to": to, "time": WBTime.full(departure, timeZone, style, lang: lang),
+                "alert": WBTime.full(fireAt, timeZone, style, lang: lang),
+            ])
+    }
+}

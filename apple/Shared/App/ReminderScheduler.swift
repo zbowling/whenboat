@@ -111,11 +111,14 @@ final class ReminderScheduler {
 
         let settings = await center.notificationSettings()
         if sound == .horn, settings.soundSetting != .enabled {
+            // A translation that puts an article before the time says `{time|art}`
+            // (Spanish `para la 1:00`, `para las 5:00`): the engine fills it.
+            let lang = EngineLanguage.current
+            let time = WBTime.full(fireAt, board.timeZone, .device, lang: lang)
             return .armedSilently(
-                String(
-                    localized:
-                        "Alert set for \(WBTime.full(fireAt, board.timeZone, .device, lang: EngineLanguage.current)) — sounds are off for \(AppConfig.current.appName) in Settings"
-                )
+                L10n.fill(
+                    lang, String(localized: "Alert set for \(time) — sounds are off for \(AppConfig.current.appName) in Settings"),
+                    ["time": time])
             )
         }
         return .armed(confirmation: plan.text.confirmation ?? "")

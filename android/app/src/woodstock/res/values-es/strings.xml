@@ -3,8 +3,8 @@
      Same names, order and placeholders as values/strings.xml. -->
 <resources>
     <string name="no_data_body">Woodstock descarga el horario del ferry una vez y después funciona sin conexión. Nunca muestra horas que no pueda verificar.</string>
-    <string name="armed_inexact">Aviso puesto hacia las %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarlo hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
-    <string name="armed_restricted">Aviso puesto para las %1$s, pero el uso de batería de Woodstock está restringido, así que Android retiene el aviso hasta que abras la app.</string>
+    <string name="armed_inexact">Aviso puesto hacia {time|art} %1$s. Woodstock no tiene permiso para poner alarmas exactas, así que Android puede entregarlo hasta 10 minutos antes, o tarde si el teléfono está inactivo.</string>
+    <string name="armed_restricted">Aviso puesto para {time|art} %1$s, pero el uso de batería de Woodstock está restringido, así que Android retiene el aviso hasta que abras la app.</string>
     <string name="notifications_off">Las notificaciones de Woodstock están desactivadas, así que no se puso ningún recordatorio.</string>
     <string name="status_notifications_off">Las notificaciones de Woodstock están desactivadas.</string>
     <string name="status_restricted">El uso de batería de Woodstock está restringido, así que los avisos no pueden sonar hasta que abras la app.</string>
