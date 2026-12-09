@@ -68,13 +68,13 @@ struct TripStorageTests {
         s.useLocation = true
         s.pace = "unhurried"
         s.bufferMinutes = 7
-        s.gettingThere = GettingThere.auto.rawValue
+        s.gettingThere = GettingThere.drive.rawValue
         s.gettingThereAsked = true
         s.terminals = [TripWiring.home: TerminalTime(typedMinutes: 12, ownTime: true), TripWiring.work: TerminalTime(typedMinutes: 15)]
         s.seed = TripPair(from: TripWiring.home, to: TripWiring.work)
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
         #expect(back == s)
-        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 4)
+        #expect(back.schemaVersion == UserSettings.currentSchema && UserSettings.currentSchema == 5)
         // A fresh install: location off until asked, the middle pace, Arrive early at 5, a walk.
         let fresh = UserSettings()
         #expect(!fresh.useLocation && fresh.pace == TripDefaults.pace && fresh.bufferMinutes == 5)
@@ -91,7 +91,7 @@ struct TripStorageTests {
     @Test func aV1SingleCommuteBecomesTheTrip() throws {
         let commute = try #require(try JSONSerialization.jsonObject(with: JSONEncoder.wb.encode(DemoData.commute)) as? [String: Any])
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: ["commute": commute, "routineHeadsUp": true]))
-        #expect(s.schemaVersion == 4)
+        #expect(s.schemaVersion == 5)
         #expect(s.seed == TripPair(from: TripWiring.home, to: TripWiring.work))
         #expect(s.terminals[TripWiring.home]?.typedMinutes == 12 && s.terminals[TripWiring.work]?.typedMinutes == 15)
         #expect(s.bufferMinutes == 5)
@@ -187,7 +187,7 @@ struct TripStorageTests {
     }
 
     /// A terminal two commutes leave from keeps the longer time, and a
-    /// drive leg keeps its boarding line (`drove`) under `Walk or drive`.
+    /// drive leg keeps its boarding line (`drove`) under `Walk` (not `auto`).
     @Test func aSecondCommuteFillsTerminalsAndADriveKeepsItsLine() throws {
         let s = try TripWiring.migrated {
             var c = DemoData.commute
@@ -203,7 +203,7 @@ struct TripStorageTests {
         #expect(s.terminals["oakland"]?.typedMinutes == 25)
         #expect(s.terminals[TripWiring.work] == TerminalTime(typedMinutes: 40, drove: true), "the longer, and the line from either")
         #expect(s.terminals[TripWiring.home]?.drove == false)
-        #expect(s.gettingThere == GettingThere.auto.rawValue)
+        #expect(s.gettingThere == GettingThere.walk.rawValue && s.gettingThereAsked)
         #expect(s.pendingTripMigration?.dropped.contains("commute oakland ⇄ \(TripWiring.work)") == true, "by its terminals")
         // `drove` is written only when true, and reads back.
         let back = SettingsCodec.decode(SettingsCodec.encode(s))
@@ -248,7 +248,7 @@ struct TripStorageTests {
             $0.commutes = [c]
             $0.defaultCommuteId = c.id
         }
-        #expect(mixed.gettingThere == GettingThere.auto.rawValue)
+        #expect(mixed.gettingThere == GettingThere.walk.rawValue && mixed.gettingThereAsked, "a mix is the walk: never assume a car")
     }
 
     @Test func theHeadsUpIsRetiredWithOneNote() throws {
@@ -275,7 +275,7 @@ struct TripStorageTests {
         var raw = try #require(try JSONSerialization.jsonObject(with: SettingsCodec.encode(cleared)) as? [String: Any])
         raw["schemaVersion"] = 2
         let back = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(back.schemaVersion == 4 && back.seed == s.seed && back.terminals == s.terminals && back.bufferMinutes == s.bufferMinutes)
+        #expect(back.schemaVersion == 5 && back.seed == s.seed && back.terminals == s.terminals && back.bufferMinutes == s.bufferMinutes)
     }
 
     /// Corrupt or missing new keys read as their defaults, never a crash.

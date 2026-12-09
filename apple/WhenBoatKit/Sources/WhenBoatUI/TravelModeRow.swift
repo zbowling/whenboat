@@ -3,7 +3,7 @@ import WhenBoatKit
 
 #if !os(watchOS)  // The watch has no segmented picker and no location.
 /// The mode row (docs/design/mode-picker.md): Settings' `Getting there`
-/// choices as five glyphs across the answer panel's width, in the engine's
+/// choices as four glyphs across the answer panel's width, in the engine's
 /// order. No track, border or surface of its own; the chosen one sits in a
 /// `panel` capsule with a 1.5 pt `accent` ring and an `accent` glyph (the
 /// chosen half of Woodstock's direction switch, at icon size), the others are
@@ -21,7 +21,7 @@ public struct TravelModeRow: View {
     let label: String
     let onChoose: (GettingThere) -> Void
     /// The glyph scales with text up to xxxLarge, while each segment stays a
-    /// 44 pt target, so five always fit at 320. (A `.dynamicTypeSize` cap on
+    /// 44 pt target, so all four (and a fifth later) fit at 320. (A `.dynamicTypeSize` cap on
     /// the row wouldn't reach this metric: it reads the caller's size.)
     @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 20
     /// 20 pt at xxxLarge: body's 17 → 23 (Apple's Dynamic Type table).
@@ -82,7 +82,6 @@ public struct TravelModeRow: View {
         switch way {
         case .walk: "figure.walk"
         case .bike: "bicycle"
-        case .auto: "arrow.triangle.branch"
         case .drive: "car"
         case .other: "bus"
         }

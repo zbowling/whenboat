@@ -31,13 +31,13 @@ final class WoodstockLocationTests: XCTestCase {
     }
 
     /// The mode row (docs/design/mode-picker.md) under the dock route, above
-    /// the panel, with WhenBoat's five choices and labels in Woodstock's
+    /// the panel, with WhenBoat's four choices and labels in Woodstock's
     /// colors; Drive changes the answer at once, and Settings agrees.
     func testGettingThereRowUnderTheDockRoute() throws {
         let app = launch(["-WBFixedLocation", Self.demoLocation])
         let row = app.segmentedControls["getting-there"]
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"])
+        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Bus or another way"])
         XCTAssertTrue(row.buttons["Walk"].isSelected)
         let route = expect(app, "to Jack London Square").frame
         XCTAssertGreaterThan(row.frame.minY, route.maxY, "under the dock route")

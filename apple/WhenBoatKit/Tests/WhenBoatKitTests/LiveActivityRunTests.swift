@@ -270,7 +270,7 @@ struct LiveActivityRunTests {
     /// while the trip lasts; a relaunch resumes location only with it (never
     /// the settings at relaunch), and a trip from an older build that didn't
     /// keep it goes on without location (parity review 2026-12-07: a driver
-    /// under `Walk or drive` must never resume as a walk).
+    /// must never resume as a walk).
     @Test func aRelaunchResumesWithTheModeChosenAtTheTap() throws {
         let start = Self.result("trip", "trip-no-location")
         var located = start.follow
@@ -428,12 +428,13 @@ struct LiveActivityRunTests {
         #expect(!LiveTripGate.canLocate(switchOn: true, precise: false, mode: .walk, phone: true))
         #expect(!LiveTripGate.canLocate(switchOn: true, precise: true, mode: nil, phone: true))
         #expect(!LiveTripGate.canLocate(switchOn: true, precise: true, mode: .drive, phone: false), "never on iPad")
-        #expect(LiveTripMode.mode(gettingThere: "walk", ownTime: false, chosen: .drive) == .walk)
-        #expect(LiveTripMode.mode(gettingThere: "drive", ownTime: false, chosen: nil) == .drive)
-        #expect(LiveTripMode.mode(gettingThere: "auto", ownTime: false, chosen: .drive) == .drive)
-        #expect(LiveTripMode.mode(gettingThere: "auto", ownTime: false, chosen: nil) == nil)
-        #expect(LiveTripMode.mode(gettingThere: "other", ownTime: false, chosen: .walk) == nil)
-        #expect(LiveTripMode.mode(gettingThere: "walk", ownTime: true, chosen: .walk) == nil)
+        #expect(LiveTripMode.mode(gettingThere: "walk", ownTime: false) == .walk)
+        #expect(LiveTripMode.mode(gettingThere: "drive", ownTime: false) == .drive)
+        #expect(LiveTripMode.mode(gettingThere: "bike", ownTime: false) == .bike)
+        // `Walk or drive` (`auto`) was removed in 1.1: a stored one that hasn't migrated yet is the walk, never a car.
+        #expect(LiveTripMode.mode(gettingThere: "auto", ownTime: false) == .walk)
+        #expect(LiveTripMode.mode(gettingThere: "other", ownTime: false) == nil)
+        #expect(LiveTripMode.mode(gettingThere: "walk", ownTime: true) == nil)
     }
 
     // MARK: Bands

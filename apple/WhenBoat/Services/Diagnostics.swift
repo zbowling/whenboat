@@ -156,7 +156,7 @@ enum Diagnostics {
         store.save(s)
     }
 
-    /// `-WBGettingThere walk|bike|auto|drive|other` (demo mode): the rider's
+    /// `-WBGettingThere walk|bike|drive|other` (demo mode): the rider's
     /// answer to `Getting there`, as a tap in Settings gives it, for
     /// screenshots and UI tests (a ride from the demo location, On my way by
     /// bike). Unknown values change nothing.

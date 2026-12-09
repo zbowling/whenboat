@@ -64,7 +64,7 @@ struct ArriveEarlyDefaultTests {
             try JSONSerialization.data(withJSONObject: ["schemaVersion": 3, "bufferMinutes": 0, "pace": "quick"]),
             forKey: "whenboat.settings")
         let first = store.load()
-        #expect(first.bufferMinutes == 5 && first.pace == "quick" && first.schemaVersion == 4)
+        #expect(first.bufferMinutes == 5 && first.pace == "quick" && first.schemaVersion == UserSettings.currentSchema)
         #expect(store.load().bufferMinutes == 5, "a second reader before any save reads the same")
         store.save(first)
         var s = store.load()
@@ -73,7 +73,7 @@ struct ArriveEarlyDefaultTests {
         store.save(s)
         #expect(store.load().bufferMinutes == 0, "a 0 chosen after the reset is kept")
         #expect(store.load().bufferMinutes == 0, "and never reset again")
-        // What the phone sends the watch is this encoding: it carries schema 4, so the watch keeps the 0.
+        // What the phone sends the watch is this encoding: it carries the current schema, so the watch keeps the 0.
         #expect(SettingsCodec.decode(SettingsCodec.encode(store.load())).bufferMinutes == 0)
     }
 
@@ -90,7 +90,7 @@ struct ArriveEarlyDefaultTests {
             raw[key] = nil
         }
         let s = SettingsCodec.decode(try JSONSerialization.data(withJSONObject: raw))
-        #expect(s.schemaVersion == 4 && s.bufferMinutes == 0)
+        #expect(s.schemaVersion == UserSettings.currentSchema && s.bufferMinutes == 0)
     }
 
     /// A rider migrated from saved commutes keeps their largest margin, 0

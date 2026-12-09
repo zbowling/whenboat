@@ -27,11 +27,13 @@ public struct PaceStep: Hashable, Sendable {
     public var isDefault: Bool
 }
 
-/// How the rider gets to the terminal.
+/// How the rider gets to the terminal: four explicit choices. `Walk or
+/// drive` (`auto`) was removed in 1.1 (owner decision 2026-12-08); a stored
+/// `auto` is migrated to walk once (`SettingsCodec`), and reads as walk here.
 public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
-    case walk, bike, auto, drive, other
+    case walk, bike, drive, other
 
-    /// A setting this build doesn't know is the walk: WhenBoat never assumes a car.
+    /// A setting this build doesn't know is the walk (`auto` included): WhenBoat never assumes a car.
     public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
 
     /// The way a Live Activity starts with before a trip chooses (drive and
@@ -40,7 +42,7 @@ public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
         switch self {
         case .drive: .drive
         case .bike: .bike
-        case .walk, .auto, .other: .walk
+        case .walk, .other: .walk
         }
     }
 }
@@ -56,8 +58,6 @@ public struct GettingThereOption: Hashable, Sendable {
 public enum PaceConstants {
     /// What the fix's age adds to a floor.
     public static let agePadMinutes = 3
-    /// `auto` walks up to this, and the walk setting offers `Not walking?` beyond it.
-    public static let autoWalkMaxMinutes = 25
     /// The usual time before anything is typed or learned.
     public static let defaultMinutes = 10
     public static let typedChoices = [5, 10, 15, 20, 30, 45, 60]
@@ -164,7 +164,6 @@ public enum Pace {
     public static let gettingThere: [GettingThereOption] = [
         GettingThereOption(id: .walk, label: "Walk", line: nil, isDefault: true),
         GettingThereOption(id: .bike, label: "Bike", line: nil, isDefault: false),
-        GettingThereOption(id: .auto, label: "Walk or drive", line: "Walk when it's close, drive when it's far.", isDefault: false),
         GettingThereOption(id: .drive, label: "Drive", line: nil, isDefault: false),
         GettingThereOption(id: .other, label: "Bus or another way", line: "You choose the time.", isDefault: false),
     ]
@@ -227,33 +226,26 @@ public enum Pace {
 
     // MARK: Getting there
 
-    /// What `chooseMode` answers: the estimate to use (nil for none), and
-    /// whether to offer `Not walking?`.
+    /// What `chooseMode` answers: the estimate to use (nil for none).
     public struct ModeChoice: Hashable, Sendable {
         public var mode: TravelMode?
-        public var askMode: Bool
     }
 
-    /// Which estimate to use. Only each band's `hiMinutes` is read, unscaled;
-    /// nil means no usable band. Bike uses the bike band or none, never the
-    /// walk or the drive figure; no other setting reads the bike band.
+    /// Which estimate to use. Each setting reads its own band and never
+    /// another (nil means no usable band): walk the walk however long, bike
+    /// the bike, drive the drive, `Bus or another way` none. A setting this
+    /// build doesn't know is the walk: WhenBoat never assumes a car.
     public static func chooseMode(
-        setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, bikeHiMinutes: Int? = nil, gettingThereAsked: Bool
+        setting: String, walkHiMinutes: Int?, driveHiMinutes: Int?, bikeHiMinutes: Int? = nil
     ) -> ModeChoice {
-        let setting = GettingThere(setting: setting)
-        let longWalk = walkHiMinutes.map { $0 > PaceConstants.autoWalkMaxMinutes } ?? false
-        let walk: TravelMode? = walkHiMinutes == nil ? nil : .walk
-        let drive: TravelMode? = driveHiMinutes == nil ? nil : .drive
         let mode: TravelMode? =
-            switch setting {
+            switch GettingThere(setting: setting) {
             case .other: nil
             case .bike: bikeHiMinutes == nil ? nil : .bike
-            case .drive: drive
-            case .auto: walk != nil && !longWalk ? walk : drive ?? walk
-            case .walk: walk
+            case .drive: driveHiMinutes == nil ? nil : .drive
+            case .walk: walkHiMinutes == nil ? nil : .walk
             }
-        let askMode = setting == .walk && !gettingThereAsked && drive != nil && (longWalk || walk == nil)
-        return ModeChoice(mode: mode, askMode: askMode)
+        return ModeChoice(mode: mode)
     }
 
     /// The basis beyond the walk table, and what names it in the footnote.
@@ -290,12 +282,12 @@ public enum Pace {
         if !settings.locationOn, own?.typedMinutes != nil { return base }
 
         func gives(_ mode: TravelMode) -> Bool {
-            switch settings.gettingThere {
-            case GettingThere.auto.rawValue: mode == .walk || mode == .drive
-            case GettingThere.drive.rawValue: mode == .drive
+            switch GettingThere(setting: settings.gettingThere) {
+            case .drive: mode == .drive
             // Bike learns from bike dates only.
-            case GettingThere.bike.rawValue: mode == .bike
-            default: mode == .walk
+            case .bike: mode == .bike
+            // A setting this build doesn't know (`auto` included) counts as walk.
+            case .walk, .other: mode == .walk
             }
         }
         let counted = memory.compactMap { e in e.from == terminal ? e.est.flatMap { gives($0.mode) ? (e.date, $0) : nil } : nil }

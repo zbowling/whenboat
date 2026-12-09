@@ -65,12 +65,10 @@ final class LiveTripController {
     }
 
     /// The way of getting there a trip on this pair reads location for, from
-    /// the settings at the tap. `auto` takes the mode the main screen chose,
-    /// only while it shows this pair.
+    /// the settings at the tap.
     func tripMode(from: String, to: String) -> TravelMode? {
         let s = model.settings
-        let shown = model.state.flatMap { $0.from.id == from && $0.to.id == to ? $0 : nil }
-        return LiveTripMode.mode(gettingThere: s.gettingThere, ownTime: s.terminals[from]?.ownTime == true, chosen: shown?.plan.trip?.mode)
+        return LiveTripMode.mode(gettingThere: s.gettingThere, ownTime: s.terminals[from]?.ownTime == true)
     }
 
     /// On my way: starts or reuses the boat's activity, then the trip, with

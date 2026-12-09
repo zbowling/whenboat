@@ -70,16 +70,16 @@ public enum LiveTripGate {
 }
 
 /// The way of getting there a trip reads location for: walk, bike or drive,
-/// from the setting; `auto` follows the estimate the main screen chose;
-/// anything else (transit, other, a terminal with its own time) has none.
+/// from the setting (a value this build doesn't know, the old `auto`
+/// included, is the walk); `Bus or another way` and a terminal with its own
+/// time have none.
 public enum LiveTripMode {
-    public static func mode(gettingThere: String, ownTime: Bool, chosen: TravelMode?) -> TravelMode? {
+    public static func mode(gettingThere: String, ownTime: Bool) -> TravelMode? {
         guard !ownTime else { return nil }
         switch GettingThere(setting: gettingThere) {
         case .walk: return .walk
         case .bike: return .bike
         case .drive: return .drive
-        case .auto: return chosen
         case .other: return nil
         }
     }

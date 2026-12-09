@@ -15,8 +15,6 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
     public var driveFloor: PaceMinutes?
     public var atFrom: Bool
     public var suppressReach: Bool
-    /// Offer `Not walking?`.
-    public var askMode: Bool
     /// What a look records (`Pace.lookEstimate`).
     public var est: TripEstimate?
     /// When the fix that put the rider at a gate (`atTerminal`) goes stale,
@@ -39,11 +37,11 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
 
     public init(
         here: Here?, mode: TravelMode?, held: PaceHold?, hereBand: PaceBand?, driveFloor: PaceMinutes?, atFrom: Bool,
-        suppressReach: Bool, askMode: Bool, est: TripEstimate?, gateUntil: Date? = nil, you: YouLocation = .old, youUntil: Date? = nil,
+        suppressReach: Bool, est: TripEstimate?, gateUntil: Date? = nil, you: YouLocation = .old, youUntil: Date? = nil,
         crowMm: Int64? = nil, atTo: Bool = false, ownWay: Bool = false
     ) {
         self.here = here; self.mode = mode; self.held = held; self.hereBand = hereBand; self.driveFloor = driveFloor
-        self.atFrom = atFrom; self.suppressReach = suppressReach; self.askMode = askMode; self.est = est; self.gateUntil = gateUntil
+        self.atFrom = atFrom; self.suppressReach = suppressReach; self.est = est; self.gateUntil = gateUntil
         self.you = you; self.youUntil = youUntil; self.crowMm = crowMm; self.atTo = atTo; self.ownWay = ownWay
     }
 }
@@ -226,7 +224,7 @@ extension HereController {
         func none(_ reason: TravelOffReason) -> TripHere {
             TripHere(
                 here: Here(mode: .walk, status: pending ? .pending : .off, offReason: pending ? nil : reason, demo: demo), mode: nil,
-                held: nil, hereBand: nil, driveFloor: nil, atFrom: false, suppressReach: false, askMode: false, est: nil)
+                held: nil, hereBand: nil, driveFloor: nil, atFrom: false, suppressReach: false, est: nil)
         }
         guard let table = currentTable(), let terminal = table.terminals[from] else {
             follow(nil)
@@ -249,7 +247,7 @@ extension HereController {
         let bike = find(.bike)
         let choice = Pace.chooseMode(
             setting: setting, walkHiMinutes: walk?.band.hiMinutes, driveHiMinutes: drive?.band.hiMinutes,
-            bikeHiMinutes: bike?.band.hiMinutes, gettingThereAsked: settings.gettingThereAsked)
+            bikeHiMinutes: bike?.band.hiMinutes)
         let used: (band: TravelBand, pace: PaceBand)? =
             switch choice.mode {
             case .walk: walk
@@ -297,7 +295,7 @@ extension HereController {
         let crow = you.location == .fresh ? Journey.crowMm(table: table, terminal: from, fix: fix) : nil
         return TripHere(
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
-            atFrom: at.atFrom, suppressReach: at.suppressReach, askMode: choice.askMode,
+            atFrom: at.atFrom, suppressReach: at.suppressReach,
             est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil,
             you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue)
     }

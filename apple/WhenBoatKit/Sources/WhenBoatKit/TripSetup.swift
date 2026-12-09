@@ -291,13 +291,13 @@ public enum TripSetup {
             legacy.commutes.flatMap { [$0.morning.mode, $0.evening.mode] }.compactMap { m -> GettingThere? in
                 m == .walk ? .walk : m == .drive ? .drive : nil
             })
+        // Drive only when every one drove; a mix is the walk (never assume a car; `Walk or drive` was removed in
+        // 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
         var gettingThere = GettingThere.walk
         var asked = !modes.isEmpty
-        if modes.count == 1, let only = modes.first {
-            gettingThere = only
-        } else if modes.count > 1 {
-            gettingThere = .auto
-        } else if legacy.locationOn, legacy.browseMode == .drive {
+        if modes == [.drive] {
+            gettingThere = .drive
+        } else if legacy.locationOn, modes.isEmpty, legacy.browseMode == .drive {
             gettingThere = .drive
             asked = true
         }

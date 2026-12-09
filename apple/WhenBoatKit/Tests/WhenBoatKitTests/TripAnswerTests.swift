@@ -119,12 +119,13 @@ struct TripAnswerTests {
         s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12, ownTime: true)
         #expect(try Self.state(s).plan.trip?.line == false)
         // A migrated commute keeps the line exactly where it had it: on the
-        // leg that drove, whatever `Getting there` became (`auto` for a mixed
+        // leg that drove, whatever `Getting there` became (`walk` for a mixed
         // commute).
-        s.gettingThere = GettingThere.auto.rawValue
+        s.gettingThere = GettingThere.walk.rawValue
         s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12, drove: true)
         #expect(try Self.state(s).plan.trip?.line == true)
-        // pace/cases.json `usualLine` `typed-auto`: under `Walk or drive` a typed time takes the line too.
+        // pace/cases.json `usualLine` `typed-drive`: under `Drive` a typed time takes the line too.
+        s.gettingThere = GettingThere.drive.rawValue
         s.terminals[TripWiring.home] = TerminalTime(typedMinutes: 12)
         #expect(try Self.state(s).plan.trip?.line == true)
     }
@@ -133,7 +134,7 @@ struct TripAnswerTests {
     @Test func atTheTerminalTheAnswerIsTheDeparture() throws {
         let typed = try Self.state(DemoData.tripSettings(UserSettings()))
         let here = TripHere(
-            here: nil, mode: .walk, held: nil, hereBand: nil, driveFloor: nil, atFrom: true, suppressReach: true, askMode: false, est: nil)
+            here: nil, mode: .walk, held: nil, hereBand: nil, driveFloor: nil, atFrom: true, suppressReach: true, est: nil)
         let at = typed.tripLocated(here, now: TripWiring.morning, deviceTimeZone: TripWiring.zone)
         #expect(at.answer.state == .atTerminal)
         #expect(at.answer.text.headline.hasPrefix("Departs"))
@@ -241,14 +242,16 @@ struct TripHereTests {
         #expect(trip.floorMinutes == main.floorMinutes)
     }
 
-    /// The first long walk offers `Not walking?` once; any answer ends it.
-    @Test func aLongWalkOffersNotWalkingUntilAnswered() async throws {
+    /// A long walk stays the walk: WhenBoat never switches to a drive by
+    /// itself (`Walk or drive` was removed in 1.1, and a stored `auto` that
+    /// hasn't migrated yet is the walk too).
+    @Test func aLongWalkStaysTheWalk() async throws {
         let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
         var s = Self.settings
-        let first = try await Self.located(screen, s, north: 1600)
-        #expect(first.found?.askMode == true)
+        #expect(try await Self.located(screen, s, north: 1600).found?.mode == .walk)
+        s.gettingThere = "auto"
         s.gettingThereAsked = true
-        #expect(try await Self.located(screen, s, north: 1600).found?.askMode == false)
+        #expect(try await Self.located(screen, s, north: 1600).found?.mode == .walk)
     }
 
     /// At the terminal the controller says so, and the answer is the departure.
@@ -322,7 +325,6 @@ struct TripHereTests {
         let words = r.here.answer.footnote.compactMap(\.text)
         #expect(words.contains { $0.contains("bike ride from here") }, "\(words)")
         #expect(!words.contains { $0.contains("walk from here") || $0.contains("drive from here") }, "\(words)")
-        #expect(r.found?.askMode == false, "no `Not walking?` for a rider who bikes")
         // A ride is never longer than the same walk from the same place.
         var w = Self.settings
         w.gettingThereAsked = true

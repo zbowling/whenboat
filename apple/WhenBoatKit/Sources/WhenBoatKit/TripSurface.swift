@@ -55,8 +55,7 @@ extension ClockState {
     /// Whether the usual time takes the from-terminal's boarding-line
     /// allowance (pace/cases.json `usualLine`, shared with Android and the
     /// web): a learned drive time; a typed or default time when a drive leg
-    /// was migrated to it, or while the rider says `Drive` or `Walk or drive`
-    /// and doesn't reach that terminal their own way. The line only ever
+    /// was migrated to it, or while the rider says `Drive` and doesn't reach that terminal their own way. The line only ever
     /// makes a leave-by earlier.
     public static func takesLine(settings: UserSettings, from: String, usual: UsualTime) -> Bool {
         let time = settings.typedTime(from)

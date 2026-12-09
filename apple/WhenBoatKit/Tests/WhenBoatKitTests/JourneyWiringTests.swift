@@ -18,7 +18,7 @@ struct JourneyWiringTests {
         ownWay: Bool = false, hereBand: PaceBand? = nil
     ) -> TripHere {
         TripHere(
-            here: nil, mode: nil, held: nil, hereBand: hereBand, driveFloor: nil, atFrom: atFrom, suppressReach: atFrom, askMode: false,
+            here: nil, mode: nil, held: nil, hereBand: hereBand, driveFloor: nil, atFrom: atFrom, suppressReach: atFrom,
             est: nil, you: you, youUntil: youUntil, crowMm: crowMm, atTo: atTo, ownWay: ownWay)
     }
 

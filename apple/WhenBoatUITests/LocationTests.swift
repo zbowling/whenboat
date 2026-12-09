@@ -133,7 +133,7 @@ final class LocationTests: XCTestCase {
     }
 
     /// The mode row (docs/design/mode-picker.md): under the route and above
-    /// the answer panel, five segments named with the engine's labels in
+    /// the answer panel, four segments named with the engine's labels in
     /// order, Walk chosen. Drive changes the answer at once (the footnote's
     /// walk becomes a drive), and Settings shows the same choice. `Not
     /// walking?` is gone.
@@ -141,7 +141,7 @@ final class LocationTests: XCTestCase {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
         let row = modes(app)
         XCTAssertTrue(row.waitForExistence(timeout: 10))
-        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"])
+        XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), ["Walk", "Bike", "Drive", "Bus or another way"])
         XCTAssertTrue(row.buttons["Walk"].isSelected, "Walk by default")
         XCTAssertGreaterThanOrEqual(row.frame.height, 44, "a whole tap target tall")
         XCTAssertGreaterThan(row.frame.minY, app.buttons["route-to"].frame.maxY, "under the route")
@@ -225,8 +225,8 @@ final class LocationTests: XCTestCase {
     /// from the Bus segment (docs/localization.md).
     func testGettingThereRowSpeaksTheAppsLanguage() throws {
         let cases: [(lang: String, locale: String, labels: [String], timeTo: String, minutes: String)] = [
-            ("es", "es_US", ["A pie", "En bici", "A pie o en auto", "En auto", "En autobús u otro medio"], "Tiempo hasta", "20 min"),
-            ("zh-Hant", "zh_TW", ["步行", "騎車", "步行或開車", "開車", "公車或其他方式"], "到 San Francisco Ferry Building", "20 分鐘"),
+            ("es", "es_US", ["A pie", "En bici", "En auto", "En autobús u otro medio"], "Tiempo hasta", "20 min"),
+            ("zh-Hant", "zh_TW", ["步行", "騎車", "開車", "公車或其他方式"], "到 San Francisco Ferry Building", "20 分鐘"),
         ]
         for c in cases {
             let app = XCUIApplication()
@@ -239,7 +239,7 @@ final class LocationTests: XCTestCase {
             XCTAssertTrue(row.waitForExistence(timeout: 10))
             XCTAssertEqual(row.buttons.allElementsBoundByIndex.map(\.label), c.labels, c.lang)
             attach(app, "getting-there-\(c.lang)")
-            let bus = row.buttons[c.labels[4]]
+            let bus = row.buttons[c.labels[3]]
             bus.tap()
             XCTAssertTrue(selected(bus), c.lang)
             bus.tap()
@@ -252,7 +252,7 @@ final class LocationTests: XCTestCase {
     }
 
     /// At the largest text the row follows the route below the answer panel,
-    /// whole: five segments inside the screen, none clipped; its time choice
+    /// whole: four segments inside the screen, none clipped; its time choice
     /// scrolls to every minute.
     func testGettingThereRowAtTheLargestText() throws {
         let app = launch(

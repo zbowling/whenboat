@@ -88,7 +88,7 @@ struct PaceFixtureTests {
         let c = Self.doc["constants"] as! [String: Any]
         let buffer = c["buffer"] as! [String: Any]
         #expect(PaceConstants.agePadMinutes == c["agePadMinutes"] as! Int)
-        #expect(PaceConstants.autoWalkMaxMinutes == c["autoWalkMaxMinutes"] as! Int)
+        #expect(c["autoWalkMaxMinutes"] == nil, "`Walk or drive` and its 25-minute line went in 1.1")
         #expect(PaceConstants.defaultMinutes == c["defaultMinutes"] as! Int)
         #expect(PaceConstants.typedChoices == c["typedChoices"] as! [Int])
         #expect(PaceConstants.usualDates == c["usualDates"] as! Int)
@@ -153,10 +153,9 @@ struct PaceFixtureTests {
         let got = Pace.chooseMode(
             setting: c["setting"] as! String, walkHiMinutes: Fixtures.paceMinutes(c["walkBand"])?.hiMinutes,
             driveHiMinutes: Fixtures.paceMinutes(c["driveBand"])?.hiMinutes,
-            bikeHiMinutes: Fixtures.paceMinutes(c["bikeBand"])?.hiMinutes, gettingThereAsked: c["gettingThereAsked"] as! Bool)
+            bikeHiMinutes: Fixtures.paceMinutes(c["bikeBand"])?.hiMinutes)
         let e = c["expect"] as! [String: Any]
         #expect((got.mode?.rawValue ?? "none") == e["mode"] as! String)
-        #expect(got.askMode == e["askMode"] as! Bool)
     }
 
     @Test(arguments: Fixtures.ids(group("beyondWalk")))

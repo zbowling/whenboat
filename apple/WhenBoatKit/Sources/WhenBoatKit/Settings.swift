@@ -3,7 +3,7 @@ import Foundation
 /// Everything the rider chose. Lives only on the device (App Group defaults so
 /// widgets and the watch bridge can read it). Never sent to a server.
 public struct UserSettings: Codable, Hashable, Sendable {
-    public static let currentSchema = 4
+    public static let currentSchema = 5
 
     public enum ClockPreference: String, Codable, Sendable, CaseIterable { case system, h12, h24 }
 
@@ -102,9 +102,12 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// once (`SettingsCodec.toV4`); any other stored value, and a 0 chosen
     /// since, is kept. A migrated rider keeps their old margin.
     public var bufferMinutes: Int = Self.newInstallBufferMinutes
-    /// `Getting there`: `walk`, `auto`, `drive` or `other` (`GettingThere`).
+    /// `Getting there`: `walk`, `bike`, `drive` or `other` (`GettingThere`).
+    /// A stored `auto` (`Walk or drive`, removed in 1.1) becomes `walk` once
+    /// (`SettingsCodec.toV5`), and any value this build doesn't know reads as
+    /// walk (`GettingThere(setting:)`).
     public var gettingThere: String = GettingThere.walk.rawValue
-    /// The rider has answered `Not walking?` once.
+    /// The rider has chosen a way of getting there (Settings or the mode row).
     public var gettingThereAsked: Bool = false
     /// A time the rider chose for a terminal (or one migration carried
     /// over), and whether they get there their own way.
@@ -252,7 +255,7 @@ public enum SettingsCodec {
     /// stored version up (a test checks that each version has a step).
     /// A step may return a later version than the next one, to skip steps
     /// that don't apply to what it wrote (`toV3`).
-    static let steps: [Int: @Sendable ([String: Any]) -> [String: Any]] = [1: toV2, 2: toV3, 3: { toV4($0) }]
+    static let steps: [Int: @Sendable ([String: Any]) -> [String: Any]] = [1: toV2, 2: toV3, 3: { toV4($0) }, 4: toV5]
 
     static func migrate(_ input: [String: Any]) -> [String: Any] {
         var raw = input
@@ -321,6 +324,17 @@ public enum SettingsCodec {
     static func toV4(_ input: [String: Any], defaultBuffer: Int = UserSettings.newInstallBufferMinutes) -> [String: Any] {
         var raw = input
         if raw["bufferMinutes"] as? Int == 0 { raw["bufferMinutes"] = defaultBuffer }
+        return raw
+    }
+
+    /// v5 (owner decision 2026-12-08, 1.1): `Walk or drive` (`auto`) is gone,
+    /// so a stored `auto` becomes `walk` once; every other value is kept, and
+    /// `gettingThereAsked` stays (the rider has chosen). Pure, like `toV4`:
+    /// every reader of an older blob reads the walk until the next save
+    /// writes it with schema 5.
+    static func toV5(_ input: [String: Any]) -> [String: Any] {
+        var raw = input
+        if raw["gettingThere"] as? String == "auto" { raw["gettingThere"] = GettingThere.walk.rawValue }
         return raw
     }
 }
