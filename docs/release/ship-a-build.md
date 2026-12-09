@@ -240,7 +240,9 @@ under the status bar, nothing under a sheet's bar (on iPhone the reminder
 sheet shows `From` whole at the top, never a blurred ghost behind
 `Close`), the sheet's last button whole above the home indicator or the
 gesture bar, the notification footnote whole or wholly below the fold, no
-row or `Full timetable` half off the bottom, and **no row half under a
+row or `Full timetable` half off the bottom, no row in the timetable's
+own 28 pt fade at the list's bottom (`BottomFade`, just above the home
+indicator), and **no row half under a
 pinned header**: the iPhone timetable's day header (`TODAY · TUE DEC 8`)
 stays at the list's top while its rows pass under it, so its bottom is the
 top edge there (a row may sit wholly under it). A header counts as pinned
@@ -255,7 +257,9 @@ and a main screen keeps its header where any place allows it, else scrolls
 up until the header is wholly gone). Both check their rules on recorded
 cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
 `9:25 departed` row sat half under the header and passed;
-`store-android-ui.py selftest`), and stop if one fails. A scene with no
+`store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a
+drag that coasts past one comes back to it (Woodstock's sheet once coasted
+43 pt for a 9 pt ask and hid its first card's top under the bar). A scene with no
 clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed
