@@ -167,13 +167,13 @@ const answers = [
     scenario: "skipped-stop",
     lang: "es",
     clock: "h12",
-    note: "The ferry label (inicio de viaje a las …) can't be a sentence's subject, so the skip note sets it off with ` · `, like the no-boarding note.",
+    note: "The ferry label (inicio de viaje a las …) can't be a sentence's subject, and a boat that skips the stop starts no trip, so the note names it as the subject: ferry.timeSubject (El ferry de las …).",
     expect: {
       text: {
         headline: "Sal en 57 min",
         detail: "Sal de work a más tardar a las 5:45 · inicio de viaje a las 6:05",
         next: "Otra opción: sal a las 6:40",
-        notes: ["inicio de viaje a las 5:20 · no para aquí"],
+        notes: ["El ferry de las 5:20 no para aquí"],
         zoneNote: null,
       },
     },
@@ -361,7 +361,7 @@ const reminders = [
       body: "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
       confirmation: "Bocina de barco programada para las 5:00 p. m.",
       summary:
-        "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
+        "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min para llegar + 5 min de margen · alerta a las 5:00 p. m.",
       message: null,
     },
   },
@@ -389,7 +389,7 @@ const live = [
     lang: "es",
     clock: "h12",
     expect: {
-      ferry: { text: "inicio de viaje a las 5:20", spoken: "El ferry de las 5:20 p. m." },
+      ferry: { text: "Inicio de viaje a las 5:20", spoken: "El ferry de las 5:20 p. m." },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
       lead: { text: "Sal en", spoken: "Sal en" },
       arrival: { text: "Llegada 5:45", spoken: "Llegada a las 5:45 p. m." },
@@ -401,6 +401,89 @@ const live = [
         {
           text: "Luego: inicio de viaje a las 6:05 · sal a más tardar a las 5:45",
           spoken: "Luego, el ferry de las 6:05 p. m., sal a más tardar a las 5:45 p. m.",
+        },
+      ],
+    },
+  },
+  {
+    group: "countdown",
+    case: "countdown-at-last-call",
+    lang: "es",
+    clock: "h12",
+    note: "The missed boat is the subject of `sale en`: ferry.timeSubject (El ferry de las 5:20), never the label and never a comma before the verb.",
+    expect: {
+      ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
+      lead: { text: "Sal en", spoken: "Sal en" },
+      arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
+      lines: [
+        {
+          text: "Sal a más tardar a las 5:45 · inicio de viaje a las 6:05",
+          spoken: "Sal a más tardar a las 5:45 p. m. para el ferry de las 6:05 p. m.",
+        },
+        { text: "El ferry de las 5:20 sale en", spoken: "El ferry de las 5:20 p. m. sale en" },
+      ],
+    },
+  },
+  {
+    group: "countdown",
+    case: "countdown-skips",
+    lang: "es",
+    clock: "h12",
+    note: "A boat that skips the stop is the note's subject: ferry.timeSubject.",
+    expect: {
+      ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
+      lead: { text: "Sal en", spoken: "Sal en" },
+      arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
+      lines: [
+        {
+          text: "Sal a más tardar a las 5:45 · inicio de viaje a las 6:05",
+          spoken: "Sal a más tardar a las 5:45 p. m. para el ferry de las 6:05 p. m.",
+        },
+        { text: "El ferry de las 5:20 no para aquí", spoken: "El ferry de las 5:20 p. m. no para aquí" },
+      ],
+    },
+  },
+  {
+    group: "countdown",
+    case: "countdown-no-boarding",
+    lang: "es",
+    clock: "h12",
+    note: "As the skip note: El ferry de las 5:20 no se aborda aquí.",
+    expect: {
+      ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
+      lead: { text: "Sal en", spoken: "Sal en" },
+      arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
+      lines: [
+        {
+          text: "Sal a más tardar a las 5:45 · inicio de viaje a las 6:05",
+          spoken: "Sal a más tardar a las 5:45 p. m. para el ferry de las 6:05 p. m.",
+        },
+        { text: "El ferry de las 5:20 no se aborda aquí", spoken: "El ferry de las 5:20 p. m. no se aborda aquí" },
+      ],
+    },
+  },
+  {
+    group: "countdown",
+    case: "countdown-no-drop-off",
+    lang: "es",
+    clock: "h12",
+    note: "As the skip note, with the destination.",
+    expect: {
+      ferry: { text: "Inicio de viaje a las 6:05", spoken: "El ferry de las 6:05 p. m." },
+      route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco a Alameda Seaplane" },
+      lead: { text: "Sal en", spoken: "Sal en" },
+      arrival: { text: "Llegada 6:30", spoken: "Llegada a las 6:30 p. m." },
+      lines: [
+        {
+          text: "Sal a más tardar a las 5:45 · inicio de viaje a las 6:05",
+          spoken: "Sal a más tardar a las 5:45 p. m. para el ferry de las 6:05 p. m.",
+        },
+        {
+          text: "El ferry de las 5:20 no deja pasajeros en Alameda Seaplane",
+          spoken: "El ferry de las 5:20 p. m. no deja pasajeros en Alameda Seaplane",
         },
       ],
     },
@@ -467,7 +550,7 @@ export function l10nFixtures() {
     },
     live: {
       description:
-        "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, as { text, spoken }.",
+        "liveContent with the live/cases.json case's input, settings.lang and `clock`: content.ferry, content.route, content.big.lead, content.arrival.line and content.lines, each as { text, spoken } (a line's timer and plain form are the English case's own).",
       cases: live,
     },
     pace: { description: "paceEffect(band, pace, lang).", cases: pace },

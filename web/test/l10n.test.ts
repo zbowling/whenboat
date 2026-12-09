@@ -140,7 +140,8 @@ describe("l10n/cases.json", () => {
           route: k.route,
           lead: "lead" in k.big ? k.big.lead : null,
           arrival: k.arrival?.line,
-          lines: k.lines,
+          // A line's words only: its timer and plain form are the English case's own.
+          lines: k.lines.map((l) => (l ? { text: l.text, spoken: l.spoken } : l)),
         }).toEqual(c.expect);
       });
     }

@@ -169,8 +169,13 @@ public enum L10n {
     /// `ferry` unless the word is `shuttle` (TypeScript's `nounOf`).
     public static func noun(_ word: String) -> Noun { word == "shuttle" ? .shuttle : .ferry }
 
-    /// `5:20 ferry` (`time`), `the 5:20 ferry` (`theTime`), `The 5:20 ferry` (`theTimeStart`).
-    public enum VehicleForm: String, Sendable { case time, theTime, theTimeStart }
+    /// The shown or heard name of a boat (TypeScript's `VehicleForm`):
+    /// `time`, `5:20 ferry`, the label inside a line (Spanish `inicio de viaje a las 5:20`);
+    /// `timeStart`, the label when it starts a line (Spanish `Inicio de viaje a las 5:20`);
+    /// `timeSubject`, the shown name as the subject that starts a note
+    /// (`5:20 ferry skips this stop`; Spanish `El ferry de las 5:20 no para aquí`);
+    /// `theTime`, `the 5:20 ferry`; `theTimeStart`, `The 5:20 ferry` (heard sentences).
+    public enum VehicleForm: String, Sendable { case time, timeStart, timeSubject, theTime, theTimeStart }
 
     public static func vehicle(_ lang: String, _ noun: Noun, _ form: VehicleForm, time: String) -> String {
         tr(lang, "\(noun.rawValue).\(form.rawValue)", ["time": time])

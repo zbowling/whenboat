@@ -488,7 +488,8 @@ private class Live(
         return plainFerry(b)
     }
 
-    fun plainFerry(b: Boat) = LiveLine(v(VehicleForm.TIME, d(b.scheduled)), v(VehicleForm.THE_TIME_START, s(b.scheduled)))
+    /** The boat's own line: `5:20 ferry` (Spanish `Inicio de viaje a las 5:20`), heard `The 5:20 PM ferry`. */
+    fun plainFerry(b: Boat) = LiveLine(v(VehicleForm.TIME_START, d(b.scheduled)), v(VehicleForm.THE_TIME_START, s(b.scheduled)))
 
     fun route(): LiveLine {
         val r = routeLine(board.from, board.to, lang)
@@ -617,7 +618,7 @@ private class Live(
         b: Boat,
         plain: LiveLine,
     ) = LiveLine(
-        w("live.departsInFerry", "ferry" to v(VehicleForm.TIME, d(b.scheduled))),
+        w("live.departsInFerry", "ferry" to v(VehicleForm.TIME_SUBJECT, d(b.scheduled))),
         w("live.departsInFerry", "ferry" to v(VehicleForm.THE_TIME_START, s(b.scheduled))),
         timer = b.departure,
         plain = plain,
@@ -633,8 +634,8 @@ private class Live(
             key: String,
             vararg params: Pair<String, Any>,
         ) = LiveLine(
-            w(key, "ferry" to v(VehicleForm.TIME, x), *params),
-            said(lang, w(key, "ferry" to v(VehicleForm.TIME, y), *params)),
+            w(key, "ferry" to v(VehicleForm.TIME_SUBJECT, x), *params),
+            said(lang, w(key, "ferry" to v(VehicleForm.TIME_SUBJECT, y), *params)),
         )
         return when {
             sl.status == SailingStatus.Cancelled -> {
@@ -1324,7 +1325,7 @@ private class Live(
         val departure = leaveBy.plusMinutes(planMinutes)
         val lead = boardingLeadMinutes("")
         val dismissAt = now.plusMinutes(LiveTuning.GONE_DISMISS_MINUTES)
-        val ferry = LiveLine(v(VehicleForm.TIME, d(scheduled)), v(VehicleForm.THE_TIME_START, s(scheduled)))
+        val ferry = LiveLine(v(VehicleForm.TIME_START, d(scheduled)), v(VehicleForm.THE_TIME_START, s(scheduled)))
         val lines = listOf(LiveLine(w("live.sailingGone")), null)
         val tags = tags(false)
         val face =

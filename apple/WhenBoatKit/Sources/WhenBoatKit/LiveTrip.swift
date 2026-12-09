@@ -192,7 +192,7 @@ extension LiveEngine {
         let departure = leaveBy + planMs
         let lead = Engine.boardingLeadMinutes("")
         let dismissAt = now + LiveMillis(LiveConstants.goneDismissMinutes) * liveMinute
-        let ferry = LiveLine(v(.time, d(scheduled)), v(.theTimeStart, s(scheduled)))
+        let ferry = LiveLine(v(.timeStart, d(scheduled)), v(.theTimeStart, s(scheduled)))
         let lines: [LiveLine?] = [LiveLine(tr("live.sailingGone")), nil]
         let tags = tags(claimShown: false)
         let f = LiveFace(

@@ -23,7 +23,8 @@ extension LiveEngine {
         if laterDate(b) { return LiveLine(liveCapitalized(dayFerry(b.scheduled))) }
         return plainFerry(b)
     }
-    func plainFerry(_ b: LiveSailing) -> LiveLine { LiveLine(v(.time, d(b.scheduled)), v(.theTimeStart, s(b.scheduled))) }
+    /// The boat's own line: `5:20 ferry` (Spanish `Inicio de viaje a las 5:20`), heard `The 5:20 PM ferry`.
+    func plainFerry(_ b: LiveSailing) -> LiveLine { LiveLine(v(.timeStart, d(b.scheduled)), v(.theTimeStart, s(b.scheduled))) }
     func route() -> LiveLine {
         let r = Labels.routeLine(from: board.from, to: board.to, lang: lang)
         return LiveLine(r.text, r.spoken)
@@ -102,7 +103,7 @@ extension LiveEngine {
     func pastLeave(_ b: LiveSailing) -> LiveLine { about("note.pastLeave", b) }
     func oldBoat(_ b: LiveSailing, plain: LiveLine) -> LiveLine {
         LiveLine(
-            tr("live.departsInFerry", ["ferry": v(.time, d(b.scheduled))]),
+            tr("live.departsInFerry", ["ferry": v(.timeSubject, d(b.scheduled))]),
             tr("live.departsInFerry", ["ferry": v(.theTimeStart, s(b.scheduled))]), timer: liveDate(b.departure),
             plain: LivePlain(text: plain.text, spoken: plain.spoken))
     }
@@ -113,8 +114,8 @@ extension LiveEngine {
             return LiveLine(tr("\(noun.rawValue).cancelled", ["time": x]), tr("\(noun.rawValue).cancelled", ["time": y]))
         }
         func both(_ key: String, _ params: [String: String] = [:]) -> LiveLine {
-            let text = tr(key, params.merging(["ferry": v(.time, x)]) { a, _ in a })
-            return LiveLine(text, said(tr(key, params.merging(["ferry": v(.time, y)]) { a, _ in a })))
+            let text = tr(key, params.merging(["ferry": v(.timeSubject, x)]) { a, _ in a })
+            return LiveLine(text, said(tr(key, params.merging(["ferry": v(.timeSubject, y)]) { a, _ in a })))
         }
         if b.sailing.status == .skipped { return both("note.skips") }
         if b.sailing.boarding == .none { return both("live.noBoarding") }

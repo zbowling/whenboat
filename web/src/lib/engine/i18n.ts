@@ -92,8 +92,16 @@ export function matchLanguage(preferred: readonly string[]): Lang {
 export type Noun = "ferry" | "shuttle";
 export const nounOf = (n: string): Noun => (n === "shuttle" ? "shuttle" : "ferry");
 
-/** `5:20 ferry` (`time`), `the 5:20 ferry` (`theTime`), `The 5:20 ferry` (`theTimeStart`). */
-export const vehicle = (lang: Lang, noun: Noun, form: "time" | "theTime" | "theTimeStart", time: string) =>
+/**
+ * The shown or heard name of a boat, in one of its forms:
+ * - `time`: `5:20 ferry`, the label inside a line (Spanish `inicio de viaje a las 5:20`);
+ * - `timeStart`: the label when it starts a line (Spanish `Inicio de viaje a las 5:20`);
+ * - `timeSubject`: the shown name as the subject that starts a note
+ *   (`5:20 ferry skips this stop`; Spanish `El ferry de las 5:20 no para aquí`);
+ * - `theTime`: `the 5:20 ferry`; `theTimeStart`: `The 5:20 ferry` (heard sentences).
+ */
+export type VehicleForm = "time" | "timeStart" | "timeSubject" | "theTime" | "theTimeStart";
+export const vehicle = (lang: Lang, noun: Noun, form: VehicleForm, time: string) =>
   tr(lang, `${noun}.${form}`, { time });
 
 /** The spoken form of a ` · `-joined line: `, ` (`，` in Chinese). */

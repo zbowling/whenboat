@@ -562,7 +562,7 @@ export function computeAnswer(args: {
           notes.push(
             e.sailing.status === "cancelled"
               ? tr(lang, "ferry.cancelled", { time: t(e.scheduled) })
-              : tr(lang, "note.skips", { ferry: vehicle(lang, "ferry", "time", t(e.scheduled)) }),
+              : tr(lang, "note.skips", { ferry: vehicle(lang, "ferry", "timeSubject", t(e.scheduled)) }),
           );
         }
       }

@@ -557,7 +557,7 @@ public enum Engine {
             notes.append(
                 e.sailing.status == .cancelled
                     ? L10n.tr(lang, "ferry.cancelled", ["time": t(e.scheduled)])
-                    : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .time, time: t(e.scheduled))]))
+                    : L10n.tr(lang, "note.skips", ["ferry": L10n.vehicle(lang, .ferry, .timeSubject, time: t(e.scheduled))]))
         }
         if let m = missed { notes.append(missedNote(ctx, t, m)) }
         if p.estimate == .fresh, let pred = p.predicted, pred != p.scheduled {

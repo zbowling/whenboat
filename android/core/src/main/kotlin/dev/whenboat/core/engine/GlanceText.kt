@@ -33,7 +33,7 @@ fun glanceText(
         val tz = answer.timeZone
         GlanceText(
             title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)),
-            ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME, clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
+            ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, clockTime(parseInstant(p.sailing.scheduledDeparture), tz, clock)),
         )
     } else {
         GlanceText(answer.text.headline, ferry = null)

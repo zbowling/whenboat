@@ -116,7 +116,7 @@ fun spokenGlance(
     val heard = spokenLines(board, now, plan, clock, lang = lang)
     val p = answer.primary
     return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
-        val ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME, fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang))
+        val ferry = vehicle(lang, Noun.FERRY, VehicleForm.TIME_START, fullTime(parseInstant(p.sailing.scheduledDeparture), tz, clock, lang))
         SpokenGlance(glanceLeave(lang, fullTime(p.leaveBy, tz, clock, lang)), ferry, heard.next)
     } else {
         SpokenGlance(answer.text.headline, said(lang, heard.detail), heard.next)

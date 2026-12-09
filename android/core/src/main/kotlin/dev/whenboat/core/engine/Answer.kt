@@ -528,7 +528,7 @@ internal class AnswerContext(
                 if (it.sailing.status == SailingStatus.Cancelled) {
                     tr(lang, "ferry.cancelled", "time" to t(it.scheduled))
                 } else {
-                    tr(lang, "note.skips", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.TIME, t(it.scheduled)))
+                    tr(lang, "note.skips", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.TIME_SUBJECT, t(it.scheduled)))
                 }
             }
 

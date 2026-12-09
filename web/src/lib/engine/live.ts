@@ -8,7 +8,7 @@
 // reference the fixtures are checked against first.
 
 import { evaluate, type Evaluated, FRESH_ESTIMATE_SECONDS } from "./answer";
-import { type Lang, nounOf, type Noun, said as saidIn, tr, vehicle } from "./i18n";
+import { type Lang, nounOf, type Noun, said as saidIn, tr, vehicle, type VehicleForm } from "./i18n";
 import { routeLine } from "./labels";
 import { pacedMinutes } from "./pace";
 import {
@@ -334,7 +334,7 @@ class Live {
   /** A template in the post's language. */
   t = (key: string, params: Record<string, string | number | undefined> = {}) => tr(this.lang, key, params);
   /** `5:20 ferry` (shown), `the 5:20 PM ferry`, `The 5:20 PM ferry` (heard). */
-  v = (form: "time" | "theTime" | "theTimeStart", time: string) => vehicle(this.lang, this.noun, form, time);
+  v = (form: VehicleForm, time: string) => vehicle(this.lang, this.noun, form, time);
   /** A line whose spoken form is its shown one with day periods and ` · ` as `, `. */
   said = (text: string) => saidIn(this.lang, text);
   /** `tomorrow 7:00 AM ferry`: a boat on a later date, named with its day. */
@@ -348,9 +348,11 @@ class Live {
       const t = cap(this.dayFerry(D));
       return this.line(t, t);
     }
-    return this.line(this.v("time", this.d(D)), this.v("theTimeStart", this.s(D)));
+    return this.plainFerry(b);
   }
-  plainFerry = (b: Boat) => this.line(this.v("time", this.d(b.scheduled)), this.v("theTimeStart", this.s(b.scheduled)));
+  /** The boat's own line: `5:20 ferry` (Spanish `Inicio de viaje a las 5:20`), heard `The 5:20 PM ferry`. */
+  plainFerry = (b: Boat) =>
+    this.line(this.v("timeStart", this.d(b.scheduled)), this.v("theTimeStart", this.s(b.scheduled)));
   route = () => {
     const r = routeLine(this.board.from, this.board.to, this.lang);
     return this.line(r.text, r.spoken);
@@ -444,7 +446,7 @@ class Live {
   pastLeave = (b: Boat) => this.about("note.pastLeave", b);
   oldBoat = (b: Boat, plain: LiveLine): LiveLine => ({
     ...this.line(
-      this.t("live.departsInFerry", { ferry: this.v("time", this.d(b.scheduled)) }),
+      this.t("live.departsInFerry", { ferry: this.v("timeSubject", this.d(b.scheduled)) }),
       this.t("live.departsInFerry", { ferry: this.v("theTimeStart", this.s(b.scheduled)) }),
     ),
     timer: { target: b.departure },
@@ -457,8 +459,8 @@ class Live {
     if (s.status === "cancelled")
       return this.line(this.t(`${this.noun}.cancelled`, { time: x }), this.t(`${this.noun}.cancelled`, { time: y }));
     const both = (key: string, params: Record<string, string> = {}) => {
-      const text = this.t(key, { ferry: this.v("time", x), ...params });
-      return this.line(text, this.said(this.t(key, { ferry: this.v("time", y), ...params })));
+      const text = this.t(key, { ferry: this.v("timeSubject", x), ...params });
+      return this.line(text, this.said(this.t(key, { ferry: this.v("timeSubject", y), ...params })));
     };
     if (s.status === "skipped") return both("note.skips");
     if (s.boarding === "none") return both("live.noBoarding");
@@ -1128,7 +1130,7 @@ class Live {
     const departure = leaveBy + plan;
     const lead = boardingLeadMinutes("");
     const dismissAt = this.now + LIVE.goneDismissMinutes * MINUTE;
-    const ferry = this.line(this.v("time", this.d(scheduled)), this.v("theTimeStart", this.s(scheduled)));
+    const ferry = this.line(this.v("timeStart", this.d(scheduled)), this.v("theTimeStart", this.s(scheduled)));
     const lines: [LiveLine | null, LiveLine | null] = [this.line(this.t("live.sailingGone")), null];
     const tags = this.tags(false);
     return {

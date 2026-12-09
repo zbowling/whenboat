@@ -125,8 +125,17 @@ enum class Noun(
 enum class VehicleForm(
     val key: String,
 ) {
-    /** `5:20 ferry` */
+    /** `5:20 ferry`: the label inside a line (Spanish `inicio de viaje a las 5:20`) */
     TIME("time"),
+
+    /** The label when it starts a line (Spanish `Inicio de viaje a las 5:20`) */
+    TIME_START("timeStart"),
+
+    /**
+     * The shown name as the subject that starts a note: `5:20 ferry skips this stop`
+     * (Spanish `El ferry de las 5:20 no para aquí`).
+     */
+    TIME_SUBJECT("timeSubject"),
 
     /** `the 5:20 ferry` */
     THE_TIME("theTime"),

@@ -108,7 +108,7 @@ public extension Answer {
     /// must not describe another day's boat.
     func ferry(style: ClockStyle, lang: String = "en") -> String? {
         guard let p = primary, state == .leave || state == .leaveNow else { return nil }
-        return L10n.vehicle(lang, .ferry, .time, time: WBTime.clock(p.departure, timeZone, style))
+        return L10n.vehicle(lang, .ferry, .timeStart, time: WBTime.clock(p.departure, timeZone, style))
     }
 }
 

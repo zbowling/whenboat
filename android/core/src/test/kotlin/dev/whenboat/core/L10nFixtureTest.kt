@@ -66,6 +66,10 @@ class L10nFixtureTest {
 
     private fun strings(e: JsonElement?): List<String?> = e!!.jsonArray.map { it.str }
 
+    /** A live line as `{ text, spoken }`, or null. */
+    private fun words(l: JsonElement): JsonElement =
+        (l as? JsonObject)?.let { JsonObject(it.filterKeys { k -> k == "text" || k == "spoken" }) } ?: l
+
     @Test
     fun listsTheCatalogsLanguages() = assertEquals(strings(doc["languages"]), engineLanguages)
 
@@ -193,7 +197,8 @@ class L10nFixtureTest {
                         "route" to live.line(k.route),
                         "lead" to live.line(k.big.lead),
                         "arrival" to live.line(k.arrival?.line),
-                        "lines" to JsonArray(k.lines.map { live.line(it) }),
+                        // A line's words only: its timer and plain form are the English case's own.
+                        "lines" to JsonArray(k.lines.map { words(live.line(it)) }),
                     ),
                 )
             assertEquals(c["expect"], got, "${c["case"].str} ${c["lang"].str}")
