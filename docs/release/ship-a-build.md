@@ -301,8 +301,13 @@ iPhone a sheet's cards (its form's cells, each with its own fill) count by
 their own frame at the top: a card whose rounded top is under the sheet's
 bar is cut even with its text whole below it (Woodstock's Spanish
 reminder, 2026-12-09, passed on its text), and no timetable row's text
-may end within 12 pt of the screen's bottom (`10:26 leave 9:53`, whole,
-sat 4 pt from it and read as running off the screen). A text's frame may
+may end within 12 pt of the screen's bottom, 9 pt of it with its leading
+(`10:26 leave 9:53`, whole, sat 4 pt from it and read as running off the
+screen). That is as far as the tooling can go: the app draws its rows
+sharp again under its fade, in the 34 pt above the screen's bottom, and
+with the fade rule a 20 pt line fits there only in a 22 pt strip (none at
+a 20 pt margin, tried 2026-12-09); a row clear of the home indicator
+needs the app to end its list above it. A text's frame may
 pass an edge by its leading (3 pt) with nothing showing, but not below a
 pinned header at all: a descender reaches a frame's bottom (the `p` of
 `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
