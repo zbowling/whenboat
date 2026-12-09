@@ -95,7 +95,7 @@ or intentionally absent. Details per surface: [surfaces.md](surfaces.md).
 | Siri and App Shortcuts (phase 1: every answer in the engine's words, Spotlight terminals) | yes | two shortcuts (next shuttle, remind) | — | — | — |
 | Control Center control | yes | — | — | — | — |
 | Quick Settings tile, app shortcuts | — | — | yes | — | — |
-| `Near you` in the Leaving from picker (build 4 lists the located terminal or the candidates; after build 4, not in any build yet: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
+| `Near you` in the Leaving from picker (build 4 lists the located terminal or the candidates; after build 4, in no app build yet and on the web board once deployed: up to 4 terminals within 30 minutes, the quickest way there first, none when that is one terminal, from the engine's `nearYou`) | yes | — (no picker) | yes | — (no picker) | yes |
 | Share a route (`from`/`to` link) | opens `whenboat://` links; no share button | — | opens `whenboat://` links; no share button | — | yes |
 | Telemetry | off | off | off | off | off |
 | Languages: English, Spanish, Chinese (Traditional and Simplified), Tagalog, Vietnamese ([localization.md](localization.md)) | yes (the system's per-app language) | yes | yes (Settings → Display → Language) | yes | yes (Settings → Language) |

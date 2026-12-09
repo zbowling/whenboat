@@ -1581,11 +1581,13 @@ library is bundled). The web board's list has none. The demo table (`DemoTravel`
 `TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
 `TripAppTest` (the real graph: ask, pick, forget, a migrated rider, a
 restored backup, the sheet's default, a widget tap, `Near you` emptied by
-the gate with a fix still held (at the Oakland Zoo, where not every demo
-terminal is in reach), and no group at the Ferry Building, where every demo
-terminal is), `NearYouTest` (`HereState.nearYou` on the shipped table and
-catalog: Alameda City Hall, the Bohol Circle gate, a moving, imprecise or
-stale fix after, the grant, the hold dropped on show, Woodstock's two docks),
+the gate with a fix still held (about 7 km south of the Ferry Building,
+`TripDemo.between`, where the rows are the three candidates and Oakland is
+over 30 minutes away), and no group at the Ferry Building, where every
+demo terminal is in reach), `NearYouTest` (`HereState.nearYou` on the
+shipped table and catalog: Alameda City Hall, the Bohol Circle gate, a
+moving, imprecise or stale fix after, the grant, the hold dropped on show,
+Woodstock's two docks),
 `TerminalOrderTest` (the first run's list by name, `Near you` in the
 engine's order), `TripReviewTest` (the review's regressions: the stale
 gate, the confirming fix, migration never later, the widget's link and
