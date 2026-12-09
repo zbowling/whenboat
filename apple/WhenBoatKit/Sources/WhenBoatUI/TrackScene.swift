@@ -4,12 +4,11 @@ import WhenBoatKit
 
 // The track's scene, the stable rail (docs/design/track-continuum.md §4): the
 // engine's successive rails turned into glyphs and tweens. Every sailing keeps
-// its place by time alone. A boat moves only by a whole-minute step (1.2 s),
-// by gliding on under the pier at its departure, or by the catchable hold's
-// few points while the buoy slides; a mode switch slides only the buoy (600
-// ms, sine), and each boat it crosses changes its look as it is crossed, the
-// light hopping in one beat. Everything else fades in place. `frame`
-// evaluates it all, with the ambient, at a frame time.
+// its place by time alone. A boat moves only by a whole-minute step (1.2 s)
+// or by gliding on under the pier at its departure; a mode switch slides only
+// the buoy (600 ms, sine) and never moves a boat: each boat it crosses changes
+// its look as it is crossed, the light hopping in one beat. Everything else
+// fades in place. `frame` evaluates it all, with the ambient, at a frame time.
 
 /// Successive rails turned into tweens. `apply` is called with each new rail
 /// (the engine's minute grid, a departure, new data, a mode switch); `frame`
@@ -159,7 +158,7 @@ public struct TrackScene: Sendable, Hashable {
                 lit.contains(w.id) ? hop : slid.flatMap { Engine.continuumLookDelay(fromX: $0.from, toX: $0.to, bow: w.bow) } ?? hop
             if let i = glyphs.firstIndex(where: { $0.id == w.id }) {
                 var g = glyphs[i]
-                update(&g, to: w, c, sliding: slid != nil, lookDelay: delay)
+                update(&g, to: w, c, lookDelay: delay)
                 glyphs[i] = g
             } else {
                 glyphs.append(added(w, c))
@@ -252,7 +251,7 @@ public struct TrackScene: Sendable, Hashable {
 
     /// A glyph already on the water: a minute step, the glide under the pier,
     /// a cross-fade to a farther place, or a new look for the same sailing.
-    private mutating func update(_ g: inout TrackGlyph, to w: Wanted, _ c: Change, sliding: Bool, lookDelay: TimeInterval) {
+    private mutating func update(_ g: inout TrackGlyph, to w: Wanted, _ c: Change, lookDelay: TimeInterval) {
         let role = w.boat?.role
         let minutes = w.boat?.minutesToDock ?? 0
         if g.gone != nil {
@@ -283,12 +282,10 @@ public struct TrackScene: Sendable, Hashable {
                     g.bow.move(to: w.bow, at: c.t, duration: TrackTiming.stepGlide, curve: .step)
                 } else if !departing, !c.backward, !c.swapAll, abs(g.minutes - minutes) == 1 {
                     g.bow.move(to: w.bow, at: c.t, duration: TrackTiming.stepGlide, curve: .step)
-                } else if sliding, abs(g.bow.to - w.bow) < 8 {
-                    // The catchable hold, while the buoy slides near the pier: a few points, with the buoy.
-                    g.bow.move(to: w.bow, at: c.t, duration: TrackTiming.buoySlide, curve: .sine)
                 } else {
                     // More than one minute (back from the background, new data), a crowded boat
-                    // waiting at the rail's start: a cross-fade in place, never a glide.
+                    // waiting at the rail's start (or, lit, a hull at the window's edge): a
+                    // cross-fade in place, never a glide.
                     glyphs.append(ghost(of: g, at: c.t))
                     g.bow.set(w.bow)
                     g.opacity.set(0)

@@ -324,9 +324,6 @@ enum class XMove {
     /** The minute step, or the departure past the berth: a 1.2 s glide. */
     Glide,
 
-    /** A catchable bow held at the buoy's float moves with the sliding buoy (600 ms, the same ease). */
-    Slide,
-
     /** More than a minute at once (back from the background, new data), or a plan change: a cross-fade in place. */
     CatchUp,
 
@@ -387,10 +384,12 @@ private fun FootGlyph.offset() = bow - x
 
 /**
  * How the glyph [prev] becomes [next] in a [change] (spec §4). On a mode
- * switch no boat moves: only a catchable bow held at the buoy's float near the
- * pier slides with the buoy, and a glyph the buoy crosses changes its look
- * over 250 ms from 125 ms before the buoy reaches its bow (the lit boats
- * together, at [beat]'s hop). Under Remove animations ([reduce]) places jump
+ * switch no boat moves: a glyph the buoy crosses changes its look over 250 ms
+ * from 125 ms before the buoy reaches its bow (the lit boats together, at
+ * [beat]'s hop). Only a lit boat can change its size (a bead in its own place
+ * becoming your boat's hull, a jump on the same bow) or, parked and crowded,
+ * stand at the window's edge instead of the bead at the rail's start (a
+ * cross-fade). Under Remove animations ([reduce]) places jump
  * and looks cross-fade over 200 ms.
  */
 fun glyphMotion(
@@ -418,7 +417,6 @@ private fun xMove(
         reduce || reshaped || change == FootChange.Place -> XMove.Jump
         change == FootChange.Swap -> XMove.CatchUp
         stepped -> XMove.Glide
-        change == FootChange.Slide && next.minutes == prev.minutes -> XMove.Slide
         else -> XMove.CatchUp
     }
 }

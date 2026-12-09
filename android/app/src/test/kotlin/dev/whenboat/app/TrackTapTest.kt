@@ -184,13 +184,16 @@ class TrackTapTest {
             ?.config
             ?.getOrNull(SemanticsProperties.Text)
             ?.joinToString("") { it.text }
+            // A line break stands for the dot it drops; `15 min` keeps a no-break space.
+            ?.replace("\n", " · ")
+            ?.replace('\u00A0', ' ')
 
     private fun words(
         s: MainUiState,
         id: String,
     ): String {
         val m = assertNotNull(foot(s).first.mark(id))
-        return "${m.title}\u00A0· ${m.status}"
+        return "${m.title} · ${m.status}"
     }
 
     @Test
@@ -201,7 +204,7 @@ class TrackTapTest {
         tapAt(s, boat.x)
         compose.mainClock.advanceTimeBy(SETTLED)
         assertEquals(words(s, boat.id), captionShown())
-        assertEquals("5:20 ferry\u00A0· your boat · leave by 5:00", captionShown(), "the engine's words, the title bold")
+        assertEquals("5:20 ferry · your boat · leave by 5:00", captionShown(), "the engine's words, the title bold")
         assertEquals(boat.id, caption.washed, "its row gets the wash")
         assertFalse(rest.sameAs(frame()))
         assertEquals(1, splashes)
@@ -244,7 +247,7 @@ class TrackTapTest {
         val s = show()
         tapAt(s, assertNotNull(foot(s).first.buoyX))
         compose.mainClock.advanceTimeBy(SETTLED)
-        assertEquals("Leave by 5:00\u00A0· Walk 15 min + 5 min margin", captionShown())
+        assertEquals("Leave by 5:00 · Walk 15 min + 5 min margin", captionShown())
     }
 
     /** The boat that left can be tapped: it says `departed`. */
@@ -255,7 +258,7 @@ class TrackTapTest {
         val gone = foot(s).first.glyphs.single { it.departed }
         tapAt(s, gone.x)
         compose.mainClock.advanceTimeBy(SETTLED)
-        assertEquals("5:20 ferry\u00A0· departed", captionShown())
+        assertEquals("5:20 ferry · departed", captionShown())
     }
 
     /** Remove animations: no wobble, but the haptic, the splash and the caption still answer. */

@@ -74,6 +74,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -205,14 +206,22 @@ class TrackModelTest {
         assertEquals(s.spoken, s.panelSpoken, "no boarding: the panel says exactly the answer")
     }
 
-    /** Leave now: the bow touches the buoy's float. A second later it is dashed, in its own time place under the buoy. */
+    /**
+     * Leave now: the bow is at its own time, which touches the buoy's float; where the buoy is
+     * clamped short of the pier (288 dp here) the bow passes the float, never held back by it.
+     * A second later it is dashed, in its own time place under the buoy.
+     */
     @Test
     fun atLeaveNowTheBowIsAtTheFloatAndThenItKeepsItsOwnTime() {
         for (width in listOf(288f, 320f, 361f, 448f)) {
             val now = target("2026-12-07T16:59:30-08:00", width)
             val buoy = assertNotNull(now.buoyX)
             val mine = now.glyphs.single { it.primary }
-            assertEquals(buoy - 6f, mine.bow, 0.6f, "at $width")
+            val rail = assertNotNull(main("2026-12-07T16:59:30-08:00").track).rail
+            val mark = assertNotNull(rail.buoyMinutes)
+            val own = now.xBerth - mark * (now.xBerth - 61f) / rail.windowMinutes
+            assertEquals(own, mine.bow, 0.01f, "at $width: its own time")
+            if (buoy < now.xBerth - 8f - 0.01f) assertEquals(buoy - 6f, mine.bow, 0.01f, "at $width: at the float")
             val late = target("2026-12-07T17:00:00.001-08:00", width)
             val past = late.glyphs.single { it.id == id("1720") }
             assertEquals(FootLook.Dashed, past.look, "not for you any more")
@@ -349,15 +358,35 @@ class TrackModelTest {
     /**
      * The rule: switching Walk, Bike, Drive and Bus or another way
      * never makes a boat appear, vanish or move. For the same instant every
-     * mode draws the same sailings at the same places (a catchable bow held at
-     * the buoy's float near the pier is the one exception, and it slides with
-     * the buoy); only the buoy, the looks, your boat and the captions differ,
-     * and the rail's key (a plan change) doesn't.
+     * mode draws the same sailings at the same places; only the buoy, the
+     * looks, your boat and the captions differ, and the rail's key (a plan
+     * change) doesn't. The lit boat alone may change size on its own bow (a
+     * bead in its own place becoming your boat's hull). Checked at the demo
+     * instant and across the day (every 13 min 37 s, so every second of the
+     * minute comes up), at four widths, every ordered pair: zero movement.
      */
     @Test
     fun noBoatMovesOnAModeSwitch() {
+        assertNoBoatMovesOnAModeSwitch(Demo.now)
+    }
+
+    @Test
+    fun noBoatMovesOnAModeSwitchAtAnyInstant() {
+        val start = Instant.parse("2026-12-07T13:00:00Z")
+        var at = start
+        var n = 0
+        while (at < start.plus(Duration.ofHours(17))) {
+            assertNoBoatMovesOnAModeSwitch(at)
+            at = at.plus(Duration.ofSeconds(13 * 60 + 37))
+            n++
+        }
+        assertTrue(n > 70, "$n instants")
+    }
+
+    private fun assertNoBoatMovesOnAModeSwitch(at: Instant) {
         val modes = listOf(GettingThere.Walk, GettingThere.Bike, GettingThere.Drive, GettingThere.Other)
-        val states = modes.associateWith { located(it) }
+        val states = modes.associateWith { located(it, at) }
+        if (states.values.any { it.track == null }) return
         val keys = states.values.map { assertNotNull(it.track).railKey }.toSet()
         assertEquals(1, keys.size, "one rail in every mode: $keys")
         assertEquals(
@@ -371,7 +400,7 @@ class TrackModelTest {
         for (width in listOf(288f, 320f, 361f, 448f)) {
             val feet = states.mapValues { (_, s) -> footTarget(s.track!!, width, woodstock = false) }
             for ((a, from) in feet) {
-                feet.filterKeys { it != a }.forEach { (b, to) -> assertOnlyTheBuoyMoves("$a → $b at $width", from, to) }
+                feet.filterKeys { it != a }.forEach { (b, to) -> assertOnlyTheBuoyMoves("$at $a → $b at $width", from, to) }
             }
         }
     }
@@ -381,18 +410,28 @@ class TrackModelTest {
         from: FootTarget,
         to: FootTarget,
     ) {
-        assertEquals(from.glyphs.map { it.id }.toSet(), to.glyphs.map { it.id }.toSet(), "$what: the same boats")
+        val lit = (from.glyphs + to.glyphs).filter { it.primary }.map { it.id }.toSet()
+        assertEquals(
+            from.glyphs.map { it.id }.toSet() - lit,
+            to.glyphs.map { it.id }.toSet() - lit,
+            "$what: the same boats",
+        )
         val change = footChange(from, to)
         assertTrue(change == FootChange.Slide || change == FootChange.Time, "$what: $change")
         val beat = slideBeat(from, to)
         for (g in to.glyphs) {
-            val was = from.glyphs.single { it.id == g.id }
+            val was = from.glyphs.singleOrNull { it.id == g.id } ?: continue
             val m = glyphMotion(change, was, g, reduce = false, beat)
-            assertTrue(m.x == XMove.Stay || m.x == XMove.Slide || m.x == XMove.Jump, "$what: ${g.id} ${m.x}")
-            if (m.x == XMove.Stay) continue
-            // Only a held catchable bow (or a bead becoming a hull in its own time place): never a minute.
-            assertEquals(was.minutes, g.minutes)
-            assertTrue(abs(g.bow - was.bow) <= 6f || was.look != g.look, "$what: ${g.id} ${was.bow} → ${g.bow}")
+            // Zero movement: the same bow and minutes for every boat.
+            assertEquals(was.bow, g.bow, "$what: ${g.id} bow")
+            assertEquals(was.minutes, g.minutes, "$what: ${g.id} minutes")
+            if (g.id in lit) {
+                // Only your boat (old or new) may change size on its own bow.
+                assertTrue(m.x == XMove.Stay || m.x == XMove.Jump, "$what: ${g.id} ${m.x}")
+            } else {
+                assertEquals(XMove.Stay, m.x, "$what: ${g.id}")
+                assertEquals(was.x, g.x, "$what: ${g.id} x")
+            }
         }
     }
 

@@ -431,11 +431,12 @@ private fun TrackCanvas(
             val glyph = with(density) { labelStyle.fontSize.toPx() } * (GLYPH_EM + GLYPH_GAP_EM)
             val label = if (words + glyph > with(density) { room.toPx() }) 2 else 1
             val max = Constraints(maxWidth = with(density) { laneWidth.roundToPx() }.coerceAtLeast(1))
+            val one = { a: AnnotatedString -> measurer.measure(a, labelStyle, softWrap = false, maxLines = 1).size.width }
             val captions =
                 laneCaptions.maxOfOrNull {
                     measurer
                         .measure(
-                            captionText(it.title, it.status),
+                            captionText(it.title, it.status, max.maxWidth, one),
                             labelStyle,
                             constraints = max,
                         ).lineCount
@@ -586,18 +587,46 @@ internal const val CAPTION_TAG = "railCaption"
 
 /**
  * `5:20 ferry · your boat · leave by 5:01`: the title bold in `ink`, the
- * status in `ink2`. A no-break space keeps the dot with the title.
+ * status in `ink2`. On one line when it fits in [maxWidth] (px; [measure]
+ * gives a line's width), otherwise broken only at a dot, which is then not
+ * drawn, as on Apple and in [DotSeparatedText]; only a part wider than the
+ * line wraps inside it, and `5 min` never splits.
  */
+@Suppress("LongParameterList") // The words, the room, how to measure, and the two inks.
 private fun captionText(
     title: String,
     status: String,
+    maxWidth: Int,
+    measure: (AnnotatedString) -> Int,
     ink: Color = Color.Unspecified,
     ink2: Color = Color.Unspecified,
-): AnnotatedString =
-    buildAnnotatedString {
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = ink)) { append(title) }
-        withStyle(SpanStyle(color = ink2)) { append(" · $status") }
+): AnnotatedString {
+    val parts = listOf(title) + status.split(DOT_SEPARATOR).map(::glued)
+
+    fun line(range: IntRange) =
+        buildAnnotatedString {
+            for (i in range) {
+                if (i > range.first) withStyle(SpanStyle(color = ink2)) { append(DOT_SEPARATOR) }
+                val style = if (i == 0) SpanStyle(fontWeight = FontWeight.Bold, color = ink) else SpanStyle(color = ink2)
+                withStyle(style) { append(parts[i]) }
+            }
+        }
+    val lines = mutableListOf<IntRange>()
+    var start = 0
+    for (i in 1 until parts.size) {
+        if (measure(line(start..i)) > maxWidth) {
+            lines += start until i
+            start = i
+        }
     }
+    lines += start until parts.size
+    return buildAnnotatedString {
+        lines.forEachIndexed { k, r ->
+            if (k > 0) append("\n")
+            append(line(r))
+        }
+    }
+}
 
 /**
  * The caption fades in over 200 ms and out over 200 ms. Re-worded for the
@@ -646,7 +675,14 @@ private fun CaptionText(
     placeOf: (String) -> Float?,
 ) {
     val m = look.held ?: return
-    val text = captionText(m.title, m.status, WB.colors.ink, WB.colors.ink2)
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { (width - 2 * CAPTION_INSET).dp.roundToPx() }.coerceAtLeast(1)
+    val ink = WB.colors.ink
+    val ink2 = WB.colors.ink2
+    val text =
+        remember(m, style, room, ink, ink2) {
+            captionText(m.title, m.status, room, { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }, ink, ink2)
+        }
     Text(
         text,
         style = style,
@@ -1232,11 +1268,6 @@ private class TrackAnimator(
             // The minute step (or the departure past the berth): a 1.2 s glide, landing with the number.
             XMove.Glide -> {
                 start { a.x.animateTo(g.x, tween(STEP_GLIDE_MS, easing = StepEasing)) }
-            }
-
-            // A bow held at the buoy's float moves with the sliding buoy.
-            XMove.Slide -> {
-                start { a.x.animateTo(g.x, tween(BUOY_SLIDE_MS, easing = SineInOut)) }
             }
 
             // More than a minute at once, or a plan change: cross-fade to the current place, never a glide.

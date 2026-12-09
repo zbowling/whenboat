@@ -261,6 +261,55 @@ describe("the scene", () => {
     expect(buoyAt(100.6)).toEqual([254.07]);
   });
 
+  // The fixtures' sweeps (`invariance.sweeps`), every third instant (111 s apart, still every second of the minute),
+  // every ordered pair of plans, at three widths: no glyph moves, fades, comes or goes on a mode switch, except the boat
+  // lit before or after it. Zero tolerance.
+  for (const sw of doc.invariance.sweeps) {
+    it(`no boat moves on a mode switch at any instant: sweep ${sw.id}`, () => {
+      let switches = 0;
+      const to = parseInstant(sw.to);
+      for (let now = parseInstant(sw.from); now < to; now += 3 * sw.stepSeconds * 1000) {
+        const inputs: RailFootInput[] = sw.plans.map((plan: Json) => ({
+          rail: continuum({
+            answer: computeAnswer({ board: sw.board, now, plan, deviceTimeZone: sw.deviceTimeZone, clock: "h12" }),
+            board: sw.board,
+            plan,
+            now,
+            clock: "h12",
+            noun: sw.noun as Noun,
+            slowestMinutes: sw.slowestMinutes,
+          }),
+          now,
+          routeKey: "a|b",
+        }));
+        for (const width of [288, 358, 448])
+          for (let a = 0; a < inputs.length; a++)
+            for (let b = 0; b < inputs.length; b++) {
+              if (a === b) continue;
+              switches++;
+              const lit = new Set(
+                [inputs[a]!.rail, inputs[b]!.rail]
+                  .flatMap((r) => r.boats.filter((x) => x.role === "primary"))
+                  .map((x) => x.sailingId),
+              );
+              const scene = new RailScene();
+              scene.apply(inputs[a]!, width, "snap", false, false, 0);
+              const seen = (t: number) =>
+                scene
+                  .frame(t, still)
+                  .glyphs.filter((g) => !lit.has(g.id))
+                  .map((g) => [g.id, g.bow, g.opacity] as const)
+                  .sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+              const before = seen(99);
+              scene.apply(inputs[b]!, width, "full", false, false, 100);
+              for (const t of [100, 100.3, 100.6, 101.5])
+                expect(seen(t), `${sw.id} ${new Date(now).toISOString()} ${width} ${a} → ${b} at ${t}`).toEqual(before);
+            }
+      }
+      expect(switches).toBeGreaterThan(1000);
+    });
+  }
+
   it("the light hops in one beat, at the 5:20's crossing (fixtures `lightHops`)", () => {
     const scene = after(input("drive-0448"), input("walk-0448"));
     expect(scene.lastSlide?.hop).toBeCloseTo(0.3176, 3);

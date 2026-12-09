@@ -104,6 +104,73 @@ struct TrackModeSwitchTests {
         }
     }
 
+    /// The fixtures' sweeps (`invariance.sweeps`): at many instants across the
+    /// day, every ordered pair of plans, at three widths. A mode switch never
+    /// moves a boat: no glyph gets a bow tween, a ghost, a fade or a new
+    /// opacity, and none comes or goes, except the boat lit before or after
+    /// the switch (its hull may stand where crowding draws a bead, on the
+    /// same bow; or, parked, at the window's edge instead of the bead at the
+    /// rail's start, which cross-fades). Zero tolerance.
+    @Test(arguments: ((ContinuumFixture.doc["invariance"] as! [String: Any])["sweeps"] as! [[String: Any]]).map { $0["id"] as! String })
+    func noBoatMovesOnAModeSwitchAtAnyInstant(_ id: String) throws {
+        let sweeps = (ContinuumFixture.doc["invariance"] as! [String: Any])["sweeps"] as! [[String: Any]]
+        let sw = try #require(sweeps.first { $0["id"] as! String == id })
+        let board = Fixtures.decode(DepartureBoard.self, sw["board"]!)
+        let plans = (sw["plans"] as! [Any]).map { Fixtures.decode(Plan.self, $0) }
+        let zone = sw["deviceTimeZone"] as! String
+        let noun = L10n.noun(sw["noun"] as! String)
+        let slowest = sw["slowestMinutes"] as? Int
+        let from = try #require(Fixtures.date(sw["from"]))
+        let to = try #require(Fixtures.date(sw["to"]))
+        // Every third instant of the engine sweep (still every second of the minute, 111 s apart).
+        let step = 3 * (sw["stepSeconds"] as! NSNumber).doubleValue
+        let variant: TrackVariant = noun == .shuttle ? .woodstock : .whenboat
+        var failures: [String] = []
+        var switches = 0
+        var now = from
+        while now < to {
+            let inputs = plans.map { plan in
+                TrackFootInput(
+                    rail: Engine.continuum(
+                        answer: Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: zone, style: .h12), board: board,
+                        plan: plan, now: now, style: .h12, noun: noun, slowestMinutes: slowest),
+                    buoyCaptions: Engine.buoyCaptionWidest(plan: plan), now: now, validUntil: nil, routeKey: "sweep", variant: variant)
+            }
+            for width in [288.0, 358, 448] {
+                for a in inputs.indices {
+                    for b in inputs.indices where b != a {
+                        switches += 1
+                        var scene = TrackScene()
+                        scene.apply(inputs[a], width: width, style: .full, launch: false, at: t0)
+                        let before = scene.glyphs
+                        scene.apply(inputs[b], width: width, style: .full, launch: false, at: t0 + 10)
+                        let lit = Set(
+                            [inputs[a].rail, inputs[b].rail].compactMap { r in r.boats.first { $0.role == .primary }?.sailingId })
+                        let place = "\(id) \(now) \(width) \(a) → \(b)"
+                        for g in scene.glyphs where g.id.contains("#") {
+                            if !lit.contains(String(g.id.prefix { $0 != "#" })) { failures.append("\(place): a ghost of \(g.id)") }
+                        }
+                        for g in before {
+                            guard let sid = g.sailingId, !lit.contains(sid) else { continue }
+                            guard let after = scene.glyphs.first(where: { $0.id == g.id }), after.gone == nil else {
+                                failures.append("\(place): \(sid) went")
+                                continue
+                            }
+                            if after.bow != g.bow || after.opacity != g.opacity { failures.append("\(place): \(sid) moved") }
+                        }
+                        let ids = Set(before.map(\.id))
+                        for g in scene.glyphs where !ids.contains(g.id) && !g.id.contains("#") {
+                            if let sid = g.sailingId, !lit.contains(sid) { failures.append("\(place): \(sid) came") }
+                        }
+                    }
+                }
+            }
+            now = now.addingTimeInterval(step)
+        }
+        #expect(switches > 1000)
+        #expect(failures.isEmpty, "\(failures.count) differences, first: \(failures.prefix(5))")
+    }
+
     /// Drive → Walk at 358 pt (the fixtures' worked case): the buoy slides
     /// from 292.7 to 254.07 and crosses the 5:20, which goes dashed as it is
     /// crossed; the light hops to the 6:05 in the same beat (0.3176 s in),

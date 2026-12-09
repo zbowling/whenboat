@@ -19,7 +19,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 
-private const val DOT = " · "
+internal const val DOT_SEPARATOR = " · "
+private const val DOT = DOT_SEPARATOR
 private const val NBSP = " "
 
 /** A number and its unit or period, in the engine's languages (`5:00 PM`, `12 min`, `2 giờ`, `5:00 p. m.`). */
@@ -57,7 +58,7 @@ fun DotSeparatedText(
 }
 
 /** `8 min` and `5:00 PM` with a no-break space, so they never split. */
-private fun glued(part: String) = part.replace(NUMBER_AND_UNIT) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
+internal fun glued(part: String) = part.replace(NUMBER_AND_UNIT) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
 
 /**
  * [parts] on lines in order: each line takes the next part, with its dot,

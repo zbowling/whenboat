@@ -583,11 +583,13 @@ extension AppModel {
     var choosesGettingThere: Bool { locationOn && location.permission == .granted(precise: true) }
 
     /// `railSlowest` for `state` with location on and the pair in the travel
-    /// table: the window covers every way the mode row offers, margin
-    /// included. Nil without the row (Woodstock, the Mac, no precise grant).
+    /// table: the window covers every way the mode row offers, margin and a
+    /// drive's boarding line included. Nil without the row (Woodstock, the Mac, no precise grant).
     func slowestForRail(_ state: ClockState, usualMinutes: Int) -> Int? {
         guard choosesGettingThere, config.fixedPair == nil else { return nil }
-        return location.slowestAccessMinutes(from: state.from.id, usualMinutes: usualMinutes, pace: settings.pace, now: now)
-            .map { $0 + state.plan.marginMinutes }
+        let line = state.plan.line?.windows.map(\.minutes).max() ?? 0
+        let most = location.slowestAccessMinutes(
+            from: state.from.id, usualMinutes: usualMinutes, pace: settings.pace, now: now, driveLine: line)
+        return most.map { $0 + state.plan.marginMinutes }
     }
 }

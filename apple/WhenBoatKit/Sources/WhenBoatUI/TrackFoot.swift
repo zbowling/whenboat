@@ -441,7 +441,9 @@ struct TrackFootBody: View {
     }
 
     /// The keyboard (Mac): arrows move the caption along the rail by place,
-    /// Home and End to either end, Return or Space shows it, Escape dismisses.
+    /// Home and End to either end, Return or Space shows it (with none
+    /// showing, your boat's, as the web's tab stop starts on it; else the
+    /// first glyph), Escape dismisses.
     private func key(_ press: TrackKeys.Press) -> Bool {
         let f = scene.frame(at: FrameClock.now(), ambient: ambient, pixel: 0, now: clock.now())
         let byPlace = scene.targets(in: f).sorted { $0.x < $1.x }.map(\.target)
@@ -452,7 +454,8 @@ struct TrackFootBody: View {
             guard caption != nil else { return false }
             dismiss()
         case .show:
-            show(caption?.target ?? byPlace[byPlace.count - 1], hover: false)
+            let lit = input.rail.boats.first { $0.role == .primary }.map { TrackTapTarget.boat($0.sailingId) }
+            show(caption?.target ?? lit.flatMap { byPlace.contains($0) ? $0 : nil } ?? byPlace[0], hover: false)
         case .left: show(byPlace[max(0, (i ?? byPlace.count) - 1)], hover: false)
         case .right: show(byPlace[min(byPlace.count - 1, (i ?? -1) + 1)], hover: false)
         case .first: show(byPlace[0], hover: false)

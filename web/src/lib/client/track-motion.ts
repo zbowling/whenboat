@@ -724,11 +724,9 @@ export class RailScene {
       const step =
         Math.abs(g.minutes - w.minutes) === 1 || departing || (w.role === "departed" && g.role === "departed");
       if (full && step) move(g.bow, w.bow, t, STEP_GLIDE_SECONDS, "step");
-      else if (full && slide && g.minutes === w.minutes)
-        // The catchable hold near a clamped buoy: the bow keeps to the float as the buoy slides.
-        move(g.bow, w.bow, t, CONTINUUM_BUOY_SLIDE_SECONDS, "sine");
       else if (full) {
-        // More than a minute at once (back from a hidden tab, new data): a cross-fade, never a glide.
+        // More than a minute at once (back from a hidden tab, new data), or your boat parked at the window's
+        // edge where crowding draws the bead at the rail's start: a cross-fade, never a glide.
         this.glyphs.push(this.ghost(g, t));
         set(g.bow, w.bow);
         set(g.opacity, 0);
