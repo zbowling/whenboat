@@ -374,13 +374,17 @@ reveal_str() {
     [ "$i" -lt 5 ] || { fail "step-not-revealed-$name"; return 1; }
   done
   [ -n "$top" ] || return 0
-  dump
-  box=$($UI bounds "$XML" "$(str "$top")") || return 0
-  # shellcheck disable=SC2086
-  set -- $box
-  # The row's label 24 px below the drag handle's band (the sheet's top 150 px).
-  [ "$2" -gt 190 ] && A shell input swipe 540 1500 540 $((1500 - ($2 - 174))) 1200
-  sleep 1
+  # The row's label just below the drag handle's band (the sheet's top 150 px);
+  # a slow drag loses some of its way, so measure and drag again, twice at most.
+  for i in 1 2 3; do
+    dump
+    box=$($UI bounds "$XML" "$(str "$top")") || return 0
+    # shellcheck disable=SC2086
+    set -- $box
+    [ "$2" -le 200 ] && return 0
+    A shell input swipe 540 1300 540 $((1300 - ($2 - 170))) 1500
+    sleep 1
+  done
 }
 # segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
 segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
@@ -470,7 +474,12 @@ scene() {
       relaunch
       place_ok live-update
       tap_str action_remind 20 && sleep 2
-      scroll_to_str set_reminder
+      # Slow drags, then a tap on a settled sheet. With flings (the button starts
+      # below the fold in Spanish and Chinese) the shade showed a `Time to leave`
+      # alert instead of the countdown (2026-12-08; the cause isn't pinned down).
+      reveal_str set_reminder
+      sleep 1
+      tap_str set_reminder 10
       sleep 3
       A shell input keyevent HOME
       sleep 1
