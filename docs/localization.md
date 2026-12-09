@@ -137,10 +137,10 @@ implements "Matching" above; `vehicle(lang, noun, form, time)` builds
 starting a line: Spanish `Inicio de viaje a las 5:20`), `ferry.timeSubject`
 (the shown name as the subject that starts a note: `5:20 ferry skips this
 stop`, Spanish `El ferry de las 5:20 no para aquí`), `ferry.theTime` /
-`ferry.theTimeStart` (heard sentences) and the shuttle's. Today only
-Spanish words `timeStart` and `timeSubject` differently from `time`; the
-other languages copy `time` (Vietnamese keeps its lowercase `chuyến phà`
-until a native pass);
+`ferry.theTimeStart` (heard sentences) and the shuttle's. Spanish words
+`timeStart` and `timeSubject` differently from `time`, and Vietnamese
+capitalizes `Chuyến phà` / `Chuyến tàu đưa đón` for `timeStart` and
+`timeSubject`; the other languages copy `time`;
 `said(lang, s)` turns a shown ` · ` into `punct.spokenSeparator`;
 `sentences(lang, parts)` joins with `punct.sentenceJoin` and ends with
 `punct.sentenceEnd` unless the last part already ends with it;
@@ -217,7 +217,7 @@ catalog (`web/test/l10n.test.ts`).
 - **A time's article in the apps' and pages' own words:** no translation hard-codes the article before a time
   (Spanish `la 1:00` but `las 5:20`, `las 13:00`). A string that needs one
   says `{time|art}` before its time (`Recordatorio para {time|art} %@`,
-  `hacia {time|art} {time}`), and the engine's `fill` picks the word from
+  `cerca de {time|art} {time}`), and the engine's `fill` picks the word from
   the time shown, in the engine's language: the web board's `t` and
   whenboat.com's `pinLabel` fill every string; Apple calls `L10n.fill(lang,
   String(localized: …), ["time": time])` (the row's `Reminder set for`, the
@@ -296,9 +296,9 @@ footer yet on either platform.
 | arrives 5:45 (a label) | llegada 5:45 (reviewed; the verb `llega` only in a sentence: `…, que llega a las 5:45`) | 5:45 抵達 | 5:45 抵达 | darating 5:45 | đến 5:45 |
 | 5:20 ferry (a label: `Leave by 5:00 · 5:20 ferry`, `Next: 6:05 ferry`) | inicio de viaje a las 5:20 (reviewed); starting a line `Inicio de viaje a las 5:20`; with a day `inicio de viaje mañana a las 5:20`, `inicio de viaje el lun a las 5:20` | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
 | the 5:20 ferry (in a sentence: `for the 5:20 ferry`, `The 5:20 ferry was cancelled`) | el ferry de las 5:20 | 5:20 的渡輪 | 5:20 的渡轮 | 5:20 na ferry | chuyến phà 5:20 |
-| 5:20 ferry skips this stop (the boat as a note's subject; also `· no boarding here`, `departs in`) | El ferry de las 5:20 no para aquí (never the label: a boat you can't take starts no trip) | 5:20 的渡輪 … | 5:20 的渡轮 … | 5:20 na ferry … | chuyến phà 5:20 … |
+| 5:20 ferry skips this stop (the boat as a note's subject; also `· no boarding here`, `departs in`) | El ferry de las 5:20 no para aquí (never the label: a boat you can't take starts no trip) | 5:20 的渡輪 … | 5:20 的渡轮 … | 5:20 na ferry … | Chuyến phà 5:20 … |
 | 15 min travel (the reminder summary, beside the sailing's label) | 15 min para llegar (not `de viaje`, which would read as the trip's length) | 交通 15 分鐘 | 交通 15 分钟 | 15 min na biyahe | 15 phút di chuyển |
-| Not your trip? Tap to change. (the other languages: the web board's words; Apple's and Android's still differ) | ¿No es tu destino? Toca para cambiarlo. (reviewed; the same on every platform) | 不是你的行程？點一下即可更改。 | 不是你的行程？点一下即可更改。 | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
+| Not your trip? Tap to change. | ¿No es tu destino? Toca para cambiarlo. (reviewed; the same on every platform) | 不是你的行程？點一下即可更改。 | 不是你的行程？轻点即可更改。（Android 点按 / Web 点击） | Hindi ito ang biyahe mo? I-tap para palitan. | Không phải chuyến của bạn? Chạm để đổi. |
 | cancelled | cancelado | 已取消 | 已取消 | kanselado | đã hủy |
 | walk / drive / bike | a pie / en auto / en bici | 步行 / 開車 / 騎車 | 步行 / 开车 / 骑车 | lakad / drive / bisikleta | đi bộ / lái xe / đạp xe |
 | parking | estacionamiento | 停車 | 停车 | paradahan | đỗ xe |

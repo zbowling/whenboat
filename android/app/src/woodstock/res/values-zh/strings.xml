@@ -3,8 +3,8 @@
      Same names, order and placeholders as values/strings.xml. -->
 <resources>
     <string name="no_data_body">Woodstock 只需下载一次渡轮时刻表，之后即可离线使用。无法核实的时间绝不显示。</string>
-    <string name="armed_inexact">已设置约 %1$s 的提醒。Woodstock 未获准设置精确闹钟，因此 Android 可能最多提前 10 分钟发出，或在手机闲置时延迟。</string>
-    <string name="armed_restricted">已设置 %1$s 的提醒，但 Woodstock 的电池用量受限，Android 会等到你打开应用才发出提醒。</string>
+    <string name="armed_inexact">已设置约%1$s 的提醒。Woodstock 尚未获得设置精确闹钟的权限，因此 Android 可能会提前最多 10 分钟送达，或在手机闲置时延迟送达。</string>
+    <string name="armed_restricted">已设置%1$s 的提醒，但 Woodstock 的电池用量受限，因此 Android 会等到你打开应用才发出提醒。</string>
     <string name="notifications_off">Woodstock 的通知已关闭，因此未设置提醒。</string>
     <string name="status_notifications_off">Woodstock 的通知已关闭。</string>
     <string name="status_restricted">Woodstock 的电池用量受限，因此在你打开应用之前提醒无法响起。</string>
@@ -13,10 +13,10 @@
     <string name="widget_label">出发坐渡轮</string>
     <string name="widget_description">根据此设备上的时刻表，告诉你何时出发坐渡轮。</string>
     <string name="time_to_dock">到 %1$s 的时间</string>
-    <string name="margin">预留时间</string>
+    <string name="margin">缓冲</string>
     <string name="not_affiliated">与 San Francisco Bay Ferry 无关。</string>
     <string name="here_mode">前往方式</string>
-    <string name="here_location_off">Woodstock 的位置权限已关闭</string>
+    <string name="here_location_off">Woodstock 的定位已关闭</string>
     <string name="here_footer">Woodstock 只在应用打开时在此设备上使用你的位置，估算你到码头需要多久。Woodstock 绝不发送或保存你的位置。交通时间来自 OpenStreetMap 数据。</string>
     <string name="trip_ask_headline">你在哪一边？</string>
     <string name="trip_ask_reason">Woodstock 能判断你离哪个码头更近，以及你该何时出发。</string>
@@ -31,13 +31,13 @@
     <string name="trip_pace_footer">你到码头的速度。%1$s</string>
     <string name="trip_pace_scales">Woodstock 会根据你所在的位置调整估算。</string>
     <string name="trip_buffer_spoken">提前到达码头</string>
-    <string name="trip_buffer_footer">在码头多留几分钟，以防队伍变长。</string>
+    <string name="trip_buffer_footer">在码头多预留几分钟，以防排队人多。</string>
     <string name="trip_time_to_terminal">到码头的时间</string>
     <string name="trip_privacy_footer">Woodstock 在应用打开时在此设备上使用你的位置，判断你离哪个码头更近并算出你该何时出发。为了猜测你的下一次行程，它会记住你往返哪些码头、大约什么时间、你离哪个码头最近，以及大约相距几分钟。它不保留任何坐标，也不会把你的位置发送到任何地方。它选出的行程会显示在你的小组件上。</string>
     <string name="trip_memory">Woodstock 记住的行程</string>
     <string name="trip_memory_footer">在此设备上保留 8 周。不包含在你的备份中。绝不发送给 WhenBoat 或任何人。Woodstock 从中选出的下一次行程会显示在你的小组件上。</string>
     <string name="trip_guess">Woodstock 的猜测</string>
-    <string name="trip_note_body">Woodstock 现在会替你选择方向，你的时间会保留为你到每个码头的一般时间。</string>
+    <string name="trip_note_body">Woodstock 现在会替你选择方向，你到每个码头的常规时间已保留。</string>
     <string name="towards_oakland">往 Oakland</string>
     <string name="towards_alameda">往 Alameda</string>
 </resources>

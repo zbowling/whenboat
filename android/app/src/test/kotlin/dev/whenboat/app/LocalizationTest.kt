@@ -213,7 +213,7 @@ class LocalizationTest {
         val words = ChromeWords.from(es)
         assertEquals("es", words.lang)
         assertEquals("recordatorio para la 1:00 p. m.", spokenReminder("1:00 p. m.", ReminderDelivery.OnTime, words))
-        assertEquals("recordatorio hacia la 01:00", spokenReminder("01:00", ReminderDelivery.About, words))
+        assertEquals("recordatorio cerca de la 01:00", spokenReminder("01:00", ReminderDelivery.About, words))
         assertEquals(
             "recordatorio para las 13:00, pero el uso de batería está restringido",
             spokenReminder("13:00", ReminderDelivery.Restricted, words),
@@ -225,10 +225,10 @@ class LocalizationTest {
             time: String,
         ) = withTimeArticle("es", es.getString(id, time), time)
         assertEquals("Recordatorio para la 1:00 p. m.", shown(R.string.reminder_set_for, "1:00 p. m."))
-        assertEquals("Recordatorio · hacia las 5:20 p. m.", shown(R.string.reminder_set_short_inexact, "5:20 p. m."))
-        assertEquals("barco hacia la 1:20 a. m.", shown(R.string.trip_row_boat, "1:20 a. m."))
+        assertEquals("Recordatorio · cerca de las 5:20 p. m.", shown(R.string.reminder_set_short_inexact, "5:20 p. m."))
+        assertEquals("barco cerca de la 1:20 a. m.", shown(R.string.trip_row_boat, "1:20 a. m."))
         assertEquals("tu elección a las 13:00", shown(R.string.trip_pick_at, "13:00"))
-        assertTrue(shown(R.string.armed_but_silent, "1:00 p. m.").startsWith("Aviso puesto para la 1:00 p. m., "))
+        assertTrue(shown(R.string.armed_but_silent, "1:00 p. m.").startsWith("Alerta programada para la 1:00 p. m., "))
         // English has no article: its words come back as they are.
         assertEquals("reminder set for 1:00 PM", spokenReminder("1:00 PM", ReminderDelivery.OnTime, ChromeWords.English))
         assertEquals("Reminder set for 1:00 PM", withTimeArticle("en", app.getString(R.string.reminder_set_for, "1:00 PM"), "1:00 PM"))

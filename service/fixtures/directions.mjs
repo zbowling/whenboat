@@ -459,14 +459,14 @@ export function directionsFixtures() {
         lang: "zh-Hant",
         terminal: OAK_NAME,
         app: "googleMaps",
-        expect: { label: "前往Oakland Ferry Terminal的路線", hint: "開啟Google 地圖" },
+        expect: { label: "前往Oakland Ferry Terminal的路線", hint: "開啟 Google 地圖" },
       },
       {
         id: "zh-Hans-apple",
         lang: "zh-Hans",
         terminal: OAK_NAME,
         app: "appleMaps",
-        expect: { label: "前往Oakland Ferry Terminal的路线", hint: "打开Apple 地图" },
+        expect: { label: "前往Oakland Ferry Terminal的路线", hint: "打开 Apple 地图" },
       },
       {
         id: "tl-choose",

@@ -64,7 +64,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, đã đặt lời nhắc đi"
+            "value" : "%@, đã đặt lời nhắc giờ đi"
           }
         },
         "zh-Hans" : {
@@ -166,7 +166,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horario demo"
+            "value" : "Horario de demostración"
           }
         },
         "fil" : {
@@ -292,13 +292,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "vi" : {
@@ -326,7 +326,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sal para el ferry"
+            "value" : "Salir para el ferry"
           }
         },
         "fil" : {
@@ -344,13 +344,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đi đón phà"
+            "value" : "Đi cho kịp phà"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出发搭渡轮"
+            "value" : "出发坐渡轮"
           }
         },
         "zh-Hant" : {
@@ -510,7 +510,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下选择你在哪里搭船"
+            "value" : "轻点选择你在哪里坐船"
           }
         },
         "zh-Hant" : {
@@ -544,7 +544,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Về Alameda"
+            "value" : "Hướng Alameda"
           }
         },
         "zh-Hans" : {
@@ -584,7 +584,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Về Oakland"
+            "value" : "Hướng Oakland"
           }
         },
         "zh-Hans" : {
@@ -630,13 +630,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据这台设备上的时刻表，何时出发搭渡轮。"
+            "value" : "根据这台设备上的时刻表，告诉你何时出发坐渡轮。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依這部裝置上的時刻表，何時出發搭渡輪。"
+            "value" : "依這部裝置上的時刻表，告訴你何時出發搭渡輪。"
           }
         }
       }

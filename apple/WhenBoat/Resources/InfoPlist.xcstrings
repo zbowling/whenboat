@@ -14,7 +14,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat usa tu ubicación en este dispositivo para encontrar tu terminal más cercana, calcular cuándo tienes que salir y, después de tocar Voy en camino, si llegarás a tu barco. Tu ubicación nunca sale de este dispositivo."
+            "value" : "WhenBoat usa tu ubicación en este dispositivo para encontrar tu terminal más cercana, calcular cuándo debes salir y, cuando tocas Voy en camino, mostrarte si alcanzarás tu barco. Tu ubicación nunca sale de este dispositivo."
           }
         },
         "fil" : {
@@ -32,13 +32,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat dùng vị trí của bạn trên thiết bị này để tìm bến phà gần nhất, tính khi nào bạn cần đi và, sau khi bạn chạm Đang đến, xem bạn có kịp chuyến phà không. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
+            "value" : "WhenBoat dùng vị trí của bạn trên thiết bị này để tìm bến phà gần nhất, tính khi nào bạn cần đi, và cho biết bạn có kịp chuyến phà không sau khi bạn chạm Đang đến. Vị trí của bạn không bao giờ rời khỏi thiết bị này."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "WhenBoat 会在这台设备上使用你的位置，找出最近的码头、算出你该何时出发，并在你点一下“我在路上”后判断你是否赶得上船。你的位置绝不会离开这台设备。"
+            "value" : "WhenBoat 仅在本设备上使用你的位置，以查找最近的码头、计算何时需要出发，并在你轻点“我在路上”后判断你是否赶得上船。你的位置绝不会离开这台设备。"
           }
         },
         "zh-Hant" : {

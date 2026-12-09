@@ -26,7 +26,7 @@ const vi: Strings = {
     description:
       "WhenBoat cho biết khi nào cần đi để kịp chuyến phà San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry hoặc Treasure Island Ferry tiếp theo. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
     hero: ["Không phải lúc phà chạy.", "Mà là lúc bạn đi."],
-    lede: "WhenBoat biến lịch phà của San Francisco Bay Ferry, Golden Gate Ferry, cùng phà Angel Island và Treasure Island thành một câu trả lời: còn bao lâu nữa thì cần ra khỏi nhà. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
+    lede: "WhenBoat biến lịch phà của San Francisco Bay Ferry, Golden Gate Ferry, cùng phà Angel Island và Treasure Island thành một câu trả lời: còn bao lâu nữa thì cần xuất phát. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
     clockNote: "Cùng lịch phà, cùng quy tắc như các ứng dụng.",
     noscriptHtml:
       'Đây là câu trả lời cho một buổi tối ngày thường. Bật JavaScript để thử đồng hồ, hoặc <a class="link" href="{board}">mở bản web</a>.',
@@ -51,7 +51,7 @@ const vi: Strings = {
         html: "Thời gian đi bộ, đạp xe hoặc lái xe đến bến phà, cộng thêm vài phút dự phòng. Trong ứng dụng, có thể bấm giờ quãng đi bộ một lần rồi dùng số đó.",
       },
       {
-        h: "Đi khi được báo.",
+        h: "Đến giờ báo thì đi.",
         html: 'WhenBoat tính toán lịch phà và đếm ngược đến lúc cần đi: <span class="str">Đi sau 12 phút</span>. Bên dưới, <span class="str">Rời chỗ làm trước 5:00 · chuyến phà 5:20</span> cho biết lý do, và <span class="str">Lựa chọn tiếp theo: đi trước 5:45</span> luôn sẵn nếu bạn lỡ chuyến.',
       },
     ],
@@ -59,7 +59,7 @@ const vi: Strings = {
       "Ứng dụng nhớ những chuyến bạn hay đi, nên tự hiện chiều đi vào buổi sáng và chiều về vào buổi tối. Chạm một lần để đổi chiều.",
     roundsDown: "Luôn làm tròn xuống, không bao giờ lên. Phà trễ không bao giờ cho bạn thêm thời gian.",
 
-    whereH: "Liếc ở đâu cũng thấy.",
+    whereH: "Xem nhanh ở mọi nơi.",
     whereHtml:
       'Tiện ích hiển thị giờ cần đi, như <span class="str">Đi 5:00</span>, nên vẫn đúng dù không thể làm mới mỗi phút.',
     alt: {
@@ -72,11 +72,11 @@ const vi: Strings = {
       ipad: "WhenBoat trên iPad: đồng hồ, đi sau 12 phút, rời chỗ làm trước 5:00 · chuyến phà 5:20, bên cạnh lịch phà đầy đủ từ San Francisco đến Alameda Seaplane, mỗi chuyến kèm giờ đến. Lịch phà demo.",
       watch:
         "WhenBoat trên Apple Watch: San Francisco đến Alameda Seaplane. Đi sau 12 phút. Rời chỗ làm trước 5:00, chuyến phà 5:20. Lựa chọn tiếp theo: đi trước 5:45. Lịch phà demo.",
-      mac: "Cửa sổ WhenBoat mở dưới biểu tượng chiếc phà trên thanh menu của Mac, chế độ tối, lúc 12:35 CH ngày Chủ nhật. Từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal: hôm nay hết phà. Tiếp theo: ngày mai, chuyến phà 6:55 SA · đi trước 6:40 SA. Sau đó là các chuyến 6:55, 7:50 và 8:45, đi lúc 6:40, 7:35 và 8:30.",
+      mac: "Cửa sổ WhenBoat mở dưới biểu tượng chiếc phà trên thanh menu của Mac, chế độ tối, lúc 12:35 CH ngày Chủ nhật. Từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal: hôm nay hết phà. Tiếp theo: chuyến phà 6:55 SA ngày mai · đi trước 6:40 SA. Sau đó là các chuyến 6:55, 7:50 và 8:45, đi lúc 6:40, 7:35 và 8:30.",
       reminder:
-        "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH ngày T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi phà lúc 5:00 CH. Lịch phà demo.",
+        "Đặt lời nhắc trên iPhone: từ San Francisco Ferry Building đến Alameda Seaplane Lagoon Ferry Terminal, chuyến phà 5:20 CH vào T2, 7/12. Đến bến phà 15 phút, dự phòng lên phà 5 phút, âm thanh còi tàu. Nhắc lúc 5:00 CH. Đã đặt còi tàu lúc 5:00 CH. Lịch phà demo.",
       woodstock:
-        "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc phà vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
+        "Woodstock by WhenBoat trên iPhone, màu xanh navy với chiếc tàu vàng. Hướng Oakland, từ Alameda Landing đến Jack London Square. Đi sau 12 phút. Đi trước 5:16 · chuyến phà 5:26. Lựa chọn tiếp theo: đi trước 5:38. Sau đó là các chuyến 5:26, 5:48 và 6:10.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Tiện ích, nền sáng hoặc tối, và đếm ngược khi bạn đặt lời nhắc.",
@@ -84,10 +84,10 @@ const vi: Strings = {
       ipadHtml: "<b>iPad</b> Đồng hồ bên cạnh lịch phà đầy đủ.",
       watchHtml: "<b>Apple Watch</b> Câu trả lời ngay trên cổ tay và mặt đồng hồ.",
       mac: "Trên Mac, ở thanh menu.",
-      reminder: "Đặt lời nhắc trên iPhone, với lịch phà mẫu: còi tàu, lúc 5:00 CH.",
+      reminder: "Đặt lời nhắc trên iPhone, với lịch phà demo: còi tàu, lúc 5:00 CH.",
       woodstock: "Woodstock by WhenBoat trên iPhone.",
     },
-    macClock: "Sun 12:35 PM",
+    macClock: "CN 12:35 CH",
     mac: "Mac",
     macHtml:
       'Một đồng hồ nhỏ trên thanh menu: <span class="str">12 phút</span>, hoặc <span class="str">Đi 5:00</span>. Bấm vào để xem toàn bộ câu trả lời.',
@@ -96,8 +96,8 @@ const vi: Strings = {
 
     hornH: "Tu-tu! Đến giờ đi rồi.",
     hornHtml: [
-      'Chạm vào bất kỳ chuyến nào và chọn <span class="font-semibold text-ink">Nhắc tôi đi</span>. Đến giờ đi, điện thoại sẽ phát một tiếng còi tàu ngắn, là bản ghi âm thật: hai tiếng tu tu thân thiện. Không thích? Chọn Im lặng.',
-      'Lời nhắc được hẹn trên điện thoại, nên vẫn kêu khi ứng dụng đã đóng và không có sóng. WhenBoat chỉ hiện <span class="str">Đã đặt còi phà lúc 5:00 CH</span> khi điện thoại đã thật sự nhận lời nhắc. Đồng hồ cũng rung nhẹ.',
+      'Chạm vào bất kỳ chuyến nào và chọn <span class="font-semibold text-ink">Nhắc tôi giờ đi</span>. Đến giờ đi, điện thoại sẽ phát một tiếng còi tàu ngắn, là bản ghi âm thật: hai tiếng tu tu thân thiện. Không thích? Chọn Im lặng.',
+      'Lời nhắc được hẹn trên điện thoại, nên vẫn kêu khi ứng dụng đã đóng và không có sóng. WhenBoat chỉ hiện <span class="str">Đã đặt còi tàu lúc 5:00 CH</span> khi điện thoại đã thật sự nhận lời nhắc. Đồng hồ cũng rung nhẹ.',
       "Trên bản web, lời nhắc hoạt động khi trang đang mở.",
     ],
     playHorn: "Nghe còi tàu",
@@ -112,24 +112,24 @@ const vi: Strings = {
       },
       {
         b: "Cài đặt ở lại trên thiết bị.",
-        rest: "Bến phà, nhịp đi, các chuyến ứng dụng nhớ và lời nhắc của bạn không bao giờ được tải lên.",
+        rest: "Bến phà, tốc độ đi, các chuyến ứng dụng ghi nhớ và lời nhắc của bạn không bao giờ được tải lên.",
       },
       { b: "Không quảng cáo, không theo dõi, không phân tích của bên thứ ba.", rest: "" },
     ],
     privCount:
-      "Cũng không đếm gì cả: WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt ẩn danh của các tuyến bạn xem. Nếu phiên bản sau có tính năng đó, nó sẽ tắt trừ khi bạn tự bật.",
+      "Cũng không đếm gì cả: WhenBoat không gửi dữ liệu sử dụng, kể cả số lượt xem ẩn danh của các tuyến bạn tra cứu. Nếu phiên bản sau có tính năng đó, tính năng này sẽ mặc định tắt cho đến khi bạn tự bật.",
     privLink: "Đọc chính sách quyền riêng tư (tiếng Anh)",
 
     freeH: "Miễn phí. Vậy thôi.",
     free: "Không tốn tiền, không thuê bao, không quảng cáo. WhenBoat là một dự án nhỏ, độc lập dành cho người đi phà.",
 
     woodH: "Làm quen với Woodstock by WhenBoat.",
-    wood: "Oakland–Alameda Water Shuttle là một chiếc phà nhỏ màu vàng: Woodstock. Vì vậy nó có ứng dụng nhỏ màu vàng của riêng mình. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào đi.",
+    wood: "Oakland–Alameda Water Shuttle là một chiếc tàu nhỏ màu vàng: Woodstock. Vì vậy nó có một ứng dụng nhỏ màu vàng riêng. Chạm một lần để chọn hướng, một câu trả lời cho biết khi nào cần đi.",
 
     ossH: "Mã nguồn mở, để bạn kiểm tra.",
     ossHtml: [
       "Mã của WhenBoat là công khai. Đọc chính xác cách ứng dụng tính giờ cần đi, và tự kiểm chứng rằng các chuyến đi của bạn không bao giờ rời khỏi điện thoại.",
-      'Các quy tắc nằm trong một bộ trường hợp kiểm thử viết tay mà bản iPhone, Android và web đều vượt qua, nên <span class="str">Đi sau 12 phút</span> có cùng một ý nghĩa ở mọi nơi. Mỗi ứng dụng đều là bản gốc: Swift, Kotlin và TypeScript. Muốn giúp, hãy bắt đầu từ các quy tắc, rồi chọn một nền tảng.',
+      'Các quy tắc nằm trong một bộ ca kiểm thử viết tay mà bản iPhone, Android và web đều vượt qua, nên <span class="str">Đi sau 12 phút</span> có cùng một ý nghĩa ở mọi nơi. Mỗi ứng dụng đều được viết trực tiếp cho nền tảng của mình: Swift, Kotlin và TypeScript. Muốn đóng góp, hãy bắt đầu từ các quy tắc rồi chọn một nền tảng.',
     ],
     ossLink: "Xem mã nguồn",
 
@@ -145,7 +145,7 @@ const vi: Strings = {
       },
       {
         q: "Giờ lấy từ đâu, và chính xác đến mức nào?",
-        html: 'Từ lịch phà do các nhà vận hành công bố, không thay đổi giờ nào. Angel Island Tiburon Ferry và Treasure Island Ferry chỉ đăng lịch trên trang web của họ, nên WhenBoat chép lại thủ công. Dưới mỗi câu trả lời, WhenBoat ghi tên nhà vận hành có giờ đang hiển thị. Nếu lịch của Golden Gate Ferry hết hạn trước khi lịch mới được đăng, WhenBoat tiếp tục hiển thị lịch hàng tuần thường lệ trong một thời gian giới hạn và có ghi rõ. WhenBoat làm tròn xuống, nên không bao giờ báo bạn còn nhiều thời gian hơn thực tế. Khi không thể bảo đảm dữ liệu, ứng dụng hiện <span class="str">Lịch phà đã hết hạn</span> thay vì đoán. Giờ cần đi chỉ chính xác bằng số phút bạn nhập, nên hãy bấm giờ quãng đi bộ một lần.',
+        html: 'Từ lịch phà do các nhà vận hành công bố, không thay đổi giờ nào. Angel Island Tiburon Ferry và Treasure Island Ferry chỉ đăng lịch trên trang web của họ, nên WhenBoat chép lại thủ công. Dưới mỗi câu trả lời, WhenBoat ghi tên nhà vận hành có giờ đang hiển thị. Nếu lịch của Golden Gate Ferry hết hạn trước khi lịch mới được đăng, WhenBoat tiếp tục hiển thị lịch hàng tuần thường lệ trong một thời gian giới hạn và có ghi rõ. WhenBoat làm tròn xuống, nên không bao giờ báo bạn còn nhiều thời gian hơn thực tế. Khi không thể bảo đảm dữ liệu, ứng dụng hiện <span class="str">Lịch phà đã hết hạn</span> thay vì đoán. Giờ cần đi chính xác đến đâu tùy thuộc vào số phút bạn nhập, nên hãy bấm giờ quãng đi bộ một lần.',
       },
       {
         q: "Có dùng được khi ngoại tuyến không?",
@@ -158,13 +158,13 @@ const vi: Strings = {
       },
       {
         q: "Có ứng dụng Android không? Dùng trên web được không?",
-        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android cùng tin cập nhật thỉnh thoảng. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android sắp có trên Google Play. Để biết khi nào ứng dụng Android sẵn sàng, hãy <a href="#beta" class="link">tham gia danh sách thử nghiệm</a> và chọn Android và mục thỉnh thoảng nhận tin cập nhật. WhenBoat cho iPhone, iPad và Apple Watch đã có trên <a href="{appStore}" class="link">App Store</a>. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
         playHtml:
           'Cả hai. WhenBoat có trên <a href="{googlePlay}" class="link">Google Play</a> cho Android, và trên <a href="{appStore}" class="link">App Store</a> cho iPhone, iPad và Apple Watch. Ứng dụng cần iOS 18, macOS 15, watchOS 11 hoặc Android 10 trở lên. Bản web dùng được ngay hôm nay trên mọi trình duyệt hiện hành tại <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "Nếu phà trễ hoặc bị hủy thì sao?",
-        html: 'Hiện tại, WhenBoat sẽ không biết. Cập nhật trực tiếp chưa được bật, nên ứng dụng hiển thị giờ theo lịch, và dòng dưới câu trả lời ghi rõ lịch của ai (<span class="str">Lịch phà San Francisco Bay Ferry</span>). Hãy xem thông báo của nhà vận hành, nhất là khi thời tiết xấu, ngày lễ và chuyến cuối. Khi có cập nhật trực tiếp, phà trễ vẫn không cho bạn thêm thời gian, và chuyến bị hủy sẽ bị bỏ khỏi câu trả lời, cùng với lời nhắc của nó.',
+        html: 'Hiện tại, WhenBoat chưa biết được. Cập nhật trực tiếp chưa được bật, nên ứng dụng hiển thị giờ theo lịch, và dòng dưới câu trả lời ghi rõ lịch của ai (<span class="str">Lịch phà San Francisco Bay Ferry</span>). Hãy xem thông báo của nhà vận hành, nhất là khi thời tiết xấu, ngày lễ và chuyến cuối. Khi có cập nhật trực tiếp, phà trễ vẫn không cho bạn thêm thời gian, và chuyến bị hủy sẽ bị bỏ khỏi câu trả lời, cùng lời nhắc của chuyến đó.',
       },
     ],
   },
@@ -193,17 +193,17 @@ const vi: Strings = {
   beta: {
     h: "Dùng phiên bản mới trước tiên.",
     intro:
-      "Phiên bản mới có trong bản thử nghiệm trước khi lên App Store: WhenBoat trên iPhone, iPad và Mac, và Woodstock trên iPhone và iPad, qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi đường dẫn cho bạn. Bản thử nghiệm Android chưa mở: hãy chọn Android và tin cập nhật thỉnh thoảng, chúng tôi sẽ email cho bạn khi mở.",
+      "Phiên bản mới có trong bản thử nghiệm trước khi lên App Store: WhenBoat trên iPhone, iPad và Mac, và Woodstock trên iPhone và iPad, qua TestFlight của Apple. Để lại email và chúng tôi sẽ gửi liên kết cho bạn. Bản thử nghiệm Android chưa mở: chọn Android và mục thỉnh thoảng nhận tin cập nhật, chúng tôi sẽ gửi email cho bạn khi mở.",
     email: "Email",
     useOn: "Tôi sẽ dùng trên",
     iphone: "iPhone và iPad",
     updates: "Thỉnh thoảng gửi tin cập nhật cho tôi",
     honeypot: "Để trống ô này",
-    submit: "Gửi cho tôi đường dẫn thử nghiệm",
-    note: "Email chỉ được dùng cho bản thử nghiệm, và mỗi email đều có đường dẫn hủy đăng ký.",
+    submit: "Gửi cho tôi liên kết thử nghiệm",
+    note: "Email chỉ được dùng cho bản thử nghiệm, và mỗi email đều có liên kết hủy đăng ký.",
     thanks: "Cảm ơn. Bạn đã có tên trong danh sách.",
     thanksBody:
-      "Chúng tôi đang gửi email đường dẫn TestFlight cho bạn. Đây cũng là các đường dẫn đó. Mở một đường dẫn trên iPhone, iPad hoặc Mac; bạn cần ứng dụng TestFlight miễn phí của Apple.",
+      "Chúng tôi đang gửi email chứa các liên kết TestFlight cho bạn. Bạn cũng có thể mở ngay bên dưới trên iPhone, iPad hoặc Mac; bạn cần ứng dụng TestFlight miễn phí của Apple.",
     problemH: "Chưa gửi được.",
     problemBody: "Hãy kiểm tra địa chỉ email và thử lại sau một phút.",
     whenboatFor: "iPhone, iPad và Mac",

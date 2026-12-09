@@ -67,7 +67,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Kanselahin ang paalala ko sa pag-alis sa ${applicationName}"
+              "Kanselahin ang alerto ko sa pag-alis sa ${applicationName}"
             ]
           }
         },
@@ -75,7 +75,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Kanselahin ang paalala ko sa pag-alis sa ${applicationName}"
+              "Kanselahin ang alerto ko sa pag-alis sa ${applicationName}"
             ]
           }
         },
@@ -83,7 +83,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Hủy lời nhắc đi trong ${applicationName}"
+              "Hủy lời nhắc giờ đi trong ${applicationName}"
             ]
           }
         },
@@ -111,7 +111,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Invierte mi viaje en ${applicationName}"
+              "Cambia el sentido de mi viaje en ${applicationName}"
             ]
           }
         },
@@ -135,7 +135,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Đảo chiều chuyến đi của tôi trong ${applicationName}"
+              "Đổi chiều chuyến đi trong ${applicationName}"
             ]
           }
         },
@@ -143,7 +143,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}反转我的行程"
+              "用${applicationName}切换我的行程方向"
             ]
           }
         },
@@ -151,7 +151,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}反轉我的行程"
+              "用${applicationName}切換我的行程方向"
             ]
           }
         }
@@ -299,7 +299,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我下一班船"
+              "用${applicationName}提醒我坐下一班船"
             ]
           }
         },
@@ -307,7 +307,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我下一班船"
+              "用${applicationName}提醒我搭下一班船"
             ]
           }
         }
@@ -343,7 +343,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Nhắc tôi đi đón phà trong ${applicationName}"
+              "Nhắc tôi giờ đi phà trong ${applicationName}"
             ]
           }
         },
@@ -351,7 +351,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我出发搭渡轮"
+              "用${applicationName}提醒我出发坐渡轮"
             ]
           }
         },
@@ -359,7 +359,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我出發搭渡輪"
+              "用${applicationName}提醒我出發搭渡輪"
             ]
           }
         }
@@ -499,7 +499,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Khi nào tôi đi đón phà trong ${applicationName}?"
+              "Khi nào tôi cần đi phà trong ${applicationName}?"
             ]
           }
         },
@@ -507,7 +507,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}我何时要出发搭船？"
+              "用${applicationName}查我什么时候出发坐船"
             ]
           }
         },
@@ -515,7 +515,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}我何時要出發搭船？"
+              "用${applicationName}查我什麼時候要出發搭船"
             ]
           }
         }
@@ -559,7 +559,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}我该何时出发搭渡轮？"
+              "用${applicationName}查我该什么时候出发坐渡轮"
             ]
           }
         },
@@ -567,7 +567,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}我該何時出發搭渡輪？"
+              "用${applicationName}查我該什麼時候出發搭渡輪"
             ]
           }
         }
@@ -611,7 +611,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}从${from}出发的下一班船是几点？"
+              "用${applicationName}查从${from}出发的下一班船几点开"
             ]
           }
         },
@@ -619,7 +619,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}從${from}出發的下一班船是幾點？"
+              "用${applicationName}查從${from}出發的下一班船幾點開"
             ]
           }
         }

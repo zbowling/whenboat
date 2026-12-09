@@ -64,7 +64,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, đã đặt lời nhắc đi"
+            "value" : "%@, đã đặt lời nhắc giờ đi"
           }
         },
         "zh-Hans" : {
@@ -150,13 +150,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已设置 %1$@ 的提醒，但“设置”中 %2$@ 的声音已关闭"
+            "value" : "已设置%1$@ 的提醒，但“设置”中 %2$@ 的声音已关闭"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已設定 %1$@ 的提醒，但「設定」中 %2$@ 的聲音已關閉"
+            "value" : "已設定%1$@ 的提醒，但「設定」中 %2$@ 的聲音已關閉"
           }
         }
       }
@@ -246,7 +246,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horario demo"
+            "value" : "Horario de demostración"
           }
         },
         "fil" : {
@@ -286,7 +286,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo · Sal antes de"
+            "value" : "Demo · Hora de salir"
           }
         },
         "fil" : {
@@ -452,13 +452,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "vi" : {
@@ -486,7 +486,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sal antes de"
+            "value" : "Hora de salir"
           }
         },
         "fil" : {
@@ -566,7 +566,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sal para el ferry"
+            "value" : "Salir para el ferry"
           }
         },
         "fil" : {
@@ -584,13 +584,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đi đón phà"
+            "value" : "Đi cho kịp phà"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出发搭渡轮"
+            "value" : "出发坐渡轮"
           }
         },
         "zh-Hant" : {
@@ -624,7 +624,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thông báo của %@ đang tắt nên lời nhắc đi không thể kêu."
+            "value" : "Thông báo của %@ đang tắt nên lời nhắc giờ đi không thể kêu."
           }
         },
         "zh-Hans" : {
@@ -750,13 +750,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班船"
+            "value" : "提醒我坐下一班船"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班船"
+            "value" : "提醒我搭下一班船"
           }
         }
       }
@@ -784,7 +784,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhắc tôi đi"
+            "value" : "Nhắc tôi giờ đi"
           }
         },
         "zh-Hans" : {
@@ -824,19 +824,19 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nhắc tôi đi cho ${ferry}"
+            "value" : "Nhắc giờ đi cho ${ferry}"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我出发搭 ${ferry}"
+            "value" : "提醒我出发坐${ferry}"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我出發搭 ${ferry}"
+            "value" : "提醒我出發搭${ferry}"
           }
         }
       }
@@ -926,7 +926,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra %1$@ hasta %2$@"
+            "value" : "Muestra de %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -990,7 +990,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示你行程的另一个方向，就像切换按钮。"
+            "value" : "显示你行程的反方向，效果与切换方向按钮相同。"
           }
         },
         "zh-Hant" : {
@@ -1110,7 +1110,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下选择你在哪里搭船"
+            "value" : "轻点选择你在哪里坐船"
           }
         },
         "zh-Hant" : {
@@ -1150,13 +1150,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此班次已无法使用"
+            "value" : "此班次已不可用"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此班次已無法使用"
+            "value" : "此班次已無法搭乘"
           }
         }
       }
@@ -1184,7 +1184,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đến giờ đi đón phà"
+            "value" : "Đến giờ đi phà rồi"
           }
         },
         "zh-Hans" : {
@@ -1212,19 +1212,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis na ngayon"
+            "value" : "Oras na para umalis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis na ngayon"
+            "value" : "Oras na para umalis"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đến giờ đi ngay"
+            "value" : "Đến giờ đi rồi"
           }
         },
         "zh-Hans" : {
@@ -1270,13 +1270,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据这台设备上的时刻表，你平常那班渡轮该何时出发。"
+            "value" : "根据这台设备上的时刻表，告诉你常坐的渡轮该何时出发。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依這部裝置上的時刻表，你平常那班渡輪該何時出發。"
+            "value" : "依這部裝置上的時刻表，告訴你平常搭渡輪該何時出發。"
           }
         }
       }

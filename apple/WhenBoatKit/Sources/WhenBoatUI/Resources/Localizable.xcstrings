@@ -24,7 +24,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đổi nơi bạn đến."
+            "value" : "Đổi điểm đến."
           }
         },
         "zh-Hans" : {
@@ -52,19 +52,19 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Binabago kung saan ka aalis."
+            "value" : "Binabago kung saan ka manggagaling."
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Binabago kung saan ka aalis."
+            "value" : "Binabago kung saan ka manggagaling."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đổi nơi bạn đi."
+            "value" : "Đổi điểm xuất phát."
           }
         },
         "zh-Hans" : {
@@ -206,7 +206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde %1$@ hasta %2$@"
+            "value" : "De %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -270,13 +270,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已设置 %@ 的提醒"
+            "value" : "已设置%@ 的提醒"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已設定 %@ 的提醒"
+            "value" : "已設定%@ 的提醒"
           }
         }
       }
@@ -286,7 +286,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra %1$@ hasta %2$@"
+            "value" : "Muestra de %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -390,13 +390,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到达"
+            "value" : "前往"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到達"
+            "value" : "前往"
           }
         }
       }
@@ -452,13 +452,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "umalis %@"
+            "value" : "alis %@"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "umalis %@"
+            "value" : "alis %@"
           }
         },
         "vi" : {

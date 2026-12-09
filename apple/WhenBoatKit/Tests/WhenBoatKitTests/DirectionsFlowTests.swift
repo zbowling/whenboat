@@ -147,7 +147,7 @@ struct DirectionsFlowTests {
         #expect(flow.words(Self.ferryBuilding, lang: "en").hint == "Opens Google Maps")
         #expect(flow.words(Self.ferryBuilding, lang: "es").hint == "Abre Google Maps")
         let alone = Device().flow()
-        #expect(alone.words(Self.ferryBuilding, lang: "zh-Hant").hint == "開啟Apple 地圖")
+        #expect(alone.words(Self.ferryBuilding, lang: "zh-Hant").hint == "開啟 Apple 地圖")
     }
 
     @Test func settingsRowOnlyWithAnotherApp() {

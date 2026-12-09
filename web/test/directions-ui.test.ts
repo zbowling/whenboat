@@ -160,9 +160,9 @@ describe("directions link: the markup", () => {
     });
     expect(at("zh-Hant", IPHONE)).toMatchObject({
       label: "前往Oakland Ferry Terminal的路線",
-      hint: "在新分頁開啟Apple 地圖",
+      hint: "在新分頁開啟 Apple 地圖",
     });
-    expect(at("zh-Hans", ANDROID)?.hint).toBe("在新标签页中打开Google 地图");
+    expect(at("zh-Hans", ANDROID)?.hint).toBe("在新标签页打开 Google 地图");
     expect(at("tl", ANDROID)?.hint).toBe("Bubuksan ang Google Maps sa bagong tab");
     expect(at("vi", IPHONE)?.label).toBe("Chỉ đường đến Oakland Ferry Terminal");
   });

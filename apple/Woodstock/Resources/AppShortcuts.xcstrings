@@ -91,7 +91,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我下一班接驳船"
+              "用${applicationName}提醒我坐下一班接驳船"
             ]
           }
         },
@@ -99,7 +99,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我下一班接駁船"
+              "用${applicationName}提醒我搭下一班接駁船"
             ]
           }
         }
@@ -135,7 +135,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Nhắc tôi đi đón tàu đưa đón trong ${applicationName}"
+              "Nhắc tôi giờ đi tàu đưa đón trong ${applicationName}"
             ]
           }
         },
@@ -143,7 +143,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我出发搭接驳船"
+              "用${applicationName}提醒我出发坐接驳船"
             ]
           }
         },
@@ -151,7 +151,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}提醒我出發搭接駁船"
+              "用${applicationName}提醒我出發搭接駁船"
             ]
           }
         }
@@ -195,7 +195,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}下一班接驳船是几点？"
+              "用${applicationName}查下一班接驳船几点开"
             ]
           }
         },
@@ -203,7 +203,7 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "在${applicationName}下一班接駁船是幾點？"
+              "用${applicationName}查下一班接駁船幾點開"
             ]
           }
         }

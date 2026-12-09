@@ -209,7 +209,7 @@ test("the language switch relabels the link and the Settings row", async ({ page
   await expect(page.locator('#s-directions option[value="googleMaps"]')).toHaveText("Google 地圖");
   await page.keyboard.press("Escape");
   await expect(link(page)).toHaveAccessibleName("前往San Francisco Ferry Building的路線");
-  await expect(link(page)).toHaveAccessibleDescription("在新分頁開啟Google 地圖");
+  await expect(link(page)).toHaveAccessibleDescription("在新分頁開啟 Google 地圖");
 });
 
 test("the way is FROM's own: each terminal's way, the default where it has none, transit where the rider goes their own way", async ({

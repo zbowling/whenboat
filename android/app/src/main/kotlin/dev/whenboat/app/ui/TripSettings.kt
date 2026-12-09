@@ -195,7 +195,7 @@ fun tripRows(
             )
         // The way of getting there is the engine's word (`walk`, `drive`, `bike ride`), as on Apple and the web.
         val away = e.est?.let { res.getString(R.string.trip_row_away, it.hi, modeWord(it.mode, lang)) }
-        val awaySpoken = e.est?.let { res.getString(R.string.trip_row_away_spoken, it.hi, modeWord(it.mode, lang)) }
+        val awaySpoken = e.est?.let { res.getQuantityString(R.plurals.trip_row_away_spoken, it.hi, it.hi, modeWord(it.mode, lang)) }
         TripRowUi(
             title = "${name(e.from)} → ${name(e.to)}",
             detail = (common + listOfNotNull(away, source)).joinToString(" · "),

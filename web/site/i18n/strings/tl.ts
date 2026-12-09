@@ -48,24 +48,25 @@ const tl: Strings = {
         html: "Kung saan ka sasakay, kung saan ka pupunta. Kahit anong ruta ng San Francisco Bay Ferry o Golden Gate Ferry, Tiburon papuntang Angel Island, o ang ferry ng Treasure Island.",
       },
       {
-        h: "Sabihin kung gaano ka katagal.",
+        h: "Sabihin kung gaano katagal ang biyahe mo.",
         html: "Ang lakad, sakay o drive mo papunta sa terminal, dagdag ang ilang minutong palugit. Sa mga app, puwede mong orasan ang lakad mo nang isang beses at gamitin iyon.",
       },
       {
         h: "Umalis kapag sinabi nito.",
-        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagbibilang pababa hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
+        html: 'Ang WhenBoat ang nagkukuwenta ng iskedyul at nagka-countdown hanggang sa oras na kailangan mo nang umalis: <span class="str">Umalis sa loob ng 12 min</span>. Sa ilalim, sinasabi ng <span class="str">Umalis sa trabaho bago mag-5:00 · 5:20 na ferry</span> kung bakit, at nandiyan ang <span class="str">Susunod na opsyon: umalis bago mag-5:45</span> kung maiwan ka.',
       },
     ],
     remembers:
       "Naaalala nito ang mga biyahe mo, kaya kusa nitong ipinapakita ang papunta sa umaga at ang pauwi sa gabi. Isang tap lang para baligtarin.",
-    roundsDown: "Pababa ito mag-round, hindi pataas. Hindi ka kailanman bibigyan ng dagdag na oras ng barkong nahuli.",
+    roundsDown:
+      "Pababa ito mag-round, hindi pataas. Hindi ka kailanman bibigyan ng dagdag na oras ng naantalang barko.",
 
     whereH: "Saan ka man sumulyap.",
     whereHtml:
-      'Ipinapakita ng mga widget ang oras ng pag-alis, gaya ng <span class="str">Umalis 5:00</span>, kaya tama sila kahit hindi sila makapag-refresh bawat minuto.',
+      'Ipinapakita ng mga widget ang oras ng pag-alis, gaya ng <span class="str">Alis 5:00</span>, kaya tama sila kahit hindi sila makapag-refresh bawat minuto.',
     alt: {
-      widgetLight: "Maliit na widget, light: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
-      widgetDark: "Maliit na widget, dark: Umalis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
+      widgetLight: "Maliit na widget, light: Alis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
+      widgetDark: "Maliit na widget, dark: Alis 5:00, 5:20 na ferry papuntang Alameda Seaplane. Demo na iskedyul.",
       liveActivity:
         "Live Activity: San Francisco papuntang Alameda Seaplane. Umalis sa loob ng 11:39. Umalis bago mag-5:00 · 5:20 na ferry. Demo na iskedyul.",
       android:
@@ -88,10 +89,10 @@ const tl: Strings = {
       reminder: "Pag-set ng alerto sa iPhone, gamit ang demo na iskedyul: ang busina ng barko, nang 5:00 PM.",
       woodstock: "Woodstock by WhenBoat sa iPhone.",
     },
-    macClock: "Sun 12:35 PM",
+    macClock: "Lin 12:35 PM",
     mac: "Mac",
     macHtml:
-      'Isang maliit na orasan sa menu bar: <span class="str">12 min</span>, o <span class="str">Umalis 5:00</span>. I-click para makita ang buong sagot.',
+      'Isang maliit na orasan sa menu bar: <span class="str">12 min</span>, o <span class="str">Alis 5:00</span>. I-click para makita ang buong sagot.',
     web: "Web",
     webHtml:
       'Ang buong board sa kahit anong browser sa <a href="{board}" class="link">whenboat.app</a>. Walang kailangang i-install.',
@@ -110,7 +111,7 @@ const tl: Strings = {
       { b: "Walang account.", rest: "Walang kailangang i-sign up." },
       {
         b: "Sa device mo lang ang lokasyon mo.",
-        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Hindi ito nag-iingat ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo.",
+        rest: "Opsyonal ang lokasyon. I-on ito at hahanapin ng WhenBoat ang pinakamalapit mong terminal at kukuwentahin kung kailan ka dapat umalis, habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Hindi ito nag-iimbak ng coordinates at hindi nito ipinapadala kahit saan ang lokasyon mo.",
       },
       {
         b: "Sa device mo lang ang mga setting mo.",
@@ -131,7 +132,7 @@ const tl: Strings = {
     ossH: "Open source, para masuri mo ang gawa namin.",
     ossHtml: [
       "Pampubliko ang code ng WhenBoat. Basahin kung paano eksaktong kinukuwenta nito ang oras ng pag-alis mo, at tingnan mismo na hindi kailanman umaalis sa phone mo ang mga biyahe mo.",
-      'Nasa isang set ng mga test case na isinulat ng kamay ang mga patakaran, na pinapasa ng mga bersyon sa iPhone, Android at web, kaya pareho ang ibig sabihin ng <span class="str">Umalis sa loob ng 12 min</span> kahit saan. Native ang bawat app: Swift, Kotlin at TypeScript. Para tumulong, magsimula sa mga patakaran, tapos pumili ng platform.',
+      'Nasa isang set ng mga test case na mano-manong isinulat ang mga patakaran, at pumapasa rito ang mga bersyon sa iPhone, Android at web, kaya pareho ang ibig sabihin ng <span class="str">Umalis sa loob ng 12 min</span> kahit saan. Native ang bawat app: Swift, Kotlin at TypeScript. Para tumulong, magsimula sa mga patakaran, tapos pumili ng platform.',
     ],
     ossLink: "Tingnan ang code",
 
@@ -147,7 +148,7 @@ const tl: Strings = {
       },
       {
         q: "Saan galing ang mga oras, at gaano katumpak ang mga ito?",
-        html: 'Mula sa mga iskedyul na inilalathala ng mga operator, walang binagong oras. Sa kanilang website lang inilalathala ng Angel Island Tiburon Ferry at Treasure Island Ferry ang kanilang iskedyul, kaya kinokopya ito ng WhenBoat nang mano-mano. Sa ilalim ng bawat sagot, pinangangalanan ng WhenBoat ang operator na ang mga oras ang ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito mapanindigan ang data, sinasabi nito ang <span class="str">Luma na ang iskedyul</span> sa halip na manghula. Kasinghusay lang ng oras ng pag-alis mo ang mga minutong ibinibigay mo, kaya orasan mo ang lakad mo nang isang beses.',
+        html: 'Mula sa mga iskedyul na inilalathala ng mga operator, walang binagong oras. Sa kanilang website lang inilalathala ng Angel Island Tiburon Ferry at Treasure Island Ferry ang kanilang iskedyul, kaya kinokopya ito ng WhenBoat nang mano-mano. Sa ilalim ng bawat sagot, sinasabi ng WhenBoat kung aling operator ang pinagmulan ng mga oras na ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito matiyak ang data, sinasabi nito ang <span class="str">Luma na ang iskedyul</span> sa halip na manghula. Kasingtumpak lang ng mga minutong ibinibigay mo ang oras ng pag-alis mo, kaya orasan mo ang lakad mo nang isang beses.',
       },
       {
         q: "Gumagana ba ito offline?",
@@ -156,16 +157,16 @@ const tl: Strings = {
       { q: "Magkano ito?", html: "Wala. Walang bayad, walang subscription, walang ads." },
       {
         q: "Ano ang alam ng WhenBoat tungkol sa akin?",
-        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo, at walang iniingatang coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
+        html: 'Halos wala. Walang account. Opsyonal ang lokasyon: ginagamit ito ng WhenBoat sa device mo habang nakabukas ito at habang may biyaheng sinimulan mo gamit ang Papunta na ako. Sa device mo lang ang lokasyon mo, at walang iniimbak na coordinates ang WhenBoat. Nasa device mo rin ang mga biyaheng naaalala nito at ang mga alerto mo. Gaya ng kahit anong app o website, nakikita ng host namin (Cloudflare) ang IP address mo kapag dina-download ang iskedyul. Hindi nagpapadala ang WhenBoat ng usage data, kahit anonymous na bilang ng mga rutang ginagamit mo. <a href="/privacy" class="link" hreflang="en">Privacy policy (Ingles)</a>.',
       },
       {
         q: "May Android app ba? Magagamit ko ba ito sa web?",
-        html: 'Malapit nang dumating ang Android sa Google Play. Para malaman kung kailan handa na ang Android app, <a href="#beta" class="link">sumali sa beta list</a> at i-tick ang Android at ang paminsan-minsang balita. Nasa <a href="{appStore}" class="link">App Store</a> na ngayon ang WhenBoat para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Malapit na sa Google Play ang Android. Para malaman kung kailan handa na ang Android app, <a href="#beta" class="link">sumali sa beta list</a> at i-check ang Android at ang paminsan-minsang balita. Nasa <a href="{appStore}" class="link">App Store</a> na ngayon ang WhenBoat para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
         playHtml:
           'Pareho. Nasa <a href="{googlePlay}" class="link">Google Play</a> ang WhenBoat para sa Android, at nasa <a href="{appStore}" class="link">App Store</a> para sa iPhone, iPad at Apple Watch. Kailangan ng mga app ang iOS 18, macOS 15, watchOS 11 o Android 10, o mas bago. Gumagana na ngayon ang web board sa kahit anong kasalukuyang browser sa <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
-        q: "Paano kung nahuli o kanselado ang isang barko?",
+        q: "Paano kung naantala o kanselado ang isang barko?",
         html: 'Sa ngayon, hindi ito malalaman ng WhenBoat. Hindi pa naka-on ang mga live update, kaya ipinapakita nito ang mga oras sa iskedyul, at sinasabi ng linya sa ilalim ng sagot kung kanino ito (<span class="str">Iskedyul ng San Francisco Bay Ferry</span>). Tingnan ang mga abiso ng operator, lalo na kapag masama ang panahon, sa mga holiday at para sa huling barko. Kapag dumating ang mga live update, hindi ka pa rin bibigyan ng dagdag na oras ng pagkaantala, at aalisin sa sagot ang kanseladong barko, kasama ang alerto nito.',
       },
     ],
@@ -196,7 +197,7 @@ const tl: Strings = {
   beta: {
     h: "Mauna sa mga bagong bersyon.",
     intro:
-      "Nauuna sa beta ang mga bagong bersyon bago sa App Store: ang WhenBoat sa iPhone, iPad at Mac, at ang Woodstock sa iPhone at iPad, sa pamamagitan ng TestFlight ng Apple. Iwan ang email mo at ipapadala namin ang mga link. Hindi pa bukas ang beta ng Android: i-tick ang Android at ang paminsan-minsang balita, at mag-e-email kami kapag bukas na ito.",
+      "Nauuna sa beta ang mga bagong bersyon bago sa App Store: ang WhenBoat sa iPhone, iPad at Mac, at ang Woodstock sa iPhone at iPad, sa pamamagitan ng TestFlight ng Apple. Iwan ang email mo at ipapadala namin ang mga link. Hindi pa bukas ang beta ng Android: i-check ang Android at ang paminsan-minsang balita, at mag-e-email kami kapag bukas na ito.",
     email: "Email",
     useOn: "Gagamitin ko ito sa",
     iphone: "iPhone at iPad",
@@ -208,7 +209,7 @@ const tl: Strings = {
     thanksBody:
       "Ipinapadala na namin sa email mo ang mga TestFlight link. Narito rin ang mga ito ngayon. Buksan ang isa sa iPhone, iPad o Mac mo; kailangan mo ang libreng TestFlight app ng Apple.",
     problemH: "Hindi iyon natuloy.",
-    problemBody: "Tingnan ang email address mo at subukang muli pagkalipas ng isang minuto.",
+    problemBody: "Tingnan ang email address mo at subukan ulit pagkalipas ng isang minuto.",
     whenboatFor: "iPhone, iPad at Mac",
     joinWhenboat: "Sumali sa WhenBoat beta",
     woodstockFor: "Ang Oakland–Alameda Water Shuttle, sa iPhone at iPad",
@@ -217,7 +218,7 @@ const tl: Strings = {
     thanksTitle: "Salamat · WhenBoat",
     thanksDescription: "Nasa listahan ka na ng WhenBoat beta.",
     backHome: "Bumalik sa WhenBoat",
-    tryAgainTitle: "Subukang muli · WhenBoat",
+    tryAgainTitle: "Subukan ulit · WhenBoat",
     tryAgainDescription: "Hindi natuloy ang pag-sign up sa WhenBoat beta.",
     backToSignup: "Bumalik sa sign-up",
     unsubscribeTitle: "Mag-unsubscribe · WhenBoat",
@@ -231,7 +232,7 @@ const tl: Strings = {
     unsubscribedDescription: "Hindi ka na makakatanggap ng mga email ng WhenBoat beta.",
     unsubscribedH: "Naka-unsubscribe ka na.",
     unsubscribedHtml:
-      'Hindi ka na ie-email ng WhenBoat tungkol sa beta. Para mabura rin ang address mo sa listahan, mag-email sa <a class="link" href="mailto:hello@whenboat.com">hello@whenboat.com</a>.',
+      'Hindi na mag-e-email sa iyo ang WhenBoat tungkol sa beta. Para mabura rin ang address mo sa listahan, mag-email sa <a class="link" href="mailto:hello@whenboat.com">hello@whenboat.com</a>.',
   },
   notFound: {
     title: "Hindi nahanap · WhenBoat",

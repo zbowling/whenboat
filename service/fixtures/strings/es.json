@@ -90,7 +90,7 @@
     "answer.nextDetail": "Siguiente: {ferry} · sal a más tardar {leave}",
     "answer.noVerifiedAfter": "No hay horario verificado después del {date}",
     "answer.noBoatsNextDays": "No hay barcos en los próximos {n} días",
-    "answer.zoneNote": "Horas en {zone}",
+    "answer.zoneNote": "Horarios en {zone}",
     "note.skips": "{ferry} no para aquí",
     "note.estimated": "{note} · est. {time}",
     "note.mightMake": "Podrías alcanzar {ferry} si sales ahora",
@@ -101,7 +101,7 @@
     "note.pastUsualLeave": "Ya pasó tu hora de salida habitual para {ferry}",
     "note.estimateLater": "Salida estimada a {estimate|art} {estimate} · igual sal a más tardar a {leave|art} {leave}",
     "note.estimateEarlier": "Salida estimada a {estimate|art} {estimate} · sal a más tardar a {leave|art} {leave}",
-    "note.estimateStale": "La estimación de {estimate|art} {estimate} tiene {n} min · se usa el horario",
+    "note.estimateStale": "La estimación de {estimate|art} {estimate} es de hace {n} min · se usa el horario",
     "note.coverageUnknown": "Cobertura del horario desconocida",
     "row.cancelled": "cancelado",
     "row.skips": "no para aquí",
@@ -168,8 +168,8 @@
     "footnote.atLeastToDock": "al menos {n} min al muelle",
     "footnote.spoken.atLeastToTerminal": "al menos {n} {n|minuto} a la terminal",
     "footnote.spoken.atLeastToDock": "al menos {n} {n|minuto} al muelle",
-    "footnote.usual": "Tus {n} min habituales {mode}",
-    "footnote.spoken.usual": "Tus {n} {n|minuto} habituales {mode}",
+    "footnote.usual": "{n|tu} {n} min {n|habitual} {mode}",
+    "footnote.spoken.usual": "{n|tu} {n} {n|minuto} {n|habitual} {mode}",
     "footnote.fromHere": "{n} min {mode} desde aquí",
     "footnote.fromHereAtLeast": "al menos {n} min {mode} desde aquí",
     "footnote.fromHerePace": "{n} min {mode} desde aquí a tu ritmo",
@@ -215,7 +215,7 @@
     "pace.quick.label": "Voy rápido",
     "pace.quick.line": "Me pongo en marcha y no me entretengo.",
     "pace.usual.label": "Más o menos así",
-    "pace.usual.line": "La estimación de WhenBoat me queda bien.",
+    "pace.usual.line": "La estimación de WhenBoat me funciona bien.",
     "pace.unhurried.label": "Necesito unos minutos más",
     "pace.unhurried.line": "Escaleras, bolsas, niños o un elevador lento.",
     "pace.effect": "Desde aquí ahora: {hi} min → {n} min.",
@@ -323,7 +323,7 @@
     "connections.fromFerry": "Después del ferry de {time|art} {time} desde {place}",
     "connections.fromFerryMore": "{list} y el de {time|art} {time} desde {place}",
     "advisory.more": "Más",
-    "advisory.dismiss": "Descartar",
+    "advisory.dismiss": "Cerrar",
     "advisory.listTitle": "Avisos para esta ruta",
     "advisory.noService": "Sin servicio",
     "advisory.operatorAlert": "Alerta de {operator}",
@@ -341,11 +341,11 @@
     "reminder.leaveNow": "Hora de salir ya",
     "voice.demo": "Horario de demostración.",
     "voice.sailingGone": "Esa salida ya no está en el horario.",
-    "voice.noAlert": "No hay ningún aviso de salida programado.",
+    "voice.noAlert": "No hay ninguna alerta de salida programada.",
     "voice.terminalGone": "Esa terminal ya no está en el horario.",
     "voice.whichWay": "¿Hacia dónde vas?",
     "voice.needsTimetable": "Abre {app} una vez para descargar el horario.",
-    "voice.notificationsOff": "Las notificaciones de {app} están desactivadas, así que no se programó ningún aviso.",
+    "voice.notificationsOff": "Las notificaciones de {app} están desactivadas, así que no se programó ninguna alerta.",
     "voice.sameTerminal": "Origen y destino son {terminal}. Elige dos terminales distintas.",
     "voice.noRoute": "El horario de este dispositivo no tiene barcos de {from} a {to}.",
     "voice.noTimetableFrom": "No hay horario de barcos desde {terminal} en este dispositivo.",
@@ -358,9 +358,9 @@
     "voice.alert": "ferry de {time|art} {time} de {from} a {to}",
     "voice.alertTomorrow": "ferry de mañana a {time|art} {time} de {from} a {to}",
     "voice.alertOn": "ferry del {day} a {time|art} {time} de {from} a {to}",
-    "voice.removeAsk": "¿Quitar el aviso de salida del {alert}?",
-    "voice.removed": "Se quitó el aviso de salida del {alert}.",
-    "voice.moreAlerts": "{n} {n|aviso} de salida más {n|sigue} {n|activo}.",
+    "voice.removeAsk": "¿Quitar la alerta de salida del {alert}?",
+    "voice.removed": "Se quitó la alerta de salida del {alert}.",
+    "voice.moreAlerts": "Todavía tienes {n} {n|alerta} de salida más.",
     "voice.entityTitle": "Inicio de viaje a {time|art} {time}",
     "voice.entitySubtitle": "{day} · {route} · sal a más tardar {leave}",
     "live.leaveIn": "Sal en",
@@ -393,9 +393,9 @@
     "live.noDropOff": "{ferry} no deja pasajeros en {to}",
     "live.spoken.leaveNow": "Sal ahora para {ferry}",
     "live.spoken.departingNow": "{ferry} está saliendo",
-    "live.shortCannot.walk": "No llegas a pie a {time|art} {time}",
-    "live.shortCannot.drive": "No llegas en auto a {time|art} {time}",
-    "live.shortCannot.bike": "No llegas en bici a {time|art} {time}"
+    "live.shortCannot.walk": "No llegas a pie al de {time|art} {time}",
+    "live.shortCannot.drive": "No llegas en auto al de {time|art} {time}",
+    "live.shortCannot.bike": "No llegas en bici al de {time|art} {time}"
   },
   "forms": {
     "art": {
@@ -418,17 +418,17 @@
       "one": "kilómetro",
       "other": "kilómetros"
     },
-    "aviso": {
-      "one": "aviso",
-      "other": "avisos"
+    "tu": {
+      "one": "Tu",
+      "other": "Tus"
     },
-    "sigue": {
-      "one": "sigue",
-      "other": "siguen"
+    "habitual": {
+      "one": "habitual",
+      "other": "habituales"
     },
-    "activo": {
-      "one": "activo",
-      "other": "activos"
+    "alerta": {
+      "one": "alerta",
+      "other": "alertas"
     }
   }
 }

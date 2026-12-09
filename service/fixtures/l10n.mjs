@@ -202,7 +202,7 @@ const answers = [
     expect: {
       text: {
         headline: "今天沒有船班",
-        detail: "下一班：週一 上午7:00 的渡輪 · 上午6:40 前出發",
+        detail: "下一班：週一上午7:00 的渡輪 · 上午6:40 前出發",
         next: null,
         notes: [],
         zoneNote: null,
@@ -338,7 +338,7 @@ const labels = {
       departure: "2026-12-07T18:05:00-08:00",
       timeZone: "America/Los_Angeles",
       lang: "zh-Hant",
-      expect: { h12: "改搭 下午6:05 的渡輪", h24: "改搭 18:05 的渡輪" },
+      expect: { h12: "改搭下午6:05 的渡輪", h24: "改搭18:05 的渡輪" },
     },
     {
       now: "2026-12-07T16:10:00-08:00",
@@ -458,9 +458,9 @@ const labels = {
     },
     {
       lang: "es",
-      template: "barco hacia {time|art} {time}",
+      template: "barco cerca de {time|art} {time}",
       params: { time: "12:59 p. m." },
-      expect: "barco hacia las 12:59 p. m.",
+      expect: "barco cerca de las 12:59 p. m.",
     },
     {
       lang: "es",
@@ -630,7 +630,7 @@ const live = [
     expect: {
       ferry: { text: "17:20 的渡轮", spoken: "17:20 的渡轮" },
       route: { text: "San Francisco → Alameda Seaplane", spoken: "San Francisco到Alameda Seaplane" },
-      lead: { text: "出发倒数", spoken: "出发倒数" },
+      lead: { text: "出发倒计时", spoken: "出发倒计时" },
       arrival: { text: "17:45 抵达", spoken: "17:45 抵达" },
       lines: [
         { text: "17:00 前出发 · 17:20 的渡轮", spoken: "17:00 前出发，搭乘17:20 的渡轮" },
@@ -652,7 +652,7 @@ const pace = [
     band: { hiMinutes: 21, floorMinutes: 14 },
     pace: "quick",
     lang: "zh-Hant",
-    expect: { text: "從這裡現在：21 分鐘 → 17 分鐘。", spoken: "從這裡現在：21 分鐘，調整後 17 分鐘。" },
+    expect: { text: "目前從這裡：21 分鐘 → 17 分鐘。", spoken: "目前從這裡：21 分鐘，調整後 17 分鐘。" },
   },
   {
     band: { hiMinutes: 1, floorMinutes: 1 },

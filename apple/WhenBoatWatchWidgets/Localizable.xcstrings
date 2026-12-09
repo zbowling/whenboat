@@ -64,7 +64,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@, đã đặt lời nhắc đi"
+            "value" : "%@, đã đặt lời nhắc giờ đi"
           }
         },
         "zh-Hans" : {
@@ -166,7 +166,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horario demo"
+            "value" : "Horario de demostración"
           }
         },
         "fil" : {
@@ -206,7 +206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Demo · Sal antes de"
+            "value" : "Demo · Hora de salir"
           }
         },
         "fil" : {
@@ -332,13 +332,13 @@
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "tl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umalis"
+            "value" : "Alis"
           }
         },
         "vi" : {
@@ -366,7 +366,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sal antes de"
+            "value" : "Hora de salir"
           }
         },
         "fil" : {
@@ -406,7 +406,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sal para el ferry"
+            "value" : "Salir para el ferry"
           }
         },
         "fil" : {
@@ -424,13 +424,13 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Đi đón phà"
+            "value" : "Đi cho kịp phà"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出发搭渡轮"
+            "value" : "出发坐渡轮"
           }
         },
         "zh-Hant" : {
@@ -550,13 +550,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班船"
+            "value" : "提醒我坐下一班船"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提醒我下一班船"
+            "value" : "提醒我搭下一班船"
           }
         }
       }
@@ -606,7 +606,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra %1$@ hasta %2$@"
+            "value" : "Muestra de %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -750,7 +750,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点一下选择你在哪里搭船"
+            "value" : "轻点选择你在哪里坐船"
           }
         },
         "zh-Hant" : {
@@ -790,13 +790,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据这台设备上的时刻表，你平常那班渡轮该何时出发。"
+            "value" : "根据这台设备上的时刻表，告诉你常坐的渡轮该何时出发。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "依這部裝置上的時刻表，你平常那班渡輪該何時出發。"
+            "value" : "依這部裝置上的時刻表，告訴你平常搭渡輪該何時出發。"
           }
         }
       }

@@ -46,7 +46,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Horario demo"
+            "value" : "Horario de demostración"
           }
         },
         "fil" : {
@@ -86,7 +86,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desde %1$@ hasta %2$@"
+            "value" : "De %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -166,7 +166,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Destino"
+            "value" : "Vas a"
           }
         },
         "fil" : {
@@ -196,7 +196,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往"
+            "value" : "目的地"
           }
         }
       }
@@ -206,7 +206,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salida"
+            "value" : "Sales de"
           }
         },
         "fil" : {
@@ -246,7 +246,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra %1$@ hasta %2$@"
+            "value" : "Muestra de %1$@ a %2$@"
           }
         },
         "fil" : {
@@ -344,7 +344,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dùng chuyến của iPhone"
+            "value" : "Dùng chuyến trên iPhone"
           }
         },
         "zh-Hans" : {

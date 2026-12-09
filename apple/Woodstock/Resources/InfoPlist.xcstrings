@@ -14,7 +14,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock usa tu ubicación en este dispositivo para saber a qué muelle estás más cerca y cuándo tienes que salir. Tu ubicación nunca sale de este dispositivo."
+            "value" : "Woodstock usa tu ubicación en este dispositivo para saber de qué muelle estás más cerca y calcular cuándo debes salir. Tu ubicación nunca sale de este dispositivo."
           }
         },
         "fil" : {
@@ -38,7 +38,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Woodstock 会在这台设备上使用你的位置，判断你离哪个码头比较近，以及你该何时出发。你的位置绝不会离开这台设备。"
+            "value" : "Woodstock 仅在本设备上使用你的位置，以判断你离哪个码头更近并计算何时需要出发。你的位置绝不会离开这台设备。"
           }
         },
         "zh-Hant" : {

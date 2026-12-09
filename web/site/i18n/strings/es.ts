@@ -22,7 +22,7 @@ const es: Strings = {
       "Las páginas de privacidad, términos, licencias y soporte están en inglés, y el texto en inglés es el que rige.",
   },
   home: {
-    title: "WhenBoat: sabe cuándo salir para el ferry",
+    title: "WhenBoat: para saber cuándo salir al ferry",
     description:
       "WhenBoat te dice cuándo salir para tu próximo barco de San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry o Treasure Island Ferry. Gratis, privado y funciona sin conexión.",
     hero: ["No cuándo sale el barco.", "Cuándo sales tú."],
@@ -53,11 +53,11 @@ const es: Strings = {
       },
       {
         h: "Sal cuando te diga.",
-        html: 'WhenBoat hace las cuentas del horario y cuenta hacia atrás hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
+        html: 'WhenBoat calcula el horario y hace la cuenta regresiva hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
       },
     ],
     remembers:
-      "Recuerda los viajes que haces, así que te muestra la ida por la mañana y la vuelta por la tarde, sin que hagas nada. Un toque lo invierte.",
+      "Recuerda los viajes que haces, así que te muestra la ida por la mañana y la vuelta por la tarde, sin que hagas nada. Con un toque cambias el sentido.",
     roundsDown: "Redondea hacia abajo, nunca hacia arriba. Un barco retrasado nunca te da tiempo extra.",
 
     whereH: "Dondequiera que mires.",
@@ -86,12 +86,12 @@ const es: Strings = {
       androidHtml:
         "<b>Android</b> La misma respuesta, en modo oscuro, más widgets y un mosaico de Configuración rápida.",
       ipadHtml: "<b>iPad</b> El reloj junto al horario completo.",
-      watchHtml: "<b>Apple Watch</b> La respuesta en tu muñeca y en la esfera de tu reloj.",
+      watchHtml: "<b>Apple Watch</b> La respuesta en tu muñeca y en la carátula de tu reloj.",
       mac: "En el Mac, en la barra de menús.",
       reminder: "Programando la alerta en iPhone, con el horario de demostración: la bocina de barco, a las 5:00 p. m.",
       woodstock: "Woodstock by WhenBoat en iPhone.",
     },
-    macClock: "Sun 12:35 PM",
+    macClock: "dom 12:35 p. m.",
     mac: "Mac",
     macHtml:
       'Un pequeño reloj en la barra de menús: <span class="str">12 min</span>, o <span class="str">Sal 5:00</span>. Haz clic para ver la respuesta completa.',
@@ -101,7 +101,7 @@ const es: Strings = {
 
     hornH: "¡Tuu-tuu! Hora de salir.",
     hornHtml: [
-      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono suena con una bocina de barco corta, una grabación real: dos toques amistosos. ¿Prefieres que no? Elige Silencioso.',
+      'Toca cualquier salida y elige <span class="font-semibold text-ink">Recuérdame salir</span>. A tu hora de salida, tu teléfono reproduce una bocina de barco corta, una grabación real: dos pitidos amistosos. ¿Prefieres que no? Elige Silencioso.',
       'La alerta se programa en tu teléfono, así que suena con la app cerrada y sin señal. WhenBoat solo dice <span class="str">Bocina de barco programada para las 5:00 p. m.</span> cuando tu teléfono de verdad la aceptó. Tu reloj recibe un toque.',
       "En la versión web, las alertas funcionan mientras la página está abierta.",
     ],
@@ -110,10 +110,10 @@ const es: Strings = {
 
     privH: "No necesita conocerte.",
     priv: [
-      { b: "Sin cuenta.", rest: "No hay nada en qué registrarse." },
+      { b: "Sin cuenta.", rest: "No tienes que registrarte en nada." },
       {
         b: "Tu ubicación se queda en tu dispositivo.",
-        rest: "La ubicación es opcional. Actívala y WhenBoat encuentra tu terminal más cercana y calcula cuándo tienes que salir, mientras está abierta y durante un viaje que empiezas con Voy en camino. No guarda coordenadas y no envía tu ubicación a ningún lado.",
+        rest: "La ubicación es opcional. Actívala y WhenBoat encuentra tu terminal más cercana y calcula cuándo tienes que salir, mientras la app está abierta y durante un viaje que empiezas con Voy en camino. No guarda coordenadas y no envía tu ubicación a ningún lado.",
       },
       {
         b: "Tus ajustes se quedan en tu dispositivo.",
@@ -122,14 +122,14 @@ const es: Strings = {
       { b: "Sin anuncios, sin rastreo, sin analítica de terceros.", rest: "" },
     ],
     privCount:
-      "Tampoco se cuenta nada: WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que consultas. Si alguna versión futura lo ofrece, estará apagado a menos que tú lo actives.",
+      "Tampoco se cuenta nada: WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que consultas. Si alguna versión futura lo ofrece, estará desactivado a menos que tú lo actives.",
     privLink: "Lee la política de privacidad (en inglés)",
 
     freeH: "Gratis. Así de simple.",
     free: "Sin precio, sin suscripción, sin anuncios. WhenBoat es un proyecto pequeño e independiente para la gente que viaja en barco.",
 
     woodH: "Conoce Woodstock by WhenBoat.",
-    wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para tu dirección, una respuesta para cuándo salir.",
+    wood: "El Oakland–Alameda Water Shuttle es un pequeño barco amarillo: el Woodstock. Por eso tiene su propia app amarilla. Un toque para elegir el sentido, una respuesta para cuándo salir.",
 
     ossH: "Código abierto, para que revises nuestro trabajo.",
     ossHtml: [
@@ -150,7 +150,7 @@ const es: Strings = {
       },
       {
         q: "¿De dónde salen las horas y qué tan exactas son?",
-        html: 'De los horarios que publican los operadores, sin cambiar ninguna hora. Angel Island Tiburon Ferry y Treasure Island Ferry publican los suyos solo en sus sitios web, así que WhenBoat los copia a mano. Debajo de cada respuesta, WhenBoat nombra al operador cuyas horas muestra. Si el calendario de Golden Gate Ferry se acaba antes de que publiquen el siguiente, WhenBoat sigue mostrando su horario semanal habitual por un tiempo limitado y lo dice. WhenBoat redondea hacia abajo, así que nunca te dice que tienes más tiempo del que tienes. Cuando no puede responder por los datos, dice <span class="str">Horario vencido</span> en lugar de adivinar. Tu hora de salida es tan buena como los minutos que le das, así que mide tu caminata una vez.',
+        html: 'De los horarios que publican los operadores, sin cambiar ninguna hora. Angel Island Tiburon Ferry y Treasure Island Ferry publican los suyos solo en sus sitios web, así que WhenBoat los copia a mano. Debajo de cada respuesta, WhenBoat nombra al operador cuyas horas muestra. Si el calendario de Golden Gate Ferry se acaba antes de que publiquen el siguiente, WhenBoat sigue mostrando su horario semanal habitual por un tiempo limitado y lo dice. WhenBoat redondea hacia abajo, así que nunca te dice que tienes más tiempo del que tienes. Cuando no puede verificar los datos, dice <span class="str">Horario vencido</span> en lugar de adivinar. La precisión de tu hora de salida depende de los minutos que le indiques, así que mide tu caminata una vez.',
       },
       {
         q: "¿Funciona sin conexión?",
@@ -159,17 +159,17 @@ const es: Strings = {
       { q: "¿Cuánto cuesta?", html: "Nada. Sin precio, sin suscripción, sin anuncios." },
       {
         q: "¿Qué sabe WhenBoat de mí?",
-        html: 'Casi nada. No hay cuenta. La ubicación es opcional: WhenBoat la usa en tu dispositivo mientras está abierta y durante un viaje que empiezas con Voy en camino. Tu ubicación se queda en tu dispositivo y WhenBoat no guarda coordenadas. Los viajes que recuerda y tus alertas también se quedan en tu dispositivo. Como cualquier app o sitio web, nuestro proveedor de hosting (Cloudflare) ve tu dirección IP cuando se descarga el horario. WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que usas. <a href="/privacy" class="link" hreflang="en">Política de privacidad (en inglés)</a>.',
+        html: 'Casi nada. No hay cuenta. La ubicación es opcional: WhenBoat la usa en tu dispositivo mientras la app está abierta y durante un viaje que empiezas con Voy en camino. Tu ubicación se queda en tu dispositivo y WhenBoat no guarda coordenadas. Los viajes que recuerda y tus alertas también se quedan en tu dispositivo. Como cualquier app o sitio web, nuestro proveedor de hosting (Cloudflare) ve tu dirección IP cuando se descarga el horario. WhenBoat no envía datos de uso, ni siquiera un conteo anónimo de las rutas que usas. <a href="/privacy" class="link" hreflang="en">Política de privacidad (en inglés)</a>.',
       },
       {
         q: "¿Hay app para Android? ¿Puedo usarlo en la web?",
-        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y las novedades de vez en cuando. WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
+        html: 'Android llegará pronto a Google Play. Para saber cuándo esté lista la app de Android, <a href="#beta" class="link">únete a la lista de la beta</a> y marca Android y «Envíame novedades de vez en cuando». WhenBoat para iPhone, iPad y Apple Watch ya está en el <a href="{appStore}" class="link">App Store</a>. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
         playHtml:
           'Las dos cosas. WhenBoat está en <a href="{googlePlay}" class="link">Google Play</a> para Android y en el <a href="{appStore}" class="link">App Store</a> para iPhone, iPad y Apple Watch. Las apps necesitan iOS 18, macOS 15, watchOS 11 o Android 10, o posterior. La versión web ya funciona en cualquier navegador actual en <a href="{board}" class="link">whenboat.app</a>.',
       },
       {
         q: "¿Y si un barco va retrasado o se cancela?",
-        html: 'Hoy, WhenBoat no lo sabrá. Las actualizaciones en vivo todavía no están activadas, así que muestra las horas del horario, y la línea bajo la respuesta dice de quién son (<span class="str">Horario de San Francisco Bay Ferry</span>). Revisa los avisos del operador, sobre todo con mal tiempo, en días festivos y para el último barco. Cuando lleguen las actualizaciones en vivo, un retraso seguirá sin darte tiempo extra, y un barco cancelado desaparecerá de la respuesta, junto con su alerta.',
+        html: 'Hoy, WhenBoat no lo sabrá. Las actualizaciones en vivo todavía no están activadas, así que muestra las salidas del horario, y la línea bajo la respuesta dice de quién son (<span class="str">Horario de San Francisco Bay Ferry</span>). Revisa los avisos del operador, sobre todo con mal tiempo, en días festivos y para el último barco. Cuando lleguen las actualizaciones en vivo, un retraso seguirá sin darte tiempo extra, y un barco cancelado desaparecerá de la respuesta, junto con su alerta.',
       },
     ],
   },
@@ -184,7 +184,7 @@ const es: Strings = {
     pinHint: "Desactivado, usa la hora real.",
     failed:
       "El horario no se cargó, así que el reloj se queda en una tarde entre semana. La versión web tiene tu barco.",
-    saidFlip: "Dirección cambiada. ",
+    saidFlip: "Sentido cambiado. ",
     saidPinned: "Mostrando un día entre semana. ",
     saidReal: "Mostrando la hora real. ",
   },
@@ -199,7 +199,7 @@ const es: Strings = {
   beta: {
     h: "Recibe las nuevas versiones primero.",
     intro:
-      "Las nuevas versiones llegan a la beta antes que al App Store: WhenBoat en iPhone, iPad y Mac, y Woodstock en iPhone y iPad, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. La beta de Android aún no está abierta: marca Android y las novedades de vez en cuando, y te escribiremos cuando abra.",
+      "Las nuevas versiones llegan a la beta antes que al App Store: WhenBoat en iPhone, iPad y Mac, y Woodstock en iPhone y iPad, a través de TestFlight de Apple. Deja tu correo y te enviamos los enlaces. La beta de Android aún no está abierta: marca Android y «Envíame novedades de vez en cuando», y te escribiremos cuando abra.",
     email: "Correo electrónico",
     useOn: "Lo usaría en",
     iphone: "iPhone y iPad",

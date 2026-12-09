@@ -15095,12 +15095,12 @@
         "h12": {
           "title": "5:01 前出發",
           "status": "開車 14 分鐘 + 5 分鐘緩衝",
-          "spoken": "你的出發時間 下午5:01，搭乘下午5:20 的渡輪。開車 14 分鐘，再加 5 分鐘緩衝。"
+          "spoken": "你的出發時間為下午5:01，搭乘下午5:20 的渡輪。開車 14 分鐘，再加 5 分鐘緩衝。"
         },
         "h24": {
           "title": "17:01 前出發",
           "status": "開車 14 分鐘 + 5 分鐘緩衝",
-          "spoken": "你的出發時間 17:01，搭乘17:20 的渡輪。開車 14 分鐘，再加 5 分鐘緩衝。"
+          "spoken": "你的出發時間為17:01，搭乘17:20 的渡輪。開車 14 分鐘，再加 5 分鐘緩衝。"
         }
       }
     },
@@ -15350,12 +15350,12 @@
         "h12": {
           "title": "4:51 前出發",
           "status": "到碼頭 24 分鐘 + 5 分鐘緩衝",
-          "spoken": "你的出發時間 下午4:51，搭乘下午5:20 的渡輪。到碼頭 24 分鐘，再加 5 分鐘緩衝。"
+          "spoken": "你的出發時間為下午4:51，搭乘下午5:20 的渡輪。到碼頭 24 分鐘，再加 5 分鐘緩衝。"
         },
         "h24": {
           "title": "16:51 前出發",
           "status": "到碼頭 24 分鐘 + 5 分鐘緩衝",
-          "spoken": "你的出發時間 16:51，搭乘17:20 的渡輪。到碼頭 24 分鐘，再加 5 分鐘緩衝。"
+          "spoken": "你的出發時間為16:51，搭乘17:20 的渡輪。到碼頭 24 分鐘，再加 5 分鐘緩衝。"
         }
       }
     },
@@ -15418,12 +15418,12 @@
         "h12": {
           "title": "5:01 前出发",
           "status": "开车 14 分钟 + 5 分钟缓冲",
-          "spoken": "你的出发时间 下午5:01，搭乘下午5:20 的渡轮。开车 14 分钟，再加 5 分钟缓冲。"
+          "spoken": "你的出发时间为下午5:01，乘坐下午5:20 的渡轮。开车 14 分钟，再加 5 分钟缓冲。"
         },
         "h24": {
           "title": "17:01 前出发",
           "status": "开车 14 分钟 + 5 分钟缓冲",
-          "spoken": "你的出发时间 17:01，搭乘17:20 的渡轮。开车 14 分钟，再加 5 分钟缓冲。"
+          "spoken": "你的出发时间为17:01，乘坐17:20 的渡轮。开车 14 分钟，再加 5 分钟缓冲。"
         }
       }
     },
@@ -15673,12 +15673,12 @@
         "h12": {
           "title": "4:51 前出发",
           "status": "到码头 24 分钟 + 5 分钟缓冲",
-          "spoken": "你的出发时间 下午4:51，搭乘下午5:20 的渡轮。到码头 24 分钟，再加 5 分钟缓冲。"
+          "spoken": "你的出发时间为下午4:51，乘坐下午5:20 的渡轮。到码头 24 分钟，再加 5 分钟缓冲。"
         },
         "h24": {
           "title": "16:51 前出发",
           "status": "到码头 24 分钟 + 5 分钟缓冲",
-          "spoken": "你的出发时间 16:51，搭乘17:20 的渡轮。到码头 24 分钟，再加 5 分钟缓冲。"
+          "spoken": "你的出发时间为16:51，乘坐17:20 的渡轮。到码头 24 分钟，再加 5 分钟缓冲。"
         }
       }
     },
@@ -15825,13 +15825,13 @@
       "expect": {
         "h12": {
           "title": "5:20 na ferry",
-          "status": "hindi aabot nang lakad",
-          "spoken": "5:20 PM na ferry. Hindi ka aabot nang lakad."
+          "status": "hindi aabot kung maglalakad",
+          "spoken": "5:20 PM na ferry. Hindi ka aabot kung maglalakad."
         },
         "h24": {
           "title": "17:20 na ferry",
-          "status": "hindi aabot nang lakad",
-          "spoken": "17:20 na ferry. Hindi ka aabot nang lakad."
+          "status": "hindi aabot kung maglalakad",
+          "spoken": "17:20 na ferry. Hindi ka aabot kung maglalakad."
         }
       }
     },
@@ -15876,13 +15876,13 @@
       "expect": {
         "h12": {
           "title": "4:35 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang lakad",
-          "spoken": "4:35 PM na ferry. Malamang nagsasakay na. Hindi ka aabot nang lakad."
+          "status": "malamang nagsasakay na · hindi aabot kung maglalakad",
+          "spoken": "4:35 PM na ferry. Malamang nagsasakay na. Hindi ka aabot kung maglalakad."
         },
         "h24": {
           "title": "16:35 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang lakad",
-          "spoken": "16:35 na ferry. Malamang nagsasakay na. Hindi ka aabot nang lakad."
+          "status": "malamang nagsasakay na · hindi aabot kung maglalakad",
+          "spoken": "16:35 na ferry. Malamang nagsasakay na. Hindi ka aabot kung maglalakad."
         }
       }
     },
@@ -15893,13 +15893,13 @@
       "expect": {
         "h12": {
           "title": "5:20 na ferry",
-          "status": "hindi aabot nang naka-bisikleta",
-          "spoken": "5:20 PM na ferry. Hindi ka aabot nang naka-bisikleta."
+          "status": "hindi aabot kung magbibisikleta",
+          "spoken": "5:20 PM na ferry. Hindi ka aabot kung magbibisikleta."
         },
         "h24": {
           "title": "17:20 na ferry",
-          "status": "hindi aabot nang naka-bisikleta",
-          "spoken": "17:20 na ferry. Hindi ka aabot nang naka-bisikleta."
+          "status": "hindi aabot kung magbibisikleta",
+          "spoken": "17:20 na ferry. Hindi ka aabot kung magbibisikleta."
         }
       }
     },
@@ -15910,13 +15910,13 @@
       "expect": {
         "h12": {
           "title": "5:20 na ferry",
-          "status": "hindi aabot nang naka-drive",
-          "spoken": "5:20 PM na ferry. Hindi ka aabot nang naka-drive."
+          "status": "hindi aabot kung magda-drive",
+          "spoken": "5:20 PM na ferry. Hindi ka aabot kung magda-drive."
         },
         "h24": {
           "title": "17:20 na ferry",
-          "status": "hindi aabot nang naka-drive",
-          "spoken": "17:20 na ferry. Hindi ka aabot nang naka-drive."
+          "status": "hindi aabot kung magda-drive",
+          "spoken": "17:20 na ferry. Hindi ka aabot kung magda-drive."
         }
       }
     },
@@ -15927,13 +15927,13 @@
       "expect": {
         "h12": {
           "title": "5:20 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-bisikleta",
-          "spoken": "5:20 PM na ferry. Malamang nagsasakay na. Hindi ka aabot nang naka-bisikleta."
+          "status": "malamang nagsasakay na · hindi aabot kung magbibisikleta",
+          "spoken": "5:20 PM na ferry. Malamang nagsasakay na. Hindi ka aabot kung magbibisikleta."
         },
         "h24": {
           "title": "17:20 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-bisikleta",
-          "spoken": "17:20 na ferry. Malamang nagsasakay na. Hindi ka aabot nang naka-bisikleta."
+          "status": "malamang nagsasakay na · hindi aabot kung magbibisikleta",
+          "spoken": "17:20 na ferry. Malamang nagsasakay na. Hindi ka aabot kung magbibisikleta."
         }
       }
     },
@@ -15944,13 +15944,13 @@
       "expect": {
         "h12": {
           "title": "5:20 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-drive",
-          "spoken": "5:20 PM na ferry. Malamang nagsasakay na. Hindi ka aabot nang naka-drive."
+          "status": "malamang nagsasakay na · hindi aabot kung magda-drive",
+          "spoken": "5:20 PM na ferry. Malamang nagsasakay na. Hindi ka aabot kung magda-drive."
         },
         "h24": {
           "title": "17:20 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-drive",
-          "spoken": "17:20 na ferry. Malamang nagsasakay na. Hindi ka aabot nang naka-drive."
+          "status": "malamang nagsasakay na · hindi aabot kung magda-drive",
+          "spoken": "17:20 na ferry. Malamang nagsasakay na. Hindi ka aabot kung magda-drive."
         }
       }
     },
@@ -16182,13 +16182,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 5:20",
-          "status": "chuyến của bạn · có thể đang cho lên phà",
-          "spoken": "Chuyến phà 5:20 CH. Chuyến của bạn, có thể đang cho lên phà. Đi trước 5:15 CH."
+          "status": "chuyến của bạn · có thể đang đón khách",
+          "spoken": "Chuyến phà 5:20 CH. Chuyến của bạn, có thể đang đón khách. Đi trước 5:15 CH."
         },
         "h24": {
           "title": "Chuyến phà 17:20",
-          "status": "chuyến của bạn · có thể đang cho lên phà",
-          "spoken": "Chuyến phà 17:20. Chuyến của bạn, có thể đang cho lên phà. Đi trước 17:15."
+          "status": "chuyến của bạn · có thể đang đón khách",
+          "spoken": "Chuyến phà 17:20. Chuyến của bạn, có thể đang đón khách. Đi trước 17:15."
         }
       }
     },
@@ -16199,13 +16199,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 4:35",
-          "status": "có thể đang cho lên phà · đi bộ không kịp",
-          "spoken": "Chuyến phà 4:35 CH. Có thể đang cho lên phà. Đi bộ không kịp."
+          "status": "có thể đang đón khách · đi bộ không kịp",
+          "spoken": "Chuyến phà 4:35 CH. Có thể đang đón khách. Đi bộ không kịp."
         },
         "h24": {
           "title": "Chuyến phà 16:35",
-          "status": "có thể đang cho lên phà · đi bộ không kịp",
-          "spoken": "Chuyến phà 16:35. Có thể đang cho lên phà. Đi bộ không kịp."
+          "status": "có thể đang đón khách · đi bộ không kịp",
+          "spoken": "Chuyến phà 16:35. Có thể đang đón khách. Đi bộ không kịp."
         }
       }
     },
@@ -16250,13 +16250,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 5:20",
-          "status": "có thể đang cho lên phà · đạp xe không kịp",
-          "spoken": "Chuyến phà 5:20 CH. Có thể đang cho lên phà. Đạp xe không kịp."
+          "status": "có thể đang đón khách · đạp xe không kịp",
+          "spoken": "Chuyến phà 5:20 CH. Có thể đang đón khách. Đạp xe không kịp."
         },
         "h24": {
           "title": "Chuyến phà 17:20",
-          "status": "có thể đang cho lên phà · đạp xe không kịp",
-          "spoken": "Chuyến phà 17:20. Có thể đang cho lên phà. Đạp xe không kịp."
+          "status": "có thể đang đón khách · đạp xe không kịp",
+          "spoken": "Chuyến phà 17:20. Có thể đang đón khách. Đạp xe không kịp."
         }
       }
     },
@@ -16267,13 +16267,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 5:20",
-          "status": "có thể đang cho lên phà · lái xe không kịp",
-          "spoken": "Chuyến phà 5:20 CH. Có thể đang cho lên phà. Lái xe không kịp."
+          "status": "có thể đang đón khách · lái xe không kịp",
+          "spoken": "Chuyến phà 5:20 CH. Có thể đang đón khách. Lái xe không kịp."
         },
         "h24": {
           "title": "Chuyến phà 17:20",
-          "status": "có thể đang cho lên phà · lái xe không kịp",
-          "spoken": "Chuyến phà 17:20. Có thể đang cho lên phà. Lái xe không kịp."
+          "status": "có thể đang đón khách · lái xe không kịp",
+          "spoken": "Chuyến phà 17:20. Có thể đang đón khách. Lái xe không kịp."
         }
       }
     },
@@ -16284,13 +16284,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 4:35",
-          "status": "có thể đang cho lên phà · có thể kịp",
-          "spoken": "Chuyến phà 4:35 CH. Có thể đang cho lên phà. Có thể kịp nếu đi ngay."
+          "status": "có thể đang đón khách · có thể vẫn kịp",
+          "spoken": "Chuyến phà 4:35 CH. Có thể đang đón khách. Có thể kịp nếu đi ngay."
         },
         "h24": {
           "title": "Chuyến phà 16:35",
-          "status": "có thể đang cho lên phà · có thể kịp",
-          "spoken": "Chuyến phà 16:35. Có thể đang cho lên phà. Có thể kịp nếu đi ngay."
+          "status": "có thể đang đón khách · có thể vẫn kịp",
+          "spoken": "Chuyến phà 16:35. Có thể đang đón khách. Có thể kịp nếu đi ngay."
         }
       }
     },
@@ -16301,13 +16301,13 @@
       "expect": {
         "h12": {
           "title": "Chuyến phà 4:35",
-          "status": "có thể đang cho lên phà",
-          "spoken": "Chuyến phà 4:35 CH. Có thể đang cho lên phà. Đã quá giờ đi của bạn."
+          "status": "có thể đang đón khách",
+          "spoken": "Chuyến phà 4:35 CH. Có thể đang đón khách. Đã quá giờ đi của bạn."
         },
         "h24": {
           "title": "Chuyến phà 16:35",
-          "status": "có thể đang cho lên phà",
-          "spoken": "Chuyến phà 16:35. Có thể đang cho lên phà. Đã quá giờ đi của bạn."
+          "status": "có thể đang đón khách",
+          "spoken": "Chuyến phà 16:35. Có thể đang đón khách. Đã quá giờ đi của bạn."
         }
       }
     },
@@ -16369,7 +16369,7 @@
     "zh-Hant": "今天時刻表上的船班。船隻位置並非即時追蹤。",
     "zh-Hans": "今天时刻表上的船班。船只位置并非实时追踪。",
     "tl": "Mga barko ngayon ayon sa iskedyul. Hindi sinusubaybayan ang lokasyon nila.",
-    "vi": "Các chuyến hôm nay theo lịch. Vị trí của chúng không được theo dõi."
+    "vi": "Các chuyến hôm nay theo lịch. Vị trí thật không được theo dõi."
   },
   "captionWidest": [
     {
@@ -16756,15 +16756,15 @@
         },
         {
           "title": "12:58 na ferry",
-          "status": "hindi aabot nang lakad"
+          "status": "hindi aabot kung maglalakad"
         },
         {
           "title": "12:58 na ferry",
-          "status": "hindi aabot nang naka-bisikleta"
+          "status": "hindi aabot kung magbibisikleta"
         },
         {
           "title": "12:58 na ferry",
-          "status": "hindi aabot nang naka-drive"
+          "status": "hindi aabot kung magda-drive"
         },
         {
           "title": "12:58 na ferry",
@@ -16776,15 +16776,15 @@
         },
         {
           "title": "12:58 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang lakad"
+          "status": "malamang nagsasakay na · hindi aabot kung maglalakad"
         },
         {
           "title": "12:58 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-bisikleta"
+          "status": "malamang nagsasakay na · hindi aabot kung magbibisikleta"
         },
         {
           "title": "12:58 na ferry",
-          "status": "malamang nagsasakay na · hindi aabot nang naka-drive"
+          "status": "malamang nagsasakay na · hindi aabot kung magda-drive"
         },
         {
           "title": "12:58 na ferry",
@@ -16806,7 +16806,7 @@
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "chuyến của bạn · có thể đang cho lên phà"
+          "status": "chuyến của bạn · có thể đang đón khách"
         },
         {
           "title": "Chuyến phà 12:58",
@@ -16838,23 +16838,23 @@
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "có thể đang cho lên phà"
+          "status": "có thể đang đón khách"
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "có thể đang cho lên phà · có thể kịp"
+          "status": "có thể đang đón khách · có thể vẫn kịp"
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "có thể đang cho lên phà · đi bộ không kịp"
+          "status": "có thể đang đón khách · đi bộ không kịp"
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "có thể đang cho lên phà · đạp xe không kịp"
+          "status": "có thể đang đón khách · đạp xe không kịp"
         },
         {
           "title": "Chuyến phà 12:58",
-          "status": "có thể đang cho lên phà · lái xe không kịp"
+          "status": "có thể đang đón khách · lái xe không kịp"
         },
         {
           "title": "Chuyến phà 12:58",

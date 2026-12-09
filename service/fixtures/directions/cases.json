@@ -1383,7 +1383,7 @@
         "app": "googleMaps",
         "expect": {
           "label": "前往Oakland Ferry Terminal的路線",
-          "hint": "開啟Google 地圖"
+          "hint": "開啟 Google 地圖"
         }
       },
       {
@@ -1393,7 +1393,7 @@
         "app": "appleMaps",
         "expect": {
           "label": "前往Oakland Ferry Terminal的路线",
-          "hint": "打开Apple 地图"
+          "hint": "打开 Apple 地图"
         }
       },
       {

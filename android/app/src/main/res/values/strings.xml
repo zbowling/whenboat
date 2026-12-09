@@ -328,7 +328,10 @@
     <string name="trip_row_nearest">nearest %1$s</string>
     <!-- `12 min walk away`, `9 min bike ride away`, `20 min drive away`: %2$s is the engine's word for the way there. -->
     <string name="trip_row_away">%1$d min %2$s away</string>
-    <string name="trip_row_away_spoken">%1$d minute %2$s away</string>
+    <plurals name="trip_row_away_spoken">
+        <item quantity="one">%1$d minute %2$s away</item>
+        <item quantity="other">%1$d minute %2$s away</item>
+    </plurals>
     <string name="trip_row_picked">you picked this</string>
     <string name="trip_row_seeded">from your old commute</string>
     <string name="trip_row_pair_spoken">%1$s to %2$s</string>

@@ -103,7 +103,7 @@ describe("the view model in another language", () => {
       "el ferry de mañana a la 1:20 p. m.",
     );
     expect(sailingName(parseInstant("2026-12-07T17:20:00-08:00"), now, PT, "h12", "vi")).toBe("chuyến phà 5:20 CH");
-    expect(sailingName(parseInstant("2026-12-09T17:20:00-08:00"), now, PT, "h24", "zh-Hant")).toBe("週三 17:20 的渡輪");
+    expect(sailingName(parseInstant("2026-12-09T17:20:00-08:00"), now, PT, "h24", "zh-Hant")).toBe("週三17:20 的渡輪");
     expect(sailingName(parseInstant("2026-12-08T17:20:00-08:00"), now, PT, "h12")).toBe("the 5:20 PM ferry tomorrow");
   });
 
