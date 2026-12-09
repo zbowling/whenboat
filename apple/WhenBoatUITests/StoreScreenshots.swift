@@ -36,7 +36,9 @@ import XCTest
 /// Live Activity's ferry and leave-by, a timetable row). Before the shot the
 /// scene's surface is scrolled until nothing is cut at either edge
 /// (`settleEdges`: every text and button wholly inside the visible area or
-/// wholly outside it, and nothing under a sheet's bar). A scene that fails a
+/// wholly outside it, nothing under a sheet's bar, and a list's pinned header,
+/// the timetable's `TODAY · TUE DEC 8`, counted as the top edge, so no row
+/// sits half under it). A scene that fails a
 /// check, can't settle its edges, or has any failed step (a missing button, a
 /// tap that didn't land: any XCTest failure while it runs) is attached as
 /// `rejected-<scene> <reason>`, and the script puts it in `rejected/`, never
@@ -71,7 +73,7 @@ final class StoreScreenshots: XCTestCase {
         static let alamedaPoint = CLLocation(latitude: 37.7788, longitude: -122.2863)
         /// A mile north of the Larkspur terminal: a ride to it. Another terminal than
         /// `answer`'s, so the bike leg is that terminal's first look and the journey
-        /// line names the ride (`13 min bike ride`), not a remembered time.
+        /// line names the ride (`… min bike ride`), not a remembered time.
         static let larkspurRide = CLLocation(latitude: 37.9594, longitude: -122.5101)
         /// Larkspur, west of the Golden Gate Ferry terminal: `0.7 mi away · 30 min walk`.
         static let larkspur = CLLocation(latitude: 37.9443, longitude: -122.5209)
@@ -82,9 +84,10 @@ final class StoreScreenshots: XCTestCase {
     }
 
     enum Scene: String {
-        /// WhenBoat: the answer from where you are, on foot (`Leave in 17 min`, the journey line, Walk in the mode row).
+        /// WhenBoat: the answer from where you are, on foot (`Leave in 7 min`, the journey line, Walk in the mode row).
         case answer
-        /// The journey line by bike, a mile from Larkspur (`You · 1 mi away · 17 min bike ride`).
+        /// The journey line by bike, a mile north of Larkspur (`You · 1 mi away · … min bike ride`; out of the
+        /// default story, so `store-expect.py` checks only `NEAR YOU`).
         case bike
         /// The mode row on the main screen: the answer's place, Bike tapped in the
         /// row, and the answer, journey line and footnote by bike.
@@ -106,6 +109,8 @@ final class StoreScreenshots: XCTestCase {
     private var woodstock: Bool { env["WB_STORE_APP"] == "woodstock" }
 
     func testStoreScenes() throws {
+        // The edge rules first: a run whose check would pass a row cut under a pinned header shoots nothing.
+        XCTAssertNil(StoreEdgeChecks.failure(), StoreEdgeChecks.failure() ?? "")
         let names = (env["WB_STORE_SCENES"] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         XCTAssertFalse(names.isEmpty, "WB_STORE_SCENES")
         for name in names {
@@ -299,9 +304,16 @@ final class StoreScreenshots: XCTestCase {
     }
 
     /// A text or control on screen, as the edge check sees it.
-    private struct Piece {
+    struct Piece {
         var key: String
         var frame: CGRect
+        /// The row or header it sits in when it's in a list (the scrolling
+        /// container's child that holds it), else its own frame. A list's rows
+        /// and headers never overlap, except a pinned header over the rows
+        /// passing under it.
+        var block: CGRect
+        /// In a list (`block` is its row or header).
+        var listed = false
     }
 
     /// The texts and controls under `root` (not in a bar), with their frames:
@@ -310,46 +322,59 @@ final class StoreScreenshots: XCTestCase {
     /// them, since its frame takes in its padding). A link's frame is
     /// its 44 pt tap target; what shows is the text in its middle, so a
     /// narrow button counts as that band (a full-width button's fill shows
-    /// whole).
+    /// whole), and a list row that is one button counts by its texts.
     private func pieces(_ root: XCUIElement) -> [Piece] {
         guard let snap = try? root.snapshot() else { return [] }
         let kinds: Set<XCUIElement.ElementType> = [.staticText, .button, .link, .stepper, .switch, .segmentedControl, .textField]
         let bars: Set<XCUIElement.ElementType> = [.navigationBar, .statusBar, .toolbar, .tabBar, .keyboard]
+        let scrollers: Set<XCUIElement.ElementType> = [.collectionView, .table, .scrollView]
         let width = snap.frame.width
         var out: [Piece] = []
         func hasText(_ e: XCUIElementSnapshot) -> Bool {
             e.children.contains { kinds.contains($0.elementType) || hasText($0) }
         }
-        func walk(_ e: XCUIElementSnapshot) {
+        func walk(_ e: XCUIElementSnapshot, block: CGRect?) {
             if bars.contains(e.elementType) { return }
             let labelled = !e.label.isEmpty && [.other, .image].contains(e.elementType) && !hasText(e)
+            // A list row that is one button, as tall as its row (the timetable's): the
+            // row is its tap target and draws no fill of its own, so it counts by its
+            // texts. Counted by its frame, a 48 pt row would straddle any edge inside
+            // the list (a pinned header's bottom) unless the rows lined up with it.
+            let rowButton = e.elementType == .button && block.map { abs($0.height - e.frame.height) < 1 } == true
+                && e.frame.width >= width * 0.8 && hasText(e)
             // Not a scroll bar's indicator or a container as tall as the screen.
             let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
-            if kinds.contains(e.elementType) || labelled, piece {
+            if kinds.contains(e.elementType) || labelled, piece, !rowButton {
                 let name = e.identifier.isEmpty ? e.label : e.identifier
                 var frame = e.frame
                 if e.elementType == .button || e.elementType == .link, frame.width < width * 0.8, frame.height > 30 {
                     frame = frame.insetBy(dx: 0, dy: (frame.height - 26) / 2)
                 }
-                out.append(Piece(key: "\(e.elementType.rawValue)|\(name)", frame: frame))
+                out.append(Piece(key: "\(e.elementType.rawValue)|\(name)", frame: frame, block: block ?? frame, listed: block != nil))
                 // A control's own parts (a stepper's buttons) move with it.
                 if e.elementType == .stepper || e.elementType == .segmentedControl { return }
             }
-            e.children.forEach(walk)
+            // A list's children are its rows and headers: each piece in one keeps its frame as its block.
+            let lists = scrollers.contains(e.elementType)
+            e.children.forEach { walk($0, block: lists ? $0.frame : block) }
         }
-        walk(snap)
+        walk(snap, block: nil)
         return out
     }
 
     /// Scrolls `root`'s content (by slow drags, measured after each) to the
     /// nearest position where every text and control is wholly inside
     /// `top`...screen bottom or wholly outside it: none straddles the top or
-    /// the bottom edge. Unless `mayHideUnderTop`, nothing may sit under the
-    /// top at all (a sheet's bar blurs what's behind it into a ghost; the
-    /// status bar would draw over it). `required`: an identifier that must
-    /// end up wholly visible, at least that many points above the bottom (the
-    /// home indicator). The content starts at its top (offset 0). Rejects the
-    /// scene, naming the first piece cut, when no such position exists.
+    /// the bottom edge. The top is the lower of `top` and the root's own top
+    /// (a list ends where it starts), and below a pinned header when the root
+    /// has one (`pinnedTop`: the timetable's day header, which stays put while
+    /// its rows pass under it, so a row half under it is cut). Unless
+    /// `mayHideUnderTop`, nothing may sit under the top at all (a sheet's bar
+    /// blurs what's behind it into a ghost; the status bar would draw over
+    /// it). `required`: an identifier that must end up wholly visible, at
+    /// least that many points above the bottom (the home indicator). The
+    /// content starts at its top (offset 0). Rejects the scene, naming the
+    /// first piece cut, when no such position exists.
     private func settleEdges(
         _ app: XCUIApplication, root: XCUIElement, top: CGFloat, mayHideUnderTop: Bool = false, required: [(String, CGFloat)] = []
     ) {
@@ -358,20 +383,25 @@ final class StoreScreenshots: XCTestCase {
             return
         }
         let bottom = app.frame.height
+        let visibleTop = max(top, root.frame.minY)
         var offset: CGFloat = 0
         // UIKit keeps the first points of a drag (touch slop, about 10 pt): learned below.
         var slop: CGFloat = 10
+        // Pieces seen to stay put while the content moved: pinned.
+        var stayed: Set<String> = []
+        var now = pieces(root)
         for attempt in 0..<6 {
-            let now = pieces(root)
+            let (edge, pinned) = Self.pinnedTop(now, top: visibleTop, known: stayed)
+            let moving = now.filter { !pinned.contains($0.key) }
             // The first required piece a clean position can show whole (none required: any clean position).
             let options: [(CGRect, CGFloat)?] = required.isEmpty
-                ? [nil] : required.compactMap { r in now.first { $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
+                ? [nil] : required.compactMap { r in moving.first { $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
             let shifts = options.lazy.compactMap {
-                Self.edgeShift(now.map(\.frame), top: top, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop, required: $0)
+                Self.edgeShift(moving.map(\.frame), top: edge, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop, required: $0)
             }
             guard let t = shifts.first
             else {
-                let cut = Self.cutPiece(now, top: top, bottom: bottom, mayHideUnderTop: mayHideUnderTop)
+                let cut = Self.cutPiece(now, top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed)
                 print("store: edges: no clean position (\(cut ?? "?"))")
                 dump(app, "edges-cut \(cut ?? "?")", fail: false)
                 reject("cut-at-edge-\(cut ?? "?")")
@@ -379,18 +409,55 @@ final class StoreScreenshots: XCTestCase {
             }
             if abs(t) < 0.5 { return }
             guard attempt < 5 else { break }
-            let moved = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: now, root: root)
+            let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root)
             offset += moved
-            print("store: edges: asked \(t) (+\(slop) slop), moved \(moved)")
+            print("store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")")
+            // What stayed put while the rest moved is pinned (a list's header): the next round's top.
+            if abs(moved) > 4 {
+                let was = Dictionary(now.map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
+                for p in after where p.block.minY <= visibleTop + 4 {
+                    if let y = was[p.key], abs(y - p.frame.minY) < 0.5 { stayed.insert(p.key) }
+                }
+            }
+            now = after
             // Learn the slop from the shortfall (a drag that moved nothing lost it all).
             if abs(moved) < abs(t) - 0.5 { slop = min(40, slop + (abs(t) - abs(moved))) }
             if abs(moved) > abs(t) + 0.5 { slop = max(0, slop - (abs(moved) - abs(t))) }
         }
-        let cut = Self.cutPiece(pieces(root), top: top, bottom: bottom, mayHideUnderTop: mayHideUnderTop)
-        if let cut {
+        if let cut = Self.cutPiece(pieces(root), top: visibleTop, bottom: bottom, mayHideUnderTop: mayHideUnderTop, known: stayed) {
             dump(app, "edges-cut \(cut)", fail: false)
             reject("cut-at-edge-\(cut)")
         }
+    }
+
+    /// The top edge under a list's pinned header, and the pinned pieces. A
+    /// pinned header (the timetable's `TODAY · TUE DEC 8`) sits at the list's
+    /// top while its rows pass under it, so a row half under it is cut there:
+    /// the edge is the header's bottom, not the list's top. A piece is pinned
+    /// when it was seen to stay put while the content moved (`known`), or when
+    /// it's in a list, its block (row or header) is at `top` (within 8 pt, or pushed up past
+    /// it by the next one), and another list piece's block overlaps it by more
+    /// than a line's leading (a list's rows and headers never overlap, except
+    /// a pinned header over a row passing under it; of two such blocks the one
+    /// nearer `top` is the header, the shorter when they're level, so a row
+    /// half under it or hanging above the list's top never is). Pieces outside a list (a button
+    /// and its own text) never count. `top` when nothing is pinned.
+    static func pinnedTop(_ pieces: [Piece], top: CGFloat, known: Set<String> = []) -> (top: CGFloat, pinned: Set<String>) {
+        var headers: [CGRect] = pieces.filter { known.contains($0.key) }.map(\.block)
+        for a in pieces where a.listed && a.block.minY <= top + 8 && a.block.maxY > top + inkless {
+            let over = pieces.contains { b in
+                guard b.listed, b.block != a.block else { return false }
+                let overlap = min(a.block.maxY, b.block.maxY) - max(a.block.minY, b.block.minY)
+                guard overlap > inkless, a.block.intersects(b.block) else { return false }
+                // The header is the one nearer the list's top (the shorter when they're level).
+                let da = abs(a.block.minY - top), db = abs(b.block.minY - top)
+                return da < db - 0.5 || (abs(da - db) <= 0.5 && a.block.height < b.block.height)
+            }
+            if over { headers.append(a.block) }
+        }
+        guard !headers.isEmpty else { return (top, []) }
+        let pinned = Set(pieces.filter { p in headers.contains { $0 == p.block } }.map(\.key))
+        return (max(top, headers.map(\.maxY).max() ?? top), pinned)
     }
 
     /// The smallest shift `t` (content moves up by `t`; negative moves it
@@ -425,9 +492,12 @@ final class StoreScreenshots: XCTestCase {
     /// How far (pt) a frame may cross an edge with nothing showing: a line's leading.
     static let inkless: CGFloat = 3
 
-    /// The first piece cut at an edge now, or nil.
-    private static func cutPiece(_ now: [Piece], top: CGFloat, bottom: CGFloat, mayHideUnderTop: Bool) -> String? {
-        for p in now {
+    /// The first piece cut at an edge now, or nil: one that straddles the
+    /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
+    /// `mayHideUnderTop` sits under the top while still on screen.
+    static func cutPiece(_ now: [Piece], top visibleTop: CGFloat, bottom: CGFloat, mayHideUnderTop: Bool, known: Set<String> = []) -> String? {
+        let (top, pinned) = pinnedTop(now, top: visibleTop, known: known)
+        for p in now where !pinned.contains(p.key) {
             let f = p.frame
             let atBottom = f.minY < bottom - inkless && f.maxY > bottom + inkless
             let atTop = mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
@@ -438,8 +508,11 @@ final class StoreScreenshots: XCTestCase {
 
     /// Drags the content up by `points` (down when negative), slowly so it
     /// doesn't coast, and returns how far it really moved (the median shift
-    /// of the pieces seen before and after).
-    private func scrollContent(_ app: XCUIApplication, by points: CGFloat, compare before: [Piece], root: XCUIElement) -> CGFloat {
+    /// of the pieces in `before` seen again: pass the ones that move) and the
+    /// pieces after.
+    private func scrollContent(
+        _ app: XCUIApplication, by points: CGFloat, compare before: [Piece], root: XCUIElement
+    ) -> (moved: CGFloat, after: [Piece]) {
         let height = app.frame.height
         let startY = points > 0 ? 0.75 : 0.35
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
@@ -447,9 +520,10 @@ final class StoreScreenshots: XCTestCase {
         let end = start.withOffset(CGVector(dx: 0, dy: points > 0 ? -distance : distance))
         start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
         sleep(1)
-        let after = Dictionary(pieces(root).map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
+        let now = pieces(root)
+        let after = Dictionary(now.map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
         let shifts = before.compactMap { p in after[p.key].map { p.frame.minY - $0 } }.sorted()
-        return shifts.isEmpty ? 0 : shifts[shifts.count / 2]
+        return (shifts.isEmpty ? 0 : shifts[shifts.count / 2], now)
     }
 
     private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }
@@ -763,5 +837,73 @@ final class StoreScreenshots: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+}
+
+/// The edge rules on recorded cases, no app needed: `StoreScreenshots` runs
+/// `failure()` before its scenes, so a run whose check would miss a cut
+/// shoots nothing. The first case is the timetable of run
+/// 20261209T002948-94184 (iPhone 16 Plus, points), whose `9:25 departed ·
+/// arrives 10:00` row sat half under the pinned `TODAY · TUE DEC 8` and
+/// passed: the old check's top was the status bar's bottom.
+@MainActor
+final class StoreEdgeChecks: XCTestCase {
+    typealias Piece = StoreScreenshots.Piece
+
+    /// The list's top (under `Larkspur → San Francisco`) and the screen's bottom.
+    static let listTop: CGFloat = 147
+    static let bottom: CGFloat = 932
+
+    /// The day header at the list's top, the departed row half under it, then
+    /// a row every 54 pt, on past the screen's bottom.
+    static func timetable(rowShift: CGFloat = 0) -> [Piece] {
+        let header = CGRect(x: 0, y: listTop, width: 430, height: 30)
+        var out = [
+            Piece(key: "48|TODAY · TUE DEC 8", frame: CGRect(x: 24, y: 158, width: 120, height: 14), block: header, listed: true)
+        ]
+        for i in 0..<16 {
+            let top = 150 + CGFloat(i) * 54 - rowShift
+            let row = CGRect(x: 0, y: top, width: 430, height: 54)
+            let (time, words) = i == 0 ? ("9:25", "departed · arrives 10:00") : ("row \(i)", "leave · arrives \(i)")
+            out.append(Piece(key: "48|\(time)", frame: CGRect(x: 24, y: top + 18, width: 44, height: 22), block: row, listed: true))
+            out.append(Piece(key: "48|\(words)", frame: CGRect(x: 88, y: top + 18, width: 200, height: 22), block: row, listed: true))
+        }
+        return out
+    }
+
+    /// Why the rules fail a case, or nil when they hold.
+    static func failure() -> String? {
+        let cut = StoreScreenshots.cutPiece(timetable(), top: listTop, bottom: bottom, mayHideUnderTop: true)
+        guard cut == "9:25" else { return "a row half under the pinned day header isn't cut (\(cut ?? "nothing"))" }
+        let (edge, pinned) = StoreScreenshots.pinnedTop(timetable(), top: listTop)
+        guard edge == listTop + 30, pinned == ["48|TODAY · TUE DEC 8"] else { return "the pinned header isn't the top edge (\(edge))" }
+        // The solver's shift (the header stays put, the rows move) leaves nothing cut.
+        let moving = timetable().filter { !pinned.contains($0.key) }
+        guard
+            let t = StoreScreenshots.edgeShift(
+                moving.map(\.frame), top: edge, bottom: bottom, minShift: 0, mayHideUnderTop: true, required: nil)
+        else { return "no clean position for the timetable" }
+        if let left = StoreScreenshots.cutPiece(timetable(rowShift: t), top: listTop, bottom: bottom, mayHideUnderTop: true) {
+            return "after a shift of \(t) pt, \(left) is still cut"
+        }
+        // A row mostly under the header, hanging above the list's top: the header is still the one pinned.
+        if StoreScreenshots.pinnedTop(timetable(rowShift: 20), top: listTop).pinned != ["48|TODAY · TUE DEC 8"] {
+            return "a row hanging above the list's top counts as the header"
+        }
+        // Rows clear of the header (none under it): nothing pinned, nothing cut.
+        let clear = timetable(rowShift: -27)
+        if StoreScreenshots.pinnedTop(clear, top: listTop).pinned.count > 0 { return "a header with no row under it counts as pinned" }
+        if let c = StoreScreenshots.cutPiece(clear, top: listTop, bottom: bottom, mayHideUnderTop: true) { return "a clear list is cut at \(c)" }
+        // Outside a list, a button over its own text is never a header.
+        let button = [
+            Piece(key: "9|Full timetable", frame: CGRect(x: 0, y: 59, width: 200, height: 44), block: CGRect(x: 0, y: 59, width: 200, height: 44)),
+            Piece(key: "48|Full timetable", frame: CGRect(x: 10, y: 70, width: 120, height: 22), block: CGRect(x: 10, y: 70, width: 120, height: 22)),
+        ]
+        if !StoreScreenshots.pinnedTop(button, top: 59).pinned.isEmpty { return "a button over its own text counts as a pinned header" }
+        return nil
+    }
+
+    func testTheEdgeRulesHold() {
+        XCTAssertNil(Self.failure(), Self.failure() ?? "")
     }
 }

@@ -102,6 +102,9 @@ IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 # Activity on the Lock Screen, Golden Gate Ferry's Larkspur timetable, and
 # Larkspur in dark mode. (`bike`, a ride a mile from Larkspur, is still a
 # scene, out of the default story.)
+# Every scene the test knows, in a fixed order: one outside the story
+# numbers after it by its place here (story_nn).
+ALL_SCENES=answer,mode-picker,reminder,lock-screen,timetable,dark,bike,towards-oakland,towards-alameda
 scenes_for() { # <app> <device>
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
   story_for "$1" "$2"
@@ -274,12 +277,11 @@ run_ios() { # <app> <device>
       export_shots "$res.$pass.xcresult" "$res/$pass"
       find "$res/$pass" -maxdepth 1 -name '*.png' -exec cp {} "$res/" \;
     done
-    local runs="runs/$RUN_ID/$app/$display/$lang" n=0 nn rejected reason story
+    local runs="runs/$RUN_ID/$app/$display/$lang" nn rejected reason story
     story=$(story_for "$app" "$device")
     mkdir -p "$OUT/$runs"
     for scene in "${list[@]}"; do
-      n=$((n + 1))
-      nn=$(story_nn "$scene" "$story" "$n")
+      nn=$(story_nn "$scene" "$story" "$ALL_SCENES")
       rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
       local rec=(run="$RUN_ID" commit="$COMMIT" app="$app" display="$display" lang="$lang" nn="$nn" scene="$scene")
       if [ -n "$rejected" ]; then
@@ -327,7 +329,7 @@ done
 
 # The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
 say "sets (run $RUN_ID, $COMMIT)"
-$MANIFEST assemble "$OUT"
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2

@@ -139,7 +139,10 @@ def whenboat(cat, platform):
             "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
         },
         "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, walk)]]},
-        "lock-screen": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
+        # The Lock Screen runs on the real clock, started a few minutes before 9:28
+        # (`Leave in 11 min` at 9:24): its place leaves the headline out, and the
+        # figures are checked at the shot, the Live Activity's ferry and leave-by.
+        "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, FERRY), [walk]]},
         "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
         # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
         "widget": {"place": place, "shot": [glance_leave(cat, walk), ferry(cat, FERRY)]},

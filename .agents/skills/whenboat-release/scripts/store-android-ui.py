@@ -23,11 +23,19 @@ the same steps drive every language.
                                                              it; 0 when unknown)
   store-android-ui.py shift <before.xml> <after.xml>          how far the content moved up (px), the median
                                                              over the labelled nodes in both
+  store-android-ui.py selftest                               the edge rules on recorded cases (exit 1 if
+                                                             one fails); the script runs it before a run
 
 Edges. A node that crosses its scrolling container's edge (a sheet's list,
 the main screen) shows in a UI dump either whole, straddling the edge, or
 clipped to it, ending exactly on the edge and shorter than its siblings (the
-same class, left edge and width: a timetable row's). Either is cut there. And no labelled node of the app may
+same class, left edge and width: a timetable row's). Either is cut there. A
+pinned (sticky) header at a container's top, a node another labelled node
+overlaps there (a list's items never overlap, except a sticky header over
+the rows passing under it), is that container's top edge: a row half under
+it is cut. (WhenBoat's timetable headers scroll with their rows today, as
+the selftest's second case checks; a sticky one would be caught the same
+way.) And no labelled node of the app may
 straddle `top` (the status bar's bottom: or sit above it, under the status
 bar) or `bottom`. `required`: a node (a string's text) that must show whole
 and end above <required bottom> (the gesture bar); "required" with y -1 when
@@ -78,7 +86,9 @@ def text(repo, flavor, lang, name):
 
 
 def nodes(ui):
-    for n in ET.parse(ui).iter("node"):
+    """Each node with its bounds; `ui` is a dump's path or its parsed tree."""
+    tree = ui if isinstance(ui, ET.ElementTree) else ET.parse(ui)
+    for n in tree.iter("node"):
         b = [int(v) for v in re.findall(r"\d+", n.get("bounds") or "")]
         if len(b) == 4:
             yield n, b
@@ -133,13 +143,52 @@ def label(n):
     return ((n.get("text") or "").strip() or (n.get("content-desc") or "").strip())
 
 
+def pinned_tops(labelled, scrollers, ancestors):
+    """Each scroller's top edge (px), below a sticky header sitting at its top when one has
+    a labelled node under it, and the sticky headers' node ids. Of two overlapping nodes the
+    header is the one nearer the scroller's top (the shorter when they're level); a node and
+    its own ancestor never count."""
+    tops, pinned = {}, set()
+    for ci, c in enumerate(scrollers):
+        inside = [(n, b) for n, b in labelled if c[0] <= b[0] and b[2] <= c[2] and b[3] > c[1] and b[1] < c[3]]
+        edge = c[1]
+        for n, a in inside:
+            if a[1] > c[1] + 20 or a[3] <= c[1] + 3:
+                continue
+            for m, b in inside:
+                if m is n or any(x is m for x in ancestors(n)) or any(x is n for x in ancestors(m)):
+                    continue
+                overlap = min(a[3], b[3]) - max(a[1], b[1])
+                if overlap <= 3 or min(a[2], b[2]) <= max(a[0], b[0]):
+                    continue
+                da, db = abs(a[1] - c[1]), abs(b[1] - c[1])
+                if da < db - 1 or (abs(da - db) <= 1 and a[3] - a[1] < b[3] - b[1]):
+                    edge = max(edge, a[3])
+                    pinned.add(id(n))
+                    break
+        tops[ci] = edge
+    return tops, pinned
+
+
 def edges(ui, package, top, bottom, required=None, required_bottom=None):
     """The first cut at an edge, as (kind, y, up, down, text), or None: how far to move the
     content up, or down, to mend it (hide or show the node whole), 0 when unknown (a node
     clipped to its container's edge whose whole height no sibling tells: the same class,
     left edge and width, as a timetable row's)."""
-    all_nodes = [(n, b) for n, b in nodes(ui) if n.get("package") == package]
+    tree = ET.parse(ui)
+    all_nodes = [(n, b) for n, b in nodes(tree) if n.get("package") == package]
     scrollers = [b for n, b in all_nodes if n.get("scrollable") == "true" and b[3] > b[1]]
+    parent = {c: p for p in tree.iter() for c in p}
+
+    def ancestors(n):
+        out = []
+        while n in parent:
+            n = parent[n]
+            out.append(n)
+        return out
+
+    labelled = [(n, b) for n, b in all_nodes if label(n) and b[3] > b[1] and n.get("scrollable") != "true"]
+    tops, pinned = pinned_tops(labelled, scrollers, ancestors)
     if required:
         hit = find(ui, required, box=True)
         if not hit:
@@ -158,7 +207,7 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
 
     for n, b in all_nodes:
         text = label(n)
-        if not text or b[3] <= b[1] or n.get("scrollable") == "true":
+        if not text or b[3] <= b[1] or n.get("scrollable") == "true" or id(n) in pinned:
             continue
         h = b[3] - b[1]
         full = whole_height(n, b)
@@ -166,9 +215,13 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
         # Cut by the container that scrolls it. Compose reports a node that
         # crosses the container's edge either whole (then it straddles the edge)
         # or clipped to it (then it ends on the edge, shorter than its siblings).
-        for c in scrollers:
+        for ci, c in enumerate(scrollers):
             if not (c[0] <= b[0] and b[2] <= c[2]) or b[3] <= c[1] or b[1] >= c[3]:
                 continue
+            # Half under a sticky header at the container's top (its bottom is the edge there).
+            ct = tops[ci]
+            if ct > c[1] and b[1] < ct - 1 and b[3] > ct + 1:
+                return ("top", b[1], b[3] - ct, ct - b[1], text)
             if b[1] < c[1] - 1 and b[3] > c[1] + 1:
                 return ("top", b[1], b[3] - c[1], c[1] - b[1], text)
             if b[1] < c[3] - 1 and b[3] > c[3] + 1:
@@ -184,7 +237,43 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
     return None
 
 
+def selftest():
+    """The edge rules on two recorded cases; the first failure, or None."""
+    import tempfile
+
+    def dump(rows, header):
+        # A 1080x2160 timetable: the list from y=300, a day header at `header`, rows of 220 px.
+        out = ['<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">',
+               '<node package="p" class="android.view.View" scrollable="true" bounds="[0,300][1080,2000]">']
+        if header > 300:
+            out.append('<node package="p" class="android.widget.TextView" text="Timetable" bounds="[40,330][700,410]"/>')
+        out.append(f'<node package="p" class="android.widget.TextView" text="TODAY · TUE DEC 8" bounds="[40,{header}][1040,{header + 80}]"/>')
+        for i, y in enumerate(rows):
+            out.append(f'<node package="p" class="android.view.View" text="row {i}" bounds="[0,{y}][1080,{y + 220}]"/>')
+        out.append("</node></node></hierarchy>")
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write("".join(out))
+        f.close()
+        return f.name
+
+    # Sticky: the header stays at the top, row 0 half under it (300..520 under 300..380).
+    cut = edges(dump([300 + i * 220 for i in range(8)], 300), "p", 80, 2100)
+    if not cut or cut[0] != "top" or cut[4] != "row 0" or cut[1:4] != (300, 220 - 80, 80):
+        return f"a row half under a sticky header isn't cut at its bottom: {cut}"
+    # Scrolling headers (WhenBoat's today): the title, the header, then the rows; nothing overlaps or is cut.
+    cut = edges(dump([500 + i * 220 for i in range(6)], 420), "p", 80, 2100)
+    if cut:
+        return f"a clear list is cut: {cut}"
+    return None
+
+
 def main(a):
+    if a[0] == "selftest":
+        why = selftest()
+        if why:
+            sys.exit(f"store-android-ui.py selftest: {why}")
+        print("store-android-ui.py selftest: ok")
+        return
     if a[0] == "text":
         print(text(a[1], a[2], a[3], a[4]))
     elif a[0] == "find":

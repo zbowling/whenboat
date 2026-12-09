@@ -76,6 +76,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ $# -eq 1 ] || die "usage: store-screenshots-android.sh [options] <out-dir> (--help)"
+# The edge rules on recorded cases first (a row half under a sticky header is cut).
+$UI selftest >/dev/null || die "store-android-ui.py selftest failed: the edge check is broken"
 OUT=$(out_dir "$1")
 mkdir -p "$OUT/raw" "$OUT/logs"
 NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
@@ -89,13 +91,16 @@ AVD=wb-store-$PORT-$$
 # there, the reminder sheet, the live countdown in the shade, the widget on a
 # calm home screen, and the full timetable; the widget and the timetable
 # show the main screen's leave time (the rider's own minutes to Seaplane
-# Lagoon set to the walk's 20, as `Bus or another way` asks them). `bike` (a
+# Lagoon set to the walk's 30, as `Bus or another way` asks them). `bike` (a
 # ride from the West End, set in Settings) is still a scene, out of the
 # default story.
 scenes_for() {
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
   story_for "$1"
 }
+# Every scene `scene` knows, in a fixed order: one outside the story numbers
+# after it by its place here (story_nn).
+ALL_SCENES=answer,mode-picker,reminder,live-update,widget,timetable,dark,bike,towards-oakland,towards-alameda
 story_for() { # <app>: the default story (its order numbers the files)
   case $1 in
     whenboat) echo answer,mode-picker,reminder,live-update,widget,timetable ;;
@@ -710,20 +715,18 @@ for app in ${APPS//,/ }; do
     runs="runs/$RUN_ID/$app/phone/$LANG_ID"
     mkdir -p "$OUT/$runs"
     story=$(story_for "$app")
-    n=0
     for s in "${scenes[@]}"; do
-      n=$((n + 1))
       # Each scene's clock starts 3 min before the status bar's minute and the
       # shot waits for half a minute before it (SHOT_AT, 9:27:30) once the
       # place has settled: the answer rounds down, so 9:27:30 to 9:27:59 shows
-      # what Apple's clock stopped at 9:28:00 shows (`Leave in 17 min` for a
-      # 9:45 leave), under the status bar's 9:28.
+      # what Apple's clock stopped at 9:28:00 shows (`Leave in 7 min` for a
+      # 9:35 leave), under the status bar's 9:28.
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".
       set_clock "$(shift_instant "$NOW" -180)"
       SHOT_AT=$(shift_instant "$NOW" -30)
       rm -f "$OUT/raw/.failed"
-      nn=$(story_nn "$s" "$story" "$n")
+      nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"
       rm -f "$file"
       (scene "$s" "$file") >>"$OUT/logs/$TAG.log" 2>&1 || fail "step-failed"
@@ -746,7 +749,7 @@ done
 
 # The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
 say "sets (run $RUN_ID, $COMMIT)"
-$MANIFEST assemble "$OUT"
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2

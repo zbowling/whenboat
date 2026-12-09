@@ -237,13 +237,23 @@ under the status bar, nothing under a sheet's bar (on iPhone the reminder
 sheet shows `From` whole at the top, never a blurred ghost behind
 `Close`), the sheet's last button whole above the home indicator or the
 gesture bar, the notification footnote whole or wholly below the fold, no
-row or `Full timetable` half off the bottom (a row may sit wholly under the
-timetable's own bar). On Apple the frames come from the accessibility
-snapshot (`settleEdges`); on Android from the UI dump, where a node cut by
-its scrolling container either straddles the container's edge or is clipped
-to it, shorter than its siblings (`store-android-ui.py edges`; the moves are
-measured, and a main screen keeps its header where any place allows it,
-else scrolls up until the header is wholly gone). A scene with no such place is rejected (`cut-at-edge-<text>`).
+row or `Full timetable` half off the bottom, and **no row half under a
+pinned header**: the iPhone timetable's day header (`TODAY · TUE DEC 8`)
+stays at the list's top while its rows pass under it, so its bottom is the
+top edge there (a row may sit wholly under it). A header counts as pinned
+when another row overlaps it at the list's top, or when it stayed put while
+the content moved. On Apple the frames come from the accessibility
+snapshot (`settleEdges`, `pinnedTop`); on Android from the UI dump, where a
+node cut by its scrolling container either straddles the container's edge
+or is clipped to it, shorter than its siblings, and a sticky header is that
+container's top the same way (`store-android-ui.py edges`; Android's
+timetable headers scroll with their rows today; the moves are measured,
+and a main screen keeps its header where any place allows it, else scrolls
+up until the header is wholly gone). Both check their rules on recorded
+cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
+`9:25 departed` row sat half under the header and passed;
+`store-android-ui.py selftest`), and stop if one fails. A scene with no
+clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed
 step (on Apple, any XCTest failure while the scene runs: a missing button,
@@ -256,9 +266,16 @@ in `<out>/manifest.jsonl` (`pass` with its shot under `runs/<run id>/`,
 rebuilds `<out>/<app>/<display>/<language>/` from it: for each scene its
 latest entry decides, only a pass puts a picture there, and anything else
 in the folder is removed. So every picture in a set passed its checks in
-the run that took it, and `set.tsv` says which run and commit. Rerun a
-failed scene with `--scenes <scene>` into the same `<out>`: it keeps its
-number (NN is its place in the default story). The status bar's demo mode
+the run that took it, and `set.tsv` says which run and commit. **A set is
+one build**: `assemble` exits 1 (and writes `<out>/NOT-FOR-UPLOAD.txt`)
+when a set's shots come from more than one commit or from a tree with
+local changes (`-dirty`); `STORE_ALLOW_MIXED=1` makes that a note for a
+test run, and the marker stays until a clean assemble. Runs that share
+`<out>` (the Lock Screen's six) take turns on `<out>/.manifest.lock`.
+Rerun a failed scene with `--scenes <scene>` into the same `<out>`: it
+keeps its number (NN is its place in the default story; a scene outside
+the story numbers after it, by its place in the script's list of every
+scene, so it never takes a story scene's number). The status bar's demo mode
 (Android: the store minute, full battery, no notification icons) is set
 again just before every shot. Taps go by
 accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
@@ -287,7 +304,7 @@ allowances read as a slow but believable walk.
 |---|---|---|
 | 1 | `answer`: `Leave in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
 | 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride`; Walk is tapped again after the shot (the way is remembered per departure terminal, so the scenes after it leave Seaplane Lagoon on foot) | `mode-picker`, the same |
-| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the stepper naming the way (`Travel to the terminal (walk)`, `Trayecto a la terminal (a pie)`) |
+| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), `From` whole at the top and its last button above the home indicator | `reminder`: the sheet, `Set leave alert` above the gesture bar, the travel stepper in iPhone's words (`Travel to the terminal`, `Trayecto a la terminal`; it never names the way) |
 | 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance (the default wallpaper's dark, calm variant). **The manual step**: the automatic run leaves `04-lock-screen.GAP.txt` in every language (see below) | `live-update`: the alert set, the live countdown in the shade |
 | 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with no other apps in the dock |
 | 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:35` on the 10:10 |
@@ -346,6 +363,11 @@ Known limits (2026-12-08):
   done; wait
   ```
 
+  Each run starts on the real clock, so at launch the answer still reads
+  more minutes than the shot will (`Leave in 11 min` at 9:24): the live
+  run's place check is `NEAR YOU` and the journey line's `30 min walk`
+  only, never the headline, and the figures are checked at the shot (the
+  Live Activity's `10:10 ferry` and `9:35`). Starting early is right.
   Each test sets up the Live Activity, locks, and waits (up to 15 min,
   `WB_STORE_LOCK_WAIT`) until the Lock Screen reads 9:28, then checks that
   its weekday and date are `STORE_NOW`'s in the run's language (`Tuesday,
@@ -369,8 +391,9 @@ Known limits (2026-12-08):
   clears the launcher, so the dock is empty; the launcher's search bar
   stays. The emulator is thrown away afterwards.
 - iPad, Woodstock and the Mac are written but haven't been run with this
-  story yet (Woodstock's checks and edges included; the Mac has no checks
-  and writes its folder directly, outside the manifest); WhenBoat on iPhone
+  story yet (Woodstock's checks and edges included; the Mac records its
+  three shots in the manifest at 9:28, the menu bar's clock in each
+  language's own format, but checks no words or edges); WhenBoat on iPhone
   and the Android phone were proven in en, es and zh-Hant (2026-12-09,
   every scene passing its words and edges, the sets assembled from the
   manifest), the iPhone Lock Screen excepted (the manual step above).

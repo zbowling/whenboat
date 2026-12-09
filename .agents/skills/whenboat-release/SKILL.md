@@ -74,13 +74,17 @@ the answer, the footnote) and the surface's just before its shot (the
 sheet's ferry and alert time, the Live Activity or live countdown, a
 timetable row, the widget), at the same pinned minute (9:28, the 10:10
 ferry). Before the shot each scene scrolls until nothing is cut at an edge
-(no row or link half under a bar or off the bottom). A scene that fails a
+(no row or link half under a bar, half under a list's pinned header such
+as the timetable's day header, or off the bottom; the edge rules check
+themselves on recorded cases before a run). A scene that fails a
 check, a step or its edges goes to `rejected/` with the reason in its file
 name and the script exits 1. Every result goes into `<out>/manifest.jsonl`
 (run id, commit, scene, language, pass/fail/gap) and the sets are rebuilt
 from it (`store-manifest.py assemble`): each scene's latest result decides,
 and only a pass, from the run whose checks it passed, puts a picture in the
-set (`set.tsv` lists each file's run and commit). The iPhone Lock Screen
+set (`set.tsv` lists each file's run and commit). A set from more than
+one commit or a dirty tree makes `assemble` exit 1 and leaves
+`<out>/NOT-FOR-UPLOAD.txt` (`STORE_ALLOW_MIXED=1` for a test run). The iPhone Lock Screen
 can't be pinned: the automatic run records a gap (`04-lock-screen.GAP.txt`)
 and the shot is a manual step on the store morning (runbook section 7),
 run into the same `<out>`. Then open every PNG.
@@ -101,7 +105,12 @@ Store screenshots (2026-12-09): `store-screenshots-apple.sh` on iPhone 6.7"
 (answer, mode-picker, reminder, timetable, dark) and
 `store-screenshots-android.sh` on a 1080x2160 emulator (the whole story),
 WhenBoat, en, es and zh-Hant: every scene passed its words and its edges,
-and the sets were assembled from the manifest. The Lock Screen's live run,
+and the sets were assembled from the manifest. That iPhone timetable had a
+row half under its pinned day header, which the edge check of the day
+missed; the check now counts the header as the top edge, and a list row
+that is one button by its texts. Rerun on the iPhone timetable scene in en
+and es (2026-12-09): the header was found pinned on the real accessibility
+tree, and both shots passed with no row cut at either edge. The Lock Screen's live run,
 the iPad, Woodstock and Mac paths are written but not yet run with this
 story.
 

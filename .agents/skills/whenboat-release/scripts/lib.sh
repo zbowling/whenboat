@@ -100,13 +100,29 @@ store_commit() {
   [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ] || c="$c-dirty"
   echo "$c"
 }
-# story_nn <scene> <story> <fallback>: the scene's number in the default story
-# (a run of some scenes keeps the set's numbers), else the fallback.
+# story_nn <scene> <story> <all scenes>: the scene's number in the default
+# story (a run of some scenes keeps the set's numbers). A scene outside the
+# story (`--scenes bike`) numbers after the story's: the story's length plus
+# its place among <all scenes> (every scene the script knows, in a fixed
+# order) not in the story, so it never shares a number with a story scene or
+# another extra, whichever run shot it.
 story_nn() {
   local i=0 s
   for s in ${2//,/ }; do
     i=$((i + 1))
     [ "$s" = "$1" ] && { printf %02d "$i"; return; }
   done
-  printf %02d "$3"
+  for s in ${3//,/ }; do
+    case ",$2," in *",$s,"*) continue ;; esac
+    i=$((i + 1))
+    [ "$s" = "$1" ] && { printf %02d "$i"; return; }
+  done
+  die "story_nn: unknown scene $1 (not in: $3)"
+}
+
+# assemble_sets <manifest command> <out>: the sets from the manifest; a set of
+# more than one commit, or a dirty one, fails unless STORE_ALLOW_MIXED=1 (a
+# test run). Returns store-manifest.py's status.
+assemble_sets() {
+  if [ "${STORE_ALLOW_MIXED:-0}" = 1 ]; then $1 assemble --allow-mixed "$2"; else $1 assemble "$2"; fi
 }

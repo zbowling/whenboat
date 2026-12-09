@@ -18,11 +18,12 @@
 # from <out-dir>/manifest.jsonl as the iPhone's and Android's are
 # (store-manifest.py): each shot is recorded with the run id and commit, a
 # pass under runs/<run id>/ when the app drew it, a fail when it didn't, and
-# only a pass is in the set. The menu bar's clock is
+# only a pass is in the set (and a set of more than one commit, or from a
+# dirty tree, fails unless STORE_ALLOW_MIXED=1). The menu bar's clock is
 # drawn at STORE_NOW in the language's own format (store-image mac-clock:
 # `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`). Environment: STORE_NOW
 # (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
-# and Android's), APPLE_LOCK (as the iOS script).
+# and Android's), APPLE_LOCK (as the iOS script), STORE_ALLOW_MIXED.
 # UNVERIFIED: the Mac's shots don't check their words or edges yet, and this
 # version (on the manifest, the clock per language) hasn't run a whole set.
 set -euo pipefail
@@ -132,7 +133,7 @@ done
 
 # The sets, from the manifest alone (the iPhone's and Android's too, when they share <out-dir>).
 say "sets (run $RUN_ID, $COMMIT)"
-$MANIFEST assemble "$OUT"
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   printf '  %s\n' "${FAILED[@]}" >&2
