@@ -367,12 +367,34 @@ final class StoreScreenshots: XCTestCase {
             allow.tap()
             sleep(2)
         }
+        // The Lock Screen's big clock takes the status bar's pinned time only
+        // sometimes on the first wake (one run drew the real 4:33): wake it again
+        // until it reads the store minute.
+        if env["WB_STORE_LOCK_NOW"] != "live", let minute = storeMinute {
+            let clock = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", minute)).firstMatch
+            var wakes = 0
+            while !clock.waitForExistence(timeout: 3), wakes < 4 {
+                wakes += 1
+                XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+                sleep(3)
+                XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+                sleep(3)
+            }
+            if !clock.exists { dump(springboard, "lock-screen-not-\(minute)") }
+        }
         attach(Scene.lockScreen.rawValue)
         // Unlock for the next scene.
         XCUIDevice.shared.press(.home)
         sleep(2)
         XCUIDevice.shared.press(.home)
         sleep(2)
+    }
+
+    /// The store instant's wall-clock time as the Lock Screen draws it (`9:28`).
+    private var storeMinute: String? {
+        guard let now = env["WB_STORE_NOW"], now.count >= 16 else { return nil }
+        let hm = String(now.dropFirst(11).prefix(5))
+        return hm.hasPrefix("0") ? String(hm.dropFirst()) : hm
     }
 
     /// `Allow` in the languages the store sets use (SpringBoard follows the device language).
