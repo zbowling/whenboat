@@ -481,7 +481,10 @@ Known limits (2026-12-08):
   (At a Glance); WhenBoat's own `Add the widget to your home screen` pinned
   it on the top row, right under the status bar and with no date
   (2026-12-09), and Woodstock has no such row. The scene checks the
-  widget's own box starts 40 px or more below the status bar.
+  widget's own box starts 40 px or more below the status bar, finding the
+  widget by any of its ferry check's words, case ignored (Spanish writes
+  `Inicio de viaje a las 10:10` at the line's start, where the check's
+  first form is lower-case).
 - iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
   in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
   five, the iPhone Lock Screen excepted (the manual step above), and the

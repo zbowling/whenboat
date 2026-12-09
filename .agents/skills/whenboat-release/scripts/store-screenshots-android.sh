@@ -774,12 +774,14 @@ scene() {
       A shell input keyevent HOME
       sleep 6
       # The widget's own box clear of the status bar, by 40 px or more (found
-      # by its ferry's words, the last of the scene's shot checks).
-      local word wtop=-1 i
-      word=$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" android widget shot | tail -1 | cut -f1)
+      # by its ferry's words, the last of the scene's shot checks: any of its
+      # alternatives, case ignored, as Spanish writes `Inicio de viaje a las
+      # 10:10` at the line's start where the check's first is lower-case).
+      local words=() wtop=-1 i
+      IFS=$'\t' read -ra words <<<"$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" android widget shot | tail -1)"
       for i in 1 2 3 4 5 6 7 8 9 10; do
         dump
-        wtop=$($UI widgettop "$XML" "$word") && break
+        wtop=$($UI widgettop "$XML" ${words[@]+"${words[@]}"}) && break
         wtop=-1
         sleep 2
       done

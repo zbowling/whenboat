@@ -17,9 +17,11 @@ the same steps drive every language.
   store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
                                                              segment names: gettingThere.bike.label)
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
-  store-android-ui.py widgettop <ui.xml> <text>              the top (px) of the home-screen widget that shows
-                                                             <text>: its outermost ancestor shorter than 1200 px
-                                                             (exit 1 if no node shows it)
+  store-android-ui.py widgettop <ui.xml> <text>...           the top (px) of the home-screen widget that shows
+                                                             any of the <text>s, case ignored (a check's
+                                                             alternatives: Spanish `inicio de viaje a` starts its
+                                                             line capitalized): its outermost ancestor shorter
+                                                             than 1200 px (exit 1 if no node shows one)
   store-android-ui.py confirm <ui.xml> <app package>         "x y" of a system dialog's positive
                                                              button (the last labelled one), any language
   store-android-ui.py edges <ui.xml> <package> <top> <bottom> [<required text> <required bottom>]
@@ -128,8 +130,9 @@ def find(ui, wanted, where="any", box=False):
 
 
 def spaced(s):
-    """No-break and narrow no-break spaces (Android keeps `10:10 AM` on one line) as plain spaces."""
-    return (s or "").replace("\u00a0", " ").replace("\u202f", " ")
+    """No-break and narrow no-break spaces (Android keeps `10:10 AM` on one line) as plain spaces,
+    and no word joiners (U+2060: the widget keeps `出发` whole in `09:35 出发`)."""
+    return (s or "").replace("\u00a0", " ").replace("\u202f", " ").replace("\u2060", "")
 
 
 def contains(ui, wanted):
@@ -388,14 +391,19 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
 
 
 def widget_top(ui, wanted):
-    """The top of the widget around the first node whose text or description contains
-    `wanted`: the outermost of its ancestors (itself included) under 1200 px tall, so the
-    launcher's page (a screen's height) isn't taken for it. None when no node shows it."""
+    """The top of the widget around the first node whose text or description contains one
+    of `wanted` (a check's alternatives; a string is one), case ignored: the outermost of its
+    ancestors (itself included) under 1200 px tall, so the launcher's page (a screen's
+    height) isn't taken for it. None when no node shows one. Spanish writes `inicio de viaje
+    a las 10:10` capitalized at a line's start, as the widget's ferry line does (2026-12-09)."""
     tree = ET.parse(ui)
     parent = {c: p for p in tree.iter() for c in p}
-    wanted = spaced(wanted).strip()
+    if isinstance(wanted, str):
+        wanted = [wanted]
+    wanted = [w for w in (spaced(w).strip().casefold() for w in wanted) if w]
     for n, b in nodes(tree):
-        if wanted not in spaced(n.get("text")) and wanted not in spaced(n.get("content-desc")):
+        shown = (spaced(n.get("text")).casefold(), spaced(n.get("content-desc")).casefold())
+        if not any(w in f for w in wanted for f in shown):
             continue
         top, m = b[1], n
         while m in parent:
@@ -560,6 +568,25 @@ def selftest():
     f.close()
     if widget_top(f.name, "10:10 ferry") != 420:
         return f"a widget's top isn't its own box's: {widget_top(f.name, '10:10 ferry')}"
+    # Spanish: the check's first alternative lower-case, the widget's line capitalized
+    # (`Inicio de viaje a las 10:10`), and a Chinese word held whole by word joiners.
+    f2 = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+    f2.write('<hierarchy><node package="l" class="android.widget.FrameLayout" bounds="[0,0][1080,2160]">'
+             '<node package="l" class="android.widget.FrameLayout" bounds="[42,396][500,960]">'
+             '<node package="l" class="android.widget.TextView" text="Inicio de viaje a las 10:10" bounds="[90,600][480,700]"/>'
+             '<node package="l" class="android.widget.TextView" text="09:35 \u51fa\u2060\u53d1" bounds="[90,450][480,560]"/>'
+             "</node></node></hierarchy>")
+    f2.close()
+    try:
+        es = widget_top(f2.name, ["inicio de viaje a las 10:10", "inicio de viaje a las 10:10 a. m."])
+        if es != 396:
+            return f"a widget whose line starts capitalized isn't found by the check's lower-case words: {es}"
+        if widget_top(f2.name, ["09:35 \u51fa\u53d1"]) != 396:
+            return "a widget's Chinese word held by a word joiner isn't found by its plain words"
+        if widget_top(f2.name, ["10:25 ferry"]) is not None:
+            return "a widget is found by words it doesn't show"
+    finally:
+        os.remove(f2.name)
     # The pill 7 px under the status bar, its text whole: cut. Below it, clear: whole.
     cut = edges(main_screen(67), "p", 74, 2097)
     if not cut or cut[0] != "top" or cut[4] != "Towards Oakland":
@@ -630,7 +657,7 @@ def main(a):
         moves = sorted(before[label(n)] - b[1] for n, b in nodes(a[2]) if label(n) in before)
         print(moves[len(moves) // 2] if moves else 0)
     elif a[0] == "widgettop":
-        t = widget_top(a[1], a[2])
+        t = widget_top(a[1], a[2:])
         if t is None:
             sys.exit(1)
         print(t)
