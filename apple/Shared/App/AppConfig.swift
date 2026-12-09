@@ -19,6 +19,11 @@ struct AppConfig: Sendable {
     /// recorded on the demo timetable. Unlike `-WBFixedNow`, time passes and
     /// the model ticks. Nil in release builds.
     let clockOffset: TimeInterval?
+    /// Debug only, `-WBStopAt <instant>` with `-WBStartNow`: the running clock
+    /// stops there and stays, so the store screenshots settle on a place with
+    /// time passing (the confirming fix comes 20 s after the first) and then
+    /// show the same minute in every language. Nil in release builds.
+    let stopAt: Date?
     let forcedClock: UserSettings.ClockPreference?
     let openSheet: String?
     let platform: String
@@ -60,6 +65,7 @@ struct AppConfig: Sendable {
             demo: args.bool(forKey: "WBDemo"),
             fixedNow: args.string(forKey: "WBFixedNow").flatMap(WBTime.parse),
             clockOffset: Self.startOffset(args),
+            stopAt: Self.stopAt(args),
             forcedClock: args.string(forKey: "WBClock").flatMap(UserSettings.ClockPreference.init(rawValue:)),
             openSheet: args.string(forKey: "WBOpen"),
             platform: platform,
@@ -71,7 +77,13 @@ struct AppConfig: Sendable {
 
     var clock: WBClock {
         if let fixedNow { return .fixed(fixedNow) }
-        if let clockOffset { return WBClock { WBClock.system.now().addingTimeInterval(clockOffset) } }
+        if let clockOffset {
+            let stopAt = stopAt
+            return WBClock {
+                let t = WBClock.system.now().addingTimeInterval(clockOffset)
+                return stopAt.map { min(t, $0) } ?? t
+            }
+        }
         return .system
     }
 
@@ -79,6 +91,8 @@ struct AppConfig: Sendable {
     /// and widgets run on the real clock): 0 on the real clock.
     var timerOffset: TimeInterval {
         if let fixedNow { return WBClock.system.now().timeIntervalSince(fixedNow) }
+        // A stopped clock falls further behind the real one every second.
+        if stopAt != nil { return WBClock.system.now().timeIntervalSince(clock.now()) }
         return -(clockOffset ?? 0)
     }
 
@@ -100,6 +114,16 @@ struct AppConfig: Sendable {
     private static func startOffset(_ args: UserDefaults) -> TimeInterval? {
         #if DEBUG
         args.string(forKey: "WBStartNow").flatMap(WBTime.parse).map { $0.timeIntervalSince(WBClock.system.now()) }
+        #else
+        nil
+        #endif
+    }
+
+    /// `-WBStopAt <instant>`, read only with `-WBStartNow` (debug builds only).
+    private static func stopAt(_ args: UserDefaults) -> Date? {
+        #if DEBUG
+        guard args.string(forKey: "WBStartNow") != nil else { return nil }
+        return args.string(forKey: "WBStopAt").flatMap(WBTime.parse)
         #else
         nil
         #endif

@@ -9,25 +9,33 @@ import XCTest
 ///
 /// - `WB_STORE=1`, `WB_STORE_APP` (`whenboat` or `woodstock`),
 /// - `WB_STORE_LANGUAGE` (`es`), `WB_STORE_LOCALE` (`es_US`),
-/// - `WB_STORE_NOW` (where the app's clock starts, an ISO instant),
+/// - `WB_STORE_NOW` (the instant every shot shows, an ISO instant),
 /// - `WB_STORE_SCENES` (comma-separated scene names, in story order),
-/// - `WB_STORE_SLOW` (multiplies the settle waits) and `WB_STORE_LOCK_NOW`
-///   (`pinned`: the lock-screen scene at `WB_STORE_NOW` too; else the real clock).
+/// - `WB_STORE_EXPECT` (JSON: per scene, the words that must be on screen
+///   before the shot, in the run's language, from the engine catalog:
+///   `store-expect.py`),
+/// - `WB_STORE_LEAD` (seconds the app's clock runs before it stops at
+///   `WB_STORE_NOW`, default 60), `WB_STORE_SLOW` (multiplies the settle
+///   waits) and `WB_STORE_LOCK_NOW` (`live`: the lock-screen scene on the
+///   real clock; else at `WB_STORE_NOW` like the rest).
 ///
-/// Each scene relaunches the app with `-AppleLanguages (xx)`, the pinned
-/// clock and the simulated location (`XCUIDevice.location`: CoreLocation, so
-/// no `Demo location` marker), waits for the app to settle on that place (a
-/// new place takes a first fix and a confirming one about 20 s later), and
-/// attaches one screenshot named after the scene. Elements are found by
-/// accessibility identifier, never by label, so every language runs the same
-/// steps. Dark mode comes from the script (`simctl ui appearance dark`:
-/// `XCUIDevice.appearance` doesn't reach the app on iOS 27.2), so `dark` runs
-/// on its own. WoodstockUITests compiles this file too.
+/// Each scene relaunches the app with `-AppleLanguages (xx)` and the
+/// simulated location (`XCUIDevice.location`: CoreLocation, so no `Demo
+/// location` marker). The app's clock starts `WB_STORE_LEAD` seconds before
+/// `WB_STORE_NOW` and stops there (`-WBStartNow`, `-WBStopAt`): time passes
+/// while the app settles on the place (a first fix and a confirming one
+/// about 20 s later), then every language shows the same minute. Before the
+/// shot the scene checks its words (the journey line, `NEAR YOU`, the
+/// footnote, the answer) and launches again, up to twice, when they differ.
+/// Elements are found by accessibility identifier, never by label, so every
+/// language runs the same steps. Dark mode comes from the script (`simctl ui
+/// appearance dark`: `XCUIDevice.appearance` doesn't reach the app on iOS
+/// 27.2), so `dark` and the Lock Screen run on their own. WoodstockUITests
+/// compiles this file too.
 ///
-/// To add a scene (the main-screen mode picker once it merges): add a case
-/// to `Scene`, give it a location and launch arguments in `setup`, drive it in
-/// `drive`, and add its name to the script's scene list where it belongs in
-/// the story.
+/// To add a scene: add a case to `Scene`, give it a place and launch
+/// arguments in `setup`, drive it in `run`, its words in `store-expect.py`,
+/// and add its name to the script's scene list where it belongs in the story.
 @MainActor
 final class StoreScreenshots: XCTestCase {
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -41,8 +49,10 @@ final class StoreScreenshots: XCTestCase {
     /// Places on the real map. A shot never shows coordinates, only the
     /// engine's distance and time to the terminal.
     enum Spot {
-        /// Alameda Point, a walk from Seaplane Lagoon.
-        static let alamedaPoint = CLLocation(latitude: 37.7760, longitude: -122.2930)
+        /// Alameda Point, a walk from Seaplane Lagoon: 20 min on foot (a whole
+        /// cell of the travel table, so a metre's nudge never changes it), 11 by
+        /// bike. Android's script uses the same place.
+        static let alamedaPoint = CLLocation(latitude: 37.7778, longitude: -122.2935)
         /// A mile north of the Larkspur terminal: a ride to it. Another terminal than
         /// `answer`'s, so the bike leg is that terminal's first look and the journey
         /// line names the ride (`13 min bike ride`), not a remembered time.
@@ -56,11 +66,12 @@ final class StoreScreenshots: XCTestCase {
     }
 
     enum Scene: String {
-        /// WhenBoat: the answer from where you are, on foot (`Leave in 14 min`, the journey line).
+        /// WhenBoat: the answer from where you are, on foot (`Leave in 17 min`, the journey line, Walk in the mode row).
         case answer
-        /// The journey line by bike, a mile from Larkspur (`You · 1 mi away · 13 min bike ride`).
+        /// The journey line by bike, a mile from Larkspur (`You · 1 mi away · 17 min bike ride`).
         case bike
-        /// Reserved for the main-screen travel-mode picker (not merged yet): skipped until it is built.
+        /// The mode row on the main screen: the answer's place, Bike tapped in the
+        /// row, and the answer, journey line and footnote by bike.
         case modePicker = "mode-picker"
         /// The reminder sheet: boat horn, the alert time, On my way.
         case reminder
@@ -113,12 +124,14 @@ final class StoreScreenshots: XCTestCase {
         let oakland = walk + ["-WBWay", "outbound"]
         switch scene {
         case .answer: return Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
-        case .bike, .modePicker: return Setup(location: Spot.larkspurRide, arguments: ["-WBGettingThere", "bike"], from: Terminal.larkspur)
+        case .bike: return Setup(location: Spot.larkspurRide, arguments: ["-WBGettingThere", "bike"], from: Terminal.larkspur)
+        case .modePicker:
+            return Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
         case .reminder:
             return woodstock
                 ? Setup(location: Spot.alamedaLanding, arguments: oakland)
                 : Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
-        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: true, from: Terminal.seaplane)
+        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: env["WB_STORE_LOCK_NOW"] == "live", from: Terminal.seaplane)
         case .timetable, .dark:
             return woodstock
                 ? Setup(location: Spot.alamedaLanding, arguments: oakland)
@@ -129,17 +142,27 @@ final class StoreScreenshots: XCTestCase {
     }
 
     private func run(_ scene: Scene) {
-        if scene == .modePicker {
-            // TODO(mode picker): once the main-screen picker merges, tap it here and choose Bike.
-            XCTFail("mode-picker: the main-screen travel-mode picker isn't built yet")
-            return
-        }
         let s = setup(scene)
         if woodstock, woodstockSkips.contains(scene) {
             XCTFail("\(scene.rawValue) isn't a Woodstock scene")
             return
         }
-        let app = launch(s)
+        var app = launch(s)
+        if scene == .modePicker {
+            // Bike, the row's second segment (the engine's order in every language).
+            let bike = app.segmentedControls["getting-there"].buttons.element(boundBy: 1)
+            if bike.waitForExistence(timeout: 10) { bike.tap() } else { dump(app, "missing-getting-there") }
+        }
+        // The scene's words before the shot; a launch that settled elsewhere goes again.
+        var tries = 0
+        while let missing = missingWords(app, scene), tries < 2 {
+            tries += 1
+            dump(app, "\(scene.rawValue)-words-\(tries)", fail: false)
+            print("store: \(scene.rawValue) try \(tries): missing \(missing)")
+            app = launch(s)
+            if scene == .modePicker { app.segmentedControls["getting-there"].buttons.element(boundBy: 1).tap() }
+        }
+        if let missing = missingWords(app, scene) { dump(app, "\(scene.rawValue)-missing \(missing)") }
         switch scene {
         case .reminder:
             waitFor(app, "remind-me", 20).tap()
@@ -164,6 +187,24 @@ final class StoreScreenshots: XCTestCase {
     }
 
     private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }
+
+    /// The scene's words (`WB_STORE_EXPECT`), each in some element's label (the
+    /// spoken forms: FROM speaks the caption and the journey line, the panel the
+    /// answer, the footnote its own), waiting up to 10 s; the first one missing, or nil.
+    private func missingWords(_ app: XCUIApplication, _ scene: Scene) -> String? {
+        for word in expected[scene.rawValue] ?? [] {
+            let el = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
+            if !el.waitForExistence(timeout: 10) { return word }
+        }
+        return nil
+    }
+
+    private lazy var expected: [String: [String]] = {
+        guard let json = env["WB_STORE_EXPECT"]?.data(using: .utf8),
+            let words = try? JSONDecoder().decode([String: [String]].self, from: json)
+        else { return [:] }
+        return words
+    }()
 
     /// The place the previous scene left the simulator at.
     private var lastLocation: CLLocation?
@@ -191,14 +232,24 @@ final class StoreScreenshots: XCTestCase {
             }
             learned.insert(key)
         }
-        // The clock starts at `now` and runs (`-WBStartNow`, Debug): a pinned clock
-        // (`-WBFixedNow`) can't space the confirming fix 20 s after the first, so the
-        // app would never settle on the terminal you're at. `live`: the real clock, for
-        // the Lock Screen, whose own clock ignores the status-bar override on iOS 27.2.
-        let clock = s.liveClock && env["WB_STORE_LOCK_NOW"] != "pinned" ? [] : ["-WBStartNow", now]
+        // The clock runs from `lead` seconds before `now` and stops at `now`
+        // (`-WBStartNow`, `-WBStopAt`, Debug): a pinned clock (`-WBFixedNow`) can't
+        // space the confirming fix 20 s after the first, so the app would never
+        // settle on the terminal you're at, and a clock that keeps running shows
+        // another minute in each language. `live`: the real clock (the Lock Screen
+        // whose own clock ignores the status-bar override).
+        let lead = Double(env["WB_STORE_LEAD"].flatMap(Int.init) ?? 60) * Double(slow)
+        let start = Self.shifted(now, by: -lead) ?? now
+        let clock = s.liveClock ? [] : ["-WBStartNow", start, "-WBStopAt", now]
+        let launched = Date()
         let app = open(s, clock: clock)
         // Then the journey line, and on a new place the estimate settling.
         hold(s.location, seconds: Int(moved ? 12 : 4) * slow)
+        // The shot waits for the app's clock to reach `now` and stop.
+        if !s.liveClock {
+            let left = lead + 2 - Date().timeIntervalSince(launched)
+            if left > 0 { hold(s.location, seconds: Int(left.rounded(.up))) }
+        }
         return app
     }
 
@@ -206,7 +257,10 @@ final class StoreScreenshots: XCTestCase {
     private var learned: Set<String> = []
 
     /// `2026-12-08T09:28:00-08:00` → `2026-12-07T09:28:00-08:00`.
-    static func dayBefore(_ instant: String) -> String? {
+    static func dayBefore(_ instant: String) -> String? { shifted(instant, by: -86_400) }
+
+    /// `instant` moved by `seconds`, written in its own offset.
+    static func shifted(_ instant: String, by seconds: TimeInterval) -> String? {
         let f = ISO8601DateFormatter()
         guard let date = f.date(from: instant), instant.count >= 25 else { return nil }
         let offset = String(instant.suffix(6))
@@ -214,7 +268,7 @@ final class StoreScreenshots: XCTestCase {
         let parts = offset.dropFirst().split(separator: ":").compactMap { Int($0) }
         guard parts.count == 2, let zone = TimeZone(secondsFromGMT: sign * (parts[0] * 3600 + parts[1] * 60)) else { return nil }
         f.timeZone = zone
-        return f.string(from: date.addingTimeInterval(-86_400))
+        return f.string(from: date.addingTimeInterval(seconds))
     }
 
     /// Launches with the run's language and `clock` at the scene's place, past the
@@ -344,13 +398,13 @@ final class StoreScreenshots: XCTestCase {
         return el
     }
 
-    private func dump(_ app: XCUIApplication, _ name: String) {
+    private func dump(_ app: XCUIApplication, _ name: String, fail: Bool = true) {
         attach("debug-\(name)")
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "debug-\(name)-tree"
         tree.lifetime = .keepAlways
         add(tree)
-        XCTFail(name)
+        if fail { XCTFail(name) }
     }
 
     private func attach(_ name: String) {

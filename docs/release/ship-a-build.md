@@ -206,25 +206,46 @@ its sets are listed in [store-worksheet.md](store-worksheet.md#screenshots).
 cleared app on the script's own emulator) on the **real bundled timetable**
 (no Demo marker), with the device language and the app's language set
 (`-AppleLanguages "(es)" -AppleLocale es_US`; Android's per-app locale and
-system locale), the app's clock started at a pinned Tuesday morning
-(`STORE_NOW`, default 2026-12-08 9:28 AM PT, `-WBStartNow` on Apple: the
-clock runs so the confirming location fix can land), the rider placed with
-the simulator's location (CoreLocation, `emu geo fix`, so no `Demo
-location`), and a clean status bar (that time, full battery). Taps go by
-accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
-own string resources for that language (Android, `store-android-ui.py`),
-so every language runs the same steps. Outputs are RGB PNGs with no alpha.
+system locale), the rider placed with the simulator's location
+(CoreLocation, `emu geo fix`, so no `Demo location`), and a clean status
+bar (the store minute, full battery). Every shot shows the same instant,
+`STORE_NOW` (default Tuesday 2026-12-08 9:28 AM PT): on Apple the app's
+clock runs from a minute before it and stops there (`-WBStartNow`,
+`-WBStopAt`, Debug only), so the confirming location fix can land 20 s
+after the first and then every language shows the same minute; on Android
+each scene cold-starts the app two minutes early on the emulator's clock
+and moves the clock on to 9:28:00 for the shot. Before each shot the scene
+checks its words from the engine catalog in that language
+(`store-expect.py`): `NEAR YOU`, the journey line's leg (`20 min walk`),
+the answer (`Leave in 17 min`) and, on Apple, the footnote (`20 min walk
+from here`); a scene whose words differ launches again, then fails. Taps
+go by accessibility identifier (Apple, `StoreScreenshots.swift`) or by the
+app's own strings for that language (Android, `store-android-ui.py`; the
+mode row's segments by the engine's labels), so every language runs the
+same steps. Outputs are RGB PNGs with no alpha.
+
+**The place**: Alameda Point, 0.3 mi from Seaplane Lagoon, 20 min on foot
+and 11 by bike (a whole cell of the bundled travel table, so the
+simulator's metre-sized nudges never change it), for the 10:10 ferry:
+`Leave in 17 min`, leave by 9:45; by bike `Leave in 26 min`, by 9:54.
 
 **The story** (numbered in this order; `--scenes` overrides it):
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1290×2796) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
-| 1 | `answer`: `Leave in 11 min` on foot from Alameda Point (`You · 0.3 mi away`) | `answer`, the same (`25 min walk`) |
-| 2 | `reminder`: the reminder sheet (boat horn, alert time, On my way) | `bike`: the journey line by bike from Alameda's West End (`19 min bike ride`) |
-| 3 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen | `reminder`: the sheet |
-| 4 | `bike`: the journey line by bike, a mile from Larkspur | `live-update`: the alert set, the live countdown in the shade |
-| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget |
-| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable |
+| 1 | `answer`: `Leave in 17 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.3 mi away · 20 min walk` | `answer`, the same |
+| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 26 min`, `11 min bike ride` | `mode-picker`, the same |
+| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way) | `reminder`: the sheet |
+| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:45 · 10:10 ferry`), in dark appearance (the default wallpaper's dark, calm variant) | `live-update`: the alert set, the live countdown in the shade |
+| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:45`, on a plain night-sky wallpaper with no other apps in the dock |
+| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:45` on the 10:10 |
+
+Android's widget and full timetable follow the rider's own minutes (by
+design, [surfaces.md](../surfaces.md)), so before the widget the script
+answers `Bus or another way`'s `Time to` with 20 min, the walk's figure,
+and taps Walk again: the widget, the main screen and the timetable then
+all say 9:45. (`bike`, a ride a mile from Larkspur on Apple or from the
+West End on Android, is still a scene, out of the default story.)
 
 iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs the iPhone story without the
 Lock Screen; its timetable sits beside the answer. Woodstock (iPhone, iPad,
@@ -234,10 +255,6 @@ bar with its window open, the main window, and the window in dark mode,
 drawn in-process by a Debug hook (`-WBStoreShot`, `StoreShot.swift`) from a
 copy of the app with its own bundle id, so the owner's installed WhenBoat
 is never touched.
-
-**The main-screen mode picker** isn't merged yet. When it lands, add a
-`mode-picker` scene after `answer` (the `TODO(mode picker)` markers in
-`StoreScreenshots.swift` and both scripts) and rerun.
 
 **Check every image yourself** before uploading: the right language with
 no English left in the app's chrome or answer (place and operator names
@@ -252,31 +269,21 @@ locales: `es` covers App Store es-MX and es-ES and Play es-419 and es-ES;
 
 Known limits (2026-12-08):
 
-- The iPhone Lock Screen's big clock ignores the status-bar override (and
-  draws an overridden date as if the year were 2000), so `lock-screen` runs
-  on the real clock (`STORE_LOCK_NOW=live`, the default): run the script
-  during service hours, or the Live Activity has no boat to count down to.
-- The journey line names the way (`17 min bike ride`) for a time learned on
-  an earlier day, or on a terminal's very first look; otherwise it reads
-  `25 min to the terminal`, and always on the rider's own trip (the one set
-  up first) (the trip memory's rules, [surfaces.md](../surfaces.md)). So on
-  Apple the test visits each scene's terminal the day before, as a regular
-  rider would have: the bike scene reads `17 min bike ride` and `Your
-  usual`; the answer, on the setup trip, reads `25 min to the terminal`. It
-  also waits until the answer leaves from the scene's terminal: a launch
-  can first show the trip back towards it until the confirming fix lands
-  (the 1.1 "open where you are" fix).
-- Android widgets and the reminder's planning follow the typed trip, not
-  location: the widget can say `Leave 9:55` while the main screen, from
-  where you are, says `Leave here by 9:46` (by design for widgets,
-  [surfaces.md](../surfaces.md)).
-- iPad, Woodstock and the Mac are written but haven't been run yet (the
-  Mac build with the hook compiles); iPhone and the Android phone were
-  proven for WhenBoat in English and Spanish.
-- Android's full timetable lists leave times from the typed minutes
-  (`leave 9:55`) while the main screen's rows use the estimate from where
-  you are (`leave 9:46`); Apple's timetable uses the estimate. Worth a
-  parity check before the timetable scene ships.
+- **Re-shoot `lock-screen` after the Live Activity's dark-mode contrast
+  fix lands** (branch `live-activity-dark`): the scene runs in dark
+  appearance, so it shows the Live Activity's dark colors as they are today.
+- The iPhone Lock Screen's big clock follows the status-bar override
+  (9:28), but it draws the override's date as if the year were 2000: `Fri
+  Dec 8` for Tuesday 2026-12-08, the one thing in the set that isn't the
+  store instant. `STORE_LOCK_NOW=live` takes the scene on the real clock
+  instead, during service hours.
+- The Android widget scene disables the emulator's own dock apps
+  (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
+  clears the launcher, so the dock is empty; the launcher's search bar
+  stays. The emulator is thrown away afterwards.
+- iPad, Woodstock and the Mac are written but haven't been run with this
+  story yet; WhenBoat on iPhone and the Android phone were proven in en,
+  es and zh-Hant (2026-12-08).
 - Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
   output folder live outside the repo. Commit only downscaled ones under
   `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),

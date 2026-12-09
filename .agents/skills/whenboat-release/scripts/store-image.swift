@@ -9,6 +9,8 @@
 //   store-image mac-menubar <dir> <out.png> "<menu-bar clock text>"
 //       <dir>/window.png smaller at left, <dir>/label.png in a drawn menu bar
 //       strip next to the clock text, and <dir>/popover.png under the label
+//   store-image wallpaper <out.png> <w> <h>
+//       a calm night-sky gradient (the Mac's dark backdrop), Android's home screen behind the widget
 import AppKit
 import CoreGraphics
 import ImageIO
@@ -148,6 +150,12 @@ case "mac-menubar":
     let px = min(labelX + lw / 2 - pw / 2, CGFloat(Mac.W) - 24 - pw)
     m.paste(pop, m.rect(px, barH + 14, pw, ph), radius: 28, shadow: 50)
     m.save(a[3])
+case "wallpaper":
+    guard a.count == 5, let w = Int(a[3]), let h = Int(a[4]) else { fail("wallpaper <out> <w> <h>") }
+    let c = context(w, h, alpha: false)
+    let g = CGGradient(colorsSpace: srgb, colors: [rgb(0x0B1A33), rgb(0x1E3A66)] as CFArray, locations: [0, 1])!
+    c.drawLinearGradient(g, start: CGPoint(x: 0, y: CGFloat(h)), end: .zero, options: [])
+    saveFlat(c.makeImage()!, a[2])
 default:
     fail("unknown step \(a[1])")
 }

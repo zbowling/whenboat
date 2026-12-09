@@ -5,7 +5,9 @@
 # sets the device language, pins the status bar (9:41-style time, full
 # battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
 # (it launches the app with -AppleLanguages "(xx)", -WBFixedNow and a
-# simulated location, scene by scene) and deletes the simulator.
+# simulated location, scene by scene, checking each scene's words from the
+# engine catalog before its shot: store-expect.py) and deletes the simulator.
+# Simulators are named wb-store-<app>-<device>-<language>-<pid>.
 #
 #   store-screenshots-apple.sh [options] <out-dir>
 #
@@ -16,18 +18,20 @@
 #   --skip-build                    (reuse <out-dir>/DerivedData)
 #
 # Environment:
-#   STORE_NOW            where WhenBoat's clock starts (default 2026-12-08T09:28:00-08:00, a
-#                        Tuesday morning: `Leave in 12 min` on foot from Alameda Point); the
-#                        status bar shows its time
+#   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T09:28:00-08:00,
+#                        a Tuesday morning: `Leave in 17 min` on foot from Alameda Point for
+#                        the 10:10 ferry); the app's clock runs up to it and stops there, and
+#                        the status bar shows its time
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)
 #   IPHONE_TYPE          default "iPhone 16 Plus" (1290x2796, APP_IPHONE_67);
 #                        "iPhone 17 Pro Max" gives 1320x2868, also accepted as APP_IPHONE_67
 #   IPAD_TYPE            default "iPad Pro (12.9-inch) (6th generation)" (2048x2732, APP_IPAD_PRO_3GEN_129)
 #   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
-#   STORE_LOCK_NOW       live (default): the lock-screen scene on the real clock and the real
-#                        status-bar time, since the Lock Screen draws an overridden date as if
-#                        the year were 2000; run it during service hours (a boat within 8 h).
-#                        pinned: at STORE_NOW like the rest (the date reads wrong).
+#   STORE_LEAD           seconds the app's clock runs before it stops at the instant (default 60)
+#   STORE_LOCK_NOW       pinned (default): the lock-screen scene at STORE_NOW like the rest (the
+#                        Lock Screen draws the overridden date as if the year were 2000: Fri
+#                        Dec 8 for Tue Dec 8 2026). live: the real clock and status bar,
+#                        during service hours.
 #   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
 #                        that runs one Apple build or test at a time
 #   KEEP=1               keep the simulators
@@ -55,7 +59,7 @@ while [ $# -gt 0 ]; do
     --languages) LANGUAGES=$2; shift 2 ;;
     --scenes) SCENES=$2; shift 2 ;;
     --skip-build) BUILD=0; shift ;;
-    -h | --help) sed -n '2,33p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,42p' "$0"; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -70,19 +74,19 @@ IPHONE_TYPE=${IPHONE_TYPE:-iPhone 16 Plus}
 IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 
 # The story, in order (the files are numbered by it). Each name is a
-# `StoreScreenshots.Scene`; `dark` runs last, on its own, with the simulator
-# in dark appearance, and `lock-screen` last on the real clock. WhenBoat's:
-# the answer on foot from Alameda Point, the reminder sheet, the alert set
-# and the Live Activity on the Lock Screen, the journey line by bike a mile
-# from Larkspur, Golden Gate Ferry's Larkspur timetable, and Larkspur in dark
-# mode.
-# TODO(mode picker): when the main-screen travel-mode picker merges, put
-# `mode-picker` after `answer` in the WhenBoat lists (iPhone and iPad).
+# `StoreScreenshots.Scene`; `dark` runs on its own with the simulator in dark
+# appearance, and `lock-screen` last, also dark (the default wallpaper's
+# dark, calm variant). WhenBoat's: the answer on foot from Alameda Point with
+# Walk in the mode row, Bike tapped in the mode row there (the answer, the
+# journey line and the footnote by bike), the reminder sheet, the Live
+# Activity on the Lock Screen, Golden Gate Ferry's Larkspur timetable, and
+# Larkspur in dark mode. (`bike`, a ride a mile from Larkspur, is still a
+# scene, out of the default story.)
 scenes_for() { # <app> <device>
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
   case "$1/$2" in
-    whenboat/iphone) echo answer,reminder,lock-screen,bike,timetable,dark ;;
-    whenboat/ipad) echo answer,reminder,bike,timetable,dark ;;
+    whenboat/iphone) echo answer,mode-picker,reminder,lock-screen,timetable,dark ;;
+    whenboat/ipad) echo answer,mode-picker,reminder,timetable,dark ;;
     woodstock/*) echo towards-oakland,towards-alameda,reminder,timetable,dark ;;
   esac
 }
@@ -150,7 +154,10 @@ PY
 
 # status_bar <udid> <ISO instant|real>: full battery and signal, and the
 # instant's wall-clock time (two calls: the iPad's status bar draws its date
-# only with the time on its own), or the real time.
+# only with the time on its own), or the real time. The Lock Screen's big
+# clock follows it too, but draws its date as if the year were 2000 (Tue Dec
+# 8 2026 reads Fri Dec 8): that date is the one thing in the set that isn't
+# the store instant's.
 status_bar() {
   xcrun simctl status_bar "$1" clear
   xcrun simctl status_bar "$1" override --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3 \
@@ -192,7 +199,7 @@ run_ios() { # <app> <device>
     local tag="$app-$device-$lang"
     say "$tag: $scenes"
     local udid
-    udid=$(xcrun simctl create "WB store $tag $$" "$type") || die "can't create a $type simulator"
+    udid=$(xcrun simctl create "wb-store-$tag-$$" "$type") || die "can't create a $type simulator"
     SIMS+=("$udid")
     # The device language first (SpringBoard, the Lock Screen and the widgets follow it), then a reboot.
     xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -213,11 +220,12 @@ run_ios() { # <app> <device>
     for scene in "${list[@]}"; do
       case $scene in dark) dark+=(dark) ;; lock-screen) lock+=(lock-screen) ;; *) light+=("$scene") ;; esac
     done
-    # Three test runs: the light scenes at the pinned instant, dark mode, then
-    # the Lock Screen on the real clock (its big clock ignores the status bar's
-    # time and draws the date as if the year were 2000). The Lock Screen goes
-    # last: a dark run after it once came up on the real clock.
-    local pass names
+    # Three test runs: the light scenes, dark mode, then the Lock Screen (dark
+    # too: the default wallpaper's calm, dark variant), all at the store
+    # instant. The Lock Screen goes last: a dark run after it once came up on
+    # the real clock.
+    local pass names expect
+    expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app") || die "store-expect.py failed"
     for pass in light dark lock; do
       case $pass in
         light) names=$(IFS=,; echo "${light[*]:-}") ;;
@@ -225,12 +233,13 @@ run_ios() { # <app> <device>
         dark) names=$(IFS=,; echo "${dark[*]:-}") ;;
       esac
       [ -n "$names" ] || continue
-      status_bar "$udid" "$([ $pass = lock ] && [ "${STORE_LOCK_NOW:-live}" = live ] && echo real || echo "$now")"
-      xcrun simctl ui "$udid" appearance "$([ $pass = dark ] && echo dark || echo light)"
+      status_bar "$udid" "$([ $pass = lock ] && [ "${STORE_LOCK_NOW:-pinned}" = live ] && echo real || echo "$now")"
+      xcrun simctl ui "$udid" appearance "$([ $pass = light ] && echo light || echo dark)"
       local rc=0
       with_lock env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
         TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
-        TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-live}" \
+        TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-pinned}" \
+        TEST_RUNNER_WB_STORE_LEAD="${STORE_LEAD:-60}" TEST_RUNNER_WB_STORE_EXPECT="$expect" \
         xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
         -resultBundlePath "$res.$pass.xcresult" -only-testing:"$scheme/StoreScreenshots/testStoreScenes" \
         >"$OUT/logs/$tag-$pass.log" 2>&1 || rc=$?

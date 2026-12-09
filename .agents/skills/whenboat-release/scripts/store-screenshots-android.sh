@@ -7,8 +7,10 @@
 # language with the per-app locale (`cmd locale set-app-locales`), places the
 # rider with `emu geo fix`, and drives the debug build through uiautomator.
 # Every tap names a string resource, read from the app's own strings.xml for
-# that language (store-android-ui.py), so every language runs the same steps.
-# The emulator and its AVD are deleted at the end.
+# that language (store-android-ui.py), so every language runs the same steps,
+# and each scene checks its words from the engine catalog (store-expect.py)
+# before its shot. The home screen gets a calm wallpaper and no other apps'
+# icons. The emulator and its AVD are deleted at the end.
 #
 #   store-screenshots-android.sh [options] <out-dir>
 #
@@ -18,7 +20,8 @@
 #   --port 5610                 (an even console port no other emulator uses)
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
-# Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: `Leave in 12 min` on foot),
+# Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: the status bar's 9:28;
+# each shot is taken at 9:28:00, `Leave in 17 min` on foot for the 10:10 ferry, as on Apple),
 # STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
@@ -64,13 +67,18 @@ IMAGE=${SYSTEM_IMAGE:-system-images;android-36;google_apis;arm64-v8a}
 SERIAL=emulator-$PORT
 AVD=wb-store-$PORT-$$
 
-# The story, in order (see `scene` below).
-# TODO(mode picker): when the main-screen travel-mode picker merges, add a
-# `mode-picker` scene after `answer` for WhenBoat (and a step in `scene`).
+# The story, in order (see `scene` below). WhenBoat's: the answer on foot
+# from Alameda Point (Walk in the mode row), Bike tapped in the mode row
+# there, the reminder sheet, the live countdown in the shade, the widget on a
+# calm home screen, and the full timetable; the widget and the timetable
+# show the main screen's leave time (the rider's own minutes to Seaplane
+# Lagoon set to the walk's 20, as `Bus or another way` asks them). `bike` (a
+# ride from the West End, set in Settings) is still a scene, out of the
+# default story.
 scenes_for() {
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
   case $1 in
-    whenboat) echo answer,bike,reminder,live-update,widget,timetable ;;
+    whenboat) echo answer,mode-picker,reminder,live-update,widget,timetable ;;
     woodstock) echo towards-oakland,towards-alameda,reminder,widget,timetable,dark ;;
   esac
 }
@@ -89,7 +97,7 @@ android_locale() {
 }
 
 # Places (lon lat for `geo fix`). Shots show only the engine's distance and time.
-ALAMEDA_POINT="-122.2930 37.7760"   # a walk from Seaplane Lagoon
+ALAMEDA_POINT="-122.2935 37.7778"   # 20 min on foot from Seaplane Lagoon, 11 by bike (as on Apple)
 WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
 ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
 JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
@@ -148,12 +156,20 @@ A shell settings put global window_animation_scale 0.5
 A shell settings put global sysui_demo_allowed 1
 demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 
+# epoch <ISO instant>: seconds since 1970.
+epoch() { date -j -f "%Y-%m-%dT%H:%M:%S%z" "${1:0:19}$(echo "${1:19}" | tr -d :)" +%s; }
+# shift_instant <ISO instant> <seconds>: the instant moved, written in its own offset.
+shift_instant() {
+  local off=${1:19}
+  TZ="UTC$([ "${off:0:1}" = - ] && echo + || echo -)${off:1}" date -j -r $(($(epoch "$1") + $2)) +"%Y-%m-%dT%H:%M:%S$off"
+}
 # set_clock <ISO instant>: the emulator's wall clock (Pacific) and the status bar's.
 set_clock() {
   local t=$1 # 2026-12-08T09:41:00-08:00
   A shell date "${t:5:2}${t:8:2}${t:11:2}${t:14:2}${t:0:4}.${t:17:2}" >/dev/null
   demo enter
-  demo clock -e hhmm "${t:11:2}${t:14:2}"
+  # The status bar keeps the store minute (NOW) while the clock runs up to it.
+  demo clock -e hhmm "${NOW:11:2}${NOW:14:2}"
   demo battery -e level 100 -e plugged false
   demo network -e wifi show -e level 4 -e fully true
   demo network -e mobile hide
@@ -168,6 +184,44 @@ echo "$ALAMEDA_POINT" >"$PLACE"
 FEEDER=$!
 disown "$FEEDER" 2>/dev/null || true
 trap 'rm -f "$PLACE"; kill $FEEDER 2>/dev/null; cleanup' EXIT
+# A calm home screen for the widget: a plain night-sky wallpaper (home and
+# lock), written where the wallpaper service reads it at its next start (the
+# framework restart below), and no other apps' icons in the dock (disabled on
+# this throwaway emulator only; the launcher's search bar stays).
+calm_home() {
+  local png="$OUT/raw/calm-wallpaper.png"
+  "$IMG" wallpaper "$png" 1080 2160 || return 1
+  A push "$png" /data/local/tmp/wb-wallpaper.png >/dev/null
+  A shell 'for f in wallpaper wallpaper_orig wallpaper_lock wallpaper_lock_orig; do
+      cp /data/local/tmp/wb-wallpaper.png /data/system/users/0/$f; chown system:system /data/system/users/0/$f; chmod 600 /data/system/users/0/$f
+    done; rm -f /data/system/users/0/wallpaper_info.xml.bak'
+  local p
+  for p in com.google.android.dialer com.android.dialer com.google.android.apps.messaging com.android.messaging \
+    com.google.android.gm com.android.chrome com.android.camera2 com.google.android.GoogleCamera \
+    com.google.android.googlequicksearchbox com.google.android.as; do
+    A shell pm disable-user --user 0 "$p" >/dev/null 2>&1 || true
+  done
+  # (com.google.android.as fills an empty dock with suggested apps.) The
+  # package states reach the disk a few seconds later: wait before the restart.
+  sleep 15
+  A shell "setprop ctl.restart zygote"
+  wait_system
+  # A fresh launcher: its default dock, whose apps are gone, and no cached suggestions.
+  A shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+  A shell input keyevent HOME
+  sleep 5
+}
+# wait_system: after a framework restart, until SystemUI is back.
+wait_system() {
+  sleep 15
+  local i
+  for i in $(seq 1 60); do
+    case "$(A shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')" in running) ;; *) A shell pidof com.android.systemui >/dev/null 2>&1 && break ;; esac
+    sleep 3
+  done
+  sleep 10
+  A shell settings put global sysui_demo_allowed 1
+}
 # The emulator's own `Serial console enabled` notification would show in the shade.
 snooze_system() {
   local key
@@ -182,16 +236,11 @@ snooze_system
 system_locale() {
   [ "$(A shell getprop persist.sys.locale | tr -d '\r')" = "$1" ] && return 0
   A shell "setprop persist.sys.locale $1; setprop ctl.restart zygote"
-  sleep 15
-  local i
-  for i in $(seq 1 60); do
-    case "$(A shell getprop init.svc.bootanim 2>/dev/null | tr -d '\r')" in running) ;; *) A shell pidof com.android.systemui >/dev/null 2>&1 && break ;; esac
-    sleep 3
-  done
-  sleep 10
-  A shell settings put global sysui_demo_allowed 1
+  wait_system
   snooze_system
 }
+calm_home || say "calm home screen not set (logs)"
+snooze_system
 
 # --- UI steps -----------------------------------------------------------------
 XML="$OUT/raw/ui.xml"
@@ -239,12 +288,51 @@ scroll_to_str() {
   done
   tap_text "$text" 2 "$1"
 }
-shot() { # <file>
+shot() { # <file> [scene: check its headline first]
+  # Every shot in the same minute: wait for the running clock to reach SHOT_AT
+  # (setting it forward would age the fixes past bike's 90 s, and back would
+  # put them in the future).
+  wait_clock "$SHOT_AT" || touch "$OUT/raw/.failed"
   sleep "${STORE_SETTLE:-3}"
+  if [ -n "${2:-}" ]; then expect_words "$2" shot || touch "$OUT/raw/.failed"; fi
   A exec-out screencap -p >"$1.raw.png"
   "$IMG" flatten "$1.raw.png" "$1" && rm "$1.raw.png"
 }
 launch() { A shell am start -W -n "$ACTIVITY" >/dev/null; sleep 3; }
+# wait_clock <ISO instant>: waits until the emulator's clock reaches it; 1
+# if it was already a minute or more past (the shot would show another minute).
+wait_clock() {
+  local want have
+  want=$(epoch "$1")
+  have=$(A shell date +%s | tr -d '\r')
+  if [ $((have - want)) -ge 55 ]; then
+    echo "   the clock is $((have - want)) s past $1 already" >&2
+    return 1
+  fi
+  [ "$have" -lt "$want" ] && sleep $((want - have + 1))
+  return 0
+}
+# expect_words <scene>: waits (up to 60 s) until every word store-expect.py
+# names for the scene is on screen; 1 (and a dump) if one never shows.
+expect_words() { # <scene> [shot]
+  local word i ok
+  for ((i = 0; i < 60; i += 3)); do
+    dump
+    ok=1
+    while IFS= read -r word; do
+      [ -n "$word" ] || continue
+      $UI contains "$XML" "$word" || { ok=0; break; }
+    done < <(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" "$1" ${2:-})
+    [ $ok = 1 ] && return 0
+    sleep 3
+  done
+  echo "   $1${2:+ $2}: missing \"$word\"" >&2
+  cp "$XML" "$OUT/raw/$TAG-$1${2:+-$2}-words.xml"
+  $UI dump "$XML" >"$OUT/raw/$TAG-$1${2:+-$2}-words.txt" || true
+  return 1
+}
+# segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
+segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
 # The main screen shows the gear (its content description is the Settings string).
 on_main() { dump; $UI has "$XML" "$(str settings)"; }
 wait_main() { # [timeout s]
@@ -288,7 +376,16 @@ scene() {
     answer)
       place "$ALAMEDA_POINT"
       relaunch
-      shot "$file" ;;
+      expect_words answer || { relaunch; expect_words answer; } || touch "$OUT/raw/.failed"
+      shot "$file" answer ;;
+    mode-picker)
+      # Bike, tapped in the row at the answer's place; Walk again after the shot.
+      relaunch
+      segment gettingThere.bike.label
+      expect_words mode-picker || touch "$OUT/raw/.failed"
+      shot "$file" mode-picker
+      segment gettingThere.walk.label
+      sleep 2 ;;
     towards-oakland)
       place "$ALAMEDA_LANDING"
       relaunch
@@ -303,13 +400,14 @@ scene() {
       relaunch
       shot "$file" ;;
     reminder)
-      to_main
+      relaunch
       tap_str action_remind 20
       sleep 2
       shot "$file" ;;
     live-update)
       # Set the alert from the sheet, then the live countdown in the shade.
-      on_main && tap_str action_remind 20 && sleep 2
+      relaunch
+      tap_str action_remind 20 && sleep 2
       scroll_to_str set_reminder
       sleep 3
       A shell input keyevent HOME
@@ -319,6 +417,16 @@ scene() {
       shot "$file"
       A shell cmd statusbar collapse ;;
     widget)
+      # The widget follows the rider's own minutes (by design): set them to the
+      # walk's 20 as `Bus or another way` asks them, then Walk again, so the
+      # widget, the main screen and the timetable say the same leave time.
+      relaunch
+      segment gettingThere.other.label
+      sleep 2
+      tap_text "$(str minutes_short | sed 's/%1\$d/20/')" 20 minutes-20
+      sleep 1
+      segment gettingThere.walk.label
+      expect_words widget || touch "$OUT/raw/.failed"
       # Pinned once per emulator; a later language's run redraws the same widget.
       if [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; then
         touch "$OUT/raw/.widget-$AVD-$PKG"
@@ -341,8 +449,8 @@ scene() {
       sleep 6
       shot "$file" ;;
     timetable)
-      launch
-      to_main
+      relaunch
+      expect_words timetable || touch "$OUT/raw/.failed"
       scroll_to_str full_timetable
       sleep 2
       shot "$file"
@@ -382,7 +490,10 @@ for app in ${APPS//,/ }; do
     done
     A shell cmd locale set-app-locales "$PKG" --locales "$(android_locale "$LANG_ID")"
     A shell cmd uimode night no
-    set_clock "$NOW"
+    # The first run ten minutes early: nothing the app keeps is ever "later"
+    # than a scene's clock (a fix or visit from later held the first scene's
+    # answer at the setup's minute).
+    set_clock "$(shift_instant "$NOW" -600)"
     place "$([ "$FLAVOR" = woodstock ] && echo "$ALAMEDA_LANDING" || echo "$ALAMEDA_POINT")"
     launch
     # The first run's ask (Use my location), then `Getting there` answered (Walk):
@@ -395,7 +506,12 @@ for app in ${APPS//,/ }; do
     n=0
     for s in "${scenes[@]}"; do
       n=$((n + 1))
-      set_clock "$NOW"
+      # Each scene's clock starts 2 min before the status bar's minute and the
+      # shot waits for that minute (SHOT_AT) once the place has settled.
+      # Every scene starts with a cold launch: after the clock goes back, the
+      # app must not hold a fix from "later".
+      set_clock "$(shift_instant "$NOW" -120)"
+      SHOT_AT=$NOW
       rm -f "$OUT/raw/.failed"
       (scene "$s" "$dest/$(printf %02d "$n")-$s.png") >>"$OUT/logs/$TAG.log" 2>&1 || touch "$OUT/raw/.failed"
       if [ -f "$OUT/raw/.failed" ]; then

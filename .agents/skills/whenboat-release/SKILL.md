@@ -65,7 +65,12 @@ $S/store-screenshots-android.sh --languages en,es --port 5610 $OUT
 ```
 
 Every script defaults to all six languages (`en,es,zh-Hant,zh-Hans,vi,tl`)
-and the 1.1 story; `--scenes` overrides it. Then open every PNG.
+and the 1.1 story (the answer, the mode row with Bike tapped, the reminder,
+the Lock Screen or the live countdown, the widget, the timetable, dark);
+`--scenes` overrides it. Each scene checks its words from the engine
+catalog in that language before its shot (`store-expect.py`): NEAR YOU,
+the journey line, the answer and the footnote, at the same pinned minute
+(9:28, the 10:10 ferry). Then open every PNG.
 
 Run them from the main checkout or any worktree; every script reads the
 env file itself. `ASC_DRY_RUN=1` prints writes without sending them.
@@ -80,8 +85,9 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 ## What has been exercised
 
 Store screenshots (2026-12-08): `store-screenshots-apple.sh` on iPhone 6.7"
-and `store-screenshots-android.sh` on a 1080x2160 emulator, WhenBoat, en and
-es. The iPad, Woodstock and Mac paths are written but not yet run.
+and `store-screenshots-android.sh` on a 1080x2160 emulator, WhenBoat, en, es
+and zh-Hant, with the mode-row scene. The iPad, Woodstock and Mac paths are
+written but not yet run with this story.
 
 The scratch versions of these scripts shipped builds 1 to 3. Build 4's
 What to Test note went in with `asc.mjs what-to-test` (2026-12-08,

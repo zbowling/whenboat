@@ -8,6 +8,9 @@ the same steps drive every language.
   store-android-ui.py text <repo> <flavor> <lang> <name>     print the string
   store-android-ui.py find <ui.xml> <text> [desc|text|any]   print "x y" of the first match
   store-android-ui.py has <ui.xml> <text>                    exit 0 if any node shows it
+  store-android-ui.py contains <ui.xml> <text>               exit 0 if any node's text or description contains it
+  store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
+                                                             segment names: gettingThere.bike.label)
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
   store-android-ui.py confirm <ui.xml> <app package>         "x y" of a system dialog's positive
                                                              button (the last labelled one), any language
@@ -80,6 +83,18 @@ def find(ui, wanted, where="any"):
     return None
 
 
+def contains(ui, wanted):
+    wanted = wanted.strip()
+    return any(wanted in (n.get("text") or "") or wanted in (n.get("content-desc") or "") for n, _ in nodes(ui))
+
+
+def engine(repo, lang, key):
+    import json
+
+    with open(os.path.join(repo, "service", "fixtures", "strings", f"{lang}.json"), encoding="utf-8") as f:
+        return json.load(f)["strings"][key]
+
+
 def confirm(ui, app):
     best = None
     for n, b in nodes(ui):
@@ -101,6 +116,10 @@ def main(a):
         print(*hit)
     elif a[0] == "has":
         sys.exit(0 if find(a[1], a[2]) else 1)
+    elif a[0] == "contains":
+        sys.exit(0 if contains(a[1], a[2]) else 1)
+    elif a[0] == "engine":
+        print(engine(a[1], a[2], a[3]))
     elif a[0] == "confirm":
         hit = confirm(a[1], a[2])
         if not hit:
