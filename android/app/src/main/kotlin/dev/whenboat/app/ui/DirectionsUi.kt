@@ -29,8 +29,8 @@ data class DirectionsUi(
 
 /**
  * The button for FROM ([fromId], named [fromName]) in the way the rider
- * gets there ([gettingThere], the stored id as is: a leftover `auto` or an
- * unknown id walks), or null when the travel table has no point for FROM
+ * gets there ([gettingThere]: FROM's way as the mode row shows it,
+ * `AppSettings.shownGettingThere`; an unknown id walks), or null when the travel table has no point for FROM
  * (none loaded yet, a terminal newer than the table): then there is no
  * button, and nothing says why.
  */

@@ -1201,8 +1201,11 @@ pinned by `service/fixtures/directions/cases.json`.
   `directions.label` and `aria-describedby` a hidden `#directions-hint`
   (`directions.hint.opensNewTab`). No script on the click, so middle-click
   and copy link work. A focused link keeps the focus when a redraw moves it.
-- **The way and the point:** the stored `prefs.gettingThere` as it is (a
-  leftover `auto` walks), and `terminals[from]` of the travel table (never
+- **The way and the point:** the way of getting to FROM as the mode row
+  shows it (`settingFor(from)`, prefs.ts `terminalSide`: FROM's own way,
+  else the default; `other`, so transit, where the rider reaches FROM their
+  own way; an id this build doesn't know walks; per terminal since 1.1),
+  and `terminals[from]` of the travel table (never
   a `slug@source` entry, own keys only). No table yet, a failed load or a
   FROM the table doesn't hold: no link, nothing said.
 - **The table:** `loadTravel` in `main.ts` is the one loader, shared with

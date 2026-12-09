@@ -8,6 +8,7 @@
 // there, and every tap opened the last timetable row's sheet.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openBoard } from "./support/board";
+import { serveTravelTable } from "./support/geo";
 import { COMMUTE_PREFS } from "./support/mock-data";
 
 const SHUTTLE = "/?from=alameda-bohol-circle&to=jack-london-water-shuttle";
@@ -54,6 +55,46 @@ test("a tap on Settings, the ask or the answer never opens a reminder sheet", as
   await tapAt(page, page.locator("#open-settings"));
   await expect(page.locator("#settings")).toBeVisible();
   await expect(reminder(page)).toBeHidden();
+  expect(problems).toEqual([]);
+});
+
+test("the directions link and the rows never take each other's taps", async ({ page, context }) => {
+  // Google Maps, picked in Settings: WebKit hands a maps.apple.com link to
+  // the Maps app rather than a tab, so the new tab is checked with Google's.
+  // Its site is answered in this context: nothing reaches Google.
+  await context.route("https://www.google.com/**", (r) =>
+    r.fulfill({ status: 200, contentType: "text/html", body: "<title>maps</title>" }),
+  );
+  await serveTravelTable(page);
+  const { problems } = await openBoard(page, { prefs: { schema: 9, directionsApp: "googleMaps" } });
+  const link = page.locator("#directions");
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  expect(href).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//);
+  // Whether the page's own handlers cancelled the last click (read after they all ran).
+  await page.evaluate(() =>
+    window.addEventListener("click", (e) => {
+      document.documentElement.dataset.lastClickPrevented = String(e.defaultPrevented);
+    }),
+  );
+
+  // The link's tap opens its map in a new tab, and never a reminder sheet.
+  const [popup] = await Promise.all([page.waitForEvent("popup"), tapAt(page, link)]);
+  await popup.waitForLoadState();
+  expect(popup.url()).toBe(href);
+  await popup.close();
+  await expect(page.locator("html")).toHaveAttribute("data-last-click-prevented", "false");
+  await settle(page);
+  await expect(reminder(page)).toBeHidden();
+
+  // A row's tap opens its sheet, and never a new tab.
+  let popups = 0;
+  page.on("popup", () => popups++);
+  await tapAt(page, page.locator("#rows tbody tr:has(.row-btn)").first().locator("td.l"));
+  await expect(reminder(page)).toBeVisible();
+  await closeReminder(page);
+  await settle(page);
+  expect(popups).toBe(0);
   expect(problems).toEqual([]);
 });
 

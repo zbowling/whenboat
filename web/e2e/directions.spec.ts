@@ -212,6 +212,40 @@ test("the language switch relabels the link and the Settings row", async ({ page
   await expect(link(page)).toHaveAccessibleDescription("在新分頁開啟Google 地圖");
 });
 
+test("the way is FROM's own: each terminal's way, the default where it has none, transit where the rider goes their own way", async ({
+  page,
+}) => {
+  // San Francisco by bike (its own way); Alameda Seaplane has none, so the default Walk.
+  await open(page, {
+    table: { dock: "sf-ferry-building", shore: "alameda-seaplane" },
+    prefs: { terminals: { "sf-ferry-building": { typedMinutes: null, ownTime: false, gettingThere: "bike" } } },
+  });
+  await expect(detail(page)).toHaveText(/5:20 ferry/);
+  await expectLink(
+    page,
+    "https://www.google.com/maps/dir/?api=1&destination=37.797500%2C-122.395700&travelmode=bicycling",
+    "Google Maps",
+  );
+  await page.locator("#flip").click();
+  await expect(page.locator("#from")).toHaveValue("alameda-seaplane");
+  await expect(link(page)).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/dir/?api=1&destination=37.791400%2C-122.395800&travelmode=walking",
+  );
+});
+
+test("a terminal reached the rider's own way is Bus or another way: transit to the gate, whatever its stored way", async ({
+  page,
+}) => {
+  await open(page, {
+    prefs: { terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: true, gettingThere: "drive" } } },
+  });
+  await expect(link(page)).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/dir/?api=1&destination=37.797500%2C-122.395700&travelmode=transit",
+  );
+});
+
 test("no link for a FROM the table doesn't hold; it follows a swap to a FROM it does", async ({ page }) => {
   // t-dock stands for Alameda Seaplane only: San Francisco has no point.
   await open(page, { table: { dock: "alameda-seaplane", shore: "oakland" } });

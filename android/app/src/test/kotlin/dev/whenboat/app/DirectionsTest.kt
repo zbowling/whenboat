@@ -22,6 +22,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.whenboat.app.data.DriverDefaults
 import dev.whenboat.app.data.TerminalDefaults
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.settings.AppSettings
+import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.ui.DIRECTIONS_TAG
 import dev.whenboat.app.ui.DirectionsUi
@@ -121,6 +123,30 @@ class DirectionsTest {
         assertEquals(ui("walk"), ui("hovercraft"))
     }
 
+    /**
+     * The way is FROM's own, as the mode row shows it (per terminal since 1.1): Drive chosen at San Francisco
+     * drives there while the default stays Walk; a terminal with no way of its own takes the default; one the
+     * rider reaches their own way is `Bus or another way`, so transit.
+     */
+    @Test
+    fun theWayIsFromsOwn() {
+        fun linkFrom(settings: AppSettings): String {
+            val state = mainUiState(TripDemo.inputs(at1648, settings = settings, spot = TripDemo.downtown), null)
+            assertEquals(sf, state.route?.from?.id)
+            return assertNotNull(state.directions).googleMaps
+        }
+        val terminal = { way: String?, own: Boolean -> TerminalTime(gettingThere = way, ownTime = own, typedMinutes = 15) }
+        val drive = linkFrom(TripDemo.located.copy(terminals = mapOf(sf to terminal(GettingThere.Drive.wire, false))))
+        assertTrue(drive.endsWith("travelmode=driving"), drive)
+        val bike = linkFrom(TripDemo.located.copy(gettingThere = GettingThere.Bike.wire))
+        assertTrue(bike.endsWith("travelmode=bicycling"), bike)
+        val elsewhere =
+            linkFrom(TripDemo.located.copy(terminals = mapOf(TripDemo.SEAPLANE to terminal(GettingThere.Drive.wire, false))))
+        assertTrue(elsewhere.endsWith("travelmode=walking"), "another terminal's Drive isn't FROM's: $elsewhere")
+        val ownWay = linkFrom(TripDemo.located.copy(terminals = mapOf(sf to terminal(GettingThere.Drive.wire, true))))
+        assertTrue(ownWay.endsWith("travelmode=transit"), ownWay)
+    }
+
     @Test
     fun noPointForFromIsNoButton() {
         assertNull(directionsUi(DriverDefaults.None, sf, sfName, "walk"))
@@ -138,7 +164,7 @@ class DirectionsTest {
         assertTrue(zh.geo.endsWith("(%E8%88%8A%E9%87%91%E5%B1%B1%E6%B8%A1%E8%BC%AA%E5%A4%A7%E5%BB%88)"), zh.geo)
     }
 
-    /** The main screen's state: FROM's point in the stored way; a flip moves it to the new FROM. */
+    /** The main screen's state: FROM's point in FROM's way; a flip moves it to the new FROM. */
     @Test
     fun theMainScreenPointsAtFromAndFollowsAFlip() {
         val seeded = TripDemo.located.copy(seed = TripSeed(TripDemo.SEAPLANE, TripDemo.SF))

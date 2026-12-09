@@ -42,11 +42,20 @@ extension AppModel {
         return driverDefaultsTable(config)
     }
 
+    /// The way of getting to `from` as the mode row shows it (`shownGettingThere`):
+    /// `Bus or another way` where the rider reaches it their own way, else its
+    /// own choice, else the default. Directions open the map app in this way.
+    func shownGettingThere(from: String) -> GettingThere {
+        if settings.terminals[from]?.ownTime == true { return .other }
+        return settings.gettingThere(from: from)
+    }
+
     /// The button for `state`'s FROM terminal, or nil: the table has no point for it (or isn't read yet).
     func directionsControl(_ state: ClockState) -> DirectionsControl? {
+        let way = shownGettingThere(from: state.from.id).rawValue
         guard
             let target = DirectionsTarget(
-                terminalId: state.from.id, name: state.from.name, gettingThere: settings.gettingThere, layers: directions.layers)
+                terminalId: state.from.id, name: state.from.name, gettingThere: way, layers: directions.layers)
         else { return nil }
         let flow = directions
         let words = flow.words(target, lang: lang)

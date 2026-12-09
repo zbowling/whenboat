@@ -2256,10 +2256,11 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
 - **The point and link:** `DriverDefaults` (read once from the bundled
   travel table, whatever the location switch says) now keeps each
   terminal's three `pointsE6` lists; `directionsUi` (`DirectionsUi.kt`)
-  asks `:core Directions.point` with the **stored** `Getting there`
-  (`AppSettings.gettingThere` as is, so a leftover `auto` walks; an
-  own-time FROM still routes in the stored way, as on the other platforms)
-  and builds the `googleMaps` and `geo` links with `:core Directions.link`.
+  asks `:core Directions.point` with the way of getting to FROM as the
+  mode row shows it (`AppSettings.shownGettingThere`, per terminal since
+  1.1: FROM's own way, else the default; `Bus or another way`, so transit,
+  at a FROM the rider reaches their own way; an id this build doesn't know
+  walks), as on Apple and the web board, and builds the `googleMaps` and `geo` links with `:core Directions.link`.
   No point for FROM (no table yet, a terminal newer than the table): no
   button.
 - **A tap:** `MainActions.onDirections` → `openDirections` (`OpenDirections.kt`):
@@ -2268,7 +2269,10 @@ Symbols `directions`, drawn in the house line style), `ink2`, no label.
   Google link with no flag. `startFirst` tries each, catching
   `ActivityNotFoundException`; none: nothing happens. No chooser, no
   `<queries>`, nothing stored or sent to WhenBoat.
-- Tests: `DirectionsTest` (the model in each way, the leftover `auto`, the
+- Tests: `DirectionsTest` (the model in each way, the leftover `auto`,
+  FROM's own way (`theWayIsFromsOwn`: Drive at San Francisco drives, the
+  default Bike bikes, Seaplane's Drive isn't FROM's, an own-way FROM is
+  transit), the
   words in Spanish and Traditional Chinese, a flip, the chain with a fake
   start and with Robolectric's `ShadowPackageManager` + `checkActivities`,
   the button's semantics, 48 dp target and fake opener in both placements),

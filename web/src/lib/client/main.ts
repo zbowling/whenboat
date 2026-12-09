@@ -2092,7 +2092,9 @@ export function boot() {
   /**
    * Directions to the FROM terminal (docs/design/directions.md, "Web board"):
    * the engine's link to the terminal's access point in the travel table, in
-   * the stored way of getting there, for the app Settings names (else Apple
+   * the way of getting to FROM the mode row shows (`settingFor`: its own
+   * way, else the default; `other`, so transit, where the rider reaches it
+   * their own way), for the app Settings names (else Apple
    * Maps on Apple devices and Google Maps elsewhere, from the user agent,
    * read here and never sent). At the end of the journey line while it
    * shows, else after the FROM name. The table is fetched once per page
@@ -2114,7 +2116,7 @@ export function boot() {
           table: travel,
           from,
           name: ref(from).name,
-          gettingThere: prefs.gettingThere,
+          gettingThere: settingFor(from),
           saved: prefs.directionsApp,
           userAgent: navigator.userAgent,
           lang: uiLang(),

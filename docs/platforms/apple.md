@@ -2206,8 +2206,11 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
   `pointsE6` once, off the main thread, when the main view first shows
   (`AppModel.directionsVisible`; demo mode's synthetic table, Debug
   `-WBTravelTable`, else the bundled one, which the Mac now reads too);
-  `DirectionsTarget(terminalId:…)` picks the way's point (`Directions.point`).
-  No table or no entry (a terminal newer than the table): no button.
+  `DirectionsTarget(terminalId:…)` picks the way's point (`Directions.point`)
+  for the way of getting to FROM as the mode row shows it
+  (`AppModel.shownGettingThere(from:)`, per terminal since 1.1: FROM's own
+  way, else the default; `Bus or another way`, so transit, at a FROM the
+  rider reaches their own way). No table or no entry (a terminal newer than the table): no button.
   Since `tt-261205-d59d4878` the table has Treasure
   Island and Tiburon's 21 Main Street too.
 - **A tap:** `DirectionsFlow` (WhenBoatKit). iPhone and iPad: the installed
@@ -2234,7 +2237,9 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
   and opener: one app opens, more ask, a pick saves, Cancel doesn't, Waze
   only for a drive, the Mac never asks, the shipped table's points, the
   stored choice, the source and Info.plist checks), and the UI tests
-  `DirectionsTests` and `WoodstockDirectionsTests`
+  `DirectionsTests` (with `testTheWayIsFromsOwn`: Drive chosen at San
+  Francisco opens Apple Maps driving, Alameda Seaplane after the swap
+  walks) and `WoodstockDirectionsTests`
   (`apple/scripts/directions-acceptance.sh`: a new iPhone and iPad, then
   screenshots light, dark, AX5, Spanish and Traditional Chinese). Debug
   `-WBMapApps none|googleMaps|waze|googleMaps,waze` stands in for the

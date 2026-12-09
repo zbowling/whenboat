@@ -109,6 +109,23 @@ final class DirectionsTests: XCTestCase {
         opened(app, 1, "appleMaps transit 37.795500,-122.393700")
     }
 
+    /// The way is FROM's own (remembered per terminal): Drive chosen at San
+    /// Francisco on the mode row opens Apple Maps driving there; after the
+    /// swap, Alameda Seaplane keeps the default Walk, and its directions walk.
+    func testTheWayIsFromsOwn() throws {
+        let app = launch(["-WBFixedLocation", Self.demoLocation, "-WBMapApps", "none"])
+        let row = app.segmentedControls["getting-there"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.buttons["Drive"].tap()
+        directions(app).tap()
+        opened(app, 1, "appleMaps driving 37.795500,-122.393700")
+        app.buttons["Switch direction"].tap()
+        let seaplane = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Directions to Alameda Seaplane'")).firstMatch
+        XCTAssertTrue(seaplane.waitForExistence(timeout: 5), "now from Alameda Seaplane")
+        seaplane.tap()
+        opened(app, 2, "appleMaps walking 37.776400,-122.295900")
+    }
+
     /// The flip: the button follows the new FROM.
     func testFollowsTheSwap() throws {
         let app = launch(["-WBMapApps", "none"])

@@ -53,7 +53,7 @@ export function directionsTarget(o: {
   table: TravelTable | null | undefined;
   from: string;
   name: string;
-  /** The stored `Getting there` id, as it is (a leftover `auto` walks). */
+  /** The way of getting to FROM, as the mode row shows it (main.ts `settingFor`; an id this build doesn't know walks). */
   gettingThere: string;
   saved: WebDirectionsChoice | null | undefined;
   userAgent: string;

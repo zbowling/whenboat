@@ -537,9 +537,7 @@ extension AppModel {
     /// setting says, and the journey line says so), else the way of getting to
     /// FROM (its own choice, else the default; per terminal since 2026-12-08).
     var shownGettingThere: GettingThere {
-        guard let from = state?.from.id else { return GettingThere(setting: settings.gettingThere) }
-        if settings.terminals[from]?.ownTime == true { return .other }
-        return settings.gettingThere(from: from)
+        state.map { shownGettingThere(from: $0.from.id) } ?? GettingThere(setting: settings.gettingThere)
     }
 
     /// Settings' `Getting there`: the trip's FROM's way, named by `From {terminal}` (`gettingThereFromName`).

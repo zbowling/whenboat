@@ -6,6 +6,7 @@ import dev.whenboat.app.here.HereTravel
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
+import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.typedTime
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
@@ -626,7 +627,15 @@ fun mainUiState(
         est = travel?.second?.est,
         paceEffect = travel?.second?.effect,
         journey = journey,
-        // The stored `Getting there`, as every platform reads it for directions (a leftover `auto` walks).
-        directions = directionsUi(inputs.driver, route.from.id, route.from.name, inputs.settings.gettingThere, inputs.lang),
+        // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
+        // reaches it their own way), as every platform reads it for directions.
+        directions =
+            directionsUi(
+                inputs.driver,
+                route.from.id,
+                route.from.name,
+                inputs.settings.shownGettingThere(route.from.id).wire,
+                inputs.lang,
+            ),
     )
 }

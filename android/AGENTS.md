@@ -298,7 +298,9 @@ advisory banner").
   (`ui/DirectionsButton.kt`); a separate 48 dp target laid over it, since
   the route is one TalkBack element. The point is the travel table's
   (`DriverDefaults.directions`), the links and words `:core Directions`
-  with the stored `gettingThere` (a leftover `auto` walks). A tap is
+  with the way of getting to FROM as the mode row shows it
+  (`AppSettings.shownGettingThere`: its own, else the default; `other` at
+  a FROM reached the rider's own way). A tap is
   `openDirections` (`ui/OpenDirections.kt`): Google Maps in a non-browser
   app, else a `geo:` pin, else the browser; no chooser, nothing stored.
   Tests fake `MainActions.onDirections` and never open a real app.

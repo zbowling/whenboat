@@ -24,7 +24,7 @@ extension Directions {
 public struct DirectionsTarget: Hashable, Sendable {
     /// The terminal's full name: the button's label and Apple Maps' item name.
     public var terminal: String
-    /// The stored `Getting there` id, as is (a leftover `auto` walks).
+    /// The way of getting to FROM as the mode row shows it (`AppModel.shownGettingThere(from:)`); an unknown id walks.
     public var gettingThere: String
     public var point: DirectionsPoint
 
