@@ -102,9 +102,14 @@ export async function runScheduled(
         maxCallsPerHour: cap,
         log,
       });
+      // The join counts (trips placed on the timetable, and updates that weren't)
+      // show on each poll that normalized a trip-updates feed.
+      const joined = r.stats
+        ? ` trips=${r.stats.trips} unknown=${r.stats.unknown} ambiguous=${r.stats.ambiguous} unsupported=${r.stats.unsupported}`
+        : "";
       if (r.status !== "disabled" && r.status !== "outside-hours")
         log(
-          `${region.id} realtime: ${r.status} calls=${r.calls} writes=${r.writes}${r.detail ? ` (${r.detail})` : ""}`,
+          `${region.id} realtime: ${r.status} calls=${r.calls} writes=${r.writes}${joined}${r.detail ? ` (${r.detail})` : ""}`,
         );
       out[region.id] = r;
     } else {

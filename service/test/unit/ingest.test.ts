@@ -54,6 +54,22 @@ describe("511 token per environment", () => {
     }
   });
 
+  it("logs one status line with the join counts, and never the key", async () => {
+    const { store } = await seededStore();
+    const up = fake511({ tu: () => "delay" });
+    const lines: string[] = [];
+    await runScheduled(
+      REALTIME_CRON,
+      store,
+      { REGIONS: "sfbay", ENVIRONMENT: "staging", API_KEY_511_NONPROD: STAGING_KEY },
+      { now: () => MON_1650 + 60_000, fetch: up.fetch, random: () => 0.5, log: (m) => lines.push(m) },
+    );
+    expect(lines).toEqual([
+      matching(/^sfbay realtime: updated calls=2 writes=\d+ trips=\d+ unknown=0 ambiguous=0 unsupported=0$/),
+    ]);
+    expect(lines.join("\n")).not.toContain(STAGING_KEY);
+  });
+
   it("production ignores API_KEY_511_NONPROD", async () => {
     const r = await tick({ ENVIRONMENT: "production", API_KEY_511_NONPROD: STAGING_KEY });
     expect(r.result.status).toBe("disabled");

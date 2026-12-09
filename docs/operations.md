@@ -153,7 +153,7 @@ Without stored logs:
   - `lastFetched`: when each feed was last requested (its schedule). `calls`: every request of the last hour.
   - `lastHeader`: the newest header timestamp accepted per feed. `routes`: 511's route ids learned from trip updates (`SB:OA` → `11114`).
   - Deleting the file is safe: the window, the schedule and the stops start over, and `routes` is learned again from the next trip updates.
-- Each poll logs one status line on the ingest Worker (`sfbay realtime: stopped calls=0 writes=0 (511 refused the API key (HTTP 401); no requests until …)`), and a refusal also logs `sfbay realtime stopped: …` once, when it happens.
+- Each poll logs one status line on the ingest Worker (`sfbay realtime: stopped calls=0 writes=0 (511 refused the API key (HTTP 401); no requests until …)`). A poll that read trip updates adds the join counts: `trips` placed on the timetable, and updates that weren't (`unknown`: trip id or service date not in the day files; `ambiguous`: no start date and two service dates run the trip; `unsupported`: added, unscheduled or duplicated trips), as in `sfbay realtime: updated calls=2 writes=3 trips=29 unknown=0 ambiguous=0 unsupported=0`. A refusal also logs `sfbay realtime stopped: …` once, when it happens.
 - `/health` and `npm run import -- status --s3` (below) cover the static pipeline.
 
 ## Diagnose stale coverage
