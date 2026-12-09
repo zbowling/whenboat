@@ -1,6 +1,7 @@
 # Track continuum study
 
-**Status: study, not approved.** Owner request, 2026-12-08: when you switch
+**Status: study. The recommended direction was approved by the owner on
+2026-12-08; the spec is [`../../track-continuum.md`](../../track-continuum.md).** Owner request, 2026-12-08: when you switch
 between Walk, Bike, Drive and Bus or another way, boats on the panel's
 track disappear and reappear because the rules recalculate which boats make
 sense. Instead, show **all the boats in a continuum**, with the one you're

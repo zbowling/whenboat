@@ -1,0 +1,212 @@
+import { describe, expect, it } from "vitest";
+import { computeAnswer } from "../src/lib/engine/answer";
+import type { Lang, Noun } from "../src/lib/engine/i18n";
+import { parseInstant } from "../src/lib/engine/time";
+import {
+  captionWidest,
+  continuum,
+  continuumLayout,
+  continuumLightHop,
+  continuumLookDelay,
+  continuumWindow,
+  CONTINUUM_BUOY_SLIDE_SECONDS,
+  CONTINUUM_LOOK_LEAD_SECONDS,
+  CONTINUUM_SLIDE_MIN_POINTS,
+  type Rail,
+  TRACK_BEAD_GAP,
+  TRACK_BEAD_HULL_CLEARANCE,
+  TRACK_BEAD_START_BOW,
+  TRACK_BEAD_TO_CENTER,
+  TRACK_BERTH_INSET,
+  TRACK_BOW_TO_CENTER,
+  TRACK_BUOY_FLOAT,
+  TRACK_BUOY_PIER_CLEARANCE,
+  TRACK_DEPARTED_OPACITY,
+  TRACK_DEPARTED_OUT,
+  TRACK_LINGER_MINUTES,
+  TRACK_MIN_WIDTH,
+  TRACK_NARROW_RAIL_POINTS,
+  TRACK_OVERLAP,
+  TRACK_START_BOW,
+  TRACK_WINDOW_BUOY_ROOM_MINUTES,
+  TRACK_WINDOW_HEADWAYS,
+  TRACK_WINDOW_LEAD_ROOM_MINUTES,
+  TRACK_WINDOW_MAX_MINUTES,
+  TRACK_WINDOW_MIN_MINUTES,
+  typicalHeadwayMinutes,
+} from "../src/lib/engine/track";
+import type { Here } from "../src/lib/engine/travel";
+import type { Clock } from "../src/lib/engine/types";
+import { loadJSON } from "./fixtures";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+type Json = any;
+const doc = loadJSON("track/continuum.json");
+const inst = (s: string | null) => (s === null ? null : parseInstant(s));
+const bandIn = (b: Json) => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
+const hereIn = (h: Json): Here | null =>
+  h
+    ? {
+        ...h,
+        band: bandIn(h.band),
+        other: bandIn(h.other),
+        held: h.held ? { ...h.held, band: bandIn(h.held.band) } : null,
+      }
+    : null;
+
+function run(c: Json, clock: Clock, lang: Lang = "en") {
+  const now = parseInstant(c.now);
+  const here = hereIn(c.here);
+  const answer = computeAnswer({
+    board: c.board,
+    now,
+    plan: c.plan,
+    deviceTimeZone: c.deviceTimeZone,
+    clock,
+    here,
+    lang,
+  });
+  const rail = continuum({
+    answer,
+    board: c.board,
+    plan: c.plan,
+    now,
+    clock,
+    here,
+    lang,
+    noun: c.noun as Noun,
+    slowestMinutes: c.slowestMinutes,
+  });
+  return { answer, rail };
+}
+const byId = (id: string) => doc.cases.find((c: Json) => c.id === id);
+
+describe("continuum constants", () => {
+  it("pins them", () => {
+    const k = doc.constants;
+    expect(TRACK_LINGER_MINUTES).toBe(k.TRACK_LINGER_MINUTES);
+    expect(TRACK_WINDOW_MIN_MINUTES).toBe(k.TRACK_WINDOW_MIN_MINUTES);
+    expect(TRACK_WINDOW_MAX_MINUTES).toBe(k.TRACK_WINDOW_MAX_MINUTES);
+    expect(TRACK_WINDOW_LEAD_ROOM_MINUTES).toBe(k.TRACK_WINDOW_LEAD_ROOM_MINUTES);
+    expect(TRACK_WINDOW_HEADWAYS).toBe(k.TRACK_WINDOW_HEADWAYS);
+    expect(TRACK_WINDOW_BUOY_ROOM_MINUTES).toBe(k.TRACK_WINDOW_BUOY_ROOM_MINUTES);
+    expect(TRACK_NARROW_RAIL_POINTS).toBe(k.TRACK_NARROW_RAIL_POINTS);
+    expect(TRACK_OVERLAP).toBe(k.TRACK_OVERLAP);
+    expect(TRACK_BERTH_INSET).toBe(k.TRACK_BERTH_INSET);
+    expect(TRACK_START_BOW).toBe(k.TRACK_START_BOW);
+    expect(TRACK_BOW_TO_CENTER).toBe(k.TRACK_BOW_TO_CENTER);
+    expect(TRACK_BUOY_FLOAT).toBe(k.TRACK_BUOY_FLOAT);
+    expect(TRACK_BUOY_PIER_CLEARANCE).toBe(k.TRACK_BUOY_PIER_CLEARANCE);
+    expect(TRACK_DEPARTED_OUT).toBe(k.TRACK_DEPARTED_OUT);
+    expect([...TRACK_DEPARTED_OPACITY]).toEqual(k.TRACK_DEPARTED_OPACITY);
+    expect(TRACK_BEAD_TO_CENTER).toBe(k.TRACK_BEAD_TO_CENTER);
+    expect(TRACK_BEAD_HULL_CLEARANCE).toBe(k.TRACK_BEAD_HULL_CLEARANCE);
+    expect(TRACK_BEAD_GAP).toBe(k.TRACK_BEAD_GAP);
+    expect(TRACK_BEAD_START_BOW).toBe(k.TRACK_BEAD_START_BOW);
+    expect(TRACK_MIN_WIDTH).toBe(k.TRACK_MIN_WIDTH);
+    expect(CONTINUUM_BUOY_SLIDE_SECONDS).toBe(doc.motion.BUOY_SLIDE_SECONDS);
+    expect(CONTINUUM_LOOK_LEAD_SECONDS).toBe(doc.motion.LOOK_LEAD_SECONDS);
+    expect(CONTINUUM_SLIDE_MIN_POINTS).toBe(doc.motion.SLIDE_MIN_POINTS);
+  });
+});
+
+describe("typical headway", () => {
+  for (const c of doc.headways) it(c.id, () => expect(typicalHeadwayMinutes(c.board, c.date)).toBe(c.expect));
+});
+
+describe("the window W", () => {
+  for (const c of doc.windows)
+    it(c.id, () => expect(continuumWindow(c.headway, c.slowestMinutes, c.boardingLead)).toEqual(c.expect));
+});
+
+function expectRail(r: Rail, e: Json, clock: Clock, lang: Lang, noun: Noun) {
+  expect(r.mode).toBe(e.mode);
+  expect(r.windowMinutes).toBe(e.windowMinutes);
+  expect(r.typicalHeadwayMinutes).toBe(e.typicalHeadwayMinutes);
+  expect(r.buoyMinutes).toBe(e.buoyMinutes);
+  expect(r.boats).toEqual(
+    e.boats.map((b: Json) => ({
+      ...b,
+      dockAt: inst(b.dockAt),
+      boardingEnd: inst(b.boardingEnd),
+      departsAt: inst(b.departsAt),
+    })),
+  );
+  expect(r.marks).toEqual(e.marks[clock]);
+  expect(r.groupLabel).toBe(doc.groupLabels[lang]);
+  expect(r.captionWidest).toEqual(doc.captionWidest.find((w: Json) => w.lang === lang && w.noun === noun).expect);
+  expect(r.nextChange).toBe(inst(e.nextChange));
+}
+
+describe("continuum cases", () => {
+  for (const c of doc.cases) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${c.id} [${clock}]`, () => {
+        const { answer, rail } = run(c, clock);
+        expect(answer.state).toBe(c.expect.answer.state);
+        expect(answer.text.headline).toBe(c.expect.answer.headline[clock]);
+        expectRail(rail, c.expect.rail, clock, "en", c.noun);
+      });
+    }
+    for (const l of c.expect.layout ?? []) {
+      it(`${c.id} at ${l.width}`, () => {
+        const layout = continuumLayout(run(c, "h12").rail, l.width);
+        expect(layout.still).toBe(l.still);
+        expect(layout.xBerth).toBe(l.width - 53);
+        if (l.buoyX === null) expect(layout.buoyX).toBeNull();
+        else expect(Math.abs(layout.buoyX! - l.buoyX)).toBeLessThan(0.005);
+        expect(
+          layout.glyphs.map(({ sailingId, look, opacity, drawn }) => ({ sailingId, look, opacity, drawn })),
+        ).toEqual(l.glyphs.map(({ sailingId, look, opacity, drawn }: Json) => ({ sailingId, look, opacity, drawn })));
+        layout.glyphs.forEach((g, i) => {
+          expect(Math.abs(g.bow - l.glyphs[i].bow), `${g.sailingId} bow`).toBeLessThan(0.005);
+          expect(Math.abs(g.x - l.glyphs[i].x), `${g.sailingId} x`).toBeLessThan(0.005);
+        });
+      });
+    }
+  }
+});
+
+describe("mode invariance", () => {
+  it("keeps every boat in its place across the four modes", () => {
+    const runs = doc.invariance.cases.map((id: string) => run(byId(id), "h12").rail);
+    const same = (r: Rail) =>
+      r.boats.map(({ sailingId, minutesToDock, dockAt, departsAt }) => ({
+        sailingId,
+        minutesToDock,
+        dockAt,
+        departsAt,
+      }));
+    for (const r of runs) expect(same(r)).toEqual(same(runs[0]));
+    for (const width of [288, 308, 358, 398, 448]) {
+      const places = (r: Rail) =>
+        continuumLayout(r, width).glyphs.map(({ sailingId, x, bow, drawn }) => ({ sailingId, x, bow, drawn }));
+      for (const r of runs) expect(places(r)).toEqual(places(runs[0]));
+    }
+  });
+});
+
+describe("captions in every language", () => {
+  for (const l of doc.languages) {
+    for (const clock of ["h12", "h24"] as const) {
+      it(`${l.case} ${l.lang} ${l.id} [${clock}]`, () => {
+        const c = byId(l.case);
+        const { rail } = run(c, clock, l.lang);
+        const m = rail.marks.find((x) => x.id === l.id)!;
+        expect({ title: m.title, status: m.status, spoken: m.spoken }).toEqual(l.expect[clock]);
+        expect(rail.groupLabel).toBe(doc.groupLabels[l.lang]);
+      });
+    }
+  }
+  for (const w of doc.captionWidest)
+    it(`caption widest ${w.lang} ${w.noun}`, () => expect(captionWidest(w.lang, w.noun)).toEqual(w.expect));
+});
+
+describe("continuum motion", () => {
+  const near = (a: number | null, b: number | null) =>
+    b === null ? expect(a).toBeNull() : expect(Math.abs(a! - b)).toBeLessThan(0.00005);
+  for (const c of doc.motion.lookDelays)
+    it(`look ${c.id}`, () => near(continuumLookDelay(c.fromX, c.toX, c.bow), c.expect));
+  for (const c of doc.motion.lightHops)
+    it(`hop ${c.id}`, () => near(continuumLightHop(c.fromX, c.toX, c.oldBow, c.newBow), c.expect));
+});

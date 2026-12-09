@@ -1,0 +1,217 @@
+import Foundation
+import Testing
+
+@testable import WhenBoatKit
+
+// service/fixtures/track/continuum.json: the track continuum, the stable rail.
+
+enum ContinuumFixture {
+    nonisolated(unsafe) static let doc = Fixtures.json("track/continuum.json")
+    static func list(_ key: String) -> [[String: Any]] { doc[key] as! [[String: Any]] }
+    static var cases: [[String: Any]] { list("cases") }
+    static func byId(_ id: String) -> [String: Any] { cases.first { $0["id"] as! String == id }! }
+
+    static func run(_ c: [String: Any], _ style: ClockStyle, lang: String = "en") throws -> (Answer, Rail) {
+        let board = Fixtures.decode(DepartureBoard.self, c["board"]!)
+        let plan = Fixtures.decode(Plan.self, c["plan"]!)
+        let now = try #require(Fixtures.date(c["now"]))
+        let here = Fixtures.here(c["here"])
+        let a = Engine.answer(
+            board: board, now: now, plan: plan, here: here, deviceTimeZone: c["deviceTimeZone"] as! String, style: style, lang: lang)
+        let rail = Engine.continuum(
+            answer: a, board: board, plan: plan, here: here, now: now, style: style, lang: lang,
+            noun: L10n.noun(c["noun"] as! String), slowestMinutes: c["slowestMinutes"] as? Int)
+        return (a, rail)
+    }
+
+    static func widest(_ lang: String, _ noun: String) -> [RailCaption] {
+        let w = list("captionWidest").first { $0["lang"] as! String == lang && $0["noun"] as! String == noun }!
+        return (w["expect"] as! [[String: String]]).map { RailCaption(title: $0["title"]!, status: $0["status"]!) }
+    }
+
+    static func check(_ r: Rail, _ e: [String: Any], _ style: ClockStyle, lang: String, noun: String) {
+        #expect(r.mode.rawValue == e["mode"] as! String)
+        #expect(r.windowMinutes == e["windowMinutes"] as! Int)
+        #expect(r.typicalHeadwayMinutes == e["typicalHeadwayMinutes"] as? Int)
+        #expect(r.buoyMinutes == e["buoyMinutes"] as? Int)
+        let boats = e["boats"] as! [[String: Any]]
+        #expect(r.boats.map(\.sailingId) == boats.map { $0["sailingId"] as! String })
+        for (b, w) in zip(r.boats, boats) {
+            #expect(b.role.rawValue == w["role"] as! String, "\(b.sailingId)")
+            #expect(b.next == w["next"] as! Bool, "\(b.sailingId)")
+            #expect(b.reach?.rawValue == w["reach"] as? String, "\(b.sailingId)")
+            #expect(b.phase.rawValue == w["phase"] as! String, "\(b.sailingId)")
+            #expect(b.look.rawValue == w["look"] as! String, "\(b.sailingId)")
+            #expect(b.minutesToDock == w["minutesToDock"] as! Int, "\(b.sailingId)")
+            #expect(Fixtures.millis(b.dockAt) == Fixtures.millis(Fixtures.date(w["dockAt"])), "\(b.sailingId)")
+            #expect(Fixtures.millis(b.boardingEnd) == Fixtures.millis(Fixtures.date(w["boardingEnd"])), "\(b.sailingId)")
+            #expect(Fixtures.millis(b.departsAt) == Fixtures.millis(Fixtures.date(w["departsAt"])), "\(b.sailingId)")
+            #expect(b.minutesSinceDeparture == w["minutesSinceDeparture"] as? Int, "\(b.sailingId)")
+        }
+        let marks = (e["marks"] as! [String: Any])[style.rawValue] as! [[String: String]]
+        #expect(r.marks == marks.map { RailMark(id: $0["id"]!, title: $0["title"]!, status: $0["status"]!, spoken: $0["spoken"]!) })
+        #expect(r.groupLabel == (doc["groupLabels"] as! [String: String])[lang])
+        #expect(r.captionWidest == widest(lang, noun))
+        #expect(Fixtures.millis(r.nextChange) == Fixtures.millis(Fixtures.date(e["nextChange"])))
+    }
+}
+
+struct ContinuumCase: CustomTestStringConvertible, Sendable {
+    let id: String
+    let style: ClockStyle
+    var testDescription: String { "\(id) [\(style.rawValue)]" }
+}
+
+struct ContinuumLanguageCase: CustomTestStringConvertible, Sendable {
+    let index: Int
+    let style: ClockStyle
+    var testDescription: String {
+        let l = ContinuumFixture.list("languages")[index]
+        return "\(l["case"]!) \(l["lang"]!) \(l["id"]!) [\(style.rawValue)]"
+    }
+}
+
+@Suite("The track continuum")
+struct TrackContinuumTests {
+    @Test func constants() {
+        let k = ContinuumFixture.doc["constants"] as! [String: Any]
+        let c = ContinuumConstants.self
+        #expect(TrackConstants.lingerMinutes == k["TRACK_LINGER_MINUTES"] as! Int)
+        #expect(c.windowMinMinutes == k["TRACK_WINDOW_MIN_MINUTES"] as! Int)
+        #expect(c.windowMaxMinutes == k["TRACK_WINDOW_MAX_MINUTES"] as! Int)
+        #expect(c.windowLeadRoomMinutes == k["TRACK_WINDOW_LEAD_ROOM_MINUTES"] as! Int)
+        #expect(c.windowHeadways == k["TRACK_WINDOW_HEADWAYS"] as! Double)
+        #expect(c.windowBuoyRoomMinutes == k["TRACK_WINDOW_BUOY_ROOM_MINUTES"] as! Int)
+        #expect(c.narrowRailPoints == k["TRACK_NARROW_RAIL_POINTS"] as! Int)
+        #expect(c.overlap == (k["TRACK_OVERLAP"] as! NSNumber).doubleValue)
+        #expect(c.berthInset == (k["TRACK_BERTH_INSET"] as! NSNumber).doubleValue)
+        #expect(c.startBow == (k["TRACK_START_BOW"] as! NSNumber).doubleValue)
+        #expect(c.bowToCenter == (k["TRACK_BOW_TO_CENTER"] as! NSNumber).doubleValue)
+        #expect(c.buoyFloat == (k["TRACK_BUOY_FLOAT"] as! NSNumber).doubleValue)
+        #expect(c.buoyPierClearance == (k["TRACK_BUOY_PIER_CLEARANCE"] as! NSNumber).doubleValue)
+        #expect(c.departedOut == (k["TRACK_DEPARTED_OUT"] as! NSNumber).doubleValue)
+        #expect(c.departedOpacity == (k["TRACK_DEPARTED_OPACITY"] as! [NSNumber]).map(\.doubleValue))
+        #expect(c.beadToCenter == (k["TRACK_BEAD_TO_CENTER"] as! NSNumber).doubleValue)
+        #expect(c.beadHullClearance == (k["TRACK_BEAD_HULL_CLEARANCE"] as! NSNumber).doubleValue)
+        #expect(c.beadGap == (k["TRACK_BEAD_GAP"] as! NSNumber).doubleValue)
+        #expect(c.beadStartBow == (k["TRACK_BEAD_START_BOW"] as! NSNumber).doubleValue)
+        #expect(TrackConstants.minWidth == (k["TRACK_MIN_WIDTH"] as! NSNumber).doubleValue)
+        let m = ContinuumFixture.doc["motion"] as! [String: Any]
+        #expect(c.buoySlideSeconds == m["BUOY_SLIDE_SECONDS"] as! Double)
+        #expect(c.lookLeadSeconds == m["LOOK_LEAD_SECONDS"] as! Double)
+        #expect(c.slideMinPoints == m["SLIDE_MIN_POINTS"] as! Double)
+    }
+
+    @Test func headwaysAndWindows() {
+        for h in ContinuumFixture.list("headways") {
+            let board = Fixtures.decode(DepartureBoard.self, h["board"]!)
+            #expect(Engine.typicalHeadwayMinutes(board, date: h["date"] as! String) == h["expect"] as? Int, "\(h["id"]!)")
+        }
+        for w in ContinuumFixture.list("windows") {
+            let got = Engine.continuumWindow(
+                headway: w["headway"] as? Int, slowestMinutes: w["slowestMinutes"] as! Int, boardingLead: w["boardingLead"] as! Int)
+            let e = w["expect"] as! [String: Any]
+            #expect(
+                got == RailWindow(want: e["want"] as! Int, fit: e["fit"] as? Int, floor: e["floor"] as! Int, window: e["W"] as! Int),
+                "\(w["id"]!)")
+        }
+    }
+
+    @Test(
+        arguments: ContinuumFixture.cases.flatMap { c in ClockStyle.allCases.map { ContinuumCase(id: c["id"] as! String, style: $0) } })
+    func rail(_ k: ContinuumCase) throws {
+        let c = ContinuumFixture.byId(k.id)
+        let e = c["expect"] as! [String: Any]
+        let (a, r) = try ContinuumFixture.run(c, k.style)
+        let answer = e["answer"] as! [String: Any]
+        #expect(a.state.rawValue == answer["state"] as! String)
+        #expect(a.text.headline == (answer["headline"] as! [String: String])[k.style.rawValue])
+        ContinuumFixture.check(r, e["rail"] as! [String: Any], k.style, lang: "en", noun: c["noun"] as! String)
+    }
+
+    @Test(
+        arguments: ContinuumFixture.cases.filter { $0["expect"].flatMap { ($0 as! [String: Any])["layout"] } != nil }.map {
+            $0["id"] as! String
+        })
+    func layout(_ id: String) throws {
+        let c = ContinuumFixture.byId(id)
+        let (_, r) = try ContinuumFixture.run(c, .h12)
+        for l in (c["expect"] as! [String: Any])["layout"] as! [[String: Any]] {
+            let width = (l["width"] as! NSNumber).doubleValue
+            let got = Engine.continuumLayout(r, width: width)
+            #expect(got.still == l["still"] as! Bool, "\(id) at \(width)")
+            #expect(got.xBerth == width - 53)
+            if let want = (l["buoyX"] as? NSNumber)?.doubleValue {
+                #expect(abs((got.buoyX ?? -1) - want) < 0.005, "\(id) at \(width)")
+            } else {
+                #expect(got.buoyX == nil, "\(id) at \(width)")
+            }
+            let glyphs = l["glyphs"] as! [[String: Any]]
+            #expect(got.glyphs.map(\.sailingId) == glyphs.map { $0["sailingId"] as! String }, "\(id) at \(width)")
+            for (g, w) in zip(got.glyphs, glyphs) {
+                #expect(g.look.rawValue == w["look"] as! String, "\(id) \(g.sailingId) at \(width)")
+                #expect(g.drawn == w["drawn"] as! Bool, "\(id) \(g.sailingId) at \(width)")
+                #expect(g.opacity == (w["opacity"] as! NSNumber).doubleValue, "\(id) \(g.sailingId) at \(width)")
+                #expect(abs(g.bow - (w["bow"] as! NSNumber).doubleValue) < 0.005, "\(id) \(g.sailingId) bow at \(width)")
+                #expect(abs(g.x - (w["x"] as! NSNumber).doubleValue) < 0.005, "\(id) \(g.sailingId) x at \(width)")
+            }
+        }
+    }
+
+    @Test func modeInvariance() throws {
+        let ids = (ContinuumFixture.doc["invariance"] as! [String: Any])["cases"] as! [String]
+        let rails = try ids.map { try ContinuumFixture.run(ContinuumFixture.byId($0), .h12).1 }
+        func same(_ r: Rail) -> [String] { r.boats.map { "\($0.sailingId) \($0.minutesToDock) \($0.dockAt) \($0.departsAt)" } }
+        for r in rails { #expect(same(r) == same(rails[0])) }
+        for width in [288.0, 308, 358, 398, 448] {
+            func places(_ r: Rail) -> [String] {
+                Engine.continuumLayout(r, width: width).glyphs.map { "\($0.sailingId) \($0.x) \($0.bow) \($0.drawn)" }
+            }
+            for r in rails { #expect(places(r) == places(rails[0]), "at \(width)") }
+        }
+    }
+
+    @Test(
+        arguments: ContinuumFixture.list("languages").indices.flatMap { i in
+            ClockStyle.allCases.map { ContinuumLanguageCase(index: i, style: $0) }
+        })
+    func language(_ k: ContinuumLanguageCase) throws {
+        let l = ContinuumFixture.list("languages")[k.index]
+        let lang = l["lang"] as! String
+        let (_, r) = try ContinuumFixture.run(ContinuumFixture.byId(l["case"] as! String), k.style, lang: lang)
+        let m = try #require(r.marks.first { $0.id == l["id"] as! String })
+        let e = (l["expect"] as! [String: Any])[k.style.rawValue] as! [String: String]
+        #expect(m.title == e["title"])
+        #expect(m.status == e["status"])
+        #expect(m.spoken == e["spoken"])
+        #expect(r.groupLabel == (ContinuumFixture.doc["groupLabels"] as! [String: String])[lang])
+    }
+
+    @Test func captionWidest() {
+        for w in ContinuumFixture.list("captionWidest") {
+            let lang = w["lang"] as! String
+            let noun = w["noun"] as! String
+            #expect(Engine.captionWidest(lang: lang, noun: L10n.noun(noun)) == ContinuumFixture.widest(lang, noun), "\(lang) \(noun)")
+        }
+    }
+
+    @Test func motion() {
+        let m = ContinuumFixture.doc["motion"] as! [String: Any]
+        for c in m["lookDelays"] as! [[String: Any]] {
+            let got = Engine.continuumLookDelay(
+                fromX: (c["fromX"] as! NSNumber).doubleValue, toX: (c["toX"] as! NSNumber).doubleValue,
+                bow: (c["bow"] as! NSNumber).doubleValue)
+            if let want = (c["expect"] as? NSNumber)?.doubleValue {
+                #expect(abs((got ?? -1) - want) < 0.00005, "\(c["id"]!)")
+            } else {
+                #expect(got == nil, "\(c["id"]!)")
+            }
+        }
+        for c in m["lightHops"] as! [[String: Any]] {
+            let got = Engine.continuumLightHop(
+                fromX: (c["fromX"] as! NSNumber).doubleValue, toX: (c["toX"] as! NSNumber).doubleValue,
+                oldBow: (c["oldBow"] as! NSNumber).doubleValue, newBow: (c["newBow"] as! NSNumber).doubleValue)
+            #expect(abs(got - (c["expect"] as! NSNumber).doubleValue) < 0.00005, "\(c["id"]!)")
+        }
+    }
+}

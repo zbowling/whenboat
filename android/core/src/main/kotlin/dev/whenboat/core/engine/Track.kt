@@ -133,13 +133,13 @@ fun boardingLeadMinutes(routeId: String): Int? =
 fun trackWindowMinutes(typedMinutes: Int): Int =
     maxOf(TRACK_MIN_WINDOW_MINUTES, -Math.floorDiv(-(typedMinutes + TRACK_LEAD_ROOM_MINUTES), WINDOW_STEP) * WINDOW_STEP)
 
-private class Timing(
+internal class Timing(
     val dockAt: Instant,
     val boardingEnd: Instant?,
     val departsAt: Instant,
 )
 
-private fun timing(e: Evaluated): Timing {
+internal fun timing(e: Evaluated): Timing {
     val lead = boardingLeadMinutes(e.sailing.routeId)
     return Timing(
         e.effectiveDeparture.minus(Duration.ofMinutes((lead ?: 0).toLong())),
@@ -148,7 +148,7 @@ private fun timing(e: Evaluated): Timing {
     )
 }
 
-private fun phaseOf(
+internal fun phaseOf(
     e: Evaluated,
     now: Instant,
 ): BoatPhase? {
@@ -176,7 +176,7 @@ fun boatPhase(
  * floor((leaveBy − now) / 60 s)` with a countdown, else now. Every boat's
  * minutes count on it, so all steps land on the frame the number changes.
  */
-private class Grid(
+internal class Grid(
     private val leaveBy: Instant?,
     now: Instant,
     private val window: Int,
@@ -185,7 +185,7 @@ private class Grid(
         leaveBy?.let { it.toEpochMilli() - MINUTE_MS * Math.floorDiv(it.toEpochMilli() - now.toEpochMilli(), MINUTE_MS) }
             ?: now.toEpochMilli()
 
-    private fun raw(dockAt: Instant): Long = Math.floorDiv(dockAt.toEpochMilli() - gridNow, MINUTE_MS)
+    fun raw(dockAt: Instant): Long = Math.floorDiv(dockAt.toEpochMilli() - gridNow, MINUTE_MS)
 
     fun minutes(dockAt: Instant): Int = raw(dockAt).coerceIn(0L, window.toLong()).toInt()
 
@@ -211,7 +211,7 @@ private class Grid(
     }
 }
 
-private fun boatReach(r: Reach): BoatReach =
+internal fun boatReach(r: Reach): BoatReach =
     when (r) {
         Reach.Tight -> BoatReach.Tight
         Reach.Cannot -> BoatReach.Cannot

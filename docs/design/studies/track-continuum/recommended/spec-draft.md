@@ -1,6 +1,11 @@
 # Track continuum: spec draft (recommended direction)
 
-**Status: DRAFT, not approved.** This is the stable rail from
+**Status: superseded.** Approved 2026-12-08 and promoted to
+[`../../../track-continuum.md`](../../../track-continuum.md), which answers
+question A and is the spec to build from. Kept as the record of the study;
+the draft as written follows.
+
+This is the stable rail from
 [`../stable-rail/`](../stable-rail/README.md) with the grafts and fixes the
 design review picked ([`../README.md`](../README.md#the-review)). It would
 amend the track spec,

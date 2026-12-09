@@ -147,7 +147,7 @@ private func instant(_ millis: Int64) -> Date { Date(timeIntervalSince1970: Doub
 /// The headline's minute grid, rounded toward the pier: `leaveBy − 60 s ×
 /// floor((leaveBy − now) / 60 s)` with a countdown, else now. Every boat's
 /// minutes count on it, so all steps land on the frame the number changes.
-private struct TrackGrid {
+struct TrackGrid {
     let leaveBy: Int64?
     let gridNow: Int64
     let window: Int64
@@ -292,7 +292,7 @@ extension Engine {
     }
 
     /// Departure order: effective departure, then timetable time, then id.
-    private static func departsBefore(_ a: Evaluated, _ b: Evaluated) -> Bool {
+    static func departsBefore(_ a: Evaluated, _ b: Evaluated) -> Bool {
         if a.effectiveDeparture != b.effectiveDeparture { return a.effectiveDeparture < b.effectiveDeparture }
         if a.scheduled != b.scheduled { return a.scheduled < b.scheduled }
         return a.sailing.id < b.sailing.id
