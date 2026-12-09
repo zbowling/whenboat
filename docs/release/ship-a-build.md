@@ -306,7 +306,12 @@ bar's divider and lost the start of its rounded corner). No timetable
 row's text, and no text of a reminder sheet (its footnote), may end within
 12 pt of the screen's bottom, 9 pt of it with its leading
 (`10:26 leave 9:53`, whole, sat 4 pt from it and read as running off the
-screen, and so did the Spanish sheet's footnote, `aplicando.`). That is as far as the tooling can go: the app draws its rows
+screen, and so did the Spanish sheet's footnote, `aplicando.`). The
+iPhone sets are shot on an iPhone 17 Pro Max (1320×2868, the 6.9" size):
+on an iPhone 16 Plus (1290×2796, 932 pt tall) Woodstock's Spanish
+reminder sheet has no place with its first card under no bar and its
+footnote 12 pt clear of the bottom (5 pt short), and on the 17 Pro Max's
+956 pt it has one. That is as far as the tooling can go: the app draws its rows
 sharp again under its fade, in the 34 pt above the screen's bottom, and
 with the fade rule a 20 pt line fits there only in a 22 pt strip (none at
 a 20 pt margin, tried 2026-12-09); a row clear of the home indicator
@@ -391,7 +396,7 @@ allowances read as a slow but believable walk.
 
 **The story** (numbered in this order; `--scenes` overrides it):
 
-| # | WhenBoat iPhone (`APP_IPHONE_67`, 1290×2796) | WhenBoat Android phone (1080×2160) |
+| # | WhenBoat iPhone (`APP_IPHONE_67`, 1320×2868) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
 | 1 | `answer`: `Leave in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
 | 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride`; Walk is tapped again after the shot (the way is remembered per departure terminal, so the scenes after it leave Seaplane Lagoon on foot) | `mode-picker`, the same |

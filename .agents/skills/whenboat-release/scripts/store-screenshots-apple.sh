@@ -34,8 +34,11 @@
 #                        and a 30 min walk from Seaplane Lagoon, for the 10:10 ferry); the app's
 #                        clock runs up to it and stops there, and the status bar shows its time
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)
-#   IPHONE_TYPE          default "iPhone 16 Plus" (1290x2796, APP_IPHONE_67);
-#                        "iPhone 17 Pro Max" gives 1320x2868, also accepted as APP_IPHONE_67
+#   IPHONE_TYPE          default "iPhone 17 Pro Max" (1320x2868, APP_IPHONE_67, the 6.9"
+#                        size the store worksheet plans); "iPhone 16 Plus" gives 1290x2796, also
+#                        accepted, but its 932 pt can't hold Woodstock's Spanish reminder sheet
+#                        whole (its first card under no bar and its footnote 12 pt clear of the
+#                        bottom: 5 pt short, 2026-12-09); 956 pt can
 #   IPAD_TYPE            default "iPad Pro (12.9-inch) (6th generation)" (2048x2732, APP_IPAD_PRO_3GEN_129)
 #   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
 #   STORE_LEAD           seconds the app's clock runs before it stops at the instant (default 60)
@@ -94,7 +97,7 @@ mkdir -p "$OUT/raw" "$OUT/logs"
 DERIVED="$OUT/DerivedData"
 NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
 NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
-IPHONE_TYPE=${IPHONE_TYPE:-iPhone 16 Plus}
+IPHONE_TYPE=${IPHONE_TYPE:-iPhone 17 Pro Max}
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
 store_require_clean "$REPO" "$COMMIT"
