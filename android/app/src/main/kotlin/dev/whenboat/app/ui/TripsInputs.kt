@@ -75,7 +75,6 @@ fun tripSide(
         // tap `Use WhenBoat's estimate` (commute-model.md section 3; travel-time.md "Bike" B4): to the location side it
         // is `Bus or another way`, as on Apple and the web board. The settings keep the rider's own choice.
         setting = if (own) GettingThere.Other else GettingThere.of(settings.gettingThere),
-        asked = settings.gettingThereAsked,
         // A decision leg's minutes are the usual time as the app last worked it out. It is only as fresh as the
         // last decision, so it may add time and never remove any: the longer of it and the usual time now. A
         // leg's longer number isn't one the dates before today give now (a pace changed since, say), so it

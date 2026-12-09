@@ -296,7 +296,7 @@ class WoodstockTripTest {
     @Test fun gettingThereDark() = gettingThere("trip_getting_there_dark", dark = true)
 
     /**
-     * The same five choices under the dock route and above the panel, in the engine's words; `Bus or another way`
+     * The same four choices under the dock route and above the panel, in the engine's words; `Bus or another way`
      * asks the time to the dock by its label, as Woodstock's Settings rows do.
      */
     @Test
@@ -311,7 +311,7 @@ class WoodstockTripTest {
         }
         val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
         val labels = compose.onAllNodes(radio).fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
-        assertEquals(listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"), labels)
+        assertEquals(listOf("Walk", "Bike", "Drive", "Bus or another way"), labels)
         compose.onNodeWithContentDescription("Walk").assertIsSelected()
         val route = compose.onNodeWithContentDescription(ui.spokenRoute).fetchSemanticsNode().boundsInRoot
         val row =

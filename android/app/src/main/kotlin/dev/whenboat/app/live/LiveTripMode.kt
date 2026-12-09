@@ -6,19 +6,17 @@
 package dev.whenboat.app.live
 
 import dev.whenboat.core.engine.GettingThere
-import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.TravelMode
 
 /**
  * The mode a trip reads location for, from the settings at the rider's tap:
- * `walk`, `bike` and `drive` as set; `auto` the mode the main screen chose for that
- * pair (only while it shows it); `other`, or a terminal with its own time, no
+ * `walk`, `bike` and `drive` as set (a value this build doesn't know, the old
+ * `auto` included, is the walk); `other`, or a terminal with its own time, no
  * location ([TravelMode.Other]: a trip without location, never a guess).
  */
 fun liveTripMode(
     gettingThere: String,
     ownTime: Boolean,
-    chosen: TravelMode?,
 ): TravelMode =
     when {
         ownTime -> {
@@ -30,19 +28,10 @@ fun liveTripMode(
                 GettingThere.Walk -> TravelMode.Walk
                 GettingThere.Bike -> TravelMode.Bike
                 GettingThere.Drive -> TravelMode.Drive
-                GettingThere.Auto -> chosen?.takeIf { it.estimated } ?: TravelMode.Other
                 GettingThere.Other -> TravelMode.Other
             }
         }
     }
-
-/**
- * The mode the main screen chose for a pair it shows (`chooseMode`'s, the
- * mode of the `here` its answer was computed with): walk or drive whenever it
- * has one, whatever the basis is (iOS `TripHere.mode`). Not whether the basis
- * came from the band: a rider 5 min away whose band isn't firm yet still chose a walk.
- */
-fun chosenMode(here: Here?): TravelMode? = here?.mode?.takeIf { it.estimated }
 
 /** Built but off until decided (docs/domain/live-activity.md "Open decisions"). */
 object LiveFeatures {

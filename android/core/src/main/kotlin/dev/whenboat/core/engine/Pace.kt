@@ -17,9 +17,6 @@ import java.time.Instant
 object PaceTuning {
     const val AGE_PAD_MINUTES = TravelTuning.AGE_PAD_MINUTES
 
-    /** `Walk or drive` walks while the walk estimate is at most this. */
-    const val AUTO_WALK_MAX_MINUTES = 25
-
     /** The time to the terminal before anything is typed or learned. */
     const val DEFAULT_MINUTES = 10
 
@@ -83,7 +80,10 @@ object PaceSteps {
 /**
  * Open question 6 (recommended: start at walk, never assume a car); [Bike]
  * is travel-time.md open question B4. [label] and [line] are UI copy. A
- * stored value this build doesn't know is [Walk].
+ * stored value this build doesn't know is [Walk]. Four explicit choices:
+ * `Walk or drive` (`auto`) was removed in 1.1 (decision 2026-12-08); a
+ * stored `auto` is migrated to walk once (the app's settings migration) and
+ * reads as walk here.
  */
 enum class GettingThere(
     val wire: String,
@@ -92,7 +92,6 @@ enum class GettingThere(
 ) {
     Walk("walk", "Walk", null),
     Bike("bike", "Bike", null),
-    Auto("auto", "Walk or drive", "Walk when it's close, drive when it's far."),
     Drive("drive", "Drive", null),
     Other("other", "Bus or another way", "You choose the time."),
     ;
@@ -110,7 +109,6 @@ enum class GettingThere(
         when (this) {
             Walk -> mode == TravelMode.Walk
             Bike -> mode == TravelMode.Bike
-            Auto -> mode == TravelMode.Walk || mode == TravelMode.Drive
             Drive -> mode == TravelMode.Drive
             Other -> false
         }
@@ -233,44 +231,33 @@ fun paceEffect(
     return Spoken(trMap(lang, "pace.$which", params), trMap(lang, "pace.spoken.$which", params))
 }
 
-/**
- * [chooseMode]'s answer: the estimate to use ([mode] null: none), and
- * [askMode], whether a long walk could be asked about (pinned by pace
- * `chooseMode`; no screen asks since the `Getting there` row).
- */
+/** [chooseMode]'s answer: the estimate to use ([mode] null: none). */
 data class ModeChoice(
     val mode: TravelMode?,
-    val askMode: Boolean,
 )
 
 /**
  * Which estimate the setting gives. [walkHiMinutes], [driveHiMinutes] and
  * [bikeHiMinutes] are the usable bands' upper bounds, unscaled, or null.
- * WhenBoat never assumes a car: `walk` never drives, and the question is
- * offered only once, on a long walk (or beyond the walk table) that a drive
- * band could answer. Bike uses the bike band or none, never the walk or the
- * drive figure; no other setting reads the bike band.
+ * Each setting reads its own band and never another: WhenBoat never assumes
+ * a car, so `walk` never drives however long the walk; Bike uses the bike
+ * band or none, never the walk or the drive figure; Drive never falls back
+ * to the walk.
  */
 fun chooseMode(
     setting: GettingThere,
     walkHiMinutes: Int?,
     driveHiMinutes: Int?,
-    gettingThereAsked: Boolean,
     bikeHiMinutes: Int? = null,
-): ModeChoice {
-    val walk = TravelMode.Walk.takeIf { walkHiMinutes != null }
-    val drive = TravelMode.Drive.takeIf { driveHiMinutes != null }
-    val longWalk = walkHiMinutes == null || walkHiMinutes > PaceTuning.AUTO_WALK_MAX_MINUTES
-    val mode =
+): ModeChoice =
+    ModeChoice(
         when (setting) {
-            GettingThere.Walk -> walk
+            GettingThere.Walk -> TravelMode.Walk.takeIf { walkHiMinutes != null }
             GettingThere.Bike -> TravelMode.Bike.takeIf { bikeHiMinutes != null }
-            GettingThere.Auto -> if (longWalk) drive ?: walk else walk
-            GettingThere.Drive -> drive
+            GettingThere.Drive -> TravelMode.Drive.takeIf { driveHiMinutes != null }
             GettingThere.Other -> null
-        }
-    return ModeChoice(mode, askMode = setting == GettingThere.Walk && !gettingThereAsked && drive != null && longWalk)
-}
+        },
+    )
 
 enum class BeyondWalkSource(
     val wire: String,

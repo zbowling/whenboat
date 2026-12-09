@@ -3,7 +3,6 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereTravel
-import dev.whenboat.app.live.chosenMode
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.NoticeKind
 import dev.whenboat.app.reminders.ReminderNotice
@@ -619,18 +618,3 @@ fun mainUiState(
         journey = journey,
     )
 }
-
-/**
- * On my way's `auto` (docs/domain/live-activity.md "Starting a trip"): the
- * mode the main screen chose for (from, to) while it shows that pair in the
- * commute model ([chosenMode] of the `here` its answer used), else null.
- */
-fun shownChosenMode(
-    main: MainUiState?,
-    from: String,
-    to: String,
-): TravelMode? =
-    main
-        ?.takeIf { it.tripModel && it.route?.from?.id == from && it.route.to.id == to }
-        ?.here
-        .let(::chosenMode)

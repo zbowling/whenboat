@@ -47,7 +47,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The main screen's `Getting there` row (docs/design/mode-picker.md): five
+ * The main screen's `Getting there` row (docs/design/mode-picker.md): four
  * radio buttons named with the engine's labels in the app's language, in a
  * selectable group that is no TalkBack stop of its own, the whole 48 dp
  * segment the target; a tap writes what Settings
@@ -61,18 +61,18 @@ import kotlin.test.assertTrue
 class TravelModeRowTest {
     @get:Rule val compose = createComposeRule()
 
-    private val labels = listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way")
+    private val labels = listOf("Walk", "Bike", "Drive", "Bus or another way")
     private val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
 
     // ── The control ──
 
     @Test
-    fun fiveRadioButtonsInASelectableGroup() {
+    fun fourRadioButtonsInASelectableGroup() {
         val chosen = mutableListOf<GettingThere>()
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Walk, { chosen += it }) } }
         val segments = compose.onAllNodes(radio).fetchSemanticsNodes()
         assertEquals(labels, segments.map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() })
-        assertTalkBackStopsAreTheFiveSegments()
+        assertTalkBackStopsAreTheFourSegments()
         segments.forEach { n ->
             val h = with(compose.density) { n.size.height.toDp() }
             val w = with(compose.density) { n.size.width.toDp() }
@@ -86,10 +86,10 @@ class TravelModeRowTest {
 
     /**
      * TalkBack focuses a node that acts, or one with words and no acting
-     * ancestor. The group has neither (no name, no action), so the five
-     * segments are the row's only stops: no sixth that says `Getting there`.
+     * ancestor. The group has neither (no name, no action), so the four
+     * segments are the row's only stops: no fifth that says `Getting there`.
      */
-    private fun assertTalkBackStopsAreTheFiveSegments() {
+    private fun assertTalkBackStopsAreTheFourSegments() {
         val group = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).fetchSemanticsNode()
         assertTrue(group.children.size == labels.size, "the segments are the group's children")
         val words = listOf(SemanticsProperties.ContentDescription, SemanticsProperties.Text, SemanticsProperties.StateDescription)
@@ -100,7 +100,7 @@ class TravelModeRowTest {
                 .onAllNodes(
                     SemanticsMatcher("speaks or acts") { n -> words.any { it in n.config } || SemanticsActions.OnClick in n.config },
                 ).fetchSemanticsNodes()
-        assertEquals(labels.size, stops.size, "five stops: ${stops.map { it.config }}")
+        assertEquals(labels.size, stops.size, "four stops: ${stops.map { it.config }}")
     }
 
     /** The names follow the app's language (the engine catalog's labels), Spanish… */
@@ -114,8 +114,8 @@ class TravelModeRowTest {
                     radio,
                 ).fetchSemanticsNodes()
                 .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
-        assertEquals(listOf("A pie", "En bici", "A pie o en auto", "En auto", "En autobús u otro medio"), names)
-        assertTalkBackStopsAreTheFiveSegments()
+        assertEquals(listOf("A pie", "En bici", "En auto", "En autobús u otro medio"), names)
+        assertTalkBackStopsAreTheFourSegments()
     }
 
     /** …and Traditional Chinese, with the time list's `{n} 分鐘` and its title. */
@@ -129,7 +129,7 @@ class TravelModeRowTest {
                     radio,
                 ).fetchSemanticsNodes()
                 .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
-        assertEquals(listOf("步行", "騎車", "步行或開車", "開車", "公車或其他方式"), names)
+        assertEquals(listOf("步行", "騎車", "開車", "公車或其他方式"), names)
         compose.onNodeWithContentDescription("公車或其他方式").performClick()
         compose.onNodeWithText("到 舊金山渡輪大廈 的時間").assertExists()
         compose.onNode(hasText("10 分鐘") and isSelectable()).assertIsSelected()
@@ -138,10 +138,10 @@ class TravelModeRowTest {
         assertEquals(listOf(20), t.typed)
     }
 
-    /** Five segments still fit at 320 dp (and at 200 % text: the glyphs are in dp). */
+    /** Four segments fit at 320 dp (and at 200 % text: the glyphs are in dp). */
     @Test
     @Config(qualifiers = "w320dp-h700dp-xxhdpi")
-    fun fiveFitAtTheNarrowestWidth() {
+    fun fourFitAtTheNarrowestWidth() {
         compose.setContent { WhenBoatTheme(dark = false, highContrast = false) { TravelModeRow(GettingThere.Bike, {}) } }
         compose.onAllNodes(radio).fetchSemanticsNodes().forEach { n ->
             assertTrue(with(compose.density) { n.size.width.toDp() } >= 48.dp)

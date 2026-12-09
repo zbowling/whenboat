@@ -194,7 +194,7 @@ class TripReviewTest {
     fun aRideBesideTheOtherEndCarriesItsBandToTheEngine() {
         // A trip from Harbor Bay to Oakland by bike, the fix at Oakland's gate: the band to FROM is
         // a ride the length of Alameda, and the band to TO (the other end) is the shorter one.
-        val side = TripSide(GettingThere.Bike, true, UsualTime(10, UsualSource.Typed, null), "usual")
+        val side = TripSide(GettingThere.Bike, UsualTime(10, UsualSource.Typed, null), "usual")
         val route = HereRoute(HARBOR_BAY, OAKLAND, TravelMode.Bike, 10, false, null, true, side)
         val atOakland = DemoLocation(37_795_400, -122_279_500, 10.0)
         val grant = LocationAccess.Precise.grant()
@@ -243,7 +243,8 @@ class TripReviewTest {
     @Test
     fun aDriveLegBesideAWalkLegKeepsItsBoardingLine() {
         val migrated = migrate(mixed)
-        assertEquals("auto", migrated.gettingThere)
+        // The walk since 1.1 (no `Walk or drive`); the drive leg's terminal keeps the line (`drove`).
+        assertEquals("walk", migrated.gettingThere)
         assertEquals(TerminalTime(16, drove = true), migrated.terminals[TripDemo.SEAPLANE])
         assertEquals(TerminalTime(15), migrated.terminals[TripDemo.SF])
 

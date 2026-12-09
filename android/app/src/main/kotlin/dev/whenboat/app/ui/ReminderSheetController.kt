@@ -46,17 +46,15 @@ data class LiveOffer(
 
 /**
  * What a trip from the sheet reads location for: the same rule as every other
- * entry point and iOS ([liveTripMode]: walk or drive as set, `auto` the main
- * screen's choice for this pair, else a trip without location), or a legacy
- * commute window's own mode.
+ * entry point and iOS ([liveTripMode]: walk, bike or drive as set, else a
+ * trip without location), or a legacy commute window's own mode.
  */
 fun liveMode(
     st: SheetState,
     s: AppSettings,
-    chosen: TravelMode? = null,
 ): TravelMode =
     st.mode?.takeIf { !s.tripModel }?.let { TravelMode.of(it.wire) }
-        ?: liveTripMode(s.gettingThere, s.typedTime(st.fromId)?.ownTime == true, chosen)
+        ?: liveTripMode(s.gettingThere, s.typedTime(st.fromId)?.ownTime == true)
 
 /**
  * Whether the sheet offers `Show on Lock Screen` and `On my way`: notifications
@@ -85,8 +83,6 @@ class ReminderSheetController(
     private val planOf: (String, String) -> Plan? = { _, _ -> null },
     /** The commute model's memory and decision, for a pair the main screen isn't showing. */
     private val trips: () -> TripsInputs = { TripsInputs() },
-    /** The commute model: the mode the main screen chose for (from, to) while it shows that pair ([chosenMode]), else null. */
-    private val chosenOf: (String, String) -> TravelMode? = { _, _ -> null },
     /** Notifications are allowed now (`AndroidNotificationGate.notificationsAllowed`). */
     private val notificationsAllowed: () -> Boolean = { true },
     /** The system can still ask for notifications: API 33+ and not granted (`AndroidNotificationGate.canAsk`). */
@@ -323,7 +319,7 @@ class ReminderSheetController(
                 LiveUpdate.settings(
                     st.accessMinutes,
                     st.marginMinutes,
-                    liveMode(st, s, chosen(st)),
+                    liveMode(st, s),
                     s,
                     graph.clockFormat(s),
                     graph.engineLanguage(),
@@ -336,10 +332,8 @@ class ReminderSheetController(
         )
     }
 
-    private fun chosen(st: SheetState): TravelMode? = chosenOf(st.fromId, st.toId)
-
     private fun start(st: SheetState): LiveStart =
-        LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value, chosen(st)))
+        LiveStart(st.fromId, st.toId, st.sailingId, st.accessMinutes, st.marginMinutes, liveMode(st, settings.value))
 
     fun showOnLockScreen() {
         val st = sheet.value ?: return
@@ -359,7 +353,7 @@ class ReminderSheetController(
     fun onMyWay() {
         val st = sheet.value ?: return
         scope.launch {
-            if (graph.onTheWay.start(profile.value, start(st), chosen = chosenOf)) {
+            if (graph.onTheWay.start(profile.value, start(st))) {
                 lockScreen.value = null
                 close()
             }

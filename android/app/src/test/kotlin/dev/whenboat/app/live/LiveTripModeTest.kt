@@ -15,16 +15,16 @@ import kotlin.test.assertFalse
 class LiveTripModeTest {
     @Test
     fun theSettingsAtTheTapDecide() {
-        assertEquals(TravelMode.Walk, liveTripMode("walk", ownTime = false, chosen = TravelMode.Drive))
-        assertEquals(TravelMode.Drive, liveTripMode("drive", ownTime = false, chosen = null))
+        assertEquals(TravelMode.Walk, liveTripMode("walk", ownTime = false))
+        assertEquals(TravelMode.Drive, liveTripMode("drive", ownTime = false))
         // A rider on a bike reads location for the ride (travel-time.md "Bike"); their own time at that terminal reads none.
-        assertEquals(TravelMode.Bike, liveTripMode("bike", ownTime = false, chosen = TravelMode.Walk))
-        assertEquals(TravelMode.Other, liveTripMode("bike", ownTime = true, chosen = null))
-        assertEquals(TravelMode.Drive, liveTripMode("auto", ownTime = false, chosen = TravelMode.Drive))
-        assertEquals(TravelMode.Other, liveTripMode("auto", ownTime = false, chosen = null))
-        assertEquals(TravelMode.Other, liveTripMode("other", ownTime = false, chosen = TravelMode.Walk))
-        assertEquals(TravelMode.Other, liveTripMode("walk", ownTime = true, chosen = TravelMode.Walk))
-        assertFalse(liveTripMode("other", ownTime = false, chosen = null).estimated, "no location")
+        assertEquals(TravelMode.Bike, liveTripMode("bike", ownTime = false))
+        assertEquals(TravelMode.Other, liveTripMode("bike", ownTime = true))
+        // `Walk or drive` (`auto`) was removed in 1.1: one that hasn't migrated yet is the walk, never a car.
+        assertEquals(TravelMode.Walk, liveTripMode("auto", ownTime = false))
+        assertEquals(TravelMode.Other, liveTripMode("other", ownTime = false))
+        assertEquals(TravelMode.Other, liveTripMode("walk", ownTime = true))
+        assertFalse(liveTripMode("other", ownTime = false).estimated, "no location")
     }
 
     @Test

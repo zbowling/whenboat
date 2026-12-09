@@ -20,7 +20,10 @@
 // variant's default (WhenBoat 5, Woodstock 2) once; the version written with
 // it in the same file is the marker, so a 0 chosen later is kept. A file
 // migrating from commutes (v6 and earlier) skips it: its buffer already
-// follows today's rule, where a 0 is a margin the rider chose.
+// follows today's rule, where a 0 is a margin the rider chose. v9 (owner
+// decision 2026-12-08, 1.1): `Walk or drive` is gone, so a stored
+// `gettingThere` of `auto` becomes `walk` once; every other value is kept,
+// and the engine reads any value it doesn't know as walk.
 // Each step upgrades one version; add a new step for every schema change and
 // a case to SettingsMigrationTest.
 package dev.whenboat.app.settings
@@ -45,7 +48,16 @@ import java.io.OutputStream
 
 object SettingsMigrations {
     private val steps: Map<Int, (JsonObject) -> JsonObject> =
-        mapOf(1 to ::v1ToV2, 2 to ::v2ToV3, V3 to ::v3ToV4, V4 to ::v4ToV5, V5 to ::v5ToV6, V6 to ::v6ToV7, V7 to { v7ToV8(it) })
+        mapOf(
+            1 to ::v1ToV2,
+            2 to ::v2ToV3,
+            V3 to ::v3ToV4,
+            V4 to ::v4ToV5,
+            V5 to ::v5ToV6,
+            V6 to ::v6ToV7,
+            V7 to { v7ToV8(it) },
+            V8 to ::v8ToV9,
+        )
 
     fun migrate(raw: JsonObject): JsonObject {
         var obj = raw
@@ -134,6 +146,16 @@ object SettingsMigrations {
         return JsonObject(v7 + buffer + mapOf("schemaVersion" to JsonPrimitive(V8)))
     }
 
+    /**
+     * v9: `Walk or drive` (`auto`) was removed in 1.1, so a stored `auto`
+     * becomes `walk` once. `gettingThereAsked` stays: the rider has chosen.
+     */
+    internal fun v8ToV9(v8: JsonObject): JsonObject {
+        val auto = (v8["gettingThere"] as? JsonPrimitive)?.takeIf { it.isString }?.content == "auto"
+        val way = if (auto) mapOf("gettingThere" to JsonPrimitive("walk")) else emptyMap()
+        return JsonObject(v8 + way + mapOf("schemaVersion" to JsonPrimitive(V9)))
+    }
+
     private val TRIP_KEYS =
         setOf(
             "tripModel",
@@ -154,6 +176,7 @@ object SettingsMigrations {
     private const val V6 = 6
     private const val V7 = 7
     private const val V8 = 8
+    private const val V9 = 9
 }
 
 object SettingsSerializer : Serializer<AppSettings> {

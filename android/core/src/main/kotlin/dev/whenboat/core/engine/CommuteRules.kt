@@ -9,8 +9,8 @@ import java.time.Instant
 /**
  * Whether the usual time takes the from-terminal's boarding-line allowance:
  * a learned time when it was a drive's; a typed or default time when a drive
- * leg was migrated to it ([drove]), or when the rider has said they may drive
- * (`Drive`, `Walk or drive`) and doesn't reach that terminal their own way.
+ * leg was migrated to it ([drove]), or when the rider has said they drive
+ * (`Drive`) and doesn't reach that terminal their own way.
  */
 fun usualTakesLine(
     source: UsualSource,
@@ -22,7 +22,7 @@ fun usualTakesLine(
     when {
         source == UsualSource.Learned -> mode == TravelMode.Drive
         drove -> true
-        else -> !ownTime && (gettingThere == GettingThere.Drive || gettingThere == GettingThere.Auto)
+        else -> !ownTime && gettingThere == GettingThere.Drive
     }
 
 /** What set a plan's basis. */
@@ -96,7 +96,6 @@ fun refixAt(
                 setting,
                 walkBand?.hiMinutes,
                 driveBand?.hiMinutes,
-                gettingThereAsked = true,
                 bikeHiMinutes = bikeBand?.hiMinutes,
             ).mode
         val used =

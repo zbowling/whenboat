@@ -93,12 +93,10 @@ data class HereRoute(
 
 /**
  * What the commute model's travel rules read of the settings for one route:
- * `Getting there`, whether its question was answered, the usual time `T` and
- * the pace. Settings and minutes only.
+ * `Getting there`, the usual time `T` and the pace. Settings and minutes only.
  */
 data class TripSide(
     val setting: GettingThere,
-    val asked: Boolean,
     val usual: UsualTime,
     val pace: String,
     /** The typed time to this terminal was a drive (a migrated drive leg): it keeps the boarding-line allowance. */
@@ -111,8 +109,7 @@ data class TripSide(
  * The commute model's travel for one answer, from the in-memory state: the
  * engine's [paced] plan, the `here` its reach classes read, the estimate a
  * look may remember, and the band the pace footer shows (`From here now: 21
- * min → 17 min.`). Never stored. (The engine's `askMode`, which offered `Not
- * walking?`, isn't carried: the main screen's `Getting there` row answers it.)
+ * min → 17 min.`). Never stored.
  */
 class HereTravel(
     val paced: PacedPlan,
@@ -446,7 +443,7 @@ class HereState private constructor(
         val walk = usable(walkKey)?.let { trip.bands[walkKey] }
         val drive = usable(driveKey)?.let { trip.bands[driveKey] }
         val bike = usable(bikeKey)?.let { trip.bands[bikeKey] }
-        val choice = chooseMode(side.setting, walk?.hiMinutes, drive?.hiMinutes, side.asked, bikeHiMinutes = bike?.hiMinutes)
+        val choice = chooseMode(side.setting, walk?.hiMinutes, drive?.hiMinutes, bikeHiMinutes = bike?.hiMinutes)
         val band =
             when (choice.mode) {
                 TravelMode.Drive -> drive
@@ -489,7 +486,7 @@ class HereState private constructor(
         val side =
             route.trip
                 ?: return HereTravel(
-                    usualPlan(TripSide(GettingThere.DEFAULT, true, UsualTime(route.accessMinutes, UsualSource.Typed, null), "usual")),
+                    usualPlan(TripSide(GettingThere.DEFAULT, UsualTime(route.accessMinutes, UsualSource.Typed, null), "usual")),
                     null,
                     null,
                     null,

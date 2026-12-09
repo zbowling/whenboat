@@ -128,7 +128,6 @@ class AppViewModel(
             hereFor = { from, to -> here.hereFor(from, to) },
             planOf = { from, to -> shownPlan(from, to) },
             trips = { trips.inputs.value },
-            chosenOf = { from, to -> shownChosen(from, to) },
             notificationsAllowed = gate::notificationsAllowed,
             canAskNotifications = gate::canAsk,
         )
@@ -527,17 +526,11 @@ class AppViewModel(
         scope.launch {
             awaitPrepared()
             val p = g.profileFor(profileKey)?.takeIf { it === g.current } ?: return@launch
-            // The same mode rule as the sheet and iOS: `auto` takes the main screen's choice for a pair it shows.
-            g.onTheWay.start(p, reminderKey = reminderKey, chosen = { from, to -> shownChosen(from, to) })
+            // The same mode rule as the sheet and iOS: the settings at the tap.
+            g.onTheWay.start(p, reminderKey = reminderKey)
             sheets.readLockScreen()
         }
     }
-
-    /** The commute model: the mode the main screen chose for (from, to) while it shows that pair ([chosenMode]). */
-    private fun shownChosen(
-        from: String,
-        to: String,
-    ): TravelMode? = shownChosenMode(main.value, from, to)
 
     /** The main screen's plan for (from, to) while it shows that pair. */
     private fun shownPlan(

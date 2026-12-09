@@ -205,12 +205,12 @@ class BikeTripTest {
     // ── Getting there ──
 
     /**
-     * The main screen's `Getting there` row (mode-picker.md) shows Bike chosen, second of the engine's five, and
+     * The main screen's `Getting there` row (mode-picker.md) shows Bike chosen, second of the engine's four, and
      * `Not walking?` is gone: the row answers it.
      */
     @Test
     fun theRowShowsBike() {
-        assertEquals(listOf("Walk", "Bike", "Walk or drive", "Drive", "Bus or another way"), GettingThere.entries.map { it.label })
+        assertEquals(listOf("Walk", "Bike", "Drive", "Bus or another way"), GettingThere.entries.map { it.label })
         val m = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
         assertEquals(GettingThere.Bike, m.gettingThere)
         compose.setContent {

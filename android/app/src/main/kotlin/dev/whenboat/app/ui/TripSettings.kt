@@ -283,7 +283,6 @@ internal fun gettingThereGlyph(
     when (g) {
         GettingThere.Walk -> if (bold) WhenBoatIcons.WalkBold else WhenBoatIcons.Walk
         GettingThere.Bike -> if (bold) WhenBoatIcons.BikeBold else WhenBoatIcons.Bike
-        GettingThere.Auto -> if (bold) WhenBoatIcons.BranchBold else WhenBoatIcons.Branch
         GettingThere.Drive -> if (bold) WhenBoatIcons.CarBold else WhenBoatIcons.Car
         GettingThere.Other -> if (bold) WhenBoatIcons.BusBold else WhenBoatIcons.Bus
     }

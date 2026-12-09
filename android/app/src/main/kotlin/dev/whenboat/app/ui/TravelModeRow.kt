@@ -1,5 +1,5 @@
 // The `Getting there` row on the main screen (docs/design/mode-picker.md):
-// five icon segments under the route, one per choice in the engine's order,
+// four icon segments under the route, one per choice in the engine's order,
 // the current one in a quiet capsule. It writes the same stored setting as
 // Settings' `Getting there` and is shown under the same rule (location in
 // use, precise). `Bus or another way` without a typed time asks for one at
@@ -53,17 +53,17 @@ private val RING = 1.5.dp
 /**
  * The glyph, in dp, in the row's heavier line (WhenBoatIcons' `…Bold`): the
  * visual size and weight of Apple's 20 pt SF Symbols in its row. It does not
- * follow the font scale, so five always fit at 320 dp, inside 48 dp targets.
+ * follow the font scale, so all four (and a fifth later) fit at 320 dp, inside 48 dp targets.
  */
 private val GLYPH = 31.dp
 
 /**
- * The five segments, [current] in a `panel` capsule with an accent ring and
+ * The four segments, [current] in a `panel` capsule with an accent ring and
  * glyph (WhenBoat's blue; Woodstock's `blue` role is its ink), the others
  * `ink2`. No labels on screen: each segment's TalkBack name is the engine's
  * label in the app's language (`Walk`, `Bus or another way`; `A pie`, …).
- * The row is a selectable group (a one-row collection of five) with no name
- * of its own: a named `Row` would be a sixth TalkBack stop that says only
+ * The row is a selectable group (a one-row collection of four) with no name
+ * of its own: a named `Row` would be a fifth TalkBack stop that says only
  * `Getting there`, and Android has no group name that isn't one (as
  * Woodstock's direction switch). Every tap reaches [onChoose], the current
  * segment's too; the caller decides what that means.

@@ -135,8 +135,6 @@ class LiveTrips(
         p: Profile,
         start: LiveStart? = null,
         reminderKey: String? = null,
-        /** The main screen's estimate mode for a pair it shows (`auto` takes it), else null. */
-        chosen: (fromId: String, toId: String) -> TravelMode? = { _, _ -> null },
     ): Boolean {
         if (Variant.current != Variant.WhenBoat) return false
         // Notifications not allowed (after the ask): the trip could never be shown, so nothing changes. The
@@ -174,7 +172,7 @@ class LiveTrips(
         // One rule for every entry point, as on iOS: the settings at the tap (a legacy commute window keeps its own mode).
         val mode =
             start?.mode?.takeIf { !s.tripModel }
-                ?: liveTripMode(s.gettingThere, s.typedTime(session.fromId)?.ownTime == true, chosen(session.fromId, session.toId))
+                ?: liveTripMode(s.gettingThere, s.typedTime(session.fromId)?.ownTime == true)
         // Only when the engine offers it: never for a boat that won't sail, or beyond the 90-minute horizon.
         if (!offersOnMyWay(p, session, mode, now)) return false
         val locate = canLocate(p, s, mode)

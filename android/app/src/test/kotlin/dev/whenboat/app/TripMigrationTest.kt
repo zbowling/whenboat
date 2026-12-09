@@ -9,6 +9,7 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
 import dev.whenboat.app.settings.tripFromCommutes
+import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.PaceTuning
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
@@ -91,6 +92,44 @@ class TripMigrationTest {
             assertEquals(Variant.current.bufferDefaultMinutes, read(settingsV7.replace("\"bufferMinutes\":0,", "")).bufferMinutes)
         }
 
+    /**
+     * v9 (owner decision 2026-12-08, 1.1): `Walk or drive` is gone. A stored
+     * `auto` (v7 or v8) becomes the walk once, the rider stays `asked`, and
+     * every other choice is kept; an `auto` in a newer file (a downgrade) is
+     * read as the walk by the engine, never a crash.
+     */
+    @Test
+    fun aStoredWalkOrDriveBecomesWalkOnce() =
+        runTest {
+            assertEquals(9, SETTINGS_SCHEMA_VERSION)
+            for (version in listOf(7, 8)) {
+                val s =
+                    read(
+                        """{"schemaVersion":$version,"tripModel":true,"gettingThere":"auto","gettingThereAsked":true,""" +
+                            """"pace":"quick"}""",
+                    )
+                assertEquals("walk", s.gettingThere, "v$version")
+                assertTrue(s.gettingThereAsked)
+                assertEquals("quick", s.pace)
+                assertEquals(SETTINGS_SCHEMA_VERSION, s.schemaVersion)
+            }
+            for (way in listOf("walk", "bike", "drive", "other")) {
+                assertEquals(way, read("""{"schemaVersion":8,"tripModel":true,"gettingThere":"$way"}""").gettingThere)
+            }
+            val v8 = StoreJson.parseToJsonElement("""{"schemaVersion":8,"gettingThere":"auto"}""").jsonObject
+            assertEquals("\"walk\"", SettingsMigrations.v8ToV9(v8)["gettingThere"].toString())
+            assertEquals("9", SettingsMigrations.v8ToV9(v8)["schemaVersion"].toString())
+            assertEquals(listOf("walk", "bike", "drive", "other"), GettingThere.entries.map { it.wire })
+            assertEquals(GettingThere.Walk, GettingThere.of("auto"))
+            // Written once with v9, the walk stays.
+            val file = tmp.newFile("auto.json").apply { writeText("""{"schemaVersion":8,"tripModel":true,"gettingThere":"auto"}""") }
+            val store = SettingsStore.create(file, backgroundScope)
+            store.update { it.copy(pace = "unhurried") }
+            val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
+            assertEquals("\"walk\"", onDisk["gettingThere"].toString())
+            assertEquals("9", onDisk["schemaVersion"].toString())
+        }
+
     @Test
     fun theResetRunsOnceSoAZeroChosenAfterItIsKept() =
         runTest {
@@ -100,7 +139,7 @@ class TripMigrationTest {
             assertEquals(Variant.current.bufferDefaultMinutes, store.current().bufferMinutes)
             store.update { it.copy(bufferMinutes = 0) }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
-            assertEquals("8", onDisk["schemaVersion"].toString())
+            assertEquals("$SETTINGS_SCHEMA_VERSION", onDisk["schemaVersion"].toString())
             assertEquals("0", onDisk["bufferMinutes"].toString())
             assertEquals(0, read(file.readText()).bufferMinutes, "a 0 chosen after the reset stays 0")
             assertEquals(0, read(write(read(file.readText()))).bufferMinutes, "and is never reset again")
@@ -225,8 +264,8 @@ class TripMigrationTest {
             )
             assertTrue("headsUpRetired" in carry.notes)
             assertTrue("parking" in carry.notes)
-            // A walk leg and a drive leg: walk or drive, and the question counts as answered.
-            assertEquals("auto", s.gettingThere)
+            // A walk leg and a drive leg: the walk (never assume a car; no `Walk or drive` since 1.1), answered.
+            assertEquals("walk", s.gettingThere)
             assertTrue(s.gettingThereAsked)
         }
 
@@ -272,7 +311,7 @@ class TripMigrationTest {
             assertTrue(store.current().tripModel)
             store.update { it.copy(pace = "quick") }
             val onDisk = StoreJson.parseToJsonElement(file.readText()).jsonObject
-            assertEquals("8", onDisk["schemaVersion"].toString())
+            assertEquals("$SETTINGS_SCHEMA_VERSION", onDisk["schemaVersion"].toString())
             assertEquals(1, onDisk["commutes"]!!.jsonArray.size)
             // Reset is a new install: the commute model with nothing carried.
             store.reset()

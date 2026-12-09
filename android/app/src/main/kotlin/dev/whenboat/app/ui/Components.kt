@@ -163,16 +163,13 @@ object WhenBoatIcons {
     val Close = lineIcon("close", "M6.5 6.5l11 11M17.5 6.5l-11 11", width = 1.7f)
 
     // `Getting there` (travel-time.md "Bike" B4): the same glyph for each choice as Apple's
-    // TimingSettingsSection (figure.walk, bicycle, arrow.triangle.branch, car, bus), in this set's line style.
+    // TimingSettingsSection (figure.walk, bicycle, car, bus), in this set's line style.
 
     /** A walker, as `figure.walk`. */
     val Walk = lineIcon("walk", ModeGlyphs.WALK, width = 1.7f)
 
     /** A bicycle, as `bicycle` (Material `directions_bike`): two wheels and a diamond frame. */
     val Bike = lineIcon("bike", ModeGlyphs.BIKE, width = 1.6f)
-
-    /** A fork with two arrowheads, as `arrow.triangle.branch`: walk when it's close, drive when it's far. */
-    val Branch = lineIcon("branch", ModeGlyphs.BRANCH, width = 1.7f)
 
     /** A car, as `car`. */
     val Car = lineIcon("car", ModeGlyphs.CAR, width = 1.6f)
@@ -181,14 +178,13 @@ object WhenBoatIcons {
     val Bus = lineIcon("bus", ModeGlyphs.BUS, width = 1.6f)
 
     /**
-     * The same five for the main screen's mode row (docs/design/mode-picker.md),
+     * The same four for the main screen's mode row (docs/design/mode-picker.md),
      * each in the line that, at the row's larger size, reads with the weight of
      * Apple's SF Symbol beside it: the solid walker, car and bus heavier, the
-     * open bicycle and fork lighter. The settings list keeps the set's line.
+     * open bicycle lighter. The settings list keeps the set's line.
      */
     val WalkBold = lineIcon("walkBold", ModeGlyphs.WALK, width = 2.1f)
     val BikeBold = lineIcon("bikeBold", ModeGlyphs.BIKE, width = 1.5f)
-    val BranchBold = lineIcon("branchBold", ModeGlyphs.BRANCH, width = 1.6f)
     val CarBold = lineIcon("carBold", ModeGlyphs.CAR, width = 1.9f)
     val BusBold = lineIcon("busBold", ModeGlyphs.BUS, width = 1.9f)
 }
@@ -213,7 +209,6 @@ private object ModeGlyphs {
             "M7.6 7.2h3",
             "M16.2 9.2l-.8-2.6h2.2",
         )
-    val BRANCH = listOf("M12 21v-6.5L6.5 9", "M12 14.5L17.5 9", "M6.5 13.2V9h4.2", "M17.5 13.2V9h-4.2")
     val CAR =
         listOf(
             "M4.5 12.5l1.8-5h11.4l1.8 5",

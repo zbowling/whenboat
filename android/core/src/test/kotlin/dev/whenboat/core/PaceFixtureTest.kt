@@ -218,11 +218,10 @@ class PaceFixtureTest(
                 GettingThere.of(c["setting"].str),
                 c["walkBand"].obj?.get("hiMinutes").numberOrNull,
                 c["driveBand"].obj?.get("hiMinutes").numberOrNull,
-                c["gettingThereAsked"].flag,
                 bikeHiMinutes = c["bikeBand"].obj?.get("hiMinutes").numberOrNull,
             )
         val e = c["expect"]!!.jsonObject
-        assertEquals(e["mode"].str to e["askMode"].flag, (got.mode?.wire ?: "none") to got.askMode)
+        assertEquals(e["mode"].str, got.mode?.wire ?: "none")
     }
 
     private fun beyondWalk() {
@@ -365,11 +364,10 @@ class PaceFixtureTest(
         val k = doc["constants"]!!.jsonObject
         val buffer = k["buffer"]!!.jsonObject
         assertEquals(
-            listOf("agePadMinutes", "autoWalkMaxMinutes", "defaultMinutes", "usualDates").map { k[it].number } +
+            listOf("agePadMinutes", "defaultMinutes", "usualDates").map { k[it].number } +
                 listOf("default", "woodstockDefault", "min", "max").map { buffer[it].number },
             listOf(
                 PaceTuning.AGE_PAD_MINUTES,
-                PaceTuning.AUTO_WALK_MAX_MINUTES,
                 PaceTuning.DEFAULT_MINUTES,
                 PaceTuning.USUAL_DATES,
                 PaceTuning.BUFFER_DEFAULT_MINUTES,

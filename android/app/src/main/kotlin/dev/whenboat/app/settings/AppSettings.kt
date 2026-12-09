@@ -17,7 +17,7 @@ import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.time.Instant
 
-const val SETTINGS_SCHEMA_VERSION = 8
+const val SETTINGS_SCHEMA_VERSION = 9
 
 /**
  * `Parking and walk to the gate` for a drive whose minutes leave it out, until
@@ -215,11 +215,15 @@ data class AppSettings(
      * since, is the rider's and is kept.
      */
     val bufferMinutes: Int = PaceTuning.BUFFER_DEFAULT_MINUTES,
-    /** `Getting there`: `walk`, `auto`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. */
+    /**
+     * `Getting there`: `walk`, `bike`, `drive` or `other` (`:core` GettingThere); WhenBoat never assumes a car. A
+     * stored `auto` (`Walk or drive`, removed in 1.1) became `walk` in v9; any value `:core` doesn't know reads as walk.
+     */
     val gettingThere: String = "walk",
     /**
      * The rider has chosen how they get there (Settings' `Getting there` or the
-     * main screen's row); the engine's `chooseMode` reads it (`gettingThereAsked`).
+     * main screen's row). Nothing reads it since `Not walking?` and `askMode` went; kept so a later
+     * question can tell a rider who chose from one who never did.
      */
     val gettingThereAsked: Boolean = false,
     /** A time the rider chose to a terminal (or one migration carried over), and whether they get there their own way. */

@@ -155,9 +155,11 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
     val gettingThere =
         when {
             byCar -> GettingThere.Drive
-            legs.isEmpty() -> GettingThere.Walk
-            legs.size > 1 -> GettingThere.Auto
-            legs.single() == "drive" -> GettingThere.Drive
+
+            // Drive only when every leg drove; a mix is the walk (never assume a car; `Walk or drive` was removed in
+            // 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
+            legs == listOf("drive") -> GettingThere.Drive
+
             else -> GettingThere.Walk
         }
 
