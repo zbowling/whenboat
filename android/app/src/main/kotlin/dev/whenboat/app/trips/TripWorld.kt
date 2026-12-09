@@ -48,8 +48,7 @@ fun TimetableSnapshot.setupTerminals(label: (TerminalRef) -> String = { it.name 
 
 /**
  * The picker's `Near you` rows (commute-model.md "The one-tap override"):
- * [near]'s terminals (the located one, else the candidates), in its order,
- * that a boat leaves from.
+ * [near]'s terminals (:core `nearYou`), in its order, that a boat leaves from.
  */
 fun TimetableSnapshot.nearTerminals(near: List<String>): List<Terminal> =
     near.distinct().mapNotNull { id -> boardingTerminals.firstOrNull { it.id == id } }

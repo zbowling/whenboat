@@ -91,6 +91,9 @@ object NearTuning {
     const val LINE_CAP_METERS = 20_000L
     const val WALK_UNIT_METERS = 50L
     const val CANDIDATES_MAX = 3
+
+    /** The FROM picker's `Near you` rows, at most. */
+    const val NEAR_YOU_MAX = 4
     const val HOLD_KEEP_MINUTES = 15L
     const val HOLD_CONFIRM_SECONDS = 20L
 }
@@ -473,7 +476,7 @@ private class NearScene(
     }
 
     /** Not more than 20 km away by the line step's measure. */
-    private val notFar: List<NearSite> by lazy { sites.values.filter { crowCeilMeters(it) <= NearTuning.LINE_CAP_METERS } }
+    val notFar: List<NearSite> by lazy { sites.values.filter { crowCeilMeters(it) <= NearTuning.LINE_CAP_METERS } }
 
     /** The terminals that aren't far and that no terminal beats. */
     private val unbeaten: List<NearSite> by lazy { notFar.filter { e -> beats.none { it.second == e.id } } }
@@ -494,16 +497,19 @@ private class NearScene(
         return verdict(e, rival, at = null, close = close(listOf(e, rival))).via
     }
 
-    /** The unbeaten terminals when [nearest] is ambiguous: the smaller walk `hiMax`, then drive `hiMax`, then id; at most 3. */
+    /** The quickest to reach first: the smaller walk `hiMax`, then drive `hiMax`, then id; no value sorts after every value. */
+    val quickest: Comparator<NearSite> =
+        compareBy(
+            { walkDisc(it).value?.hiMax ?: Long.MAX_VALUE },
+            { driveDisc(it).value?.hiMax ?: Long.MAX_VALUE },
+            { it.id },
+        )
+
+    /** The unbeaten terminals when [nearest] is ambiguous, [quickest] first; at most 3. */
     fun candidates(): List<String> =
         unbeaten
-            .sortedWith(
-                compareBy(
-                    { walkDisc(it).value?.hiMax ?: Long.MAX_VALUE },
-                    { driveDisc(it).value?.hiMax ?: Long.MAX_VALUE },
-                    { it.id },
-                ),
-            ).take(NearTuning.CANDIDATES_MAX)
+            .sortedWith(quickest)
+            .take(NearTuning.CANDIDATES_MAX)
             .map { it.id }
 
     companion object {
@@ -514,6 +520,13 @@ private class NearScene(
         ): NearScene? = table?.takeIf { it.apiVersion == TRAVEL_TABLE_API_VERSION }?.let { NearScene(it, fix) }
     }
 }
+
+/** Every terminal not more than 20 km away that the fix gives a walk or drive value for, [NearScene.quickest] first. */
+private fun NearScene.inReach(): List<String> =
+    notFar
+        .filter { walkDisc(it).value != null || driveDisc(it).value != null }
+        .sortedWith(quickest)
+        .map { it.id }
 
 private fun grantOff(grant: LocationGrant): NearOff? =
     when (grant) {
@@ -643,4 +656,45 @@ fun nearestTerminal(
         }
     val candidates = if (v.off == NearOff.Ambiguous) scene.candidates() else listOfNotNull(v.end)
     return Nearest(v.end, candidates, v.via, v.off, close, scene.precise, obs, demo)
+}
+
+/**
+ * A result [nearHold] acts on: it names a terminal or candidates, and isn't
+ * a close fix too rough to count. The fix behind it is the one [nearYou] reads.
+ */
+val Nearest.places: Boolean get() = (terminal != null || candidates.isNotEmpty()) && !(close && !precise)
+
+/**
+ * The FROM picker's `Near you` rows (commute-model.md, "The one-tap
+ * override"; near/cases.json `nearYou`): the hold's terminal or candidates
+ * ([held]), then the terminals the rider could start from by [fix] (its
+ * closest terminal or candidates, then every other terminal it gives a walk
+ * or drive value for and that isn't more than 20 km away, the quickest to
+ * reach first), each once, only those in [listed] (its order isn't read), at
+ * most 4. None with nothing held, no readable table or no precise [grant],
+ * and none when the rows would be every terminal in [listed]. [fix] is the
+ * last fix [nearHold] acted on, with the [now] it was read at. Names only; it
+ * changes no trip or answer. In memory only.
+ */
+@Suppress("LongParameterList") // The spec's signature.
+fun nearYou(
+    table: TravelTable?,
+    fix: Fix?,
+    grant: LocationGrant,
+    now: Instant,
+    held: List<String>,
+    listed: Collection<String>,
+): List<String> {
+    val readable = table?.apiVersion == TRAVEL_TABLE_API_VERSION
+    if (held.isEmpty() || !readable || grantOff(grant) != null) return emptyList()
+    val result = fix?.let { nearestTerminal(table, it, grant, now) }?.takeIf { it.places }
+    val reach =
+        if (fix == null || result == null) {
+            emptyList()
+        } else {
+            listOfNotNull(result.terminal).ifEmpty { result.candidates } + NearScene.of(table, fix)?.inReach().orEmpty()
+        }
+    val allowed = listed.toSet()
+    val shown = (held + reach).filter { it in allowed }.distinct().take(NearTuning.NEAR_YOU_MAX)
+    return if (shown.size == allowed.size) emptyList() else shown
 }

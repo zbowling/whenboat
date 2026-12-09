@@ -606,7 +606,7 @@ private fun Root(vm: AppViewModel) {
                 routePicker = false
             },
             onDismiss = { routePicker = false },
-            // `Near you`: the located terminal, else the candidates, in the engine's order.
+            // `Near you`: the engine's nearYou (the closest terminals, quickest first, at most 4), in its order.
             near = remember(snapshot, nearIds) { snapshot.nearTerminals(nearIds) },
             // The commute model: `Closest to me` is always the way back to automatic. It clears a pick, and with
             // location off (refused, or `Only this time` lapsed) it is the rider's tap that may ask again.
@@ -726,8 +726,9 @@ internal fun carriedOverItems(
 
 /**
  * Choose FROM (any terminal) then TO (only destinations reachable from it). The current one has its radio filled.
- * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has candidates `Near you`
- * ([near], in the engine's order), then `All terminals` (every one, by name) on both steps. Rows are names only.
+ * On FROM (commute-model.md "The one-tap override"): `Closest to me`, then while location has placed the rider
+ * `Near you` ([near]: the engine's `nearYou`, the closest terminals quickest first, at most 4, in its order), then
+ * `All terminals` (every one, by name, the near ones included) on both steps. Rows are names only.
  */
 @Composable
 internal fun RoutePicker(
@@ -793,7 +794,7 @@ internal fun RoutePicker(
                         )
                     }
                 }
-                // `Near you` only on FROM while location has candidates; `All terminals` always, on both steps (as on Apple).
+                // `Near you` only on FROM while location has placed the rider; `All terminals` always, every one, on both steps.
                 val nearShown = from == null && near.isNotEmpty()
                 if (nearShown) {
                     Label(stringResource(R.string.trip_near_you), Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() })

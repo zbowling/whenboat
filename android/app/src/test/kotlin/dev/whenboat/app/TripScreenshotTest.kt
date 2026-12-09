@@ -393,28 +393,62 @@ class TripScreenshotTest {
     }
 
     /**
-     * Located at the Ferry Building: the FROM picker has `Closest to me`, then
-     * `Near you` with the located terminal, then `All terminals` by name
-     * (commute-model.md "The one-tap override"). Rows are names only.
+     * At Alameda City Hall (a public landmark in central Alameda) on the
+     * shipped timetable and travel table: the FROM picker has `Closest to me`
+     * (`Not found yet`: the fix names candidates, not one terminal), then
+     * `Near you` with the engine's four rows (:core `nearYou`: Bohol Circle,
+     * Seaplane Lagoon, Main Street, Harbor Bay, quickest first), then `All
+     * terminals`, every one by name, those four included (commute-model.md
+     * "The one-tap override"). Rows are names only.
      */
     @Test
-    fun nearYouLeadsThePickerWhenLocated() {
-        val snapshot = Demo.snapshot()
-        val near = snapshot.nearTerminals(listOf(TripDemo.SF))
+    fun nearYouListsTheClosestTerminalsAtAlamedaCityHall() {
+        val assets = java.io.File(System.getProperty("user.dir"), "src/main/assets")
+        val snapshot =
+            assertNotNull(
+                dev.whenboat.app.data
+                    .BundledTimetable("sfbay") { java.io.File(assets, "timetable/sfbay-snapshot.deflate").inputStream() }
+                    .read { emptySet() },
+            ).toSnapshot()
+        val table =
+            assertNotNull(
+                runBlocking {
+                    dev.whenboat.app.here
+                        .BundledTravelTable({
+                            java.io
+                                .File(assets, it)
+                                .takeIf(java.io.File::isFile)
+                                ?.inputStream()
+                        }, "sfbay")
+                        .table()
+                },
+            )
+        val now = parseInstant("2026-12-07T16:40:00-08:00")
+        val cityHall =
+            dev.whenboat.core.engine
+                .Fix(37_765_200, -122_242_800, 15.0, null, now)
+        val here =
+            dev.whenboat.app.here.HereState.Empty
+                .located(cityHall, table, null, now, dev.whenboat.core.engine.LocationGrant.Precise)
+        val ids = here.nearYou(table, dev.whenboat.core.engine.LocationGrant.Precise, snapshot.boardingTerminals.map { it.id })
+        assertEquals(listOf("alameda-bohol-circle", "alameda-seaplane", "main-street-alameda", "harbor-bay"), ids)
+        val near = snapshot.nearTerminals(ids)
+        val notFound = ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.trip_closest_not_found)
         compose.setContent {
             WhenBoatTheme(dark = false, highContrast = false) {
-                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = near.single().name, near = near)
+                RoutePicker(snapshot, null, {}, {}, onClosest = {}, closestValue = notFound, near = near)
             }
         }
         compose.onNodeWithText("NEAR YOU").assertExists()
         compose.onNodeWithText("ALL TERMINALS").assertExists()
+        compose.onNodeWithText("Not found yet", useUnmergedTree = true).assertExists()
         val rows =
             compose
                 .onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
                 .fetchSemanticsNodes()
                 .map { n -> n.config[SemanticsProperties.Text].joinToString { it.text } }
-        assertEquals("San Francisco Ferry Building", rows.first())
-        assertEquals(listOf(near.single().name) + snapshot.boardingTerminals.map { it.name }, rows)
+        assertEquals(near.map { it.name } + snapshot.boardingTerminals.map { it.name }, rows)
+        assertTrue(near.all { it in snapshot.boardingTerminals }, "All terminals lists the near ones too")
         captureScreenRoboImage("src/test/screenshots/trip_picker_near_you.png", roborazziOptions = options)
     }
 

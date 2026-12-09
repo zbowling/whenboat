@@ -234,20 +234,25 @@ class TripAppTest {
     }
 
     /**
-     * The picker's `Near you` (commute-model.md "The one-tap override"): the
-     * located terminal while location is on, and empty whenever it is off,
-     * even with the fix still held in memory: the wish turned off behind the
-     * switch's back, and precise location taken back in system settings.
+     * The picker's `Near you` (commute-model.md "The one-tap override", :core
+     * `nearYou`) through the real graph: the engine's rows while location is
+     * on, and empty whenever it is off, even with the fix still held in
+     * memory: the wish turned off behind the switch's back, and precise
+     * location taken back in system settings. At the Oakland Zoo the demo
+     * table names candidates the demo catalog doesn't list (Harbor Bay, Jack
+     * London, Bohol Circle), the Ferry Building is more than 20 km away, and
+     * the rows are the demo's other three terminals, quickest first.
      */
     @Test
-    fun nearYouIsTheLocatedTerminalAndOnlyWithLocationOn() {
+    fun nearYouIsTheEnginesRowsAndOnlyWithLocationOn() {
         val g = app.graph
-        val vm = locatedAt(TripDemo.atSf)
+        val vm = locatedAt(TripDemo.oaklandZoo)
+        val rows = listOf("oakland", "main-street-alameda", TripDemo.SEAPLANE)
         // No grant yet, so no fix either.
         assertEquals(emptyList(), vm.trips.near.value)
 
         grantPrecise(vm)
-        runMainUntil { vm.trips.near.value == listOf(TripDemo.SF) }
+        runMainUntil { vm.trips.near.value == rows }
 
         // The wish off without the switch (which would clear the fix): the fix is held, and still nothing is near.
         runBlocking { g.current.settings.update { it.copy(useLocation = false) } }
@@ -255,15 +260,13 @@ class TripAppTest {
             vm.trips.near.value
                 .isEmpty()
         }
-        assertEquals(
-            TripDemo.SF,
+        assertNotNull(
             g.here.state.value
-                .located()
-                ?.terminal,
+                .located(),
             "the fix is still held; the gate empties Near you",
         )
         runBlocking { g.current.settings.update { it.copy(useLocation = true) } }
-        runMainUntil { vm.trips.near.value == listOf(TripDemo.SF) }
+        runMainUntil { vm.trips.near.value == rows }
 
         // Precise location taken back (approximate left): the fix is still held, and nothing is near.
         shadowOf(app).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -272,35 +275,31 @@ class TripAppTest {
             vm.trips.near.value
                 .isEmpty()
         }
-        assertEquals(
-            TripDemo.SF,
+        assertNotNull(
             g.here.state.value
-                .located()
-                ?.terminal,
+                .located(),
             "the fix is still held; the gate empties Near you",
         )
     }
 
     /**
-     * Between terminals, with none nearer by enough, `Near you` is the
-     * engine's candidates in the engine's order (the Ferry Building first,
-     * though the other two names sort before it), through the real graph.
+     * At the Ferry Building the demo table gives every one of the demo's four
+     * terminals a time, so `Near you` would be every terminal the picker
+     * lists: there is no group, though the Ferry Building is held (`Closest
+     * to me` names it).
      */
     @Test
-    fun nearYouBetweenTerminalsIsTheCandidatesInTheEnginesOrder() {
-        val vm = locatedAt(TripDemo.between)
+    fun nearYouIsEmptyWhenItWouldListEveryTerminal() {
+        val vm = locatedAt(TripDemo.atSf)
         grantPrecise(vm)
         runMainUntil {
-            vm.trips.near.value
-                .isNotEmpty()
-        }
-        assertNull(
             app.graph.here.state.value
                 .located()
-                ?.terminal,
-            "no terminal held: the candidates stand in",
-        )
-        assertEquals(listOf(TripDemo.SF, TripDemo.SEAPLANE, "main-street-alameda"), vm.trips.near.value)
+                ?.terminal == TripDemo.SF
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(TripDemo.SF, vm.trips.closestTerminal())
+        assertEquals(emptyList(), vm.trips.near.value)
     }
 
     /** The settings the screen reads: the demo profile here, as on the emulator. */

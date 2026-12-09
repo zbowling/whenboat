@@ -1275,7 +1275,7 @@ the same, so a new option reaches it through `TimingSection`.
 | Rule 5's fix: the freshest fix's straight line to each terminal, its speed and whether it is on land (`onLand`), before any terminal is confirmed (`HereState.tripFix`; Woodstock `anIndoorFixSouthOfTheDocksTurnsTheWayBackRound`) | `here/HereState.kt`, in memory only |
 | The route and plan for a surface (the engine's trip on the main screen, the decision's leg on a widget) | `ui/TripsInputs.kt` (`tripRoute`, `tripPlan`, `tripSide`) |
 | The timetable as `chooseTrip` reads it (catalog, boards, last departures); the first run's list (`setupTerminals`) and the picker's `Near you` rows (`nearTerminals`) | `trips/TripWorld.kt` |
-| Nearest terminal and its hold, the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `tripLookedUp`, `travel`), in memory only |
+| Nearest terminal and its hold, the fix the hold last acted on (for `Near you`), the gate, pace bands, the paced hold, `chooseMode`, the paced plan | `here/HereState.kt` (`located`, `nearYou`, `tripLookedUp`, `travel`), in memory only |
 | One location path: the same `HereSession` and `HereController` take every fix | `here/HereSession.kt` (`nearAttempt`), `ui/HereController.kt` |
 | The device file and the decision | `trips/TripStore.kt`, under `noBackupFilesDir` |
 | Migration v6 → v8 (commutes to trips; skips the v7 → v8 `Arrive early` reset) | `:core` `engine/Migration.kt` (`tripFromCommutes`, pinned by migration/cases.json), `settings/TripMigration.kt` (the mapping), `SettingsSerializer.v6ToV7`, `AppGraph.settleTrips` |
@@ -1299,8 +1299,18 @@ is off`. With location off, choosing `Closest to me` turns the switch on,
 which asks; after a refusal Android won't ask again (no rationale) so it
 opens the app's settings page; with location on it takes a fix. Below it,
 while location is on and holds a terminal or candidates, the FROM step has
-`Near you` (`TripController.near`: the located terminal, else the
-candidates in `nearestTerminal`'s order). `All terminals` always follows,
+`Near you` (`TripController.near`, `HereState.nearYou`, :core `nearYou`,
+2026-12-08,
+[commute-model.md](../domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)):
+the located terminal or candidates, then the terminals in reach of the fix
+`nearHold` last acted on (within 20 km and given a walk or drive value),
+the quickest first, at most 4, among the terminals the picker lists, and no
+group when that is every one of them. `HereState` keeps that fix and the
+instant it was read beside the hold (`nearFix`, `nearNow`), in memory only;
+a moving, imprecise or stale fix later changes nothing. It changes no trip
+or answer. The demo's four terminals are all in reach from most demo spots
+(its synthetic drive grids cover ±20 km), so the demo usually shows no
+`Near you`; Woodstock has no FROM picker. `All terminals` always follows,
 on FROM (every boarding terminal by name, the near ones included) and on TO
 (the destinations by name), as on Apple. Rows are names only. A widget's
 own tap is not a pick: its link carries `auto=1`
@@ -1567,13 +1577,18 @@ library is bundled). The web board's list has none. The demo table (`DemoTravel`
 `TripMigrationTest` (every stored shape, both directions), `TripStoreTest`,
 `TripAppTest` (the real graph: ask, pick, forget, a migrated rider, a
 restored backup, the sheet's default, a widget tap, `Near you` emptied by
-the gate with a fix still held, and the candidates between terminals),
+the gate with a fix still held (at the Oakland Zoo, where not every demo
+terminal is in reach), and no group at the Ferry Building, where every demo
+terminal is), `NearYouTest` (`HereState.nearYou` on the shipped table and
+catalog: Alameda City Hall, the Bohol Circle gate, a moving, imprecise or
+stale fix after, the grant, the hold dropped on show, Woodstock's two docks),
 `TerminalOrderTest` (the first run's list by name, `Near you` in the
 engine's order), `TripReviewTest` (the review's regressions: the stale
 gate, the confirming fix, migration never later, the widget's link and
 minutes, the hint), `TripScreenshotTest`
 (`app/src/test/screenshots/trip_*.png`, with 200% text at 320 dp, and the
-FROM picker located at the Ferry Building, `trip_picker_near_you`) and
+FROM picker at Alameda City Hall on the shipped timetable and travel table,
+`trip_picker_near_you`) and
 Woodstock's `WoodstockTripTest`
 (`app/src/testWoodstock/screenshots/trip_*.png`).
 

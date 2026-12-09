@@ -12,6 +12,7 @@ import dev.whenboat.app.ProfileKind
 import dev.whenboat.app.data.TimetableSnapshot
 import dev.whenboat.app.here.HereState
 import dev.whenboat.app.here.LocationAccess
+import dev.whenboat.app.here.grant
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.TripSeed
@@ -240,17 +241,15 @@ class TripController(
         }.stateIn(scope, SharingStarted.Eagerly, TripsInputs())
 
     /**
-     * The picker's `Near you` (commute-model.md "The one-tap override"): the
-     * terminal location holds, else the candidates in `nearestTerminal`'s
-     * order; empty with location off or nothing held.
+     * The picker's `Near you` (commute-model.md "The one-tap override", :core
+     * `nearYou`): the terminal location holds or the candidates, then the
+     * terminals in reach of the fix the hold used, quickest first, at most 4,
+     * among those the picker lists; empty with location off, nothing held, or
+     * when that would be every terminal listed. In memory only.
      */
     val near: StateFlow<List<String>> =
-        combine(g.here.state, g.here.access, settings) { here, access, s ->
-            here
-                .located()
-                ?.takeIf { on(s, access) }
-                ?.let { it.terminal?.let(::listOf) ?: it.candidates }
-                .orEmpty()
+        combine(g.here.state, g.here.access, settings, g.here.table, snapshot) { here, access, s, table, snap ->
+            if (on(s, access)) here.nearYou(table, access.grant(), snap.boardingTerminals.map { it.id }) else emptyList()
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val setup: StateFlow<SetupUi> =

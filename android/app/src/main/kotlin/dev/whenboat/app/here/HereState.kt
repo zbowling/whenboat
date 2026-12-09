@@ -54,6 +54,7 @@ import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
+import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.usualTakesLine
@@ -193,6 +194,9 @@ class HereState private constructor(
         val answered: Boolean = false,
         /** No further confirming fix is coming for what is waiting (the tries ran out, or the clock is pinned). */
         val settled: Boolean = false,
+        /** The last fix [near] acted on, and when it was read: the picker's `Near you` rows come from it. Memory only. */
+        val nearFix: Fix? = null,
+        val nearNow: Instant? = null,
     ) {
         @Suppress("LongParameterList") // A hand-written copy: the class prints redacted, so it isn't a data class.
         fun copy(
@@ -204,7 +208,9 @@ class HereState private constructor(
             off: NearOff? = this.off,
             answered: Boolean = this.answered,
             settled: Boolean = this.settled,
-        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled)
+            nearFix: Fix? = this.nearFix,
+            nearNow: Instant? = this.nearNow,
+        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled, nearFix, nearNow)
     }
 
     /**
@@ -307,6 +313,8 @@ class HereState private constructor(
                         off = nearest.off,
                         answered = true,
                         settled = false,
+                        nearFix = if (nearest.places) fix else trip.nearFix,
+                        nearNow = if (nearest.places) now else trip.nearNow,
                     )
                 },
         ).let { if (route != null) it.lookedUp(table, route, now) else it }
@@ -327,6 +335,23 @@ class HereState private constructor(
     fun located(): Located? =
         dev.whenboat.core.engine
             .located(trip.near)
+
+    /**
+     * The picker's `Near you` rows among [listed] (:core `nearYou`): the
+     * located terminal or candidates, then the terminals in reach of the fix
+     * `nearHold` last acted on, quickest first, at most 4; none with nothing
+     * located, without a precise [grant], or when the rows would be every
+     * terminal listed. Names only: it changes no trip or answer.
+     */
+    fun nearYou(
+        table: TravelTable?,
+        grant: LocationGrant,
+        listed: Collection<String>,
+    ): List<String> {
+        val held = located()?.let { it.terminal?.let(::listOf) ?: it.candidates }.orEmpty()
+        return dev.whenboat.core.engine
+            .nearYou(table, trip.nearFix, grant, trip.nearNow ?: Instant.EPOCH, held, listed)
+    }
 
     /**
      * When the confirming fix is due (commute-model.md "When fixes are

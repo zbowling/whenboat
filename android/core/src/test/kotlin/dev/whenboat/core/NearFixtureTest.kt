@@ -3,6 +3,7 @@ package dev.whenboat.core
 import dev.whenboat.core.CommuteFixtures.flag
 import dev.whenboat.core.CommuteFixtures.instant
 import dev.whenboat.core.CommuteFixtures.number
+import dev.whenboat.core.CommuteFixtures.strings
 import dev.whenboat.core.engine.LocationGrant
 import dev.whenboat.core.engine.NearCall
 import dev.whenboat.core.engine.NearTuning
@@ -10,6 +11,7 @@ import dev.whenboat.core.engine.atTerminal
 import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.located
 import dev.whenboat.core.engine.nearHold
+import dev.whenboat.core.engine.nearYou
 import dev.whenboat.core.engine.nearerEnd
 import dev.whenboat.core.engine.nearestTerminal
 import dev.whenboat.core.engine.onLand
@@ -26,7 +28,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 
-/** near/cases.json: atTerminal, nearerEnd, nearestTerminal, the nearHold sequences, located, crow, and the pinned tuning. */
+/** near/cases.json: atTerminal, nearerEnd, nearestTerminal, the nearHold sequences, located, nearYou, crow, and the pinned tuning. */
 @RunWith(Parameterized::class)
 class NearFixtureTest(
     private val family: String,
@@ -46,9 +48,9 @@ class NearFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1}")
         fun cases(): List<Array<Any>> =
-            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow", "land").flatMap { f ->
+            listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land").flatMap { f ->
                 CommuteFixtures.cases(doc, f).map { arrayOf<Any>(f, it["id"].str!!) }
-            } + listOf(arrayOf("constants", "tuning"))
+            } + listOf(arrayOf("constants", "tuning"), arrayOf("constants", "counts"))
     }
 
     private val c by lazy { CommuteFixtures.cases(doc, family).first { it["id"].str == id } }
@@ -61,9 +63,10 @@ class NearFixtureTest(
             "nearestTerminal" -> nearest()
             "nearHold" -> hold()
             "located" -> assertEquals(CommuteFixtures.located(c["expect"]), located(CommuteFixtures.nearHold(c["held"])))
+            "nearYou" -> picker()
             "crow" -> crow()
             "land" -> assertEquals(c["expect"].flag, onLand(table(c["table"].str), CommuteFixtures.fix(c["fix"]!!.jsonObject)))
-            else -> constants()
+            else -> if (id == "counts") counts() else constants()
         }
     }
 
@@ -73,6 +76,19 @@ class NearFixtureTest(
     private fun crow() {
         val want = c["expect"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.long
         assertEquals(want, crowMm(table(c["table"].str), c["terminal"].str!!, CommuteFixtures.fix(c["fix"]!!.jsonObject)))
+    }
+
+    /** The FROM picker's `Near you` rows: names only, closest first, at most 4. */
+    private fun picker() {
+        val fix = c["fix"]?.takeIf { it !is JsonNull }?.let { CommuteFixtures.fix(it.jsonObject) }
+        val got = nearYou(table(c["table"].str), fix, grant(), c["now"].instant!!, c["held"].strings, c["listed"].strings)
+        assertEquals(c["expect"].strings, got)
+    }
+
+    /** Every family ran with the case count the fixtures were written with. */
+    private fun counts() {
+        val families = listOf("atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land")
+        assertEquals(listOf(23, 56, 31, 40, 7, 25, 16, 10), families.map { CommuteFixtures.cases(doc, it).size })
     }
 
     private fun atTheTerminal() {
@@ -162,5 +178,6 @@ class NearFixtureTest(
         assertEquals(part(k, "atTerminal", "maxAccuracyMeters").double, NearTuning.AT_MAX_ACCURACY_METERS)
         assertEquals(part(k, "bridge", "maxAccuracyMeters").double, NearTuning.BRIDGE_MAX_ACCURACY_METERS)
         assertEquals(k["candidatesMax"].number, NearTuning.CANDIDATES_MAX)
+        assertEquals(k["nearYouMax"].number, NearTuning.NEAR_YOU_MAX)
     }
 }
