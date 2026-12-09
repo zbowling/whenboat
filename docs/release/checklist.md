@@ -133,9 +133,14 @@ by the daily import and bundled in each app and on both websites.
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
 - [ ] **511.org realtime.** Off. Turning it on is your call. It needs a
-  token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging), and SF Bay
-  Ferry's 511 operator ID confirmed (Transitland says `SB`, unconfirmed).
-  Realtime stays off until you turn it on.
+  token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging). SF Bay
+  Ferry's 511 operator ID is `SB` (511's own operator lists, checked
+  2026-12-08). Realtime stays off until you turn it on.
+  **Before enabling it**, every surface that shows a 511-derived value (an
+  estimate, a cancellation or skip, an operator alert) needs the line
+  "data provided by 511.org", linked to 511.org, next to it. No surface
+  has it yet, because none shows 511 data today; it is an engine string
+  on every platform ([../data-pipeline.md](../data-pipeline.md#511-requests)).
   **Before enabling it**, rename the apps' `live estimates` footnote: the
   answer panel now draws boat progress, and the word `live` must never sit
   under a moving boat (motion spec §10.3, owner question 9; a WhenBoatKit

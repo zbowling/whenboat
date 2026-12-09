@@ -48,7 +48,11 @@
   `tiburon-21-main`, and Treasure Island Ferry's Gate B as
   `sf-ferry-building@treasureislandferry`).
 - **Realtime (511 GTFS-RT): off in production.** Turning it on is the
-  owner's call, and it needs a token.
+  owner's call, and it needs a token and the "data provided by 511.org"
+  line on every surface that would show 511 data. The poller is checked
+  against 511's spec and live feeds (2026-12-08): per-feed schedule, a
+  refused key or feed stops instead of retrying, alerts placed only on
+  published routes ([data-pipeline.md](data-pipeline.md#511-requests)).
 - **Bundled timetable** (every app and the web board): version
   `sfbay-0e64bb2d`, 2026-12-06 to 2027-03-01, both operators.
 - **Travel-time table** (from where you are): shipped as a beta with the
