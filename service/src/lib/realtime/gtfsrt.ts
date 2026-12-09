@@ -1,5 +1,6 @@
 // GTFS-Realtime FeedMessage decoder for the fields WhenBoat uses
-// (gtfs-realtime.proto, version 2.0). Unknown fields are skipped.
+// (gtfs-realtime.proto). 511's feeds say `gtfs_realtime_version` "1.0"; the
+// fields read here are the same in 1.0 and 2.0. Unknown fields are skipped.
 
 import { Reader, WIRE } from "./protobuf.ts";
 

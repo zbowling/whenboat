@@ -51,6 +51,42 @@ describe("GTFS-RT decoding", () => {
     const bytes = rtBytes("delay");
     expect(() => decodeFeed(bytes.subarray(0, bytes.length - 3))).toThrow();
   });
+
+  it("skips length-delimited fields it doesn't read, whole (511's tts text, a vehicle)", () => {
+    // 511's regional alerts feed sends tts_header_text (12) and tts_description_text (13)
+    // after the description. Skipping 12 used to land one byte short, inside the field.
+    const tts = [{ text: "Detour on Route 202 (INBOUND)", language: "en" }];
+    const f = decodeFeed(
+      encodeFeed({
+        header: { timestamp: 1_796_781_016 },
+        entities: [
+          {
+            id: "al",
+            alert: {
+              informedEntities: [{ agencyId: "SB", routeId: "OA" }],
+              effect: "DETOUR",
+              headerText: tts,
+              descriptionText: [{ text: "Long text", language: "en" }],
+              ttsHeaderText: tts,
+              ttsDescriptionText: [{ text: "Long text, read aloud", language: "en" }],
+            },
+          },
+          {
+            id: "tu",
+            tripUpdate: {
+              trip: { tripId: "t1", routeId: "OA", startDate: "20261208" },
+              vehicleId: "vessel-1",
+              stopTimeUpdates: [{ stopId: "7208", departure: { delay: 60 } }],
+            },
+          },
+        ],
+      }),
+    );
+    expect(f.entities.map((e) => e.id)).toEqual(["al", "tu"]);
+    expect(f.entities[0]!.alert).toMatchObject({ effect: 4, informed: [{ agencyId: "SB", routeId: "OA" }] });
+    expect(f.entities[0]!.alert!.description[0]!.text).toBe("Long text");
+    expect(f.entities[1]!.tripUpdate!.stopTimeUpdates[0]).toMatchObject({ stopId: "7208", departure: { delay: 60 } });
+  });
 });
 
 describe("realtime polling", () => {

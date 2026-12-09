@@ -82,9 +82,13 @@ export class Reader {
       case WIRE.I64:
         this.pos += 8;
         break;
-      case WIRE.LEN:
-        this.pos += this.varint();
+      case WIRE.LEN: {
+        // Read the length first: `this.pos += this.varint()` would add it to the
+        // position from before the length prefix, landing inside the field.
+        const len = this.varint();
+        this.pos += len;
         break;
+      }
       case WIRE.I32:
         this.pos += 4;
         break;

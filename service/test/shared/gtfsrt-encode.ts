@@ -33,6 +33,8 @@ export interface FixtureEntity {
     trip: FixtureTrip;
     timestamp?: number;
     delay?: number;
+    /** VehicleDescriptor id: a length-delimited field the decoder skips. */
+    vehicleId?: string;
     stopTimeUpdates?: {
       stopSequence?: number;
       stopId?: string;
@@ -48,6 +50,9 @@ export interface FixtureEntity {
     url?: { text: string; language?: string }[];
     headerText?: { text: string; language?: string }[];
     descriptionText?: { text: string; language?: string }[];
+    /** Fields the decoder skips (511 sends them after the description). */
+    ttsHeaderText?: { text: string; language?: string }[];
+    ttsDescriptionText?: { text: string; language?: string }[];
   };
 }
 
@@ -135,6 +140,12 @@ export function encodeFeed(feed: FixtureFeed): Uint8Array {
           tu.message(1, (t) => {
             trip(t, u.trip);
           });
+          if (u.vehicleId !== undefined) {
+            const id = u.vehicleId;
+            tu.message(3, (v) => {
+              v.string(1, id);
+            });
+          }
           for (const s of u.stopTimeUpdates ?? []) {
             tu.message(2, (st) => {
               st.uint(1, s.stopSequence);
@@ -187,6 +198,8 @@ export function encodeFeed(feed: FixtureFeed): Uint8Array {
           translated(al, 8, a.url);
           translated(al, 10, a.headerText);
           translated(al, 11, a.descriptionText);
+          translated(al, 12, a.ttsHeaderText);
+          translated(al, 13, a.ttsDescriptionText);
         });
       }
     });
