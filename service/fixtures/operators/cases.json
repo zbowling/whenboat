@@ -5278,6 +5278,215 @@
           "shortName": "Oakland"
         },
         "expect": null
+      },
+      {
+        "id": "third-operators-pair-from-a-terminal-two-share",
+        "from": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "to": {
+          "id": "tiburon-21-main",
+          "name": "Tiburon, 21 Main Street",
+          "shortName": "Tiburon, 21 Main St",
+          "operator": "angelislandferry",
+          "operators": [
+            "angelislandferry"
+          ],
+          "destinations": [
+            "angel-island"
+          ]
+        },
+        "expect": [
+          "angelislandferry"
+        ]
+      },
+      {
+        "id": "third-operators-pair-to-a-terminal-two-share",
+        "from": {
+          "id": "tiburon-21-main",
+          "name": "Tiburon, 21 Main Street",
+          "shortName": "Tiburon, 21 Main St",
+          "operator": "angelislandferry",
+          "operators": [
+            "angelislandferry"
+          ],
+          "destinations": [
+            "angel-island"
+          ]
+        },
+        "to": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "expect": [
+          "angelislandferry"
+        ]
+      },
+      {
+        "id": "second-operators-pair-between-two-shared-terminals",
+        "from": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
+        },
+        "expect": [
+          "goldengateferry"
+        ]
+      },
+      {
+        "id": "fourth-operators-pair-from-a-terminal-three-share",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
+        },
+        "to": {
+          "id": "treasure-island",
+          "name": "Treasure Island Ferry Landing",
+          "shortName": "Treasure Island",
+          "operator": "treasureislandferry",
+          "operators": [
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building"
+          ]
+        },
+        "expect": [
+          "treasureislandferry"
+        ]
+      },
+      {
+        "id": "first-operators-pair-from-a-terminal-three-share",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
+        },
+        "to": {
+          "id": "oakland",
+          "name": "Oakland Ferry Terminal",
+          "shortName": "Oakland",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry"
+          ],
+          "destinations": []
+        },
+        "expect": [
+          "sfbayferry"
+        ]
+      },
+      {
+        "id": "neighbouring-docks-of-two-operators-share-no-pair",
+        "from": {
+          "id": "tiburon",
+          "name": "Tiburon Ferry Landing",
+          "shortName": "Tiburon",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry"
+          ],
+          "destinations": [
+            "sf-ferry-building"
+          ]
+        },
+        "to": {
+          "id": "tiburon-21-main",
+          "name": "Tiburon, 21 Main Street",
+          "shortName": "Tiburon, 21 Main St",
+          "operator": "angelislandferry",
+          "operators": [
+            "angelislandferry"
+          ],
+          "destinations": [
+            "angel-island"
+          ]
+        },
+        "expect": []
       }
     ]
   },
@@ -5455,6 +5664,179 @@
           "id": "oakland",
           "name": "Oakland Ferry Terminal",
           "shortName": "Oakland"
+        },
+        "expect": true
+      },
+      {
+        "id": "third-operators-pair-from-a-terminal-it-shares-as-second",
+        "from": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "to": {
+          "id": "tiburon-21-main",
+          "name": "Tiburon, 21 Main Street",
+          "shortName": "Tiburon, 21 Main St",
+          "operator": "angelislandferry",
+          "operators": [
+            "angelislandferry"
+          ],
+          "destinations": [
+            "angel-island"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "id": "third-operators-pair-from-its-own-terminal",
+        "from": {
+          "id": "tiburon-21-main",
+          "name": "Tiburon, 21 Main Street",
+          "shortName": "Tiburon, 21 Main St",
+          "operator": "angelislandferry",
+          "operators": [
+            "angelislandferry"
+          ],
+          "destinations": [
+            "angel-island"
+          ]
+        },
+        "to": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "id": "first-of-two-operators-at-the-from-terminal",
+        "from": {
+          "id": "angel-island",
+          "name": "Angel Island Ferry Landing",
+          "shortName": "Angel Island",
+          "operator": "goldengateferry",
+          "operators": [
+            "goldengateferry",
+            "angelislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building",
+            "tiburon-21-main"
+          ]
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
+        },
+        "expect": true
+      },
+      {
+        "id": "fourth-operators-pair-from-a-terminal-three-share",
+        "from": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
+        },
+        "to": {
+          "id": "treasure-island",
+          "name": "Treasure Island Ferry Landing",
+          "shortName": "Treasure Island",
+          "operator": "treasureislandferry",
+          "operators": [
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building"
+          ]
+        },
+        "expect": false
+      },
+      {
+        "id": "fourth-operators-pair-from-its-own-terminal",
+        "from": {
+          "id": "treasure-island",
+          "name": "Treasure Island Ferry Landing",
+          "shortName": "Treasure Island",
+          "operator": "treasureislandferry",
+          "operators": [
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "sf-ferry-building"
+          ]
+        },
+        "to": {
+          "id": "sf-ferry-building",
+          "name": "San Francisco Ferry Building",
+          "shortName": "San Francisco",
+          "operator": "sfbayferry",
+          "operators": [
+            "sfbayferry",
+            "goldengateferry",
+            "treasureislandferry"
+          ],
+          "destinations": [
+            "alameda-seaplane",
+            "angel-island",
+            "larkspur",
+            "main-street-alameda",
+            "oakland",
+            "sausalito",
+            "tiburon",
+            "treasure-island"
+          ]
         },
         "expect": true
       }
@@ -5790,6 +6172,18 @@
         "synthetic": false,
         "carriedForward": false,
         "expect": "Zephyr Ferry and angel boats timetables"
+      },
+      {
+        "id": "four-operators",
+        "names": [
+          "San Francisco Bay Ferry",
+          "Golden Gate Ferry",
+          "Treasure Island Ferry",
+          "Angel Island Tiburon Ferry"
+        ],
+        "synthetic": false,
+        "carriedForward": false,
+        "expect": "Angel Island Tiburon Ferry, Golden Gate Ferry, San Francisco Bay Ferry and Treasure Island Ferry timetables"
       },
       {
         "id": "carried-forward",

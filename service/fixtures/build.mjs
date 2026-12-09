@@ -6912,6 +6912,23 @@ const TWO_CATALOG = [
 ];
 // Both operators run San Francisco → Sausalito (no such pair exists today).
 const SHARED_CATALOG = TWO_CATALOG.map((t) => (t.id === SAUS.id ? served(SAUS, [OP_A, OP_B], [SF.id]) : t));
+// Four operators, as the region config holds them from 2026-12-08 (the last
+// two development-only until the owner turns them on): a third operator runs
+// Tiburon's 21 Main Street dock to Angel Island, which it shares with B, and a
+// fourth runs San Francisco to Treasure Island, so three share the Ferry
+// Building. Only the ids and terminal slugs are the real config's.
+const OP_C = "angelislandferry";
+const OP_D = "treasureislandferry";
+const TIB21 = { id: "tiburon-21-main", name: "Tiburon, 21 Main Street", shortName: "Tiburon, 21 Main St" };
+const TI = { id: "treasure-island", name: "Treasure Island Ferry Landing", shortName: "Treasure Island" };
+const FOUR_CATALOG = [
+  served(SF, [OP_A, OP_B, OP_D], [SEA.id, ANGEL.id, LARK.id, MSA.id, OAK.id, SAUS.id, TIB.id, TI.id]),
+  served(OAK, [OP_A], []),
+  served(TIB, [OP_B], [SF.id]),
+  served(ANGEL, [OP_B, OP_C], [SF.id, TIB21.id]),
+  served(TIB21, [OP_C], [ANGEL.id]),
+  served(TI, [OP_D], [SF.id]),
+];
 // A single-operator catalog, as every version before this one published it.
 const SINGLE_CATALOG = [
   { ...SF, operator: OP_A, destinations: [MSA.id, OAK.id] },
@@ -7317,6 +7334,12 @@ const operators = {
       { id: "single-operator-catalog", from: SINGLE_CATALOG[0], to: SINGLE_CATALOG[2], expect: [OP_A] },
       { id: "mixed-catalog-entries", from: TWO_CATALOG[0], to: SINGLE_CATALOG[2], expect: [OP_A] },
       { id: "catalog-names-no-operator", from: SF, to: OAK, expect: null },
+      { id: "third-operators-pair-from-a-terminal-two-share", from: FOUR_CATALOG[3], to: FOUR_CATALOG[4], expect: [OP_C] },
+      { id: "third-operators-pair-to-a-terminal-two-share", from: FOUR_CATALOG[4], to: FOUR_CATALOG[3], expect: [OP_C] },
+      { id: "second-operators-pair-between-two-shared-terminals", from: FOUR_CATALOG[3], to: FOUR_CATALOG[0], expect: [OP_B] },
+      { id: "fourth-operators-pair-from-a-terminal-three-share", from: FOUR_CATALOG[0], to: FOUR_CATALOG[5], expect: [OP_D] },
+      { id: "first-operators-pair-from-a-terminal-three-share", from: FOUR_CATALOG[0], to: FOUR_CATALOG[1], expect: [OP_A] },
+      { id: "neighbouring-docks-of-two-operators-share-no-pair", from: FOUR_CATALOG[2], to: FOUR_CATALOG[4], expect: [] },
     ],
   },
   locationEstimates: {
@@ -7329,6 +7352,11 @@ const operators = {
       { id: "pair-both-operators-run", from: SHARED_CATALOG[0], to: SHARED_CATALOG[5], expect: false },
       { id: "single-operator-catalog", from: SINGLE_CATALOG[0], to: SINGLE_CATALOG[2], expect: true },
       { id: "catalog-names-no-operator", from: SF, to: OAK, expect: true },
+      { id: "third-operators-pair-from-a-terminal-it-shares-as-second", from: FOUR_CATALOG[3], to: FOUR_CATALOG[4], expect: false },
+      { id: "third-operators-pair-from-its-own-terminal", from: FOUR_CATALOG[4], to: FOUR_CATALOG[3], expect: true },
+      { id: "first-of-two-operators-at-the-from-terminal", from: FOUR_CATALOG[3], to: FOUR_CATALOG[0], expect: true },
+      { id: "fourth-operators-pair-from-a-terminal-three-share", from: FOUR_CATALOG[0], to: FOUR_CATALOG[5], expect: false },
+      { id: "fourth-operators-pair-from-its-own-terminal", from: FOUR_CATALOG[5], to: FOUR_CATALOG[0], expect: true },
     ],
   },
   pairHere: {
@@ -7355,6 +7383,7 @@ const operators = {
       { id: "two-operators-sorted", names: ["San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: false, expect: "Golden Gate Ferry and San Francisco Bay Ferry timetables" },
       { id: "three-operators", names: ["Tideline", "San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: false, expect: "Golden Gate Ferry, San Francisco Bay Ferry and Tideline timetables" },
       { id: "code-unit-order-not-locale", names: ["angel boats", "Zephyr Ferry"], synthetic: false, carriedForward: false, expect: "Zephyr Ferry and angel boats timetables" },
+      { id: "four-operators", names: ["San Francisco Bay Ferry", "Golden Gate Ferry", "Treasure Island Ferry", "Angel Island Tiburon Ferry"], synthetic: false, carriedForward: false, expect: "Angel Island Tiburon Ferry, Golden Gate Ferry, San Francisco Bay Ferry and Treasure Island Ferry timetables" },
       { id: "carried-forward", names: ["Golden Gate Ferry"], synthetic: false, carriedForward: true, expect: "Golden Gate Ferry usual schedule" },
       { id: "carried-forward-two", names: ["San Francisco Bay Ferry", "Golden Gate Ferry"], synthetic: false, carriedForward: true, expect: "Golden Gate Ferry and San Francisco Bay Ferry usual schedules" },
       { id: "synthetic", names: ["Golden Gate Ferry"], synthetic: true, carriedForward: false, expect: "Demo timetable" },
