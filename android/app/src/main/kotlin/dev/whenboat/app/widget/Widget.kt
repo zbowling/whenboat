@@ -34,6 +34,30 @@ import dev.whenboat.app.ui.WidgetUiState
 import dev.whenboat.app.variant.variantWidgetUiState
 import java.time.ZoneId
 
+private const val WORD_JOINER = '\u2060'
+
+/**
+ * A headline of words (`09:35 出发`, the glance title in a language whose time
+ * comes first) wraps only at its spaces: a Chinese word's characters are held
+ * together with word joiners (U+2060, invisible, never a break), so the small
+ * widget never shows `09:35 出` / `发` (zh-Hans on a 24-hour clock,
+ * 2026-12-09). A headline with no space (`今天没有更多渡轮`) is a sentence and
+ * still wraps between any two characters, and a word too wide for the line
+ * still breaks. The words are the engine's; TalkBack reads the widget's
+ * spoken text, not this.
+ */
+internal fun String.wordsWhole(): String {
+    if (' ' !in this) return this
+    val out = StringBuilder()
+    for ((i, c) in withIndex()) {
+        if (i > 0 && isHan(this[i - 1]) && isHan(c)) out.append(WORD_JOINER)
+        out.append(c)
+    }
+    return out.toString()
+}
+
+private fun isHan(c: Char): Boolean = Character.UnicodeScript.of(c.code) == Character.UnicodeScript.HAN
+
 object WidgetUpdater {
     private const val SMALL_MIN_WIDTH_DP = 110f
     private const val SMALL_MIN_HEIGHT_DP = 110f
@@ -230,7 +254,7 @@ object WidgetUpdater {
             val scale = minOf(fontScale, MAX_TEXT_SCALE)
             // Leave states stack the engine's `Leave 5:00` as `Leave` / `5:00`; others show its headline as one line.
             setText(R.id.widget_lead, leave?.lead)
-            setTextViewText(R.id.widget_big, leave?.time ?: state.headline)
+            setTextViewText(R.id.widget_big, leave?.time ?: state.headline.wordsWhole())
             setTextViewTextSize(R.id.widget_big, TypedValue.COMPLEX_UNIT_DIP, (if (leave != null) TIME_SP else MESSAGE_SP) * scale)
             // A time never wraps; a sentence such as `No more boats today` may take three lines.
             setInt(R.id.widget_big, "setMaxLines", if (leave != null) 1 else MESSAGE_LINES)

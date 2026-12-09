@@ -634,7 +634,11 @@ The widget text is the engine's glance text (`:core glanceText`, pinned by
 scheduled departure, never the estimate. The `to Alameda Seaplane` line is
 the widget's own join (whether to keep it is an owner decision). Outside
 leave states there is no ferry line, so tomorrow's boat never shows as a
-dayless `7:10 ferry`: the widget shows the engine's headline over its detail. It never shows a countdown. On Android 12+ it uses
+dayless `7:10 ferry`: the widget shows the engine's headline over its detail. A
+title whose time comes first (`09:35 出发`) is shown as a headline too, and a
+headline of words wraps only at its spaces: a Chinese word's characters are
+held together with word joiners (`wordsWhole`, `WidgetWordsWholeTest`;
+zh-Hans on a 24-hour clock drew `09:35 出` / `发`, 2026-12-09). It never shows a countdown. On Android 12+ it uses
 responsive `RemoteViews(Map<SizeF, RemoteViews>)` (narrow, small, medium); on
 10–11 it picks a layout from the widget options. `updatePeriodMillis="0"`:
 the widget redraws on data changes and once at the earliest of
