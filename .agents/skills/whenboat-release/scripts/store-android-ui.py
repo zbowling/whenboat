@@ -8,6 +8,7 @@ the same steps drive every language.
   store-android-ui.py text <repo> <flavor> <lang> <name>     print the string
   store-android-ui.py find <ui.xml> <text> [desc|text|any]   print "x y" of the first match
   store-android-ui.py has <ui.xml> <text>                    exit 0 if any node shows it
+  store-android-ui.py bounds <ui.xml> <text>                 print "x0 y0 x1 y1" of the first node that shows it
   store-android-ui.py contains <ui.xml> <text>               exit 0 if any node's text or description contains it
   store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
                                                              segment names: gettingThere.bike.label)
@@ -66,7 +67,7 @@ def nodes(ui):
             yield n, b
 
 
-def find(ui, wanted, where="any"):
+def find(ui, wanted, where="any", box=False):
     wanted = wanted.strip()
     # Exact first, then a node that starts with it (a row's text plus its supporting line).
     for exact in (True, False):
@@ -79,7 +80,7 @@ def find(ui, wanted, where="any"):
             for f in fields:
                 f = f.strip()
                 if (f == wanted) if exact else (f.startswith(wanted) and f):
-                    return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
+                    return tuple(b) if box else ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
     return None
 
 
@@ -111,6 +112,11 @@ def main(a):
         print(text(a[1], a[2], a[3], a[4]))
     elif a[0] == "find":
         hit = find(a[1], a[2], a[3] if len(a) > 3 else "any")
+        if not hit:
+            sys.exit(1)
+        print(*hit)
+    elif a[0] == "bounds":
+        hit = find(a[1], a[2], box=True)
         if not hit:
             sys.exit(1)
         print(*hit)

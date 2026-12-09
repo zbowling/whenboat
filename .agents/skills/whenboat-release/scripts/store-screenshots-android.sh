@@ -8,9 +8,13 @@
 # rider with `emu geo fix`, and drives the debug build through uiautomator.
 # Every tap names a string resource, read from the app's own strings.xml for
 # that language (store-android-ui.py), so every language runs the same steps,
-# and each scene checks its words from the engine catalog (store-expect.py)
-# before its shot. The home screen gets a calm wallpaper and no other apps'
-# icons. The emulator and its AVD are deleted at the end.
+# and each scene checks its words from the engine catalog (store-expect.py):
+# the place's on the main screen before the scene acts, and the surface's
+# (the sheet, the shade, the widget, a timetable row, the headline) just
+# before its shot. A scene that fails a check or a step never goes in the
+# set: its shot goes to rejected/ with the reason in its name, and the run
+# exits 1. The home screen gets a calm wallpaper and no other apps' icons.
+# The emulator and its AVD are deleted at the end.
 #
 #   store-screenshots-android.sh [options] <out-dir>
 #
@@ -21,15 +25,16 @@
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
 # Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: the status bar's 9:28;
-# each shot is taken half a minute before, `Leave in 17 min` on foot for the 10:10 ferry, as Apple
+# each shot is taken half a minute before, `Leave in 7 min` on foot for the 10:10 ferry, as Apple
 # shows at 9:28:00),
 # STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
 #
 # Output: <out-dir>/<app>/phone/<language>/NN-<scene>.png (RGB, 1080x2160),
-# plus raw/ (UI dumps when a step fails) and logs/. Outside the repo. Nothing
-# here uploads anything.
+# rejected/<app>/phone/<language>-NN-<scene>-<reason>.png (a scene that failed
+# a check: never upload these), raw/ (UI dumps when a step fails) and logs/.
+# Outside the repo. Nothing here uploads anything.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -54,7 +59,7 @@ while [ $# -gt 0 ]; do
     --scenes) SCENES=$2; shift 2 ;;
     --port) PORT=$2; shift 2 ;;
     --skip-build) BUILD=0; shift ;;
-    -h | --help) sed -n '2,29p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -98,7 +103,7 @@ android_locale() {
 }
 
 # Places (lon lat for `geo fix`). Shots show only the engine's distance and time.
-ALAMEDA_POINT="-122.2935 37.7778"   # 20 min on foot from Seaplane Lagoon, 11 by bike (as on Apple)
+ALAMEDA_POINT="-122.2863 37.7788"   # 0.7 mi from Seaplane Lagoon: 30 min on foot, 14 by bike (as on Apple)
 WEST_END="-122.2775 37.7716"        # a ride from Seaplane Lagoon
 ALAMEDA_LANDING="-122.2885 37.7880" # near the water shuttle's Alameda dock
 JACK_LONDON="-122.2775 37.7950"     # near the shuttle's Oakland dock
@@ -148,7 +153,12 @@ trap cleanup EXIT
 A() { "$ADB" -s "$SERIAL" "$@"; }
 A wait-for-device
 for _ in $(seq 1 180); do [ "$(A shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 5; done
-A root >/dev/null; sleep 3; A wait-for-device
+# adbd restarts as root; on a busy machine the first asks can be refused.
+for i in $(seq 1 12); do
+  A root >/dev/null 2>&1 && sleep 3 && A wait-for-device && [ "$(A shell id -u 2>/dev/null | tr -d '\r')" = 0 ] && break
+  [ "$i" -lt 12 ] || die "adb root failed on $SERIAL"
+  sleep 5
+done
 A shell settings put global auto_time 0
 A shell settings put global auto_time_zone 0
 A shell settings put secure show_ime_with_hard_keyboard 0
@@ -261,7 +271,7 @@ tap_text() { # <text> <timeout> [what]
     $UI dump "$XML" >"$OUT/raw/$TAG-missing-${3:-text}.txt" || true
     A exec-out screencap -p >"$OUT/raw/$TAG-missing-${3:-text}.png"
     echo "   missing: ${3:-$text}" >&2
-    touch "$OUT/raw/.failed"
+    fail "step-missing-${3:-$text}"
     return 1
   fi
   # shellcheck disable=SC2086
@@ -289,13 +299,15 @@ scroll_to_str() {
   done
   tap_text "$text" 2 "$1"
 }
-shot() { # <file> [scene: check its headline first]
+# fail <reason>: the scene's shot goes to rejected/, named for its first reason.
+fail() { echo "$1" >>"$OUT/raw/.failed"; }
+shot() { # <file> <scene>: its surface's words, then the screenshot
   # Every shot in the same minute: wait for the running clock to reach SHOT_AT
   # (setting it forward would age the fixes past bike's 90 s, and back would
   # put them in the future).
-  wait_clock "$SHOT_AT" || touch "$OUT/raw/.failed"
+  wait_clock "$SHOT_AT" || fail clock-past-the-shot
   sleep "${STORE_SETTLE:-3}"
-  if [ -n "${2:-}" ]; then expect_words "$2" shot || touch "$OUT/raw/.failed"; fi
+  expect_words "$2" shot || true
   A exec-out screencap -p >"$1.raw.png"
   "$IMG" flatten "$1.raw.png" "$1" && rm "$1.raw.png"
 }
@@ -314,24 +326,51 @@ wait_clock() {
   [ "$have" -lt "$want" ] && sleep $((want - have + 1))
   return 0
 }
-# expect_words <scene>: waits (up to 60 s) until every word store-expect.py
-# names for the scene is on screen; 1 (and a dump) if one never shows.
-expect_words() { # <scene> [shot]
-  local word i ok
+# expect_words <scene> <place|shot> [quiet]: waits (up to 60 s) until every
+# check store-expect.py names for the scene's phase is on screen (one of its
+# tab-separated alternatives in some node's text or description); 1, a dump
+# and (unless quiet) the reason for rejected/ if one never shows.
+expect_words() {
+  local line i ok alt hit
   for ((i = 0; i < 60; i += 3)); do
     dump
     ok=1
-    while IFS= read -r word; do
-      [ -n "$word" ] || continue
-      $UI contains "$XML" "$word" || { ok=0; break; }
-    done < <(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" "$1" ${2:-})
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      hit=0
+      while IFS= read -r alt; do
+        [ -n "$alt" ] && $UI contains "$XML" "$alt" && { hit=1; break; }
+      done < <(printf '%s\n' "$line" | tr '\t' '\n')
+      [ $hit = 1 ] || { ok=0; break; }
+    done < <(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" android "$1" "$2")
     [ $ok = 1 ] && return 0
     sleep 3
   done
-  echo "   $1${2:+ $2}: missing \"$word\"" >&2
-  cp "$XML" "$OUT/raw/$TAG-$1${2:+-$2}-words.xml"
-  $UI dump "$XML" >"$OUT/raw/$TAG-$1${2:+-$2}-words.txt" || true
+  local word=${line%%$'\t'*}
+  echo "   $1 $2: missing \"$word\"" >&2
+  cp "$XML" "$OUT/raw/$TAG-$1-$2-words.xml"
+  $UI dump "$XML" >"$OUT/raw/$TAG-$1-$2-words.txt" || true
+  [ "${3:-}" = quiet ] || fail "$2-missing-$word"
   return 1
+}
+# reveal_str <name>: scrolls a sheet until the string's node shows, clear of
+# the gesture bar (a node below the sheet's fold isn't in the dump at all).
+reveal_str() {
+  local text box i
+  text=$(str "$1")
+  for i in 1 2 3 4 5; do
+    dump
+    if box=$($UI bounds "$XML" "$text"); then
+      # shellcheck disable=SC2086
+      set -- $box
+      [ "$4" -le 1960 ] && return 0
+      A shell input swipe 540 1500 540 $((1500 - ($4 - 1900))) 800
+    else
+      A shell input swipe 540 1500 540 1000 800
+    fi
+    sleep 1
+  done
+  fail "step-not-revealed-$1"
 }
 # segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
 segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
@@ -371,44 +410,55 @@ getting_there() {
   to_main
 }
 
-# scene <name> <file>: drives one scene and saves its screenshot.
+# scene <name> <file>: drives one scene and saves its screenshot. `place`
+# checks the main screen before the scene acts (a relaunch once if the place
+# hasn't settled), `shot` the surface just before the screenshot.
+place_ok() { # <scene>
+  expect_words "$1" place quiet || { relaunch; expect_words "$1" place; } || true
+}
 scene() {
   local name=$1 file=$2
   case $name in
     answer)
       place "$ALAMEDA_POINT"
       relaunch
-      expect_words answer || { relaunch; expect_words answer; } || touch "$OUT/raw/.failed"
+      place_ok answer
       shot "$file" answer ;;
     mode-picker)
       # Bike, tapped in the row at the answer's place; Walk again after the shot.
       relaunch
       segment gettingThere.bike.label
-      expect_words mode-picker || touch "$OUT/raw/.failed"
       shot "$file" mode-picker
       segment gettingThere.walk.label
       sleep 2 ;;
     towards-oakland)
       place "$ALAMEDA_LANDING"
       relaunch
-      shot "$file" ;;
+      place_ok "$name"
+      shot "$file" "$name" ;;
     towards-alameda)
       place "$JACK_LONDON"
       relaunch
-      shot "$file" ;;
+      place_ok "$name"
+      shot "$file" "$name" ;;
     bike)
       getting_there mode_bike
       place "$WEST_END"
       relaunch
-      shot "$file" ;;
+      place_ok bike
+      shot "$file" bike ;;
     reminder)
       relaunch
+      place_ok reminder
       tap_str action_remind 20
       sleep 2
-      shot "$file" ;;
+      # Nothing cut at the gesture bar: the sheet's button above it.
+      reveal_str set_reminder
+      shot "$file" reminder ;;
     live-update)
       # Set the alert from the sheet, then the live countdown in the shade.
       relaunch
+      place_ok live-update
       tap_str action_remind 20 && sleep 2
       scroll_to_str set_reminder
       sleep 3
@@ -416,19 +466,19 @@ scene() {
       sleep 1
       A shell cmd statusbar expand-notifications
       sleep 2
-      shot "$file"
+      shot "$file" live-update
       A shell cmd statusbar collapse ;;
     widget)
       # The widget follows the rider's own minutes (by design): set them to the
-      # walk's 20 as `Bus or another way` asks them, then Walk again, so the
+      # walk's 30 as `Bus or another way` asks them, then Walk again, so the
       # widget, the main screen and the timetable say the same leave time.
       relaunch
       segment gettingThere.other.label
       sleep 2
-      tap_text "$(str minutes_short | sed 's/%1\$d/20/')" 20 minutes-20
+      tap_text "$(str minutes_short | sed 's/%1\$d/30/')" 20 minutes-30
       sleep 1
       segment gettingThere.walk.label
-      expect_words widget || touch "$OUT/raw/.failed"
+      place_ok widget
       # Exactly one widget in every language: a fresh launcher (no widget kept
       # from the last language, none lost to its framework restart; the
       # launcher's widgets don't show in a UI dump, so they can't be counted),
@@ -452,18 +502,19 @@ scene() {
       sleep 2
       A shell input keyevent HOME
       sleep 6
-      shot "$file" ;;
+      shot "$file" widget ;;
     timetable)
       relaunch
-      expect_words timetable || touch "$OUT/raw/.failed"
+      place_ok timetable
       scroll_to_str full_timetable
       sleep 2
-      shot "$file"
+      shot "$file" timetable
       A shell input keyevent BACK ;;
     dark)
       A shell cmd uimode night yes
       relaunch 10
-      shot "$file"
+      place_ok dark
+      shot "$file" dark
       A shell cmd uimode night no ;;
     *) die "unknown scene $name" ;;
   esac
@@ -521,9 +572,15 @@ for app in ${APPS//,/ }; do
       set_clock "$(shift_instant "$NOW" -180)"
       SHOT_AT=$(shift_instant "$NOW" -30)
       rm -f "$OUT/raw/.failed"
-      (scene "$s" "$dest/$(printf %02d "$n")-$s.png") >>"$OUT/logs/$TAG.log" 2>&1 || touch "$OUT/raw/.failed"
+      file="$dest/$(printf %02d "$n")-$s.png"
+      rm -f "$file"
+      (scene "$s" "$file") >>"$OUT/logs/$TAG.log" 2>&1 || fail "step-failed"
       if [ -f "$OUT/raw/.failed" ]; then
-        FAILED+=("$TAG: $s (logs/$TAG.log, raw/$TAG-missing-*)")
+        # Never in the set: rejected/, named for the first reason.
+        reason=$(head -1 "$OUT/raw/.failed" | tr ' /:\t' '__--' | cut -c1-80)
+        mkdir -p "$OUT/rejected/$app/phone"
+        [ -f "$file" ] && mv "$file" "$OUT/rejected/$app/phone/$LANG_ID-$(printf %02d "$n")-$s-$reason.png"
+        FAILED+=("$TAG: $s rejected: $(head -1 "$OUT/raw/.failed") (logs/$TAG.log, raw/$TAG-*)")
       fi
     done
     echo "   $(find "$dest" -name '*.png' | wc -l | tr -d ' ') shots in $dest"

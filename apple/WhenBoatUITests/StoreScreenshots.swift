@@ -11,27 +11,35 @@ import XCTest
 /// - `WB_STORE_LANGUAGE` (`es`), `WB_STORE_LOCALE` (`es_US`),
 /// - `WB_STORE_NOW` (the instant every shot shows, an ISO instant),
 /// - `WB_STORE_SCENES` (comma-separated scene names, in story order),
-/// - `WB_STORE_EXPECT` (JSON: per scene, the words that must be on screen
-///   before the shot, in the run's language, from the engine catalog:
-///   `store-expect.py`),
+/// - `WB_STORE_EXPECT` (JSON from `store-expect.py`: per scene, its `place`
+///   checks and its `shot` checks, each a list of alternatives, in the run's
+///   language, from the engine catalog),
 /// - `WB_STORE_LEAD` (seconds the app's clock runs before it stops at
 ///   `WB_STORE_NOW`, default 60), `WB_STORE_SLOW` (multiplies the settle
-///   waits) and `WB_STORE_LOCK_NOW` (`live`: the lock-screen scene on the
-///   real clock; else at `WB_STORE_NOW` like the rest).
+///   waits), `WB_STORE_LOCK_NOW` (`live`: the lock-screen scene on the real
+///   clock, waiting up to `WB_STORE_LOCK_WAIT` seconds, default 900, for the
+///   Lock Screen to read the store minute; anything else rejects it: the Lock
+///   Screen's clock can't be pinned, see `lockScreen`).
 ///
 /// Each scene relaunches the app with `-AppleLanguages (xx)` and the
 /// simulated location (`XCUIDevice.location`: CoreLocation, so no `Demo
 /// location` marker). The app's clock starts `WB_STORE_LEAD` seconds before
-/// `WB_STORE_NOW` and stops there (`-WBStartNow`, `-WBStopAt`): time passes
-/// while the app settles on the place (a first fix and a confirming one
-/// about 20 s later), then every language shows the same minute. Before the
-/// shot the scene checks its words (the journey line, `NEAR YOU`, the
-/// footnote, the answer) and launches again, up to twice, when they differ.
-/// Elements are found by accessibility identifier, never by label, so every
-/// language runs the same steps. Dark mode comes from the script (`simctl ui
-/// appearance dark`: `XCUIDevice.appearance` doesn't reach the app on iOS
-/// 27.2), so `dark` and the Lock Screen run on their own. WoodstockUITests
-/// compiles this file too.
+/// `WB_STORE_NOW` and stops there (`-WBStartNow <start> -WBStopAt <now>`,
+/// Debug builds): time passes while the app settles on the place (a first
+/// fix and a confirming one about 20 s later), then every language shows the
+/// same minute. The lock-screen scene alone runs on the real clock.
+///
+/// Every scene is checked twice: its `place` words on the main screen before
+/// it acts (`NEAR YOU`, the journey line, the answer, the footnote; a launch
+/// that settled elsewhere goes again, up to twice), and its `shot` words on
+/// the surface just before the shot (the sheet's ferry and alert time, the
+/// Live Activity's ferry and leave-by, a timetable row). A scene that fails
+/// either is attached as `rejected-<scene> <reason>`, and the script puts it
+/// in `rejected/`, never in the set. Elements are found by accessibility
+/// identifier, never by label, so every language runs the same steps. Dark
+/// mode comes from the script (`simctl ui appearance dark`:
+/// `XCUIDevice.appearance` doesn't reach the app on iOS 27.2), so `dark` and
+/// the Lock Screen run on their own. WoodstockUITests compiles this file too.
 ///
 /// To add a scene: add a case to `Scene`, give it a place and launch
 /// arguments in `setup`, drive it in `run`, its words in `store-expect.py`,
@@ -49,16 +57,19 @@ final class StoreScreenshots: XCTestCase {
     /// Places on the real map. A shot never shows coordinates, only the
     /// engine's distance and time to the terminal.
     enum Spot {
-        /// Alameda Point, a walk from Seaplane Lagoon: 20 min on foot (a whole
-        /// cell of the travel table, so a metre's nudge never changes it), 11 by
-        /// bike. Android's script uses the same place.
-        static let alamedaPoint = CLLocation(latitude: 37.7778, longitude: -122.2935)
+        /// Alameda Point, east of Seaplane Lagoon on the Cross-Alameda Trail:
+        /// `0.7 mi away · 30 min walk`, 14 by bike, the same for any fix within
+        /// 15 m at 3 to 16 m accuracy (store-expect.py). Chosen so the distance
+        /// and the walk read together; the old spot, 0.3 mi off, read `20 min
+        /// walk` for a 0.4 mi routed path (the band's upper bound, by design).
+        /// Android's script uses the same place.
+        static let alamedaPoint = CLLocation(latitude: 37.7788, longitude: -122.2863)
         /// A mile north of the Larkspur terminal: a ride to it. Another terminal than
         /// `answer`'s, so the bike leg is that terminal's first look and the journey
         /// line names the ride (`13 min bike ride`), not a remembered time.
         static let larkspurRide = CLLocation(latitude: 37.9594, longitude: -122.5101)
-        /// Larkspur, a walk from the Golden Gate Ferry terminal.
-        static let larkspur = CLLocation(latitude: 37.9470, longitude: -122.5110)
+        /// Larkspur, west of the Golden Gate Ferry terminal: `0.7 mi away · 30 min walk`.
+        static let larkspur = CLLocation(latitude: 37.9443, longitude: -122.5209)
         /// Alameda Landing, near the water shuttle's Alameda dock.
         static let alamedaLanding = CLLocation(latitude: 37.7880, longitude: -122.2885)
         /// Jack London Square, near the shuttle's Oakland dock.
@@ -106,7 +117,7 @@ final class StoreScreenshots: XCTestCase {
     private struct Setup {
         var location: CLLocation
         var arguments: [String] = []
-        /// Runs on the real clock unless `WB_STORE_LOCK_NOW=pinned`.
+        /// Runs on the real clock (the Lock Screen, `WB_STORE_LOCK_NOW=live`).
         var liveClock = false
         /// The terminal the answer must leave from before the shot (timetable
         /// data, the same in every language); nil for Woodstock's fixed pair.
@@ -131,7 +142,9 @@ final class StoreScreenshots: XCTestCase {
             return woodstock
                 ? Setup(location: Spot.alamedaLanding, arguments: oakland)
                 : Setup(location: Spot.alamedaPoint, arguments: walk, from: Terminal.seaplane)
-        case .lockScreen: return Setup(location: Spot.alamedaPoint, arguments: walk, liveClock: env["WB_STORE_LOCK_NOW"] == "live", from: Terminal.seaplane)
+        case .lockScreen:
+            return Setup(
+                location: Spot.alamedaPoint, arguments: walk, liveClock: env["WB_STORE_LOCK_NOW"] == "live", from: Terminal.seaplane)
         case .timetable, .dark:
             return woodstock
                 ? Setup(location: Spot.alamedaLanding, arguments: oakland)
@@ -147,28 +160,32 @@ final class StoreScreenshots: XCTestCase {
             XCTFail("\(scene.rawValue) isn't a Woodstock scene")
             return
         }
+        rejection = nil
         var app = launch(s)
-        if scene == .modePicker {
-            // Bike, the row's second segment (the engine's order in every language).
-            let bike = app.segmentedControls["getting-there"].buttons.element(boundBy: 1)
-            if bike.waitForExistence(timeout: 10) { bike.tap() } else { dump(app, "missing-getting-there") }
-        }
-        // The scene's words before the shot; a launch that settled elsewhere goes again.
+        if scene == .modePicker { tapBike(app) }
+        // The place's words before the scene acts (the mode row's after Bike); a
+        // launch that settled elsewhere goes again, twice at most.
+        let phase = scene == .modePicker ? "shot" : "place"
         var tries = 0
-        while let missing = missingWords(app, scene), tries < 2 {
+        while let missing = missingWords(app, scene, phase), tries < 2 {
             tries += 1
             dump(app, "\(scene.rawValue)-words-\(tries)", fail: false)
             print("store: \(scene.rawValue) try \(tries): missing \(missing)")
             app = launch(s)
-            if scene == .modePicker { app.segmentedControls["getting-there"].buttons.element(boundBy: 1).tap() }
+            if scene == .modePicker { tapBike(app) }
         }
-        if let missing = missingWords(app, scene) { dump(app, "\(scene.rawValue)-missing \(missing)") }
+        if let missing = missingWords(app, scene, phase) {
+            dump(app, "\(scene.rawValue)-missing \(missing)")
+            reject("\(phase)-missing-\(missing)")
+        }
         switch scene {
         case .reminder:
             waitFor(app, "remind-me", 20).tap()
             waitFor(app, "reminder-set-alert", 20)
             sleep(2)
-            attach(scene.rawValue)
+            revealSheetButtons(app)
+            check(app, scene)
+            finish(scene)
         case .lockScreen:
             waitFor(app, "remind-me", 20).tap()
             lockScreen(app)
@@ -180,31 +197,94 @@ final class StoreScreenshots: XCTestCase {
                 waitFor(app, "timetable-list", 20)
                 sleep(2)
             }
-            attach(scene.rawValue)
+            check(app, scene)
+            finish(scene)
         default:
+            check(app, scene)
+            finish(scene)
+        }
+    }
+
+    /// Bike, the mode row's second segment (the engine's order in every language).
+    private func tapBike(_ app: XCUIApplication) {
+        let bike = app.segmentedControls["getting-there"].buttons.element(boundBy: 1)
+        if bike.waitForExistence(timeout: 10) { bike.tap() } else { dump(app, "missing-getting-there") }
+    }
+
+    /// The scene's `shot` words on `root` (mode-picker checked them as its place).
+    private func check(_ root: XCUIElement, _ scene: Scene) {
+        guard scene != .modePicker, let missing = missingWords(root, scene, "shot") else { return }
+        dump(root, "\(scene.rawValue)-shot-missing \(missing)")
+        reject("shot-missing-\(missing)")
+    }
+
+    /// The shot, named for the set, or `rejected-<scene> <reason>` when a check
+    /// failed: the script keeps those out of the set (`rejected/`, with the reason).
+    private func finish(_ scene: Scene) {
+        if let rejection {
+            attach("rejected-\(scene.rawValue) \(Self.fileSafe(rejection))")
+        } else {
             attach(scene.rawValue)
+        }
+    }
+
+    /// A reason as part of a file name: no slashes, colons or runs of spaces.
+    static func fileSafe(_ s: String) -> String {
+        let cleaned = s.map { "/:\\\n\t".contains($0) ? "-" : $0 }
+        return String(String(cleaned).split(separator: " ").joined(separator: "_").prefix(80))
+    }
+
+    /// Scrolls the reminder sheet until its last button (On my way, or Show on
+    /// Lock Screen) sits clear of the screen's bottom edge: long translations
+    /// (`Voy en camino`) push it below the fold.
+    private func revealSheetButtons(_ app: XCUIApplication) {
+        let last = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"]
+            .map { app.buttons[$0] }.first { $0.exists }
+        guard let last else { return }
+        let height = app.frame.height
+        for _ in 0..<3 {
+            let overshoot = last.frame.maxY - (height - 56)
+            guard overshoot > 0 else { return }
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+            let end = start.withOffset(CGVector(dx: 0, dy: -(overshoot + 8)))
+            start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(1)
         }
     }
 
     private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }
 
-    /// The scene's words (`WB_STORE_EXPECT`), each in some element's label (the
-    /// spoken forms: FROM speaks the caption and the journey line, the panel the
-    /// answer, the footnote its own), waiting up to 10 s; the first one missing, or nil.
-    private func missingWords(_ app: XCUIApplication, _ scene: Scene) -> String? {
-        for word in expected[scene.rawValue] ?? [] {
-            let el = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
-            if !el.waitForExistence(timeout: 10) { return word }
+    /// The scene's words for one phase (`WB_STORE_EXPECT`: `place` on the main
+    /// screen before the scene acts, `shot` on the surface just before the shot),
+    /// each check passing when one of its alternatives is in some element's label
+    /// (the spoken forms where an element speaks its own words: FROM the caption
+    /// and the journey line, the panel the answer, the footnote its own; the
+    /// visible ones on the sheet and the Lock Screen), waiting up to 10 s; the
+    /// first check missing, or nil.
+    private func missingWords(_ root: XCUIElement, _ scene: Scene, _ phase: String) -> String? {
+        for alternatives in expected[scene.rawValue]?[phase] ?? [] {
+            let any = NSCompoundPredicate(orPredicateWithSubpredicates: alternatives.map { NSPredicate(format: "label CONTAINS %@", $0) })
+            if !root.descendants(matching: .any).matching(any).firstMatch.waitForExistence(timeout: 10) {
+                return alternatives.first ?? "?"
+            }
         }
         return nil
     }
 
-    private lazy var expected: [String: [String]] = {
+    /// Scene → phase → checks → alternatives.
+    private lazy var expected: [String: [String: [[String]]]] = {
         guard let json = env["WB_STORE_EXPECT"]?.data(using: .utf8),
-            let words = try? JSONDecoder().decode([String: [String]].self, from: json)
+            let words = try? JSONDecoder().decode([String: [String: [[String]]]].self, from: json)
         else { return [:] }
         return words
     }()
+
+    /// Why the scene's shot can't go in the set (its first missing check), or nil.
+    private var rejection: String?
+
+    private func reject(_ reason: String) {
+        if rejection == nil { rejection = reason }
+    }
 
     /// The place the previous scene left the simulator at.
     private var lastLocation: CLLocation?
@@ -220,7 +300,7 @@ final class StoreScreenshots: XCTestCase {
         // reads `25 min to the terminal`. So the first visit to each terminal and
         // way happens the day before, as a regular rider's would have.
         let key = "\(s.from ?? "-")|\(s.arguments.joined(separator: " "))"
-        if s.from != nil, !s.liveClock, !learned.contains(key), let yesterday = Self.dayBefore(now) {
+        if s.from != nil, !learned.contains(key), let yesterday = Self.dayBefore(now) {
             // A fresh install's first visit is its setup: one more visit learns the time.
             for _ in 0..<(learned.isEmpty ? 2 : 1) {
                 let app = open(s, clock: ["-WBStartNow", yesterday])
@@ -367,24 +447,30 @@ final class StoreScreenshots: XCTestCase {
             allow.tap()
             sleep(2)
         }
-        // The Lock Screen's big clock takes the status bar's pinned time only with
-        // the device in English (Spanish and Chinese drew the real time, however
-        // often woken): wake it again a few times, then fail the scene, so a shot
-        // with another time is never taken for the store minute (run it with
-        // `WB_STORE_LOCK_NOW=live` at 9:28 instead).
-        if env["WB_STORE_LOCK_NOW"] != "live", let minute = storeMinute {
+        // The Lock Screen's big clock can't be pinned (simctl's status-bar time
+        // reaches it only with the device in English, and then with the weekday
+        // of the year 2000: Fri Dec 8 for Tue Dec 8 2026), so this scene runs
+        // only on the real clock (`WB_STORE_LOCK_NOW=live`, on the store
+        // morning): it waits, waking the screen now and then, until the Lock
+        // Screen reads the store minute. Anything else goes to rejected/.
+        if env["WB_STORE_LOCK_NOW"] == "live", let minute = storeMinute {
             let clock = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", minute)).firstMatch
-            var wakes = 0
-            while !clock.waitForExistence(timeout: 3), wakes < 4 {
-                wakes += 1
+            let limit = Date().addingTimeInterval(Double(env["WB_STORE_LOCK_WAIT"].flatMap(Int.init) ?? 900))
+            while !clock.waitForExistence(timeout: 20), Date() < limit {
                 XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-                sleep(3)
+                sleep(2)
                 XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-                sleep(3)
+                sleep(2)
             }
-            if !clock.exists { dump(springboard, "lock-screen-not-\(minute)") }
+            if !clock.exists {
+                dump(springboard, "lock-screen-not-\(minute)")
+                reject("clock-not-\(minute)")
+            }
+        } else {
+            reject("pinned-clock")
         }
-        attach(Scene.lockScreen.rawValue)
+        check(springboard, .lockScreen)
+        finish(.lockScreen)
         // Unlock for the next scene.
         XCUIDevice.shared.press(.home)
         sleep(2)
@@ -422,7 +508,7 @@ final class StoreScreenshots: XCTestCase {
         return el
     }
 
-    private func dump(_ app: XCUIApplication, _ name: String, fail: Bool = true) {
+    private func dump(_ app: XCUIElement, _ name: String, fail: Bool = true) {
         attach("debug-\(name)")
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "debug-\(name)-tree"

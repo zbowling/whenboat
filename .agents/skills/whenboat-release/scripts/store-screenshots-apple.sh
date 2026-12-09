@@ -4,10 +4,13 @@
 # section 7). For each app, device and language it makes a new simulator,
 # sets the device language, pins the status bar (9:41-style time, full
 # battery), allows location, runs apple/WhenBoatUITests/StoreScreenshots.swift
-# (it launches the app with -AppleLanguages "(xx)", -WBFixedNow and a
-# simulated location, scene by scene, checking each scene's words from the
-# engine catalog before its shot: store-expect.py) and deletes the simulator.
-# Simulators are named wb-store-<app>-<device>-<language>-<pid>.
+# (it launches the app with -AppleLanguages "(xx)", a clock that runs from
+# -WBStartNow and stops at -WBStopAt (the store instant), and a simulated
+# location, scene by scene, checking each scene's words from the engine
+# catalog on the main screen and on the surface before its shot:
+# store-expect.py) and deletes the simulator. A scene that fails a check goes
+# to rejected/ with the reason in its name, never into the set, and the run
+# exits 1. Simulators are named wb-store-<app>-<device>-<language>-<pid>.
 #
 #   store-screenshots-apple.sh [options] <out-dir>
 #
@@ -19,28 +22,33 @@
 #
 # Environment:
 #   STORE_NOW            the instant WhenBoat's shots show (default 2026-12-08T09:28:00-08:00,
-#                        a Tuesday morning: `Leave in 17 min` on foot from Alameda Point for
-#                        the 10:10 ferry); the app's clock runs up to it and stops there, and
-#                        the status bar shows its time
+#                        a Tuesday morning: `Leave in 7 min` on foot from Alameda Point, 0.7 mi
+#                        and a 30 min walk from Seaplane Lagoon, for the 10:10 ferry); the app's
+#                        clock runs up to it and stops there, and the status bar shows its time
 #   STORE_NOW_WOODSTOCK  Woodstock's (default 2026-12-08T17:04:00-08:00, a Tuesday evening)
 #   IPHONE_TYPE          default "iPhone 16 Plus" (1290x2796, APP_IPHONE_67);
 #                        "iPhone 17 Pro Max" gives 1320x2868, also accepted as APP_IPHONE_67
 #   IPAD_TYPE            default "iPad Pro (12.9-inch) (6th generation)" (2048x2732, APP_IPAD_PRO_3GEN_129)
 #   STORE_SLOW           multiplies the test's settle waits (default 1; 2 on a busy Mac)
 #   STORE_LEAD           seconds the app's clock runs before it stops at the instant (default 60)
-#   STORE_LOCK_NOW       pinned (default): the lock-screen scene at STORE_NOW like the rest (the
-#                        Lock Screen takes the pinned time only with the device in English,
-#                        and draws its date as if the year were 2000: Fri Dec 8 for Tue Dec 8
-#                        2026; in other languages the scene fails its 9:28 check). live: the
-#                        real clock and status bar: run lock-screen alone at 9:28 AM Pacific.
+#   STORE_LOCK_NOW       gap (default): no lock-screen shot; its number is kept and the set
+#                        gets NN-lock-screen.GAP.txt instead, in every language. The Lock
+#                        Screen's clock can't be pinned: simctl's status-bar time reaches it
+#                        only with the device in English, and even then with the weekday of
+#                        the year 2000 (Fri Dec 8 for Tue Dec 8 2026); Spanish and Chinese draw
+#                        the real time. live: the scene on the real clock and status bar, on
+#                        the morning of STORE_NOW (the manual step, docs/release/ship-a-build.md
+#                        section 7): the test waits for the Lock Screen to read the minute.
 #   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
 #                        that runs one Apple build or test at a time
 #   KEEP=1               keep the simulators
 #
 # Output: <out-dir>/<app>/<DISPLAY_TYPE>/<language>/NN-<scene>.png (RGB, no
-# alpha), plus raw/ (result bundles, every attachment) and logs/. The folder
-# must be outside the repo. Open every PNG before uploading; nothing here
-# uploads anything.
+# alpha; NN-lock-screen.GAP.txt where the Lock Screen is the manual step),
+# rejected/<app>/<DISPLAY_TYPE>/<language>-NN-<scene>-<reason>.png (scenes that
+# failed a check: never upload these), raw/ (result bundles, every
+# attachment) and logs/. The folder must be outside the repo. Open every PNG
+# before uploading; nothing here uploads anything.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -60,7 +68,7 @@ while [ $# -gt 0 ]; do
     --languages) LANGUAGES=$2; shift 2 ;;
     --scenes) SCENES=$2; shift 2 ;;
     --skip-build) BUILD=0; shift ;;
-    -h | --help) sed -n '2,42p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,/^set -euo/p' "$0" | sed '$d'; exit 0 ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -226,7 +234,7 @@ run_ios() { # <app> <device>
     # instant. The Lock Screen goes last: a dark run after it once came up on
     # the real clock.
     local pass names expect
-    expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app") || die "store-expect.py failed"
+    expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" apple) || die "store-expect.py failed"
     for pass in light dark lock; do
       case $pass in
         light) names=$(IFS=,; echo "${light[*]:-}") ;;
@@ -234,12 +242,14 @@ run_ios() { # <app> <device>
         dark) names=$(IFS=,; echo "${dark[*]:-}") ;;
       esac
       [ -n "$names" ] || continue
-      status_bar "$udid" "$([ $pass = lock ] && [ "${STORE_LOCK_NOW:-pinned}" = live ] && echo real || echo "$now")"
+      # The Lock Screen only on the real clock (STORE_LOCK_NOW above).
+      [ $pass = lock ] && [ "${STORE_LOCK_NOW:-gap}" != live ] && continue
+      status_bar "$udid" "$([ $pass = lock ] && echo real || echo "$now")"
       xcrun simctl ui "$udid" appearance "$([ $pass = light ] && echo light || echo dark)"
       local rc=0
       with_lock env TEST_RUNNER_WB_STORE=1 TEST_RUNNER_WB_STORE_APP="$app" TEST_RUNNER_WB_STORE_LANGUAGE="$lang" \
         TEST_RUNNER_WB_STORE_LOCALE="$locale" TEST_RUNNER_WB_STORE_NOW="$now" TEST_RUNNER_WB_STORE_SCENES="$names" \
-        TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-pinned}" \
+        TEST_RUNNER_WB_STORE_SLOW="${STORE_SLOW:-1}" TEST_RUNNER_WB_STORE_LOCK_NOW="${STORE_LOCK_NOW:-gap}" \
         TEST_RUNNER_WB_STORE_LEAD="${STORE_LEAD:-60}" TEST_RUNNER_WB_STORE_EXPECT="$expect" \
         xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$udid" \
         -resultBundlePath "$res.$pass.xcresult" -only-testing:"$scheme/StoreScreenshots/testStoreScenes" \
@@ -248,12 +258,26 @@ run_ios() { # <app> <device>
       export_shots "$res.$pass.xcresult" "$res/$pass"
       find "$res/$pass" -maxdepth 1 -name '*.png' -exec cp {} "$res/" \;
     done
-    local dest="$OUT/$app/$display/$lang" n=0
+    local dest="$OUT/$app/$display/$lang" n=0 nn rejected reason
     mkdir -p "$dest"
     for scene in "${list[@]}"; do
       n=$((n + 1))
+      nn=$(printf %02d "$n")
+      rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
       if [ -f "$res/$scene.png" ]; then
-        "$IMG" flatten "$res/$scene.png" "$dest/$(printf %02d "$n")-$scene.png"
+        "$IMG" flatten "$res/$scene.png" "$dest/$nn-$scene.png"
+      elif [ -n "$rejected" ]; then
+        # A scene that failed its words: never in the set.
+        reason=$(basename "$rejected" .png)
+        reason=${reason#"rejected-$scene "}
+        mkdir -p "$OUT/rejected/$app/$display"
+        "$IMG" flatten "$rejected" "$OUT/rejected/$app/$display/$lang-$nn-$scene-$reason.png"
+        FAILED+=("$tag: $scene rejected: $reason (rejected/$app/$display)")
+      elif [ "$scene" = lock-screen ] && [ "${STORE_LOCK_NOW:-gap}" != live ]; then
+        # The gap marker: the number stays, the shot is the manual step.
+        printf '%s\n' "No automatic lock-screen shot: the Lock Screen's clock can't be pinned in the simulator." \
+          "Shoot it on the real clock on the store morning (STORE_LOCK_NOW=live), docs/release/ship-a-build.md section 7." \
+          >"$dest/$nn-lock-screen.GAP.txt"
       else
         FAILED+=("$tag: no $scene")
       fi

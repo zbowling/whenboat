@@ -215,37 +215,59 @@ clock runs from a minute before it and stops there (`-WBStartNow`,
 after the first and then every language shows the same minute; on Android
 each scene cold-starts the app three minutes early on the emulator's
 running clock and takes the shot between 9:27:30 and 9:27:55, which shows
-the same rounded-down minutes as 9:28:00 (the status bar says 9:28). Before each shot the scene
-checks its words from the engine catalog in that language
-(`store-expect.py`): `NEAR YOU`, the journey line's leg (`20 min walk`),
-the answer (`Leave in 17 min`) and, on Apple, the footnote (`20 min walk
-from here`); a scene whose words differ launches again, then fails. Taps
-go by accessibility identifier (Apple, `StoreScreenshots.swift`) or by the
-app's own strings for that language (Android, `store-android-ui.py`; the
-mode row's segments by the engine's labels), so every language runs the
-same steps. Outputs are RGB PNGs with no alpha.
+the same rounded-down minutes as 9:28:00 (the status bar says 9:28).
 
-**The place**: Alameda Point, 0.3 mi from Seaplane Lagoon, 20 min on foot
-and 11 by bike (a whole cell of the bundled travel table, so the
-simulator's metre-sized nudges never change it), for the 10:10 ferry:
-`Leave in 17 min`, leave by 9:45; by bike `Leave in 26 min`, by 9:54.
+**Every scene is checked twice, on both platforms**, with words from the
+engine catalog in that language (`store-expect.py`): its `place` words on
+the main screen before it acts (`NEAR YOU`, the journey line's leg `30 min
+walk`, the answer `Leave in 7 min` and, on Apple, the footnote `30 min walk
+from here`; a launch that settled elsewhere goes again), and its `shot`
+words on the surface just before the screenshot: the reminder sheet's
+ferry and alert time (`10:10 AM ferry`, `9:35 AM`), the Lock Screen's
+Live Activity and Android's live countdown (`10:10 ferry`, `9:35`), the
+timetable's row (`leave by 9:35`), the widget's leave time and ferry, and on Android
+each main-screen scene's headline at the shot. Woodstock's scenes are
+checked the same way (`NEAR YOU`, `31 min walk` from Alameda Landing, and
+the catalog's own words on the sheet, the timetable and the widget). **A
+scene that fails a check never goes in the set**: its shot is written to
+`rejected/<app>/<display>/<language>-NN-<scene>-<reason>.png` (the reason
+is the first missing word) and the script exits 1. Taps go by
+accessibility identifier (Apple, `StoreScreenshots.swift`) or by the app's
+own strings for that language (Android, `store-android-ui.py`; the mode
+row's segments by the engine's labels), so every language runs the same
+steps. Outputs are RGB PNGs with no alpha.
+
+**The place**: Alameda Point on the Cross-Alameda Trail (37.7788,
+-122.2863), 0.7 mi from Seaplane Lagoon: `0.7 mi away · 30 min walk`, 14
+min by bike, for the 10:10 ferry: `Leave in 7 min`, leave by 9:35; by bike
+`Leave in 23 min`, by 9:51. Apple's timetable and dark scenes stand the
+same distance west of Golden Gate Ferry's Larkspur terminal (37.9443,
+-122.5209): `0.7 mi away · 30 min walk`, the 10:10 ferry, `Leave in 7 min`.
+Every figure holds for any fix within 15 m at 3 to 16 m accuracy, so the
+simulator's metre-sized nudges never change it. The places were moved on
+2026-12-08 because the old ones read oddly (`0.3 mi away · 20 min walk`,
+`0.2 mi away · 19 min walk`): the journey line shows the travel band's
+upper bound, which adds fixed allowances that dominate a short walk (see
+[travel-time.md](../domain/travel-time.md#lookup-fix--band); the routed
+walk from the old Alameda spot is 695 m, about 8 min). From 0.7 mi the same
+allowances read as a slow but believable walk.
 
 **The story** (numbered in this order; `--scenes` overrides it):
 
 | # | WhenBoat iPhone (`APP_IPHONE_67`, 1290×2796) | WhenBoat Android phone (1080×2160) |
 |---|---|---|
-| 1 | `answer`: `Leave in 17 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.3 mi away · 20 min walk` | `answer`, the same |
-| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 26 min`, `11 min bike ride` | `mode-picker`, the same |
-| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way) | `reminder`: the sheet |
-| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:45 · 10:10 ferry`), in dark appearance (the default wallpaper's dark, calm variant) | `live-update`: the alert set, the live countdown in the shade |
-| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:45`, on a plain night-sky wallpaper with no other apps in the dock |
-| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:45` on the 10:10 |
+| 1 | `answer`: `Leave in 7 min` on foot, Walk chosen in the mode row, `NEAR YOU`, `You · 0.7 mi away · 30 min walk` | `answer`, the same |
+| 2 | `mode-picker`: Bike tapped in the mode row at the same place: `Leave in 23 min`, `14 min bike ride` | `mode-picker`, the same |
+| 3 | `reminder`: the reminder sheet (boat horn, alert time, On my way), scrolled so its last button clears the screen's edge | `reminder`: the sheet, scrolled so `Set leave alert` clears the gesture bar |
+| 4 | `lock-screen`: Show on Lock Screen, the Live Activity on the Lock Screen at 9:28 (`Leave by 9:35 · 10:10 ferry`), in dark appearance (the default wallpaper's dark, calm variant). **The manual step**: the automatic run leaves `04-lock-screen.GAP.txt` in every language (see below) | `live-update`: the alert set, the live countdown in the shade |
+| 5 | `timetable`: Golden Gate Ferry, Larkspur to San Francisco | `widget`: the home-screen widget, `Leave 9:35`, on a plain night-sky wallpaper with no other apps in the dock |
+| 6 | `dark`: Larkspur in dark mode | `timetable`: the full timetable, `leave 9:35` on the 10:10 |
 
 Android's widget and full timetable follow the rider's own minutes (by
 design, [surfaces.md](../surfaces.md)), so before the widget the script
-answers `Bus or another way`'s `Time to` with 20 min, the walk's figure,
+answers `Bus or another way`'s `Time to` with 30 min, the walk's figure,
 and taps Walk again: the widget, the main screen and the timetable then
-all say 9:45. (`bike`, a ride a mile from Larkspur on Apple or from the
+all say 9:35. (`bike`, a ride a mile from Larkspur on Apple or from the
 West End on Android, is still a scene, out of the default story.)
 
 iPad (`APP_IPAD_PRO_3GEN_129`, 2048×2732) runs the iPhone story without the
@@ -273,21 +295,42 @@ Known limits (2026-12-08):
 - **Re-shoot `lock-screen` after the Live Activity's dark-mode contrast
   fix lands** (branch `live-activity-dark`): the scene runs in dark
   appearance, so it shows the Live Activity's dark colors as they are today.
-- The iPhone Lock Screen's big clock follows the status-bar override only
-  with the device in English (9:28, with the date drawn as if the year were
-  2000: `Fri Dec 8` for Tuesday 2026-12-08). In Spanish and Chinese it drew
-  the real time (2026-12-08, iOS 27.2), however often it was woken; the
-  scene checks for 9:28 and fails when it isn't there. So for every other
-  language take `lock-screen` on its own on the real clock at 9:28 AM
-  Pacific on a weekday: `STORE_LOCK_NOW=live ... --scenes lock-screen`
-  (the Live Activity then counts down to the real 10:10 ferry).
+- **The iPhone Lock Screen can't be pinned, so `lock-screen` is a manual
+  step.** Its big clock and date follow `simctl status_bar --time` only
+  with the device in English, and then with the weekday of the year 2000
+  (`Fri Dec 8` for Tuesday 2026-12-08: no date the bundled timetable
+  covers has the same weekday in 2000). In Spanish and Chinese it draws the
+  real time and date whatever the override says, an ISO instant or a plain
+  `9:28` (2026-12-08, iOS 27.2). So the automatic run takes no Lock Screen
+  shot in any language and writes `04-lock-screen.GAP.txt` in its place,
+  keeping the numbers the same in every set. **To fill it**, on a Tuesday
+  morning (other weekdays have the same 10:10 boats; check the day isn't a
+  holiday): shoot the whole set that day with `STORE_NOW=<that
+  date>T09:28:00-08:00`, so every date agrees, then start one Lock Screen
+  run per language a few minutes before 9:28, at the same time, from the
+  same output folder (the set's build; no `APPLE_LOCK`, which would queue
+  them past the minute):
+
+  ```bash
+  for l in en es zh-Hant zh-Hans vi tl; do
+    STORE_NOW=<date>T09:28:00-08:00 STORE_LOCK_NOW=live $S/store-screenshots-apple.sh \
+      --skip-build --apps whenboat --devices iphone --languages $l --scenes lock-screen $OUT-lock &
+  done; wait
+  ```
+
+  Each test sets up the Live Activity, locks, and waits (up to 15 min,
+  `WB_STORE_LOCK_WAIT`) until the Lock Screen reads 9:28, then checks the
+  Live Activity's words and shoots. Copy each language's
+  `01-lock-screen.png` into its set as `04-lock-screen.png` and delete the
+  GAP file. A run that misses the minute goes to `rejected/`.
 - The Android widget scene disables the emulator's own dock apps
   (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
   clears the launcher, so the dock is empty; the launcher's search bar
   stays. The emulator is thrown away afterwards.
 - iPad, Woodstock and the Mac are written but haven't been run with this
-  story yet; WhenBoat on iPhone and the Android phone were proven in en,
-  es and zh-Hant (2026-12-08).
+  story yet (Woodstock's checks included); WhenBoat on iPhone and the
+  Android phone were proven in en, es and zh-Hant (2026-12-08), the iPhone
+  Lock Screen excepted (the manual step above).
 - Play phone screenshots stay 1080×2160 (2:1). Raw captures and every
   output folder live outside the repo. Commit only downscaled ones under
   `docs/screenshots/` ([open-source.md](open-source.md#keep-it-clean),

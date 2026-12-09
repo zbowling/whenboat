@@ -133,6 +133,7 @@ struct ReminderSheet: View {
                                 }
                                 .buttonStyle(WBLinkButtonStyle())
                                 .disabled(working)
+                                .accessibilityIdentifier("reminder-on-my-way")
                             }
                             #endif
                         }

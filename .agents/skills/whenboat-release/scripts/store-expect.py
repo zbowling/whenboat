@@ -3,17 +3,42 @@
 Read from the engine catalog (service/fixtures/strings/<lang>.json) and
 filled by the catalog's own rules, so a run in Spanish checks Spanish words:
 
-  store-expect.py <repo> <lang> <app>             JSON {scene: [words]} for the Apple UI test
-  store-expect.py <repo> <lang> <app> <scene> [shot]   one per line, for the Android script:
-                                                        the place's words, or (shot) the headline's
+  store-expect.py <repo> <lang> <app> apple                      JSON for the Apple UI test:
+                                                                 {scene: {"place": [[alt, ...], ...], "shot": [...]}}
+  store-expect.py <repo> <lang> <app> android <scene> place|shot one check per line, its alternatives
+                                                                 separated by tabs, for the Android script
 
-Both check the spoken forms, each part of some element's accessibility
-label (TalkBack's content description on Android): FROM speaks the caption
-and the journey line, the answer panel its headline, the footnote its own
-words (Apple only: on Android it is below the fold, out of the UI dump).
+Every scene has two lists. `place`: on the main screen, before the scene
+does anything (the place and the answer settled: `NEAR YOU`, the journey
+line, the headline, the footnote). `shot`: on the surface the shot shows,
+just before it (the reminder sheet's ferry and alert time, the Live
+Activity's or the live countdown's ferry and leave time, a timetable row,
+the widget's headline). A check passes when any of its alternatives is part
+of some element's accessibility label (Apple) or text or content
+description (Android's UI dump): the spoken form where the element speaks
+its own words (the panel, FROM, the footnote), the visible one where it
+shows them (the sheet's summary, the Lock Screen, the shade, a widget,
+whose description says `Leave at 9:35 AM. 10:10 AM ferry`).
+
 The figures are the store instant's (docs/release/ship-a-build.md section
-7): 9:28 on Tue Dec 8, 20 min on foot (11 by bike) from Alameda Point to
-Seaplane Lagoon for the 10:10 ferry, with the default 5 min margin.
+7), worked out with the engine on the bundled timetable and travel table
+(2026-12-08, travel table tt-261205-d59d4878):
+
+- WhenBoat, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
+  Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
+  12-30 min walk (the journey line says the 30), 14 min by bike. The 10:10
+  ferry: leave by 9:35 on foot (`Leave in 7 min`), 9:51 by bike (`Leave in
+  23 min`). Larkspur (37.9443, -122.5209, Apple's timetable and dark
+  scenes): 0.7 mi from the terminal, a 30 min walk, the 10:10 Golden Gate
+  ferry, leave by 9:35 (`Leave in 7 min`). Every value holds for a fix
+  anywhere within 15 m of the spot at an accuracy of 3 to 16 m.
+- Woodstock, 5:04 PM: a 31 min walk to the Alameda dock from Alameda
+  Landing; at Jack London Square the rider is at the dock (no journey
+  line). Its surfaces are checked with the catalog's own fixed words (a
+  ferry, a leave-by), not figures.
+
+Change a place or the instant and these figures change with it: re-derive
+them with the engine (the travel band and the departures) before a run.
 """
 
 import json
@@ -21,9 +46,13 @@ import os
 import re
 import sys
 
-# The figures every scene shows (see the docstring). `leave` is the headline's minutes.
-WALK = {"mode": "walk", "n": 20, "leave": 17}
-BIKE = {"mode": "bike", "n": 11, "leave": 26}
+# The figures (see the docstring). `n`: the journey line's minutes (the band's
+# upper bound); `lo`: the band's lower bound; `leave`: the headline's minutes.
+WALK = {"mode": "walk", "n": 30, "lo": 12, "leave": 7}
+BIKE = {"mode": "bike", "n": 14, "lo": 3, "leave": 23}
+FERRY = "10:10"  # the boat both places leave for
+LEAVE_BY = {"walk": "9:35", "bike": "9:51"}
+WOODSTOCK_WALK = {"mode": "walk", "n": 31}
 
 
 def catalog(repo, lang):
@@ -54,38 +83,92 @@ def fill(cat, key, **params):
     return re.sub(r"\{(\w+)(?:\|(\w+))?\}", one, template)
 
 
-def spoken_words(cat, way, footnote):
+def literal(cat, key):
+    """The longest run of a template's own words, without its placeholders (`leave by`, `前出發`)."""
+    parts = re.split(r"\{[^}]*\}", cat["strings"][key])
+    return max((p.strip(" ·:") for p in parts), key=len)
+
+
+def full_time(cat, hm):
+    """A morning time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`)."""
+    return fill(cat, "time.withPeriod", time=hm, period=fill(cat, "time.am"))
+
+
+def place_words(cat, way, headline=True, footnote=False):
     mode = fill(cat, f"mode.{way['mode']}")
-    words = [
-        fill(cat, "trip.near.spoken"),
-        fill(cat, "leg.spoken.band", n=way["n"], mode=mode),
-        fill(cat, "answer.spoken.leaveInMin", n=way["leave"]),
-    ]
+    words = [[fill(cat, "trip.near.spoken")], [fill(cat, "leg.spoken.band", n=way["n"], mode=mode)]]
+    if headline:
+        words.append([fill(cat, "answer.spoken.leaveInMin", n=way["leave"])])
     if footnote:
-        words.append(fill(cat, "footnote.spoken.fromHere", n=way["n"], mode=mode))
+        words.append([fill(cat, "footnote.spoken.fromHere", n=way["n"], mode=mode)])
     return words
 
 
+def ferry(cat, hm):
+    """The ferry's label, on the clock (the Lock Screen, a row) or with its period (the sheet)."""
+    return [fill(cat, "ferry.time", time=hm), fill(cat, "ferry.time", time=full_time(cat, hm))]
+
+
+def headline(cat, way):
+    return [fill(cat, "answer.leaveInMin", n=way["leave"]), fill(cat, "answer.spoken.leaveInMin", n=way["leave"])]
+
+
+def leave_at(cat, hm):
+    return [fill(cat, "answer.leaveAt", time=full_time(cat, hm)), fill(cat, "answer.leaveAt", time=hm)]
+
+
+def whenboat(cat, platform):
+    # Android's clock runs up to the shot's half minute and stops only there, so its
+    # headline is checked at the shot; its footnote is below the fold (out of the UI dump).
+    apple = platform == "apple"
+    walk = LEAVE_BY["walk"]
+    leave_row = [fill(cat, "row.spoken.leave", time=walk), fill(cat, "row.leave", time=walk)]
+    place = place_words(cat, WALK, headline=apple)
+    return {
+        "answer": {"place": place_words(cat, WALK, headline=apple, footnote=apple), "shot": [] if apple else [headline(cat, WALK)]},
+        # Bike, tapped in the mode row: its words once the row has it.
+        "mode-picker": {
+            "place": [],
+            "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
+        },
+        "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, walk)]]},
+        "lock-screen": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
+        "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
+        # The widget says the leave time itself: `Leave at 9:35 AM`, then the ferry.
+        "widget": {"place": place, "shot": [leave_at(cat, walk), ferry(cat, FERRY)]},
+        # Apple: Golden Gate Ferry's Larkspur, the same figures as Seaplane's; Android: Seaplane's own.
+        "timetable": {"place": place, "shot": [leave_row]},
+        "dark": {"place": place, "shot": []},
+        "bike": {"place": [[fill(cat, "trip.near.spoken")]], "shot": []},
+    }
+
+
+def woodstock(cat):
+    mode = fill(cat, f"mode.{WOODSTOCK_WALK['mode']}")
+    near = [fill(cat, "trip.near.spoken")]
+    walk = [near, [fill(cat, "leg.spoken.band", n=WOODSTOCK_WALK["n"], mode=mode)]]
+    ferry_word = [literal(cat, "ferry.time")]
+    return {
+        "towards-oakland": {"place": walk, "shot": []},
+        # At Jack London Square the rider is at the dock: no journey line.
+        "towards-alameda": {"place": [near], "shot": []},
+        "reminder": {"place": walk, "shot": [ferry_word]},
+        "timetable": {"place": walk, "shot": [[literal(cat, "row.spoken.leave"), literal(cat, "row.leave")]]},
+        "dark": {"place": walk, "shot": []},
+        "widget": {"place": walk, "shot": [[literal(cat, "answer.leaveAt"), literal(cat, "answer.leaveInMin")], ferry_word]},
+    }
+
+
 def main():
-    repo, lang, app = sys.argv[1:4]
+    repo, lang, app, platform = sys.argv[1:5]
     cat = catalog(repo, lang)
-    if app != "whenboat":
-        scenes = {}
-    elif len(sys.argv) > 4:
-        # Android: before the shot the place's words, at the shot the headline.
-        way = {"answer": WALK, "mode-picker": BIKE, "widget": WALK, "timetable": WALK}.get(sys.argv[4])
-        words = spoken_words(cat, way, footnote=False) if way else []
-        for word in words[2:] if sys.argv[5:] == ["shot"] else words[:2]:
-            print(word)
+    scenes = whenboat(cat, platform) if app == "whenboat" else woodstock(cat)
+    if platform == "apple":
+        print(json.dumps(scenes, ensure_ascii=False))
         return
-    else:
-        scenes = {
-            "answer": spoken_words(cat, WALK, footnote=True),
-            "mode-picker": spoken_words(cat, BIKE, footnote=True),
-            "reminder": [],
-            "lock-screen": [],
-        }
-    print(json.dumps(scenes, ensure_ascii=False))
+    scene, phase = sys.argv[5], sys.argv[6]
+    for alternatives in scenes.get(scene, {}).get(phase, []):
+        print("\t".join(alternatives))
 
 
 if __name__ == "__main__":

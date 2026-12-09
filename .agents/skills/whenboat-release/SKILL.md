@@ -67,10 +67,17 @@ $S/store-screenshots-android.sh --languages en,es --port 5610 $OUT
 Every script defaults to all six languages (`en,es,zh-Hant,zh-Hans,vi,tl`)
 and the 1.1 story (the answer, the mode row with Bike tapped, the reminder,
 the Lock Screen or the live countdown, the widget, the timetable, dark);
-`--scenes` overrides it. Each scene checks its words from the engine
-catalog in that language before its shot (`store-expect.py`): NEAR YOU,
-the journey line, the answer and the footnote, at the same pinned minute
-(9:28, the 10:10 ferry). Then open every PNG.
+`--scenes` overrides it. Every scene, on both platforms and in both apps,
+checks words from the engine catalog in that language (`store-expect.py`):
+the place's on the main screen before it acts (NEAR YOU, the journey line,
+the answer, the footnote) and the surface's just before its shot (the
+sheet's ferry and alert time, the Live Activity or live countdown, a
+timetable row, the widget), at the same pinned minute (9:28, the 10:10
+ferry). A scene that fails goes to `rejected/` with the reason in its file
+name, never into the set, and the script exits 1. The iPhone Lock Screen
+can't be pinned: the automatic run leaves `04-lock-screen.GAP.txt` and the
+shot is a manual step on the store morning (runbook section 7). Then open
+every PNG.
 
 Run them from the main checkout or any worktree; every script reads the
 env file itself. `ASC_DRY_RUN=1` prints writes without sending them.
