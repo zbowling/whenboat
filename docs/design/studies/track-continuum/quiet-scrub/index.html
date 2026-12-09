@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat track continuum, study C: Quiet scrub (draft)</title>
+<!--
+  Design study, not built. Self-contained: no network, no fonts, no images.
+  The "engine" in this page is a stand-in written for the study only. Every
+  rider-facing word marked (engine) is a proposed engine string: see README.md.
+  The timetable is illustrative (Demo), not San Francisco Bay Ferry's.
+-->
+<style>
+:root {
+  --bg: #ffffff; --panel: #f3f8fe; --ink: #0b2545; --ink2: #5b6b82;
+  --blue: #1b6cd8; --rule: #e4ecf6;
+  --control: color-mix(in srgb, var(--ink2) 75%, var(--bg));
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --page: #dfe5ec; --page-ink: #1d2a3a; --page-ink2: #4f5d70; --card: #f6f8fb;
+  --ts: 1;
+}
+[data-theme="dark"] {
+  --bg: #08172a; --panel: #0d2038; --ink: #eaf2ff; --ink2: #93a6c0;
+  --blue: #6eaeff; --rule: #17304d;
+  --control: color-mix(in srgb, var(--ink2) 60%, var(--bg));
+}
+[data-page="dark"] { --page: #040a13; --page-ink: #dfe8f5; --page-ink2: #9aabbf; --card: #0b1626; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: var(--font); background: var(--page); color: var(--page-ink); }
+.stage { display: flex; gap: 32px; padding: 24px; align-items: flex-start; flex-wrap: wrap; }
+
+/* ── the phone ─────────────────────────────────────────── */
+.phone { width: 390px; flex: none; background: var(--bg); color: var(--ink);
+  border-radius: 40px; overflow: hidden; box-shadow: 0 0 0 10px #111a26, 0 20px 50px rgba(0,0,0,.25);
+  font-size: calc(17px * var(--ts)); }
+.phone.narrow { width: 320px; }
+.phone.ax { --ts: 2; }
+.status { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 28px;
+  font-weight: 600; font-size: 15px; }
+.mast { display: flex; align-items: center; gap: 10px; padding: 8px 24px 0; }
+.mast .word { font-weight: 700; font-size: 17px; }
+.mast .gear { margin-inline-start: auto; color: var(--ink2); }
+.loc { margin: 14px 24px 0; color: var(--ink2); font-size: calc(13px * var(--ts)); line-height: 1.3; }
+.route { margin: 12px 24px 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.route .lab { font-size: min(calc(11px * var(--ts)), 20px); letter-spacing: .12em; font-weight: 700; color: var(--ink2); text-transform: uppercase; }
+.route .stop { font-size: calc(17px * var(--ts)); font-weight: 600; line-height: 1.2; margin: 2px 0 6px; }
+.swap { width: 44px; height: 44px; border-radius: 22px; background: var(--panel); display: grid; place-items: center; color: var(--blue); }
+.modes { margin: 10px 16px 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.modes button { height: 44px; border: 0; background: none; color: var(--ink2); display: grid; place-items: center;
+  border-radius: 22px; cursor: pointer; font: inherit; position: relative; }
+.modes button[aria-pressed="true"] { color: var(--blue); }
+.modes button[aria-pressed="true"]::before { content: ""; position: absolute; inset: 2px 2px; border-radius: 20px;
+  background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--blue); }
+.modes svg { position: relative; width: 22px; height: 22px; }
+.modes button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.panel { margin: 10px 16px 0; background: var(--panel); border-radius: 28px; padding: 22px 24px 0; overflow: hidden; container-type: inline-size; }
+.lead { color: var(--blue); font-size: calc(22px * var(--ts)); font-weight: 500; }
+.num { display: flex; align-items: baseline; gap: 10px; font-weight: 700; line-height: 1; margin: 6px 0 10px; }
+.num .n { font-size: min(calc(96px * var(--ts)), 132px, 40cqi); letter-spacing: -.03em; }
+.num .u { font-size: min(calc(44px * var(--ts)), 64px, 18cqi); }
+.num.now .n { font-size: min(calc(64px * var(--ts)), 96px, 26cqi); }
+.hl { font-size: min(calc(20px * var(--ts)), 40px); font-weight: 700; line-height: 1.2; }
+.nx { color: var(--ink2); font-size: calc(16px * var(--ts)); margin-top: 6px; }
+.note { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-size: calc(15px * var(--ts)); line-height: 1.3; }
+.note svg { flex: none; margin-top: 1px; color: var(--blue); }
+.remind { color: var(--blue); font-weight: 700; margin-top: 12px; display: flex; gap: 8px; align-items: center; font-size: calc(16px * var(--ts)); }
+.fade { animation: fade 200ms ease-in-out; }
+.rm .fade { animation: none; }
+@keyframes fade { from { opacity: .25; } to { opacity: 1; } }
+
+/* the track: full bleed in the panel */
+.track { position: relative; margin: 10px -24px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: default; }
+.track svg { display: block; }
+.lane { position: relative; min-height: calc(min(calc(15px * var(--ts)), 28px) * 1.3 + 12px); transition: height 200ms ease-in-out; }
+.rm .lane { transition: none; }
+.cap { position: absolute; top: 2px; max-width: calc(100% - 24px); transform: translateX(-50%);
+  font-size: min(calc(15px * var(--ts)), 28px); line-height: 1.3; color: var(--ink); text-align: center; white-space: normal;
+  transition: opacity 300ms ease-in-out; width: max-content; }
+.cap b { font-weight: 700; }
+.cap .st { color: var(--ink); }
+.boardlab { position: absolute; top: 2px; right: 20px; font-size: min(calc(13px * var(--ts)), 22px); color: var(--ink);
+  display: flex; gap: 4px; align-items: center; transition: opacity 300ms; }
+.ax-stops { position: absolute; inset: 0 0 auto 0; height: 60px; }
+.ax-stops button { position: absolute; top: 8px; width: 44px; height: 44px; margin-left: -22px; border: 0; background: none;
+  pointer-events: none; border-radius: 10px; padding: 0; }
+.ax-stops button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.track[role="slider"]:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; border-radius: 8px; }
+
+.rows { margin: 18px 24px 0; }
+.row { display: grid; grid-template-columns: calc(70px * var(--ts)) 1fr; padding: 13px 0; border-bottom: 1px solid var(--rule);
+  font-size: calc(17px * var(--ts)); color: var(--ink2); transition: background 300ms; }
+.row .t { font-weight: 700; }
+.row.strong { color: var(--ink); font-weight: 700; }
+.row.strong .t { color: var(--ink); }
+.row.hi { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+.full { margin: 16px 24px 0; color: var(--blue); font-weight: 700; }
+.foot { margin: 16px 24px 28px; color: var(--ink2); font-size: calc(12px * var(--ts)); line-height: 1.45; }
+.demo { display: inline-block; border: 1px solid var(--ink2); border-radius: 4px; padding: 0 4px; font-weight: 700; font-size: 11px; }
+
+/* ── the study controls ────────────────────────────────── */
+.side { flex: 1 1 380px; max-width: 520px; font-size: 14px; line-height: 1.45; }
+.side h1 { font-size: 22px; margin: 4px 0 4px; }
+.side h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--page-ink2); margin: 22px 0 8px; }
+.side p { margin: 6px 0; color: var(--page-ink2); }
+.card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin-top: 10px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.ctl label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.ctl input[type=range], #time { width: 100%; margin: 10px 0; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.btns button, .side .b { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #9aa8b8;
+  background: transparent; color: var(--page-ink); cursor: pointer; }
+.btns button:hover { background: rgba(127,140,160,.15); }
+.clock { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ax-out { font-size: 13px; }
+.ax-out ol { margin: 6px 0 0; padding-left: 22px; }
+.ax-out li { margin: 3px 0; }
+.ax-out li.on { font-weight: 700; }
+.log { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--page-ink2); min-height: 3.2em; white-space: pre-wrap; }
+.legend { display: grid; grid-template-columns: 56px 1fr; gap: 6px 10px; align-items: center; font-size: 13px; }
+.legend svg { color: var(--page-ink); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="status"><span id="sbClock">4:48</span><span aria-hidden="true">●●● ◔ ▭</span></div>
+    <div class="mast">
+      <svg width="34" height="17" viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--blue)" d="M7 74h17l-2 3H5z"/></svg>
+      <span class="word">WhenBoat</span>
+      <svg class="gear" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M20.87 8.60 L21.50 11.75 L19.40 12.19 L18.91 14.65 L20.68 15.87 L18.89 18.54 L17.09 17.37 L15.01 18.76 L15.40 20.87 L12.25 21.50 L11.81 19.40 L9.35 18.91 L8.13 20.68 L5.46 18.89 L6.63 17.09 L5.24 15.01 L3.13 15.40 L2.50 12.25 L4.60 11.81 L5.09 9.35 L3.32 8.13 L5.11 5.46 L6.91 6.63 L8.99 5.24 L8.60 3.13 L11.75 2.50 L12.19 4.60 L14.65 5.09 L15.87 3.32 L18.54 5.11 L17.37 6.91 L18.76 8.99Z"/><circle cx="12" cy="12" r="3.2"/></svg>
+    </div>
+    <div id="routeTop"></div>
+    <div class="modes" role="radiogroup" aria-label="Getting there" id="modes"></div>
+    <div class="panel" id="panel">
+      <div id="answer"></div>
+      <div class="track" id="track">
+        <svg id="svg" height="64"></svg>
+        <div class="ax-stops" id="axStops"></div>
+        <div class="lane" id="lane">
+          <div class="boardlab" id="boardLab" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 2.6L18.4 17.2H1.6Z"/><path d="M10 7.7V11.7"/><circle cx="10" cy="14.4" r="1.1" fill="currentColor" stroke="none"/></svg><span>Likely boarding</span></div>
+          <div class="cap" id="cap" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <div id="routeBottom"></div>
+    <div class="rows" id="rows"></div>
+    <div class="full">Full timetable</div>
+    <div class="foot" id="foot"></div>
+  </div>
+
+  <div class="side">
+    <h1>Quiet scrub</h1>
+    <p>Study C of the track continuum (draft, not built). Every sailing today stays on the water at its own
+      timetable minute. The buoy is your cutoff: switching Walk, Bike, Drive or Bus slides it, and the light
+      passes to the first boat still left of it. Touch a boat or the buoy for one line of words; drag along
+      the track to step through them with a tick each. Words marked in the README are proposed engine strings.</p>
+
+    <h2>Now</h2>
+    <div class="card">
+      <div class="ctl"><span class="clock" id="clock">4:48 PM</span>
+        <label><input type="checkbox" id="run"> Run the clock (1 min a second)</label></div>
+      <input type="range" id="time" min="975" max="1250" step="1" value="1008" aria-label="Now">
+      <div class="btns" id="presets"></div>
+    </div>
+
+    <h2>View</h2>
+    <div class="card ctl">
+      <label><input type="checkbox" id="dark"> Dark</label>
+      <label><input type="checkbox" id="rm"> Reduce Motion</label>
+      <label><input type="checkbox" id="narrow"> 320 pt wide</label>
+      <label><input type="checkbox" id="ax"> Largest text</label>
+      <label><input type="checkbox" id="hold"> Keep the caption up</label>
+    </div>
+
+    <h2>Assistive tech model</h2>
+    <div class="card">
+      <div class="ctl">
+        <label><input type="radio" name="model" value="elements" checked> One element per boat (recommended)</label>
+        <label><input type="radio" name="model" value="adjustable"> One adjustable element (Apple only)</label>
+      </div>
+      <div class="ax-out" id="axOut"></div>
+    </div>
+
+    <h2>Feedback log</h2>
+    <div class="card"><div class="log" id="log"></div></div>
+
+    <h2>The marks</h2>
+    <div class="card legend" id="legend"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ═════════════ The stand-in engine (study only) ═════════════
+const PM = (h, m) => (h + 12) * 60 + m;
+const SAILINGS = [[4, 35], [5, 20], [6, 5], [7, 0], [7, 45], [8, 30]].map(([h, m]) => PM(h, m));
+const B = 10;            // boarding lead, owner-stated, unverified
+const MARGIN = 5;
+const LINGER = 2;        // TRACK_LINGER_MINUTES
+const H = 180;           // horizon: farther boats pile at the left edge
+const K = 80;            // the scale's knee (minutes): x = g(m) = m / (m + K), time only
+const MODES = {
+  walk:  { lo: 33, hi: 38, verb: "walk",  noun: "walk",       label: "Walk" },
+  bike:  { lo: 14, hi: 16, verb: "bike",  noun: "bike ride",  label: "Bike" },
+  drive: { lo: 11, hi: 14, verb: "drive", noun: "drive",      label: "Drive" },
+  other: { typed: 25,                                        label: "Bus or another way" },
+};
+const hm = t => { const h = Math.floor(t / 60) % 24, m = t % 60; return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")}`; };
+const hmA = t => `${hm(t)} ${Math.floor(t / 60) % 24 >= 12 ? "PM" : "AM"}`;
+
+function engine(now, modeKey) {
+  const md = MODES[modeKey];
+  const access = md.typed ?? md.hi;
+  const T = access + MARGIN;
+  const boats = [];
+  for (const dep of SAILINGS) {
+    if (now >= dep + LINGER) continue;
+    const leaveBy = dep - T, dockAt = dep - B;
+    let role, reach = null;
+    if (now >= dep) role = "departed";
+    else if (now <= leaveBy) role = "later";
+    else if (!md.typed && now + md.lo > dep) { role = "cannot"; reach = "cannot"; }
+    else { role = "pastLeave"; reach = md.typed ? null : "might"; }
+    boats.push({ id: dep, dep, leaveBy, dockAt, role, reach, boarding: now >= dockAt && now < dep });
+  }
+  const target = boats.find(b => b.role === "later");
+  if (target) target.role = "target";
+  const next = target ? boats.find(b => b.role === "later") : null;
+  const state = !target ? "none" : target.leaveBy === now ? "leaveNow" : "leave";
+  // ── headline (existing engine strings) ──
+  const here = md.typed ? "Leave by" : "Leave here by";
+  const a = { state, T, target, next, boats, md, modeKey };
+  if (target) {
+    a.minutes = target.leaveBy - now;
+    a.headline = `${here} ${hm(target.leaveBy)} · ${hm(target.dep)} ferry`;
+    a.nextOption = next ? `Next option: leave ${hm(next.leaveBy)}` : "Last boat today";
+  }
+  const might = [...boats].reverse().find(b => b.role === "pastLeave" && b.reach === "might");
+  const typedPast = [...boats].reverse().find(b => b.role === "pastLeave" && !b.reach);
+  const cannot = [...boats].reverse().find(b => b.role === "cannot");
+  a.note = might ? `Might make the ${hm(might.dep)} ferry if you leave now`
+    : typedPast ? `Past your usual leave time for the ${hm(typedPast.dep)} ferry`
+    : cannot ? `Can't ${md.verb} to the ${hm(cannot.dep)} ferry in time` : null;
+  const inPort = boats.filter(b => b.role === "pastLeave" || b.role === "cannot");
+  const ahead = boats.filter(b => b.role === "target" || b.role === "later").slice(0, 3);
+  a.rows = [...inPort, ...ahead].map(b => ({
+    id: b.id, t: hm(b.dep), strong: b.role === "target",
+    text: b.role === "target" || b.role === "later" ? (b.leaveBy === now ? "leave now" : `leave ${hm(b.leaveBy)}`)
+      : b.reach === "might" ? "leave now · might make it" : "past leave time",
+  }));
+  a.loc = md.typed ? `You · 2.1 mi away · ${md.typed} min to the terminal`
+    : `You · 2.1 mi away · ${md.lo}–${md.hi} min ${md.noun}`;
+  a.foot = md.typed ? `${md.typed} min to the terminal + ${MARGIN} min margin`
+    : `${md.lo}–${md.hi} min ${md.noun} from here + ${MARGIN} min margin`;
+  a.buoyM = target ? T - B : null;   // the leave-by mark, minutes before the boat reaches the pier
+  return a;
+}
+
+// ── PROPOSED engine strings: the tap caption and the spoken sentence (README §Words) ──
+function words(stop, a) {
+  if (stop.kind === "buoy") {
+    const t = a.target;
+    return {
+      title: a.state === "leaveNow" ? "Leave now" : `Leave by ${hm(t.leaveBy)}`,
+      status: `your cutoff for the ${hm(t.dep)}`,
+      spoken: `Leave-by mark. ${a.state === "leaveNow" ? "Leave now" : `Leave by ${hmA(t.leaveBy)}`} for the ${hmA(t.dep)} ferry.`,
+    };
+  }
+  if (stop.kind === "group") {
+    const ts = stop.boats.map(b => hm(b.dep));
+    const list = ts.length === 2 ? `${ts[0]} and ${ts[1]}` : `${ts.slice(0, -1).join(", ")} and ${ts.at(-1)}`;
+    return { title: list, status: "later today",
+      spoken: `${stop.boats.map(b => hmA(b.dep)).join(", ")} ferries. Later today, leave by ${hmA(stop.boats[0].leaveBy)} for the first.` };
+  }
+  const b = stop.boat, md = a.md, T = `${hm(b.dep)} ferry`, TA = `${hmA(b.dep)} ferry`;
+  const reach = b.role === "cannot" ? `can't ${md.verb} there in time`
+    : b.role === "pastLeave" ? (b.reach === "might" ? "might make it if you leave now" : "past your leave time") : null;
+  const reachA = b.role === "cannot" ? `Can't ${md.verb} there in time.`
+    : b.role === "pastLeave" ? (b.reach === "might" ? "Past your leave time. You might make it if you leave now." : "Past your leave time.") : "";
+  switch (b.role) {
+    case "departed": return { title: T, status: "departed", spoken: `${TA}. Departed.` };
+    case "target": {
+      const lb = b.leaveBy === stopNow ? "leave now" : `leave by ${hm(b.leaveBy)}`;
+      return { title: T, status: lb, spoken: `${TA}, your boat. ${b.leaveBy === stopNow ? "Leave now." : `Leave by ${hmA(b.leaveBy)}.`}` };
+    }
+    case "later": return { title: T, status: `leave by ${hm(b.leaveBy)}`, spoken: `${TA}. Leave by ${hmA(b.leaveBy)}.` };
+    default:
+      if (b.boarding) return { title: T, status: `likely boarding · ${b.role === "cannot" ? "can't make it" : b.reach === "might" ? "might make it" : "past your leave time"}`, spoken: `${TA}. Likely boarding. ${reachA}` };
+      return { title: T, status: reach, spoken: `${TA}. ${reachA}` };
+  }
+}
+let stopNow = 0;
+
+// ═════════════ Layout: x is a function of time alone ═════════════
+const ABOVE = 26, BOW = 20;
+const g = m => m / (m + K);
+function layout(a, now, w) {
+  const bowDock = w - 52, bowStart = 52, span = bowDock - bowStart;
+  const X = m => m <= 0 ? bowDock : bowDock - span * g(Math.min(m, H)) / g(H);
+  const full = [], pips = [];
+  const glyph = (b, look) => {
+    const m = b.dockAt - now;
+    let bow = X(m), op = 1, mirror = false;
+    if (b.role === "departed") { const age = now - b.dep; bow = bowDock - 18 * age / LINGER; op = .55 * (1 - .7 * age / LINGER); mirror = true; }
+    return { kind: "boat", id: b.id, boat: b, bow, cx: bow - BOW, look, op, mirror };
+  };
+  // always full: departed, berth, target, past leave
+  for (const b of a.boats) if (b.role !== "later") full.push(glyph(b, b.role));
+  // later boats: full if 44 pt clear of every full glyph, else a pip
+  for (const b of a.boats.filter(b => b.role === "later")) {
+    const gl = glyph(b, "later");
+    const beyond = b.dockAt - now > H;
+    if (!beyond && full.every(f => Math.abs(f.cx - gl.cx) >= 44)) full.push(gl);
+    else pips.push({ b, x: gl.cx });
+  }
+  // pips keep their order; nudged out from under a glyph; within 12 pt they merge into a group
+  const groups = [];
+  for (const p of pips) {
+    let x = p.x;
+    for (const f of full) if (Math.abs(f.cx - x) < 26) x = f.cx - 26;
+    const last = groups.at(-1);
+    if (last && Math.abs(last.x - x) < 12) last.boats.push(p.b);
+    else groups.push({ x, boats: [p.b] });
+  }
+  const pipStops = groups.map(gp => ({ kind: "group", id: "g" + gp.boats[0].id, boats: gp.boats, cx: Math.max(12, gp.x) }));
+  const buoy = a.buoyM != null ? { kind: "buoy", id: "buoy", cx: X(a.buoyM) } : null;
+  return { full, pips: pipStops, buoy, bowDock, X, w };
+}
+
+// ═════════════ View state ═════════════
+const S = {
+  now: PM(4, 48), mode: "bike", dark: false, rm: false, narrow: false, ax: false, hold: false, model: "elements",
+  sel: null, selVisibleUntil: 0, pinned: false, hover: null,
+};
+let A = engine(S.now, S.mode), L = null, W = 358;
+const shown = new Map();     // id → {x, from, to, t0, dur, role, prev, rt0, rdur}
+let buoyAnim = { x: null, from: null, to: null, t0: 0, dur: 600, op: 1 };
+let wobble = { id: null, t0: -9, dur: 2 };
+let phase = 0, lastT = performance.now() / 1000, lastTickLog = "";
+
+const $ = id => document.getElementById(id);
+const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const clamp01 = v => Math.max(0, Math.min(1, v));
+
+function log(msg) {
+  const el = $("log");
+  const lines = (el.textContent ? el.textContent.split("\n") : []).slice(-5);
+  lines.push(`${hm(S.now)}  ${msg}`);
+  el.textContent = lines.join("\n");
+}
+
+// ═════════════ Wave (the v3 wave, tokens.md) ═════════════
+function waveUnitsY(u) {
+  const m = ((u % 200) + 200) % 200, rising = m < 100, local = rising ? m : m - 100;
+  const bx = t => 3 * (1 - t) * (1 - t) * t * 40 + 3 * (1 - t) * t * t * 60 + t * t * t * 100;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (bx(mid) < local) lo = mid; else hi = mid; }
+  const t = (lo + hi) / 2, mt = 1 - t, y0 = rising ? 22 : 14, y1 = rising ? 14 : 22;
+  return y0 * mt ** 3 + 3 * y0 * mt * mt * t + 3 * y1 * mt * t * t + y1 * t ** 3;
+}
+const waveY = (x, w) => ABOVE + waveUnitsY((x * 390) / w - phase);
+function wavePath(w) {
+  const sx = w / 390, n = v => Math.round(v * 100) / 100, pt = (u, y) => `${n(u * sx)} ${y}`;
+  let d = `M${pt(-200, 22)}`;
+  for (let u = -200; u < 600; u += 200) d += `C${pt(u + 40, 22)} ${pt(u + 60, 14)} ${pt(u + 100, 14)}C${pt(u + 140, 14)} ${pt(u + 160, 22)} ${pt(u + 200, 22)}`;
+  return d;
+}
+
+// ═════════════ Glyphs (the mark, 40 × 20) ═════════════
+const HULL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z";
+const WIN = " M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const FUN = "M42 32h11l5 8H47z", DASH = "M7 74h17l-2 3H5z";
+const BUOY = "M-5.5 -3.6H-3.6L-2.6 -7.4H2.6L3.6 -3.6H5.5V-1.6Q5.5 2.4 1.5 2.4H-1.5Q-5.5 2.4 -5.5 -1.6Z" +
+  "M-2.13 -9.2L-1.4 -12H1.4L2.13 -9.2Z M-2 -13.8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z";
+function boatSvg(look, opacity) {
+  if (opacity <= .01) return "";
+  const inner = "translate(-20 -18) scale(.4) translate(0 -30)";
+  const o = `opacity="${opacity.toFixed(3)}"`;
+  switch (look) {
+    case "target":
+      return `<g ${o} transform="${inner}"><path fill="var(--ink)" fill-rule="evenodd" d="${HULL + WIN}"/><path fill="var(--ink)" d="${FUN}"/><path fill="var(--blue)" d="${DASH}"/></g>`;
+    case "later": // proposed: the solid mark in ink2 at 85 %, no speed dash
+      return `<g ${o} transform="scale(.85) ${inner}"><path fill="var(--ink2)" fill-rule="evenodd" d="${HULL + WIN}"/><path fill="var(--ink2)" d="${FUN}"/></g>`;
+    case "cannot":
+      return `<g ${o} transform="${inner}"><path fill="var(--panel)" stroke="var(--ink2)" stroke-width="3.75" stroke-linejoin="round" stroke-dasharray="6.25 5" d="${HULL} ${FUN}"/></g>`;
+    default: // pastLeave, departed
+      return `<g ${o} transform="${inner}"><path fill="var(--panel)" stroke="var(--ink2)" stroke-width="3.75" stroke-linejoin="round" d="${HULL} ${FUN}"/></g>`;
+  }
+}
+
+// ═════════════ Apply a new answer (mode switch or clock) ═════════════
+function apply(reason, prevNow) {
+  const prevA = A;
+  A = engine(S.now, S.mode);
+  stopNow = S.now;
+  L = layout(A, S.now, W);
+  const t = performance.now() / 1000;
+  const step = reason === "clock" && Math.abs(S.now - prevNow) === 1 && !S.rm;
+  // boats: x is time only. A mode switch never moves a boat.
+  for (const gl of L.full) {
+    const s = shown.get(gl.id);
+    if (!s) shown.set(gl.id, { x: gl.bow, from: gl.bow, to: gl.bow, t0: t, dur: 0, role: gl.look, prev: null, rt0: t, rdur: 0, born: t });
+    else if (s.to !== gl.bow) { s.from = currentX(s, t); s.to = gl.bow; s.t0 = t; s.dur = step ? 1.2 : 0; }
+  }
+  for (const id of [...shown.keys()]) if (!L.full.some(f => f.id === id)) shown.delete(id);
+  // the buoy: slides 600 ms on a mode switch; Reduce Motion cross-fades it in place
+  const nb = L.buoy ? L.buoy.cx : null;
+  const cur = currentBuoy(t);
+  if (nb == null) buoyAnim = { x: null, from: null, to: null, t0: t, dur: 0, op: 1 };
+  else if (cur == null) buoyAnim = { x: nb, from: nb, to: nb, t0: t, dur: 0, op: 1 };
+  else if (Math.abs(cur - nb) > .5) {
+    const slide = reason === "mode" && !S.rm;
+    buoyAnim = { x: cur, from: cur, to: nb, t0: t, dur: slide ? .6 : 0, rmFade: !slide && reason === "mode" };
+  }
+  if (reason === "mode" && S.sel) S.selVisibleUntil = Math.max(S.selVisibleUntil, performance.now() + 4000);
+  renderText(prevA);
+}
+function currentX(s, t) { if (!s.dur) return s.to; const p = clamp01((t - s.t0) / s.dur); return s.from + (s.to - s.from) * ease(p); }
+function currentBuoy(t) {
+  if (buoyAnim.to == null) return null;
+  if (!buoyAnim.dur) return buoyAnim.to;
+  const p = clamp01((t - buoyAnim.t0) / buoyAnim.dur);
+  return buoyAnim.from + (buoyAnim.to - buoyAnim.from) * ease(p);
+}
+
+// ═════════════ Text (the answer, rows, notes) ═════════════
+function renderText(prevA) {
+  const a = A;
+  const ans = $("answer");
+  const changed = !prevA || prevA.minutes !== a.minutes || prevA.state !== a.state || prevA.headline !== a.headline;
+  let h = "";
+  if (a.state === "none") {
+    h = `<div class="lead">&nbsp;</div><div class="num now"><span class="n" style="font-size:min(calc(40px*var(--ts)),64px)">No more boats today</span></div><div class="nx">Next: tomorrow 6:30 AM</div>`;
+  } else if (a.state === "leaveNow") {
+    h = `<div class="num now"><span class="n">Leave now</span></div><div class="hl">${a.headline}</div><div class="nx">${a.nextOption}</div>`;
+  } else {
+    h = `<div class="lead">Leave in</div><div class="num"><span class="n">${a.minutes}</span><span class="u">min</span></div><div class="hl">${a.headline}</div><div class="nx">${a.nextOption}</div>`;
+  }
+  if (a.note) h += `<div class="note"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="8"/><path d="M10 9v5M10 6.2v.1"/></svg><span>${a.note}</span></div>`;
+  if (a.state !== "none") h += `<div class="remind"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Remind me to leave</div>`;
+  ans.innerHTML = `<div class="${changed ? "fade" : ""}">${h}</div>`;
+  $("rows").innerHTML = a.rows.map(r => `<div class="row ${r.strong ? "strong" : ""} ${selBoatId() === r.id ? "hi" : ""}"><span class="t">${r.t}</span><span>${r.text}</span></div>`).join("");
+  $("foot").innerHTML = `${a.foot}<br>San Francisco Bay Ferry timetable (study copy) <span class="demo">Demo</span>`;
+  const rt = `<div class="route"><div><div class="lab">Evening · From</div><div class="stop">San Francisco Ferry Building</div><div class="lab">To</div><div class="stop">Alameda Seaplane Lagoon</div></div><div class="swap" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg></div></div>`;
+  $("routeTop").innerHTML = (S.ax ? "" : `<div class="loc">${a.loc}</div>` + rt);
+  $("routeBottom").innerHTML = (S.ax ? `<div class="loc">${a.loc}</div>` + rt : "");
+  $("clock").textContent = hmA(S.now);
+  $("sbClock").textContent = hm(S.now);
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)));
+  buildAx();
+}
+function selBoatId() { return S.sel && S.sel !== "buoy" && !String(S.sel).startsWith("g") ? S.sel : null; }
+
+// ═════════════ Stops: what a touch, a drag or a key can select ═════════════
+function stops() {
+  if (!L) return [];
+  const t = performance.now() / 1000;
+  const list = L.full.map(f => ({ ...f, cx: (shown.has(f.id) ? currentX(shown.get(f.id), t) : f.bow) - BOW }));
+  list.push(...L.pips);
+  const bx = currentBuoy(t);
+  if (bx != null) list.push({ kind: "buoy", id: "buoy", cx: bx });
+  return list.sort((p, q) => p.cx - q.cx);
+}
+// accessibility order: soonest first (right to left on screen), the buoy just before the boat it is for
+function axOrder() {
+  const st = stops().filter(s => s.kind !== "buoy");
+  const byTime = st.sort((p, q) => (p.boat ? p.boat.dep : p.boats[0].dep) - (q.boat ? q.boat.dep : q.boats[0].dep));
+  const i = byTime.findIndex(s => s.boat && s.boat.role === "target");
+  const buoy = stops().find(s => s.kind === "buoy");
+  if (buoy && i >= 0) byTime.splice(i, 0, buoy);
+  return byTime;
+}
+function stopById(id) { return stops().find(s => s.id === id) || null; }
+
+function select(id, how) {
+  const changed = S.sel !== id;
+  S.sel = id;
+  S.selVisibleUntil = how === "focus" ? Infinity : performance.now() + (how === "scrub-live" ? 1e9 : 4000);
+  if (how === "tap") { wobble = { id, t0: performance.now() / 1000, dur: 2 }; log(`tap ${label(id)} · haptic: light impact · wobble 2 s`); }
+  if (how === "scrub-live" && changed) { wobble = { id, t0: performance.now() / 1000, dur: .6 }; log(`scrub → ${label(id)} · haptic: selection tick`); }
+  if (how === "key" || how === "focus") log(`focus ${label(id)} (keyboard / screen reader)`);
+  renderRowsHi();
+  buildAx();
+}
+function label(id) { const s = stopById(id); return s ? words(s, A).title : id; }
+function dismiss(why) { if (!S.sel) return; S.sel = null; log(`caption dismissed (${why})`); renderRowsHi(); buildAx(); }
+function renderRowsHi() {
+  const id = selBoatId();
+  document.querySelectorAll("#rows .row").forEach((r, i) => r.classList.toggle("hi", A.rows[i] && A.rows[i].id === id));
+}
+
+// ═════════════ Touch: tap, scrub, hover ═════════════
+const track = $("track");
+let ptr = null, scrubbing = false, hoverTimer = 0;
+function localX(e) { return e.clientX - track.getBoundingClientRect().left; }
+function nearest(x, current) {
+  const st = stops();
+  if (!st.length) return null;
+  let best = st[0];
+  for (const s of st) if (Math.abs(s.cx - x) < Math.abs(best.cx - x)) best = s;
+  // hysteresis while scrubbing: keep the current stop until the finger is 4 pt nearer another
+  if (current) { const c = st.find(s => s.id === current); if (c && Math.abs(c.cx - x) - Math.abs(best.cx - x) < 4) return c; }
+  return best;
+}
+track.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  ptr = { x: localX(e), y: e.clientY, t: performance.now(), id: e.pointerId, type: e.pointerType };
+  scrubbing = false;
+});
+track.addEventListener("pointermove", e => {
+  if (ptr && e.pointerId === ptr.id) {
+    const dx = localX(e) - ptr.x, dy = e.clientY - ptr.y;
+    if (!scrubbing && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+      scrubbing = true; track.setPointerCapture(e.pointerId); log("scrub begins");
+    }
+    if (scrubbing) { const n = nearest(localX(e), S.sel); if (n) select(n.id, "scrub-live"); }
+    return;
+  }
+  if (e.pointerType === "mouse" && !S.pinned) { // Mac and the web: a resting pointer previews, no wobble, no tick
+    clearTimeout(hoverTimer);
+    const x = localX(e);
+    hoverTimer = setTimeout(() => { const n = nearest(x); if (n && Math.abs(n.cx - x) < 30) { if (S.sel !== n.id) { S.sel = n.id; S.selVisibleUntil = Infinity; S.hover = true; renderRowsHi(); buildAx(); } } }, 300);
+  }
+});
+track.addEventListener("pointerleave", () => { clearTimeout(hoverTimer); if (S.hover && !S.pinned && !ptr) { S.hover = false; S.selVisibleUntil = performance.now() + 600; } });
+track.addEventListener("pointerup", e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  if (scrubbing) {
+    S.selVisibleUntil = performance.now() + 4000; S.pinned = true; log(`scrub ends on ${label(S.sel)} · caption holds 4 s`);
+  } else {
+    const n = nearest(localX(e));
+    if (n && S.sel === n.id && S.pinned && performance.now() < S.selVisibleUntil) { dismiss("tapped again"); S.pinned = false; }
+    else if (n) { S.pinned = true; S.hover = false; select(n.id, "tap"); }
+  }
+  ptr = null; scrubbing = false;
+});
+track.addEventListener("pointercancel", () => { ptr = null; scrubbing = false; });
+document.addEventListener("pointerdown", e => { if (!track.contains(e.target) && !e.target.closest(".side") && !e.target.closest("#modes")) { dismiss("tapped elsewhere"); S.pinned = false; } });
+
+// ═════════════ Accessibility (web shape of the per-boat elements) ═════════════
+let axKey = "";
+function buildAx() {
+  const box = $("axStops");
+  const order = axOrder();
+  const key = S.model + "|" + S.sel + "|" + order.map(o => o.id + ":" + words(o, A).spoken).join("|");
+  if (key === axKey) return;
+  axKey = key;
+  const out = $("axOut");
+  if (S.model === "elements") {
+    track.removeAttribute("role"); track.removeAttribute("tabindex"); track.removeAttribute("aria-valuetext");
+    track.removeAttribute("aria-label"); track.removeAttribute("aria-valuenow"); track.removeAttribute("aria-valuemin"); track.removeAttribute("aria-valuemax");
+    box.setAttribute("role", "group"); box.setAttribute("aria-label", "Boats today");
+    const focusId = S.sel && order.some(s => s.id === S.sel) ? S.sel : (order.find(s => s.boat && s.boat.role === "target") || order[0] || {}).id;
+    const existing = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+    box.innerHTML = order.map(s => `<button data-id="${s.id}" tabindex="${s.id === focusId ? 0 : -1}" aria-label="${words(s, A).spoken}"></button>`).join("");
+    if (existing) { const b = box.querySelector(`[data-id="${existing}"]`); if (b) b.focus({ preventScroll: true }); }
+    out.innerHTML = `<p>VoiceOver / TalkBack, swiping right through the panel after "Remind me to leave": <i>Boats today</i> (group, ${order.length} items), then</p><ol>` +
+      order.map(s => `<li class="${s.id === S.sel ? "on" : ""}">${words(s, A).spoken}</li>`).join("") + `</ol>`;
+  } else {
+    box.innerHTML = ""; box.removeAttribute("role"); box.removeAttribute("aria-label");
+    const i = Math.max(0, order.findIndex(s => s.id === (S.sel || (order.find(x => x.boat && x.boat.role === "target") || {}).id)));
+    const cur = order[i];
+    track.setAttribute("role", "slider"); track.setAttribute("tabindex", "0");
+    track.setAttribute("aria-label", "Boats today");
+    track.setAttribute("aria-valuemin", "1"); track.setAttribute("aria-valuemax", String(order.length)); track.setAttribute("aria-valuenow", String(i + 1));
+    track.setAttribute("aria-valuetext", cur ? words(cur, A).spoken : "");
+    out.innerHTML = `<p>VoiceOver, one stop on the track:</p><ol><li class="on">Boats today, ${cur ? words(cur, A).spoken : ""} ${i + 1} of ${order.length}. Adjustable. <i>Swipe up or down to adjust the value.</i></li></ol>` +
+      `<p>Swipe up/down steps soonest ↔ latest, the same stops a finger scrubs. Android and the web have no honest equivalent without range semantics, so this stays an Apple option.</p>`;
+  }
+}
+$("axStops").addEventListener("focusin", e => {
+  const raw = e.target.dataset.id; if (!raw) return;
+  const id = isNaN(+raw) ? raw : +raw;
+  if (S.sel === id) { S.selVisibleUntil = Infinity; return; }
+  select(id, "focus");
+});
+$("axStops").addEventListener("focusout", () => { S.selVisibleUntil = performance.now() + 4000; });
+$("axStops").addEventListener("keydown", e => {
+  const order = stops(); // arrows follow the screen: left is later in the day
+  const i = order.findIndex(s => String(s.id) === document.activeElement.dataset.id);
+  let j = i;
+  if (e.key === "ArrowLeft") j = Math.max(0, i - 1);
+  else if (e.key === "ArrowRight") j = Math.min(order.length - 1, i + 1);
+  else if (e.key === "Escape") { dismiss("Escape"); return; }
+  else return;
+  e.preventDefault();
+  const b = $("axStops").querySelector(`[data-id="${order[j].id}"]`);
+  if (b) { b.tabIndex = 0; b.focus({ preventScroll: true }); }
+});
+track.addEventListener("keydown", e => {
+  if (S.model !== "adjustable") return;
+  const order = axOrder();
+  let i = Math.max(0, order.findIndex(s => s.id === S.sel));
+  if (["ArrowUp", "ArrowRight"].includes(e.key)) i = Math.min(order.length - 1, i + 1);
+  else if (["ArrowDown", "ArrowLeft"].includes(e.key)) i = Math.max(0, i - 1);
+  else return;
+  e.preventDefault(); select(order[i].id, "key"); S.selVisibleUntil = performance.now() + 4000;
+});
+
+// ═════════════ The frame loop ═════════════
+const svg = $("svg");
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.1, t - lastT); lastT = t;
+  if (!S.rm) phase += (200 / 60) * dt;
+  draw(t);
+  requestAnimationFrame(frame);
+}
+function draw(t) {
+  if (!L) return;
+  const w = W, bob = (id) => S.rm ? 0 : 1.5 * Math.sin((2 * Math.PI * t) / 6 + (id % 7));
+  let h = "";
+  const wp = wavePath(w), off = -((phase % 200) * w / 390);
+  h += `<g transform="translate(${off.toFixed(2)} ${ABOVE})"><path d="${wp}" fill="none" stroke="var(--blue)" stroke-width="2" opacity=".85"/></g>`;
+
+  // the buoy, its x animated; roles read live from where the buoy is now
+  const bx = currentBuoy(t);
+  const animating = buoyAnim.dur && t - buoyAnim.t0 < buoyAnim.dur;
+
+  // live roles: while the buoy slides, every boat it passes changes as it passes
+  const live = new Map();
+  if (animating && bx != null) {
+    const xs = L.full.filter(f => f.boat.role !== "departed" && !f.boat.boarding).map(f => ({ f, bow: currentX(shown.get(f.id), t) }));
+    const left = xs.filter(o => o.bow <= bx + .5).sort((p, q) => q.bow - p.bow);
+    for (const o of xs) {
+      const fr = o.f.boat.role;
+      live.set(o.f.id, o.bow <= bx + .5 ? "later" : (fr === "pastLeave" || fr === "cannot") ? fr : (shown.get(o.f.id).role === "cannot" ? "cannot" : "pastLeave"));
+    }
+    if (left[0]) live.set(left[0].f.id, "target");
+  }
+
+  // pier (behind the docked boat's bow, in front of the wave)
+  const bd = L.bowDock, deckY = ABOVE + 5;
+  h += `<g stroke="var(--ink)" stroke-linecap="round"><path d="M${bd + 3} ${deckY}H${w + 4}" stroke-width="2.5"/>` +
+    [11, 26, 41].map(p => `<path d="M${bd + p} ${deckY}V${ABOVE + 30}" stroke-width="2"/>`).join("") + `</g>`;
+
+  // pips: later boats too close to draw whole
+  for (const p of L.pips) {
+    const y = waveY(p.cx, w);
+    const sel = S.sel === p.id;
+    h += `<g transform="translate(${p.cx.toFixed(2)} ${(y - 3).toFixed(2)})">` +
+      (p.boats.length > 1 ? `<circle cx="-5" cy="0" r="3" fill="var(--ink2)" stroke="var(--panel)" stroke-width="1.5"/>` : "") +
+      `<circle cx="0" cy="0" r="${sel ? 4.2 : 3.5}" fill="var(--ink2)" stroke="var(--panel)" stroke-width="1.5"/></g>`;
+  }
+
+  // boats
+  const wob = id => {
+    if (S.rm || wobble.id !== id) return { rock: 0, extra: 0 };
+    const age = t - wobble.t0; if (age > wobble.dur) return { rock: 0, extra: 0 };
+    const env = Math.min(1, age / .15) * (age > wobble.dur - .6 ? Math.pow(1 - (age - (wobble.dur - .6)) / .6, 2) : 1);
+    return { rock: 3 * env * Math.sin(2 * Math.PI * age / .8), extra: 1.5 * env * Math.sin(2 * Math.PI * age / 2.4) };
+  };
+  for (const f of L.full) {
+    const s = shown.get(f.id);
+    const x = currentX(s, t), cx = x - BOW;
+    const want = live.get(f.id) || f.look;
+    if (want !== s.role) { s.prev = s.role; s.role = want; s.rt0 = t; s.rdur = animating ? .2 : (S.rm ? .2 : .6); }
+    const rp = s.rdur ? clamp01((t - s.rt0) / s.rdur) : 1;
+    const y = waveY(cx, w) + (f.boat.role === "departed" ? 0 : bob(f.id)) + wob(f.id).extra;
+    const born = clamp01((t - s.born) / (S.rm ? .2 : .3));
+    const tilt = (waveY(cx + 8, w) - waveY(cx - 8, w)) * 1.2 + wob(f.id).rock;
+    const op = f.op * born;
+    h += `<g transform="translate(${cx.toFixed(2)} ${y.toFixed(2)}) rotate(${tilt.toFixed(2)}) scale(${f.mirror ? -1 : 1} 1)">` +
+      (rp < 1 && s.prev ? boatSvg(s.prev, op * (1 - rp)) : "") + boatSvg(s.role, op * (rp < 1 && s.prev ? rp : 1)) + `</g>`;
+  }
+
+  // the buoy in front, with a panel halo so a boat passing behind never hides it
+  if (bx != null) {
+    let bop = 1;
+    if (buoyAnim.rmFade) { const p = clamp01((t - buoyAnim.t0) / .2); bop = p; }
+    const y = waveY(bx, w) + wob("buoy").extra;
+    h += `<g opacity="${bop}" transform="translate(${bx.toFixed(2)} ${y.toFixed(2)}) rotate(${wob("buoy").rock.toFixed(2)})"><path d="${BUOY}" fill="var(--panel)" stroke="var(--panel)" stroke-width="3" stroke-linejoin="round"/><path d="${BUOY}" fill="var(--ink)"/></g>`;
+  }
+
+  // the selection: a hairline from the mark down to its caption
+  const now = performance.now();
+  const capEl = $("cap"), lab = $("boardLab");
+  const visible = S.sel && (S.hold || now < S.selVisibleUntil);
+  const st = visible ? stopById(S.sel) : null;
+  if (st) {
+    const y = waveY(st.cx, w) + 6;
+    h += `<path d="M${st.cx.toFixed(2)} ${y.toFixed(2)}V64" stroke="var(--ink2)" stroke-width="1" opacity=".9"/>`;
+    const wd = words(st, A);
+    const html = `<b>${wd.title}</b> <span class="st">· ${wd.status}</span>`;
+    if (capEl.dataset.html !== html) { capEl.innerHTML = html; capEl.dataset.html = html; }
+    const cw = capEl.offsetWidth, half = cw / 2;
+    const cx = Math.max(12 + half, Math.min(w - 12 - half, st.cx));
+    capEl.style.left = cx + "px"; capEl.style.opacity = 1;
+    const lh = capEl.offsetHeight + 12; if ($("lane").style.height !== lh + "px") $("lane").style.height = lh + "px";
+    lab.style.opacity = 0;
+  } else {
+    if (S.sel && !S.hold && now >= S.selVisibleUntil) { S.sel = null; S.pinned = false; renderRowsHi(); buildAx(); }
+    capEl.style.opacity = 0;
+    if ($("lane").style.height) $("lane").style.height = "";
+    lab.style.opacity = A.boats.some(b => b.boarding) ? 1 : 0;
+  }
+  svg.innerHTML = h;
+  // keep the hidden focus targets over their marks
+  document.querySelectorAll("#axStops button").forEach(b => { const s = stopById(isNaN(+b.dataset.id) ? b.dataset.id : +b.dataset.id); if (s) b.style.left = s.cx + "px"; });
+}
+
+// ═════════════ Controls ═════════════
+const ICONS = {
+  walk: `<circle cx="13" cy="4.5" r="2"/><path d="M11 21l2-6-3-3 1-4 4 3h3M10 8l-3 2-1 4M13 15l3 2 1 4"/>`,
+  bike: `<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-7h6l3 7M9.5 9l3 7h-7M14 5h2.5l-1 4"/>`,
+  drive: `<path d="M3.5 16.5V12l2.2-5h12.6l2.2 5v4.5Z"/><path d="M3.5 12h17"/><circle cx="7.5" cy="16.5" r="1.6"/><circle cx="16.5" cy="16.5" r="1.6"/>`,
+  other: `<rect x="5" y="3" width="14" height="15" rx="2.5"/><path d="M5 11h14M8 18v2.5M16 18v2.5"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/>`,
+};
+$("modes").innerHTML = Object.entries(MODES).map(([k, m]) =>
+  `<button type="button" role="radio" data-mode="${k}" aria-label="${m.label}" title="${m.label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg></button>`).join("");
+$("modes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.dataset.mode === S.mode) return;
+  const before = A.target ? hm(A.target.dep) : "none";
+  S.mode = b.dataset.mode; apply("mode");
+  log(`mode → ${MODES[S.mode].label}: buoy ${S.rm ? "cross-fades" : "slides 600 ms"}, target ${before} → ${A.target ? hm(A.target.dep) : "none"}`);
+});
+const timeEl = $("time");
+function setNow(v, reason = "clock") { const prev = S.now; S.now = v; timeEl.value = v; apply(reason, prev); }
+timeEl.addEventListener("input", () => setNow(+timeEl.value));
+let runTimer = 0;
+$("run").addEventListener("change", e => { clearInterval(runTimer); if (e.target.checked) runTimer = setInterval(() => setNow(Math.min(+timeEl.max, S.now + 1)), 1000); });
+function setView() {
+  const ph = $("phone");
+  ph.dataset.theme = S.dark ? "dark" : "light"; document.body.dataset.page = S.dark ? "dark" : "light";
+  ph.classList.toggle("narrow", S.narrow); ph.classList.toggle("ax", S.ax); ph.classList.toggle("rm", S.rm);
+  W = ph.querySelector(".panel").clientWidth || (S.narrow ? 288 : 358);
+  svg.setAttribute("width", W); svg.setAttribute("viewBox", `0 0 ${W} 64`);
+  shown.clear(); buoyAnim = { x: null, to: null };
+  apply("view");
+}
+for (const k of ["dark", "rm", "narrow", "ax", "hold"]) $(k).addEventListener("change", e => { S[k] = e.target.checked; if (k === "rm") phase = 0; setView(); });
+document.querySelectorAll('input[name="model"]').forEach(r => r.addEventListener("change", e => { S.model = e.target.value; buildAx(); }));
+
+const PRESETS = [
+  ["Default 4:48", { t: PM(4, 48), mode: "bike" }],
+  ["Leave now (bike 4:59)", { t: PM(4, 59), mode: "bike" }],
+  ["Might make it (bike 4:20)", { t: PM(4, 20), mode: "bike" }],
+  ["Boarding, can't (bike 4:28)", { t: PM(4, 28), mode: "bike", sel: PM(4, 35) }],
+  ["Departed (4:36)", { t: PM(4, 36), mode: "bike", sel: PM(4, 35) }],
+  ["Walk at 4:48", { t: PM(4, 48), mode: "walk" }],
+  ["Bus or another way", { t: PM(4, 48), mode: "other" }],
+  ["Evening 7:40", { t: PM(7, 40), mode: "drive" }],
+];
+$("presets").innerHTML = PRESETS.map(([n], i) => `<button type="button" data-i="${i}">${n}</button>`).join("");
+$("presets").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const p = PRESETS[+b.dataset.i][1];
+  S.mode = p.mode; setNow(p.t, "jump");
+  if (p.sel) { S.pinned = true; select(p.sel, "tap"); }
+});
+
+$("legend").innerHTML = [
+  ["target", "Your boat: the one the number is for. Solid, with the speed dash. Exactly one."],
+  ["later", "Later today, still catchable. Solid in ink2 at 85 %, no dash (proposed)."],
+  ["pastLeave", "Past your leave time, still in port. Plain outline (as today)."],
+  ["cannot", "Can't get there in time (location answers only). Dashed outline (as today)."],
+  ["departed", "Just departed: mirrored, faded, drifting off for 2 min (as today)."],
+  ["pip", "Later, too close to draw whole: a dot (two dots: several). A stop for touch and scrub (proposed)."],
+  ["buoy", "Your cutoff: the leave-by mark for your boat. Slides on a mode switch."],
+].map(([k, d]) => {
+  let g = "";
+  if (k === "pip") g = `<g transform="translate(28 14)"><circle cx="-6" r="3" fill="currentColor" opacity=".6"/><circle r="3.5" fill="currentColor" opacity=".6"/></g>`;
+  else if (k === "buoy") g = `<g transform="translate(28 22)" fill="currentColor"><path d="${BUOY}"/></g>`;
+  else g = `<g transform="translate(28 22) ${k === "departed" ? "scale(-1 1)" : ""}" style="--ink:currentColor;--ink2:currentColor;--panel:var(--card)" opacity="${k === "departed" ? .55 : 1}">${boatSvg(k, k === "later" ? .7 : 1)}</g>`;
+  return `<svg width="56" height="28" viewBox="0 0 56 28">${g}</svg><span>${d}</span>`;
+}).join("");
+
+// URL hash for screenshots: #t=16:28&mode=bike&sel=16:35&dark=1&narrow=1&ax=1&rm=1&hold=1&model=adjustable
+(function fromHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const tm = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  for (const k of ["dark", "rm", "narrow", "ax", "hold"]) if (q.get(k) === "1") { S[k] = true; $(k).checked = true; }
+  if (q.get("mode")) S.mode = q.get("mode");
+  if (q.get("model")) { S.model = q.get("model"); document.querySelector(`input[name=model][value=${S.model}]`).checked = true; }
+  if (q.get("t")) { S.now = tm(q.get("t")); timeEl.value = S.now; }
+  setView();
+  if (q.get("sel")) { const v = q.get("sel"); S.pinned = true; select(v === "buoy" ? "buoy" : v.startsWith("g") ? "g" + tm(v.slice(1)) : tm(v), "tap"); }
+  if (q.get("from")) { // animate a mode switch: start in `from`, switch to `mode` after 400 ms
+    const to = S.mode; S.mode = q.get("from"); apply("view");
+    setTimeout(() => { S.mode = to; apply("mode"); }, 400);
+  }
+})();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
