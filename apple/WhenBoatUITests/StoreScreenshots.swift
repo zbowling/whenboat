@@ -225,7 +225,7 @@ final class StoreScreenshots: XCTestCase {
                 // the screen's) a 20 pt line fits only in a 22 pt strip with 12, and none with 20.
                 settleEdges(
                     app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true,
-                    fade: 28, bottomMargin: Self.timetableBottomMargin)
+                    fade: 28, bottomMargin: Self.bottomMargin)
             } else {
                 settleMain(app)
             }
@@ -356,8 +356,10 @@ final class StoreScreenshots: XCTestCase {
     /// wholly above the home indicator (long translations, `Voy en camino`,
     /// push it below the fold), nothing under the sheet's bar (From shows
     /// whole at the top, never a blurred ghost behind `Close`), and nothing
-    /// cut at the bottom edge: the notification footnote is either whole or
-    /// wholly below the fold.
+    /// cut at the bottom edge: the notification footnote is either whole and
+    /// clear of the screen's bottom by the timetable's margin, or wholly below
+    /// the fold (Woodstock es, 2026-12-09: its last line, `aplicando.`, ended 3
+    /// to 5 pt above the bottom and read as running off the screen).
     private func settleSheet(_ app: XCUIApplication) {
         let form = app.descendants(matching: .any).matching(
             NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.collectionView.rawValue, XCUIElement.ElementType.table.rawValue])
@@ -369,7 +371,9 @@ final class StoreScreenshots: XCTestCase {
         // The form's cards (its cells) count by their own frame at the top: a card whose
         // rounded top is under the bar reads as cut even with its text whole below it
         // (Woodstock es, 2026-12-09: the From card's fill ran up to the bar's divider).
-        settleEdges(app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) }, cards: true)
+        settleEdges(
+            app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) }, bottomMargin: Self.bottomMargin,
+            cards: true)
     }
 
     /// A main screen: nothing under the status bar and nothing cut at the
@@ -409,8 +413,9 @@ final class StoreScreenshots: XCTestCase {
         var card = false
     }
 
-    /// How close (pt) a timetable row's text may come to the screen's bottom.
-    static let timetableBottomMargin: CGFloat = 12
+    /// How close (pt) a list's text (a timetable row, a sheet's footnote) may come to the
+    /// screen's bottom.
+    static let bottomMargin: CGFloat = 12
 
     /// The texts and controls under `root` (not in a bar), with their frames:
     /// static texts, controls, and an element that speaks its own label with
@@ -638,17 +643,20 @@ final class StoreScreenshots: XCTestCase {
         fade: ClosedRange<CGFloat>? = nil, bottomMargin: CGFloat = 0, cards: [CGRect] = [], seenTop: CGFloat? = nil,
         seenBottom: CGFloat? = nil
     ) -> CGFloat? {
-        // Each frame forbids an open interval of shifts, and how much of the frame's bottom
-        // may pass the edge with nothing showing (a line's leading, `inkless`; under a list's
-        // top edge, a pinned header, only `inklessBelow`: a descender sits there).
-        var forbidden: [(CGFloat, CGFloat, CGFloat)] = []
+        // Each frame forbids an open interval of shifts, and how much of the frame's top and
+        // bottom may pass the edge with nothing showing (a line's leading, `inkless`; under a
+        // list's top edge, a pinned header, only `inklessBelow`: a descender sits there; a
+        // card's top none, `cardInkless`: it's fill, its rounded corner starts there).
+        var forbidden: [(lo: CGFloat, hi: CGFloat, above: CGFloat, below: CGFloat)] = []
         for f in frames {
-            forbidden.append((f.minY - bottom, f.maxY - bottom + bottomMargin, inkless))
-            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top, inklessBelow) : (f.minY - top, f.maxY, inkless))
-            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound, inkless)) }
+            forbidden.append((f.minY - bottom, f.maxY - bottom + bottomMargin, inkless, inkless))
+            forbidden.append(
+                mayHideUnderTop ? (f.minY - top, f.maxY - top, inkless, inklessBelow) : (f.minY - top, f.maxY, inkless, inkless))
+            if let fade { forbidden.append((f.minY - fade.upperBound, f.maxY - fade.upperBound, inkless, inkless)) }
         }
         for f in cards {
-            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top, inkless) : (f.minY - top, f.maxY, inkless))
+            forbidden.append(
+                mayHideUnderTop ? (f.minY - top, f.maxY - top, cardInkless, inkless) : (f.minY - top, f.maxY, cardInkless, inkless))
         }
         // Never past what this snapshot shows (`seenTop`: the top of the first row or piece
         // it reports): moved down, content above it (a list reports only the cells on
@@ -667,12 +675,12 @@ final class StoreScreenshots: XCTestCase {
         }
         guard lo <= hi else { return nil }
         // A text's frame takes in its line's leading: 3 pt of it past an edge shows no ink.
-        let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.0 + inkless && t < $0.1 - $0.2 } }
+        let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.lo + $0.above && t < $0.hi - $0.below } }
         var candidates: [CGFloat] = [0, lo]
         // Each interval's ends, and its ends inside the leading allowance: a gap narrower
         // than a point between two intervals (Woodstock's Spanish sheet: its footnote whole
         // and its first card whole only at 37 to 38 pt) is found too.
-        for (a, b, below) in forbidden { candidates += [a, b, a - 1, b + 1, a + inkless, b - below] }
+        for (a, b, above, below) in forbidden { candidates += [a, b, a - 1, b + 1, a + above, b - below] }
         return candidates.filter(ok).min { abs($0 - minShift) < abs($1 - minShift) }
     }
 
@@ -684,6 +692,12 @@ final class StoreScreenshots: XCTestCase {
     /// the `p` of `podrías` peeked out under `HOY · MAR 8 DIC` with 3 pt allowed, and a
     /// sliver of it with 1).
     static let inklessBelow: CGFloat = 0
+
+    /// How far a card's top (a form's cell, its fill) may pass under the top edge: none.
+    /// It has no leading, so any of it under the bar hides fill and the start of its
+    /// rounded corner (Woodstock's Spanish reminder, 2026-12-09: the From card's top met
+    /// the bar's divider with the text's 3 pt allowed).
+    static let cardInkless: CGFloat = 0
 
     /// The first piece cut at an edge now, or nil: one that straddles the
     /// bottom, or the top (below a pinned header, `pinnedTop`), or unless
@@ -699,7 +713,8 @@ final class StoreScreenshots: XCTestCase {
             let f = p.frame
             if p.card {
                 let under =
-                    mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
+                    mayHideUnderTop
+                    ? (f.minY < top - cardInkless && f.maxY > top + inkless) : (f.minY < top - cardInkless && f.maxY > inkless)
                 if under { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
                 continue
             }
@@ -1134,7 +1149,7 @@ final class StoreEdgeChecks: XCTestCase {
         // A row whole but 4 pt from the screen's bottom (Woodstock's timetable, 2026-12-09:
         // `10:26 leave 9:53` read as running off the screen): cut within the margin, and the
         // solver finds a position with no text that close.
-        let margin = StoreScreenshots.timetableBottomMargin
+        let margin = StoreScreenshots.bottomMargin
         let low = timetable(rowShift: 18)
         if StoreScreenshots.cutPiece(low, top: listTop, bottom: bottom, mayHideUnderTop: true) != nil {
             return "a whole row clear of every edge is cut"
@@ -1171,6 +1186,10 @@ final class StoreEdgeChecks: XCTestCase {
         if let c = StoreScreenshots.cutPiece(sheet(0).filter { !$0.card }, top: bar, bottom: bottom, mayHideUnderTop: false) {
             return "the card's texts alone are cut (\(c)): the case doesn't test the card"
         }
+        // 2 pt of the card's top under the bar (within a text's leading allowance): still cut.
+        guard StoreScreenshots.cutPiece(sheet(-8), top: bar, bottom: bottom, mayHideUnderTop: false) == "reminder-from" else {
+            return "a card 2 pt under the sheet's bar isn't cut (a card's fill has no leading)"
+        }
         let now = sheet(0)
         guard
             let w = StoreScreenshots.edgeShift(
@@ -1180,6 +1199,14 @@ final class StoreEdgeChecks: XCTestCase {
         if let left = StoreScreenshots.cutPiece(sheet(w), top: bar, bottom: bottom, mayHideUnderTop: false) {
             return "after a shift of \(w) pt, \(left) is still under the sheet's bar"
         }
+        if 100 - w < bar {
+            return "after a shift of \(w) pt, the card's top is \(bar - (100 - w)) pt under the sheet's bar"
+        }
+        // A sheet's footnote whole but 4 pt from the screen's bottom: cut within the margin.
+        let note = Piece(key: "48|aplicando.", frame: CGRect(x: 40, y: bottom - 26, width: 300, height: 22), block: .zero, listed: true)
+        guard StoreScreenshots.cutPiece([note], top: bar, bottom: bottom, mayHideUnderTop: false, bottomMargin: StoreScreenshots.bottomMargin)
+            != nil
+        else { return "a sheet's footnote 4 pt from the screen's bottom isn't cut within the margin" }
         return nil
     }
 

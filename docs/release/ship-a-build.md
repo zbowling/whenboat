@@ -300,10 +300,13 @@ drag that coasts past one comes back to it (Woodstock's sheet once coasted
 iPhone a sheet's cards (its form's cells, each with its own fill) count by
 their own frame at the top: a card whose rounded top is under the sheet's
 bar is cut even with its text whole below it (Woodstock's Spanish
-reminder, 2026-12-09, passed on its text), and no timetable row's text
-may end within 12 pt of the screen's bottom, 9 pt of it with its leading
+reminder, 2026-12-09, passed on its text), with none of it allowed under
+the bar (a card's fill has no leading: with a text's 3 pt its top met the
+bar's divider and lost the start of its rounded corner). No timetable
+row's text, and no text of a reminder sheet (its footnote), may end within
+12 pt of the screen's bottom, 9 pt of it with its leading
 (`10:26 leave 9:53`, whole, sat 4 pt from it and read as running off the
-screen). That is as far as the tooling can go: the app draws its rows
+screen, and so did the Spanish sheet's footnote, `aplicando.`). That is as far as the tooling can go: the app draws its rows
 sharp again under its fade, in the 34 pt above the screen's bottom, and
 with the fade rule a 20 pt line fits there only in a 22 pt strip (none at
 a 20 pt margin, tried 2026-12-09); a row clear of the home indicator
