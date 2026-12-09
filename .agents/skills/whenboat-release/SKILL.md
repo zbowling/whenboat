@@ -117,7 +117,7 @@ tree, and both shots passed with no row cut at either edge. Android, the
 whole story for WhenBoat and Woodstock in all six languages (en, es,
 zh-Hant, zh-Hans, vi, tl; 2026-12-09): every scene passed its words and
 edges and every set is one commit's, assembled from the manifest; the run
-added the 12-hour clock, Woodstock's own place checks, its widget from the
+added Woodstock's own place checks, its widget from the
 launcher's picker, whole-box rows and the timetable's solver. Apple's
 iPhone, WhenBoat and Woodstock in en, es, zh-Hant, zh-Hans and vi
 (2026-12-09), the Lock Screen excepted. The Lock Screen's live run and the

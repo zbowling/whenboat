@@ -792,8 +792,10 @@ final class StoreScreenshots: XCTestCase {
         XCUIDevice.shared.location = XCUILocation(location: s.location)
         let language = env["WB_STORE_LANGUAGE"] ?? "en"
         let locale = env["WB_STORE_LOCALE"] ?? "en_US"
+        // The clock is the language's own (the app's `Clock: System`), as the status bar's:
+        // 24-hour in zh-Hans and vi (store-expect.py, H24).
         app.launchArguments =
-            ["-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-WBClock", "h12"] + clock + s.arguments
+            ["-AppleLanguages", "(\(language))", "-AppleLocale", locale] + clock + s.arguments
         app.launch()
         // A fresh install asks first: `Use my location` (the script allowed location already).
         let ask = app.buttons["setup-use-location"]

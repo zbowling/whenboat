@@ -215,10 +215,17 @@ clock runs from a minute before it and stops there (`-WBStartNow`,
 after the first and then every language shows the same minute; on Android
 each scene cold-starts the app three minutes early on the emulator's
 running clock and takes the shot between 9:27:30 and 9:27:55, which shows
-the same rounded-down minutes as 9:28:00 (the status bar says 9:28). The
-Android emulator uses the 12-hour clock in every language (zh-CN and vi-VN
-default to 24 hours, which would read `09:35` and `09:28`), as the figures
-and Apple's status bar do.
+the same rounded-down minutes as 9:28:00 (the status bar says 9:28).
+**The clock is each language's own, on every platform**: no 12/24-hour
+setting is forced, so the status bar and the app (`Clock: System`) follow
+the locale, 12-hour in en, es, zh-Hant and tl (`9:28`, `上午9:35`) and
+24-hour in zh-Hans and vi (`09:28`, `09:35`), whose regions default to it;
+`store-expect.py` writes the figures on that clock (`H24`). Chosen
+2026-12-09: the iPhone's status bar follows the device's region (24 hours
+in zh-Hans and vi), as a rider's phone there does, so both platforms and
+the app follow it, rather than a 12-hour app under a 24-hour status bar
+(the iPhone, forced to 12 hours in the app) or a 12-hour Android set
+beside a 24-hour iPhone one.
 
 **Every scene is checked twice, on both platforms**, with words from the
 engine catalog in that language (`store-expect.py`): its `place` words on

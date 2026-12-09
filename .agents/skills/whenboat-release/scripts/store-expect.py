@@ -46,6 +46,13 @@ Lagoon in the mode-picker scene, which taps Walk again after its shot):
 
 Change a place or the instant and these figures change with it: re-derive
 them with the engine (the travel band and the departures) before a run.
+
+The clock is each language's own default on both platforms (the app's
+`Clock: System`, and the status bar, which follows the device): 12-hour in
+en, es, zh-Hant and tl (`9:35 AM`, `上午9:35`), 24-hour in zh-Hans and vi,
+whose regions (zh_CN, vi_VN; Android's zh-Hans-CN, vi-VN) default to it
+(`09:35`; CLDR's hour cycle, as iOS, macOS and Android read it, 2026-12-09).
+H24 lists them; the figures are written in the language's clock.
 """
 
 import json
@@ -60,11 +67,24 @@ BIKE = {"mode": "bike", "n": 14, "lo": 3, "leave": 23}
 FERRY = "10:10"  # the boat both places leave for
 LEAVE_BY = {"walk": "9:35", "bike": "9:51"}
 WOODSTOCK_WALK = {"mode": "walk", "n": 31}
+# The store languages whose locale's own clock is 24-hour (see the docstring).
+H24 = {"zh-Hans", "vi"}
 
 
 def catalog(repo, lang):
     with open(os.path.join(repo, "service", "fixtures", "strings", f"{lang}.json"), encoding="utf-8") as f:
-        return json.load(f)
+        cat = json.load(f)
+    cat["_h24"] = lang in H24
+    return cat
+
+
+def clock(cat, hm):
+    """A store figure (`9:35`) on the language's clock: `09:35` on a 24-hour one, as the engine
+    writes it (two-digit hours); unchanged on a 12-hour one."""
+    if not cat.get("_h24"):
+        return hm
+    h, m = hm.split(":")
+    return f"{int(h):02d}:{m}"
 
 
 def form_index(value):
@@ -97,7 +117,10 @@ def literal(cat, key):
 
 
 def full_time(cat, hm):
-    """A morning time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`)."""
+    """A morning time with its period, as the sheet shows it (`9:35 AM`, `9:35 a. m.`, `上午9:35`);
+    on a 24-hour clock the time alone (`09:35`)."""
+    if cat.get("_h24"):
+        return clock(cat, hm)
     return fill(cat, "time.withPeriod", time=hm, period=fill(cat, "time.am"))
 
 
@@ -114,7 +137,7 @@ def place_words(cat, way, headline=True, footnote=False):
 def ferry(cat, hm):
     """The ferry's label, on the clock (the Lock Screen, a row) or with its period (the sheet),
     mid-line or starting a line (`ferry.timeStart`: Spanish `Inicio de viaje a las 10:10`, a widget's line)."""
-    return [fill(cat, key, time=t) for key in ("ferry.time", "ferry.timeStart") for t in (hm, full_time(cat, hm))]
+    return list(dict.fromkeys(fill(cat, key, time=t) for key in ("ferry.time", "ferry.timeStart") for t in (clock(cat, hm), full_time(cat, hm))))
 
 
 def headline(cat, way):
@@ -124,14 +147,14 @@ def headline(cat, way):
 def glance_leave(cat, hm):
     """The widget's leave line: the row's words, capitalised (`Leave 9:35 AM`, `Sal a las 9:35`)."""
     cap = lambda t: t[:1].upper() + t[1:]
-    return [cap(fill(cat, "row.leave", time=full_time(cat, hm))), cap(fill(cat, "row.leave", time=hm))]
+    return list(dict.fromkeys([cap(fill(cat, "row.leave", time=full_time(cat, hm))), cap(fill(cat, "row.leave", time=clock(cat, hm)))]))
 
 
 def whenboat(cat, platform):
     # Android's clock runs up to the shot's half minute and stops only there, so its
     # headline is checked at the shot; its footnote is below the fold (out of the UI dump).
     apple = platform == "apple"
-    walk = LEAVE_BY["walk"]
+    walk = clock(cat, LEAVE_BY["walk"])
     leave_row = [fill(cat, "row.spoken.leave", time=walk), fill(cat, "row.leave", time=walk)]
     place = place_words(cat, WALK, headline=apple)
     return {
@@ -141,14 +164,14 @@ def whenboat(cat, platform):
             "place": [],
             "shot": place_words(cat, BIKE, headline=apple, footnote=apple) + ([] if apple else [headline(cat, BIKE)]),
         },
-        "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, walk)]]},
+        "reminder": {"place": place, "shot": [ferry(cat, FERRY), [full_time(cat, LEAVE_BY["walk"])]]},
         # The Lock Screen runs on the real clock, started a few minutes before 9:28
         # (`Leave in 11 min` at 9:24): its place leaves the headline out, and the
         # figures are checked at the shot, the Live Activity's ferry and leave-by.
         "lock-screen": {"place": place_words(cat, WALK, headline=False), "shot": [ferry(cat, FERRY), [walk]]},
         "live-update": {"place": place, "shot": [ferry(cat, FERRY), [walk]]},
         # The widget says the leave time itself: `Leave 9:35 AM`, then the ferry.
-        "widget": {"place": place, "shot": [glance_leave(cat, walk), ferry(cat, FERRY)]},
+        "widget": {"place": place, "shot": [glance_leave(cat, LEAVE_BY["walk"]), ferry(cat, FERRY)]},
         # Apple: Golden Gate Ferry's Larkspur, the same figures as Seaplane's; Android: Seaplane's own.
         "timetable": {"place": place, "shot": [leave_row]},
         "dark": {"place": place, "shot": []},

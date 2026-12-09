@@ -23,7 +23,8 @@
 # only a pass is in the set (and a set of more than one commit, or from a
 # dirty tree, fails unless STORE_ALLOW_MIXED=1). The menu bar's clock is
 # drawn at STORE_NOW in the language's own format (store-image mac-clock:
-# `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`). Environment: STORE_NOW
+# `Tue Dec 8  9:28 AM`, `mar 8 dic  9:28 a. m.`), and the app's clock is the
+# language's own too (no -WBClock: 24-hour in zh-Hans and vi, store-expect.py). Environment: STORE_NOW
 # (default 2026-12-08T09:28:00-08:00, the story's minute, as the iPhone's
 # and Android's), APPLE_LOCK (as the iOS script), STORE_ALLOW_MIXED.
 # The build has no App Group (WB_APP_GROUP empty): unsigned, it may not write
@@ -128,7 +129,7 @@ for lang in "${langs[@]}"; do
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
     # (The light run's empty array expands to nothing: bash 3.2 under set -u needs the + form.)
     CFFIXED_USER_HOME="$home" "$BIN" -AppleLanguages "($lang)" -AppleLocale "$locale" ${appearance[@]+"${appearance[@]}"} \
-      -WBFixedNow "$NOW" -WBClock h12 -WBSetup done -WBStoreShot "$shots" -WBStoreShotTravel "${STORE_MAC_TRAVEL:-30}" \
+      -WBFixedNow "$NOW" -WBSetup done -WBStoreShot "$shots" -WBStoreShotTravel "${STORE_MAC_TRAVEL:-30}" \
       -WBOpenURL "whenboat://board?from=alameda-seaplane&to=sf-ferry-building" \
       >"$OUT/logs/mac-$lang-$look.log" 2>&1 &
     pid=$!
