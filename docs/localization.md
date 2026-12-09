@@ -224,7 +224,16 @@ catalog (`web/test/l10n.test.ts`).
   TalkBack's `reminder set for`, the remembered trips). Settings' line for an
   armed reminder on Apple is the engine's `reminder.line` (`reminderLine`).
   Pinned by `l10n/cases.json` `labels.fill` and `labels.reminderLines`, and
-  Android's `LocalizationTest` (no `values-es` string says `las %1$s`).
+  guarded per platform so a hard-coded `las` can't come back: Android's
+  `LocalizationTest` (no `values-es` string says `las %1$s`), WhenBoatKit's
+  `StringCatalogArticleTests` (every `.xcstrings` under `apple/`: no
+  Spanish `la/las %@`, each `{time|art}` right before its time and rendering
+  `la 1:00` / `las 5:20`), and the web board's `ui-strings.test.ts` and
+  whenboat.com's `i18n.test.ts` (no Spanish `la/las {`). The Apple and web
+  guards also check that a `{x|form}` appears only in a language whose
+  engine catalog has that form (today only Spanish has `@art`): filling one
+  in another language asserts in Swift and throws in TypeScript (Android's
+  `withTimeArticle` falls back).
 - **Apple**: String Catalogs (`.xcstrings`) for app, widget, watch, Mac
   and Woodstock targets, `InfoPlist.xcstrings` for permission prompts, and
   `AppShortcuts.xcstrings` for Siri phrases. Language selector: a

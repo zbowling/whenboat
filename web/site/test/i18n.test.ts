@@ -7,6 +7,7 @@ import { STRINGS, rich } from "../i18n";
 import { LANGS, LOCALES, pathIn } from "../i18n/locales";
 import { LOCALIZED } from "../worker/beta";
 import { EN_WORDS } from "../lib/clock";
+import { CATALOG } from "../../src/lib/engine/catalog";
 
 type Leaf = [path: string, value: string];
 const leaves = (v: unknown, path = ""): Leaf[] =>
@@ -102,6 +103,19 @@ describe("site languages", () => {
         expect(count(value, /\{time\}/g), `${lang} clock.${key}`).toBe(
           count(EN_WORDS[key as keyof typeof EN_WORDS], /\{time\}/g),
         );
+  });
+
+  it("never hard-codes a Spanish time's article, and asks for a form only where the language has one", () => {
+    // `a las {time}` is wrong at 1 o'clock (`a la 1:05`): the article is the engine's `{time|art}`.
+    for (const [path, value] of leaves(STRINGS.es)) expect(value, `es ${path}`).not.toMatch(/\b(?:la|las) \{/i);
+    for (const lang of LANGS)
+      for (const [path, value] of leaves(STRINGS[lang]))
+        for (const [, , form] of value.matchAll(/\{([A-Za-z]+)\|([A-Za-z]+)\}/g))
+          for (const n of ["one", "other"])
+            expect(
+              (CATALOG as Record<string, Record<string, string>>)[LOCALES[lang].tag]?.[`@${form}.${n}`],
+              `${lang} ${path} @${form}.${n}`,
+            ).toBeDefined();
   });
 
   it("rich() fills in the board and the home page", () => {

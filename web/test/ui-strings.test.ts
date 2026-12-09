@@ -1,6 +1,7 @@
 // The board's own words in each language (src/lib/client/ui-strings.ts) and
 // the view model's language input (docs/localization.md, "App and page chrome").
 import { afterEach, describe, expect, it } from "vitest";
+import { CATALOG } from "../src/lib/engine/catalog";
 import { LANGUAGES, matchLanguage } from "../src/lib/engine/i18n";
 import { parseInstant } from "../src/lib/engine/time";
 import { readLangChoice, resolveLang, saveLangChoice, setUiLang, ui, uiIn } from "../src/lib/client/i18n";
@@ -40,6 +41,17 @@ describe("the board's string table", () => {
     expect(uiIn("es", "remind.elsewhere", { time: "5:00 p. m.", sailing: "x" })).toBe(
       "Alerta a las 5:00 p. m. para x.",
     );
+  });
+
+  it("never hard-codes a Spanish time's article, and asks for a form only where the language has one", () => {
+    // `a las {time}` is wrong at 1 o'clock (`a la 1:00`): the article is the engine's `{time|art}`.
+    for (const [k, v] of Object.entries(UI_STRINGS.es)) expect(v, `es ${k}`).not.toMatch(/\b(?:la|las) \{/i);
+    // Only a language whose engine catalog has `@form.one` and `@form.other` can fill `{x|form}`.
+    for (const lang of LANGUAGES)
+      for (const [k, v] of Object.entries(UI_STRINGS[lang]))
+        for (const [, , form] of v.matchAll(/\{([A-Za-z]+)\|([A-Za-z]+)\}/g))
+          for (const n of ["one", "other"])
+            expect(CATALOG[lang][`@${form}.${n}`], `${lang} ${k} @${form}.${n}`).toBeDefined();
   });
 
   it("follows the current language", () => {
