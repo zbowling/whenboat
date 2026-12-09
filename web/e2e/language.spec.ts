@@ -38,7 +38,7 @@ test("switching to Español in Settings translates the answer, the page and Sett
   // The engine's answer in Spanish (`a las`, the hour's article), and the page's own words.
   await expect(headline(page)).toHaveText("Sal en 17 min");
   await expect(page.locator("#headline .lead")).toHaveText("Sal en");
-  await expect(detail(page)).toHaveText("Sal a más tardar a las 5:05 · ferry de las 5:20");
+  await expect(detail(page)).toHaveText("Sal a más tardar a las 5:05 · inicio de viaje a las 5:20");
   await expect(page.locator("#share")).toHaveText("Copiar enlace a esta ruta");
   await expect(page.locator("#open-settings")).toHaveAttribute("aria-label", "Ajustes");
   await expect(page).toHaveTitle("WhenBoat · Cuándo salir para el ferry");

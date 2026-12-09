@@ -53,7 +53,7 @@ const es: Strings = {
       },
       {
         h: "Sal cuando te diga.",
-        html: 'WhenBoat hace las cuentas del horario y cuenta hacia atrás hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
+        html: 'WhenBoat hace las cuentas del horario y cuenta hacia atrás hasta el momento de salir: <span class="str">Sal en 12 min</span>. Debajo, <span class="str">Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20</span> explica por qué, y <span class="str">Otra opción: sal a las 5:45</span> está ahí por si lo pierdes.',
       },
     ],
     remembers:
@@ -65,21 +65,21 @@ const es: Strings = {
       'Los widgets muestran la hora de salir, como <span class="str">Sal 5:00</span>, así que aciertan aunque no puedan actualizarse cada minuto.',
     alt: {
       widgetLight:
-        "Widget pequeño, modo claro: Sal 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
+        "Widget pequeño, modo claro: Sal 5:00, inicio de viaje a las 5:20 hacia Alameda Seaplane. Horario de demostración.",
       widgetDark:
-        "Widget pequeño, modo oscuro: Sal 5:00, ferry de las 5:20 a Alameda Seaplane. Horario de demostración.",
+        "Widget pequeño, modo oscuro: Sal 5:00, inicio de viaje a las 5:20 hacia Alameda Seaplane. Horario de demostración.",
       liveActivity:
-        "Actividad en vivo: de San Francisco a Alameda Seaplane. Sal en 11:39. Sal a más tardar a las 5:00 · ferry de las 5:20. Horario de demostración.",
+        "Actividad en vivo: de San Francisco a Alameda Seaplane. Sal en 11:39. Sal a más tardar a las 5:00 · inicio de viaje a las 5:20. Horario de demostración.",
       android:
-        "WhenBoat en Android, en modo oscuro. Por la tarde, de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal. Sal en 12 min. Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20. Otra opción: sal a las 5:45. Recordatorio a las 5:00 p. m. A pie 15 min + 5 min de margen · Horario de demostración.",
-      ipad: "WhenBoat en iPad: el reloj, Sal en 12 min, Sal del trabajo a más tardar a las 5:00 · ferry de las 5:20, junto al horario completo de San Francisco a Alameda Seaplane, cada barco con su llegada. Horario de demostración.",
+        "WhenBoat en Android, en modo oscuro. Por la tarde, de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal. Sal en 12 min. Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20. Otra opción: sal a las 5:45. Recordatorio a las 5:00 p. m. A pie 15 min + 5 min de margen · Horario de demostración.",
+      ipad: "WhenBoat en iPad: el reloj, Sal en 12 min, Sal del trabajo a más tardar a las 5:00 · inicio de viaje a las 5:20, junto al horario completo de San Francisco a Alameda Seaplane, cada barco con su llegada. Horario de demostración.",
       watch:
-        "WhenBoat en Apple Watch: de San Francisco a Alameda Seaplane. Sal en 12 min. Sal del trabajo a más tardar a las 5:00, ferry de las 5:20. Otra opción: sal a las 5:45. Horario de demostración.",
-      mac: "La ventana de WhenBoat abierta bajo su barco en la barra de menús del Mac, en modo oscuro, a las 12:35 p. m. de un domingo. De San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal: no hay más barcos hoy. Siguiente: mañana, ferry de las 6:55 a. m. · sal a más tardar a las 6:40 a. m. Luego las salidas de las 6:55, 7:50 y 8:45: sal a las 6:40, 7:35 y 8:30.",
+        "WhenBoat en Apple Watch: de San Francisco a Alameda Seaplane. Sal en 12 min. Sal del trabajo a más tardar a las 5:00, inicio de viaje a las 5:20. Otra opción: sal a las 5:45. Horario de demostración.",
+      mac: "La ventana de WhenBoat abierta bajo su barco en la barra de menús del Mac, en modo oscuro, a las 12:35 p. m. de un domingo. De San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal: no hay más barcos hoy. Siguiente: inicio de viaje mañana a las 6:55 a. m. · sal a más tardar a las 6:40 a. m. Luego las salidas de las 6:55, 7:50 y 8:45: sal a las 6:40, 7:35 y 8:30.",
       reminder:
         "Programar una alerta en iPhone: de San Francisco Ferry Building a Alameda Seaplane Lagoon Ferry Terminal, el ferry de las 5:20 p. m. del lunes 7 de diciembre. Trayecto a la terminal 15 min, margen para abordar 5 min, sonido bocina de barco. Alerta a las 5:00 p. m. Bocina de barco programada para las 5:00 p. m. Horario de demostración.",
       woodstock:
-        "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · ferry de las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
+        "Woodstock by WhenBoat en iPhone, azul marino con un barco amarillo. Hacia Oakland, de Alameda Landing a Jack London Square. Sal en 12 min. Sal a más tardar a las 5:16 · inicio de viaje a las 5:26. Otra opción: sal a las 5:38. Luego las salidas de las 5:26, 5:48 y 6:10.",
     },
     captions: {
       widgetsHtml: "<b>iPhone</b> Widgets, claros u oscuros, y una cuenta regresiva cuando pones una alerta.",

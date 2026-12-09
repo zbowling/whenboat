@@ -240,7 +240,7 @@
   }
 
   /* Translated app words run longer than a phone is wide ("Sal del trabajo a
-     más tardar a las 5:00 · ferry de las 5:20"): let them wrap. */
+     más tardar a las 5:00 · inicio de viaje a las 5:20"): let them wrap. */
   html:not(:lang(en)) .str {
     white-space: normal;
   }

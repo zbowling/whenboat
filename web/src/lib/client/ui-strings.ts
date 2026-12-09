@@ -285,7 +285,7 @@ const es: Table = {
   "ask.use": "Usar mi ubicación",
   "ask.notNow": "Ahora no",
   "ask.useHint": "Pide tu ubicación.",
-  "board.tripHint": "¿No es tu viaje? Toca para cambiarlo.",
+  "board.tripHint": "¿No es tu destino? Toca para cambiarlo.",
   "board.movedNote": "Tus trayectos guardados cambiaron: ahora WhenBoat elige tu viaje.",
   "board.movedOpen": "Ver qué cambió",
   "loc.off": "La ubicación está desactivada para WhenBoat",
