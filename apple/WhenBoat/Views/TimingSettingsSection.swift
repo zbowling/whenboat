@@ -241,7 +241,8 @@ struct TimingSettingsSection: View {
         let range = PaceConstants.bufferMinMinutes...max(PaceConstants.bufferMaxMinutes, minutes)
         // The name goes on the label itself: on the Stepper SwiftUI would append it to the visible words.
         let stepper = Stepper(value: value, in: range) {
-            Text(label).accessibilityLabel(
+            // A number keeps its unit on one line (`5 分鐘`).
+            Text(DotSeparatedText.keepingTogether(label)).accessibilityLabel(
                 companion ? String(localized: "Arrive early at the dock") : String(localized: "Arrive early at the terminal"))
         }
         .accessibilityValue(
@@ -252,7 +253,7 @@ struct TimingSettingsSection: View {
         return Group {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(label).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+                    Text(DotSeparatedText.keepingTogether(label)).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
                     stepper.labelsHidden()
                 }
             } else {

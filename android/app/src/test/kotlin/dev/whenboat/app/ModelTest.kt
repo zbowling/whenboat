@@ -10,6 +10,7 @@ import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.countdown
 import dev.whenboat.app.ui.forWrapping
+import dev.whenboat.app.ui.keepUnitsTogether
 import dev.whenboat.app.ui.leaveParts
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
@@ -628,6 +629,41 @@ class ModelTest {
             "06:30",
             dev.whenboat.app.ui
                 .windowTime("06:30", ClockFormat.H24),
+        )
+    }
+
+    /**
+     * A number keeps its unit in every language the app speaks (store review
+     * 2026-12-09: the zh-Hant reminder sheet on iPhone broke `31` / `分鐘`
+     * across lines; the summary here is laid out the same way). Chinese units
+     * hold together inside too (a word joiner), and the text read back is the
+     * engine's. The same cases as Apple's `keepsANumberWithItsUnitInEveryLanguage`.
+     */
+    @Test
+    fun aNumberNeverSplitsFromItsUnitInAnyLanguage() {
+        val nbsp = "\u00A0"
+        val wj = "\u2060"
+        val cases =
+            mapOf(
+                "交通 31 分鐘 + 緩衝 2 分鐘" to "交通 31${nbsp}分${wj}鐘 + 緩衝 2${nbsp}分${wj}鐘",
+                "交通 31 分钟 + 缓冲 2 分钟" to "交通 31${nbsp}分${wj}钟 + 缓冲 2${nbsp}分${wj}钟",
+                "交通 1 小時 5 分鐘後開船" to "交通 1${nbsp}小${wj}時 5${nbsp}分${wj}鐘後開船",
+                "Trayecto a la terminal: 31 min" to "Trayecto a la terminal: 31${nbsp}min",
+                "Sal en 1 h 5 min" to "Sal en 1${nbsp}h 5${nbsp}min",
+                "Thời gian đến bến: 31 phút" to "Thời gian đến bến: 31${nbsp}phút",
+                "Rời đi sau 1 giờ" to "Rời đi sau 1${nbsp}giờ",
+                "Umalis sa loob ng 1 oras" to "Umalis sa loob ng 1${nbsp}oras",
+                "5 minuto bago" to "5${nbsp}minuto bago",
+                "0.6 mi away" to "0.6${nbsp}mi away",
+                "2 hours, 3 miles, 4 hombres" to "2 hours, 3 miles, 4 hombres",
+            )
+        for ((engine, laid) in cases) {
+            assertEquals(laid, engine.keepUnitsTogether())
+            assertEquals(engine, engine.forWrapping().replace(nbsp, " ").replace(wj, ""))
+        }
+        assertEquals(
+            "8${nbsp}min travel + 2${nbsp}min margin$nbsp· alert at 5:16${nbsp}PM",
+            "8 min travel + 2 min margin · alert at 5:16 PM".forWrapping(),
         )
     }
 

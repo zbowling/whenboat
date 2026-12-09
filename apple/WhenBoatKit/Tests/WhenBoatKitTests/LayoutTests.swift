@@ -35,6 +35,49 @@ struct DotSeparatedLayoutTests {
         #expect(DotSeparatedText.keepingTogether("3 minutes, 2 PMs") == "3 minutes, 2 PMs")
     }
 
+    /// A number keeps its unit in every language the apps speak (store review
+    /// 2026-12-09: the zh-Hant reminder sheet broke `31` / `分鐘` across lines).
+    /// Chinese units also hold together inside (a word joiner), since a line
+    /// may break between any two ideographs.
+    @Test func keepsANumberWithItsUnitInEveryLanguage() {
+        let nbsp = "\u{00A0}"
+        let wj = "\u{2060}"
+        #expect(DotSeparatedText.keepingTogether("到 Alameda Landing 的時間：31 分鐘") == "到 Alameda Landing 的時間：31\(nbsp)分\(wj)鐘")
+        #expect(DotSeparatedText.keepingTogether("登船缓冲：2 分钟") == "登船缓冲：2\(nbsp)分\(wj)钟")
+        #expect(DotSeparatedText.keepingTogether("交通 1 小時 5 分鐘後開船") == "交通 1\(nbsp)小\(wj)時 5\(nbsp)分\(wj)鐘後開船")
+        #expect(DotSeparatedText.keepingTogether("Trayecto a la terminal: 31 min") == "Trayecto a la terminal: 31\(nbsp)min")
+        #expect(DotSeparatedText.keepingTogether("Sal en 1 h 5 min") == "Sal en 1\(nbsp)h 5\(nbsp)min")
+        #expect(DotSeparatedText.keepingTogether("Thời gian đến bến: 31 phút") == "Thời gian đến bến: 31\(nbsp)phút")
+        #expect(DotSeparatedText.keepingTogether("Rời đi sau 1 giờ") == "Rời đi sau 1\(nbsp)giờ")
+        #expect(DotSeparatedText.keepingTogether("Umalis sa loob ng 1 oras") == "Umalis sa loob ng 1\(nbsp)oras")
+        #expect(DotSeparatedText.keepingTogether("5 minuto bago") == "5\(nbsp)minuto bago")
+        #expect(DotSeparatedText.keepingTogether("0.6 mi away · 3 km") == "0.6\(nbsp)mi away · 3\(nbsp)km")
+        #expect(DotSeparatedText.keepingTogether("a las 5:20 p. m.") == "a las 5:20\(nbsp)p.\(nbsp)m.")
+        #expect(DotSeparatedText.keepingTogether("lúc 5:20 CH") == "lúc 5:20\(nbsp)CH")
+        // Words that start like a unit stay apart: `2 hours`, `3 miles`, `4 hombres`.
+        #expect(DotSeparatedText.keepingTogether("2 hours, 3 miles, 4 hombres") == "2 hours, 3 miles, 4 hombres")
+    }
+
+    /// Every stepper in the apps lays its `… 31 min` label out through
+    /// `keepingTogether`, so the number never leaves its unit on a line of
+    /// its own (the reminder sheet's two, Arrive early in Settings).
+    @Test func everyStepperKeepsItsNumberWithItsUnit() throws {
+        let files = ["WhenBoat", "Woodstock", "Shared"].flatMap { HereSourceChecks.swiftFiles(under: $0) }
+        var steppers = 0
+        for rel in files {
+            let code = HereSourceChecks.code(try HereSourceChecks.read(rel))
+            var rest = code[...]
+            while let r = rest.range(of: "Stepper(") {
+                #expect(
+                    rest[r.lowerBound...].prefix(160).contains("keepingTogether("),
+                    "\(rel): a stepper's label keeps its number with its unit")
+                steppers += 1
+                rest = rest[r.upperBound...]
+            }
+        }
+        #expect(steppers >= 3)
+    }
+
     /// Every fixture detail splits into parts that join back to the engine's
     /// exact string once the no-break spaces are read as spaces.
     @Test(arguments: ScenarioCase.all)
@@ -44,7 +87,8 @@ struct DotSeparatedLayoutTests {
         for key in ["detail", "next"] {
             guard let s = text[key] as? String else { continue }
             let parts = s.components(separatedBy: DotSeparatedText.separator).map(DotSeparatedText.keepingTogether)
-            #expect(parts.joined(separator: DotSeparatedText.separator).replacingOccurrences(of: "\u{00A0}", with: " ") == s)
+            let read = parts.joined(separator: DotSeparatedText.separator).replacingOccurrences(of: "\u{00A0}", with: " ")
+            #expect(read.replacingOccurrences(of: "\u{2060}", with: "") == s)
         }
     }
 

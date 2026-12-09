@@ -253,6 +253,24 @@ catalog (`web/test/l10n.test.ts`).
   app creates, so widgets and notifications follow it (no AppCompat in the
   app). Detail: [platforms/android.md](platforms/android.md#languages-app-chrome).
 
+### Line breaks: a number keeps its unit
+
+A wrapped line never leaves a number apart from its unit or a time apart
+from its period, in any language: `15 min`, `1 h`, `15 phút`, `1 giờ`,
+`5 minuto`, `1 oras`, `0.6 mi`, `5:20 PM`, `5:20 p. m.`, `5:20 CH`, and
+Chinese `31 分鐘` / `31 分钟` / `1 小時`, whose unit also holds together
+inside (a word joiner, U+2060, since a line may break between any two
+ideographs). The words stay the engine's or the catalog's: the layout only
+swaps the space for a no-break space (Apple `DotSeparatedText.keepingTogether`,
+used by the dot-separated lines, the reminder sheet's steppers and summary,
+and Settings' Arrive early; Android `TextLayout.kt` `keepUnitsTogether`
+inside `forWrapping`, whose stepper value is one line already). What VoiceOver
+and TalkBack read is unchanged. Found in the 1.1 store review (2026-12-09):
+the zh-Hant and zh-Hans Woodstock reminder sheet on iPhone broke `31` /
+`分鐘`. Tests: Apple `keepsANumberWithItsUnitInEveryLanguage` and
+`everyStepperKeepsItsNumberWithItsUnit`, Android
+`ModelTest.aNumberNeverSplitsFromItsUnitInAnyLanguage`.
+
 ## Glossary (use these words on every surface)
 
 | English | es | zh-Hant | zh-Hans | tl | vi |

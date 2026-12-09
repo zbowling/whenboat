@@ -48,11 +48,22 @@ public struct DotSeparatedText: View {
     /// No-break spaces inside `5:00 PM` and `15 min`, so they wrap as one
     /// word, and after `arrives` in a row's `arrives 5:45`, so a part that has
     /// to wrap never leaves the word on one line and its time on the next (as
-    /// on Android, `RowParts`).
+    /// on Android, `RowParts`). A number keeps its unit in every language the
+    /// apps speak (`15 min`, `1 h`, `15 phút`, `1 giờ`, `5 minuto`, `1 oras`,
+    /// `0.6 mi`, `3 km`), and a time its period (`5:00 p. m.`, `5:00 CH`).
+    /// Chinese `31 分鐘` and `1 小時` also get a word joiner inside the unit,
+    /// since a line may break between any two ideographs (store review
+    /// 2026-12-09: `31` / `分鐘` across lines). Android's `TextLayout.kt` does the same.
     nonisolated public static func keepingTogether(_ text: String) -> String {
-        text.replacingOccurrences(of: #"(\d) (AM|PM|min|hr)\b"#, with: "$1\u{00A0}$2", options: .regularExpression)
+        text.replacingOccurrences(of: #"(\d) (AM|PM|SA|CH)(?!\p{L})"#, with: "$1\u{00A0}$2", options: .regularExpression)
+            .replacingOccurrences(of: #"(\d) ([ap])\. m\."#, with: "$1\u{00A0}$2.\u{00A0}m.", options: .regularExpression)
+            .replacingOccurrences(of: unit, with: "$1\u{00A0}$2", options: .regularExpression)
+            .replacingOccurrences(of: #"(\d) ([分小])([鐘钟時时])"#, with: "$1\u{00A0}$2\u{2060}$3", options: .regularExpression)
             .replacingOccurrences(of: #"\barrives (\d)"#, with: "arrives\u{00A0}$1", options: .regularExpression)
     }
+
+    /// A number's unit in the engine's and the apps' words, every language.
+    nonisolated static let unit = #"(\d) (min|minutos?|minutong|hr|h|mi|km|oras|phút|giờ)(?!\p{L})"#
 
     /// Every way to put the parts on lines in order, fewest lines first, and
     /// for the same count the fuller earlier lines first (greedy).

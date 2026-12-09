@@ -10,8 +10,25 @@ private const val NBSP = " "
 /** `5:00 PM` (`5:00 p. m.`) never splits into `5:00` / `PM` when a line wraps. */
 fun String.keepTimesTogether(): String = replace(TIME_AND_PERIOD) { "${it.groupValues[1]}$NBSP${it.groupValues[2].replace(" ", NBSP)}" }
 
-/** Times kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
-fun String.forWrapping(): String = keepTimesTogether().replace(" · ", "$NBSP· ")
+/** A number and its unit in every language the app speaks: `15 min`, `1 h`, `15 phút`, `1 giờ`, `5 minuto`, `1 oras`, `0.6 mi`. */
+private val NUMBER_AND_UNIT = Regex("""(\d) (min|minutos?|minutong|hr|h|mi|km|oras|phút|giờ)(?!\p{L})""")
+
+/** Chinese `31 分鐘`, `1 小時`: a line may break between any two ideographs, so the unit holds together too. */
+private val NUMBER_AND_HAN_UNIT = Regex("""(\d) ([分小])([鐘钟時时])""")
+
+/** Word joiner: no break on either side, and nothing drawn. */
+private const val WJ = "\u2060"
+
+/**
+ * A number never splits from its unit when a line wraps (`31` / `分鐘`, store
+ * review 2026-12-09), as Apple's `DotSeparatedText.keepingTogether` does.
+ */
+fun String.keepUnitsTogether(): String =
+    replace(NUMBER_AND_UNIT) { m -> m.destructured.let { (n, unit) -> "$n$NBSP$unit" } }
+        .replace(NUMBER_AND_HAN_UNIT) { m -> m.destructured.let { (n, first, second) -> "$n$NBSP$first$WJ$second" } }
+
+/** Times and durations kept whole, and a middle dot kept with the part before it: `… alert at 5:00 PM`. */
+fun String.forWrapping(): String = keepTimesTogether().keepUnitsTogether().replace(" · ", "$NBSP· ")
 
 /**
  * Each of [phrases] (place names) kept on one line: `South San Francisco`

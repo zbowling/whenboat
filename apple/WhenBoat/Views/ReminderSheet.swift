@@ -39,11 +39,17 @@ struct ReminderSheet: View {
                         now: model.now, style: s.style, lang: s.lang)
                     Section {
                         // Woodstock names the dock, as its settings do: `Time to Alameda Landing`.
-                        Stepper(
+                        // A number keeps its unit on one line (`31 分鐘`); VoiceOver reads the words as they are.
+                        let travel =
                             labels[s.from.id].map { String(localized: "Time to \($0): \(access) min") }
-                                ?? String(localized: "Travel to the terminal: \(access) min"),
-                            value: $access, in: 0...180)
-                        Stepper("Boarding margin: \(margin) min", value: $margin, in: 0...60)
+                            ?? String(localized: "Travel to the terminal: \(access) min")
+                        Stepper(value: $access, in: 0...180) {
+                            Text(DotSeparatedText.keepingTogether(travel)).accessibilityLabel(travel)
+                        }
+                        let boarding = String(localized: "Boarding margin: \(margin) min")
+                        Stepper(value: $margin, in: 0...60) {
+                            Text(DotSeparatedText.keepingTogether(boarding)).accessibilityLabel(boarding)
+                        }
                         Picker("Sound", selection: $sound) {
                             Text("Boat horn").tag(ReminderSound.horn)
                             Text("Quiet").tag(ReminderSound.quiet)
