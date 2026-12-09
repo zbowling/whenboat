@@ -432,11 +432,17 @@ scene() {
       expect_words widget || touch "$OUT/raw/.failed"
       # Pinned when the home screen hasn't one (a language's framework restart
       # or the app's cleared data can take the last one away).
+      # A widget kept from the last language redraws in its new one a few
+      # seconds after Home: give it 20 s before pinning another.
       A shell input keyevent HOME
-      sleep 4
-      dump
+      local seen=0 i
+      for i in 1 2 3 4 5; do
+        sleep 4
+        dump
+        $UI contains "$XML" "$WIDGET_LEAVE" && { seen=1; break; }
+      done
       # (Woodstock's time isn't pinned here: once per emulator, as before.)
-      if { [ "$FLAVOR" = whenboat ] && ! $UI contains "$XML" "$WIDGET_LEAVE"; } ||
+      if { [ "$FLAVOR" = whenboat ] && [ $seen = 0 ]; } ||
         { [ "$FLAVOR" != whenboat ] && [ ! -f "$OUT/raw/.widget-$AVD-$PKG" ]; }; then
         touch "$OUT/raw/.widget-$AVD-$PKG"
         launch
