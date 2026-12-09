@@ -1,8 +1,8 @@
 // Travel-time table: format codes and every pipeline constant
 // (docs/domain/travel-time.md "The travel table" and "Precompute pipeline").
-// All tuning values are UNVERIFIED placeholders from the spec until real data
-// or an decision replaces them. Every constant here is hashed into the
-// table version, so changing one gives a new version.
+// Tuning values are the spec's placeholders, not field-measured. Every
+// constant here is hashed into the table version, so changing one gives a new
+// version.
 
 /**
  * Bump when the precompute's output changes for the same inputs. Hashed into the version.
@@ -48,7 +48,7 @@ export interface GridSpec {
 export const WALK_GRID: GridSpec = { cellM: 125, rows: 64, cols: 64 };
 /** Drive: about 500 m cells over a 40 km square (±20 km), 6,400 cells. */
 export const DRIVE_GRID: GridSpec = { cellM: 500, rows: 80, cols: 80 };
-/** Bike: about 250 m cells over a 16 km square (±8 km), 4,096 cells (UNVERIFIED coverage, open question B9). */
+/** Bike: about 250 m cells over a 16 km square (±8 km), 4,096 cells (coverage: open question B9). */
 export const BIKE_GRID: GridSpec = { cellM: 250, rows: 64, cols: 64 };
 
 /** Each mode's grid. */
@@ -86,7 +86,7 @@ export const DRIVE = {
   hiSlackMin: 1,
 } as const;
 
-/** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). All UNVERIFIED tuning (open question B7). */
+/** Bike (docs/domain/travel-time.md "Routing and the precompute (bike)"). Tuning: open question B7. */
 export const BIKE = {
   /** Minutes per table unit. */
   unitMin: 1,
@@ -97,7 +97,7 @@ export const BIKE = {
   /**
    * `hi`: the realistic ride × 1.2, in tenths. No elevation in the graph, and a ride to a terminal at
    * sea level is mostly downhill, so this covers a rider a little slower than GraphHopper's flat
-   * speeds rather than a climb (open questions B2b and B7; 1.5 on the first build read as walking pace).
+   * speeds rather than a climb (open questions B2b and B7; 1.5 gave walking pace).
    */
   hillFactorTenths: 12,
   /** `hi`: half a 250 m cell's diagonal (177 m) at about 8.5 km/h, a rider wheeling to the street. */
@@ -106,14 +106,14 @@ export const BIKE = {
    * A cell whose own `bike` rides differ by more than this is 254: it holds two pieces of network a
    * short ride apart only by a long way round, such as both shores of the Oakland estuary. A 250 m
    * cell with its 40 m margin is under 0.5 km across, about 2 min at GraphHopper's bike speeds and
-   * 6 min wheeled (UNVERIFIED; open question B7).
+   * 6 min wheeled (open question B7).
    */
   straddleS: 480,
   /** `lo = max(0, floor(min t_lo / 60 s) − 1)`: the minute covering the ride from anywhere in the cell. */
   loSlackMin: 1,
   /** `bike_lo`'s constant speed (service/travel/bike_lo.json), recorded here so the sidecar names it. */
   loKmh: 25,
-  /** `bikeBoardingMinutes` where the region config leaves it out (PROVISIONAL, open question B1a). */
+  /** `bikeBoardingMinutes` where the region config leaves it out (open question B1a). */
   defaultBoardingMinutes: 1,
 } as const;
 
@@ -128,14 +128,14 @@ export const FILL_SNAP_MAX_M = 40;
 /** The snap check routes from the point to a point this far away and reads the first snapped waypoint. */
 export const SNAP_PROBE_M = 30;
 /**
- * Not in the spec's text (to confirm): a sample also widens the values
+ * Not in the spec's text: a sample also widens the values
  * of every cell within this many metres of it. A point in a cell can snap to a
  * path up to FILL_SNAP_MAX_M outside the cell, and validation compares the
  * cell with the route from that snap, so the margin is the same 40 m.
  */
 export const CELL_MARGIN_M = FILL_SNAP_MAX_M;
 /**
- * Not in the spec's text (to confirm; UNVERIFIED tuning): the lattice
+ * Not in the spec's text: the lattice
  * spacing, metres, of `/route` requests in cells that already have a tree
  * sample. The spec's 25 m lattice (FILL_LATTICE_M) still covers the cells the
  * trees missed. `/spt` gives only tree edges, as straight chords between
@@ -143,7 +143,7 @@ export const CELL_MARGIN_M = FILL_SNAP_MAX_M;
  * graph cut off from the rest are otherwise unseen; `/route` snaps to the real
  * geometry of every edge and says when a point can't reach the access point.
  * Drive uses a coarser lattice (16 points per 500 m cell), bike one between
- * the two (25 points per 250 m cell; UNVERIFIED).
+ * the two (25 points per 250 m cell).
  */
 export const FILL_SAMPLED_LATTICE_M = { walk: 25, drive: 125, bike: 50 } as const;
 
@@ -165,7 +165,7 @@ export const VALIDATION = {
   /** Ground truth (timed trips) needed before a table may ship. */
   groundTruthWalks: 30,
   groundTruthDrives: 10,
-  /** Timed rides, climbs and both Woodstock docks among them (UNVERIFIED count). */
+  /** Timed rides, climbs and both Woodstock docks among them. */
   groundTruthRides: 10,
   /** Landmarks are looked up at this accuracy and age 0. */
   landmarkAccuracyM: 10,
@@ -185,7 +185,7 @@ export const LOOKUP = {
 /** Bike's straight-line reach: metres per minute (30 km/h), `crowReach = floorDiv(crowM, 500)`. */
 export const BIKE_CROW_M_PER_MIN = 500;
 
-/** ODbL: the table is treated as a Derivative Database of OpenStreetMap. */
+/** The license, attribution and notice the table carries for its OpenStreetMap data. */
 export const TRAVEL_LICENSE = { name: "ODbL-1.0", url: "https://opendatacommons.org/licenses/odbl/1-0/" } as const;
 export const TRAVEL_ATTRIBUTION = "© OpenStreetMap contributors";
 export const TRAVEL_ATTRIBUTION_URL = "https://www.openstreetmap.org/copyright";

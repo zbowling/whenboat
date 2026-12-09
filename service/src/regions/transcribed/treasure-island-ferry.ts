@@ -7,14 +7,14 @@
 // table is the page's second tab ("Saturday and Sunday"). The page's empty
 // "unavailable" row in each table (the midday gap) is not a boat.
 //
-// UNVERIFIED (docs/data-pipeline.md "Transcribed timetables"):
+// Open points (docs/data-pipeline.md "Transcribed timetables"):
 // - The page gives no dates and no holiday table ("Schedules vary between
 //   weekdays, weekends, and holidays"). The holidays below follow the
 //   operator's alerts of 2025, seen only as search snippets: Christmas Day
 //   closed, Christmas Eve and New Year's Eve the usual table, New Year's Day
 //   the weekend table. `through` stops before Martin Luther King Jr. Day.
-// - San Francisco Bay Ferry is planned to take the route over; when it does,
-//   its own feed replaces this transcription.
+// - If San Francisco Bay Ferry takes the route over, its own feed replaces
+//   this transcription.
 //
 // Coordinates: OpenStreetMap (© OpenStreetMap contributors, ODbL), node
 // 9335172179 "Treasure Island Ferry Terminal" and node 1142640642, the Ferry

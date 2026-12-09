@@ -792,8 +792,8 @@ const scenarios = [
 // (other states). Notes may lag by at most one minute in leave states.
 // It also includes every instant at which a fresh estimate on the board stops
 // being fresh: predictionObservedAt + 601 s, the first instant its age in
-// whole seconds passes 600 (code-review finding 5: an earlier estimate that
-// expires can make a boat catchable again). With location (the `here`
+// whole seconds passes 600 (an earlier estimate that expires can make a boat
+// catchable again). With location (the `here`
 // scenarios): the usable band's expiry + 1 ms when the band shows in the text,
 // and, when not near, the instant the typed primary comes near. And the
 // departed row's timetable arrival (the boat you're on), when its row goes.
@@ -834,9 +834,9 @@ const NEXT_CHANGE = {
   "seaplane-saturday-no-boats-today": "2026-12-13T00:00:00.000-08:00",
   "weekday-pair-on-a-weekday-unchanged": "2026-12-14T16:48:00.001-08:00",
   "no-boarding-here": "2026-12-07T16:48:00.001-08:00",
-  // Code-review finding 5: the 17:20's estimate (seen 16:45) stops being fresh
-  // at 16:45:00 + 601 s. Today's engines say midnight, and the board's own
-  // timer said 17:20, after the rider's 17:00 deadline.
+  // The 17:20's estimate (seen 16:45) stops being fresh at 16:45:00 + 601 s:
+  // that is the next change, not midnight and not the board's own 17:20,
+  // which comes after the rider's 17:00 deadline.
   "expiring-early-estimate-on-the-last-boat": "2026-12-07T16:55:01.000-08:00",
   "expired-early-estimate-last-boat-catchable-again": "2026-12-07T16:56:00.001-08:00",
   // The next boat's estimate (seen 12:58) expires at 13:08:01, before the
@@ -2475,8 +2475,8 @@ scenarios.push(
 );
 
 // ---------------------------------------------------------------------------
-// Code-review finding 5: the clock could miss the moment a ferry becomes
-// catchable again. A fresh estimate stops being fresh at observedAt + 601 s
+// The clock must not miss the moment a ferry becomes catchable again. A
+// fresh estimate stops being fresh at observedAt + 601 s
 // (its age in whole seconds passes 600), and every such instant on the board
 // is a refresh instant (NEXT_CHANGE). Written by hand.
 // ---------------------------------------------------------------------------
@@ -3372,8 +3372,8 @@ reminders.sheet = {
   ],
 };
 // The sheet's cannot line (docs/domain/travel-time.md, "Interactions",
-// Reminders: "The sheet shows the cannot line"). Review 2026-12-06, S1: a row
-// saying `can't walk there in time` opened a sheet saying `Time to leave now`.
+// Reminders: "The sheet shows the cannot line"). A row saying `can't walk
+// there in time` must never open a sheet saying `Time to leave now`.
 // Written by hand from the spec; the words are rule 2's, with the sheet's day
 // periods (h12 `5:20 PM`).
 const B1720_EST = baseBoard(
@@ -4698,7 +4698,7 @@ const labels = {
 // Settings tile, complications) and the live countdown (iOS Live Activity,
 // Android live update). Apple and Android build these in the engine package
 // and render them verbatim. Not pinned (see README): the `to …` destination
-// line (decision pending), Demo markers, layout joins, Live Activity
+// line, Demo markers, layout joins, Live Activity
 // phase messages. Written by hand.
 // ---------------------------------------------------------------------------
 const glanceLeave = (h12, h24) => ({ h12, h24 });
@@ -6596,8 +6596,8 @@ const connections = {
 };
 
 // ---------------------------------------------------------------------------
-// Boat progress: the track (docs/design/studies/motion/spec-draft.md,
-// revision 2: §2 geometry and roles, §4 the boarding status, §5 every state,
+// Boat progress: the track (docs/design/studies/motion/spec-draft.md:
+// §2 geometry and roles, §4 the boarding status, §5 every state,
 // §10 engine outputs). The answer panel's wave becomes a track. Each boat on
 // it is a sailing in the timetable, never a vessel's position. Written by hand
 // from the spec's rules:
@@ -6642,7 +6642,7 @@ const tkTrack = ({ mode = "countdown", W = TK_W, mark = null, boats = [], depart
   nextChange,
 });
 /**
- * The boarding status (2026-12-07: no time in the caption, a warning sign instead). The visible label is
+ * The boarding status (no time in the caption, a warning sign instead). The visible label is
  * `Likely boarding` in both clocks, drawn after a small warning glyph in the label's own color and size (decorative,
  * never heard); the sentence still names the sailing, heard with its day period.
  */
@@ -6916,8 +6916,7 @@ const TWO_CATALOG = [
 ];
 // Both operators run San Francisco → Sausalito (no such pair exists today).
 const SHARED_CATALOG = TWO_CATALOG.map((t) => (t.id === SAUS.id ? served(SAUS, [OP_A, OP_B], [SF.id]) : t));
-// Four operators, as the region config holds them from 2026-12-08 (the last
-// two development-only until they are turned on): a third operator runs
+// Four operators, as the region config holds them: a third operator runs
 // Tiburon's 21 Main Street dock to Angel Island, which it shares with B, and a
 // fourth runs San Francisco to Treasure Island, so three share the Ferry
 // Building. Only the ids and terminal slugs are the real config's.
@@ -7556,8 +7555,8 @@ const TRACK_PENDING = {
   "here-woodstock-other-end": WOODSTOCK_PENDING,
 };
 // ---------------------------------------------------------------------------
-// Driver defaults (docs/domain/travel-time.md "Driver defaults", decision
-// 2026-12-07, provisional): the boarding-line allowance. Written by hand from
+// Driver defaults (docs/domain/travel-time.md "Driver defaults"): the
+// boarding-line allowance. Written by hand from
 // the spec, never from an implementation.
 //
 // A plan may carry `line`: { timeZone, windows: [{ minutes, days, from, to }] },
@@ -7599,7 +7598,7 @@ const ARR_0630 = arrives("6:55", "06:55", "6:55 AM");
 const ARR_0725 = arrives("7:50", "07:50", "7:50 AM");
 const ARR_0815 = arrives("8:40", "08:40", "8:40 AM");
 const ARR_1000 = arrives("10:25", "10:25", "10:25 AM");
-// The real trip (2026-12-07): a rider a short drive from the terminal, driving to the 7:25, left 29 minutes before it.
+// A rider a short drive from the terminal, driving to the 7:25, needs to leave 29 minutes before it.
 // Beta 2's plan was 17 minutes: Drive 6 min + 6 min parking + 5 min margin.
 const DRIVE_BETA2 = commutePlan(12, 5, "home", "drive", 6);
 // The plan: the drive, 12 min parking and the walk from the lot, 8 min line, 5 min margin = 29 minutes.
@@ -8925,8 +8924,8 @@ for (const c of boards.cases) c.expect.generatedAt = c.now;
 emit("boards/cases.json", boards);
 emit("advisories/cases.json", advisories);
 // ─── The journey line: where you are, above FROM (docs/domain/commute-model.md "The journey line") ───
-// Written by hand from the design review's A6 compact (decision
-// 2026-12-07): `You · 0.6 mi away · 15 min walk`. Never generated from an
+// Written by hand from the design's A6 compact form:
+// `You · 0.6 mi away · 15 min walk`. Never generated from an
 // implementation. Millimetres because near.ts `crowMm` measures in them.
 const MI_MM = 1_609_344; // one statute mile, exactly
 const SFFB = "San Francisco Ferry Building";

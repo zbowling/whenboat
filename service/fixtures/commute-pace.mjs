@@ -5,7 +5,7 @@
 // worked out from the spec's rules, with the arithmetic in its note. Nothing
 // here is computed by a WhenBoat implementation.
 //
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Open
+// THE OPEN CHOICES LIVE IN ONE PLACE EACH (commute-model.md "Open
 // questions"): PACES (question 1: label set A, three steps at 80 / 100 / 125),
 // GETTING_THERE (question 6) and CONSTANTS. A later pick edits those tables,
 // not the cases: the arithmetic is pinned per percent in `percent`.
@@ -27,8 +27,8 @@ const PACES = [
 const GETTING_THERE = [
   { id: "walk", label: "Walk", line: null, default: true },
   // Bike (travel-time.md "Bike", decision B4 default): estimated from the bike layer like walk and drive.
-  // `Walk or drive` (id `auto`) was here until 1.1: removed by decision 2026-12-08 (commute-model.md
-  // "Getting there"). A stored `auto` is migrated to walk once on every platform, and any value this list
+  // `Walk or drive` (id `auto`) was here until 1.1 (commute-model.md "Getting there"). A stored
+  // `auto` is migrated to walk once on every platform, and any value this list
   // doesn't hold reads as walk (`mode-stored-auto-is-walk`).
   { id: "bike", label: "Bike", line: null, default: false },
   { id: "drive", label: "Drive", line: null, default: false },
@@ -337,7 +337,7 @@ export function paceFixtures() {
           U(49, "learned", "walk", false),
         ),
         usual("usual-base-is-never-past", "Today's 6 can't raise the default 10: the base, which has no pastDate.", { memory: [est(MON, 6, 4)] }, U(10, "default")),
-        // Per terminal (decision 2026-12-08, "Yes, per terminal"): the way of getting to THIS terminal (gettingThereFor), never another's.
+        // Per terminal: the way of getting to THIS terminal (gettingThereFor), never another's.
         usual("usual-terminal-drive-under-walk-default", "The default is Walk, this terminal's own choice is Drive: only its two drive dates count (12 and 30), so the larger of 10 and 30.", { settings: settings({ terminals: { [F]: { gettingThere: "drive" } } }), memory: MIXED }, U(30, "learned", "drive", true)),
         usual("usual-terminal-walk-under-drive-default", "The default is Drive, this terminal's own choice is Walk: only the three walks count (21, 18, 19), so 21.", { settings: settings({ gettingThere: "drive", terminals: { [F]: { gettingThere: "walk" } } }), memory: MIXED }, U(21, "learned", "walk", true)),
         usual("usual-other-terminals-choice-not-read", "Drive at Seaplane says nothing about the Ferry Building: the default Walk, so the three walks from F count, 21.", { settings: settings({ terminals: { [S]: { gettingThere: "drive" } } }), memory: MIXED }, U(21, "learned", "walk", true)),

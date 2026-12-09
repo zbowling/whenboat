@@ -104,7 +104,7 @@ export const runWrangler: Runner = (args, input) =>
 
 // eslint-disable-next-line no-control-regex -- strips terminal colour codes from wrangler's output
 const plain = (s: string) => s.replace(/\u001b\[[0-9;]*m/g, "").trim();
-/** wrangler's message for a missing object (local; UNVERIFIED that --remote words it the same way). */
+/** wrangler's message for a missing object (seen locally; --remote is taken to word it the same way). */
 const MISSING = /specified key does not exist/i;
 
 export class WranglerR2Store implements ObjectStore {
@@ -139,7 +139,7 @@ export class WranglerR2Store implements ObjectStore {
     return o ? { etag: o.etag, uploaded: o.uploaded } : null;
   }
 
-  /** Unconditional: whether `wrangler r2 object put` supports conditional writes is UNVERIFIED. */
+  /** Unconditional: `wrangler r2 object put` isn't relied on for conditional writes. */
   async put(key: string, body: string | Uint8Array, opts: PutOptions = {}): Promise<string | null> {
     if (opts.ifMatch !== undefined || opts.ifNoneMatch !== undefined)
       throw new Error("conditional writes aren't supported through wrangler r2 object put");

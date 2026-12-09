@@ -42,8 +42,8 @@ export interface ObjectStore {
    * Conditional delete: removes each object only while its etag and upload
    * time are still the listed ones, so an object rewritten since it was listed
    * (even with identical bytes) stays. Missing objects are skipped. Optional:
-   * R2's Workers binding has no conditional delete, and whether R2's S3 API
-   * honors one is UNVERIFIED, so those stores leave it out and callers fall back
+   * R2's Workers binding has no conditional delete, and R2's S3 API isn't
+   * relied on to honor one, so those stores leave it out and callers fall back
    * to `delete`.
    */
   deleteIfUnchanged?(objects: ListedObject[], opts?: DeleteOptions): Promise<void>;

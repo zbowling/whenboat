@@ -181,7 +181,7 @@ paths:
       tags: [timetable]
       summary: Departure board for one terminal pair
       description: |
-        Convenience for thin clients and future integrations. Built with the
+        For thin clients and integrations. Built with the
         same algorithm clients use offline (see service/fixtures/boards).
         Includes the realtime overlay when one is published.
       parameters:

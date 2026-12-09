@@ -71,7 +71,7 @@ describe("GTFS-RT decoding", () => {
 
   it("skips length-delimited fields it doesn't read, whole (511's tts text, a vehicle)", () => {
     // 511's regional alerts feed sends tts_header_text (12) and tts_description_text (13)
-    // after the description. Skipping 12 used to land one byte short, inside the field.
+    // after the description. A skip of 12 that is one byte short lands inside the field.
     const tts = [{ text: "Detour on Route 202 (INBOUND)", language: "en" }];
     const f = decodeFeed(
       encodeFeed({
@@ -480,7 +480,7 @@ describe("overlapping polls", () => {
     return { fetch: held, calls: inner.calls, arrived, release };
   }
 
-  // The reviewer's case: a 16:50 poll is still waiting on 511 when a 16:53 poll publishes a
+  // A 16:50 poll is still waiting on 511 when a 16:53 poll publishes a
   // cancellation, then finishes with its older feed. 16:52:45 puts the newer observation
   // within the older poll's clock skew, so it isn't mistaken for one from the future either.
   // The newer poll starts a tick (3 min) after the older one: sooner, its feeds wouldn't be due yet.
@@ -525,9 +525,9 @@ describe("overlapping polls", () => {
     expect(await budget(store)).toMatchObject({ consecutiveFailures: 1, lastError: "HTTP 503" });
   });
 
-  // Review 2026-12-06, finding 5: a newer poll recorded a 15-minute backoff after HTTP 429; an
-  // older successful poll then finished and cleared it, and a minute later two more upstream
-  // requests went out. A throttle recorded after a poll reserved its calls outlives that poll.
+  // A newer poll records a 15-minute backoff after HTTP 429; an older successful poll then
+  // finishes. If it cleared the backoff, upstream requests would go out a minute later. A
+  // throttle recorded after a poll reserved its calls outlives that poll.
   const throttled = () =>
     fake511({ tu: () => new Response("slow down", { status: 429, headers: { "Retry-After": "900" } }) });
 

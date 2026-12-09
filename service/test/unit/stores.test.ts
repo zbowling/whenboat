@@ -213,8 +213,8 @@ describe("deletes stop when the caller says so", () => {
 
 describe("conditional delete (deleteIfUnchanged)", () => {
   // Cleanup deletes an object only if it hasn't been rewritten since it was listed, where the
-  // store can say so. R2's Workers binding has no conditional delete, and whether R2's S3 API
-  // honors one is UNVERIFIED, so those stores don't offer it (lib/publish/publish.ts).
+  // store can say so. R2's Workers binding has no conditional delete, and R2's S3 API isn't
+  // relied on to honor one, so those stores don't offer it (lib/publish/publish.ts).
   async function exercise(store: ObjectStore, tick: () => void) {
     await store.put("c/x.json", "1");
     await store.put("c/y.json", "1");

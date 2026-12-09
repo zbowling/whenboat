@@ -563,7 +563,7 @@ export function tripFixtures(h) {
         ct("woodstock-tap-then-other-dock", "At 5:30 the rider is confirmed at Bohol Circle, the pick's own FROM: not moved.", at("17:30", TUE), { catalog: DOCKS, boards: SHUTTLE, located: loc(BOHOL), pick: pickOf(BOHOL, JLS, at("17:00:08", TUE), [JLS]) }, shows(BOHOL, JLS, "pick", "pick", at("19:00:08", TUE))),
         ct("woodstock-first-launch", "Nothing but the seed, `Towards Oakland`.", at("09:00", TUE), { catalog: DOCKS, boards: SHUTTLE, seed: pair(BOHOL, JLS) }, shows(BOHOL, JLS, "timeOfDay", "none")),
 
-        // Rule 5: never towards where the rider is (field reports 2026-12-08).
+        // Rule 5: never towards where the rider is.
         // The fix's straight lines (near.ts journeyCrowMm, in mm) from the
         // freshest fix, before it confirms any terminal. Indoors at the West End
         // library in Alameda, 1.4 mi (2.3 km) from Seaplane Lagoon and 6.6 mi
@@ -709,7 +709,7 @@ export function tripFixtures(h) {
           { trip: pair(F, S), fix: fixOf(at("17:29:58"), 10, { [F]: 11_000_000, [S]: 300_000 }) },
           shows(F, S, "trip", "trip"),
         ),
-        // Only a fix plausibly where the rider is waiting (code review 2026-12-08 item 1): on land, at walking pace or slower.
+        // Only a fix plausibly where the rider is waiting: on land, at walking pace or slower.
         ct(
           "no-turn-on-the-boat",
           "Mon 5:30 PM on the 5:20 F → S (the trip last looked at, at 5:15: `on-the-boat-no-fix`), mid-bay with a precise fix and no speed reported: F 7 km behind, S 4 km ahead. Out on the water (onLand false): the fix says nothing about where the rider is waiting, so the trip and its `departed · arrives` row stay.",

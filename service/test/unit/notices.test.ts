@@ -73,10 +73,10 @@ describe("THIRD_PARTY_NOTICES.md", () => {
   });
 });
 
-// The OpenStreetMap travel-time table is an ODbL Derivative Database
-// (docs/domain/travel-time.md "License and attribution"). Its offer has to
-// reach the riders who see the estimates, so both the notices file and the
-// /licenses page name it once it ships (`npm run travel -- ship`).
+// The travel-time table is built from OpenStreetMap data
+// (docs/domain/travel-time.md "License and attribution"). The notices file and
+// the /licenses page name it once it ships (`npm run travel -- ship`), so the
+// riders who see the estimates can find it.
 const travelShipped = TRAVEL_DESTINATIONS.some((d) => existsSync(join(REPO, d.dir, travelFileName("sfbay"))));
 
 describe.skipIf(!travelShipped)("the OpenStreetMap travel-time table", () => {

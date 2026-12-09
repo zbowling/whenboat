@@ -42,7 +42,7 @@ const input = (over = {}) => ({
   today: MON,
   ...over,
 });
-// gettingThere: the terminal's own way of getting there (per terminal since 2026-12-08); absent means none, the default applies.
+// gettingThere: the terminal's own way of getting there; absent means none, the default applies.
 const t = (typedMinutes, ownTime = false, drove = false, gettingThere) => ({ typedMinutes, ownTime, drove, ...(gettingThere ? { gettingThere } : {}) });
 const e = (from, to, at, picked = false) => ({ date: SUN, from, to, at, picked });
 const hhmm = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));

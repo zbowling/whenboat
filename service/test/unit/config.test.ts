@@ -86,7 +86,7 @@ describe("ingest workflow", () => {
   });
 });
 
-// Hosts are decisions recorded in several products (2026-12-06): the API
+// Hosts are recorded in several products: the API
 // is api.whenboat.com, the departure board whenboat.app, and the marketing,
 // legal and support pages whenboat.com. A release client pointed at a host no
 // Worker serves fails for every rider, so any drift fails here. The client
@@ -247,9 +247,8 @@ describe("production hosts", () => {
   // on its host, and one host that fails takes every declared host with it on
   // Android 11 and lower. So the app claims verified https links only on a
   // WhenBoat web host, and only once that file is in the web sources that
-  // host is built from. v1 has neither (the second pre-ship review: the
-  // manifest claimed whenboat.com/board and /sailing/, which no host serves);
-  // docs/domain/share-links.md "App Links" is the plan that brings them back.
+  // host is built from. v1 has neither, so it claims none
+  // (docs/domain/share-links.md "App Links").
   it("Android claims verified app links only on a WhenBoat web host that publishes assetlinks.json", () => {
     const hosts = androidAppLinkHosts();
     const published = [

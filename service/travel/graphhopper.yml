@@ -21,7 +21,7 @@ graphhopper:
   # are what the built-in bike.json reads (its header lists them) plus the
   # network, get-off and smoothness tags its speed and priority parsers use.
   # No elevation: there is no graph.elevation.provider, so no average_slope and
-  # hills are padded in the bike cell rule instead (UNVERIFIED; open question B2b).
+  # hills are padded in the bike cell rule instead (open question B2b).
   graph.encoded_values: car_access|block_private=false, foot_access|block_private=false, car_average_speed, road_access, foot_road_access, road_class, road_environment, max_speed, foot_average_speed, foot_priority, hike_rating, mtb_rating, country, bike_access|block_private=false, bike_average_speed, bike_priority, bike_road_access, bike_network, roundabout, get_off_bike, smoothness
   profiles:
     - name: foot

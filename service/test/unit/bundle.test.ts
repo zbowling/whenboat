@@ -213,7 +213,7 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
   it("is real, attributed data with provenance", () => {
     const { schedule } = bundle.manifest;
     expect(schedule.synthetic).toBe(false);
-    // Two operators since 2026-12-07 and four since 2026-12-08: the schedule's source is the region,
+    // Several operators: the schedule's source is the region,
     // and the sidecar traces each operator's feed (or, for a transcribed one, its page), in the region's order.
     const sources = regionById("sfbay", "production")!.sources;
     expect(sources.map((s) => s.id)).toEqual([

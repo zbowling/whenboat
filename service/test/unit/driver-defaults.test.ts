@@ -1,5 +1,5 @@
-// Driver defaults (docs/domain/travel-time.md, "Driver defaults",
-// decision 2026-12-07, provisional): each terminal's park-and-walk minutes and
+// Driver defaults (docs/domain/travel-time.md, "Driver defaults"): each
+// terminal's park-and-walk minutes and
 // boarding-line windows live in the region config and reach riders two ways:
 // the web board's small bundled copy, and the shipped travel table the apps
 // read. Both must say what the config says, or the same commute would get a
@@ -24,13 +24,11 @@ const numbers = (a: Numbers): Numbers => ({
 const config = Object.fromEntries(Object.entries(sfbay.access ?? {}).map(([id, a]) => [id, numbers(a)]));
 
 /**
- * What the shipped table still says where it lags the config, until it is
- * rebuilt from it (`npm run travel`, then `ship`; the merge checklist in
+ * What the shipped table says where it lags the config, until it is rebuilt
+ * from it (`npm run travel`, then `ship`; the merge checklist in
  * travel-time.md, "What is built, and what ships later"). The apps read the
- * table, so nothing here reaches their riders before that. Empty this once
- * the table is re-shipped: the last test below fails until it is.
- *
- * Empty since the 2026-12-07 re-ship (Seaplane's 12 and its line).
+ * table, so nothing here reaches their riders before that. Empty it once the
+ * table is re-shipped: the last test below fails until it is.
  */
 const SHIPPED_BEFORE_RESHIP: Record<string, Numbers> = {};
 
@@ -43,7 +41,7 @@ describe("the driver defaults", () => {
     for (const [id, a] of Object.entries(config)) if (id !== "alameda-seaplane") expect(a.line, id).toBeUndefined();
   });
 
-  // Golden Gate Ferry (on since 2026-12-07): a plan's line is its from-terminal's (`planLine` looks the
+  // Golden Gate Ferry: a plan's line is its from-terminal's (`planLine` looks the
   // plain slug up), so a Golden Gate pair has none as long as none of the terminals it leaves from lists
   // one. Its own placeholder parking minutes are untouched by the driver defaults.
   it("give no Golden Gate Ferry pair a line, and leave its placeholder parking as it was", () => {

@@ -1314,20 +1314,20 @@ describe("sfbay access points (region config)", () => {
       vallejo: [2, 10, 0, 0],
       "harbor-bay": [1, 8, 0, 0],
       "main-street-alameda": [1, 6, 0, 0],
-      // Driver defaults (decision 2026-12-07, provisional): was 6.
+      // Driver defaults (travel-time.md "Driver defaults").
       "alameda-seaplane": [1, 12, 0, 0],
       "alameda-bohol-circle": [1, 6, 0, 0],
       richmond: [1, 6, 0, 0],
       "south-san-francisco": [1, 5, 0, 0],
       "mare-island": [1, 4, 0, 0],
-      // Golden Gate Ferry's, by analogy with the spec's table (UNVERIFIED, to be set).
+      // Golden Gate Ferry's: placeholders by analogy with the spec's table.
       "sf-ferry-building@goldengateferry": [2, 15, 0, 0],
       larkspur: [2, 10, 0, 0],
       sausalito: [1, 8, 0, 0],
       tiburon: [1, 6, 0, 0],
       // Walk-only: no drive, so no drop-off or parking.
       "angel-island": [0, 0, 0, 0],
-      // The transcribed operators' (2026-12-08), by analogy as well (UNVERIFIED, to be set).
+      // The transcribed operators': placeholders by analogy as well.
       "sf-ferry-building@treasureislandferry": [2, 15, 0, 0],
       "treasure-island": [1, 5, 0, 0],
       "tiburon-21-main": [1, 6, 0, 0],

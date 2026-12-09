@@ -37,7 +37,7 @@ import { DEFAULT_UNZIP_LIMITS, unzipTables, ZipError, type UnzipLimits } from ".
 //    the feed's calendar, and coverage caps. A single-operator snapshot's shape is unchanged.
 //    Stamped only on a snapshot that uses any of it (see `usesOperatorOptions`): a single source
 //    with none of those options is still importer 3, hash input and output byte for byte, so SF Bay
-//    Ferry's published version id did not change when this was added.
+//    Ferry's published version id stays the same.
 export const IMPORTER_VERSION = "4";
 /** What a single source that uses none of importer 4's options is stamped with, and hashed as. */
 export const LEGACY_IMPORTER_VERSION = "3";

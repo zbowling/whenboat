@@ -200,11 +200,10 @@ describe("publishing", () => {
 });
 
 describe("the catalog's retired list against the version a publish actually replaces", () => {
-  // Review 2026-12-06, finding 6: the same three versions published one after another and
-  // overlapping gave the same current version and history, but only the sequential run kept
-  // the retired terminal's replacement. A run that lost the pointer CAS kept the catalog it had
-  // computed against the pointer it first read, so riders who saved Harbor Bay couldn't follow
-  // it to its replacement.
+  // The same three versions, published one after another or overlapping, give the same current
+  // version, history and retired list. A run that lost the pointer CAS must not keep the catalog
+  // it computed against the pointer it first read: riders who saved Harbor Bay would lose its
+  // replacement.
   const replacements = { "harbor-bay": "alameda-seaplane" };
   const noHB = editTable(
     editTable(demo, "trips.txt", (l) => !l.startsWith("HB,")),
@@ -324,8 +323,8 @@ describe("the catalog's retired list against the version a publish actually repl
     expect(await pointerAndCatalogs(store)).toEqual(before);
   });
 
-  // Review of the finding 6 fix: a recompute against an older pointer must never take a retired
-  // entry away from a catalog that is already stored (E1, E1b, E4 from that review).
+  // A recompute against an older pointer never takes a retired entry away from a catalog that is
+  // already stored.
   const retiredOf = async (s: ObjectStore, v: string) =>
     (await getJSON<TerminalCatalog>(s, keys.terminals("sfbay", v)))?.value.retired;
   const HB = [{ id: "harbor-bay", replacedBy: "alameda-seaplane" }];
@@ -403,9 +402,8 @@ describe("the catalog's retired list against the version a publish actually repl
       k === keys.pointer("sfbay") ? Promise.reject(new Error("worker killed")) : store.put(k, body, o),
   });
 
-  // Second review 2026-12-06, section A #6: a run that listed the folder while it was still
-  // incomplete used to write terminals.json outright, over whatever a run that overtook it had
-  // stored. The catalog is now always read, merged and written by compare-and-swap.
+  // A run that listed the folder while it was still incomplete must not overwrite what a run
+  // that overtook it stored: the catalog is always read, merged and written by compare-and-swap.
   it("a stale run's late catalog write, then 'older', keeps the retired entry the winner stored", async () => {
     const { a, b, c } = await versions();
     const d = await vD();
@@ -489,7 +487,7 @@ describe("the catalog's retired list against the version a publish actually repl
     // A new folder: created only if absent.
     expect(conditions.map(conditionOf)).toEqual([{ ifNoneMatch: "*" }, { ifNoneMatch: "*" }]);
 
-    // Third review 2026-12-06: the If-Match path, observed. The publish against B reads C's
+    // The If-Match path, observed. The publish against B reads C's
     // stored catalog and replaces it at the etag it read.
     const stored = (await getJSON<TerminalCatalog>(store, keys.terminals("sfbay", c.version)))!;
     conditions.length = 0;
@@ -498,8 +496,8 @@ describe("the catalog's retired list against the version a publish actually repl
     expect(await retiredOf(store, c.version)).toEqual(HB);
   });
 
-  // Second review, Low: the region's replacement map isn't part of a version's content, so the
-  // config can be corrected and the same feed published again. Third review: only a forced publish
+  // The region's replacement map isn't part of a version's content, so the config can be
+  // corrected and the same feed published again. Only a forced publish
   // (`import --force`, which republishing the same feed needs anyway) lets the corrected
   // replacement win over a live stored one, and it does so for the current version too.
   const corrected = (c: Snapshot) => c.catalog.terminals.map((t) => t.id).find((id) => id !== "alameda-seaplane")!;
@@ -525,7 +523,7 @@ describe("the catalog's retired list against the version a publish actually repl
     expect(await retiredOf(store, c.version)).toEqual([{ id: "harbor-bay", replacedBy: other }]);
   });
 
-  // Third review 2026-12-06, major: the main real case. The version with the wrong replacement
+  // The main real case. The version with the wrong replacement
   // is live; the region config is corrected and `import --force` runs.
   it("a corrected replacement reaches the version that is already current, under --force", async () => {
     const { a, b, c } = await versions();
@@ -566,8 +564,8 @@ describe("the catalog's retired list against the version a publish actually repl
     });
   });
 
-  // Third review 2026-12-06: with "computed wins" a stale writer, or a Worker still deployed
-  // with the old region config, reverted a corrected replacement. Only a forced run corrects.
+  // If the computed list always won, a stale writer, or a Worker still deployed with the old
+  // region config, would revert a corrected replacement. Only a forced run corrects.
   it("a stale run with the old replacement map never reverts a corrected one", async () => {
     const { a, b, c } = await versions();
     const store = new MemoryStore(() => T0);
@@ -779,7 +777,7 @@ describe("publishing while another run cleans up", () => {
     expect(await missingObjects(store)).toEqual([]);
   });
 
-  // Third review 2026-12-06: the rewrite after taking over a lapsed claim. The abandoned folder
+  // The rewrite after taking over a lapsed claim. The abandoned folder
   // still has its terminals.json, so the create-if-absent conflicts, and the rewrite is a merge
   // at the etag then read: the abandoned folder's retired list is kept.
   it("the rewrite after a lapsed cleanup claim merges the leftover catalog, by compare-and-swap", async () => {
@@ -1064,9 +1062,9 @@ describe("static import runs", () => {
     });
   });
 
-  // Second review 2026-12-06, Low: a failure recorded with an earlier time than the stored one
-  // (an overlapping run that started first, a pinned --now, clock skew) moved lastFailureAt
-  // back, and a success from a run that started in between then cleared the newer failure.
+  // A failure recorded with an earlier time than the stored one (an overlapping run that started
+  // first, a pinned --now, clock skew) must not move lastFailureAt back: a success from a run
+  // that started in between would then clear the newer failure.
   it("a failure with an earlier time never moves lastFailureAt back, or lets a success hide the newer one", async () => {
     const store = new MemoryStore(() => T0);
     await recordFailure(store, "sfbay", "newer run: feed rejected", T0 + 60_000);
@@ -1083,9 +1081,9 @@ describe("static import runs", () => {
     expect(await recordSuccess(store, "sfbay", T0 + 120_000)).toBe(true);
   });
 
-  // Third review 2026-12-06: a failure dated in the future (a pinned `import --now`, a machine
-  // with a wrong clock) pinned lastFailureAt there: later failures no longer pulled it back and
-  // no success cleared it, so /health stayed degraded until the wall clock caught up.
+  // A failure dated in the future (a pinned `import --now`, a machine with a wrong clock) must not
+  // pin lastFailureAt there: otherwise later failures can't pull it back, no success clears it,
+  // and /health stays degraded until the wall clock catches up.
   it("a future-dated failure doesn't pin the status: a later real failure and a success clear it", async () => {
     const store = new MemoryStore(() => T0);
     await recordFailure(store, "sfbay", "pinned run: HTTP 502", T0 + 30 * DAY);
@@ -1122,7 +1120,7 @@ describe("static import runs", () => {
     expect(await readIngestStatus(store, "sfbay")).toMatchObject({ consecutiveFailures: 0 });
   });
 
-  // Third review 2026-12-06: storeCatalog's give-up is a new way for a publish to fail.
+  // storeCatalog's give-up is one more way for a publish to fail.
   it("a catalog that keeps changing fails the run after 5 tries: failure recorded, pointer and catalog intact", async () => {
     const store = new MemoryStore(() => T0);
     const good = server(() => zipFeed(demo));

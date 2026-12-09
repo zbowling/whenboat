@@ -186,8 +186,8 @@ async function catalogAfter(
  * with the `retired` list already there (`mergeRetired`): created only if absent, replaced only
  * at the etag that was read, and read and merged again when another writer got in between. A
  * run that computed its catalog against an old pointer and was held up before this write can
- * therefore never take away an entry that a run which overtook it stored (second review
- * 2026-12-06, section A #6). `absent`: the folder listing had no terminals.json, so the first
+ * therefore never take away an entry that a run which overtook it stored. `absent`: the folder
+ * listing had no terminals.json, so the first
  * try skips the read. `always`: write even when what is stored is already the merge.
  * `correct`: a forced publish, whose replacements win over stored ones (`mergeRetired`). Returns
  * whether it wrote. Throws once the object has changed under it CAS_ATTEMPTS times: the run

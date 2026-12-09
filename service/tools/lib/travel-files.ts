@@ -2,7 +2,7 @@
 // it ships" and "CI (no routing)"):
 //   {region}-travel.deflate     raw DEFLATE (RFC 1951) of the UTF-8 table JSON; apps and both websites
 //   {region}-travel.json        sidecar: version, checksums, provenance, license, decoding note, validation
-//   {region}-travel-table.json  the same JSON, inflated; websites only (the plain ODbL copy)
+//   {region}-travel-table.json  the same JSON, inflated; websites only (the plain copy)
 // Everything here is local file work; nothing routes.
 
 import { createHash } from "node:crypto";
@@ -44,7 +44,7 @@ export const travelFileName = (region: string): string => `${region}-travel.defl
 export const travelSidecarName = (region: string): string => `${region}-travel.json`;
 export const travelTableName = (region: string): string => `${region}-travel-table.json`;
 
-/** The public, unrestricted copies (ODbL §4.6, §4.7b) on whenboat.com. */
+/** The public, unrestricted copies on whenboat.com. */
 export const TRAVEL_OFFER_BASE = "https://whenboat.com/data/";
 export const travelOfferUrls = (region: string): string[] =>
   [travelTableName(region), travelFileName(region), travelSidecarName(region)].map((f) => TRAVEL_OFFER_BASE + f);

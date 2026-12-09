@@ -19,8 +19,7 @@
 // So `through` is the last day of January: from 2027-02-01 its pairs read
 // "Timetable expired" until the next month is copied in.
 //
-// Choices, UNVERIFIED (docs/data-pipeline.md "Transcribed
-// timetables"):
+// Choices (docs/data-pipeline.md "Transcribed timetables"):
 // - The 3 pm boat from Tiburon is for campers only, so it is left out; the
 //   3:20 pm return is "open to all ticket holders" and is in.
 // - The page prints no crossing time ("Return times are 20 minutes after each
@@ -38,7 +37,7 @@
 import type { Transcription } from "../../lib/transcription.ts";
 import { clock, plus } from "./printed.ts";
 
-/** Placeholder until a timed crossing or the operator gives one (UNVERIFIED). */
+/** A placeholder: the page prints no crossing time, and none has been timed. */
 export const CROSSING_MINUTES = 15;
 
 const DEPART_TIBURON = ["10 am", "11 am", "1 pm"]; // the page's "(3 pm – campers only)" is left out

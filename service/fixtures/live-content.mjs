@@ -1,5 +1,5 @@
 // live/cases.json: the Live Activity's content (docs/domain/live-activity.md,
-// DRAFT revision 4, "Fixture plan" and "Pinned (fixtures, 2026-12-07)").
+// "Fixture plan" and its "Pinned" readings).
 // One engine function, liveContent, for both layers: the countdown with no
 // location (groups `countdown`, `follow`) and the trip, with and without
 // location (`trip`), plus Woodstock's next shuttle (`woodstock`).
@@ -1663,7 +1663,7 @@ export function liveFixtures(h) {
         ),
       ];
     })(),
-    // The pace (commute-model.md section 3, Pinned 2) in place of revision 4's adjustment.
+    // The pace (commute-model.md section 3, Pinned 2) in place of the earlier adjustment.
     cs("trip-pace-usual", "Band 8–14 r5 floor 11 @17:03 at the usual pace: 17:03 + 14 = 17:17 is after 17:15, Might make.", { follow: TL, now: at("17:03"), here: here(band(8, 14, 5, 11, at("17:03"))) }, { content: close520(at("17:03"), at("17:05:00.001")), follow: TL }),
     cs("trip-pace-quick", "The same band at `quick` (80%): max(11, ⌈11.2⌉) = 12, 17:15 ≤ 17:15, On track.", { settings: settingsOf(plan(15, 5), { pace: "quick" }), follow: TL, now: at("17:03"), here: here(band(8, 14, 5, 11, at("17:03"))) }, { content: onTrack520(at("17:03"), at("17:05:00.001")), follow: TL }),
     cs("trip-pace-floor", "Band 11–15 floor 14 @17:02 at `quick`: 80% gives 12 (17:14, On track), but the floor wins: 14, 17:16, Might make. However quick the pace, never below the floor.", { settings: settingsOf(plan(15, 5), { pace: "quick" }), follow: TL, now: at("17:02"), here: here(band(11, 15, 6, 14, at("17:02"))) }, { content: close520(at("17:02"), at("17:04:00.001")), follow: TL }),

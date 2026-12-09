@@ -43,7 +43,7 @@
     "production": {
       // TODO: worker and bucket names.
       "name": "whenboat-ingest-production",
-      // Workers Logs off by default (decision; these logs hold no rider data).
+      // Workers Logs off by default (docs/operations.md "Logs"); these logs hold no rider data.
       "observability": { "enabled": false },
       "r2_buckets": [{ "binding": "DATA", "bucket_name": "whenboat-data-production" }],
       "vars": {

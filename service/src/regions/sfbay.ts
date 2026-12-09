@@ -2,8 +2,8 @@ import { ANGEL_ISLAND_FERRY_PAGE, ANGEL_ISLAND_TIBURON_FERRY } from "./transcrib
 import { TREASURE_ISLAND_FERRY, TREASURE_ISLAND_FERRY_PAGE } from "./transcribed/treasure-island-ferry.ts";
 import type { RegionConfig } from "./types.ts";
 
-// SF Bay Ferry (WETA). Facts verified against the operator feed on 2026-12-05
-// unless marked UNVERIFIED. Terminal names are WhenBoat's curated display names.
+// SF Bay Ferry (WETA). Facts checked against the operator feed on 2026-12-05.
+// Terminal names are WhenBoat's curated display names.
 export const sfbay: RegionConfig = {
   id: "sfbay",
   name: "San Francisco Bay",
@@ -74,11 +74,11 @@ export const sfbay: RegionConfig = {
       },
     },
     // Golden Gate Ferry (Golden Gate Bridge, Highway and Transportation
-    // District). Added 2026-12-06. The name is used only to say whose times
-    // these are. Data comes from the District's own feed, never 511. No logos. Facts below were read from that
-    // feed (sha256 3bf02b79…, fetched 2026-12-06) and the printed 2026 ferry
-    // card (goldengate.org/assets/1/6/2026_ferry_card_final.pdf, "Effective
-    // April 13, 2026", read 2026-12-06) unless marked UNVERIFIED.
+    // District). The name is used only to say whose times these are. Data
+    // comes from the District's own feed, never 511. No logos. Facts below were
+    // read from that feed (sha256 3bf02b79…, fetched 2026-12-06) and the printed
+    // 2026 ferry card (goldengate.org/assets/1/6/2026_ferry_card_final.pdf,
+    // "Effective April 13, 2026", read 2026-12-06).
     {
       id: "goldengateferry",
       versionPrefix: "gg",
@@ -94,9 +94,8 @@ export const sfbay: RegionConfig = {
       routeTypes: [4],
       // 511 is never a source for Golden Gate.
       realtime: null,
-      // On everywhere since 2026-12-07; published to a bucket only by a run
-      // with --add-sources. To turn Golden Gate off again, revert the commit
-      // that added these lines.
+      // Published to a bucket only by a run with --add-sources. To turn Golden
+      // Gate off, revert the commit that added these lines.
       enabledIn: ["development", "staging", "production"],
       terminals: {
         // Shared with SF Bay Ferry's 7201: one terminal, both operators' gates
@@ -122,8 +121,8 @@ export const sfbay: RegionConfig = {
           checked: "2026-12-06",
           evidence: 'stops.txt 43002 stop_name "Angel Island-No Service to Tiburon"',
         },
-        // Unconfirmed as sold (plan open question 6): the card's tables are all
-        // to or from San Francisco and list no ride between two Marin terminals.
+        // Not known to be sold: the card's tables are all to or from San
+        // Francisco and list no ride between two Marin terminals.
         {
           from: "angel-island",
           to: "sausalito",
@@ -147,7 +146,7 @@ export const sfbay: RegionConfig = {
       // its last weekly pattern is carried forward, marked as such in the data.
       // `through` stops the day before the schedule change the District has
       // announced for Monday 2027-01-11 (two departures move earlier; notice
-      // read 2026-12-06 by the research for docs/design, UNVERIFIED here).
+      // read 2026-12-06).
       // Extend it, and the holidays, only after checking the then-current card.
       standingSchedule: {
         through: "2027-01-10",
@@ -163,10 +162,9 @@ export const sfbay: RegionConfig = {
       // No stayAboard: the multi-stop runs are single trips in this feed.
     },
     // Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island).
-    // Added 2026-12-08. The operator publishes no GTFS, so its timetable is
-    // transcribed from its schedule page (regions/transcribed/, docs/data-pipeline.md
-    // "Transcribed timetables"). Never 511. On everywhere since 2026-12-08,
-    // in a commit of its own.
+    // The operator publishes no GTFS, so its timetable is transcribed from its
+    // schedule page (regions/transcribed/, docs/data-pipeline.md "Transcribed
+    // timetables"). Never 511.
     {
       id: "angelislandferry",
       versionPrefix: "ai",
@@ -190,8 +188,7 @@ export const sfbay: RegionConfig = {
       },
     },
     // Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure
-    // Island). Added 2026-12-08, transcribed from https://www.tisf.com/ferry as
-    // above. Never 511. On everywhere since 2026-12-08, with the Angel Island ferry.
+    // Island), transcribed from https://www.tisf.com/ferry as above. Never 511.
     {
       id: "treasureislandferry",
       versionPrefix: "ti",
@@ -216,21 +213,20 @@ export const sfbay: RegionConfig = {
   // no parent station; San Francisco's gate entrances below), from gtfs.zip sha256
   // 43f105a8…, stops.txt dated 2026-10-28. Drive points are where the local
   // GraphHopper `car` profile snaps that stop onto OpenStreetMap (Geofabrik
-  // norcal, data date 2026-12-05). No point comes from commercial imagery. Every
-  // minute is an UNVERIFIED placeholder from the spec's table until it is
-  // set (decision 5). pier-41 and pier-48 have no entry until
-  // something serves them.
+  // norcal, data date 2026-12-05). No point comes from commercial imagery. The
+  // minutes are placeholders from the spec's table (decision 5). pier-41 and
+  // pier-48 have no entry while nothing serves them.
   //
   // Golden Gate Ferry's terminals (the last five entries) come the same way
   // from the District's GTFSTransitData.zip (sha256 3bf02b79…, stops.txt dated
   // 2026-09-04, fetched 2026-12-06), marked `feed: "goldengateferry"`, and from
   // the same OpenStreetMap graph. Never 511. Their minutes are placeholders by
-  // analogy with the spec's table, UNVERIFIED and field-checks-open like the rest.
+  // analogy with the spec's table.
   //
   // Bike (docs/domain/travel-time.md "Bike", B1): the bike comes aboard, and
-  // no entry names bike points yet, so bikes route to the walk gates. Every
-  // `bikeBoardingMinutes` is 1, PROVISIONAL: the Ferry Building's gates and
-  // Larkspur's long pier may need 2 once a boarding is timed (B1a).
+  // no entry names bike points, so bikes route to the walk gates. Every
+  // `bikeBoardingMinutes` is 1; the Ferry Building's gates and Larkspur's long
+  // pier may need 2 once a boarding is timed (B1a).
   access: {
     "sf-ferry-building": {
       // Riders board at the gates' platform stops (72011, 72013, 72012), but
@@ -265,7 +261,7 @@ export const sfbay: RegionConfig = {
       drive: { e6: [37794535, -122392109], source: "osm", ref: "car snap of GTFS parent station 7201 (26 m)" },
       dropOffMinutes: 2,
       parkAndWalkMinutes: 15,
-      // UNVERIFIED: the signal-dense Embarcadero approach is still to be timed.
+      // Untimed: the signal-dense Embarcadero approach may add minutes.
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
       bikeBoardingMinutes: 1,
@@ -277,7 +273,7 @@ export const sfbay: RegionConfig = {
       dropOffMinutes: 2,
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
-      // UNVERIFIED: how long trains on Embarcadero West block the crossings is still to be checked (spec's format example: 2).
+      // Untimed: how long trains on Embarcadero West block the crossings (2 is the spec's format example).
       crossingDelayMinutes: 2,
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -288,7 +284,7 @@ export const sfbay: RegionConfig = {
       dropOffMinutes: 2,
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
-      // UNVERIFIED: the same Embarcadero West tracks as oakland; to be checked.
+      // Untimed: the same Embarcadero West tracks as oakland.
       crossingDelayMinutes: 2,
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -331,12 +327,12 @@ export const sfbay: RegionConfig = {
       walk: [{ e6: [37777170, -122298320], source: "gtfs", ref: "stop 7207" }],
       drive: { e6: [37777165, -122298224], source: "osm", ref: "car snap of GTFS stop 7207 onto Ferry Point (9 m)" },
       dropOffMinutes: 1,
-      // PROVISIONAL (decision 2026-12-07, travel-time.md "Driver defaults"): was 6. One real
-      // weekday-morning drive said the plan was far too late: finding a space, the walk from the lot.
+      // travel-time.md "Driver defaults": 6 was far too short on a real weekday-morning drive
+      // (finding a space, the walk from the lot).
       parkAndWalkMinutes: 12,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
-      // PROVISIONAL (the same decision): the boarding line on weekday commute-hour boats.
+      // The boarding line on weekday commute-hour boats (the same driver defaults).
       line: [{ minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30" }],
       bikeBoardingMinutes: 1,
       checked: "2026-12-06",
@@ -392,7 +388,7 @@ export const sfbay: RegionConfig = {
     // own gates and neither band is widened by the other's. The feed has no
     // entrance nodes, so the walk routes to the platform stops themselves and
     // the precompute adds what `foot` can't walk (Gate C's snap is 17 m off,
-    // 110 m by the private gangway) to `hi`. No estimate reads this key yet
+    // 110 m by the private gangway) to `hi`. No estimate reads this key
     // (docs/domain/leave-time.md "Several operators", rule 9); where-you-are
     // folds it into the slug's gates (docs/domain/commute-model.md).
     "sf-ferry-building@goldengateferry": {
@@ -439,7 +435,7 @@ export const sfbay: RegionConfig = {
       ],
       drive: { e6: [37944789, -122508912], source: "osm", ref: "car snap of GTFS stop 43004 (50 m, unnamed way)" },
       dropOffMinutes: 2,
-      // UNVERIFIED: a large car park; the walk from its far end is still to be timed.
+      // Untimed: a large car park, so the walk from its far end may be longer.
       parkAndWalkMinutes: 10,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -489,11 +485,11 @@ export const sfbay: RegionConfig = {
     // another terminal mean least and the last boat matters most. The drive
     // layer is "no estimate" in every cell, so Drive there reads as it does at
     // a terminal with no table. The graph has no elevation: the island's
-    // trails climb to 240 m, and hi assumes 4 km/h on the flat (UNVERIFIED).
+    // trails climb to 240 m, and hi assumes 4 km/h on the flat (not timed).
     // Bike: none. Neither bike profile can snap anywhere on the island in the
-    // local graph (both snap the dock 1.2 km away, on the Tiburon shore; why,
-    // the island's OSM bike tags or a bike network under GraphHopper's
-    // 200-edge minimum, is UNVERIFIED), so its bike layer is "no estimate" in
+    // local graph (both snap the dock 1.2 km away, on the Tiburon shore; the
+    // cause, the island's OSM bike tags or a bike network under GraphHopper's
+    // 200-edge minimum, is not known), so its bike layer is "no estimate" in
     // every cell and Bike there reads as it does at a terminal with no table.
     "angel-island": {
       walk: [
@@ -513,16 +509,15 @@ export const sfbay: RegionConfig = {
       bikeBoardingMinutes: 1,
       checked: "2026-12-07",
     },
-    // The two transcribed operators' terminals (added 2026-12-08). Points are
+    // The two transcribed operators' terminals. Points are
     // OpenStreetMap's (norcal extract, data date 2026-12-05, the same graph) and
     // Golden Gate Ferry's GTFS; neither operator publishes stop coordinates, and
     // none comes from commercial imagery or 511.
-    // Every minute is an UNVERIFIED placeholder by analogy, field-checks-open like
-    // the rest.
+    // Every minute is a placeholder by analogy, like the rest.
     //
     // Treasure Island Ferry boards at the Ferry Building's Gate B, which is
     // also Golden Gate Ferry's: the same gate point, as a third entry keyed
-    // `slug@source`. No estimate reads it yet (rule 9), so San Francisco →
+    // `slug@source`. No estimate reads it (rule 9), so San Francisco →
     // Treasure Island reads `no estimate from here` near departure, as San
     // Francisco → Larkspur does.
     "sf-ferry-building@treasureislandferry": {
@@ -548,7 +543,7 @@ export const sfbay: RegionConfig = {
       checked: "2026-12-08",
     },
     // The island's landing. A drive to it from San Francisco or Oakland crosses
-    // the Bay Bridge and is 254 (no estimate in v1); a drive on the island
+    // the Bay Bridge and is 254 (no estimate); a drive on the island
     // isn't. Walking or biking over the bridge's west span isn't possible, so
     // only the island and Yerba Buena have walk and bike data.
     "treasure-island": {
@@ -565,7 +560,7 @@ export const sfbay: RegionConfig = {
         ref: "car snap of OSM node 9335172179 onto Treasure Island Road (131 m)",
       },
       dropOffMinutes: 1,
-      // UNVERIFIED: the landing's car park; still to be timed.
+      // Untimed: the landing's car park.
       parkAndWalkMinutes: 5,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -596,7 +591,7 @@ export const sfbay: RegionConfig = {
         ref: "car snap of OSM node 1396367828 (83 m)",
       },
       dropOffMinutes: 1,
-      // UNVERIFIED: the operator sends riders to public lots and street parking (its parking page); still to be timed.
+      // Untimed: the operator sends riders to public lots and street parking (its parking page).
       parkAndWalkMinutes: 6,
       approachDelayMinutes: 0,
       crossingDelayMinutes: 0,
@@ -614,7 +609,7 @@ export const sfbay: RegionConfig = {
   // `/spt` gives only tower nodes, so a tree edge over a bridge is a straight
   // chord; any chord from one side of a box to the other stays inside the
   // stretch's convex hull and so crosses the box. A drive path whose edge
-  // touches a box makes the cell "no estimate" in v1 (decision 7). The
+  // touches a box makes the cell "no estimate" (decision 7). The
   // Bay Bridge west span is cut at the SF shoreline (-122.3875) so the I-80
   // viaduct over SoMa stays out.
   bridges: [

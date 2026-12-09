@@ -68,7 +68,7 @@ import { pool, type GraphHopper } from "./travel-gh.ts";
 
 /** GraphHopper release the pipeline is written against, and the sha1 of the jar it was checked with. */
 export const GRAPHHOPPER_VERSION = "11.1";
-/** UNVERIFIED against Maven Central's .sha1 (not downloaded): the local jar's sha1 on 2026-12-06. */
+/** The local jar's sha1 on 2026-12-06 (not compared with Maven Central's .sha1). */
 export const GRAPHHOPPER_JAR_SHA1 = "6e6c173c2b46cb0a3c1df124b2144d557931597e";
 /** Geofabrik's Northern California extract (the file downloaded for the build). */
 export const EXTRACT_URL = "https://download.geofabrik.de/north-america/us/california/norcal-latest.osm.pbf";
@@ -242,7 +242,7 @@ const label = (mode: TravelMode, p: AccessPoint, i: number): string =>
 
 /**
  * Step 3: `/route` from the point to one 30 m away and read where the profile
- * snaps it (the same profile-aware snap filter as `/spt`, UNVERIFIED);
+ * snaps it (taken to be the same profile-aware snap filter as `/spt`);
  * `/nearest` is logged beside it.
  */
 export async function snapCheck(

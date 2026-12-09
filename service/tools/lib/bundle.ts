@@ -41,7 +41,7 @@ export const LICENSE_NOTES: Record<string, string> = {
   sfbayferry: LICENSE_NOTE,
   goldengateferry:
     "Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given.",
-  // The two transcribed operators (2026-12-08): their schedules are copied from the operators' pages.
+  // The two transcribed operators: their schedules are copied from the operators' pages.
   angelislandferry:
     "Angel Island Tiburon Ferry schedule, transcribed from the operator's published schedule page (the operator publishes no GTFS feed). Attribution given.",
   treasureislandferry:

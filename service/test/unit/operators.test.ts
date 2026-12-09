@@ -38,8 +38,8 @@ import { fake511, MON_1650 } from "./helpers.ts";
 /** Monday 2026-12-07, 09:00 PST: inside the fixture feed's own calendar. */
 const NOW = parseInstant("2026-12-07T09:00:00-08:00");
 /**
- * The two operators whose feeds are downloaded. The region also has two transcribed operators
- * (added 2026-12-08), which test/unit/transcription.test.ts covers; these tests are about feeds.
+ * The two operators whose feeds are downloaded. The region also has two transcribed operators,
+ * which test/unit/transcription.test.ts covers; these tests are about feeds.
  */
 const both: RegionConfig = (() => {
   const all = regionById("sfbay", "development")!;
@@ -112,9 +112,9 @@ const terminal = (s: Snapshot, id: string) => s.catalog.terminals.find((t) => t.
 const ggOp = (s: Snapshot) => s.meta.schedule.operators!.find((o) => o.id === "goldengateferry")!;
 const hm = (iso: string | null) => (iso ?? "").slice(11, 16);
 /**
- * Golden Gate as it was until 2026-12-07: listed for local development only.
- * The switch itself is tested on this copy, so the tests keep working
- * whichever deployments the real config lists.
+ * Golden Gate listed for local development only. The switch itself is tested
+ * on this copy, so the tests keep working whichever deployments the real
+ * config lists.
  */
 const ggOff: SourceConfig = { ...gg, enabledIn: ["development"] };
 const sfbayOff: RegionConfig = { ...sfbay, sources: [sb, ggOff] };
@@ -122,7 +122,7 @@ const sfbayOff: RegionConfig = { ...sfbay, sources: [sb, ggOff] };
 describe("which sources a deployment sees (enabledIn)", () => {
   it("Golden Gate is on in production, staging and development, and off when the environment is unknown", () => {
     const ids = (env?: string) => regionById("sfbay", env)!.sources.map((s) => s.id);
-    // The two transcribed operators are on in every deployment too (turned on 2026-12-08, on a branch).
+    // The two transcribed operators are on in every deployment too.
     const all = ["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"];
     expect(ids("production")).toEqual(all);
     expect(ids("staging")).toEqual(all);
@@ -310,7 +310,7 @@ describe("which sources a deployment sees (enabledIn)", () => {
   });
 
   it("the static import runs once a day, after the last boat: no afternoon run that could cut today's sailings", async () => {
-    // One run a day is what is deployed. A daytime run no longer cuts today's
+    // One run a day is what is deployed. A daytime run doesn't cut today's
     // sailings when it finds a feed that starts tomorrow (source-copies.test.ts);
     // adding one moves this pin with it.
     expect(STATIC_CRON).toBe("17 10 * * *");
@@ -726,7 +726,7 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
   });
 
   it("a short row in the feed's last week is an event, never the standing pattern", async () => {
-    // The reviewer's probe: the regular rows plus a one-week row (an event or a
+    // The regular rows plus a one-week row (an event or a
     // special week) that is still running when the calendar ends. Its trip must
     // not be invented on every carried weekday.
     const special = (start: string) => {
@@ -765,7 +765,7 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
   });
 
   it("a feed_info that ends before calendar.txt: the feed's calendar and exceptions decide up to its last date", async () => {
-    // The reviewer's probe, on the fixture's dates: calendar.txt runs to
+    // On the fixture's dates: calendar.txt runs to
     // 2026-12-31, calendar_dates removes 2026-12-24, feed_info ends 2026-12-20.
     // Carrying must not start on 12-21 and publish the 24th as a service day.
     const base = editTable(ggFeed(), "calendar.txt", (l) =>
@@ -836,7 +836,7 @@ describe("standing schedule: a lapsed feed calendar blocks nothing, and says wha
   });
 
   it("the import warns about a carried weekday holiday the config doesn't list", async () => {
-    // The reviewer's probe: `through` moved to 2027-03-01, holidays untouched.
+    // `through` moved to 2027-03-01, holidays untouched.
     const moved: SourceConfig = { ...gg, standingSchedule: { ...gg.standingSchedule!, through: "2027-03-01" } };
     const s = await run({ gg: moved });
     expect(s.meta.warnings.filter((w) => w.includes("holiday list doesn't mention"))).toEqual([

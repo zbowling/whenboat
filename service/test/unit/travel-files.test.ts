@@ -81,7 +81,7 @@ const PASSED: ValidationReport = {
   },
   landmarks: { checked: 0, pending: [], unset: [], skipped: [], failures: [], passed: true },
 };
-/** The field checks still open: no ground truth yet, one landmark unplaced and one placeholder range. */
+/** Field checks open: no ground truth, one landmark unplaced and one placeholder range. */
 const FIELD_CHECKS_LEFT: ValidationReport = {
   passed: false,
   graph: [graphCheck("walk"), graphCheck("drive")],

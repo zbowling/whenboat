@@ -40,8 +40,8 @@ const MON_0217 = at("2026-12-07T02:17:00-08:00");
 const MON_1417 = at("2026-12-07T14:17:00-08:00");
 
 /**
- * The two operators whose feeds are downloaded. The region also has two transcribed operators
- * (added 2026-12-08), which test/unit/transcription.test.ts covers; these tests are about feeds.
+ * The two operators whose feeds are downloaded. The region also has two transcribed operators,
+ * which test/unit/transcription.test.ts covers; these tests are about feeds.
  */
 const both: RegionConfig = (() => {
   const all = regionById("sfbay", "development")!;

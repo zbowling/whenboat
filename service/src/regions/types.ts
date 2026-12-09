@@ -186,15 +186,14 @@ export interface RegionConfig {
    * (`npm run travel`); part of the table version hash.
    */
   access?: Record<string, TerminalAccess>;
-  /** Toll bridges: a drive path through one of these boxes makes the cell "no estimate" in v1. */
+  /** Toll bridges: a drive path through one of these boxes makes the cell "no estimate". */
   bridges?: TollBridge[];
 }
 
 /**
- * Where an access point came from. Never digitised from Google, Apple, Bing or
- * any other commercial imagery: points come only from OpenStreetMap, the
- * operators' GTFS feeds or a survey, so the table stays OpenStreetMap-derived
- * data under ODbL.
+ * Where an access point came from: OpenStreetMap, an operator's GTFS feed or a
+ * survey. Never digitised from Google, Apple, Bing or any other commercial
+ * imagery.
  */
 export type AccessSource = "osm" | "survey" | "gtfs";
 
@@ -245,7 +244,7 @@ export interface LineWindow {
   to: string;
 }
 
-/** All minutes are UNVERIFIED placeholders until they are set (decision 5). */
+/** The minutes are placeholders from the spec's table (decision 5). */
 export interface TerminalAccess {
   /** Every boarding gate. Walking routes to each; the table takes lo = min and hi = max over gates. */
   walk: AccessPoint[];
@@ -265,8 +264,7 @@ export interface TerminalAccess {
   crossingDelayMinutes: number;
   /**
    * The boarding line on busy boats, added to a driver's leave-by wherever
-   * parking is (never to the band). Absent: none. PROVISIONAL (decision
-   * 2026-12-07).
+   * parking is (never to the band). Absent: none.
    */
   line?: LineWindow[];
   /**
@@ -280,8 +278,8 @@ export interface TerminalAccess {
   bike?: AccessPoint[] | null;
   /**
    * Bike: dismount and wheel the bike to the bike line, added to both bounds
-   * of the bike band as drop-off and parking are to a drive's. Absent: 1.
-   * PROVISIONAL (open question B1a).
+   * of the bike band as drop-off and parking are to a drive's. Absent: 1
+   * (open question B1a).
    */
   bikeBoardingMinutes?: number;
   /** Date the points were last checked against their sources (YYYY-MM-DD). */

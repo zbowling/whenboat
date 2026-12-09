@@ -122,7 +122,7 @@ export class S3Store implements ObjectStore {
     return unquote(res.headers.get("ETag"));
   }
 
-  /** Unconditional: R2's support for If-Match on DeleteObject is UNVERIFIED, so no deleteIfUnchanged. */
+  /** Unconditional: R2's S3 API isn't relied on to honor If-Match on DeleteObject, so no deleteIfUnchanged. */
   async delete(keys: string[], opts: DeleteOptions = {}): Promise<void> {
     for (const key of keys) {
       if (opts.proceed && !opts.proceed()) return;
