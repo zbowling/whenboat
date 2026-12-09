@@ -8,8 +8,10 @@ import dev.whenboat.app.ui.BrowseRoute
 import dev.whenboat.app.ui.FootnoteLink
 import dev.whenboat.app.ui.HereInputs
 import dev.whenboat.app.ui.MainUiState
+import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
+import dev.whenboat.app.ui.timetableUiState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Fix
 import dev.whenboat.core.engine.OffReason
@@ -218,6 +220,31 @@ class HereModelTest {
         assertEquals("leave now · might make it", row.leave)
         assertEquals(true, row.enabled)
         assertEquals(false, typed(at1648).rows.first { it.leave.startsWith("past") || it.sailingId == row.sailingId }.reach)
+    }
+
+    /**
+     * The full timetable on the main screen's pair reads each boat as the main
+     * screen does (store review 2026-12-09: the main screen said `leave now ·
+     * might make it`, the timetable `past leave time`; Apple's timetable lists
+     * the main screen's own state). Another pair is typed.
+     */
+    @Test
+    fun theTimetableReadsTheMainScreensRowsWithItsLocation() {
+        val at1648 = parseInstant("2026-12-07T16:48:00-08:00")
+        val inputs = inputs(at1648, here = HereInputs(located(at1648), LocationAccess.Precise))
+        val m = mainUiState(inputs, null)
+        val route = assertNotNull(m.route)
+        val row = m.rows.first()
+        assertEquals("leave now · might make it", row.leave)
+        val listed = timetableUiState(inputs, route.from.id, route.to.id, null, m).sections.flatMap { it.rows }
+        val shown = listed.first { it.sailingId == row.sailingId }
+        assertEquals("leave now · might make it", shown.middle)
+        assertEquals(RowState.PastLeaveTime, shown.state)
+        assertEquals(true, shown.enabled)
+        for (r in m.rows) assertEquals(r.leave, listed.first { it.sailingId == r.sailingId }.middle)
+        // The other direction is not the main screen's pair: typed, no location.
+        val back = timetableUiState(inputs, route.to.id, route.from.id, null, m)
+        assertEquals(timetableUiState(inputs(at1648, Demo.settings), route.to.id, route.from.id, null).sections, back.sections)
     }
 
     @Test

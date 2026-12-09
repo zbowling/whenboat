@@ -380,11 +380,22 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
 
 - **Engine:** `computeAnswer(dayBoard).rows`, `dateLine`, `dayLabel`,
   `connections`, `CONNECTIONS_NOTE`.
+- **Rows read as the main screen's:** on the main screen's own pair,
+  `timetableUiState(…, main)` takes that screen's plan (a pace from here
+  included) and its `here`, so a boat location calls `leave now · might
+  make it` or `can't walk there in time` says so in the timetable too, and
+  opens the reminder sheet as the main row does. This matches Apple, whose
+  timetable lists the main screen's own `ClockState`, and the web board,
+  whose timetable takes the answer's own rows. Before 2026-12-09 Android's
+  timetable said `past leave time` beside the main screen's `might make
+  it`. Any other pair uses the typed plan without location.
 - **Code:** `app/ui/TimetableScreen.kt`, `TimetableModel.kt`;
   `app/data/ConnectionRules.kt` (the rule lives in the app until the
   catalog publishes it).
 - **Tests:** `TimetableReviewTest`, `ConnectionsTest`,
-  `ConnectionScreenshotTest`; WS `WoodstockConnectionsTest`.
+  `ConnectionScreenshotTest`,
+  `HereModelTest.theTimetableReadsTheMainScreensRowsWithItsLocation`; WS
+  `WoodstockConnectionsTest`, `WoodstockTimetableHereTest`.
 
 ### Reminder sheet
 

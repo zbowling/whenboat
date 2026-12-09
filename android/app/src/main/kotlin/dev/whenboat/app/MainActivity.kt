@@ -418,7 +418,8 @@ private fun Root(vm: AppViewModel) {
                     words = rememberChromeWords(),
                     lang = rememberEngineLanguage(),
                 )
-            val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date), screen.from, screen.to, snapshot)
+            // The main screen's plan and location for its own pair, so a row reads as it does there.
+            val state = variantTimetable(timetableUiState(inputs, screen.from, screen.to, date, main), screen.from, screen.to, snapshot)
             shownAdvisory = state.advisory
             LaunchedEffect(state.nextChange, profile) {
                 val next = state.nextChange ?: return@LaunchedEffect

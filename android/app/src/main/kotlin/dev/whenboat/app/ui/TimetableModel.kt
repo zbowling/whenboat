@@ -5,6 +5,7 @@ import dev.whenboat.core.engine.ConnectionRow
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.EstimateKind
 import dev.whenboat.core.engine.Evaluated
+import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
@@ -52,7 +53,11 @@ data class TimetableRowUi(
     val state: RowState,
     /** `5:00 PM` when a reminder is armed for this sailing. */
     val reminderAt: String?,
-    /** Opens the reminder sheet: catchable sailings and armed ones. */
+    /**
+     * Opens the reminder sheet: catchable sailings, armed ones, and those
+     * location says the rider might make or can't reach (as on the main
+     * screen: the rider may know better).
+     */
     val enabled: Boolean,
     val spoken: String,
     /** How that reminder can actually arrive (only meaningful with [reminderAt]). */
@@ -135,7 +140,12 @@ private fun armedFor(
     return time(Instant.ofEpochMilli(reminder.fireAt)) to reminderDelivery(reminder, inputs.silencedSounds, inputs.backgroundRestricted)
 }
 
-/** The row state a row of the engine's [kind] is drawn in (the reach classes need location, which the timetable never has). */
+/**
+ * The row state a row of the engine's [kind] is drawn in. Location's reach
+ * classes (`leave now · might make it`, `can't walk there in time`) are past
+ * their leave time too, as on the main screen; the timetable has them when it
+ * lists the main screen's own pair ([MainUiState.here]).
+ */
 private fun rowState(kind: RowKind): RowState =
     when (kind) {
         RowKind.Leave -> RowState.Catchable
@@ -145,6 +155,9 @@ private fun rowState(kind: RowKind): RowState =
         RowKind.NoDropOff -> RowState.NoDropOff
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt, RowKind.Departed -> RowState.PastLeaveTime
     }
+
+/** Location's `leave now · might make it` and `can't walk there in time`. */
+private fun RowKind.isReach(): Boolean = this == RowKind.MightMakeIt || this == RowKind.CantMakeIt
 
 /** A sailing still in port, the engine's row words for it, and its connection line if it has one. */
 private data class Listed(
@@ -193,7 +206,7 @@ private fun row(
         middle = middle,
         state = st,
         reminderAt = reminderAt,
-        enabled = st == RowState.Catchable || reminderAt != null,
+        enabled = st == RowState.Catchable || reminderAt != null || words.kind.isReach(),
         spoken = spoken,
         reminderDelivery = delivery,
         connection = link?.label,
@@ -323,20 +336,47 @@ private fun connectionsOn(
     return connections(shown, ferries, rule, inputs.clock, inputs.lang).filter { it.label != null }.associateBy { it.sailingId }
 }
 
+/** What the rows are worked out with: the plan, and the location the main screen used for this pair (else none). */
+private data class RowBasis(
+    val plan: Plan,
+    val here: Here?,
+)
+
+/**
+ * The main screen's plan (a pace from here included) and location when
+ * [main] shows this pair, else the typed plan and no location.
+ */
+private fun rowBasis(
+    inputs: UiInputs,
+    fromId: String,
+    toId: String,
+    main: MainUiState?,
+): RowBasis {
+    val answered = main?.route?.takeIf { it.from.id == fromId && it.to.id == toId }
+    return if (answered != null) {
+        RowBasis(answered.plan, main.here)
+    } else {
+        val typed = planFor(inputs.settings, fromId, toId, inputs.now, inputs.snapshot.timeZone, inputs.lineFrom(fromId), inputs.trips)
+        RowBasis(typed.first, null)
+    }
+}
+
 private fun section(
     inputs: UiInputs,
     route: BrowseRoute,
-    plan: Plan,
+    basis: RowBasis,
     date: String,
     today: String,
     onBoard: OnBoard? = null,
 ): TimetableSection {
+    val (plan, here) = basis
     val board = inputs.snapshot.dayBoard(route.from, route.to, date, inputs.now)
     val evaluated = board?.sailings.orEmpty().map { evaluate(it, inputs.now, plan) }
-    // The engine's row words for this day's board (typed plan, no location): one per sailing still in port.
+    // The engine's row words for this day's board, with the main screen's plan and location for its own pair
+    // (else the typed plan, no location): one per sailing still in port.
     val words =
         board
-            ?.let { computeAnswer(it, inputs.now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang).rows }
+            ?.let { computeAnswer(it, inputs.now, plan, inputs.deviceZone, inputs.clock, here = here, lang = inputs.lang).rows }
             .orEmpty()
             .associateBy { it.sailingId }
     // Like the main list: a boat stays listed until it has really left (a fresh delay keeps it).
@@ -392,31 +432,39 @@ private fun nextRowChange(
  * The full timetable: one section per cached, verified service date from today
  * on. Yesterday's service date is included only while one of its boats (past
  * midnight) is still in port.
+ *
+ * Opened on the pair the main screen shows ([main]), its rows are worked out
+ * with that screen's plan (a pace from here included) and its location, so a
+ * row reads as it does there (`5:26  leave now · might make it`, never `past
+ * leave time` beside it), as Apple's timetable lists the main screen's own
+ * state. Another pair gets the typed plan and no location.
  */
 fun timetableUiState(
     inputs: UiInputs,
     fromId: String,
     toId: String,
     focusDate: String?,
+    main: MainUiState? = null,
 ): TimetableUiState {
     val snapshot = inputs.snapshot
-    val plan = planFor(inputs.settings, fromId, toId, inputs.now, inputs.snapshot.timeZone, inputs.lineFrom(fromId), inputs.trips).first
+    val basis = rowBasis(inputs, fromId, toId, main)
+    val plan = basis.plan
     val today = snapshot.today(inputs.now)
     val route = BrowseRoute(fromId, toId)
     val dates = snapshot.browsableDates(inputs.now)
     val onBoard = boatYoureOn(inputs, route, dates.filter { it >= addDays(today, -1) && it <= today })
     val listed =
         dates
-            .map { section(inputs, route, plan, it, today, onBoard) }
+            .map { section(inputs, route, basis, it, today, onBoard) }
             .filter { (it.date >= today || it.hasUpcoming) && !it.allDeparted }
     // Nothing verified for today (an expired or unverified timetable) still gets
     // its one honest line, and the list says where the saved days stop.
     val sections =
         buildList {
-            if (today !in dates) add(section(inputs, route, plan, today, today))
+            if (today !in dates) add(section(inputs, route, basis, today, today))
             addAll(listed)
             val after = dates.lastOrNull()?.let { addDays(it, 1) }
-            if (after != null && after > today) add(section(inputs, route, plan, after, today))
+            if (after != null && after > today) add(section(inputs, route, basis, after, today))
         }.distinctBy { it.date }
             .sortedBy { it.date }
     val from = snapshot.terminal(fromId)

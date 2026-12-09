@@ -1,0 +1,48 @@
+package dev.whenboat.app.woodstock
+
+import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.variant.variantTimetable
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The full timetable reads each boat as the main screen does (store review
+ * 2026-12-09): with location in use the main screen said `5:26  leave now ·
+ * might make it` while the timetable, worked out without location, said
+ * `5:26  past leave time`. iPhone's timetable lists the main screen's own
+ * state, so it agreed with the main screen. Over a run of minutes around the
+ * 5:04 and 5:26 shuttles, every row the main screen shows has the same words
+ * in the timetable, and a row location calls `might make it` still opens the
+ * reminder sheet there too.
+ */
+class WoodstockTimetableHereTest {
+    @Test
+    fun theTimetableReadsEachBoatAsTheMainScreenDoes() {
+        var reach = 0
+        for (minute in 0..40) {
+            val now = ShuttleFixture.TUE.minusSeconds(20L * 60).plusSeconds(minute * 60L)
+            val inputs = ShuttleFixture.tripScene(ShuttleFixture.aWalkAway, now = now)
+            val main = ShuttleFixture.main(inputs)
+            val route = main.route ?: continue
+            val timetable =
+                variantTimetable(
+                    timetableUiState(inputs, route.from.id, route.to.id, null, main),
+                    route.from.id,
+                    route.to.id,
+                    inputs.snapshot,
+                )
+            val listed = timetable.sections.flatMap { it.rows }.associateBy { it.sailingId }
+            for (row in main.rows) {
+                val shown = listed[row.sailingId] ?: continue
+                assertEquals(row.leave, shown.middle, "$now: ${row.departs}")
+                assertEquals(row.state, shown.state, "$now: ${row.departs}")
+                if (row.reach) {
+                    reach++
+                    assertTrue(shown.enabled, "$now: ${row.departs} opens the reminder sheet")
+                }
+            }
+        }
+        assertTrue(reach > 0, "the run has a row location calls might make it or can't make it")
+    }
+}
