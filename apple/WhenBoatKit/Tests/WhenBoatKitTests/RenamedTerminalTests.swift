@@ -284,7 +284,8 @@ struct RenamedTerminalTests {
     /// tapped alert's pair is read through it before it is shown.
     @Test func theAppFollowsArmedRemindersAndTappedAlerts() throws {
         let scheduler = HereSourceChecks.code(try HereSourceChecks.read("Shared/App/ReminderScheduler.swift"))
-        let followed = "saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current"
+        // `named: labels`: the words name the terminals as the app shows them (WoodstockTests).
+        let followed = "saved, following: store.terminals, named: labels, now: now, style: style, lang: EngineLanguage.current"
         #expect(scheduler.contains("ReminderPlanner.reconcile(\n                \(followed)"))
         #expect(scheduler.contains("ReminderPlanner.deliver(\n            \(followed)"))
         #expect(!scheduler.contains("store.board(from: saved.from.id"), "never a board by the ids as saved")

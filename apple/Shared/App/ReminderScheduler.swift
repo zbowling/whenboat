@@ -238,11 +238,11 @@ final class ReminderScheduler {
             guard !reminders.changed(since: start).contains(saved.key) else { continue }
             // Its terminals as the timetable names them now: one armed before a
             // rename is found on the new pair's board and re-keyed there.
+            // Its words name the terminals as the app shows them (Woodstock's dock labels), as when it was armed.
             let out = ReminderPlanner.reconcile(
-                saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
+                saved, following: store.terminals, named: labels, now: now, style: style, lang: EngineLanguage.current
             ) {
-                // Named as the app shows them (Woodstock's dock labels), as when it was armed.
-                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)?.named(labels)
+                store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
             }
             await carryOut(out, for: saved, pass: &pass, now: now, lost: !pending.contains(saved.key), allowed: allowed)
         }
@@ -407,11 +407,12 @@ final class ReminderScheduler {
         if key.hasPrefix(HeadsUpPlanner.identifierPrefix) { return .present(nil) }
         guard let saved = ReminderPlanner.delivered(key, armed: armed, carried: carried) else { return .present(nil) }
         let labels = AppConfig.current.terminalLabels
+        // Its words name the terminals as the app shows them (Woodstock's dock
+        // labels), as when it was armed, with a board for the pair or without one.
         let out = ReminderPlanner.deliver(
-            saved, following: store.terminals, now: now, style: style, lang: EngineLanguage.current
+            saved, following: store.terminals, named: labels, now: now, style: style, lang: EngineLanguage.current
         ) {
-            // Named as the app shows them (Woodstock's dock labels), as when it was armed.
-            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)?.named(labels)
+            store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: now)
         }
         let r = out.rekey.map(saved.rekeyed) ?? saved
         switch out.action {

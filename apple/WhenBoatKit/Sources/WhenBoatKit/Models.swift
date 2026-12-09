@@ -139,6 +139,19 @@ extension DepartureBoard {
     }
 }
 
+extension ArmedReminder {
+    /// The reminder with its two terminals as an app names them on screen
+    /// (`TerminalRef.named`: Woodstock's dock labels), for the words alone.
+    /// The key, ids and official names are unchanged; unchanged without labels.
+    public func named(_ labels: [String: String]) -> Self {
+        guard !labels.isEmpty else { return self }
+        var r = self
+        r.from = from.named(labels)
+        r.to = to.named(labels)
+        return r
+    }
+}
+
 // MARK: Offline data files
 
 public struct DayStop: Codable, Hashable, Sendable {

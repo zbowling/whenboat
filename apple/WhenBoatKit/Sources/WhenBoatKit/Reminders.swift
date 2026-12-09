@@ -174,25 +174,32 @@ public enum ReminderPlanner {
     /// and the new terminals, so the saved reminder, its OS request and the
     /// row's bell all move to the ids the timetable uses now. Without a
     /// rename this is `reconcile` on the reminder as saved.
+    ///
+    /// `labels`: the names the app gives terminals on screen, keyed by id
+    /// (Woodstock's dock labels; empty in WhenBoat). The words are planned
+    /// on the board and the reminder `named` with them, so a moved alert's
+    /// notice says what the rows say, with a board or without one. Ids, keys
+    /// and the terminals a rekey carries stay the data's.
     public static func reconcile(
-        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String = "en",
-        board: (_ from: String, _ to: String) -> DepartureBoard?
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, named labels: [String: String] = [:], now: Date,
+        style: ClockStyle, lang: String = "en", board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> ReminderReconcile {
         let r = saved.following(catalog)
         let b = board(r.from.id, r.to.id)
-        var out = reconcile(r, board: b, now: now, style: style, lang: lang)
+        var out = reconcile(r.named(labels), board: b?.named(labels), now: now, style: style, lang: lang)
         out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
         return out
     }
 
-    /// `deliver` for the same reminder: see `reconcile(_:following:…)`.
+    /// `deliver` for the same reminder: see `reconcile(_:following:named:…)`.
+    /// With `labels` the body names the terminals as shown, with no board too.
     public static func deliver(
-        _ saved: ArmedReminder, following catalog: TerminalCatalog?, now: Date, style: ClockStyle, lang: String = "en",
-        board: (_ from: String, _ to: String) -> DepartureBoard?
+        _ saved: ArmedReminder, following catalog: TerminalCatalog?, named labels: [String: String] = [:], now: Date,
+        style: ClockStyle, lang: String = "en", board: (_ from: String, _ to: String) -> DepartureBoard?
     ) -> ReminderDelivery {
         let r = saved.following(catalog)
         let b = board(r.from.id, r.to.id)
-        var out = deliver(r, board: b, now: now, style: style, lang: lang)
+        var out = deliver(r.named(labels), board: b?.named(labels), now: now, style: style, lang: lang)
         out.rekey = followed(out.rekey, saved: saved, as: r, board: b)
         return out
     }
