@@ -560,6 +560,17 @@ prescan() {
     $UI edges "$XML" "$PKG" "$STATUS_BOTTOM" 2160 >/dev/null 2>&1 || true
   done
 }
+# to_top: the list moved down until it moves no more (its top).
+to_top() {
+  local i before
+  for i in 1 2 3 4 5 6; do
+    dump
+    before=$(grep -o 'bounds="[^"]*"' "$XML" | md5)
+    nudge_down 1200
+    [ "$(grep -o 'bounds="[^"]*"' "$XML" | md5)" = "$before" ] && return 0
+  done
+  return 0
+}
 # settle_main: a main screen's edges with its header kept if any place
 # allows it, else scrolled up past the header (the row at the bottom shown
 # whole, the header wholly gone: never half of either).
@@ -758,32 +769,32 @@ scene() {
       # Exactly one widget in every language: a fresh launcher (no widget kept
       # from the last language, none lost to its framework restart; the
       # launcher's widgets don't show in a UI dump, so they can't be counted),
-      # then the app pins its own.
+      # then the widget from the launcher's own picker, by its resource ids
+      # (any language), for both apps: the launcher places it on its first
+      # free row, under the date (At a Glance). WhenBoat's `Add the widget`
+      # row in Settings pinned it on the top row instead, right under the
+      # status bar and with no date (2026-12-09); Woodstock has no such row.
       A shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
       A shell input keyevent HOME
       sleep 4
-      if [ "$FLAVOR" = woodstock ]; then
-        # Woodstock's settings have no `Add the widget` row: the launcher's own
-        # widget picker, by its resource ids (any language).
-        pick_widget Woodstock || fail step-widget-picker
-      else
-        launch
-        to_main
-        settings_open
-        scroll_to_str add_widget
-        sleep 3
-        # The launcher's confirmation, in the system language: its last labelled button.
-        dump
-        if xy=$($UI confirm "$XML" "$PKG"); then
-          # shellcheck disable=SC2086
-          A shell input tap $xy
-        else
-          tap_text "Add to home screen" 2 pin-confirm || true
-        fi
-        sleep 2
-      fi
+      pick_widget "$(str app_name)" || fail step-widget-picker
       A shell input keyevent HOME
       sleep 6
+      # The widget's own box clear of the status bar, by 40 px or more (found
+      # by its ferry's words, the last of the scene's shot checks).
+      local word wtop=-1 i
+      word=$(python3 -I "$HERE/store-expect.py" "$REPO" "$LANG_ID" "$FLAVOR" android widget shot | tail -1 | cut -f1)
+      for i in 1 2 3 4 5 6 7 8 9 10; do
+        dump
+        wtop=$($UI widgettop "$XML" "$word") && break
+        wtop=-1
+        sleep 2
+      done
+      echo "   widget top $wtop (status bar $STATUS_BOTTOM)" >&2
+      if [ "$wtop" -lt $((STATUS_BOTTOM + 40)) ]; then
+        cp "$XML" "$OUT/raw/$TAG-widget-top.xml"
+        fail widget-under-status-bar
+      fi
       shot "$file" widget ;;
     timetable)
       relaunch
@@ -791,6 +802,11 @@ scene() {
       scroll_to_str full_timetable
       sleep 2
       prescan
+      # Then back to the top (the title, the connections caveat and today's
+      # header), so the solver's nearest clean place is the one nearest the
+      # top in every language: en, es, vi and tl had scrolled the caveat and
+      # header away while zh-Hant and zh-Hans showed them (2026-12-09).
+      to_top
       SETTLE_SOLVE=1 settle_edges
       shot "$file" timetable
       A shell input keyevent BACK ;;

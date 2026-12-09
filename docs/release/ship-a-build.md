@@ -274,9 +274,14 @@ share one height, that height; a row clipped at an edge whose height isn't
 known is cut (Woodstock's timetable rows are one, two or three lines tall,
 and a clipped three-line row can look like a whole one-line row), so the
 timetable is first moved two screens down and back to see every row whole,
-and then moved straight to the nearest place where no row is cut, worked
-out from one dump (`store-android-ui.py solve`): step by step, Woodstock's
-zh-Hans timetable went 40 moves without meeting one.
+then back to its top (the title, the connections caveat and today's
+header), and then moved straight to the nearest place where no row is cut,
+worked out from one dump (`store-android-ui.py solve`): step by step,
+Woodstock's zh-Hans timetable went 40 moves without meeting one. From the
+top, the nearest clean place is the one nearest the top, so every language
+shows today's header and the caveat whenever a clean place allows it (en,
+es, vi and tl had scrolled them away while zh-Hant and zh-Hans showed them,
+2026-12-09).
 Up to 24 px of a list row's own padding may pass under the list's edge,
 never its text (the text sits 30 px or more inside each row; with rows of
 three heights no place showed every row to the last pixel). A sheet's last
@@ -287,7 +292,13 @@ cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
 `9:25 departed` row sat half under the header and passed;
 `store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a
 drag that coasts past one comes back to it (Woodstock's sheet once coasted
-43 pt for a 9 pt ask and hid its first card's top under the bar). A scene with no
+43 pt for a 9 pt ask and hid its first card's top under the bar). On the
+iPhone a sheet's cards (its form's cells, each with its own fill) count by
+their own frame at the top: a card whose rounded top is under the sheet's
+bar is cut even with its text whole below it (Woodstock's Spanish
+reminder, 2026-12-09, passed on its text), and no timetable row's text
+may end within 12 pt of the screen's bottom (`10:26 leave 9:53`, whole,
+sat 4 pt from it and read as running off the screen). A scene with no
 clean place is rejected (`cut-at-edge-<text>`).
 
 **A scene that fails never goes in the set**: a missing word, any failed
@@ -441,13 +452,16 @@ Known limits (2026-12-08):
 - The Android widget scene disables the emulator's own dock apps
   (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
   clears the launcher, so the dock is empty; the launcher's search bar
-  stays. The emulator is thrown away afterwards. WhenBoat pins its widget
-  from Settings (`Add the widget to your home screen`); Woodstock's
-  settings have no such row, so the script adds it from the launcher's
-  widget picker by the picker's resource ids (a long press on the home
-  screen, its second item, the `Woodstock` entry scrolled to, the preview,
-  Add), never through the picker's search, which goes through the
-  keyboard (in Chinese, Pinyin took the typed name as a composition).
+  stays. The emulator is thrown away afterwards. Both apps' widgets are
+  added from the launcher's widget picker by the picker's resource ids (a
+  long press on the home screen, its second item, the app's entry scrolled
+  to, the preview, Add), never through the picker's search, which goes
+  through the keyboard (in Chinese, Pinyin took the typed name as a
+  composition). The launcher puts it on its first free row, under the date
+  (At a Glance); WhenBoat's own `Add the widget to your home screen` pinned
+  it on the top row, right under the status bar and with no date
+  (2026-12-09), and Woodstock has no such row. The scene checks the
+  widget's own box starts 40 px or more below the status bar.
 - iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
   in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
   five, the iPhone Lock Screen excepted (the manual step above), and the

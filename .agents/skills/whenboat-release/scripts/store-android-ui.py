@@ -17,6 +17,9 @@ the same steps drive every language.
   store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
                                                              segment names: gettingThere.bike.label)
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
+  store-android-ui.py widgettop <ui.xml> <text>              the top (px) of the home-screen widget that shows
+                                                             <text>: its outermost ancestor shorter than 1200 px
+                                                             (exit 1 if no node shows it)
   store-android-ui.py confirm <ui.xml> <app package>         "x y" of a system dialog's positive
                                                              button (the last labelled one), any language
   store-android-ui.py edges <ui.xml> <package> <top> <bottom> [<required text> <required bottom>]
@@ -384,6 +387,27 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=N
     return None
 
 
+def widget_top(ui, wanted):
+    """The top of the widget around the first node whose text or description contains
+    `wanted`: the outermost of its ancestors (itself included) under 1200 px tall, so the
+    launcher's page (a screen's height) isn't taken for it. None when no node shows it."""
+    tree = ET.parse(ui)
+    parent = {c: p for p in tree.iter() for c in p}
+    wanted = spaced(wanted).strip()
+    for n, b in nodes(tree):
+        if wanted not in spaced(n.get("text")) and wanted not in spaced(n.get("content-desc")):
+            continue
+        top, m = b[1], n
+        while m in parent:
+            m = parent[m]
+            ab = [int(v) for v in re.findall(r"\d+", m.get("bounds") or "")]
+            if len(ab) != 4 or ab[3] - ab[1] >= 1200:
+                break
+            top = ab[1]
+        return top
+    return None
+
+
 def solve(ui, package, top, bottom):
     """How far to move a list's content up (negative: down) to the nearest place where
     no row of it is cut at either edge, from one dump: every row's whole box as `edges`
@@ -525,6 +549,17 @@ def selftest():
         if os.path.exists(heights.name):
             os.remove(heights.name)
 
+    # A home-screen widget: its top is its outermost ancestor under a screen's height,
+    # not the launcher's page around it.
+    f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+    f.write('<hierarchy><node package="l" class="android.widget.FrameLayout" bounds="[0,0][1080,2160]">'
+            '<node package="l" class="android.view.ViewGroup" bounds="[0,180][1080,1900]">'
+            '<node package="l" class="android.widget.FrameLayout" bounds="[42,420][1038,760]">'
+            '<node package="l" class="android.widget.TextView" text="10:10 ferry" bounds="[90,600][600,660]"/>'
+            "</node></node></node></hierarchy>")
+    f.close()
+    if widget_top(f.name, "10:10 ferry") != 420:
+        return f"a widget's top isn't its own box's: {widget_top(f.name, '10:10 ferry')}"
     # The pill 7 px under the status bar, its text whole: cut. Below it, clear: whole.
     cut = edges(main_screen(67), "p", 74, 2097)
     if not cut or cut[0] != "top" or cut[4] != "Towards Oakland":
@@ -594,6 +629,11 @@ def main(a):
         before = {label(n): b[1] for n, b in nodes(a[1]) if label(n)}
         moves = sorted(before[label(n)] - b[1] for n, b in nodes(a[2]) if label(n) in before)
         print(moves[len(moves) // 2] if moves else 0)
+    elif a[0] == "widgettop":
+        t = widget_top(a[1], a[2])
+        if t is None:
+            sys.exit(1)
+        print(t)
     elif a[0] == "dump":
         for n, b in nodes(a[1]):
             s = (n.get("text") or "") + (" [" + n.get("content-desc") + "]" if n.get("content-desc") else "")
