@@ -88,7 +88,7 @@ internal fun LocationSection(
         // Stored as null until the rider sets it: until then the terminal's usual value applies.
         val parking = settings.browse.parkingMinutes ?: location.usualParking
         if (settings.browse.mode == AccessMode.Drive && parking != null) {
-            Stepper(stringResource(R.string.parking_minutes), parking, "min", { v ->
+            Stepper(stringResource(R.string.parking_minutes), parking, { v ->
                 update { it.copy(browse = it.browse.copy(parkingMinutes = v)) }
             })
         }

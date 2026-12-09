@@ -474,7 +474,7 @@ private fun WindowEditor(
         }
     }
     val minutesBy = stringResource(R.string.minutes_by, w.mode.wire)
-    Stepper(minutesBy, w.minutes, "min", { onChange(w.copy(minutes = it)) }, min = 0, spokenLabel = spoken(minutesBy))
+    Stepper(minutesBy, w.minutes, { onChange(w.copy(minutes = it)) }, min = 0, spokenLabel = spoken(minutesBy))
     if (w.mode == AccessMode.Drive) {
         Text(stringResource(R.string.drive_question), Modifier.padding(top = 8.dp), style = WB.type.body, color = WB.colors.ink)
         Column(Modifier.selectableGroup()) {
@@ -492,7 +492,6 @@ private fun WindowEditor(
             Stepper(
                 parking,
                 w.parkingAndWalkMinutes ?: DEFAULT_PARKING_AND_WALK_MINUTES,
-                "min",
                 { onChange(w.copy(parkingAndWalkMinutes = it)) },
                 spokenLabel = spoken(parking),
             )
@@ -504,7 +503,7 @@ private fun WindowEditor(
         WalkTimer(w, elapsedMillis, spoken, onChange)
     }
     val margin = stringResource(R.string.boarding_margin)
-    Stepper(margin, w.marginMinutes, "min", { onChange(w.copy(marginMinutes = it)) }, spokenLabel = spoken(margin))
+    Stepper(margin, w.marginMinutes, { onChange(w.copy(marginMinutes = it)) }, spokenLabel = spoken(margin))
     val total = w.totalAccessMinutes + w.marginMinutes
     // Only where the engine adds it. The total then names both plans, so it agrees with the main screen.
     val line = w.lineAdded(driving)

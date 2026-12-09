@@ -45,6 +45,7 @@ import dev.whenboat.app.reminders.ArmOutcome
 import dev.whenboat.app.reminders.ArmedReminder
 import dev.whenboat.app.reminders.ChannelState
 import dev.whenboat.app.reminders.Channels
+import dev.whenboat.app.settings.AccessMode
 import dev.whenboat.app.ui.theme.Space
 import dev.whenboat.app.ui.theme.WB
 import dev.whenboat.app.variant.variantNamedBoard
@@ -58,6 +59,7 @@ import dev.whenboat.core.engine.footnoteLine
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planReminder
+import dev.whenboat.core.engine.tr
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -153,9 +155,8 @@ fun ReminderSheetContent(
         }
         Group(stringResource(R.string.your_timing)) {
             Stepper(
-                stringResource(R.string.getting_there, st.mode?.wire ?: stringResource(R.string.travel)),
+                stringResource(R.string.getting_there, gettingThereWord(st.mode, lang) ?: stringResource(R.string.travel)),
                 st.accessMinutes,
-                "min",
                 { v -> onEdit { it.copy(accessMinutes = v) } },
             )
             // Only when location set the default: the band label, the attribution (a link) and any demo marker.
@@ -170,7 +171,7 @@ fun ReminderSheetContent(
                 )
             }
             Hairline()
-            Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, "min", { v -> onEdit { it.copy(marginMinutes = v) } })
+            Stepper(stringResource(R.string.boarding_margin), st.marginMinutes, { v -> onEdit { it.copy(marginMinutes = v) } })
             if (armed) {
                 Hairline()
                 Text(stringResource(R.string.sound), Modifier.padding(top = 12.dp), style = WB.type.body, color = WB.colors.ink2)
@@ -458,3 +459,19 @@ private fun SoundOption(
         Text(label, Modifier.padding(start = 12.dp), style = WB.type.body, color = WB.colors.ink)
     }
 }
+
+/**
+ * The way in the travel stepper's label (`Getting there (walk)`, `Cómo llegas
+ * (a pie)`, `前往方式（步行）`): the engine's word for it in [lang], as the
+ * journey line words it; null for a way the engine has no word for (the
+ * label says `travel` in the app language instead). Never the settings'
+ * wire value, which is English in every language.
+ */
+internal fun gettingThereWord(
+    mode: AccessMode?,
+    lang: String,
+): String? =
+    when (mode) {
+        AccessMode.Walk, AccessMode.Bike, AccessMode.Drive -> tr(lang, "mode.${mode.wire}")
+        else -> null
+    }

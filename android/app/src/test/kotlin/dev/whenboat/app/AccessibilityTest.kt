@@ -511,7 +511,7 @@ class AccessibilityTest {
     fun aStepperSaysOneMinuteNotOneMinutes() {
         var minutes by mutableStateOf(1)
         compose.setContent {
-            WhenBoatTheme(dark = false, highContrast = false) { Stepper("Boarding margin", minutes, "min", { minutes = it }) }
+            WhenBoatTheme(dark = false, highContrast = false) { Stepper("Boarding margin", minutes, { minutes = it }) }
         }
         assertEquals("1 minute", config("More: Boarding margin").getOrNull(SemanticsProperties.StateDescription))
         config("Boarding margin: 1 minute")

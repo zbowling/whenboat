@@ -484,21 +484,22 @@ fun PrimaryButton(
 }
 
 /** The widest value a stepper shows (three digits; Arimo's digits are tabular). */
-private const val STEPPER_WIDEST = "888"
+private const val STEPPER_WIDEST = 888
 
 @Composable
 fun Hairline(modifier: Modifier = Modifier) = HorizontalDivider(modifier = modifier, thickness = WB.shapes.hairline, color = WB.colors.rule)
 
 /**
- * `Getting there   −  15 min  +`. The value sits in a fixed, centred slot as
- * wide as the widest value it can take, so the − and + buttons line up from
- * row to row and don't move under the finger when the digits change.
+ * `Getting there   −  15 min  +`. The value is minutes, written with the
+ * app language's own unit (`minutes_short`: `15 min`, `15 分鐘`, `15 phút`),
+ * never a literal `min`. It sits in a fixed, centred slot as wide as the
+ * widest value it can take, so the − and + buttons line up from row to row
+ * and don't move under the finger when the digits change.
  */
 @Composable
 fun Stepper(
     label: String,
     value: Int,
-    unit: String,
     onChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
     min: Int = 0,
@@ -509,10 +510,11 @@ fun Stepper(
     val style = WB.type.rowTime
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val widest = stringResource(R.string.minutes_short, STEPPER_WIDEST)
     val slot =
         with(density) {
             measurer
-                .measure("$STEPPER_WIDEST $unit", style, softWrap = false)
+                .measure(widest, style, softWrap = false)
                 .size.width
                 .toDp()
         } + 4.dp
@@ -530,7 +532,7 @@ fun Stepper(
             state = spokenValue,
         )
         Text(
-            "$value $unit",
+            stringResource(R.string.minutes_short, value),
             Modifier.padding(horizontal = 6.dp).width(slot).semantics { contentDescription = spokenState },
             style = style,
             color = WB.colors.ink,

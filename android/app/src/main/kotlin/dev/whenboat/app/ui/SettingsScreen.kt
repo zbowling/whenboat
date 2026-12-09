@@ -174,10 +174,10 @@ fun SettingsScreen(
                     modifier = Modifier.focusRequester(openers.getValue(null)),
                 )
                 Subheader(stringResource(R.string.browsing_defaults), stringResource(R.string.browsing_explain))
-                Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, "min", { v ->
+                Stepper(stringResource(R.string.to_the_terminal), settings.browse.accessMinutes, { v ->
                     actions.update { it.copy(browse = it.browse.copy(accessMinutes = v)) }
                 })
-                Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, "min", { v ->
+                Stepper(stringResource(R.string.boarding_margin), settings.browse.marginMinutes, { v ->
                     actions.update { it.copy(browse = it.browse.copy(marginMinutes = v)) }
                 })
 
