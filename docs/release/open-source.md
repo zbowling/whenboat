@@ -74,7 +74,7 @@ blob and the earlier staged copies of `docs/product.md` (M4) are local only:
 | D2 | Source license | **Decided 2026-12-08: Apache-2.0**, with NOTICE and TRADEMARKS.md carve-outs (REUSE.toml still to add). See [License structure](#license-structure). | Done |
 | D3 | Inbound contributions | DCO sign-off (inbound = outbound), as written in `CONTRIBUTING.md` (2026-12-08). Switch to a CLA only if you want to keep the option to relicense. | Before accepting PRs |
 | D4 | Timetable snapshot ([M5](#medium)) | **Settled:** the snapshot ships. Timetables are published facts and the operators are public agencies (owner, 2026-12-08). | Done |
-| D5 | Personal material in docs ([M3, M4](#medium), [L2, L3](#low)) | Keep the approved one-liner (L2) only if you still want it public. The transcript is out of the repo (M4, done) and the worked examples are generic (M3, done). | No; decide L2 and L3 before the first push |
+| D5 | Personal material in docs ([M3, M4](#medium), [L2, L3](#low)) | The pickup quote is paraphrased everywhere (L2, done). The transcript is out of the repo (M4, done) and the worked examples are generic (M3, done). | No; decide L3 before the first push |
 | D6 | A personal detail in a committed comment ([M1](#medium)) | Reworded in the 2026-12-06 commit; older commits still carry it, and a fresh-history publish drops it. | Yes, if it should stay private (D1 covers it) |
 | D7 | Commit identity ([L1](#low)) | Publish under a GitHub noreply address or `hello@whenboat.com`. | Decide before the first push |
 | D8 | Horn sound ([M6](#medium)) | Keep the edit under a Pixabay carve-out, or replace it with an original recording. | Carve-out at minimum |
@@ -88,8 +88,8 @@ As drafted on 2026-12-06. Step 6 was overtaken on 2026-12-08 (the repo
 went public as it is, D1), and the license files of step 3 are partly in
 (D2, M7).
 
-1. Settle the remaining personal items. M1 to M4 are done; L2, L3 and L5
-   are left, as you decide.
+1. Settle the remaining personal items. M1 to M4 and L2 are done; L3 and
+   L5 are left, as you decide.
 2. Add the carve-outs: M8 (ODbL) and M6 (horn).
 3. Add the license files ([License structure](#license-structure)).
 4. Slim the binaries ([Size plan](#size-plan)).
@@ -389,17 +389,16 @@ with `git filter-repo --mailmap`. Then set `user.email` for this repo and
 turn on GitHub's "Keep my email addresses private" and "Block command line
 pushes that expose my email".
 
-**L2. The owner-approved family quote.** `docs/product.md:100-102` quotes
-the owner on telling a family member when to pick them up (the full
-transcript is in `.private/`, M4). Approved by the owner; listed so they can reconsider before
-going public. Paraphrases: `docs/domain/commute-model.md` (47-49, a quoted
-chat line about which terminal they see at work and at home; 56-58, the
-pickup quote; 90, 92 and 1089), `docs/domain/live-activity.md` (41-43 and
-513), `docs/data/golden-gate-ferry.md:1516`,
-`web/brand/studies/words/index.html` (179, 292-293 and 385). Scope: in history (private repo)
-from the 2026-12-06 commit, except the Golden Gate draft (WT, L14). Fix:
-keep as approved, or paraphrase ("someone picking them up") and align the
-copies; the fresh-history publish then drops the old wording.
+**L2. The owner-approved family quote.** Status: **done** for every file
+that goes into git. `docs/product.md` (section 3), `docs/domain/commute-model.md`
+(the owner's direction, "What v1 is" and section 4),
+`docs/domain/live-activity.md` (the owner's phrases and "An unconfident
+band says nothing") and `web/brand/studies/` (`words/index.html`,
+`live-activity/trip.html`) paraphrase the pickup moment without the family
+member ("someone picking them up", "call ahead"); the full transcript is
+in `.private/` (M4). The Golden Gate draft stays out of git (L14). Scope:
+the old wording is in history (private repo) from the 2026-12-06 commit;
+the fresh-history publish drops it.
 
 **L3. Private chat messages quoted verbatim.** "The owner, verbatim: …"
 quotes with informal phrasing in `docs/design/woodstock.md:62`,
@@ -438,7 +437,12 @@ They were deliberately not reverse-geocoded, because that would send them
 to a third party (**UNVERIFIED**). Scope: WT, IDX, HIST. Fix (D10): look
 at them on a map; move any that is a home, an office or a neighbour's
 house to a public corner or park at a similar distance, and update the
-expected strings in the tests.
+expected strings in the tests. Done for the fixtures, unit tests and docs:
+a fix that isn't a terminal, a gate or a synthetic grid point is measured
+from a public landmark (Alameda City Hall, the Alameda Free Library's West
+End branch, Alameda Point Waterfront Park, Encinal High School), including
+the straight-line distances of `trip/cases.json`'s rule 5 cases and the
+Woodstock indoor-fix test; the files above outside those are left.
 
 **L6. Future survey points.** The checklist asks for 30 walks and 10
 drives recorded "door to gate" for `service/travel/ground-truth.json`
