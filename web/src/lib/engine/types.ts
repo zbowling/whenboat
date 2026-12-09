@@ -92,7 +92,7 @@ export interface LineWindow {
   to: string;
 }
 
-/** A plan's line allowance: the from-terminal's windows and the zone they are written in. */
+/** A plan's boarding-line windows: the from-terminal's windows and the zone they are written in. */
 export interface PlanLine {
   timeZone: string;
   windows: LineWindow[];
@@ -136,9 +136,9 @@ export interface PlanCommute {
   basisMinutes: number;
   /** The basis is from the band: `Leave here by`, rule 2's from-here wording. */
   fromBand: boolean;
-  /** A leave-by on `basisMinutes` comes from a drive estimate (its minutes include parking): it takes the line allowance. */
+  /** `basisMinutes` comes from a drive estimate. No leave-by reads it: the boarding line adds no minutes. */
   basisDrives: boolean;
-  /** The same for a leave-by on the usual time (learned from drive estimates). */
+  /** The same for the usual time (learned from drive estimates). */
   usualDrives: boolean;
   /** The footnote when the answer's sailing uses `basisMinutes`. */
   footnote: PlanFootnote;
@@ -167,9 +167,9 @@ export interface Plan {
   /** Where accessMinutes run to: the `terminal`, or Woodstock's `dock`. */
   accessTo?: "terminal" | "dock";
   /**
-   * The from-terminal's boarding-line allowance, or null. The engine adds it
-   * only where a drive's parking is added (`lineMinutes`), so a plan may
-   * carry it whatever its mode.
+   * The from-terminal's boarding-line windows, or null. They add no minutes:
+   * the footnote shows a note when the answer's sailing is in one
+   * (`inLineWindow`), whatever the plan's mode.
    */
   line?: PlanLine | null;
 }
@@ -188,7 +188,7 @@ export interface AnswerText {
 
 /** One piece of the footnote, in order: plan, at most one `here`, the platform's `operator` segments, attribution, demo markers. */
 export interface FootnoteSegment {
-  kind: "plan" | "here" | "operator" | "attribution" | "demo";
+  kind: "plan" | "here" | "line" | "operator" | "attribution" | "demo";
   /** Null for the operator placeholder: each platform keeps its own operator segment. */
   text: string | null;
   url: string | null;

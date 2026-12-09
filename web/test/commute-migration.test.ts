@@ -285,7 +285,7 @@ function after(p: Prefs, from: string): number {
     drives: side.drives,
     line: LINE,
   });
-  return (DEP - evaluate(SAILING, DEP - 3_600_000, plan, plan.commute?.usualDrives ?? false).leaveBy) / 60_000;
+  return (DEP - evaluate(SAILING, DEP - 3_600_000, plan).leaveBy) / 60_000;
 }
 
 describe("before and after the move: every route's leave-by stays or moves earlier", () => {

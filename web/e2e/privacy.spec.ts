@@ -202,7 +202,8 @@ test("no request carries a position or changes with it, nothing keeps it, and a 
   expect(stored.local.find((x) => x.startsWith("wb:alert="))).toMatch(/"accessMinutes":\d+/);
   // (The timetable cache has its own `observedAt`s.) Everything else the board stored: the settings,
   // the alert and the device file of the commute model, which holds terminals, rounded times and the
-  // estimate's minutes, never a position, a band, a hold or a fix; and the hint's two numbers.
+  // estimate's minutes, never a position, a band, a hold or a fix; the travel table's version those
+  // minutes came from; and the hint's two numbers.
   const ours = stored.local.filter((x) => x.startsWith("wb:") && !x.startsWith("wb:cache:"));
   expect(ours.map((x) => x.split("=")[0]).sort()).toEqual([
     "wb:alert",
@@ -212,6 +213,7 @@ test("no request carries a position or changes with it, nothing keeps it, and a 
     "wb:prefs",
     "wb:route",
     "wb:trips",
+    "wb:tripsTable",
   ]);
   expect(ours.join("\n")).not.toMatch(/observedAt|"band"|"held"|"fix"|latE6|lonE6|accuracy|latitude|longitude|speed/);
   expect(distinct.logs.join("\n")).not.toMatch(DIGITS);

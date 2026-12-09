@@ -8,11 +8,11 @@
 // table against the same config).
 //
 // The travel table carries the same numbers, but it loads only while
-// `Estimate from my location` is on. A typed drive commute needs the line
-// with the switch off, and its editor needs the terminal's parking, so both
+// `Estimate from my location` is on. The boarding-line note is needed with
+// the switch off, and a drive's editor needs the terminal's parking, so both
 // come from here: the same bytes for everyone, no request, nothing about
-// where the rider is. Whether a sailing takes the line, and every word about
-// it, is the engine's (`lineMinutes`, `footnotePlan`).
+// where the rider is. Whether a sailing is in a line window, and every word
+// about it, is the engine's (`inLineWindow`, the footnote's `line` note).
 
 import bundled from "../../data/sfbay-driver-defaults.json";
 import { REGION } from "../config";
@@ -32,9 +32,9 @@ export const usualParking = (terminal: string | null): number | null =>
 
 /**
  * The terminal's usual parking as a commute editor may use it, or null. Only
- * a terminal whose driver defaults list a boarding line counts (Alameda
- * Seaplane). Every other terminal's number is the band's estimate and
- * nothing more, so its editor keeps the 5 it always had (open question D3).
+ * a terminal whose driver defaults list a boarding-line window counts
+ * (Alameda Seaplane). Every other terminal's number is the band's estimate
+ * and nothing more, so its editor keeps the 5 it always had (open question D3).
  */
 export const commuteUsual = (terminal: string | null): number | null =>
   terminal && (TERMINALS[terminal]?.line?.length ?? 0) > 0 ? usualParking(terminal) : null;
@@ -50,15 +50,11 @@ export const parkingDefault = (terminal: string | null): number =>
 
 /**
  * A plan's `line` for a board from `terminal`: the bundled windows, with the
- * loaded travel table's (`table`, the engine's `planLine`) beside them. The
- * engine takes the largest matching window, so two copies of one window
- * change nothing and a differing pair resolves to the earlier leave-by.
+ * loaded travel table's (`table`, the engine's `planLine`) beside them. A
+ * sailing in either has the engine's note; two copies of one window change
+ * nothing.
  */
 export function lineFor(terminal: string, timeZone: string, table: PlanLine | null = null): PlanLine | null {
   const windows = [...(TERMINALS[terminal]?.line ?? []), ...(table?.windows ?? [])];
   return windows.length ? { timeZone, windows } : null;
 }
-
-/** The largest line allowance any of the terminal's bundled windows gives (0: none), for the commute editor's help line. */
-export const largestLine = (terminal: string | null): number =>
-  Math.max(0, ...((terminal ? TERMINALS[terminal]?.line : null) ?? []).map((w) => w.minutes));

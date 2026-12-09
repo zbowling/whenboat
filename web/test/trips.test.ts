@@ -14,10 +14,12 @@ import {
   forgetDevice,
   HINT_KEY,
   hintShows,
+  keepEstimates,
   loadAsked,
   loadHint,
   loadPick,
   loadTrips,
+  markEstimates,
   PICK_KEY,
   saveHint,
   pickWords,
@@ -25,6 +27,7 @@ import {
   savePick,
   saveTrips,
   TRIPS_KEY,
+  TRIPS_TABLE_KEY,
 } from "../src/lib/client/trips";
 
 const TZ = "America/Los_Angeles";
@@ -135,6 +138,30 @@ describe("wb:trips", () => {
     const read = loadTrips(kv);
     expect(read).toHaveLength(TRIP.memoryMaxEntries);
     expect(read.at(-1)).toEqual(many.at(-1));
+  });
+});
+
+describe("a new travel table and the learned usual time (wb:tripsTable)", () => {
+  it("drops the trips' estimates once per table, keeping the trips", () => {
+    const kv = new MemoryKV();
+    saveTrips(kv, [entry({ est: { mode: "drive", hi: 28, floor: 10 } })]);
+    // A browser with no table kept counts as a change.
+    expect(keepEstimates(kv, "tt-new")).toEqual([entry({ est: null })]);
+    expect(loadTrips(kv)).toEqual([entry({ est: null })]);
+    expect(kv.getItem(TRIPS_TABLE_KEY)).toBe('"tt-new"');
+    // The same table again changes nothing: a look recorded since keeps its estimate.
+    saveTrips(kv, [entry()]);
+    expect(keepEstimates(kv, "tt-new")).toBeNull();
+    expect(loadTrips(kv)).toEqual([entry()]);
+    // A memory with no estimate has nothing to clear: nothing is written.
+    const empty = new MemoryKV();
+    expect(keepEstimates(empty, "tt-new")).toBeNull();
+    expect(empty.getItem(TRIPS_KEY)).toBeNull();
+    expect(empty.getItem(TRIPS_TABLE_KEY)).toBeNull();
+    // A look recorded with an estimate marks its table, so the next load keeps it.
+    markEstimates(empty, "tt-new");
+    saveTrips(empty, [entry()]);
+    expect(keepEstimates(empty, "tt-new")).toBeNull();
   });
 });
 

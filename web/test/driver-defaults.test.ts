@@ -1,8 +1,8 @@
 // Driver defaults on the web board (docs/domain/travel-time.md, "Driver
-// defaults"): the commute editor starts at the parking of a terminal with a
-// boarding line, and the plan the board builds for
-// a driver migrated to the commute model keeps the fixtures' leave-by, so the
-// pinned real trip reads `Leave now` with the location switch off. That the bundled numbers are the region
+// defaults"): the commute editor's parking default, and the plan the board
+// builds for a driver migrated to the commute model keeps the fixtures'
+// leave-by, so the pinned real trip reads the same with the location switch
+// off, with the boarding-line note. That the bundled numbers are the region
 // config's is the service's check (service/test/unit/driver-defaults.test.ts).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import { computeAnswer, evaluate } from "../src/lib/engine/answer";
 import { sheetAccessMinutes } from "../src/lib/engine/reminder";
 import { parseInstant } from "../src/lib/engine/time";
 import type { LineWindow } from "../src/lib/engine/types";
-import { commuteUsual, largestLine, lineFor, parkingDefault, usualParking } from "../src/lib/client/driver-defaults";
+import { commuteUsual, lineFor, parkingDefault, usualParking } from "../src/lib/client/driver-defaults";
 import { DEFAULT_PARKING_MINUTES, defaultPrefs, migratePrefs, newCommute } from "../src/lib/client/prefs";
 import { usualPlan } from "./commute-plan";
 import { loadJSON } from "./fixtures";
@@ -37,23 +37,19 @@ describe("the bundled driver defaults", () => {
     readFileSync(new URL("../src/data/sfbay-driver-defaults.json", import.meta.url), "utf8"),
   ) as { region: string; terminals: Record<string, { parkAndWalkMinutes: number; line?: LineWindow[] }> };
 
-  it("Seaplane parks in 12 with an 8-minute line on weekday boats from 6:00 to 9:30; no other terminal has a line", () => {
-    expect(usualParking(SEAPLANE)).toBe(12);
+  it("Seaplane parks in 3 with a line window on weekday boats from 6:00 to 9:30; no other terminal has one", () => {
+    expect(usualParking(SEAPLANE)).toBe(3);
     expect(lineFor(SEAPLANE, TZ)).toEqual({ timeZone: TZ, windows: [WINDOW] });
-    expect(largestLine(SEAPLANE)).toBe(8);
-    for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE)) {
+    for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE))
       expect(lineFor(id, TZ), id).toBeNull();
-      expect(largestLine(id), id).toBe(0);
-    }
     expect(usualParking("pier-41")).toBeNull();
     expect(usualParking(null)).toBeNull();
-    expect(largestLine(null)).toBe(0);
   });
 
-  it("the commute editor starts at Seaplane's 12, and at the 5 it always had at every other terminal", () => {
-    // Only a terminal whose driver defaults list a line moves the editor: open question D3.
-    expect(commuteUsual(SEAPLANE)).toBe(12);
-    expect(parkingDefault(SEAPLANE)).toBe(12);
+  it("the commute editor starts at the 5 it always had: Seaplane's 3 never lowers it", () => {
+    // Only a terminal whose driver defaults list a line can move the editor (open question D3), and only up.
+    expect(commuteUsual(SEAPLANE)).toBe(3);
+    expect(parkingDefault(SEAPLANE)).toBe(DEFAULT_PARKING_MINUTES);
     for (const id of Object.keys(bundled.terminals).filter((t) => t !== SEAPLANE)) {
       expect(commuteUsual(id), id).toBeNull();
       expect(parkingDefault(id), id).toBe(DEFAULT_PARKING_MINUTES);
@@ -64,7 +60,7 @@ describe("the bundled driver defaults", () => {
     expect(commuteUsual(null)).toBeNull();
   });
 
-  it("the loaded table's windows sit beside the bundled ones: the engine takes the largest", () => {
+  it("the loaded table's windows sit beside the bundled ones: a sailing in either has the note", () => {
     const longer = { ...WINDOW, minutes: 10 };
     expect(lineFor(SEAPLANE, TZ, { timeZone: TZ, windows: [longer] })).toEqual({
       timeZone: TZ,
@@ -75,7 +71,7 @@ describe("the bundled driver defaults", () => {
   });
 });
 
-describe("the board's plan carries the line (a migrated driver keeps their leave-by)", () => {
+describe("the board's plan carries the line window (a migrated driver keeps their leave-by)", () => {
   /** The plan the board builds with location off: the migrated typed time, the buffer and the terminal's line. */
   const planOf = (p: ReturnType<typeof drivePrefs>, from: string) =>
     usualPlan({
@@ -87,13 +83,12 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
       line: line(from),
     });
 
-  it("the pinned real trip still reads Leave now with location off, at the same leave-by", () => {
+  it("the pinned real trip reads the same with location off, at the same leave-by, with the note", () => {
     const sc = loadJSON("scenarios/line-real-trip.json");
-    const p = drivePrefs(4, 12);
-    // Drive 4 + 12 parking became one typed time; the 5-minute margin is the buffer. A drive leg beside a walk is
-    // `Walk` by default (no `Walk or drive` since 1.1); Seaplane, driven every time, gets its own Drive and keeps
-    // the line it had (`drove`).
-    expect(p.terminals[SEAPLANE]).toEqual({ typedMinutes: 16, ownTime: false, drove: true, gettingThere: "drive" });
+    const p = drivePrefs(12, 3);
+    // Drive 12 + 3 parking became one typed time; the 5-minute margin is the buffer. A drive leg beside a walk is
+    // `Walk` by default (no `Walk or drive` since 1.1); Seaplane, driven every time, gets its own Drive (`drove`).
+    expect(p.terminals[SEAPLANE]).toEqual({ typedMinutes: 15, ownTime: false, drove: true, gettingThere: "drive" });
     expect(p).toMatchObject({ bufferMinutes: 5, gettingThere: "walk", gettingThereAsked: true });
     const plan = planOf(p, SEAPLANE);
     const args = {
@@ -104,13 +99,11 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
     } as const;
     const was = computeAnswer({ ...args, plan: sc.plan });
     const a = computeAnswer({ ...args, plan });
-    expect(a.text).toMatchObject({ headline: "Leave now", detail: "Leave by 6:56 · 7:25 ferry" });
+    expect(a.text).toMatchObject({ headline: "Leave in 9 min", detail: "Leave by 7:05 · 7:25 ferry" });
     expect(a.primary!.leaveBy).toBe(was.primary!.leaveBy);
-    expect(a.footnote[0]).toMatchObject({
-      kind: "plan",
-      text: "16 min to the terminal + 8 min line + 5 min early",
-    });
-    // The reminder sheet's default carries the line once: an alert set from it fires at the same leave-by.
+    expect(a.footnote[0]).toMatchObject({ kind: "plan", text: "15 min to the terminal + 5 min early" });
+    expect(a.footnote[1]).toMatchObject({ kind: "line", text: "boarding line may be long at this time" });
+    // The reminder sheet's default is the same typed time: an alert set from it fires at the same leave-by.
     expect(
       sheetAccessMinutes({
         board: sc.board,
@@ -121,26 +114,24 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
         now: parseInstant(sc.now),
         clock: "h12",
       }),
-    ).toEqual({ minutes: 24, caption: [] });
+    ).toEqual({ minutes: 15, caption: [] });
   });
 
-  it("no migrated driver's leave-by moves later: kept parking is the same, an own door-to-gate total is earlier by the line", () => {
-    // After the move one typed number is all there is, so a driver's own total takes the line too:
-    // 8 minutes earlier in the line's hours, never later (no fixture pins it).
+  it("no migrated driver's leave-by moves: kept parking and an own door-to-gate total are both the same", () => {
     const leaveBy = (name: string, p: ReturnType<typeof drivePrefs>) => {
       const sc = loadJSON(`scenarios/${name}.json`);
       const s = sc.board.sailings.find((x: { id: string }) => x.id.includes(":M0725:"));
       const at = parseInstant(sc.now);
       return {
         was: evaluate(s, at, sc.plan).leaveBy,
-        now: evaluate(s, at, planOf(p, SEAPLANE), planOf(p, SEAPLANE).commute!.usualDrives).leaveBy,
+        now: evaluate(s, at, planOf(p, SEAPLANE)).leaveBy,
       };
     };
     const kept = leaveBy("line-rider-parking-kept", drivePrefs(6, 6));
     expect(kept.now).toBe(kept.was);
-    const total = loadJSON("scenarios/line-own-total-none.json").plan.accessMinutes;
-    const own = leaveBy("line-own-total-none", drivePrefs(total, null));
-    expect(own.now).toBe(own.was - 8 * 60_000);
+    const total = loadJSON("scenarios/line-own-total-note.json").plan.accessMinutes;
+    const own = leaveBy("line-own-total-note", drivePrefs(total, null));
+    expect(own.now).toBe(own.was);
   });
 
   it("a rider who never said they drive gets no line on a typed time; a terminal without windows has no key", () => {

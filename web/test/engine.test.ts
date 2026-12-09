@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeAnswer, departedRow, footnotePlan, lineMinutes, nextTextChange } from "../src/lib/engine/answer";
+import { computeAnswer, departedRow, footnotePlan, inLineWindow, nextTextChange } from "../src/lib/engine/answer";
 import { chooseDirection, directionCaption, validateCommute } from "../src/lib/engine/direction";
 import {
   deliver,
@@ -435,14 +435,13 @@ describe("the boat you're on", () => {
 
 describe("the footnote's typed plan", () => {
   const doc = loadJSON("labels/cases.json");
-  for (const c of doc.footnotePlans.cases)
-    it(c.id, () => expect(footnotePlan(c.plan, c.lineMinutes ?? 0)).toEqual(c.expect));
+  for (const c of doc.footnotePlans.cases) it(c.id, () => expect(footnotePlan(c.plan)).toEqual(c.expect));
 });
 
-describe("the boarding-line allowance (driver defaults)", () => {
+describe("the boarding-line window (driver defaults)", () => {
   const doc = loadJSON("labels/cases.json");
-  for (const c of doc.lineMinutes.cases)
-    it(c.id, () => expect(lineMinutes(c.plan, parseInstant(c.scheduledDeparture), c.fromDriveBand)).toBe(c.expect));
+  for (const c of doc.lineNote.cases)
+    it(c.id, () => expect(inLineWindow(c.line, parseInstant(c.scheduledDeparture))).toBe(c.expect));
 
   const travel = loadJSON("travel/cases.json");
   for (const c of travel.line.cases)

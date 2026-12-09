@@ -281,8 +281,8 @@ export function assumptions(args: {
   operator: string | null;
   /** Drive: parking and walk to the gate, already included in plan.accessMinutes. */
   parkingMinutes?: number | null;
-  /** The answer's sailing's boarding-line allowance (the engine's `lineMinutes`); 0 or absent: none. */
-  lineMinutes?: number;
+  /** The answer's sailing is in a boarding-line window (the engine's `inLineWindow`): the engine's note follows the plan. */
+  lineNote?: boolean;
   /** The engine's language; `en` when absent. */
   lang?: Lang;
 }): string {
@@ -295,10 +295,10 @@ export function assumptions(args: {
       parkingMinutes: mode === "drive" ? (args.parkingMinutes ?? null) : null,
       accessTo: "terminal",
     },
-    args.lineMinutes ?? 0,
     args.lang ?? "en",
   );
-  return [planned.text, operator].filter(Boolean).join(" · ");
+  const note = args.lineNote ? tr(args.lang ?? "en", "footnote.lineNote") : null;
+  return [planned.text, note, operator].filter(Boolean).join(" · ");
 }
 
 /** A footnote piece as the board draws it: text, how a screen reader hears it, and a link for the attribution. */
@@ -312,7 +312,7 @@ export interface FootPart {
 /**
  * The answer's footnote segments laid out on the board's one footnote line
  * (docs/domain/travel-time.md, "The footnote"): `lead` is the plan, the
- * `here` segment and the engine's operator words (`San Francisco Bay
+ * `here` segment, the boarding-line note and the engine's operator words (`San Francisco Bay
  * Ferry timetable`, `operatorLine`), joined with ` · ` (the board's static `Demo timetable`
  * marker follows it); `after` is what the engine puts after the operator:
  * the OpenStreetMap attribution (a link) and the location demo markers.

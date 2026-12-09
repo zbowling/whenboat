@@ -5,7 +5,7 @@
 // `continuumLayout` below (track/continuum.json, docs/design/track-continuum.md)
 // are what every panel draws. Swift and Kotlin implement the same rules.
 
-import { type Evaluated, evaluate, evaluateBoard, lineWords, marginWords, plusWords, segmentWords } from "./answer";
+import { type Evaluated, evaluate, evaluateBoard, marginWords, plusWords, segmentWords } from "./answer";
 import { type Lang, type Noun, sentences, tr, vehicle } from "./i18n";
 import { clockTime, fullTime, localDate } from "./time";
 import type { Here } from "./travel";
@@ -471,8 +471,7 @@ const BUOY_WIDEST_MINUTES = 88;
  * The buoy captions `plan` can show in each way of getting there, for a view
  * to reserve the caption lane before any mode switch or minute step (spec §5,
  * pinned by `buoyCaptionWidest`): `Leave by 12:58` over walk, bike, drive
- * (with the plan's parking kept apart, and its boarding line when the plan
- * has line windows) and the bus or another way's `to the terminal` (`to the
+ * (with the plan's parking kept apart) and the bus or another way's `to the terminal` (`to the
  * dock` on Woodstock), each with two-digit minutes and the plan's margin. The
  * rail's own buoy caption is measured beside them.
  */
@@ -481,18 +480,17 @@ export function buoyCaptionWidest(plan: Plan, lang: Lang = "en"): { title: strin
   const title = tr(lang, "track.buoy.title", { time: CAPTION_WIDEST_TIME });
   const margin = marginWords(plan.marginMinutes, lang).text;
   const parking = (plan.parkingMinutes ?? 0) > 0 ? plusWords(lang, segmentWords(lang, "parking", n)).text : "";
-  const line = (plan.line?.windows.length ?? 0) > 0 ? lineWords(n, lang).text : "";
   return [
     segmentWords(lang, "mode.walk", n).text,
     segmentWords(lang, "mode.bike", n).text,
-    segmentWords(lang, "mode.drive", n).text + parking + line,
+    segmentWords(lang, "mode.drive", n).text + parking,
     segmentWords(lang, plan.accessTo === "dock" ? "toDock" : "toTerminal", n).text,
   ].map((way) => ({ title, status: way + margin }));
 }
 
 /** The buoy's plan words: the commute-window footnote form with the primary's own minutes (spec §3.4). */
 function buoyPlan(plan: Plan, here: Here | null, e: Evaluated, lang: Lang) {
-  const basis = Math.round((e.effectiveDeparture - e.leaveBy) / MINUTE) - e.lineMinutes - plan.marginMinutes;
+  const basis = Math.round((e.effectiveDeparture - e.leaveBy) / MINUTE) - plan.marginMinutes;
   const located = basis !== plan.accessMinutes;
   const raw = located ? (here?.mode ?? plan.mode ?? null) : (plan.mode ?? null);
   const mode = raw === "walk" || raw === "bike" || raw === "drive" ? raw : null;
@@ -509,11 +507,7 @@ function buoyPlan(plan: Plan, here: Here | null, e: Evaluated, lang: Lang) {
     text: `${tr(lang, "footnote.plus")}${p.text}`,
     spoken: `${tr(lang, "footnote.spoken.plus")}${p.spoken}`,
   });
-  const rest = [
-    ...(parking ? [plus(part("parking", parking))] : []),
-    lineWords(e.lineMinutes, lang),
-    marginWords(plan.marginMinutes, lang),
-  ];
+  const rest = [...(parking ? [plus(part("parking", parking))] : []), marginWords(plan.marginMinutes, lang)];
   return {
     text: head.text + rest.map((r) => r.text).join(""),
     spoken: head.spoken + rest.map((r) => r.spoken).join(""),

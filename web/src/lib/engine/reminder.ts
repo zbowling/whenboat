@@ -12,7 +12,6 @@ import {
   evaluate,
   heldLabel,
   hereBasis,
-  lineMinutes,
   missedNote,
 } from "./answer";
 import { alternativeLabel } from "./labels";
@@ -441,10 +440,9 @@ export function sheetAccessMinutes(args: {
   const lang = args.lang ?? "en";
   const tz = board.timeZone;
   const hb = hereBasis(board, now, plan, here);
-  // A commute plan's usual time takes the line when the rider drives (commute.ts `usualDrives`).
-  const e = evaluate(sailing, now, plan, plan.commute?.usualDrives ?? false);
-  // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
-  const base = armed?.accessMinutes ?? hb.T + e.lineMinutes;
+  const e = evaluate(sailing, now, plan);
+  // Armed minutes are whatever the rider kept.
+  const base = armed?.accessMinutes ?? hb.T;
   const B =
     here &&
     hb.near &&
@@ -452,7 +450,7 @@ export function sheetAccessMinutes(args: {
     hb.held.basisMinutes > hb.T &&
     localDate(e.effectiveDeparture, tz) === localDate(now, tz) &&
     e.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000
-      ? hb.held.basisMinutes + lineMinutes(plan, e.scheduled, hb.fromDriveBand)
+      ? hb.held.basisMinutes
       : null;
   // The commute model's basis above T that no band set (beyond the walk table: the drive figure as a
   // floor under the usual time). The board's rows use it for every boat today, with or without `here`,
@@ -464,7 +462,7 @@ export function sheetAccessMinutes(args: {
     !hb.atGate &&
     c.basisMinutes > hb.T &&
     localDate(e.effectiveDeparture, tz) === localDate(now, tz)
-      ? c.basisMinutes + lineMinutes(plan, e.scheduled, c.basisDrives)
+      ? c.basisMinutes
       : null;
   if (c && floor !== null && floor > base && (B === null || !here || floor >= B)) {
     const said = travelFootnote({
@@ -473,7 +471,6 @@ export function sheetAccessMinutes(args: {
       accessTo: plan.accessTo ?? "terminal",
       timeZone: tz,
       clock,
-      lineMinutes: floor - c.basisMinutes,
       lang,
     });
     return {
@@ -559,7 +556,7 @@ export function remindTarget(args: {
 }): { sailingId: string; minutes: number } | null {
   const { board, plan, here, armed, now, clock } = args;
   const ordered = board.sailings
-    .map((s) => evaluate(s, now, plan, plan.commute?.usualDrives ?? false))
+    .map((s) => evaluate(s, now, plan))
     .filter((e) => e.usable)
     .sort(
       (a, b) =>

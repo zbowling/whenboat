@@ -169,7 +169,10 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
   // 12 + 5 before the 7:00: the rider's own time for this terminal.
   await expect(detail(page)).toHaveText("Leave by 6:43 · 7:00 ferry");
-  await expect(foot(page)).toHaveText("12 min to the terminal + 5 min early · Demo timetable");
+  // 7:00 is in Seaplane's line window: the footnote's note, and no minutes for it.
+  await expect(foot(page)).toHaveText(
+    "12 min to the terminal + 5 min early · boarding line may be long at this time · Demo timetable",
+  );
   await page.locator("#open-settings").click();
   const settings = page.locator("#settings");
   const time = settings.getByLabel("Time to Alameda Seaplane Lagoon Ferry Terminal");
@@ -192,10 +195,10 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
 });
 
 // "Driver defaults" (travel-time.md): a drive's parking and the boarding line.
-// A driver's saved minutes and parking became one typed time; the line still
-// comes off the leave time in its hours, so nothing moves later. The mock's
-// 7:00 to San Francisco: 3 + 12 typed, + 8 line + 5 early = 28 min, leave by 6:32.
-test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boarding line in the footnote and on the alert", async ({
+// A driver's saved minutes and parking became one typed time; the line window
+// adds no minutes, only the footnote's note. The mock's 7:00 to San Francisco:
+// 3 + 12 typed + 5 early = 20 min, leave by 6:40.
+test("a migrated morning drive from Alameda Seaplane: one typed time, the boarding-line note, the same alert", async ({
   page,
 }) => {
   const table: string[] = [];
@@ -221,11 +224,13 @@ test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boa
     at: "2026-12-07T06:31:00-08:00",
   });
   await expect(page.locator("#from-name")).toHaveText("Alameda Seaplane Lagoon Ferry Terminal");
-  await expect(headline(page)).toHaveText("Leave in 1 min");
-  await expect(detail(page)).toHaveText("Leave by 6:32 · 7:00 ferry");
-  await expect(foot(page)).toHaveText("15 min to the terminal + 8 min line + 5 min early · Demo timetable");
+  await expect(headline(page)).toHaveText("Leave in 9 min");
+  await expect(detail(page)).toHaveText("Leave by 6:40 · 7:00 ferry");
+  await expect(foot(page)).toHaveText(
+    "15 min to the terminal + 5 min early · boarding line may be long at this time · Demo timetable",
+  );
   await expect(page.locator("#foot-heard")).toHaveText(
-    "15 minutes to the terminal, plus 8 minutes for the line, plus 5 minutes early. Demo timetable",
+    "15 minutes to the terminal, plus 5 minutes early. The boarding line may be long at this time. Demo timetable",
   );
   expect(await storedPrefs(page)).toMatchObject({
     gettingThere: "walk",
@@ -236,13 +241,13 @@ test("a migrated morning drive from Alameda Seaplane keeps its leave-by: the boa
   await page.locator("#open-settings").click();
   await expect(page.locator("#s-moved-text")).toContainText("parking minutes");
   await page.locator("#s-done").click();
-  // The reminder sheet's default carries the line once: the alert is for the same leave-by.
+  // The reminder sheet's default is the typed time: the alert is for the same leave-by.
   await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
   const sheet = page.locator("#reminder");
-  await expect(sheet.locator("#r-access")).toHaveValue("23");
+  await expect(sheet.locator("#r-access")).toHaveValue("15");
   await expect(sheet.locator("#r-margin")).toHaveValue("5");
-  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 6:32 AM");
-  // The switch is off: the line is the bundled driver defaults' (the travel table loads once, for
+  await expect(sheet.locator("#r-fire")).toHaveText("Alert at 6:40 AM");
+  // The switch is off: the window is the bundled driver defaults' (the travel table loads once, for
   // the directions link only, and never feeds the answer).
   expect(table.length).toBeLessThanOrEqual(1);
 });

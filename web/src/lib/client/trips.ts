@@ -24,6 +24,8 @@ export const TRIPS_KEY = "wb:trips";
 export const PICK_KEY = "wb:pick";
 export const ASKED_KEY = "wb:asked";
 export const HINT_KEY = "wb:hint";
+/** The travel table (`tt-…`) the trip memory's estimates came from. */
+export const TRIPS_TABLE_KEY = "wb:tripsTable";
 /** The hint shows on at most this many visits (commute-model.md, "The one-tap override"). */
 export const HINT_VISITS = 3;
 /** The build before the commute model's manual flip: deleted by migration (a pick is `wb:pick`). */
@@ -120,6 +122,31 @@ export function hintShows(args: {
   const { source, memory, hint } = args;
   const appPicked = source !== null && source !== "pick" && (source === "near" || memory.some((e) => !e.seeded));
   return appPicked && !hint.done && hint.visits < HINT_VISITS;
+}
+
+/**
+ * Learned usual times come from the trips' estimates, which are only as good
+ * as the travel table that gave them (travel-time.md "Usual time and the
+ * travel table"). When the loaded table `version` isn't the one they came
+ * from, the estimates go, once, and the table is kept; a browser with none
+ * kept counts as a change. The trips themselves stay. A memory with no
+ * estimate has nothing to clear, so nothing is written (`markEstimates`
+ * keeps the version when a look first records one). Returns the new memory,
+ * or null when nothing changed.
+ */
+export function keepEstimates(kv: KV, version: string): Entry[] | null {
+  if (readJSON(kv, TRIPS_TABLE_KEY) === version) return null;
+  const memory = loadTrips(kv);
+  if (!memory.some((e) => e.est !== null)) return null;
+  const trips = memory.map((e) => ({ ...e, est: null }));
+  saveTrips(kv, trips);
+  writeJSON(kv, TRIPS_TABLE_KEY, version);
+  return trips;
+}
+
+/** A look with an estimate was recorded from table `version`: keep it beside the memory (`keepEstimates`). */
+export function markEstimates(kv: KV, version: string): void {
+  if (readJSON(kv, TRIPS_TABLE_KEY) !== version) writeJSON(kv, TRIPS_TABLE_KEY, version);
 }
 
 /** `Forget my trips`: the memory and the pick (the web board has no decision file). */

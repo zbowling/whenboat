@@ -171,10 +171,12 @@ import {
   forgetDevice,
   HINT_KEY,
   hintShows,
+  keepEstimates,
   loadAsked,
   loadHint,
   loadPick,
   loadTrips,
+  markEstimates,
   PICK_KEY,
   pickWords,
   saveAsked,
@@ -298,6 +300,9 @@ export function boot() {
     travelLoad ??= loadTravelTable(travelPath(REGION), REGION).then((t) => {
       travelLoad = null;
       travel = t;
+      // A new table drops the trip memory's old estimates, once (trips.ts `keepEstimates`).
+      const kept = t ? keepEstimates(kv, t.version) : null;
+      if (kept) trips = kept;
       return t;
     });
     return travelLoad;
@@ -1918,7 +1923,7 @@ export function boot() {
   /**
    * The track's window and lane across the mode row (docs/design/track-continuum.md §3.1, §5):
    * for every way the row offers, as a tap on it would set it (chooseMode's writes, never saved),
-   * the plan's T_eff (a drive's with the terminal's largest line) and the buoy's caption. The
+   * the plan's T_eff and the buoy's caption. The
    * slowest T_eff keeps the rail's window W the same in every mode, so a mode switch never
    * rescales it; the captions size the lane, so it never changes height. Nothing when the row
    * isn't shown.
@@ -1948,11 +1953,7 @@ export function boot() {
         : undefined;
       const plain = plan.accessMinutes + plan.marginMinutes;
       const teff = e ? Math.round((e.effectiveDeparture - e.leaveBy) / 60_000) : plain;
-      // A drive counts the terminal's largest line whichever boat it lights, as Apple's slowestForRail does,
-      // so a line window opening or closing never changes W during the day.
-      const line =
-        way === "drive" ? Math.max(0, ...(plan.line?.windows ?? []).map((w) => w.minutes)) - (e?.lineMinutes ?? 0) : 0;
-      slowest = Math.max(slowest, teff + line, plain);
+      slowest = Math.max(slowest, teff, plain);
     }
     return { slowest: slowest || null, buoys };
   }
@@ -1990,6 +1991,7 @@ export function boot() {
     };
     trips = recordLook(trips, seen, now, tz());
     saveTrips(kv, trips);
+    if (seen.est && travel) markEstimates(kv, travel.version);
     visitAuto = picked ? null : { near, from: route.from, to: route.to };
     look.recorded = true;
     actNow = null;

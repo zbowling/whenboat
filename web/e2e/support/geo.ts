@@ -256,6 +256,13 @@ export async function serveNearSlice(page: Page, name: "alamedaCityHall" | "boho
   );
 }
 
+/** The version of the travel table the board serves (web/public/data). */
+const SHIPPED_TABLE_VERSION = (
+  JSON.parse(readFileSync(new URL("../../public/data/sfbay-travel-table.json", import.meta.url), "utf8")) as {
+    version: string;
+  }
+).version;
+
 /** Seeds WhenBoat's own localStorage keys before the page loads (each only if not already set). */
 export async function seedStorage(page: Page, values: Record<string, unknown>) {
   await page.addInitScript((v) => {
@@ -285,7 +292,8 @@ export function tripStorage(o: { on?: boolean; prefs?: object; trips?: object[];
       ...o.prefs,
     },
     "wb:asked": { askedAt: Date.parse("2026-12-01T09:00:00-08:00") },
-    ...(o.trips ? { "wb:trips": o.trips } : {}),
+    // The trips' estimates came from the board's own table, so loading it keeps them (trips.ts `keepEstimates`).
+    ...(o.trips ? { "wb:trips": o.trips, "wb:tripsTable": SHIPPED_TABLE_VERSION } : {}),
     ...(o.route ? { "wb:route": o.route } : {}),
   };
 }

@@ -254,7 +254,7 @@ test("by bike: the bike estimate from here, the bike's own words, and never a wa
   // Before the fix: the usual 10 minutes.
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
   await answerFix(page, NEAR_GATE); // bike 3–16 min (a walk from here would be 30)
-  // 16 min, no boarding line for a bike: 5:20 − 16 = 5:04.
+  // 16 min by bike: 5:20 − 16 = 5:04.
   await expect(headline(page)).toHaveText("Leave in 16 min");
   await expect(detail(page)).toHaveText("Leave here by 5:04 · 5:20 ferry");
   await expect(next(page)).toHaveText("Next option: leave 5:49");
@@ -329,11 +329,11 @@ test("by bike from a terminal the table has no bike layer for: the usual time, n
   await expect(detail(page)).toHaveText("Leave here by 4:50 · 5:20 ferry");
 });
 
-// Driver defaults (travel-time.md, "Driver defaults"): a driver's
-// leave-by takes the terminal's boarding line on its commute-hour boats. The
+// Driver defaults (travel-time.md, "Driver defaults"): a commute-hour boat
+// from a terminal with a line window gets the note and no minutes. The
 // synthetic dock stands in for Alameda Seaplane; the mock's 7:00 to San
-// Francisco: 23 + 8 = 31 min, so leave by 6:29.
-test("driving to a weekday-morning boat from Alameda Seaplane: the estimate takes the boarding line", async ({
+// Francisco: 23 min, so leave by 6:37.
+test("driving to a weekday-morning boat from Alameda Seaplane: the boarding-line note, and no minutes for it", async ({
   page,
 }) => {
   await stubGeolocation(page, { state: "granted" });
@@ -344,14 +344,18 @@ test("driving to a weekday-morning boat from Alameda Seaplane: the estimate take
     at: "2026-12-07T06:20:00-08:00",
   });
   await answerFix(page, DRIVING); // 6–23 min with the usual parking
-  await expect(headline(page)).toHaveText("Leave in 9 min");
-  await expect(detail(page)).toHaveText("Leave here by 6:29 · 7:00 ferry");
-  await expect(foot(page)).toHaveText(`23 min drive from here + 8 min line · ${OP} · ${OSM}`);
-  await expect(page.locator("#foot-heard")).toContainText("23 minutes' drive from here, plus 8 minutes for the line");
-  // The sheet's default is the estimate and the line, with the engine's caption.
+  await expect(headline(page)).toHaveText("Leave in 17 min");
+  await expect(detail(page)).toHaveText("Leave here by 6:37 · 7:00 ferry");
+  await expect(foot(page)).toHaveText(
+    `23 min drive from here · boarding line may be long at this time · ${OP} · ${OSM}`,
+  );
+  await expect(page.locator("#foot-heard")).toContainText(
+    "23 minutes' drive from here. The boarding line may be long at this time",
+  );
+  // The sheet's default is the estimate alone.
   await page.locator('#rows tr[data-sailing-row*="2026-12-07:A6:"]').getByRole("button").click();
-  await expect(page.locator("#r-access")).toHaveValue("31");
-  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:29 AM");
+  await expect(page.locator("#r-access")).toHaveValue("23");
+  await expect(page.locator("#r-fire")).toHaveText("Alert at 6:37 AM");
 });
 
 test("a coarse fix (desktop or approximate location) gives no estimate: the usual time, and no comment", async ({

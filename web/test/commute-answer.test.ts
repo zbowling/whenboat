@@ -299,16 +299,15 @@ describe("the reminder sheet never leaves later than the answer's own leave-by (
     expect(s.caption[0]?.text).toBe("at least 18 min to the terminal");
     expect(target(r)).toEqual({ sailingId: r.a.primary!.sailingId, minutes: 18 });
   });
-  it("with an 8-minute line from 4 to 7 pm, the line too (18 + 8): never the 5:10 alert the old default gave", () => {
+  it("with a line window from 4 to 7 pm, still 18: a window adds no minutes to the answer or the sheet", () => {
     const line = {
       timeZone: B0.timeZone,
       windows: [{ minutes: 8, days: [1, 2, 3, 4, 5, 6, 7], from: "16:00", to: "19:00" }],
     };
     const r = answer(now, { usual: usual(10, "default"), line, beyondWalkDrive: { hiMinutes: 18, floorMinutes: 9 } });
     expect(sheet(r).minutes).toBe(answered(r));
-    expect(sheet(r).minutes).toBe(26);
-    // 5:20 − 26 = 4:54, after 4:48: the 5:20 is still the target, with the same 26.
-    expect(target(r)?.minutes).toBe(26);
+    expect(sheet(r).minutes).toBe(18);
+    expect(target(r)?.minutes).toBe(18);
   });
   it("a boat the board already counts as missed is never the target", () => {
     const later = at("17:00");

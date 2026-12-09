@@ -428,8 +428,9 @@ export function rowBasis(args: { basis: number; T: number; effectiveDeparture: n
 }
 
 /**
- * Whether the usual time takes the from-terminal's boarding-line allowance
- * (pace/cases.json `usualLine`): a learned time when it was a drive's; a
+ * Whether the usual time is a drive's (pace/cases.json `usualLine`). No
+ * leave-by reads it: the boarding line adds no minutes (travel-time.md
+ * "Driver defaults"); commute-migration's checks still do. A learned time when it was a drive's; a
  * typed or default time when a drive leg was migrated to it (`drove`), or
  * when the rider has said they drive (`Drive`) and
  * doesn't reach that terminal their own way.
@@ -450,10 +451,9 @@ export function usualTakesLine(args: {
 export type BasisSource = "usual" | "band" | "driveFloor";
 
 /**
- * The minutes one row's leave-by uses, and whether that row takes the line
+ * The minutes one row's leave-by uses, and whether they are a drive's
  * (pace/cases.json `rowTravel`): other days and today's rows past the
- * horizon on the usual time with its own line; today's rows on the basis
- * with the basis's.
+ * horizon on the usual time; today's rows on the basis.
  */
 export function rowTravel(args: {
   today: boolean;
@@ -553,14 +553,6 @@ export function travelFootnote(args: {
   accessTo: "terminal" | "dock";
   timeZone: string;
   clock: Clock;
-  /**
-   * The answer's sailing's boarding-line allowance (travel-time.md, "Driver
-   * defaults"), between the travel and the buffer: ` + 8 min line`, heard `,
-   * plus 8 minutes for the line`. 0 or absent: none. The pace fixtures have
-   * no line, so this footnote isn't pinned: the words are answer.ts
-   * `lineWords`', as in the answer's footnote.
-   */
-  lineMinutes?: number;
   /** The language (docs/localization.md); `en` when absent. */
   lang?: Lang;
 }): Said | null {
@@ -596,8 +588,6 @@ export function travelFootnote(args: {
     text: `${said.text}${tr(lang, "footnote.plus")}${part.text}`,
     spoken: `${said.spoken}${tr(lang, "footnote.spoken.plus")}${part.spoken}`,
   });
-  const line = Math.max(0, args.lineMinutes ?? 0);
-  if (line > 0) said = plus(words("line", { n: line }));
   const buffer = Math.max(0, args.bufferMinutes ?? 0);
   if (buffer === 0) return said;
   return plus(words("early", { n: buffer }));

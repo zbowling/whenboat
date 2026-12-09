@@ -7,7 +7,7 @@ import {
   computeAnswer,
   evaluate,
   footnotePlan,
-  lineMinutes,
+  inLineWindow,
   nextTextChange,
   rowStatus,
 } from "../src/lib/engine/answer";
@@ -241,7 +241,9 @@ describe("the board's footnote is the engine's segments", () => {
               plan: sc.plan,
               operator: OP,
               parkingMinutes: sc.plan.parkingMinutes,
-              lineMinutes: a.primary ? lineMinutes(sc.plan, parseInstant(a.primary.sailing.scheduledDeparture)) : 0,
+              lineNote: a.primary
+                ? inLineWindow(sc.plan.line, parseInstant(a.primary.sailing.scheduledDeparture))
+                : false,
             }),
           );
         }
@@ -267,7 +269,6 @@ describe("the board's footnote plan is the engine's", () => {
           plan: c.plan,
           operator: null,
           parkingMinutes: c.plan.parkingMinutes,
-          lineMinutes: c.lineMinutes,
         }),
       ).toBe(c.expect.text);
       expect(

@@ -170,9 +170,10 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 - Driver defaults (`../docs/domain/travel-time.md` "Driver defaults";
   `../docs/platforms/web.md` "Driver defaults"): every plan
   is the engine's `commutePlan`, which `main.ts` gives the from-terminal's
-  boarding-line windows (`planLine`); the engine alone decides which
-  sailing takes them and words the footnote (`+ 8 min line`). Never add or
-  word the line in UI code, and never give it a control.
+  boarding-line windows (`planLine`); the engine alone decides whether the
+  answer's sailing is in one and words the footnote's note (`boarding line
+  may be long at this time`). A window adds no minutes. Never add or word
+  the line in UI code, and never give it a control.
   `src/data/sfbay-driver-defaults.json` must match
   `../service/src/regions/sfbay.ts` (the service's
   `test/unit/driver-defaults.test.ts`); it is why a typed drive has the
