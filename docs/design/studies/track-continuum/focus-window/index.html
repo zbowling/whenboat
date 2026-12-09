@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhenBoat study: the track as a continuum, direction "Focus window"</title>
+<!--
+  Design study, not product code. Self-contained: no network, no external
+  fonts or scripts. The words on the phone stand in for ENGINE strings that
+  don't exist yet (see README.md). The engine half here (`engine()`) is a
+  sketch so the study can run; the real one lives in Track.swift / Track.kt /
+  track.ts and is pinned by service/fixtures/track/cases.json.
+-->
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f3f8fe; --ink: #0b2545; --ink2: #5b6b82;
+    --blue: #1b6cd8; --rule: #e4ecf6;
+    --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --k: 1; /* text scale: 1 default, 1.9 for the study's "largest text" */
+  }
+  .phone[data-theme="dark"] {
+    --bg: #08172a; --panel: #0d2038; --ink: #eaf2ff; --ink2: #93a6c0;
+    --blue: #6eaeff; --rule: #17304d;
+  }
+  * { box-sizing: border-box; }
+  html { font-family: var(--font); }
+  body { margin: 0; background: #a7b2c2; color: #0b2545; }
+  .studio { display: grid; grid-template-columns: auto minmax(320px, 520px); gap: 28px; padding: 24px; align-items: start; justify-content: center; }
+  @media (max-width: 960px) { .studio { grid-template-columns: 1fr; justify-items: center; } }
+
+  /* ── The phone ── */
+  .phone { width: 390px; border-radius: 44px; background: var(--bg); color: var(--ink); padding: 14px 0 28px; overflow: hidden; box-shadow: 0 10px 40px rgba(11, 37, 69, .25); transition: width .3s; }
+  .phone.narrow { width: 320px; }
+  .phone.large { --k: 1.9; }
+  .status { display: flex; justify-content: space-between; padding: 4px 30px 10px; font-weight: 700; font-size: 15px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 8px 24px 12px; font-weight: 700; font-size: calc(17px * min(var(--k), 1.3)); }
+  .brand svg { width: 34px; height: 17px; color: var(--ink); }
+  .route { display: grid; grid-template-columns: 16px 1fr; column-gap: 12px; padding: 4px 24px 10px; }
+  .route .rail { position: relative; }
+  .route .rail::before { content: ""; position: absolute; left: 4px; top: 6px; width: 8px; height: 8px; border: 2px solid var(--blue); border-radius: 50%; }
+  .route .rail::after { content: ""; position: absolute; left: 4px; bottom: 6px; width: 8px; height: 8px; background: var(--blue); border-radius: 50%; }
+  .route .lab { font-size: calc(11px * min(var(--k), 1.8)); letter-spacing: .12em; color: var(--ink2); font-weight: 700; }
+  .route .stop { font-size: calc(17px * var(--k)); margin: 1px 0 6px; line-height: 1.2; }
+
+  .modes { display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 14px 14px; }
+  .modes button { font: inherit; font-size: calc(15px * var(--k)); min-height: 44px; padding: 0 11px; border-radius: 22px; border: 1.5px solid transparent; background: none; color: var(--ink2); cursor: pointer; }
+  .modes button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+  .modes button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .panel { margin: 0 16px; background: var(--panel); border-radius: 28px; overflow: hidden; }
+  .answer { padding: 22px 22px 6px; transition: opacity .2s; }
+  .answer.swap { animation: xfade .25s ease-out; }
+  @keyframes xfade { from { opacity: .25; } to { opacity: 1; } }
+  .lead { color: var(--blue); font-size: calc(22px * var(--k)); min-height: 1.2em; }
+  .num { font-weight: 700; font-size: min(calc(96px * var(--k)), 132px); line-height: 1; letter-spacing: -.02em; margin: 4px 0 6px; }
+  .num small { font-size: .46em; letter-spacing: 0; margin-left: .12em; }
+  .num.word { font-size: min(calc(56px * var(--k)), 84px); }
+  .line { font-size: calc(20px * var(--k)); font-weight: 500; margin: 6px 0 2px; }
+  .next { color: var(--ink2); font-size: calc(16px * var(--k)); margin-bottom: 12px; }
+  .remind { color: var(--blue); font-weight: 700; font-size: calc(15px * var(--k)); display: flex; align-items: center; gap: 8px; min-height: 44px; }
+
+  /* The track. */
+  .track { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+  .track svg.sea { display: block; width: 100%; height: 62px; overflow: visible; }
+  .track .targets { position: absolute; inset: 0 0 auto 0; height: 62px; }
+  .track .targets button { position: absolute; top: 9px; width: 44px; height: 44px; padding: 0; border: 0; background: none; border-radius: 12px; pointer-events: none; }
+  .track .targets button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  .lane { position: relative; height: calc(30px * var(--k)); margin-bottom: 8px; }
+  .cap { position: absolute; top: 6px; max-width: calc(100% - 16px); font-size: calc(15px * var(--k)); line-height: 1.35; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 3px 10px; box-shadow: inset 0 0 0 1px var(--rule); width: max-content; opacity: 0; pointer-events: none; }
+  .cap.probe { visibility: hidden; opacity: 0; left: 8px; }
+  .cap b { font-weight: 700; }
+  .boarding { position: absolute; top: 6px; font-size: calc(15px * var(--k)); color: var(--ink); display: flex; gap: 6px; align-items: center; white-space: nowrap; opacity: 0; }
+  .boarding svg { width: 1em; height: 1em; }
+  svg.wire { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+  .rows { padding: 14px 24px 0; }
+  .row { display: grid; grid-template-columns: 3.6em 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: calc(17px * var(--k)); }
+  .row .t { font-weight: 700; }
+  .row .d { color: var(--ink2); }
+  .row.target .d b { color: var(--ink); }
+  .row.gone { color: var(--ink2); }
+  .row.gone .t { color: var(--ink2); }
+  .foot { color: var(--ink2); font-size: calc(13px * var(--k)); padding: 16px 24px 0; }
+
+  /* ── The study's controls (not part of the design) ── */
+  .side { background: #f4f6f9; border-radius: 16px; padding: 18px 20px; font-size: 14px; line-height: 1.45; color: #0b2545; }
+  .side h1 { font-size: 18px; margin: 0 0 2px; }
+  .side h2 { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #5b6b82; margin: 18px 0 6px; }
+  .side p { margin: 4px 0; }
+  .side .row2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .side button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid #b9c4d3; background: #fff; color: #0b2545; cursor: pointer; }
+  .side button[aria-pressed="true"] { background: #0b2545; color: #fff; border-color: #0b2545; }
+  .side input[type=range] { width: 100%; }
+  .side label { display: inline-flex; gap: 6px; align-items: center; margin-right: 12px; }
+  .side .mono { font-variant-numeric: tabular-nums; }
+  .spoken { background: #fff; border-radius: 10px; padding: 8px 10px; min-height: 2.6em; border: 1px solid #d5dce6; }
+  .log { font-size: 12.5px; color: #33445c; max-height: 220px; overflow: auto; background: #fff; border-radius: 10px; padding: 8px 10px; border: 1px solid #d5dce6; }
+  .log div + div { border-top: 1px solid #eef1f5; margin-top: 4px; padding-top: 4px; }
+  .legend { display: grid; grid-template-columns: 48px 1fr; gap: 4px 10px; align-items: center; }
+  .legend svg { width: 44px; height: 22px; color: #0b2545; }
+  body.shot .side { display: none; }
+</style>
+</head>
+<body>
+<div class="studio">
+  <div class="phone" id="phone" data-theme="light">
+    <div class="status"><span id="clock">4:59</span><span aria-hidden="true">●●● ▮</span></div>
+    <div class="brand">
+      <svg viewBox="0 30 100 50" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z"/><path fill="currentColor" d="M42 32h11l5 8H47z"/><path fill="var(--blue)" d="M7 74h17l-2 3H5z"/></svg>
+      WhenBoat
+    </div>
+    <div class="route">
+      <div class="rail"></div>
+      <div>
+        <div class="lab">EVENING · FROM</div>
+        <div class="stop">San Francisco Ferry Building</div>
+        <div class="lab">TO</div>
+        <div class="stop">Alameda Seaplane Lagoon Ferry Terminal</div>
+      </div>
+    </div>
+    <div class="modes" id="modes" role="group" aria-label="Getting there"></div>
+    <div class="panel">
+      <div class="answer" id="answer">
+        <div class="lead" id="lead"></div>
+        <div class="num" id="num"></div>
+        <div class="line" id="line"></div>
+        <div class="next" id="next"></div>
+        <div class="remind"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2"/></svg>Remind me to leave</div>
+      </div>
+      <div class="track" id="track">
+        <svg class="sea" id="sea" aria-hidden="true"></svg>
+        <div class="targets" id="targets" role="group" aria-label="Sailings"></div>
+        <div class="lane" id="lane">
+          <div class="boarding" id="boarding" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.6L18.4 17.2H1.6Z M10 7.7V11.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="14.4" r="1.1" fill="currentColor"/></svg><span>Likely boarding</span></div>
+          <div class="cap" id="cap" aria-hidden="true"></div>
+        </div>
+        <svg class="wire" id="wire" aria-hidden="true"><line id="wireLine" stroke="var(--ink2)" stroke-width="1" opacity="0"/><circle id="wireDot" r="2" fill="var(--ink2)" opacity="0"/></svg>
+      </div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+
+  <div class="side">
+    <h1>Focus window</h1>
+    <p>Every sailing of the day sits on one time line that never rescales. The panel is a window onto it, framed on your boat. A mode change slides the buoy; the light passes to whichever boat the buoy crosses; the window pans only if the new boat would be out of frame. Tap a boat or the buoy for a caption with a line to it. Drag the track sideways to peek at later boats; it settles back after 4 s.</p>
+
+    <h2>Now</h2>
+    <div class="row2"><span class="mono" id="nowLabel">4:59 PM</span>
+      <button id="minus">−1 min</button><button id="plus">+1 min</button><button id="play" aria-pressed="false">Play (1 min / 1.5 s)</button></div>
+    <input type="range" id="slider" min="930" max="1260" step="1" value="1019" aria-label="Now">
+
+    <h2>Scenarios</h2>
+    <div class="row2" id="scen"></div>
+
+    <h2>View</h2>
+    <div class="row2">
+      <label><input type="checkbox" id="dark"> Dark</label>
+      <label><input type="checkbox" id="reduce"> Reduce Motion</label>
+      <label><input type="checkbox" id="narrow"> 320 pt</label>
+      <label><input type="checkbox" id="large"> Largest text</label>
+      <label><input type="checkbox" id="ambient" checked> Wave motion</label>
+      <label><input type="checkbox" id="located"> Precise location</label>
+    </div>
+
+    <h2>Spoken (VoiceOver / TalkBack)</h2>
+    <div class="spoken" id="spoken">Tab into the track, or tap a boat.</div>
+
+    <h2>Marks</h2>
+    <div class="legend" id="legend"></div>
+
+    <h2>Motion log</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ───────────────────────── Timetable (SF Ferry Building → Alameda Seaplane, weekday evening, demo) ─────────────────────────
+const SAIL = [950, 995, 1040, 1085, 1140, 1185, 1230]; // 3:50 … 8:30 PM, minutes after midnight
+const RIDE = 25;     // minutes on board
+const B = 10;        // boarding lead (owner-stated, unverified)
+const MARGIN = 5;    // the rider's margin
+const LINGER = 2;    // a departed boat stays 2 min (spec §17.2)
+const MODES = [
+  { id: "walk", label: "Walk", min: 22, noun: "Walk" },
+  { id: "bike", label: "Bike", min: 14, noun: "Bike" },
+  { id: "drive", label: "Drive", min: 10, noun: "Drive" },
+  { id: "bus", label: "Bus", min: 18, noun: "Bus" },
+  { id: "other", label: "Another way", min: 35, noun: "Your time" },
+];
+
+const st = { mode: "bike", now: 1019, located: false, theme: "light", reduce: false, narrow: false, large: false, ambient: true };
+
+const pad = (n) => String(n).padStart(2, "0");
+const hm = (m) => `${(Math.floor(m / 60) % 12) || 12}:${pad(((m % 60) + 60) % 60)}`;
+const hmA = (m) => `${hm(m)} ${Math.floor(m / 60) % 24 >= 12 ? "PM" : "AM"}`;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+
+// ───────────────────────── Engine sketch (would be Track.swift / Track.kt / track.ts) ─────────────────────────
+// Every rider-facing word below is a STAND-IN for an engine string (README §Strings).
+function engine(now, modeId, located) {
+  const mode = MODES.find((m) => m.id === modeId);
+  const T = mode.min + MARGIN;
+  const list = SAIL.map((dep, i) => {
+    const leaveBy = dep - T, dockAt = dep - B, e = now - dep;
+    let status;
+    if (e >= 0) status = e <= LINGER ? "departed" : "gone";
+    else if (now <= leaveBy) status = "catchable";
+    else if (now >= dockAt) status = "boarding";
+    else status = "past";
+    // Confident "can't make it": only with a location answer, and only if even without the margin there isn't time.
+    const cannot = located && dep - now < mode.min;
+    return { id: String(dep), dep, leaveBy, dockAt, m: dockAt - now, status, cannot, last: i === SAIL.length - 1 };
+  });
+  const catchable = list.filter((s) => s.status === "catchable");
+  catchable.forEach((s, i) => (s.status = i === 0 ? "target" : "later"));
+  const target = catchable[0] || null, next = catchable[1] || null;
+  for (const s of list) Object.assign(s, words(s, s === next));
+  const foot = `${mode.noun} ${mode.min} min + ${MARGIN} min margin`;
+  const buoy = target && {
+    m: T - B,
+    caption: `Leave by ${hm(target.leaveBy)} · ${foot.charAt(0).toLowerCase() + foot.slice(1)}`,
+    bold: `Leave by ${hm(target.leaveBy)}`,
+    spoken: `Your leave time, ${hmA(target.leaveBy)}, for the ${hmA(target.dep)} ferry. ${mode.noun} ${mode.min} minutes plus ${MARGIN} minutes margin.`,
+  };
+  let headline;
+  if (!target) headline = { lead: "", num: "No more boats today", word: true, line: "", next: "" };
+  else {
+    const n = target.leaveBy - now;
+    headline = n === 0
+      ? { lead: "", num: "Leave now", word: true }
+      : n >= 60 ? { lead: "Leave at", num: hm(target.leaveBy) } : { lead: "Leave in", num: `${n}<small>min</small>` };
+    headline.line = `Leave by ${hm(target.leaveBy)} · ${hm(target.dep)} ferry`;
+    headline.next = next ? `Next option: leave ${hm(next.leaveBy)}` : "Last boat today";
+  }
+  return { T, mode, list, target, next, buoy, headline, foot };
+}
+
+function words(s, isNext) {
+  const t = hm(s.dep), T = hmA(s.dep);
+  const last = s.last ? " · last today" : "", lastS = s.last ? " Last ferry today." : "";
+  switch (s.status) {
+    case "target": return { cap: [`${t} ferry`, `leave by ${hm(s.leaveBy)}${last}`], spoken: `${T} ferry, leave by ${hmA(s.leaveBy)}. Your boat.${lastS}` };
+    case "later": return isNext
+      ? { cap: [`${t} ferry`, `next option, leave ${hm(s.leaveBy)}${last}`], spoken: `${T} ferry, next option, leave at ${hmA(s.leaveBy)}.${lastS}` }
+      : { cap: [`${t} ferry`, `leave ${hm(s.leaveBy)}${last}`], spoken: `${T} ferry, leave at ${hmA(s.leaveBy)}.${lastS}` };
+    case "past": return s.cannot
+      ? { cap: [`${t} ferry`, "you'll miss it"], spoken: `${T} ferry, you'll miss it.` }
+      : { cap: [`${t} ferry`, "past your leave time"], spoken: `${T} ferry, past your leave time.` };
+    case "boarding": return { cap: [`${t} ferry`, "likely boarding"], spoken: `${T} ferry, likely boarding.` };
+    case "departed": return { cap: [`${t} ferry`, "departed"], spoken: `${T} ferry, departed.` };
+    default: return { cap: [t, ""], spoken: "" };
+  }
+}
+
+// ───────────────────────── Geometry ─────────────────────────
+// x is time alone: a boat's bow is at xDock − (minutesToDock − pan) · s. s depends on the panel width only, never on
+// the mode, so nothing but the buoy moves when the mode changes (and the whole strip, together, if the window pans).
+const ABOVE = 26;            // room above the wave box
+const VISIBLE_MIN = 55;      // minutes between the left edge's safe line and the berth
+const FADE_L = 36, FADE_R = 26, SAFE_L = 76;
+let P = 358, xDock = P - 72, s = (xDock - 40) / VISIBLE_MIN;
+function measure() {
+  P = $("track").clientWidth; xDock = P - 72; s = (xDock - 40) / VISIBLE_MIN;
+}
+/** The pan (minutes) that keeps a boat at m in frame, preferring `home`. */
+function panFor(m, home) {
+  const lo = m - (xDock - SAFE_L) / s;               // its stern clears the left fade
+  const hi = Math.max(0, m) + (P - FADE_R - 4 - xDock) / s; // its bow clears the right fade
+  return Math.max(0, clamp(home, lo, hi));
+}
+
+// ───────────────────────── Wave (v3 box 390 × 34, from track-motion.ts) ─────────────────────────
+function waveUnitsY(u) {
+  const m = ((u % 200) + 200) % 200, rising = m < 100, local = rising ? m : m - 100;
+  const bx = (t) => 3 * (1 - t) * (1 - t) * t * 40 + 3 * (1 - t) * t * t * 60 + t * t * t * 100;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (bx(mid) < local) lo = mid; else hi = mid; }
+  const t = (lo + hi) / 2, mt = 1 - t, y0 = rising ? 22 : 14, y1 = rising ? 14 : 22;
+  return y0 * mt * mt * mt + 3 * y0 * mt * mt * t + 3 * y1 * mt * t * t + y1 * t * t * t;
+}
+const waveY = (x, phase) => ABOVE + waveUnitsY((x * 390) / Math.max(1, P) - phase);
+function wavePath() {
+  const sx = P / 390, n = (v) => Math.round(v * 100) / 100, pt = (u, y) => `${n(u * sx)} ${y + ABOVE}`;
+  let d = `M${pt(-200, 22)}`;
+  for (let u = -200; u < 600; u += 200) d += `C${pt(u + 40, 22)} ${pt(u + 60, 14)} ${pt(u + 100, 14)}C${pt(u + 140, 14)} ${pt(u + 160, 22)} ${pt(u + 200, 22)}`;
+  return d;
+}
+
+// ───────────────────────── Drawing ─────────────────────────
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, ...kids) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.append(...kids); return e; }
+function $(id) { return document.getElementById(id); }
+const HULL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M34 48v8h8v-8z M47 48v8h8v-8z M60 48v8h8l-4-8z";
+const FUNNEL = "M42 32h11l5 8H47z", DASH = "M7 74h17l-2 3H5z";
+const SIL = "M26 42h39q2 0 3 2l7 12q-13 6-47 8 35 1 51-7 7-3 16-3L82 73q-2 4-7 4H26l3-7H13l4-11h6l5-12h-5z M42 32h11l5 8H47z";
+const BUOY = "M-5.5 -3.6H-3.6L-2.6 -7.4H2.6L3.6 -3.6H5.5V-1.6Q5.5 2.4 1.5 2.4H-1.5Q-5.5 2.4 -5.5 -1.6Z M-2.13 -9.2L-1.4 -12H1.4L2.13 -9.2Z M-2 -13.8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z";
+
+function boatGlyph() {
+  const solid = el("g", {}, el("path", { d: HULL, fill: "var(--ink)", "fill-rule": "evenodd" }), el("path", { d: FUNNEL, fill: "var(--ink)" }), el("path", { d: DASH, fill: "var(--blue)" }));
+  const outline = el("path", { d: SIL, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": 3.75, "stroke-linejoin": "round" });
+  const dashed = el("path", { d: SIL, fill: "var(--panel)", stroke: "var(--ink2)", "stroke-width": 3.75, "stroke-dasharray": "6.25 5", "stroke-linejoin": "round" });
+  const inner = el("g", { transform: "scale(.4) translate(0 -30)" }, outline, dashed, solid);
+  const g = el("g", {}, inner);
+  return { g, inner, styles: { solid, outline, dashed } };
+}
+
+const sea = $("sea");
+const defs = el("defs");
+const grad = el("linearGradient", { id: "fadeG", gradientUnits: "userSpaceOnUse", x1: 0, x2: 358, y1: 0, y2: 0 });
+const gStops = [0, 1, 2, 3].map(() => el("stop", { "stop-color": "#fff" }));
+grad.append(...gStops);
+const mask = el("mask", { id: "fade", maskUnits: "userSpaceOnUse", x: -50, y: -20, width: 2000, height: 120 }, el("rect", { x: -50, y: -20, width: 2000, height: 120, fill: "url(#fadeG)" }));
+defs.append(grad, mask);
+const wave = el("path", { fill: "none", stroke: "var(--blue)", "stroke-width": 2, opacity: 0.75 });
+const pierG = el("g", { stroke: "var(--ink2)", "stroke-width": 2, "stroke-linecap": "round", fill: "none" });
+const pierDeck = el("path", {}), pierPiles = el("path", {});
+pierG.append(pierDeck, pierPiles);
+const boatsG = el("g", { mask: "url(#fade)" });
+const buoyMask = el("g", { mask: "url(#fade)" });
+const buoyG = el("g", {});
+buoyMask.append(buoyG);
+// A panel-colored halo keeps the buoy legible where a boat passes behind it.
+const buoyPath = el("path", { d: BUOY, fill: "var(--ink)" });
+buoyG.append(el("path", { d: BUOY, fill: "none", stroke: "var(--panel)", "stroke-width": 3, "stroke-linejoin": "round" }), buoyPath);
+const ticksG = el("g", {});
+sea.append(defs, wave, ticksG, boatsG, buoyMask, pierG);
+
+const boats = new Map(); // id → { glyph, cur, prev, t0, wiggle }
+for (const dep of SAIL) {
+  const gl = boatGlyph();
+  boatsG.append(gl.g);
+  boats.set(String(dep), { gl, cur: null, prev: null, t0: -9, wiggle: -9, x: -999, cx: -999, top: 0, visible: false, push: { a: 0, b: 0, t0: 0, d: 0 }, pushOn: false });
+}
+const buoyState = { wiggle: -9, x: -999, visible: false, op: 0 };
+
+// ───────────────────────── Scene state ─────────────────────────
+const now = () => performance.now() / 1000;
+const tw = (v) => ({ a: v, b: v, t0: 0, d: 0 });
+function to(t, v, d) { const c = val(t); t.a = c; t.b = v; t.t0 = now(); t.d = d; }
+function jump(t, v) { t.a = t.b = v; t.d = 0; }
+function val(t, at = now()) { return t.d ? t.a + (t.b - t.a) * ease(clamp((at - t.t0) / t.d)) : t.b; }
+
+const sc = {
+  dn: tw(st.now),      // displayed now (glides one minute in 1.2 s)
+  buoy: tw(0),         // buoy, minutes to the berth
+  pan: tw(0),          // window pan, minutes
+  panGoal: 0,
+  drag: null,          // { x0, pan0, moved }
+  peekUntil: 0,        // after a drag, hold the peek until then
+  dragPan: 0,
+  cap: null,           // { id, t0, until, hide0 }
+  dip: -9,             // Reduce Motion: a 200 ms dip instead of a slide
+  buoyFade: tw(0),
+};
+let ans = engine(st.now, st.mode, st.located);
+
+// ───────────────────────── Static UI ─────────────────────────
+const modesEl = $("modes");
+for (const m of MODES) {
+  const b = document.createElement("button");
+  b.textContent = m.label; b.dataset.id = m.id;
+  b.addEventListener("click", () => setMode(m.id));
+  modesEl.append(b);
+}
+let lastHeadline = "";
+function renderStatic() {
+  for (const b of modesEl.children) b.setAttribute("aria-pressed", String(b.dataset.id === st.mode));
+  const h = ans.headline;
+  const key = JSON.stringify(h);
+  if (key !== lastHeadline) {
+    const a = $("answer"); a.classList.remove("swap"); void a.offsetWidth; if (lastHeadline) a.classList.add("swap");
+    lastHeadline = key;
+  }
+  $("lead").textContent = h.lead;
+  $("num").innerHTML = h.num; $("num").classList.toggle("word", !!h.word);
+  $("line").textContent = h.line; $("next").textContent = h.next;
+  $("clock").textContent = hm(st.now);
+  $("nowLabel").textContent = hmA(st.now);
+  $("slider").value = st.now;
+  // Rows: the same continuum, in time order.
+  const rows = $("rows"); rows.innerHTML = "";
+  const lastGone = [...ans.list].reverse().find((x) => x.status === "gone");
+  for (const x of ans.list) {
+    if (x.status === "gone" && x !== lastGone) continue;
+    const r = document.createElement("div");
+    r.className = "row" + (x.status === "target" ? " target" : "") + (["gone", "departed"].includes(x.status) ? " gone" : "");
+    const arr = `arrives ${hm(x.dep + RIDE)}`;
+    const d = { target: `<b>leave ${hm(x.leaveBy)}</b> · ${arr}`, later: `leave ${hm(x.leaveBy)} · ${arr}`, past: `past leave time · ${arr}`,
+      boarding: `likely boarding · ${arr}`, departed: `departed · ${arr}`, gone: `departed · ${arr}` }[x.status];
+    r.innerHTML = `<span class="t">${hm(x.dep)}</span><span class="d">${d}</span>`;
+    rows.append(r);
+  }
+  $("foot").textContent = `${ans.foot} · Demo timetable`;
+  sizeLane();
+  buildTargets();
+}
+
+// The caption lane is always reserved, sized to the tallest caption the current answer could show at this width
+// and text size (as today's lane is sized to LANE_WIDEST_LABEL), so a tap never moves the rows below.
+const probe = document.createElement("div");
+probe.className = "cap probe"; probe.setAttribute("aria-hidden", "true");
+$("lane").append(probe);
+function sizeLane() {
+  const texts = ans.list.filter((x) => x.status !== "gone").map((x) => `<b>${x.cap[0]}</b> · ${x.cap[1]}`);
+  if (ans.buoy) texts.push(`<b>${ans.buoy.caption}</b>`);
+  texts.push("Likely boarding");
+  let h = 0;
+  for (const t of texts) { probe.innerHTML = t; h = Math.max(h, probe.offsetHeight); }
+  $("lane").style.height = h + 12 + "px";
+}
+new ResizeObserver(() => sizeLane()).observe($("phone"));
+
+// Accessibility: one button per sailing on the track (time order) plus the buoy after your boat. Roving tabindex.
+const targetsEl = $("targets");
+let targetBtns = [];
+function buildTargets() {
+  const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.id : null;
+  const items = [];
+  for (const x of ans.list) {
+    if (x.status === "gone") continue;
+    items.push({ id: x.id, label: x.spoken });
+    if (x.status === "target" && ans.buoy) items.push({ id: "buoy", label: ans.buoy.spoken });
+  }
+  const same = items.length === targetBtns.length && items.every((it, i) => targetBtns[i].dataset.id === it.id);
+  if (!same) {
+    targetsEl.innerHTML = "";
+    targetBtns = items.map((it) => {
+      const b = document.createElement("button");
+      b.dataset.id = it.id; b.tabIndex = -1;
+      b.addEventListener("focus", () => select(it.id, "focus"));
+      b.addEventListener("blur", () => { if (sc.cap && sc.cap.id === it.id) sc.cap.until = now() + 1.5; });
+      b.addEventListener("click", () => select(it.id, "key"));
+      b.addEventListener("keydown", onKey);
+      targetsEl.append(b);
+      return b;
+    });
+    if (focusedId) { const f = targetBtns.find((b) => b.dataset.id === focusedId); if (f) f.focus({ preventScroll: true }); }
+  }
+  items.forEach((it, i) => targetBtns[i].setAttribute("aria-label", it.label));
+  const home = (ans.target && ans.target.id) || (items[0] && items[0].id);
+  const roving = targetBtns.find((b) => b === document.activeElement) ? document.activeElement.dataset.id : home;
+  for (const b of targetBtns) b.tabIndex = b.dataset.id === roving ? 0 : -1;
+}
+function onKey(e) {
+  const i = targetBtns.indexOf(e.currentTarget);
+  // Visual order is right (earlier) to left (later); DOM order is earlier → later.
+  let j = null;
+  if (e.key === "ArrowLeft" || e.key === "ArrowDown") j = i + 1;
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") j = i - 1;
+  if (e.key === "Home") j = 0;
+  if (e.key === "End") j = targetBtns.length - 1;
+  if (e.key === "Escape") { dismiss(); return; }
+  if (j === null) return;
+  e.preventDefault();
+  j = clamp(j, 0, targetBtns.length - 1);
+  for (const b of targetBtns) b.tabIndex = -1;
+  targetBtns[j].tabIndex = 0; targetBtns[j].focus({ preventScroll: true });
+}
+
+// ───────────────────────── Changes ─────────────────────────
+const logEl = $("log");
+function log(html) { const d = document.createElement("div"); d.innerHTML = `<b>${hm(st.now)}</b> ${html}`; logEl.prepend(d); while (logEl.children.length > 12) logEl.lastChild.remove(); }
+
+function homePan() { return ans.target ? panFor(ans.target.m, 0) : 0; }
+function goalPan() {
+  if (sc.cap && sc.cap.id !== "buoy" && !sc.cap.hide0) {
+    const x = ans.list.find((y) => y.id === sc.cap.id);
+    if (x && x.status !== "departed" && x.status !== "gone") return panFor(x.m, homePan());
+    if (x && x.status === "departed") return 0;
+  }
+  return homePan();
+}
+function retarget(why) {
+  const g = goalPan();
+  if (Math.abs(g - sc.panGoal) < 1e-6 && !why) return null;
+  const from = val(sc.pan);
+  sc.panGoal = g;
+  if (Math.abs(from - g) < 1e-6) return null;
+  if (st.reduce) { jump(sc.pan, g); sc.dip = now(); } else to(sc.pan, g, 0.6);
+  return { from, to: g };
+}
+
+function setMode(id) {
+  if (id === st.mode) return;
+  const before = ans, from = MODES.find((m) => m.id === st.mode).label;
+  st.mode = id;
+  ans = engine(st.now, st.mode, st.located);
+  const b0 = val(sc.buoy), b1 = ans.buoy ? ans.buoy.m : b0;
+  if (st.reduce) { jump(sc.buoy, b1); sc.dip = now(); } else to(sc.buoy, b1, 0.6);
+  const pan = retarget(true);
+  // Which boats does the buoy cross? Each one changes role at its crossing.
+  const crossed = ans.list.filter((x) => x.m > Math.min(b0, b1) && x.m < Math.max(b0, b1) && x.status !== "departed" && x.status !== "gone");
+  const parts = [`<i>${from} → ${MODES.find((m) => m.id === id).label}</i>: buoy ${Math.round(b0)} → ${b1} min from the berth, ${st.reduce ? "jumps (200 ms dip)" : "slides 600 ms"}.`];
+  if (crossed.length) parts.push("Buoy passes " + crossed.map((x) => `${hm(x.dep)} at ${Math.round((600 * Math.abs(x.m - b0)) / Math.abs(b1 - b0))} ms`).join(", ") + "; each turns there (250 ms cross-fade).");
+  const t0 = before.target && hm(before.target.dep), t1 = ans.target && hm(ans.target.dep);
+  parts.push(t0 === t1 ? `Your boat stays the ${t1 || "none"}.` : `Light: ${t0 || "none"} → ${t1 || "none"}.`);
+  parts.push(pan ? `Window pans ${pan.from.toFixed(0)} → ${pan.to.toFixed(0)} min (${st.reduce ? "no pan" : "600 ms, with the buoy"}).` : "Window stays: other boats don't move.");
+  log(parts.join(" "));
+  renderStatic();
+}
+
+function setNow(v, source) {
+  v = clamp(Math.round(v), 930, 1260);
+  if (v === st.now) return;
+  const d = v - st.now;
+  st.now = v;
+  const before = ans.target && ans.target.id;
+  ans = engine(st.now, st.mode, st.located);
+  if (Math.abs(d) === 1 && !st.reduce) to(sc.dn, v, 1.2); else jump(sc.dn, v);
+  if (!ans.buoy) to(sc.buoyFade, 0, 0.3); else { to(sc.buoyFade, 1, 0.3); if (sc.buoy.b !== ans.buoy.m) jump(sc.buoy, ans.buoy.m); }
+  const p = retarget();
+  const after = ans.target && ans.target.id;
+  if (before !== after && source !== "slider") log(`Minute step: ${before ? hm(+before) : "none"} passes the buoy, the light moves to ${after ? hm(+after) : "none"}${p ? `; window pans ${p.from.toFixed(0)} → ${p.to.toFixed(0)} min, 600 ms` : ""}.`);
+  if (sc.cap && sc.cap.id !== "buoy") { const x = ans.list.find((y) => y.id === sc.cap.id); if (!x || x.status === "gone") dismiss(); }
+  renderStatic();
+}
+
+// ───────────────────────── Tap, caption, drag ─────────────────────────
+function select(id, source) {
+  const t = now();
+  if (source === "tap" && sc.cap && sc.cap.id === id && !sc.cap.hide0) { dismiss(); return; }
+  if (id === "buoy" && !ans.buoy) return;
+  sc.cap = { id, t0: t, until: source === "focus" ? Infinity : t + 4.5, hide0: 0 };
+  if (!st.reduce) { if (id === "buoy") buoyState.wiggle = t; else boats.get(id).wiggle = t; }
+  sc.peekUntil = 0;
+  retarget(true);
+  const spoken = id === "buoy" ? ans.buoy.spoken : ans.list.find((x) => x.id === id).spoken;
+  $("spoken").textContent = spoken;
+}
+function dismiss() { if (sc.cap && !sc.cap.hide0) { sc.cap.hide0 = now(); } }
+
+const trackEl = $("track");
+trackEl.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  measure();
+  const r = trackEl.getBoundingClientRect();
+  if (e.clientY - r.top > 62) return; // the lane isn't a target
+  sc.drag = { x0: e.clientX, pan0: val(sc.pan), moved: false, id: e.pointerId };
+  trackEl.setPointerCapture(e.pointerId);
+});
+trackEl.addEventListener("pointermove", (e) => {
+  if (!sc.drag) return;
+  const dx = e.clientX - sc.drag.x0;
+  if (!sc.drag.moved && Math.abs(dx) < 6) return;
+  sc.drag.moved = true;
+  const maxPan = Math.max(0, SAIL[SAIL.length - 1] - B - val(sc.dn) - (xDock - SAFE_L) / s);
+  sc.dragPan = clamp(sc.drag.pan0 + dx / s, 0, maxPan);
+  if (sc.cap) dismiss();
+});
+trackEl.addEventListener("pointerup", (e) => {
+  if (!sc.drag) return;
+  const d = sc.drag; sc.drag = null;
+  if (d.moved) {
+    jump(sc.pan, sc.dragPan); sc.peekUntil = now() + 4;
+    log(`Drag: peek at ${sc.dragPan.toFixed(0)} min; settles back to your boat after 4 s (600 ms).`);
+    return;
+  }
+  const r = trackEl.getBoundingClientRect();
+  const x = e.clientX - r.left;
+  // The nearest boat or buoy along the track, within 44 pt.
+  let best = null, bd = 44;
+  for (const [id, b] of boats) if (b.visible && Math.abs(b.cx - x) < bd) { bd = Math.abs(b.cx - x); best = id; }
+  if (buoyState.visible && Math.abs(buoyState.x - x) < bd) { best = "buoy"; }
+  if (best) { select(best, "tap"); return; }
+  // A tap in the left fade with later boats out of frame: bring the nearest one in.
+  if (x < FADE_L + 10) {
+    const off = ans.list.filter((y) => (y.status === "later" || y.status === "target") && boats.get(y.id).cx < 22);
+    if (off.length) { select(off[0].id, "tap"); return; }
+  }
+  dismiss();
+});
+trackEl.addEventListener("pointercancel", () => { sc.drag = null; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") dismiss(); });
+
+// ───────────────────────── Frame ─────────────────────────
+function styleOf(status) { return status === "target" ? "solid" : status === "later" ? "outline" : "dashed"; }
+let lastP = -1;
+function frame() {
+  measure();
+  const t = now();
+  if (P !== lastP) {
+    lastP = P;
+    wave.setAttribute("d", wavePath());
+    grad.setAttribute("x2", P);
+    if (!sc.buoy.d) jump(sc.buoy, ans.buoy ? ans.buoy.m : val(sc.buoy));
+    sc.panGoal = -1; retarget(true); jump(sc.pan, sc.panGoal);
+  }
+  // Settle a peek, end a caption.
+  if (sc.peekUntil && t > sc.peekUntil && !sc.drag) { sc.peekUntil = 0; sc.panGoal = -1; retarget(true); }
+  if (sc.cap && !sc.cap.hide0 && t > sc.cap.until) sc.cap.hide0 = t;
+  if (sc.cap && sc.cap.hide0 && t - sc.cap.hide0 > 0.2) { sc.cap = null; retarget(true); }
+
+  const moving = st.ambient && !st.reduce;
+  const phase = moving ? ((t / 60) * 200) % 200 : 0;
+  wave.setAttribute("transform", `translate(${((phase * P) / 390).toFixed(2)} 0)`);
+
+  const dn = val(sc.dn), bM = val(sc.buoy);
+  const pan = sc.drag && sc.drag.moved ? sc.dragPan : val(sc.pan);
+  const shift = pan * s;
+  // The right edge fades only while the window is panned off the pier.
+  const rf = clamp(1 - shift / 30);
+  const L = (o) => String(clamp(o, 0, 1));
+  [[0, "#000"], [FADE_L / P, "#fff"], [(P - FADE_R) / P, "#fff"], [1, `rgb(${Math.round(rf * 255)},${Math.round(rf * 255)},${Math.round(rf * 255)})`]]
+    .forEach(([o, c], i) => { gStops[i].setAttribute("offset", L(o)); gStops[i].setAttribute("stop-color", c); });
+
+  // Roles from the animated buoy and clock, so the light changes exactly where the buoy passes a boat.
+  const live = [];
+  for (const dep of SAIL) {
+    const id = String(dep), e = dn - dep, m = dep - B - dn;
+    let status;
+    if (e > LINGER) status = "gone";
+    else if (e >= 0) status = "departed";
+    else if (m >= bM - 1e-6 && ans.buoy) status = "catchable";
+    else if (m <= 0) status = "boarding";
+    else status = "past";
+    live.push({ id, dep, e, m, status });
+  }
+  const firstC = live.find((x) => x.status === "catchable");
+  for (const x of live) if (x.status === "catchable") x.status = x === firstC ? "target" : "later";
+
+  let boardingX = null;
+  const bx = xDock - (bM - pan) * s;
+  const buoyOn = !!ans.buoy && val(sc.buoyFade) > 0.5;
+  const bob = (lag, rate = 1) => (moving ? 1.5 * Math.sin(2 * Math.PI * ((t * rate) / 6 + lag)) : 0);
+  for (const x of live) {
+    const b = boats.get(x.id);
+    if (x.status === "gone") { b.gl.g.setAttribute("opacity", 0); b.visible = false; b.cx = -999; continue; }
+    const style = styleOf(x.status);
+    if (style !== b.cur) { b.prev = b.cur; b.cur = style; b.t0 = b.cur && b.prev ? t : -9; }
+    const k = st.reduce ? clamp((t - b.t0) / 0.15) : clamp((t - b.t0) / 0.25);
+    for (const name of ["solid", "outline", "dashed"]) b.gl.styles[name].setAttribute("opacity", name === b.cur ? k : name === b.prev ? 1 - k : 0);
+    let bow, mirror = false, op = 1;
+    if (x.status === "departed") {
+      // Turned away from the pier, drifting 18 pt out and fading over 2 min.
+      const f = clamp(x.e / LINGER);
+      bow = xDock + shift - 18 * f; mirror = true; op = 0.75 * (1 - f);
+    } else {
+      bow = xDock - (Math.max(0, x.m) - pan) * s;
+      // The pass gap: a boat past your leave time steps out from behind the buoy (300 ms), so the buoy and the
+      // boat never sit on top of each other. Catchable boats are already wholly left of it (bow anchoring).
+      const on = buoyOn && (x.status === "past" || x.status === "boarding");
+      if (on !== b.pushOn) { b.pushOn = on; if (st.reduce) jump(b.push, on ? 1 : 0); else to(b.push, on ? 1 : 0, 0.3); }
+      // Where it steps to follows the buoy only while the boat stays past it in the new answer; a boat the buoy is
+      // about to cross waits where it is (no snowplow), then slides back behind the buoy as it passes.
+      const fin = ans.list.find((y) => y.id === x.id);
+      if (!fin || fin.status === "past" || fin.status === "boarding" || b.clearM === undefined) b.clearM = bM - 46 / s;
+      const clear = Math.min(xDock - (b.clearM - pan) * s, xDock + shift);
+      bow += val(b.push) * Math.max(0, clear - bow);
+    }
+    if (x.status === "boarding") boardingX = bow - 20;
+    const cx = bow - 20;
+    // Wobble (spec §17.1): 2 s, bob 2.5× faster, rock ±3°.
+    const w = t - b.wiggle, wk = w < 2 ? (w < 0.15 ? w / 0.15 : w < 1.4 ? 1 : Math.pow(1 - (w - 1.4) / 0.6, 2)) : 0;
+    const y = waveY(cx, phase), slope = (waveY(cx + 1, phase) - waveY(cx - 1, phase)) / 2;
+    const tilt = (0.25 * Math.atan(slope) * 180) / Math.PI + (wk ? 3 * wk * Math.sin((2 * Math.PI * w) / 0.8) : 0);
+    const by = bob(x.dep / 7) + (wk ? 1.2 * wk * Math.sin((2 * Math.PI * w) / 2.4) : 0);
+    const top = y - 17 + by;
+    b.gl.g.setAttribute("transform", `translate(${(bow - 40).toFixed(2)} ${top.toFixed(2)}) rotate(${tilt.toFixed(2)} 20 17)`);
+    b.gl.inner.setAttribute("transform", mirror ? "translate(40 0) scale(-.4 .4) translate(0 -30)" : "scale(.4) translate(0 -30)");
+    b.gl.g.setAttribute("opacity", op.toFixed(3));
+    b.cx = cx; b.top = top; b.visible = op > 0.15 && cx > 4 && cx < P - 4;
+  }
+
+  // Buoy.
+  const bOp = val(sc.buoyFade);
+  {
+    const w = t - buoyState.wiggle, wk = w < 2 ? (w < 0.15 ? w / 0.15 : w < 1.4 ? 1 : Math.pow(1 - (w - 1.4) / 0.6, 2)) : 0;
+    const y = waveY(bx, phase), slope = (waveY(bx + 1, phase) - waveY(bx - 1, phase)) / 2;
+    const tilt = (0.25 * Math.atan(slope) * 180) / Math.PI + (wk ? 3 * wk * Math.sin((2 * Math.PI * w) / 0.8) : 0);
+    const by = wk ? 1.2 * wk * Math.sin((2 * Math.PI * w) / 2.4) : 0;
+    buoyG.setAttribute("transform", `translate(${bx.toFixed(2)} ${(y + by).toFixed(2)}) rotate(${tilt.toFixed(2)})`);
+    buoyG.setAttribute("opacity", bOp.toFixed(3));
+    buoyState.x = bx; buoyState.visible = bOp > 0.5 && bx > 4 && bx < P - 4; buoyState.y = y;
+  }
+
+  // Later sailings out of frame: one small bead each in the left fade (at most 4).
+  const off = live.filter((x) => (x.status === "later" || x.status === "target") && boats.get(x.id).cx < 22);
+  while (ticksG.childNodes.length < 4) ticksG.append(el("circle", { r: 2, fill: "var(--ink2)" }));
+  [...ticksG.childNodes].forEach((c, i) => {
+    if (i < off.length) { const cx = 20 - i * 6; c.setAttribute("cx", cx); c.setAttribute("cy", waveY(cx, phase) - 5); c.setAttribute("opacity", 0.7 - i * 0.12); }
+    else c.setAttribute("opacity", 0);
+  });
+
+  // Pier: from the docked boat's bow to the shore, with the window.
+  const pb = xDock + shift + 2;
+  pierDeck.setAttribute("d", `M${pb} ${ABOVE + 7}H${P + 40}`);
+  pierPiles.setAttribute("d", [11, 26, 41].map((dx) => `M${pb + dx} ${ABOVE + 3}V${ABOVE + 30}`).join(""));
+
+  // Reduce Motion: a short dip instead of slides.
+  const dip = t - sc.dip;
+  sea.style.opacity = dip < 0.2 ? String(0.35 + 0.65 * (dip / 0.2)) : "1";
+
+  // Caption and its connector.
+  const cap = $("cap"), wl = $("wireLine"), wd = $("wireDot");
+  let capOp = 0;
+  if (sc.cap) {
+    const a = sc.cap.hide0 ? 1 - clamp((t - sc.cap.hide0) / 0.2) : clamp((t - sc.cap.t0) / (st.reduce ? 0.1 : 0.15));
+    let gx, gy, parts;
+    if (sc.cap.id === "buoy") { if (ans.buoy) { gx = buoyState.x; gy = buoyState.y + 3; parts = [ans.buoy.bold, ans.buoy.caption.slice(ans.buoy.bold.length + 3)]; } }
+    else { const x = ans.list.find((y) => y.id === sc.cap.id); const b = boats.get(sc.cap.id); if (x && x.status !== "gone") { gx = b.cx; gy = b.top + 20; parts = x.cap; } }
+    if (parts) {
+      const html = `<b>${parts[0]}</b>${parts[1] ? " · " + parts[1] : ""}`;
+      if (cap.innerHTML !== html) cap.innerHTML = html;
+      const w = cap.offsetWidth, laneTop = 62;
+      const left = clamp(gx - w / 2, 8, P - 8 - w);
+      cap.style.left = left + "px";
+      const gxc = clamp(gx, left + 10, left + w - 10);
+      wl.setAttribute("x1", gxc); wl.setAttribute("x2", gxc); wl.setAttribute("y1", gy); wl.setAttribute("y2", laneTop + 6);
+      wd.setAttribute("cx", gxc); wd.setAttribute("cy", gy);
+      capOp = a;
+    }
+  }
+  cap.style.opacity = String(capOp); wl.setAttribute("opacity", capOp); wd.setAttribute("opacity", capOp);
+  const bd = $("boarding");
+  if (boardingX !== null) { const w = bd.offsetWidth; bd.style.left = clamp(boardingX - w / 2, 8, P - 8 - w) + "px"; }
+  bd.style.opacity = String(boardingX !== null ? 1 - capOp : 0);
+
+  // Keyboard / AT targets follow their glyphs (clamped into the panel so the focus ring shows).
+  for (const btn of targetBtns) {
+    const id = btn.dataset.id;
+    const cx = id === "buoy" ? buoyState.x : boats.get(id).cx;
+    btn.style.left = clamp(cx - 22, 0, P - 44) + "px";
+  }
+  requestAnimationFrame(frame);
+}
+
+// ───────────────────────── Controls ─────────────────────────
+$("slider").addEventListener("input", (e) => setNow(+e.target.value, "slider"));
+$("minus").addEventListener("click", () => setNow(st.now - 1));
+$("plus").addEventListener("click", () => setNow(st.now + 1));
+let playT = null;
+$("play").addEventListener("click", (e) => {
+  if (playT) { clearInterval(playT); playT = null; e.target.setAttribute("aria-pressed", "false"); return; }
+  e.target.setAttribute("aria-pressed", "true");
+  playT = setInterval(() => setNow(st.now + 1), 1500);
+});
+const flag = (id, key, fn) => $(id).addEventListener("change", (e) => { st[key] = e.target.checked; fn && fn(); });
+flag("dark", "dark", () => $("phone").dataset.theme = st.dark ? "dark" : "light");
+flag("reduce", "reduce");
+flag("narrow", "narrow", () => $("phone").classList.toggle("narrow", st.narrow));
+flag("large", "large", () => $("phone").classList.toggle("large", st.large));
+flag("ambient", "ambient");
+flag("located", "located", () => { ans = engine(st.now, st.mode, st.located); renderStatic(); });
+
+const SCEN = [
+  ["Bike: leave in 2", { mode: "bike", now: 1019 }],
+  ["Walk: missed the 5:20", { mode: "walk", now: 1019 }],
+  ["5:20 likely boarding", { mode: "walk", now: 1032 }],
+  ["4:35 just departed", { mode: "drive", now: 996 }],
+  ["Another way: far boat", { mode: "other", now: 1035 }],
+  ["Last boat", { mode: "walk", now: 1190 }],
+];
+for (const [label, cfg] of SCEN) {
+  const b = document.createElement("button"); b.textContent = label;
+  b.addEventListener("click", () => { dismiss(); setMode(cfg.mode); setNow(cfg.now, "slider"); });
+  $("scen").append(b);
+}
+
+// Legend, drawn with the same glyphs.
+(function legend() {
+  const rows = [["solid", "Your boat (lit): the one the number is for"], ["outline", "A later boat you can still make"], ["dashed", "Past your leave time, likely boarding, or departed (turned away, fading)"], ["buoy", "Your leave-by: moves with Walk, Bike, Drive…"]];
+  for (const [k, text] of rows) {
+    const s = el("svg", { viewBox: "-2 -2 44 24" });
+    if (k === "buoy") s.append(el("path", { d: BUOY, fill: "currentColor", transform: "translate(20 18)" }));
+    else {
+      const g = boatGlyph(); for (const n in g.styles) g.styles[n].setAttribute("opacity", n === k ? 1 : 0);
+      g.g.style.setProperty("--ink", "#0b2545"); g.g.style.setProperty("--ink2", "#5b6b82"); g.g.style.setProperty("--panel", "#f4f6f9"); g.g.style.setProperty("--blue", "#1b6cd8");
+      s.append(g.g);
+    }
+    const d = document.createElement("div"); d.textContent = text;
+    $("legend").append(s, d);
+  }
+})();
+
+// URL hash for screenshots: #mode=walk&now=4:59&dark=1&reduce=1&narrow=1&large=1&located=1&tap=5:20|buoy&switch=drive@800&step=1@600&shot=1
+(function fromHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const toMin = (v) => { if (!v) return null; const [h, m] = v.split(":").map(Number); return m === undefined ? h : (h < 12 && h !== 0 ? h + 12 : h) * 60 + m; };
+  if (q.get("mode")) st.mode = q.get("mode");
+  if (q.get("now")) st.now = toMin(q.get("now"));
+  for (const k of ["dark", "reduce", "narrow", "large", "located"]) if (q.get(k) === "1") { st[k] = true; $(k).checked = true; }
+  if (q.get("ambient") === "0") { st.ambient = false; $("ambient").checked = false; }
+  $("phone").dataset.theme = st.dark ? "dark" : "light";
+  $("phone").classList.toggle("narrow", st.narrow); $("phone").classList.toggle("large", st.large);
+  if (q.get("shot") === "1") document.body.classList.add("shot");
+  ans = engine(st.now, st.mode, st.located);
+  jump(sc.dn, st.now); jump(sc.buoy, ans.buoy ? ans.buoy.m : 0); jump(sc.buoyFade, ans.buoy ? 1 : 0);
+  renderStatic();
+  requestAnimationFrame(frame);
+  const tap = q.get("tap");
+  if (q.get("switch")) { const [m, ms] = q.get("switch").split("@"); setTimeout(() => setMode(m), +(ms || 800)); }
+  if (q.get("step")) { const [n, ms] = q.get("step").split("@"); setTimeout(() => setNow(st.now + +n), +(ms || 600)); }
+  if (tap) setTimeout(() => select(tap === "buoy" ? "buoy" : String(toMin(tap)), "tap"), +(q.get("tapAt") || 300));
+})();
+</script>
+</body>
+</html>
