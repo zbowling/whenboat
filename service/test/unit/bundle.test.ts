@@ -197,7 +197,8 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
   ) as BundleSidecar;
   const bundle = decodeBundle(bytes);
 
-  it("is byte-identical, with an identical sidecar, in every app", async () => {
+  // Every app copy compared, the whole bundle hashed and inflated twice: 1-1.5 s locally, 6 s on CI, so 30 s.
+  it("is byte-identical, with an identical sidecar, in every app", { timeout: 30_000 }, async () => {
     for (const [i, p] of paths.entries()) {
       expect(new Uint8Array(readFileSync(p)), p).toEqual(bytes);
       const dir = BUNDLE_DESTINATIONS[i]!;
