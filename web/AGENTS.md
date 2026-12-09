@@ -9,7 +9,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 ## Commands (Node 24.22.3 via mise; run inside `web/`)
 
 - `npm ci` — install (npm 11 `allowScripts` gates install scripts; approve
-  new ones with `npm install-scripts approve <pkg>` only if truly needed).
+  new ones with `npm install-scripts approve <pkg>` only if needed).
 - `npm run lint` — ESLint (type-aware typescript-eslint, astro, jsx-a11y)
   and `prettier --check`. `npm run format` fixes both. CI runs lint first.
 - `npm run check` — `astro check` (types for .astro and .ts).
@@ -236,7 +236,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   `cache.ts` (offline cache; `activeCatalog`: the terminal catalog of the
   version that answers today, read before every render), `snapshot.ts`
   (bundled-timetable fallback),
-  `api.ts`, `prefs.ts` (schema 7 + migration), `trips.ts` (the trip
+  `api.ts`, `prefs.ts` (schema 9 + migration), `trips.ts` (the trip
   memory, the pick, the ask, and the memory list's words),
   `route.ts` (share links), `alert.ts` + `reminder-ui.ts` (foreground
   alert), `settings-ui.ts`, `telemetry.ts` (route counts, behind

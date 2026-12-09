@@ -3,8 +3,8 @@
 > **As of the build 4 integration, 2026-12-08** (bike timing, the
 > boarding glyph, the watch's own choice, Siri phase 1, the timetable's
 > own scroll, the journey line, Near you on Android, `Your usual` with a
-> past day, and fixes newer than the ask). Update this page in the same change that
-> adds, moves or removes a surface. This page covers what each surface
+> past day, and fixes newer than the ask). Update this page in the same
+> change that adds, moves or removes a surface. It covers what each surface
 > shows, where its words come from, where its code and tests are, and how
 > it differs from the others. Layouts and type sizes are in
 > [design/surfaces.md](design/surfaces.md). The step-by-step recipe for a
@@ -403,7 +403,7 @@ Roborazzi goldens: `android/app/src/test/screenshots/` and
   `TripWorld.nearTerminals` maps them to terminals).
 - **Code:** `app/ui/SettingsScreen.kt`, `SettingsSections.kt`,
   `LocationSettings.kt`, `TripSettings.kt`, `TripSetup.kt`; storage
-  `app/settings/` (schema 8, `AppSettings.fresh()` has `tripModel = true`).
+  `app/settings/` (schema 10, `AppSettings.fresh()` has `tripModel = true`).
   `CommuteEditor.kt` / `CommutePlan.kt` remain from the commute era.
 - **Engine:** `operatorRanges` (About); the pace and trip-memory words
   from `core/PaceText.kt` and `TripMemory.kt`.
@@ -549,7 +549,8 @@ merged manifest.
 - **Tests:** Vitest `web/test/*.test.ts` (engine against every fixture
   family it uses); Playwright `web/e2e/*.spec.ts` (a11y, advisory, alert,
   board, commute, connections, data, journey, language, layout, location,
-  mode-row, operators, privacy, screenshots, settings, sync, terminals,
+  mode-row, operators, privacy, row-tap (also in the `webkit` project, a
+  phone-sized mobile WebKit), screenshots, settings, sync, terminals,
   timetable-scroll, track). Screenshots
   `docs/screenshots/web/`.
 - **Language:** `client/i18n.ts` picks it (the browser's languages, or

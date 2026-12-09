@@ -23,11 +23,11 @@ cross-platform recipe is
   (`engine/`: Answer, Board (per-pair date status), Direction, Reminder (plan,
   reconcile with re-key, deliver), Labels (dateLine, alternativeLabel,
   rowDay), Advisory (banner selection), Estimate, Format, Time, GlanceText
-  (title/ferry, live-countdown text: `liveCountdownText`, the one the app
-  shows, is the one the `live` fixtures pin), Live (`liveContent`: the
-  Live Activity and live update's content object for the countdown and On
-  my way, pinned by `live/cases.json` in `LiveFixtureTest`; the app's countdown
-  and On my way read it, `liveCountdownText` is no longer used), Speech (spokenAnswer,
+  (title/ferry; `liveCountdownText`, the older live-countdown line that the
+  `glance` fixtures' `live` lines pin, which the app no longer calls), Live
+  (`liveContent`: the Live Activity and live update's content object for the
+  countdown and On my way, pinned by `live/cases.json` in `LiveFixtureTest`;
+  the app's countdown and On my way read it), Speech (spokenAnswer,
   spokenGlance: every time with its day period), AnswerParts (the main
   screen's row status, the footnote's segments: `Answer.rows`,
   `Answer.footnote`, `Answer.spoken`, which the UI renders unchanged),
@@ -261,7 +261,8 @@ advisory banner").
   `sounded` (no alarm) until departure, and screens/tile/countdown use
   `ReminderState.armed` (not yet sounded) only.
 - The commute model (`docs/domain/commute-model.md`, phase B): stored
-  settings are schema v8 (v7 plus the one-time `Arrive early` reset) with `tripModel` on, and the main screen shows the
+  settings are schema v10 (v8 added the one-time `Arrive early` reset, v10
+  the way of getting there per terminal) with `tripModel` on, and the main screen shows the
   engine's trip (`ui/TripController.kt`), not a commute. `AppSettings()` in
   code is still the commute-era shape, kept with its tests until the
   cleanup; use `AppSettings.fresh()` for a new install. The trip memory, the

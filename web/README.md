@@ -50,11 +50,11 @@ don't edit it or its `.json` sidecar).
 | `npm run lint` / `npm run format` | ESLint + Prettier check / fix                                                                                                        |
 | `npm run check`                   | `astro check`                                                                                                                        |
 | `npm test`                        | Vitest: shared golden fixtures + client modules                                                                                      |
-| `npm run test:e2e`                | Playwright (Chromium), mocked API, fixed clock                                                                                       |
+| `npm run test:e2e`                | Playwright (Chromium, plus mobile WebKit for the row tap), mocked API, fixed clock                                                   |
 | `npm run screenshots`             | Regenerate `docs/screenshots/web/` (16:48 PT, Mon 2026-12-07)                                                                        |
 | `npm run size`                    | Client JS/CSS sizes (raw, gzip, brotli) after a build                                                                                |
 
-First time with Playwright: `npx playwright install chromium`.
+First time with Playwright: `npx playwright install chromium webkit`.
 
 `test:e2e` and `screenshots` rebuild `dist/` with
 `PUBLIC_API_BASE=https://api.whenboat.test`; run `npm run build` again

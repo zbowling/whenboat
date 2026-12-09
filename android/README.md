@@ -96,11 +96,11 @@ Also available as a switch at the bottom of Settings in debug builds.
 ### Shortcuts, tile and live countdown
 
 ```bash
-# long-press the launcher icon for "Evening commute", "Morning commute",
+# long-press the launcher icon for "Your way back", "Your trip",
 # "Remind me for the next boat"; or start one directly:
 adb shell am start -n com.whenboat.app/dev.whenboat.app.MainActivity \
   -a android.intent.action.VIEW -d whenboat://remind
-# what the assistant sends for OPEN_APP_FEATURE:
+# what the assistant sends for OPEN_APP_FEATURE ("Morning commute" is an older name it still matches):
 adb shell am start -n com.whenboat.app/dev.whenboat.app.MainActivity \
   -a android.intent.action.VIEW --es feature "Morning\ commute"
 # Quick Settings tile ("Leave 5:00" / "5:20 ferry"):

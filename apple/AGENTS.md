@@ -93,8 +93,10 @@ its flows).
   fix, and lapses with it (`TripPlan.gateUntil`). The line allowance on a
   typed time follows `TerminalTime.drove` (migration) or `Drive`
   (`ClockState.takesLine`).
-  Settings are schema 4 (3 plus the one-time `Arrive early` reset of a
-  stored 0, `SettingsCodec.toV4`); add a `SettingsCodec.steps` entry for every new
+  Settings are schema 6 (`UserSettings.currentSchema`: 4 is 3 plus the
+  one-time `Arrive early` reset of a stored 0, `SettingsCodec.toV4`; 6 turns
+  a stored `Walk or drive` into per-terminal ways, `SettingsCodec.toV6`; 5
+  was never released); add a `SettingsCodec.steps` entry for every new
   schema, and never rewrite the legacy keys' meaning (migration reads
   them for one release). `Commute`, `HeadsUpPlanner` and
   `ClockState.make(settings:store:now:routeOverride:only:)` stay for that
@@ -102,9 +104,13 @@ its flows).
 - The picker sheet (`TripPickerSheet`) lists terminals by the catalog's
   order with names only: never minutes, a distance or a way of getting
   there. Its `Near you` group is the engine's rows
-  (`HereController.nearYou(listed:)` → `Travel.nearYou`, at most 4,
-  quickest way there first; pinned by `near/cases.json` `nearYou`), never a list
-  the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
+  (`HereController.nearYou(listed:)` → `Travel.nearYou`: the located
+  terminal or candidates, then terminals within 30 minutes by the quickest
+  way there, quickest first, at most 4, and none when that is one terminal
+  or every terminal the picker lists; pinned by `near/cases.json`
+  `nearYou`, detail in
+  [commute-model.md](../docs/domain/commute-model.md#near-you-the-pickers-closest-terminals-2026-12-08)),
+  never a list the view builds itself. `TerminalChoice` (WhenBoatKit, `TerminalChoiceTests`) is no longer
   used by a screen.
 - `WBClock` is injected everywhere (app, watch, widget provider, App
   Intent); the stopwatch measures elapsed time with `ContinuousClock`.

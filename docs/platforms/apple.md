@@ -1,6 +1,6 @@
 # Apple: iPhone, iPad, Mac, widgets and watch
 
-## Deployment targets (chosen deliberately)
+## Deployment targets
 
 | Platform | Minimum | Why |
 |---|---|---|
@@ -264,8 +264,8 @@ Activity, controls, App Shortcuts, live boat position.
 
 ## Data flow
 
-0. **Bundled timetable.** Every app ships the real SF Bay Ferry snapshot
-   built by `service/tools/bundle-snapshot.ts` (`WhenBoat/Resources/Timetable/`
+0. **Bundled timetable.** Every app ships the real region snapshot (every
+   operator the region carries; sources in `NOTICE`) built by `service/tools/bundle-snapshot.ts` (`WhenBoat/Resources/Timetable/`
    and `WhenBoatWatch/Timetable/`: `sfbay-snapshot.deflate`, raw DEFLATE of
    `{apiVersion, region, generatedAt, manifest, terminals, days}`, plus the
    `sfbay-snapshot.json` sidecar). On launch (and from the App Intent, and
@@ -283,8 +283,8 @@ Activity, controls, App Shortcuts, live boat position.
    matters in a widget extension and on the watch. `lastSync` stays empty,
    so the app still asks the service as soon as it can; when the service has
    the same version (the id comes from the feed content) nothing is
-   re-downloaded. The phone writes every bundled day (87 at the time of
-   writing); the watch writes 8; the widget extension and the App Intents it
+   re-downloaded. The phone writes every bundled day (84 in the 2026-12-08
+   bundle); the watch writes 8; the widget extension and the App Intents it
    runs write 10, from the containing app's bundle, when they find the store
    empty. A cache that already holds the bundled version but fewer of its
    days (a widget's 10, a watch that has been offline) gets the missing ones
@@ -371,7 +371,7 @@ Activity, controls, App Shortcuts, live boat position.
    terminal-local midnight and every fresh estimate going stale), the next
    direction change, and a listed row's leave-by, departure or fresh
    estimate going stale (an earlier estimate that expires can make a boat
-   catchable again: code review finding 5). They never poll. They also
+   catchable again). They never poll. They also
    recompute whenever they come to the foreground.
 4. Widgets and complications precompute one entry per change of what they
    show, stepping through each leave-by, each terminal-local midnight (so
@@ -466,15 +466,14 @@ Activity, controls, App Shortcuts, live boat position.
   scheduler, the one each App Intent makes for Siri, Shortcuts and the
   control, delivery and reconcile) goes through it, so a re-arm or removal
   made through Siri or Shortcuts while the app reconciles stays as the
-  rider left it, in the list and the OS queue (code review 2026-12-06
-  finding 4; `ReminderQueueTests`, which also checks that nothing else
-  writes the list). Each read-modify-write of the list or the edit record
+  rider left it, in the list and the OS queue (`ReminderQueueTests`, which
+  also checks that nothing else writes the list). Each read-modify-write of the list or the edit record
   (`put`, `remove`, `restore`, `rekey`, `noteChanged`, `finishReconcile`)
   holds one lock: an in-process `NSLock` per lock file and `flock` on
   `reminders.lock` in the App Group container
   (`AppConfig.remindersLockFile`; demo mode `reminders-demo.lock`), so the
   app and the widget extension never both read version N and write N+1.
-  Second review (2026-12-06 b, finding 4; `SavedRemindersTests`):
+  The details (`SavedRemindersTests`):
   - The list has no setter. Delivery's re-key and reconcile's fire-now
     used to read the list, map it and write it back with nothing held
     between, which dropped an App Intent's `put` made in between. Both are
@@ -506,8 +505,8 @@ Activity, controls, App Shortcuts, live boat position.
     `.after(1)`, and a calendar trigger at an instant already past would
     replace that and never sound. "Due" is read from the injected clock
     (`AppConfig.current.clock`) each round, not from the `now` `arm`
-    captured before it asked for permission and awaited the OS (third
-    review 2026-12-06; `aFireNowWhileArmAwaitedTheOSKeepsItsRequest`).
+    captured before it asked for permission and awaited the OS
+    (`aFireNowWhileArmAwaitedTheOSKeepsItsRequest`).
     **Inferred, not observed on a device:** that a past calendar trigger
     never sounds.
   **Unverified on device:** two processes' requests reaching the OS in the
@@ -614,8 +613,8 @@ the menu-bar title):
   such row (`SailingRowData.departed`), but its `Full timetable` lists it
   like WhenBoat's (`s.departedRow`), built without an arrival
   (`SailingRowData.rowModel(arrivals: false)`): `6:10  departed`, then
-  `For the 6:30 ferry to San Francisco`. Third review 2026-12-06: it had
-  none, so the shuttle rider this line is for lost it on boarding
+  `For the 6:30 ferry to San Francisco`. Without the row, the shuttle
+  rider this line is for would lose it on boarding
   (`WoodstockFlowTests.testTheBoatYouAreOnKeepsItsLineInTheFullTimetable`).
 - **An armed row** says when its alert sounds, `Reminder set for 4:50 PM`
   (`SailingRowData.armedAt`, from `AppModel.armedAlerts`), which is the
@@ -867,9 +866,11 @@ the bars' fill. Everything is local: `NSSupportsLiveActivities`,
   shuttle is a fainter boat behind; `Likely boarding` under the dock end.
   Reduce Motion draws the bar static. VoiceOver: the route, the big row
   (its lead and the timer's own reading), then one element with the
-  engine's `spoken`, which never says a duration. The drop order at the
-  largest sizes (spec "When it doesn't fit") is not built beyond scaling:
-  the view caps Dynamic Type at xxLarge (probe P11, UNVERIFIED).
+  engine's `spoken`, which never says a duration. The drop order at
+  larger sizes (spec "When it doesn't fit") is built: from xLarge the bar
+  goes, from xxLarge `lines[1]` (kept for a `cannot`), and the view caps
+  Dynamic Type at xxLarge. Whether it fits on a device at each size is
+  UNVERIFIED (probe P11).
 - **Colors** (2026-12-08, after the owner found build 4's dark activity
   unreadable; spec: [live-activity.md "Colors"](../domain/live-activity.md#colors)).
   Every view reads one `LivePalette` (WhenBoatUI `LivePalette.swift`)
@@ -1074,8 +1075,8 @@ on and off, the memory list, a migrated commute, and the ask and Settings
 at the largest text size (those screenshots are not in
 `docs/screenshots/` yet, and the existing ones there predate this). The UI
 tests `TripSetupTests`, `RoutePickerTests`, `LocationTests` and
-`SettingsResetTests` passed on that simulator on 2026-12-07; after the
-review fixes they passed again on a second new simulator, with
+`SettingsResetTests` passed on that simulator on 2026-12-07, and again
+on a second new simulator, with
 `TimetableConnectionTests` and every `WoodstockUITests` case, and the ask
 at the largest text size, Settings with location off, the picker in dark
 mode and the memory list were looked at again. **Not
@@ -1195,8 +1196,8 @@ a simulator.
   `figure.walk`, `bicycle`, `car`, `bus`; a UI choice, the words are the
   engine's `Pace.gettingThere`; `Walk or drive` and its
   `arrow.triangle.branch` were removed in 1.1, owner decision 2026-12-08,
-  and `SettingsCodec` schema 5 (`toV5`) turns a stored `auto` into `walk`
-  once; Android draws the same four in its own line-icon set, the web board none: owner question
+  and `SettingsCodec` schema 6 (`toV6`) turns a stored `auto` into
+  per-terminal choices once (see Storage below); Android draws the same four in its own line-icon set, the web board none: owner question
   B14 in travel-time.md), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches
   their own way; Woodstock lists both docks) and `Use my location`. `Your
@@ -1378,8 +1379,9 @@ a simulator.
   hasn't run (a widget-only commuter on the day of the update), they follow
   the decision the app will write from the migrated trips, so the evening
   still shows the way home (`beforeTheFirstOpenAWidgetFollowsTheMigratedCommute`);
-  otherwise the seed, else the default pair (not the spec's `Open WhenBoat`
-  empty state: listed in the hand-off). The watch gets the decision with the settings over
+  otherwise the seed, else WhenBoat's `Pick your terminal` (below;
+  `LeaveProvider.pickMessage`, not the spec's `Open WhenBoat` empty state:
+  a known difference from the spec) and Woodstock's shuttle. The watch gets the decision with the settings over
   WatchConnectivity (`WatchBridge.push(decision:)`) and keeps it in its
   own excluded file for the complications; a trip swapped or picked on the
   watch overrides it there until the phone sends a new trip
@@ -1562,12 +1564,12 @@ minutes go back to the travel alone and the band takes the terminal's
 usual parking), and `Travel time` shows and steps the travel alone
 (`travelMinutes`, `settingTravelMinutes`), so lowering it never eats into
 the parking. Before, the editor hid the parking for good once added
-(review 2026-12-06 b, finding 2; `parkingKeptApartCanBeChangedAndCleared`).
+(`parkingKeptApartCanBeChangedAndCleared`).
 Switching to another way of getting there and back keeps the parking with
 its minutes (a mis-tap), unless the rider changes the minutes while it is
 not a drive: those are then the whole minutes and the kept parking is
 dropped, so Drive 12 + 20 → Walk → 10 → Drive reads `Drive 10 min`, never
-`Drive 0 min + 10 min parking` (third review 2026-12-06). Model-level
+`Drive 0 min + 10 min parking`. Model-level
 test only; the editor was not driven in a simulator for this.
 
 **A renamed terminal.** Saved terminal ids are read through the catalog's
@@ -1575,8 +1577,8 @@ test only; the editor was not driven in a simulator for this.
 `UserSettings.following`), in `ClockState.make` (every surface), the
 routine heads-up, the intents' commute lookups and the Settings list, so a
 commute saved before a rename keeps its pair and its own minutes instead
-of dropping to the browsing defaults (review 2026-12-06 b, finding 1,
-parity with the web's `resolveSaved`; `RenamedTerminalTests`). It is
+of dropping to the browsing defaults (parity with the web's
+`resolveSaved`; `RenamedTerminalTests`). It is
 read-time only: settings are rewritten only when the rider saves the
 commute in the editor, so a watch or widget on an older timetable keeps
 the id it knows. Not built: the web's reverse lookup for an id newer than
@@ -1584,8 +1586,7 @@ the active catalog (after Reset reinstalls an older bundled timetable).
 There is no shared fixture for this yet; the Swift tests follow the web's
 `resolveRetired` cases.
 
-Armed reminders follow too (third review 2026-12-06, as the web's
-`followTerminals`). One armed before a rename keeps the retired ids, so
+Armed reminders follow too (as the web's `followTerminals`). One armed before a rename keeps the retired ids, so
 its board lookup found nothing: reconcile and delivery could only "keep",
 the row under the new id had no bell, and arming from that row made a
 second OS request for the same boat. Reconcile and delivery now read the
@@ -1650,7 +1651,7 @@ one, which `ReminderAcceptanceTests.testRenamedTripThenLateDelivery` covers.
   parking the rider adds in the commute editor (`Add to travel time`) is
   kept apart as `CommuteWindow.parkingMinutes`, so the plan carries
   `parkingMinutes` and the footnote splits out ` + 20 min parking` as
-  Kotlin's and the web's do (code review 2026-12-06 finding 2). A window
+  Kotlin's and the web's do. A window
   saved before that, or whose minutes already include parking, has none.
   Switching `Getting there` away from Drive and back keeps it
   (`CommuteWindow.changingMode`): only a drive counts it
@@ -1819,7 +1820,7 @@ isn't in this build.
   leave time never on the buoy, and with no speed dash) and the source checks.
   `TrackSharedRulesTests` holds the rules both apps share to
   `track/cases.json` `motion` (draw order, sail-off window and fade, bob
-  lag and scale) and the 2026-12-06 review fixes: a new width snaps with
+  lag and scale) and these cases: a new width snaps with
   nothing in flight, a route swap cross-fades the buoy, Reduce Motion
   turned on mid-transition ends it (`TrackScene.finish`; the foot
   re-applies when its motion style changes), and the cold launch's
@@ -1852,7 +1853,8 @@ Motion spec §17 ([studies/motion/spec-draft.md](../design/studies/motion/spec-d
 built 2026-12-06 for WhenBoat and Woodstock on iPhone, iPad, the Mac
 window and the menu-bar popover (a click is a tap). Easter eggs: none
 carries information and none moves a boat along the track. The linger
-window (2 minutes) and every number are still the builder's proposals, and
+window (2 minutes) and every number are still proposals the owner hasn't
+approved, and
 **the owner hasn't heard the splash yet**.
 
 - **Tap the boat or the buoy.** `TrackFootBody` has one
@@ -1868,8 +1870,8 @@ window (2 minutes) and every number are still the builder's proposals, and
   1.4 s the bob runs 2.5× faster and the glyph rocks ±3° on a 0.8 s sine,
   then both ease back over 0.6 s. The bob's phase is the integral of the
   rate, so nothing jumps; the buoy borrows the boat's bob for its 2 s; x
-  never changes. Its strength rises over 0.15 s (the builder's number, not
-  in the spec), so a repeat tap restarts the 2 s from the current pose.
+  never changes. Its strength rises over 0.15 s (a number not in the
+  spec), so a repeat tap restarts the 2 s from the current pose.
   With Wave motion off or in Low Power Mode the tap still gets its 2 s.
   **Reduce Motion: no wobble**; the tap is still answered.
 - **The answer** is the app's (`TapFeedback`, through the
@@ -1892,8 +1894,8 @@ window (2 minutes) and every number are still the builder's proposals, and
   the pier (`TrackDrawing.drawLinger`: `panel` fill, 1.5 pt `ink2` stroke,
   never the boat's color, no dash), behind every listed boat, with no
   label and nothing spoken. **It never looks catchable** (revised
-  2026-12-06 after review: it used to stand opaque beside the pier for most
-  of a minute): it is never drawn above 55 % (`TrackPlayful.lingerOpacity`),
+  2026-12-06: it used to stand opaque beside the pier for most of a
+  minute): it is never drawn above 55 % (`TrackPlayful.lingerOpacity`),
   and it pulls clear of the pier at once. At its departure the boat
   cross-fades into it over 0.6 s; it no longer sails off toward the pier.
   **The injected clock places it** (`scene.frame(…, now: clock.now())`,
@@ -1905,7 +1907,7 @@ window (2 minutes) and every number are still the builder's proposals, and
   the background, or opened at the very instant of departure, it is where
   the clock puts it, already turned (a 200 ms fade, no replay of the turn).
   It isn't drawn while a drawn boat is within 44 pt of anywhere on its way
-  out (the builder's reading of the overlap rule, so it never pops in
+  out (one reading of the spec's overlap rule, so it never pops in
   mid-window); its boat then fades where it is over 200 ms
   (`lingerHiddenFade`; fixture `linger-beside-the-next-boat-in`,
   `besideTheNextBoatInTheDepartedBoatFadesInPlace`), the same as Android.
@@ -2058,8 +2060,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   a fresh reading that is rough, stale, from the future or out of the
   table's area is none, so the next show asks again. A commute window that
   bikes, takes transit or says other has no estimate: nothing asks, a
-  pending fix is cancelled and no re-fix waits (code review 2026-12-06
-  finding 7). Before the screen's first state the route is unknown and a
+  pending fix is cancelled and no re-fix waits. Before the screen's first state the route is unknown and a
   show asks nothing; the first recompute's route asks (a commute that
   bikes never does). Hiding the screen cancels a pending fix. Never from
   background refresh, reminders, reconcile, intents or widgets. Without a
@@ -2070,7 +2071,7 @@ started with On my way on an iPhone, whose claim the Live Activity shows
   time`) in place of `Time to leave now`, and keeps it under the summary
   when the rider's own minutes arm the alert. It is worked out on each
   render from the live clock and fix, so it comes and goes with the row
-  (review 2026-12-06, S1; pinned by reminders `sheetCannot`).
+  (pinned by reminders `sheetCannot`).
 - **The engine's input.** `HereController` (WhenBoatKit, owned by
   `AppModel` through `AppModel+Location.swift`) keeps the fix, each
   terminal's lookup and the hold in memory only, and builds the engine's
@@ -2412,7 +2413,9 @@ later instant (`Diagnostics.startLiveDemoIfAsked`).
 ## Language and localized chrome (built 2026-12-08, UNVERIFIED on a device)
 
 Languages, glossary and the engine plan: [../localization.md](../localization.md).
-Every translation is a machine translation, unreviewed by native speakers.
+Every translation is a machine translation. Spanish has had a first native
+speaker's review, which changed three engine terms (localization.md); the
+rest is unreviewed.
 
 - **What is translated here:** the apps' own chrome (labels, buttons,
   titles, headers, footers, accessibility labels and hints, Mac menus,
@@ -2550,10 +2553,11 @@ another language yet (UNVERIFIED).
   leave early, cancelled or gone. Whether iOS or macOS ever hands over a
   missed calendar alert late (after the device was off or the Mac asleep at
   its time) is not verified.
-- **Heads-up planning.** Android sets one inexact alarm and computes the
-  text when it fires. iOS can't run code at fire time, so it plans every
+- **Heads-up planning (retired 2026-12-07 with the routine heads-up; kept
+  as a record).** Android set one inexact alarm and computed the
+  text when it fired. iOS can't run code at fire time, so it planned every
   heads-up for today and the next two days ahead, with the text computed for
-  that instant from local data, and re-plans on every data refresh,
+  that instant from local data, and re-planned on every data refresh,
   settings change and reminder change.
 - **Mac.** No background refresh; the app refreshes when its window
   appears or the menu-bar popover opens, and its desktop and Notification
@@ -2561,8 +2565,9 @@ another language yet (UNVERIFIED).
   window and the popover (`WindowVisibility`). Checked against a local
   stub: launched in menu-bar mode with neither open, it made no request in
   75 s. Opening and closing the window or the popover could not be driven
-  here (UI automation needs the owner's authentication, and the menu bar
-  needs Screen Recording), so those transitions are built but unverified. No Live Activity (ActivityKit is iOS only; an iPhone's
+  in that run (UI automation needs the Mac user's authentication, and the
+  menu bar needs Screen Recording), so those transitions are built but
+  unverified. No Live Activity (ActivityKit is iOS only; an iPhone's
   activity can still appear on the Mac through the system) and no control
   (Mac controls need macOS 26, above the 15.0 minimum).
 - **Settings pages on the Mac.** iPhone and iPad push `Trips WhenBoat
@@ -2640,7 +2645,7 @@ another language yet (UNVERIFIED).
   `-WBStartNow` on 2026-12-06. **Still not seen**: the Mac window and the
   340 pt popover with the track, `WindowVisibility` stopping the ambient
   when occluded, minimized or closed, the single draw-on across the two
-  surfaces, and Mac CPU (the session that built it had no access to the
+  surfaces, and Mac CPU (the build environment had no access to the
   window server; the 308 pt foot is covered by the package's render test).
 
 ## Capabilities the owner must enable (release checklist)
@@ -2698,8 +2703,8 @@ the bundle prefix (`WB_BUNDLE_PREFIX = com.whenboat`) and the origins:
   Measured on macOS 27.2 with a minimal app fetching plain http from
   `localhost` and a `.local` host: `<false/>` blocks both (-1022);
   `<string>NO</string>`, `<string>YES</string>`, `<true/>` and no key at
-  all load both, and public http stays blocked in every case (third review
-  2026-12-06). So the key did nothing in either configuration and is gone
+  all load both, and public http stays blocked in every case (2026-12-06).
+  So the key did nothing in either configuration and is gone
   (`ProjectConfigTests.noTransportSecurityException`). The iOS 27.2
   simulator fetched from `http://localhost` with the setting forced to `NO`
   (checked 2026-12-06), which by the measurement above is the same as no
@@ -2788,7 +2793,7 @@ then `4:40` and `5:40` with `Mon` under the time.
 and dark (status bar cropped: the simulator draws the pinned date as "Thu
 Dec 7"); `docs/screenshots/watch/app.png` the Series 11 (46 mm) watch app
 (its status-bar time can't be pinned). There is no Mac screenshot yet:
-capturing the menu bar needs Screen Recording permission on the owner's
+capturing the menu bar needs Screen Recording permission on the capturing
 Mac.
 
 Surfaces outside the app (`WhenBoatUITests/SurfaceScreenshots`, run only
@@ -3038,7 +3043,7 @@ timer start, leave-by; the timers run on the real clock). Last run
 (2026-12-06 09:46–09:51, iPhone 17, iOS 27.2, the grant test requiring the
 prompt): all five passed, as at 08:32. With `ClockPanel` reading `scheduler.armed`
 again (not observable), the panel test fails (`missing: the panel's action
-once armed`): the regression the verifier found, where the toast and the
+once armed`): the earlier regression, where the toast and the
 row said `Reminder set for 5:00 PM` while the panel still offered `Remind me
 to leave` with a hollow bell. The same Lock Screen test, built with
 the earlier `LiveActivities.rekey` (no shown mark carried), failed on a
