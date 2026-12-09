@@ -143,7 +143,14 @@ test("with location on: the pace and Getting there; another way of getting there
     "You choose the time.",
   );
   await expect(settings.getByLabel("Time to San Francisco Ferry Building")).toHaveValue("10");
-  expect(await storedPrefs(page)).toMatchObject({ gettingThere: "other", gettingThereAsked: true });
+  // Remembered for the trip's FROM only (the line under the question names it); the default stays Walk.
+  await expect(getting.locator("#s-getting-from")).toHaveText("From San Francisco Ferry Building");
+  await expect(getting).toHaveAccessibleDescription("From San Francisco Ferry Building");
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "walk",
+    gettingThereAsked: true,
+    terminals: { "sf-ferry-building": { gettingThere: "other" } },
+  });
   await page.locator("#s-done").click();
   // The rider's own way: the typed time at any distance, never the estimate.
   await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
@@ -177,9 +184,9 @@ test("a terminal the rider reached by bike keeps its own time, until `Use WhenBo
   // Choosing Bike is the rider's own step (travel-time.md B4): it keeps the minutes, and the time row stays hidden.
   await settings.getByRole("radio", { name: "Bike", exact: true }).check();
   expect(await storedPrefs(page)).toMatchObject({
-    gettingThere: "bike",
+    gettingThere: "walk",
     gettingThereAsked: true,
-    terminals: { "alameda-seaplane": { typedMinutes: 12, ownTime: false } },
+    terminals: { "alameda-seaplane": { typedMinutes: 12, ownTime: false, gettingThere: "bike" } },
   });
   await expect(settings.locator("#s-time")).toBeHidden();
 });

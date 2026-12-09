@@ -45,11 +45,11 @@ export async function openBoard(page: Page, o: OpenOptions = {}): Promise<Opened
 }
 
 /**
- * A rider who set `Arrive early` to 0 (schema 8; a 0 stored at schema 6
+ * A rider who set `Arrive early` to 0 (schema 9; a 0 stored at schema 6
  * becomes 5 once). The default is 5 since 2026-12-07, so this keeps a
  * scenario on the boat it was written for when the buffer isn't what it tests.
  */
-export const ARRIVE_EARLY_0 = { schema: 8, bufferMinutes: 0 } as const;
+export const ARRIVE_EARLY_0 = { schema: 9, bufferMinutes: 0 } as const;
 
 export const headline = (page: Page) => page.locator("#headline");
 

@@ -223,6 +223,7 @@
     "gettingThere.drive.label": "Drive",
     "gettingThere.other.label": "Bus o ibang paraan",
     "gettingThere.other.line": "Ikaw ang pipili ng oras.",
+    "gettingThere.from": "Mula sa {terminal}",
     "distance.underTenthMile": "wala pang 0.1 mi ang layo",
     "distance.miles": "{d} mi ang layo",
     "distance.underHundredMetres": "wala pang 100 m ang layo",

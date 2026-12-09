@@ -14,22 +14,34 @@
 // Schema 8 (owner decision 2026-12-08, 1.1): `Walk or drive` is gone, so a
 // stored `gettingThere: "auto"` becomes `walk` once (the sanitizer reads any
 // value it doesn't know as walk too, so nothing ever breaks on an old one).
+// Schema 9 (owner decision 2026-12-08, "Yes, per terminal"): the way of
+// getting there is remembered per terminal (`terminals[id].gettingThere`),
+// the app-wide `gettingThere` being the default for a terminal with no
+// choice of its own. A stored `auto` becomes per-terminal choices once
+// (the engine's `gettingThereMigration`, with the trip memory): Drive at
+// every terminal the rider drove to, the default walk. Schema 8 (the step
+// that only turned `auto` into walk) was never released.
 
-import { type LegacyCommuteSettings, type MigratedTrip, tripFromCommutes } from "../engine/commute";
+import {
+  gettingThereMigration,
+  type LegacyCommuteSettings,
+  type MigratedTrip,
+  tripFromCommutes,
+} from "../engine/commute";
 import type { Direction } from "../engine/direction";
 import { accessTotal } from "../engine/estimate";
-import { GETTING_THERE, type GettingThere, PACE, PACES, usualTakesLine } from "../engine/pace";
+import { GETTING_THERE, type GettingThere, gettingThereFor, PACE, PACES, usualTakesLine } from "../engine/pace";
 import type { Clock } from "../engine/types";
 import { clearAll, type KV, keysWithPrefix, NS, readJSON, writeJSON } from "./storage";
 
 export const PREFS_KEY = "wb:prefs";
-export const PREFS_SCHEMA = 8;
+export const PREFS_SCHEMA = 9;
 /** The last schema with saved commutes: what a rider of the build before the commute model has. */
 export const LEGACY_SCHEMA = 5;
 /** The commute model's first schema, whose `Arrive early` default was 0. */
 const BUFFER_ZERO_SCHEMA = 6;
-/** The first schema without `Walk or drive` (`auto`): anything older has its `auto` turned into `walk`. */
-const NO_AUTO_SCHEMA = 8;
+/** The first schema with the way of getting there per terminal: anything older has its `auto` turned into per-terminal choices. */
+const PER_TERMINAL_SCHEMA = 9;
 
 export type ClockPref = "auto" | "h12" | "h24";
 export type Mode = "walk" | "bike" | "drive" | "transit";
@@ -80,6 +92,13 @@ export interface TerminalTime {
    * whatever `Getting there` says, as it did for that leg. Absent: false.
    */
   drove?: boolean;
+  /**
+   * The rider's way of getting to this terminal (per terminal since
+   * 2026-12-08): the main screen's row and Settings write it for the trip's
+   * FROM. Absent: the app-wide `gettingThere`, the default (pace.ts
+   * `gettingThereFor`).
+   */
+  gettingThere?: GettingThere;
 }
 
 /** What the build before the commute model stored, kept for one release and read by nothing on the board. */
@@ -103,8 +122,13 @@ export interface Prefs extends LegacyPrefs {
   pace: string;
   /** `Arrive early`, 0 to 30 minutes. */
   bufferMinutes: number;
+  /**
+   * The default way of getting there, for a terminal with no choice of its
+   * own (`terminals[id].gettingThere`). Walk for a new rider; a pre-1.1
+   * app-wide choice other than `Walk or drive` stays as it was.
+   */
   gettingThere: GettingThere;
-  /** The rider has answered `Not walking?` once (any choice of `Getting there`). */
+  /** The rider has chosen a way of getting there (Settings or the mode row). Read by nothing. */
   gettingThereAsked: boolean;
   terminals: Record<string, TerminalTime>;
   /**
@@ -275,6 +299,11 @@ export interface MigrationContext {
   replacedBy: Record<string, string>;
   /** The terminal-local date of the migration (`YYYY-MM-DD`). */
   today: string;
+  /**
+   * The trip memory (`wb:trips`), for a stored `auto`: a terminal the rider
+   * drove to (a look that used the drive estimate) gets Drive. Absent: none.
+   */
+  memory?: readonly { from: string; est: { mode: string } | null }[];
 }
 
 /** A preferences value read through every step, and what the step to the commute model decided (null: no such step ran). */
@@ -291,8 +320,9 @@ const NO_CONTEXT: MigrationContext = { lastRoute: null, replacedBy: {}, today: "
  * `tripFromCommutes` over the saved commutes, the browse minutes and the
  * switch (commute-model.md section 8); it writes this schema directly, as its
  * buffer follows today's rule (a 0 there is a margin the rider chose). Step
- * 6 → 7: schema 6's stored 0 becomes the default 5, once. Step 7 → 8: a
- * stored `auto` (`Walk or drive`, removed in 1.1) becomes `walk`, once.
+ * 6 → 7: schema 6's stored 0 becomes the default 5, once. Step to 9: a
+ * stored `auto` (`Walk or drive`, removed in 1.1) becomes per-terminal
+ * choices, once (`gettingThereMigration` over `ctx.memory`).
  */
 export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Migrated {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { prefs: defaultPrefs(), trip: null };
@@ -305,7 +335,12 @@ export function migrate(input: unknown, ctx: MigrationContext = NO_CONTEXT): Mig
     v += 1;
   }
   if (v === BUFFER_ZERO_SCHEMA && raw.bufferMinutes === 0) raw = { ...raw, bufferMinutes: PACE.buffer.default };
-  if (v > LEGACY_SCHEMA && v < NO_AUTO_SCHEMA && raw.gettingThere === "auto") raw = { ...raw, gettingThere: "walk" };
+  if (v > LEGACY_SCHEMA && v < PER_TERMINAL_SCHEMA && raw.gettingThere === "auto") {
+    const terminals = (
+      raw.terminals && typeof raw.terminals === "object" && !Array.isArray(raw.terminals) ? raw.terminals : {}
+    ) as Record<string, Raw>;
+    raw = { ...raw, ...gettingThereMigration({ gettingThere: "auto", terminals, memory: ctx.memory ?? [] }) };
+  }
   // A newer schema (written by a later release, then rolled back) is read
   // best-effort through the sanitizer; recognizable fields survive.
   if (v > LEGACY_SCHEMA) return { prefs: sanitize(raw), trip: null };
@@ -434,8 +469,20 @@ function sanitizeTerminals(x: unknown): Record<string, TerminalTime> {
         ? int(r.typedMinutes, LIMITS.total[0], LIMITS.total[1], PACE.defaultMinutes)
         : null;
     const ownTime = r.ownTime === true;
-    if (typed !== null || ownTime)
-      out[id] = r.drove === true ? { typedMinutes: typed, ownTime, drove: true } : { typedMinutes: typed, ownTime };
+    // A way of getting there this build doesn't know (`auto` included) reads as walk, as gettingThereFor reads it.
+    const way: GettingThere | null =
+      typeof r.gettingThere !== "string"
+        ? null
+        : GETTING_THERE.some((g) => g.id === r.gettingThere)
+          ? (r.gettingThere as GettingThere)
+          : "walk";
+    if (typed !== null || ownTime || way !== null)
+      out[id] = {
+        typedMinutes: typed,
+        ownTime,
+        ...(r.drove === true ? { drove: true } : {}),
+        ...(way !== null ? { gettingThere: way } : {}),
+      };
   }
   return out;
 }
@@ -605,21 +652,27 @@ export const resolveClock = (pref: ClockPref, system: Clock = systemClock()): Cl
   pref === "auto" ? system : pref;
 
 /** A terminal's own time, else the one carried over for every terminal without one (`carriedMinutes`), else undefined. */
-export const terminalTime = (
+export function terminalTime(
   p: Pick<Prefs, "terminals" | "carriedMinutes">,
   terminal: string,
-): TerminalTime | undefined =>
-  p.terminals[terminal] ?? (p.carriedMinutes !== null ? { typedMinutes: p.carriedMinutes, ownTime: false } : undefined);
+): TerminalTime | undefined {
+  const own = p.terminals[terminal];
+  const carried = p.carriedMinutes !== null ? { typedMinutes: p.carriedMinutes, ownTime: false } : undefined;
+  // A terminal with only a way of getting there of its own still reads the carried time.
+  if (own?.typedMinutes === null && !own.ownTime && carried) return { ...own, typedMinutes: carried.typedMinutes };
+  return own ?? carried;
+}
 
 /**
  * What a trip from `from` reads of the preferences when there is no
- * estimate: its typed time (own or carried), `Getting there` (`other` for a
- * terminal reached the rider's own way), and whether the typed time takes the
- * boarding line (the rider drives, or it was a migrated drive).
+ * estimate: its typed time (own or carried), the way of getting to `from`
+ * (its own choice, else the default; `other` for a terminal reached the
+ * rider's own way), and whether the typed time takes the boarding line (the
+ * rider drives there, or it was a migrated drive).
  */
 export function terminalSide(p: Pick<Prefs, "terminals" | "carriedMinutes" | "gettingThere">, from: string) {
   const time = terminalTime(p, from);
-  const setting: string = time?.ownTime ? "other" : p.gettingThere;
+  const setting: string = time?.ownTime ? "other" : gettingThereFor(p, from);
   // pace/cases.json `usualLine` for a typed or default time.
   const drives = usualTakesLine({
     usual: { source: "typed", mode: null },

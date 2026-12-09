@@ -5,8 +5,8 @@
 // service/fixtures yet, so the expectations are that page's tables, by hand.
 import { describe, expect, it } from "vitest";
 import { evaluate } from "../src/lib/engine/answer";
-import { type LegacyCommuteSettings, tripFromCommutes } from "../src/lib/engine/commute";
-import { usualMinutes } from "../src/lib/engine/pace";
+import { gettingThereMigration, type LegacyCommuteSettings, tripFromCommutes } from "../src/lib/engine/commute";
+import { gettingThereFor, usualMinutes, usualTakesLine } from "../src/lib/engine/pace";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Plan, PlanLine, Sailing } from "../src/lib/engine/types";
 import {
@@ -126,7 +126,13 @@ describe("tripFromCommutes (the page's table H)", () => {
   it("second-commute: each terminal keeps its longest time and a drive's line, and the commute is listed as dropped", () => {
     const second = commute({ id: "c2", home: "oakland", work: F, morning: leg(25, 5, "drive", "06:30", "10:00") });
     const t = tripFromCommutes(legacy({ commutes: [commute(), second] }));
-    expect(t.settings.terminals.oakland).toEqual({ typedMinutes: 25, ownTime: false, drove: true });
+    // Driven every time from Oakland, beside a walk elsewhere: its own Drive (per terminal since 2026-12-08).
+    expect(t.settings.terminals.oakland).toEqual({
+      typedMinutes: 25,
+      ownTime: false,
+      drove: true,
+      gettingThere: "drive",
+    });
     expect(t.settings.terminals[F]).toEqual({ typedMinutes: 18, ownTime: false });
     expect(t.dropped).toContain(`commute oakland ⇄ ${F}`);
     // Every commute's legs say how the rider gets there (as on Android): a walk and a drive is `walk`.
@@ -304,7 +310,8 @@ describe("before and after the move: every route's leave-by stays or moves earli
     expect(p.terminals).toEqual({
       [S]: { typedMinutes: 12, ownTime: false },
       [F]: { typedMinutes: 25, ownTime: false },
-      oakland: { typedMinutes: 21, ownTime: false, drove: true },
+      // Driven every time: its own Drive (the way of getting there is per terminal since 2026-12-08).
+      oakland: { typedMinutes: 21, ownTime: false, drove: true, gettingThere: "drive" },
     });
     expect(p).toMatchObject({ bufferMinutes: 5, carriedMinutes: 20, gettingThere: "walk" });
   });
@@ -377,16 +384,16 @@ STORED[4] = {
 };
 STORED[5] = { ...STORED[4], schema: 5, waveMotion: false };
 
-describe("wb:prefs: every stored schema reaches schema 8 with the same commute", () => {
+describe("wb:prefs: every stored schema reaches schema 9 with the same commute", () => {
   it("has a stored shape for every schema before this one", () => {
-    expect(PREFS_SCHEMA).toBe(8);
+    expect(PREFS_SCHEMA).toBe(9);
     expect(LEGACY_SCHEMA).toBe(5);
     expect(Object.keys(STORED).map(Number)).toEqual([0, 1, 2, 3, 4, 5]);
   });
   it.each([0, 1, 2, 3, 4, 5])("schema %i", (schema) => {
     const { prefs, trip } = migrate(STORED[schema], CTX);
     expect(prefs).toMatchObject({
-      schema: 8,
+      schema: 9,
       useLocation: false,
       pace: "usual",
       bufferMinutes: 5,
@@ -454,7 +461,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     expect(kv.getItem("wb:override")).toBeNull();
     expect(loadAsked(kv)).toBeNull();
     expect(loadPick(kv)).toBeNull();
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, estimateFromLocation: false });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 9, estimateFromLocation: false });
   });
   it("location already on: the ask counts as shown at the moment of the update", () => {
     const kv = new MemoryKV();
@@ -478,7 +485,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     kv.setItem("wb:route", JSON.stringify({ from: F, to: S }));
     const m = boot(kv);
     expect(m.prefs).toMatchObject({ bufferMinutes: 5, terminals: {}, useLocation: false });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, bufferMinutes: 5 });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 9, bufferMinutes: 5 });
     expect(loadLastRoute(kv)).toEqual({ from: F, to: S });
     expect(loadTrips(kv)).toEqual([]);
   });
@@ -493,7 +500,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     // The first thing of theirs that is stored (a trip picked) writes the preferences first,
     // so the next boot never takes them for a rider of the old build with its 5-minute margin.
     saveLastRoute(m.page, { from: F, to: S });
-    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 8, bufferMinutes: 5 });
+    expect(JSON.parse(kv.getItem(PREFS_KEY)!)).toMatchObject({ schema: 9, bufferMinutes: 5 });
     expect(boot(kv)).toMatchObject({ prefs: { bufferMinutes: 5 }, trip: null });
     // The cache alone never does.
     const other = new MemoryKV();
@@ -526,7 +533,7 @@ describe("the device side (wb:trips, wb:asked, wb:route, wb:override)", () => {
     );
     const again = boot(kv);
     expect(again.trip).not.toBeNull();
-    expect(again.prefs).toMatchObject({ schema: 8, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
+    expect(again.prefs).toMatchObject({ schema: 9, bufferMinutes: 5, terminals: { [F]: { typedMinutes: 15 } } });
     expect(loadTrips(kv)).toEqual([real]);
   });
   it("another tab's save in the old shape never re-migrates this running tab: the rider's settings here stay", () => {
@@ -561,7 +568,12 @@ describe("migration fixtures: tripFromCommutes", () => {
     const terminals = Object.fromEntries(
       Object.entries(got.settings.terminals).map(([k, v]) => [
         k,
-        { typedMinutes: v.typedMinutes, ownTime: v.ownTime, drove: v.drove === true },
+        {
+          typedMinutes: v.typedMinutes,
+          ownTime: v.ownTime,
+          drove: v.drove === true,
+          ...(v.gettingThere ? { gettingThere: v.gettingThere } : {}),
+        },
       ]),
     );
     expect({
@@ -577,5 +589,50 @@ describe("migration fixtures: tripFromCommutes", () => {
       setupShown: got.setupShown,
       headsUpNote: got.notes.includes("headsUpRetired"),
     }).toEqual({ ...c.expect, settings: { ...c.expect.settings, pace: "usual" } });
+  });
+});
+
+// The way of getting there, per terminal (owner decision 2026-12-08): what a stored `auto` becomes.
+describe("migration fixtures: gettingThere", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const doc: any = loadJSON("migration/cases.json");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const cases: [string, any][] = doc.gettingThere.cases.map((c: any) => [c.id, c]);
+  it.each(cases)("%s", (_id, c) => {
+    const got = gettingThereMigration(c);
+    const choices = Object.fromEntries(
+      Object.entries(got.terminals).flatMap(([id, t]) => (t.gettingThere != null ? [[id, t.gettingThere]] : [])),
+    );
+    expect({ gettingThere: got.gettingThere, choices }).toEqual(c.expect);
+    // Every other field of a terminal is kept.
+    for (const [id, t] of Object.entries(c.terminals as Record<string, object>))
+      expect(got.terminals[id]).toMatchObject(t);
+  });
+});
+
+describe("migration fixtures: notLater (no leave-by moves later at a driven terminal)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const doc: any = loadJSON("migration/cases.json");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
+  const cases: [string, any][] = doc.notLater.cases.map((c: any) => [c.id, c]);
+  it.each(cases)("%s", (_id, c) => {
+    const migrated = gettingThereMigration({ gettingThere: "auto", terminals: c.terminals, memory: c.memory });
+    const setting = gettingThereFor(migrated, c.terminal);
+    const usual = usualMinutes({
+      terminal: c.terminal,
+      settings: { locationOn: true, gettingThere: migrated.gettingThere, terminals: migrated.terminals },
+      memory: c.memory,
+      pace: c.pace,
+      now: parseInstant(c.now),
+      timeZone: c.timeZone,
+    });
+    const line = usualTakesLine({
+      usual,
+      gettingThere: migrated.gettingThere,
+      terminal: migrated.terminals[c.terminal] ?? null,
+    });
+    expect({ setting, usual, line }).toEqual(c.expect);
+    expect(usual.minutes).toBeGreaterThanOrEqual(c.before.minutes);
+    if (c.before.line) expect(line).toBe(true);
   });
 });

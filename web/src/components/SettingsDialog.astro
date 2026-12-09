@@ -168,11 +168,14 @@ const credits = bundledOperators()
         </p>
 
         <!-- Getting there: shown while location is on (there is no table to
-           choose without it). WhenBoat never assumes a car. -->
-        <fieldset class="inline stack" id="s-getting" tabindex="-1" hidden>
+           choose without it). WhenBoat never assumes a car. Remembered per
+           terminal: the line under the question names the trip's FROM, the
+           terminal the choice applies to. -->
+        <fieldset class="inline stack" id="s-getting" tabindex="-1" aria-describedby="s-getting-from" hidden>
           <legend class="question" data-i18n="settings.gettingThere">
             {enText("settings.gettingThere")}
           </legend>
+          <p class="help getting-from" id="s-getting-from" hidden></p>
           {GETTING_THERE.map((g) => (
             <label class="choice lined">
               <input

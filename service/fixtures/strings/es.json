@@ -223,6 +223,7 @@
     "gettingThere.drive.label": "En auto",
     "gettingThere.other.label": "En autobús u otro medio",
     "gettingThere.other.line": "Tú eliges el tiempo.",
+    "gettingThere.from": "Desde {terminal}",
     "distance.underTenthMile": "a menos de 0.1 mi",
     "distance.miles": "a {d} mi",
     "distance.underHundredMetres": "a menos de 100 m",

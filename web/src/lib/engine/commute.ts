@@ -215,9 +215,11 @@ export interface MigratedTrip {
     /**
      * Each terminal's typed time: the longest any leg from it had. `drove`:
      * a drive leg left from it, so its typed time keeps the terminal's
-     * boarding-line allowance, as that leg's leave-by had it.
+     * boarding-line allowance, as that leg's leave-by had it. `gettingThere`:
+     * its own Drive, when the legs mix walking and driving and every walk or
+     * drive leg from this terminal drove (per terminal since 2026-12-08).
      */
-    terminals: Record<string, { typedMinutes: number; ownTime: boolean; drove?: true }>;
+    terminals: Record<string, { typedMinutes: number; ownTime: boolean; drove?: true; gettingThere?: "drive" }>;
     /** A browse time the rider changed from the default 10: every terminal with no time of its own takes it. Null: none. */
     carriedMinutes: number | null;
   };
@@ -266,7 +268,9 @@ function windowMiddle(leg: LegacyLeg, fallback: number): number {
  * - A terminal two legs leave from (a second commute) keeps the LONGER
  *   time, and `drove` when either leg drove: the page's "fill terminals not
  *   set yet" would move the other commute's leave-by later.
- * - `gettingThere` reads every commute's legs, as on Android.
+ * - `gettingThere` reads every commute's legs, as on Android. With a mix,
+ *   a terminal every walk or drive leg from which drove gets its own Drive
+ *   (the way of getting there is per terminal since 2026-12-08).
  * - The buffer is the largest margin the rider had anywhere: every commute
  *   leg and the browse margin (every route that wasn't a commute used it).
  * - A browse time the rider changed from the default 10 applied to every
@@ -312,6 +316,21 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   // was removed in 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
   const gettingThere: MigratedTrip["settings"]["gettingThere"] =
     browsedByCar || (legs.length > 0 && legs.every((l) => l.mode === "drive")) ? "drive" : "walk";
+  // A mix: each terminal whose walk and drive legs all drove gets its own Drive (the owner drives to
+  // Seaplane and walks from the Ferry Building); one walked to as well stays on the default walk.
+  if (gettingThere === "walk" && legs.some((l) => l.mode === "drive")) {
+    const ways = new Map<string, boolean>();
+    for (const c of commutes)
+      for (const [from, leg] of [
+        [c.home, c.morning],
+        [c.work, c.evening],
+      ] as const)
+        if (estimated(leg.mode)) ways.set(from, (ways.get(from) ?? true) && leg.mode === "drive");
+    for (const [from, drives] of ways) {
+      const had = terminals[from];
+      if (drives && had) terminals[from] = { ...had, gettingThere: "drive" };
+    }
+  }
 
   // Woodstock's minutes to each dock fill a dock not set yet.
   const docks = legacy.dockMinutes ?? null;
@@ -376,4 +395,33 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
     dropped,
     notes: legacy.headsUp ? ["headsUpRetired"] : [],
   };
+}
+
+/** A terminal as gettingThereMigration reads and writes it: every other field is kept as it is. */
+export type MigratingTerminal = { gettingThere?: string | null } & Record<string, unknown>;
+
+/**
+ * A stored app-wide `Getting there` in the per-terminal model
+ * (migration/cases.json `gettingThere`; owner decision 2026-12-08, "Yes,
+ * per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
+ * default becomes walk, and every terminal the rider has driven to (`drove`,
+ * or a look in the trip memory that used the drive estimate) with no way of
+ * its own gets Drive. Any other value is the default as it is.
+ */
+export function gettingThereMigration<T extends MigratingTerminal>(args: {
+  gettingThere: string;
+  terminals: Readonly<Record<string, T>>;
+  memory: readonly { from: string; est: { mode: string } | null }[];
+}): { gettingThere: string; terminals: Record<string, T | { gettingThere: "drive" }> } {
+  const terminals: Record<string, T | { gettingThere: "drive" }> = { ...args.terminals };
+  if (args.gettingThere !== "auto") return { gettingThere: args.gettingThere, terminals };
+  const driven = new Set<string>();
+  for (const [id, t] of Object.entries(args.terminals)) if (t.drove === true) driven.add(id);
+  for (const e of args.memory) if (e.est?.mode === "drive") driven.add(e.from);
+  for (const id of [...driven].sort()) {
+    const had = terminals[id];
+    if (had?.gettingThere != null) continue;
+    terminals[id] = had ? { ...had, gettingThere: "drive" } : { gettingThere: "drive" };
+  }
+  return { gettingThere: "walk", terminals };
 }

@@ -10,6 +10,8 @@ import {
   chooseMode,
   type FootnoteBasis,
   GETTING_THERE,
+  gettingThereFor,
+  gettingThereFrom,
   holdCandidate,
   leaveBy,
   lookEstimate,
@@ -205,8 +207,18 @@ describe("pace fixtures: every case ran", () => {
       "atFrom",
       "atTerminalText",
     ];
-    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 14, 4, 56, 9, 8, 27, 9, 6, 12, 46, 19, 15]);
+    expect(groups.map((g) => doc[g].cases.length)).toEqual([13, 9, 8, 7, 14, 4, 61, 9, 8, 27, 9, 6, 12, 46, 19, 15]);
   });
+});
+
+describe("pace fixtures: gettingThereFor", () => {
+  it.each(each("gettingThereFor"))("%s", (_id, c: Json) =>
+    expect(gettingThereFor(c.settings, c.terminal)).toBe(c.expect),
+  );
+});
+
+describe("pace fixtures: gettingThereFrom", () => {
+  it.each(each("gettingThereFrom"))("%s", (_id, c: Json) => expect(gettingThereFrom(c.name, c.lang)).toBe(c.expect));
 });
 
 describe("pace fixtures: usualLine", () => {

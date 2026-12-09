@@ -223,6 +223,7 @@
     "gettingThere.drive.label": "開車",
     "gettingThere.other.label": "公車或其他方式",
     "gettingThere.other.line": "時間由你決定。",
+    "gettingThere.from": "從{terminal}出發",
     "distance.underTenthMile": "距離不到 0.1 英里",
     "distance.miles": "距離 {d} 英里",
     "distance.underHundredMetres": "距離不到 100 公尺",

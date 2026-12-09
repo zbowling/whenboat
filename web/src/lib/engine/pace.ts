@@ -186,6 +186,31 @@ export const gettingThereChoices = (lang: Lang = "en") =>
 export const knownGettingThere = (setting: string): GettingThere =>
   setting === "bike" || setting === "drive" || setting === "other" ? setting : "walk";
 
+/** A terminal's own way of getting there, as stored (per terminal since 2026-12-08). */
+export interface TerminalWay {
+  gettingThere?: string | null;
+}
+
+/**
+ * The way of getting to `terminal` (pace/cases.json `gettingThereFor`;
+ * owner decision 2026-12-08, "Yes, per terminal"): the terminal's own
+ * choice, else the app-wide `gettingThere`, the default. Either way a value
+ * this build doesn't know is the walk (`auto` included), and a terminal's own
+ * unknown value never falls through to the default. Every reader of the
+ * setting reads it through this for the leg's FROM.
+ */
+export function gettingThereFor(
+  settings: { gettingThere: string; terminals: Readonly<Record<string, TerminalWay | undefined>> },
+  terminal: string,
+): GettingThere {
+  const own = settings.terminals[terminal]?.gettingThere;
+  return knownGettingThere(own ?? settings.gettingThere);
+}
+
+/** `From {terminal}`: which terminal Settings' `Getting there` applies to (pace/cases.json `gettingThereFrom`). */
+export const gettingThereFrom = (terminalName: string, lang: Lang = "en"): string =>
+  tr(lang, "gettingThere.from", { terminal: terminalName });
+
 /**
  * Which estimate to use. Each setting reads its own band and never another:
  * walk the walk (however long), bike the bike, drive the drive, `Bus or
@@ -231,7 +256,10 @@ export interface UsualSettings {
   /** The rider's wish AND the OS grant (trip.ts `setupState`). */
   locationOn: boolean;
   gettingThere: string;
-  terminals: Record<string, { typedMinutes?: number | null; ownTime?: boolean } | undefined>;
+  terminals: Record<
+    string,
+    { typedMinutes?: number | null; ownTime?: boolean; gettingThere?: string | null } | undefined
+  >;
 }
 
 export interface Usual {
@@ -271,11 +299,12 @@ export function usualMinutes(args: {
     typed !== null
       ? { minutes: typed, source: "typed", mode: null, pastDate: false }
       : { minutes: PACE.defaultMinutes, source: "default", mode: null, pastDate: false };
-  if (own?.ownTime === true || settings.gettingThere === "other") return base;
+  // The way of getting to THIS terminal (its own choice, else the default); one this build doesn't know is the walk.
+  const setting = gettingThereFor(settings, terminal);
+  if (own?.ownTime === true || setting === "other") return base;
   if (!settings.locationOn && typed !== null) return base;
 
-  // A setting this build doesn't know counts as walk, as in chooseMode. Bike learns from bike dates only.
-  const setting = knownGettingThere(settings.gettingThere);
+  // Bike learns from bike dates only.
   const gives = (mode: TravelMode) =>
     setting === "drive" ? mode === "drive" : setting === "bike" ? mode === "bike" : mode === "walk";
   const counted = memory.filter((e) => e.from === terminal && e.est !== null && gives(e.est.mode));
@@ -412,12 +441,13 @@ export function rowBasis(args: { basis: number; T: number; effectiveDeparture: n
 export function usualTakesLine(args: {
   usual: { source: string; mode: string | null };
   gettingThere: string;
-  terminal: { ownTime?: boolean; drove?: boolean } | null;
+  terminal: { ownTime?: boolean; drove?: boolean; gettingThere?: string | null } | null;
 }): boolean {
   const { usual, gettingThere, terminal } = args;
   if (usual.source === "learned") return usual.mode === "drive";
   if (terminal?.drove === true) return true;
-  return terminal?.ownTime !== true && gettingThere === "drive";
+  // The way of getting to this terminal: its own choice, else the default (gettingThereFor).
+  return terminal?.ownTime !== true && knownGettingThere(terminal?.gettingThere ?? gettingThere) === "drive";
 }
 
 /** What set a plan's basis (pace/cases.json `rowTravel`). */

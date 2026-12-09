@@ -223,6 +223,7 @@
     "gettingThere.drive.label": "Lái xe",
     "gettingThere.other.label": "Xe buýt hoặc cách khác",
     "gettingThere.other.line": "Bạn tự chọn thời gian.",
+    "gettingThere.from": "Từ {terminal}",
     "distance.underTenthMile": "cách chưa tới 0.1 dặm",
     "distance.miles": "cách {d} dặm",
     "distance.underHundredMetres": "cách chưa tới 100 m",

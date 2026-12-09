@@ -120,8 +120,14 @@ test("location already on, a long walk away: the walk estimate, and the mode row
   await demo(page, "3-granted-far-away");
   await modes.getByRole("button", { name: "Drive", exact: true }).click();
   await expect(foot(page)).toContainText("drive from here");
-  const prefs = (await stored(page, "wb:prefs")) as { gettingThere: string; gettingThereAsked: boolean };
-  expect(prefs.gettingThere).toBe("drive");
+  const prefs = (await stored(page, "wb:prefs")) as {
+    gettingThere: string;
+    gettingThereAsked: boolean;
+    terminals: Record<string, { gettingThere?: string }>;
+  };
+  // Remembered for this trip's FROM only: the default stays Walk.
+  expect(prefs.gettingThere).toBe("walk");
+  expect(prefs.terminals["sf-ferry-building"]?.gettingThere).toBe("drive");
   expect(prefs.gettingThereAsked).toBe(true);
 });
 
@@ -368,7 +374,7 @@ test("a saved commute from the build before: the same answer, the ask once, and 
   await expect(page.locator("#moved-note")).toBeHidden();
   const prefs = (await stored(page, "wb:prefs")) as Record<string, unknown>;
   expect(prefs).toMatchObject({
-    schema: 8,
+    schema: 9,
     bufferMinutes: 5,
     useLocation: false,
     moved: null,

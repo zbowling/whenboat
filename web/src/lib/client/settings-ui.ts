@@ -5,7 +5,7 @@
 // UI labels, approved copy.
 
 import { TELEMETRY_AVAILABLE } from "../config";
-import { type GettingThere, GETTING_THERE, PACE, type Said } from "../engine/pace";
+import { type GettingThere, GETTING_THERE, gettingThereFrom, PACE, type Said } from "../engine/pace";
 import type { Clock } from "../engine/types";
 import { $, h, setText, show } from "./dom";
 import type { HereStatus } from "./here-session";
@@ -26,12 +26,15 @@ export interface SettingsDeps {
   /** About: which timetable this browser has (`timetableAbout()`), read when the dialog opens. */
   timetable(): string;
   /**
-   * The terminal on screen, for `Time to the terminal`: its name, the
-   * rider's time for it (else the default 10), and whether they reach it
-   * their own way. Null with no trip on screen.
+   * The terminal on screen (the trip's FROM), for `Getting there` and
+   * `Time to the terminal`: its name, the rider's time for it (else the
+   * default 10), whether they reach it their own way, and the way of getting
+   * there (its own choice, else the default). Null with no trip on screen.
    */
-  terminal(): { id: string; name: string; minutes: number; ownTime: boolean } | null;
+  terminal(): { id: string; name: string; minutes: number; ownTime: boolean; way: GettingThere } | null;
   setTerminal(id: string, time: TerminalTime): void;
+  /** `Getting there` for one terminal: its own choice (per terminal since 2026-12-08). */
+  setWay(id: string, way: GettingThere): void;
   /** What a pace does to the estimate in hand (the engine's `paceEffect`), or null with none or at 100%. */
   paceEffect(pace: string): Said | null;
   /** Everything the trip memory holds, in words, newest day first, and the stored pick. */
@@ -131,6 +134,8 @@ export function createSettings(deps: SettingsDeps) {
   const bufferLess = $("s-buffer-less", HTMLButtonElement);
   const bufferMore = $("s-buffer-more", HTMLButtonElement);
   const gettingBox = $("s-getting", HTMLFieldSetElement);
+  /** `From {terminal}`: which terminal `Getting there` applies to (the engine's `gettingThereFrom`). */
+  const gettingFrom = $("s-getting-from", HTMLElement);
   const timeBox = $("s-time");
   const timeLabel = $("s-time-label");
   const timeSelect = $("s-time-select", HTMLSelectElement);
@@ -178,12 +183,17 @@ export function createSettings(deps: SettingsDeps) {
 
     showBuffer(p.bufferMinutes);
 
+    // `Getting there` is the trip's FROM's: its own choice, else the default, and the label says which terminal.
+    const t = deps.terminal();
+    const way = t?.way ?? p.gettingThere;
     show(gettingBox, using);
-    for (const r of radios("s-getting")) r.checked = r.value === p.gettingThere;
+    for (const r of radios("s-getting")) r.checked = r.value === way;
+    show(gettingFrom, t !== null);
+    if (t) setText(gettingFrom, gettingThereFrom(t.name, uiLang()));
+    gettingFrom.dataset.terminal = t?.id ?? "";
 
     // One row, for the terminal on screen, only when there is no estimate to use.
-    const t = deps.terminal();
-    const typed = t !== null && (!using || p.gettingThere === "other" || t.ownTime);
+    const typed = t !== null && (!using || way === "other" || t.ownTime);
     show(timeBox, typed);
     if (t && typed) {
       setText(timeLabel, ui("settings.timeTo", { name: t.name }));
@@ -201,7 +211,7 @@ export function createSettings(deps: SettingsDeps) {
       timeSelect.value = String(t.minutes);
       timeSelect.dataset.terminal = t.id;
       // A terminal the rider reaches their own way has no estimate until they clear it.
-      show(timeEstimate, using && t.ownTime && p.gettingThere !== "other");
+      show(timeEstimate, using && t.ownTime && way !== "other");
     }
 
     show(hereBox, deps.location.supported);
@@ -285,8 +295,10 @@ export function createSettings(deps: SettingsDeps) {
   for (const r of radios("s-getting"))
     r.addEventListener("change", () => {
       if (!r.checked || !GETTING_THERE.some((g) => g.id === r.value)) return;
-      // Any choice here, `Walk` included, answers `Not walking?` for good.
-      deps.set({ gettingThere: r.value as GettingThere, gettingThereAsked: true });
+      // The trip's FROM's own choice (the label names it); with no trip on screen, the default.
+      const t = deps.terminal();
+      if (t) deps.setWay(t.id, r.value as GettingThere);
+      else deps.set({ gettingThere: r.value as GettingThere, gettingThereAsked: true });
       showTiming();
     });
   timeSelect.addEventListener("change", () => {

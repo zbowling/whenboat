@@ -111,9 +111,12 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
 - The mode row (`#modes`, `../docs/design/mode-picker.md`; web.md "The
   mode row"): Settings' `Getting there` as four glyphs under the route
   (Walk, Bike, Drive, Bus or another way; `Walk or drive` was removed in
-  1.1 and `wb:prefs` schema 8 turns a stored `auto` into `walk`),
+  1.1 and `wb:prefs` schema 9 turns a stored `auto` into Drive at each
+  terminal the rider drove to and the default walk), remembered per
+  terminal (`terminals[FROM].gettingThere`, read through `terminalSide` →
+  the engine's `gettingThereFor`),
   shown exactly when `locationInUse` (`settings-ui.ts`) says Settings shows
-  it. A tap is Settings' own write (`chooseMode` → `setPrefs`); never a
+  it. A tap is Settings' own write for the trip's FROM (`chooseMode` → `setWay`); never a
   separate setting, never words of its own (the engine's labels, visually
   hidden, with `data-i18n="engine:gettingThere.{id}.label"`; the toolbar's
   name is `settings.gettingThere` through `data-i18n-aria-label`). A new `GETTING_THERE` choice needs a glyph in `index.astro`'s

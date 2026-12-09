@@ -91,8 +91,9 @@ describe("the board's plan carries the line (a migrated driver keeps their leave
     const sc = loadJSON("scenarios/line-real-trip.json");
     const p = drivePrefs(4, 12);
     // Drive 4 + 12 parking became one typed time; the 5-minute margin is the buffer. A drive leg beside a walk is
-    // `Walk` (no `Walk or drive` since 1.1), and its terminal keeps the line it had (`drove`).
-    expect(p.terminals[SEAPLANE]).toEqual({ typedMinutes: 16, ownTime: false, drove: true });
+    // `Walk` by default (no `Walk or drive` since 1.1); Seaplane, driven every time, gets its own Drive and keeps
+    // the line it had (`drove`).
+    expect(p.terminals[SEAPLANE]).toEqual({ typedMinutes: 16, ownTime: false, drove: true, gettingThere: "drive" });
     expect(p).toMatchObject({ bufferMinutes: 5, gettingThere: "walk", gettingThereAsked: true });
     const plan = planOf(p, SEAPLANE);
     const args = {

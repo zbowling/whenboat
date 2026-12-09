@@ -798,6 +798,217 @@
       }
     ]
   },
+  "gettingThereFor": {
+    "description": "gettingThereFor({ gettingThere, terminals }, terminal) → walk | bike | drive | other: the way of getting to `terminal` (decision 2026-12-08, \"Yes, per terminal\"; the owner drives to Alameda Seaplane and walks on the San Francisco side). terminals[terminal].gettingThere when the terminal has one (not null, not absent), else the app-wide gettingThere, which is the DEFAULT for every terminal with no choice of its own (a new install: walk). Either way through the rule a setting always follows: a value this build doesn't know is walk, `auto` included (the `Walk or drive` removed in 1.1), so a terminal's own unknown value is the walk and never falls through to the default. Every reader of the setting reads it through this for the leg's FROM: chooseMode's `setting`, usualMinutes, usualTakesLine, refixAt, the journey line, the footnote, On my way's mode (a running trip keeps the mode it started with), the decision the widgets and the watch follow. Choosing a way (the main screen's row or Settings) writes terminals[FROM].gettingThere only.",
+    "cases": [
+      {
+        "id": "for-new-install",
+        "note": "Nothing chosen anywhere: walk.",
+        "settings": {
+          "gettingThere": "walk",
+          "terminals": {}
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      },
+      {
+        "id": "for-default-drive",
+        "note": "A rider whose app-wide choice was Drive before 1.1 and who has chosen nothing per terminal: Drive everywhere (the migration keeps a non-auto choice as the default).",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {}
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "drive"
+      },
+      {
+        "id": "for-own-drive",
+        "note": "The owner's case: Drive at Seaplane.",
+        "settings": {
+          "gettingThere": "walk",
+          "terminals": {
+            "alameda-seaplane": {
+              "gettingThere": "drive"
+            }
+          }
+        },
+        "terminal": "alameda-seaplane",
+        "expect": "drive"
+      },
+      {
+        "id": "for-own-drive-other-terminal",
+        "note": "The owner's case: Walk at the Ferry Building, whatever Seaplane's choice.",
+        "settings": {
+          "gettingThere": "walk",
+          "terminals": {
+            "alameda-seaplane": {
+              "gettingThere": "drive"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      },
+      {
+        "id": "for-own-walk-under-drive",
+        "note": "A terminal's own Walk wins over a default Drive.",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "walk"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      },
+      {
+        "id": "for-own-bike",
+        "note": "Bike.",
+        "settings": {
+          "gettingThere": "walk",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "bike"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "bike"
+      },
+      {
+        "id": "for-own-other",
+        "note": "Bus or another way.",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "gettingThere": "other"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "other"
+      },
+      {
+        "id": "for-time-but-no-choice",
+        "note": "A terminal with a typed time and no choice of its own reads the default.",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 15,
+              "ownTime": false
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "drive"
+      },
+      {
+        "id": "for-null-choice",
+        "note": "A null choice is no choice: the default.",
+        "settings": {
+          "gettingThere": "bike",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": null
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "bike"
+      },
+      {
+        "id": "for-own-auto-is-walk",
+        "note": "A terminal's own `auto` (never written; a crash-safe read) is the walk, not the default Drive.",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "auto"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      },
+      {
+        "id": "for-own-unknown-is-walk",
+        "note": "A value from a later build is the walk.",
+        "settings": {
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "scooter"
+            }
+          }
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      },
+      {
+        "id": "for-default-auto-is-walk",
+        "note": "A default `auto` not yet migrated (a widget reading an old blob) is the walk.",
+        "settings": {
+          "gettingThere": "auto",
+          "terminals": {}
+        },
+        "terminal": "sf-ferry-building",
+        "expect": "walk"
+      }
+    ]
+  },
+  "gettingThereFrom": {
+    "description": "gettingThereFrom(terminalName, lang) → string: the one short label Settings shows under `Getting there`, naming the terminal the choice applies to (the current trip's FROM; per terminal since 2026-12-08). The engine's `gettingThere.from` template with the terminal's display name. A UI label, so there is no spoken form: it is read as it is.",
+    "cases": [
+      {
+        "id": "from-en",
+        "note": "English.",
+        "name": "San Francisco Ferry Building",
+        "lang": "en",
+        "expect": "From San Francisco Ferry Building"
+      },
+      {
+        "id": "from-es",
+        "note": "Spanish.",
+        "name": "Alameda Seaplane",
+        "lang": "es",
+        "expect": "Desde Alameda Seaplane"
+      },
+      {
+        "id": "from-zh-hant",
+        "note": "Traditional Chinese: no spaces.",
+        "name": "舊金山渡輪大廈",
+        "lang": "zh-Hant",
+        "expect": "從舊金山渡輪大廈出發"
+      },
+      {
+        "id": "from-zh-hans",
+        "note": "Simplified Chinese.",
+        "name": "旧金山渡轮大厦",
+        "lang": "zh-Hans",
+        "expect": "从旧金山渡轮大厦出发"
+      },
+      {
+        "id": "from-tl",
+        "note": "Tagalog.",
+        "name": "Alameda Seaplane",
+        "lang": "tl",
+        "expect": "Mula sa Alameda Seaplane"
+      },
+      {
+        "id": "from-vi",
+        "note": "Vietnamese.",
+        "name": "Alameda Seaplane",
+        "lang": "vi",
+        "expect": "Từ Alameda Seaplane"
+      }
+    ]
+  },
   "beyondWalk": {
     "description": "beyondWalkBasis({ usual, driveBand, pace }) → { minutes, source: usual | driveFloor }, for the walk setting with no usable walk band and a usable drive band: max(usual, pacedMinutes(driveBand, pace)). The drive figure can only add time. A tie is the usual time. The footnote is then travelFootnote's `driveFloor` form or the usual time's own.",
     "cases": [
@@ -860,7 +1071,7 @@
     ]
   },
   "usual": {
-    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; drive: drive; bike: bike; a setting this build doesn't know, `auto` included, counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or gettingThere other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md open question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is open question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
+    "description": "usualMinutes({ terminal, settings: { locationOn, gettingThere, terminals: { [id]: { typedMinutes, ownTime, gettingThere } } }, memory, pace, now, timeZone }) → { minutes, source: typed | default | learned, mode, pastDate }. Every `setting` below is gettingThereFor(settings, terminal): the terminal's own way of getting there, else the default (per terminal since 2026-12-08). memory is the trip memory as recordLook left it: it has no window of its own, because recordLook drops entries older than 56 days and entries dated after today (trip/cases.json `recordLook`). locationOn is the rider's wish AND the OS grant (trip/cases.json `setup`). base = the terminal's typedMinutes, else 10. dates = the most recent dates in memory, at most 5, that have an entry FROM this terminal whose est is in a mode the setting can give (walk: walk; drive: drive; bike: bike; a setting this build doesn't know, `auto` included, counts as walk, as in `mode`). An entry with est null is never a date: a look made at the terminal carries none (`lookEstimate`), so gate-side looks can't shorten the usual time. learned = pacedMinutes over the largest est.hi among those dates' qualifying entries, with that entry's floor and mode (equal hi: the larger floor). In order: ownTime or setting other → base (a migrated bike leg is ownTime: its typed minutes stay under the Bike setting until the rider taps `Use WhenBoat's estimate` on its row, travel-time.md open question B4); locationOn false and a typed time → base; no dates → base; 1 to 4 dates → the larger of base and learned (a tie is base); 5 dates → learned, which may be shorter than a typed or default time (`usual-five-low-dates-replace`; whether a typed time may ever be shortened this way is open question 18). source is typed or default for base and learned otherwise; mode is the learned entry's, else null. today = the terminal-local date of now in timeZone, as recordLook dates an entry. pastDate = source is learned AND the dates before today alone give the same learned value in the same mode (pacedMinutes over the largest est.hi among those dates' qualifying entries dated before today, equal hi: the larger floor, equals minutes, and that entry's mode equals mode: `Your usual 21 min drive` needs a drive before today, `Your usual 10 min bike ride` a bike ride); false for typed and default. Today's looks still count toward the number (a rider 49 min out on their first day leaves 49 min early, never 10, and so do the widgets and every later day), but a number that rests only on today is not yet the rider's usual: the footnote reads `Your usual …` only for learned with pastDate (travelFootnote).",
     "cases": [
       {
         "id": "usual-default",
@@ -5454,6 +5665,558 @@
           "mode": null,
           "pastDate": false
         }
+      },
+      {
+        "id": "usual-terminal-drive-under-walk-default",
+        "note": "The default is Walk, this terminal's own choice is Drive: only its two drive dates count (12 and 30), so the larger of 10 and 30.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "drive"
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 12,
+              "floor": 9
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 30,
+          "source": "learned",
+          "mode": "drive",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-terminal-walk-under-drive-default",
+        "note": "The default is Drive, this terminal's own choice is Walk: only the three walks count (21, 18, 19), so 21.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "walk"
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 12,
+              "floor": 9
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-other-terminals-choice-not-read",
+        "note": "Drive at Seaplane says nothing about the Ferry Building: the default Walk, so the three walks from F count, 21.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "walk",
+          "terminals": {
+            "alameda-seaplane": {
+              "gettingThere": "drive"
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 12,
+              "floor": 9
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
+      },
+      {
+        "id": "usual-terminal-other",
+        "note": "This terminal's own choice is Bus or another way: its typed 20, whatever the default and the memory.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "typedMinutes": 20,
+              "ownTime": false,
+              "gettingThere": "other"
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 12,
+              "floor": 9
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 20,
+          "source": "typed",
+          "mode": null,
+          "pastDate": false
+        }
+      },
+      {
+        "id": "usual-terminal-auto-is-walk",
+        "note": "A terminal's own `auto` (never written; a crash-safe read) is the walk, not the default Drive: 21.",
+        "terminal": "sf-ferry-building",
+        "settings": {
+          "locationOn": true,
+          "gettingThere": "drive",
+          "terminals": {
+            "sf-ferry-building": {
+              "gettingThere": "auto"
+            }
+          }
+        },
+        "memory": [
+          {
+            "date": "2026-12-04",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 21,
+              "floor": 14
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-03",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 12,
+              "floor": 9
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-02",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 18,
+              "floor": 12
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-12-01",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "drive",
+              "hi": 30,
+              "floor": 20
+            },
+            "seeded": false
+          },
+          {
+            "date": "2026-11-30",
+            "near": "sf-ferry-building",
+            "from": "sf-ferry-building",
+            "to": "alameda-seaplane",
+            "firstAt": 1005,
+            "lastAt": 1005,
+            "boatAt": null,
+            "picked": false,
+            "guessed": false,
+            "est": {
+              "mode": "walk",
+              "hi": 19,
+              "floor": 13
+            },
+            "seeded": false
+          }
+        ],
+        "pace": "usual",
+        "now": "2026-12-07T17:00:00-08:00",
+        "timeZone": "America/Los_Angeles",
+        "expect": {
+          "minutes": 21,
+          "source": "learned",
+          "mode": "walk",
+          "pastDate": true
+        }
       }
     ]
   },
@@ -7950,7 +8713,7 @@
     ]
   },
   "usualLine": {
-    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove } | null }) → boolean: whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
+    "description": "usualTakesLine({ usual: { source, mode }, gettingThere, terminal: { ownTime, drove, gettingThere } | null }) → boolean: (`gettingThere` below is the way of getting to this terminal: terminal.gettingThere when it has one, else the argument, the default; read as gettingThereFor reads it, so an unknown value or `auto` is walk.) whether the usual time takes the from-terminal's boarding-line allowance (travel-time.md `lineMinutes`, drivers only). learned → usual.mode is drive (the estimate it came from was a drive's). typed or default (a carried browse time counts as typed): drove (a migrated drive leg, which had the line) OR (NOT terminal.ownTime AND gettingThere is drive). A rider who has said they drive gets the line on their own number: the conservative reading, so a leave-by is never later than a drive's (open question). `walk`, `bike` and `Bus or another way` never take it unless drove (a rider on a bike stands in no car line). A missing terminal counts as { ownTime: false, drove: false }.",
     "cases": [
       {
         "id": "learned-drive",
@@ -8119,6 +8882,54 @@
           "drove": true
         },
         "expect": true
+      },
+      {
+        "id": "typed-own-drive-under-walk",
+        "note": "The default is Walk, this terminal's own choice is Drive: a typed time takes the line (the owner's Seaplane).",
+        "usual": {
+          "source": "typed",
+          "mode": null,
+          "pastDate": false
+        },
+        "gettingThere": "walk",
+        "terminal": {
+          "ownTime": false,
+          "drove": false,
+          "gettingThere": "drive"
+        },
+        "expect": true
+      },
+      {
+        "id": "default-own-walk-under-drive",
+        "note": "The default is Drive, this terminal's own choice is Walk: no line (the owner's Ferry Building).",
+        "usual": {
+          "source": "default",
+          "mode": null,
+          "pastDate": false
+        },
+        "gettingThere": "drive",
+        "terminal": {
+          "ownTime": false,
+          "drove": false,
+          "gettingThere": "walk"
+        },
+        "expect": false
+      },
+      {
+        "id": "typed-own-auto-under-drive",
+        "note": "A terminal's own `auto` is the walk, not the default Drive: no line.",
+        "usual": {
+          "source": "typed",
+          "mode": null,
+          "pastDate": false
+        },
+        "gettingThere": "drive",
+        "terminal": {
+          "ownTime": false,
+          "drove": false,
+          "gettingThere": "auto"
+        },
+        "expect": false
       }
     ]
   },

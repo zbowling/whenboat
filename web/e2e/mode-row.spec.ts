@@ -117,7 +117,12 @@ test("a tap writes Settings' choice and the answer follows at once; Settings sho
   await expect(foot(page)).toContainText("drive from here");
   await expect(page.locator("#detail")).not.toHaveText(before ?? "");
   expect(await pressed(page)).toEqual(["Drive"]);
-  expect(await storedPrefs(page)).toMatchObject({ gettingThere: "drive", gettingThereAsked: true });
+  // For this trip's FROM only (per terminal since 2026-12-08): the default stays Walk.
+  expect(await storedPrefs(page)).toMatchObject({
+    gettingThere: "walk",
+    gettingThereAsked: true,
+    terminals: { "sf-ferry-building": { gettingThere: "drive" } },
+  });
   // Tapping the chosen one does nothing.
   await seg(page, "Drive").click();
   await expect(settings(page)).toBeHidden();
@@ -131,6 +136,36 @@ test("a tap writes Settings' choice and the answer follows at once; Settings sho
   await expect(foot(page)).toContainText("walk from here");
 });
 
+test("remembered per terminal: Drive from San Francisco leaves Seaplane on its own choice", async ({ page }) => {
+  // The owner's habit the other way round: a Walk of Seaplane's own, nothing chosen for San Francisco yet.
+  await walking(page, {
+    terminals: { "alameda-seaplane": { typedMinutes: null, ownTime: false, gettingThere: "walk" } },
+  });
+  await seg(page, "Drive").click();
+  await expect(foot(page)).toContainText("drive from here");
+  const stored = await storedPrefs(page);
+  expect(stored).toMatchObject({
+    gettingThere: "walk",
+    terminals: {
+      "sf-ferry-building": { gettingThere: "drive" },
+      "alameda-seaplane": { gettingThere: "walk" },
+    },
+  });
+  // Settings says which terminal the choice is for.
+  await page.locator("#open-settings").click();
+  await expect(page.locator("#s-getting-from")).toHaveText("From San Francisco Ferry Building");
+  await expect(settings(page).getByRole("radio", { name: "Drive", exact: true })).toBeChecked();
+});
+
+test("a terminal's own choice is shown, whatever the default", async ({ page }) => {
+  await openOn(page, {
+    gettingThere: "drive",
+    terminals: { "sf-ferry-building": { typedMinutes: null, ownTime: false, gettingThere: "walk" } },
+  });
+  await expect(foot(page)).toContainText("walk from here");
+  expect(await pressed(page)).toEqual(["Walk"]);
+});
+
 test("Bus or another way with no time of its own opens Settings on Time to the terminal", async ({ page }) => {
   await walking(page);
   await seg(page, "Bus or another way").click();
@@ -142,8 +177,8 @@ test("Bus or another way with no time of its own opens Settings on Time to the t
   await expect(foot(page)).toHaveText("20 min to the terminal · Demo timetable");
   expect(await pressed(page)).toEqual(["Bus or another way"]);
   expect(await storedPrefs(page)).toMatchObject({
-    gettingThere: "other",
-    terminals: { "sf-ferry-building": { typedMinutes: 20, ownTime: false } },
+    gettingThere: "walk",
+    terminals: { "sf-ferry-building": { typedMinutes: 20, ownTime: false, gettingThere: "other" } },
   });
   // Tapping it again opens the same choice, to change the time.
   await seg(page, "Bus or another way").click();
@@ -178,7 +213,7 @@ test("a terminal the rider reaches their own way shows Bus; Walk clears it and e
   expect(await storedPrefs(page)).toMatchObject({
     gettingThere: "walk",
     gettingThereAsked: true,
-    terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false } },
+    terminals: { "sf-ferry-building": { typedMinutes: 15, ownTime: false, gettingThere: "walk" } },
   });
 });
 

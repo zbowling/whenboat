@@ -223,6 +223,7 @@
     "gettingThere.drive.label": "Drive",
     "gettingThere.other.label": "Bus or another way",
     "gettingThere.other.line": "You choose the time.",
+    "gettingThere.from": "From {terminal}",
     "distance.underTenthMile": "under 0.1 mi away",
     "distance.miles": "{d} mi away",
     "distance.underHundredMetres": "under 100 m away",

@@ -37,9 +37,9 @@ const SEA = "alameda-seaplane";
 
 // ---------- preferences ----------
 
-describe("location preferences (wb:prefs schema 8: the commute model's switch)", () => {
+describe("location preferences (wb:prefs schema 9: the commute model's switch)", () => {
   it("default off: the switch, a walk, the middle pace and Arrive early at 5", () => {
-    expect(PREFS_SCHEMA).toBe(8);
+    expect(PREFS_SCHEMA).toBe(9);
     expect(defaultPrefs()).toMatchObject({
       useLocation: false,
       gettingThere: "walk",
@@ -61,7 +61,7 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
   it("Arrive early: schema 6's 0 (its untouched default) becomes 5 once; a 0 chosen afterwards stays", () => {
     // Decision 2026-12-08: "reset 0 to 5 for beta 3 users".
     expect(migratePrefs({ schema: 6, bufferMinutes: 0, pace: "quick" })).toMatchObject({
-      schema: 8,
+      schema: 9,
       bufferMinutes: 5,
       pace: "quick",
     });
@@ -73,7 +73,7 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
     expect(loadPrefs(kv).bufferMinutes).toBe(5);
     // The schema is the marker, written with the value: the next save stores 8, and a chosen 0 is kept for good.
     savePrefs(kv, { ...loadPrefs(kv), bufferMinutes: 0 });
-    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 8, bufferMinutes: 0 });
+    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 9, bufferMinutes: 0 });
     expect(loadPrefs(kv).bufferMinutes).toBe(0);
     savePrefs(kv, loadPrefs(kv));
     expect(loadPrefs(kv).bufferMinutes).toBe(0);
@@ -81,27 +81,60 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
     expect(loadPrefs(new MemoryKV()).bufferMinutes).toBe(5);
     expect(migratePrefs({ schema: 5, browse: { accessMinutes: 10, marginMinutes: 0 } }).bufferMinutes).toBe(0);
   });
-  it("`Walk or drive` (removed in 1.1): schema 6 and 7's stored `auto` becomes Walk once; nothing breaks on one", () => {
-    // Owner decision 2026-12-08: four explicit choices. The rider has chosen once, so they stay `asked`.
-    for (const schema of [6, 7])
+  it("`Walk or drive` (removed in 1.1): a stored `auto` becomes per-terminal choices once; nothing breaks on one", () => {
+    // Owner decisions 2026-12-08: four explicit choices, remembered per terminal. The rider has chosen once, so
+    // they stay `asked`. With nothing driven: the default walk, no terminal of its own.
+    for (const schema of [6, 7, 8])
       expect(migratePrefs({ schema, gettingThere: "auto", gettingThereAsked: true, pace: "quick" })).toMatchObject({
-        schema: 8,
+        schema: 9,
         gettingThere: "walk",
         gettingThereAsked: true,
+        terminals: {},
         pace: "quick",
       });
-    // Every other choice is kept.
+    // The owner's case: drove to Seaplane (the trip memory), walked from the Ferry Building. Drive at Seaplane only.
+    const memory = [
+      { from: "alameda-seaplane", est: { mode: "drive" } },
+      { from: "sf-ferry-building", est: { mode: "walk" } },
+    ];
+    const ctx = { lastRoute: null, replacedBy: {}, today: "2026-12-07", memory };
+    const owner = migratePrefs(
+      { schema: 7, gettingThere: "auto", terminals: { "sf-ferry-building": { typedMinutes: 15 } } },
+      ctx,
+    );
+    expect(owner.gettingThere).toBe("walk");
+    expect(owner.terminals).toEqual({
+      "alameda-seaplane": { typedMinutes: null, ownTime: false, gettingThere: "drive" },
+      "sf-ferry-building": { typedMinutes: 15, ownTime: false },
+    });
+    // A migrated drive leg (drove) gets Drive too, its time and line kept.
+    expect(
+      migratePrefs({
+        schema: 7,
+        gettingThere: "auto",
+        terminals: { vallejo: { typedMinutes: 30, ownTime: false, drove: true } },
+      }).terminals,
+    ).toEqual({ vallejo: { typedMinutes: 30, ownTime: false, drove: true, gettingThere: "drive" } });
+    // Every other choice is the default as it was, with nothing per terminal.
     for (const way of ["walk", "bike", "drive", "other"] as const)
-      expect(migratePrefs({ schema: 7, gettingThere: way }).gettingThere).toBe(way);
-    // Saved once, the walk is stored with the new schema.
+      expect(migratePrefs({ schema: 7, gettingThere: way }, ctx)).toMatchObject({ gettingThere: way, terminals: {} });
+    // Saved once, the choices are stored with the new schema, and a second load changes nothing.
     const kv = new MemoryKV();
     kv.setItem("wb:prefs", JSON.stringify({ ...defaultPrefs(), schema: 7, gettingThere: "auto" }));
-    const p = loadPrefs(kv);
-    expect(p.gettingThere).toBe("walk");
+    const p = loadPrefs(kv, ctx);
+    expect(p.terminals["alameda-seaplane"]?.gettingThere).toBe("drive");
     savePrefs(kv, p);
-    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({ schema: 8, gettingThere: "walk" });
-    // A rolled-back newer build's `auto` (or any unknown value) is read as walk, never a car.
-    expect(migratePrefs({ schema: 9, gettingThere: "auto" }).gettingThere).toBe("walk");
+    expect(JSON.parse(kv.getItem("wb:prefs")!)).toMatchObject({
+      schema: 9,
+      gettingThere: "walk",
+      terminals: { "alameda-seaplane": { gettingThere: "drive" } },
+    });
+    expect(loadPrefs(kv)).toEqual(p);
+    // A rolled-back newer build's `auto` (or any unknown value), app-wide or a terminal's own, is read as walk.
+    expect(migratePrefs({ schema: 10, gettingThere: "auto" }).gettingThere).toBe("walk");
+    expect(migratePrefs({ schema: 10, terminals: { vallejo: { gettingThere: "scooter" } } }).terminals).toEqual({
+      vallejo: { typedMinutes: null, ownTime: false, gettingThere: "walk" },
+    });
   });
   it("schema 3 → 4 adds the old switch, off, and keeps the browsing minutes for a rollback", () => {
     const p = migratePrefs({ schema: 3, browse: { accessMinutes: 12, marginMinutes: 4 }, estimateFromLocation: true });
@@ -121,7 +154,7 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
   });
   it("Wave motion: on; only a stored false turns it off, and Reset turns it back on", () => {
     expect(defaultPrefs().waveMotion).toBe(true);
-    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({ schema: 8, waveMotion: true });
+    expect(migratePrefs({ schema: 4, estimateFromLocation: true })).toMatchObject({ schema: 9, waveMotion: true });
     expect(migratePrefs(COMMUTE_PREFS).waveMotion).toBe(true);
     expect(migratePrefs({ schema: 5, waveMotion: false }).waveMotion).toBe(false);
     expect(migratePrefs({ schema: 5, waveMotion: "no" }).waveMotion).toBe(true);
@@ -132,7 +165,7 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
   });
   it("sanitizes what it can't read", () => {
     const p = migratePrefs({
-      schema: 8,
+      schema: 9,
       useLocation: "yes",
       pace: 7,
       bufferMinutes: 999,
@@ -141,10 +174,10 @@ describe("location preferences (wb:prefs schema 8: the commute model's switch)",
     });
     // A stored buffer above the stepper's 30 is kept (it can only make a leave-by earlier), up to the old margin's 60.
     expect(p).toMatchObject({ useLocation: false, pace: "usual", bufferMinutes: 60, gettingThere: "walk" });
-    expect(migratePrefs({ schema: 8, bufferMinutes: 45 }).bufferMinutes).toBe(45);
+    expect(migratePrefs({ schema: 9, bufferMinutes: 45 }).bufferMinutes).toBe(45);
     expect(p.terminals).toEqual({ oakland: { typedMinutes: 240, ownTime: false } });
     // A pace step from a later release is kept (the engine reads it as 100%).
-    expect(migratePrefs({ schema: 8, pace: "brisk" }).pace).toBe("brisk");
+    expect(migratePrefs({ schema: 9, pace: "brisk" }).pace).toBe("brisk");
   });
   it("stores the settings and nothing about where the rider is; Reset turns the switch off", () => {
     const kv = new MemoryKV();

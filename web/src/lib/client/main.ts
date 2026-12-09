@@ -31,7 +31,15 @@ import { connectionsNote } from "../engine/connections";
 import { commutePlan, tripBoard } from "../engine/commute";
 import { locationApplies, operatorAlerts } from "../engine/board";
 import type { Located } from "../engine/near";
-import { GETTING_THERE, type GettingThere, PACE, paceEffect, type Usual, usualMinutes } from "../engine/pace";
+import {
+  GETTING_THERE,
+  type GettingThere,
+  gettingThereFor,
+  PACE,
+  paceEffect,
+  type Usual,
+  usualMinutes,
+} from "../engine/pace";
 import {
   chooseTrip,
   type ChooseTripInput,
@@ -215,6 +223,8 @@ export function boot() {
       (cache.catalog?.body.retired ?? []).flatMap((r) => (r.replacedBy ? [[r.id, r.replacedBy]] : [])),
     ),
     today: localDate(bootNow, cache.manifest?.body.timeZone ?? DEFAULT_TIME_ZONE),
+    // A stored `Walk or drive` becomes Drive at each terminal the memory shows the rider drove to.
+    memory: loadTrips(store),
   });
   let prefs: Prefs = migrated.prefs;
   if (migrated.trip) {
@@ -1946,7 +1956,8 @@ export function boot() {
   }
 
   /**
-   * A tap on the row: Settings' own writes, saved at once (`setPrefs`). Away
+   * A tap on the row: Settings' own writes, saved at once (`setPrefs`), for
+   * the trip's FROM only (the way of getting there is per terminal). Away
    * from a terminal the rider reaches their own way it also clears that, as
    * Settings' `Use WhenBoat's estimate` does. `Bus or another way` with no
    * time of the rider's own for FROM opens Settings on `Time to {FROM}`, so a
@@ -1959,14 +1970,22 @@ export function boot() {
     const own = timeFor(r.from);
     const shown = settingFor(r.from);
     const askTime = way === "other" && (shown === "other" || own?.typedMinutes == null);
-    if (way !== shown) {
-      const patch: Partial<Prefs> = { gettingThere: way, gettingThereAsked: true };
-      // The time stays the usual time; only "my own way" is cleared.
-      if (way !== "other" && own?.ownTime)
-        patch.terminals = terminalsWith(r.from, { typedMinutes: own.typedMinutes, ownTime: false });
-      setPrefs(patch);
-    }
+    if (way !== shown) setWay(r.from, way);
     if (askTime) settings.open("time");
+  }
+
+  /**
+   * Sets the way of getting to `from` (Settings and the mode row): its own
+   * choice, never the default. Away from `Bus or another way` it also clears
+   * "my own way"; the time stays the usual time.
+   */
+  function setWay(from: string, way: GettingThere) {
+    const own = timeFor(from);
+    const clearOwn = way !== "other" && own?.ownTime === true;
+    setPrefs({
+      gettingThereAsked: true,
+      terminals: terminalsWith(from, { gettingThere: way, ...(clearOwn ? { ownTime: false } : {}) }),
+    });
   }
 
   /**
@@ -2109,14 +2128,25 @@ export function boot() {
     horn,
   });
 
-  /** Every terminal's own time with `id`'s replaced by `time` (none when it holds nothing), for Settings and the mode row. */
-  function terminalsWith(id: string, time: TerminalTime): Prefs["terminals"] {
-    const clear = time.typedMinutes === null && !time.ownTime;
-    // A migrated drive keeps its boarding line when the rider picks another time (as on Android).
-    const drove = terminalTimes()[id]?.drove === true;
+  /**
+   * Every terminal's own record with `id`'s changed by `change` (none when it
+   * holds nothing), for Settings and the mode row. A migrated drive keeps its
+   * boarding line when the rider picks another time (as on Android), and a
+   * way of getting there stays when the time changes, and the other way round.
+   */
+  function terminalsWith(id: string, change: Partial<TerminalTime>): Prefs["terminals"] {
+    const had = terminalTimes()[id];
+    const next: TerminalTime = {
+      typedMinutes: had?.typedMinutes ?? null,
+      ownTime: had?.ownTime === true,
+      ...(had?.drove ? { drove: true } : {}),
+      ...(had?.gettingThere ? { gettingThere: had.gettingThere } : {}),
+      ...change,
+    };
+    const clear = next.typedMinutes === null && !next.ownTime && next.gettingThere === undefined;
     return Object.fromEntries([
       ...Object.entries(terminalTimes()).filter(([t]) => t !== id),
-      ...(clear ? [] : [[id, drove ? { ...time, drove: true } : time] as const]),
+      ...(clear ? [] : [[id, next] as const]),
     ]);
   }
 
@@ -2205,7 +2235,11 @@ export function boot() {
         name: t.name,
         minutes: own?.typedMinutes ?? PACE.defaultMinutes,
         ownTime: own?.ownTime === true,
+        way: gettingThereFor({ ...prefs, terminals: terminalTimes() }, t.id),
       };
+    },
+    setWay: (id, way) => {
+      setWay(id, way);
     },
     name: shortName,
     setTerminal: (id, time) => {

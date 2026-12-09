@@ -42,7 +42,8 @@ const input = (over = {}) => ({
   today: MON,
   ...over,
 });
-const t = (typedMinutes, ownTime = false, drove = false) => ({ typedMinutes, ownTime, drove });
+// gettingThere: the terminal's own way of getting there (per terminal since 2026-12-08); absent means none, the default applies.
+const t = (typedMinutes, ownTime = false, drove = false, gettingThere) => ({ typedMinutes, ownTime, drove, ...(gettingThere ? { gettingThere } : {}) });
 const e = (from, to, at, picked = false) => ({ date: SUN, from, to, at, picked });
 const hhmm = (s) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
 const settings = (over = {}) => ({
@@ -65,17 +66,78 @@ const expect = (over = {}) => ({
 });
 const c = (id, note, inputOver, expectOver) => ({ id, note, input: input(inputOver), expect: expect(expectOver) });
 
+// A trip-memory entry as recordLook leaves it (trip/cases.json), with a look's estimate.
+const PT = "America/Los_Angeles";
+const look = (date, from, mode, hi, floor) => ({
+  date,
+  near: from,
+  from,
+  to: from === F ? S : F,
+  firstAt: 1005,
+  lastAt: 1005,
+  boatAt: null,
+  picked: false,
+  guessed: false,
+  est: mode === null ? null : { mode, hi, floor },
+  seeded: false,
+});
+// The owner's week (2026-12-08: "drive to ferry on my side and then walk on the SF side"):
+// five mornings driving to Seaplane and three evenings walking from the Ferry Building.
+const OWNER_WEEK = [
+  look("2026-12-04", S, "drive", 14, 9),
+  look("2026-12-03", S, "drive", 13, 9),
+  look("2026-12-02", S, "drive", 15, 10),
+  look("2026-12-01", S, "drive", 14, 9),
+  look("2026-11-30", S, "drive", 12, 8),
+  look("2026-12-04", F, "walk", 12, 8),
+  look("2026-12-03", F, "walk", 11, 8),
+  look("2026-12-02", F, "walk", 13, 9),
+];
+const way = (id, note, input, expect) => ({ id, note, ...input, expect });
+const notLater = (id, note, input, before, expect) => ({ id, note, now: "2026-12-07T17:00:00-08:00", timeZone: PT, pace: "usual", ...input, before, expect });
+
 export function migrationFixtures() {
   return {
+    gettingThere: {
+      description:
+        "gettingThereMigration({ gettingThere, terminals, memory }) → { gettingThere, choices }: what a stored app-wide `Getting there` becomes now that the way of getting there is remembered per terminal (owner decision 2026-12-08, \"Yes, per terminal\"; commute-model.md \"Getting there\"). Run once by each platform's settings migration (Apple SettingsCodec schema 6, Android settings v10, the web's wb:prefs schema 9). terminals is { [id]: { typedMinutes, ownTime, drove, gettingThere? } }; memory is the trip memory (trip/cases.json entries). choices is the result's { [id]: way } for every terminal with a way of its own (terminals[id].gettingThere), every other field of a terminal unchanged. " +
+        "A stored `auto` (`Walk or drive`, removed in 1.1): the default becomes walk, and every terminal the rider has DRIVEN to gets Drive as its own way: terminals[id].drove (a migrated drive leg), or any memory entry FROM it whose est.mode is drive (a look that used the drive estimate). An entry with est null (a look at the gate, a seeded entry) or a walk or bike est says nothing. A terminal with a way of its own keeps it (so a second run changes nothing). A terminal that only the memory names gets a record of its own with just the way (no typed time, ownTime false, drove false). " +
+        "Any other stored value (walk, bike, drive, other, or one this build doesn't know) is the default as it is, with no choices added: behavior unchanged. " +
+        "Apple and Android migrate settings where the memory isn't read (the device file): their step runs with an empty memory and marks the memory's part pending; the app applies it once with the memory it loads (the same function with gettingThere `auto`, which changes only terminals with no way of their own). Until then every reader reads walk where nothing is set, as for any `auto` (gettingThereFor).",
+      cases: [
+        way("auto-owner", "The owner's case: five drives to Seaplane and three walks from the Ferry Building under `Walk or drive`. Drive at Seaplane, the Ferry Building on the default Walk.", { gettingThere: "auto", terminals: {}, memory: OWNER_WEEK }, { gettingThere: "walk", choices: { [S]: "drive" } }),
+        way("auto-drove", "A migrated drive leg (drove) at Seaplane and a typed 18 at the Ferry Building, nothing in the memory: Drive at Seaplane.", { gettingThere: "auto", terminals: { [S]: t(25, false, true), [F]: t(18) }, memory: [] }, { gettingThere: "walk", choices: { [S]: "drive" } }),
+        way("auto-nothing-driven", "Only walks in the memory and no drove: walk everywhere, no choices.", { gettingThere: "auto", terminals: { [F]: t(18) }, memory: OWNER_WEEK.filter((e) => e.from === F) }, { gettingThere: "walk", choices: {} }),
+        way("auto-both-driven", "Drives from both ends: Drive at both.", { gettingThere: "auto", terminals: {}, memory: [look("2026-12-04", S, "drive", 14, 9), look("2026-12-04", F, "drive", 11, 7)] }, { gettingThere: "walk", choices: { [S]: "drive", [F]: "drive" } }),
+        way("auto-gate-looks-say-nothing", "Looks with no estimate (at the gate, seeded) and a bike ride: nothing driven.", { gettingThere: "auto", terminals: {}, memory: [look("2026-12-04", S, null), look("2026-12-03", F, "bike", 9, 6)] }, { gettingThere: "walk", choices: {} }),
+        way("auto-keeps-a-way", "A terminal with a way of its own keeps it, even with drives in the memory: a second run changes nothing.", { gettingThere: "auto", terminals: { [S]: { ...t(25, false, true), gettingThere: "drive" }, [F]: { ...t(18), gettingThere: "walk" } }, memory: [look("2026-12-04", F, "drive", 11, 7)] }, { gettingThere: "walk", choices: { [S]: "drive", [F]: "walk" } }),
+        way("drive-stays-default", "A stored Drive is the default, as it was: nothing per terminal.", { gettingThere: "drive", terminals: { [S]: t(25, false, true) }, memory: OWNER_WEEK }, { gettingThere: "drive", choices: {} }),
+        way("walk-stays-default", "A stored Walk with a drove terminal and drives in the memory: unchanged (the rider chose Walk; drove still keeps the line).", { gettingThere: "walk", terminals: { [S]: t(25, false, true) }, memory: OWNER_WEEK }, { gettingThere: "walk", choices: {} }),
+        way("bike-stays-default", "Bike: unchanged.", { gettingThere: "bike", terminals: {}, memory: OWNER_WEEK }, { gettingThere: "bike", choices: {} }),
+        way("other-stays-default", "Bus or another way: unchanged.", { gettingThere: "other", terminals: { [F]: t(20) }, memory: [] }, { gettingThere: "other", choices: {} }),
+      ],
+    },
+    notLater: {
+      description:
+        "The migration never makes a leave-by later at a terminal the rider drove to: there the usual time and the boarding line are what `Walk or drive` gave. For each case: migrated = gettingThereMigration({ gettingThere: \"auto\", terminals, memory }); setting = gettingThereFor(migrated, terminal); usual = usualMinutes({ terminal, settings: { locationOn: true, gettingThere: migrated.gettingThere, terminals: migrated.terminals }, memory, pace, now, timeZone }) (pace/cases.json); line = usualTakesLine({ usual, gettingThere: migrated.gettingThere, terminal: migrated.terminals[terminal] ?? null }). expect is { setting, usual, line }. before is what 1.0 gave under `auto`, worked out by hand from its rules: the usual time counted walk AND drive dates, and a typed or default time took the line under `auto`. Each case also checks expect.usual.minutes ≥ before.minutes and (before.line → expect.line), so no leave-by moves later. " +
+        "Not covered, on purpose (commute-model.md \"Getting there\"): a terminal never driven to loses the line a typed or default time had under `auto` (the rider walks there, so no car line applies), and a driven terminal whose memory also held longer walk dates counts its drive dates only from now on.",
+      cases: [
+        notLater("owner-seaplane", "Seaplane: five drives, the longest 15 (floor 10). 1.0: the same five dates (walk and drive counted), 15, a drive's, so the line. Now Drive: 15, the line.", { terminals: {}, memory: OWNER_WEEK, terminal: S }, { minutes: 15, line: true }, { setting: "drive", usual: { minutes: 15, source: "learned", mode: "drive", pastDate: true }, line: true }),
+        notLater("owner-ferry-building", "The Ferry Building: three walks, the longest 13. 1.0: 13 (three dates can only raise 10), a walk's, no line. Now Walk: the same.", { terminals: {}, memory: OWNER_WEEK, terminal: F }, { minutes: 13, line: false }, { setting: "walk", usual: { minutes: 13, source: "learned", mode: "walk", pastDate: true }, line: false }),
+        notLater("drove-typed", "A migrated drive leg: typed 25 at Seaplane, drove, no memory. 1.0: 25 and the line (drove). Now Drive: 25, the line.", { terminals: { [S]: t(25, false, true) }, memory: [], terminal: S }, { minutes: 25, line: true }, { setting: "drive", usual: { minutes: 25, source: "typed", mode: null, pastDate: false }, line: true }),
+        notLater("memory-driven-typed", "Typed 20 at Seaplane (not drove) and two drives in the memory (14, 16). 1.0: two dates can only raise 20, so 20 typed, and a typed time under `auto` took the line. Now Drive (from the memory): 20, the line. Had Seaplane become Walk, the line would have gone: later by the line's minutes.", { terminals: { [S]: t(20) }, memory: [look("2026-12-04", S, "drive", 14, 9), look("2026-12-03", S, "drive", 16, 11)], terminal: S }, { minutes: 20, line: true }, { setting: "drive", usual: { minutes: 20, source: "typed", mode: null, pastDate: false }, line: true }),
+        notLater("memory-driven-default", "Nothing typed, one drive of 12 in the memory. 1.0: max(10, 12) = 12, a drive's, the line. Now Drive: the same.", { terminals: {}, memory: [look("2026-12-04", S, "drive", 12, 8)], terminal: S }, { minutes: 12, line: true }, { setting: "drive", usual: { minutes: 12, source: "learned", mode: "drive", pastDate: true }, line: true }),
+      ],
+    },
     description:
-      "tripFromCommutes(legacy) → { settings: { useLocation, bufferMinutes, gettingThere, gettingThereAsked, terminals: { [id]: { typedMinutes, ownTime, drove } }, carriedMinutes }, seed, seedEntries: [{ date, from, to, at, picked }], setupShown, headsUpNote }. " +
+      "tripFromCommutes(legacy) → { settings: { useLocation, bufferMinutes, gettingThere, gettingThereAsked, terminals: { [id]: { typedMinutes, ownTime, drove, gettingThere? } }, carriedMinutes }, seed, seedEntries: [{ date, from, to, at, picked }], setupShown, headsUpNote }. " +
       "legacy is one platform-neutral shape: commutes [{ id, home, work, morning, evening }] with each leg { accessMinutes (a drive's parking included), marginMinutes, mode (walk | drive | bike | transit | other), start, end (terminal-local HH:MM) }; the morning leg leaves from home and the evening leg from work; defaultCommuteId; firstIsDefault (the apps: with no default id the first commute seeds; the web board: none does); browse { pair | null, accessMinutes, marginMinutes, mode } | null; browsing (the rider was on the browse pair at the update; read by nothing pinned here); dockMinutes { [id]: minutes } | null (Woodstock); headsUp; useLocation; today (the terminal-local date of the migration). " +
       "Rules, each keeping section 8's promise that no route's leave-by moves later on the day of the update: " +
       "(1) the seed commute is the default id's, else the first when firstIsDefault, else none. " +
       "(2) terminals: every leg of every commute writes its from-terminal, the seed commute first; a terminal two legs leave from keeps the LONGER time (a tie keeps the earlier leg) with that leg's ownTime, and drove is true when ANY leg from it drove (it keeps the boarding line). ownTime = the leg's mode is not walk or drive. " +
       "(3) dockMinutes fill terminals not set yet (ownTime false, drove false). " +
       "(4) carriedMinutes = browse.accessMinutes when it isn't the default 10 and there are no dockMinutes, else null; it also fills both ends of browse.pair when they aren't set yet. Every other terminal with no time of its own reads it as its typed time. " +
-      "(5) gettingThere: from every commute's walk and drive legs: drive when every one drives, else walk (a mix is walk: WhenBoat never assumes a car, and since 1.1 there is no `Walk or drive` to give; a drive leg keeps its terminal's `drove`, so its boarding line stays); gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. " +
+      "(5) gettingThere: from every commute's walk and drive legs: drive when every one drives, else walk (a mix is walk: WhenBoat never assumes a car, and since 1.1 there is no `Walk or drive` to give; a drive leg keeps its terminal's `drove`, so its boarding line stays). With a mix, a terminal whose walk and drive legs ALL drove gets Drive as its own way of getting there (terminals[id].gettingThere, per terminal since 2026-12-08: the owner drives to Seaplane and walks from the Ferry Building); a terminal with a walk leg too has no choice of its own (the default walk, never assume a car; its drove keeps the line). Absent gettingThere in a terminal means no choice of its own. gettingThereAsked when any exists. With none: drive and asked when useLocation and browse.mode is drive (the rider had said they drive), else walk and not asked. " +
       "(6) bufferMinutes = the largest margin anywhere: every commute leg and browse.marginMinutes (every route that wasn't a commute used it), 0 included (a margin the rider had is kept, even 0); with neither, no margin was ever stored, so the new-install default, the pace fixtures' constants.buffer.default (5). Every platform passes a browse margin, so the case with neither is only a guard; it reads constants.buffer.default in Woodstock too (Woodstock's own default is constants.buffer.woodstockDefault, but no platform reaches this case). " +
       "(7) seed = the seed commute's home → work, else browse.pair. seedEntries are dated the day before today (dated today, the evening entry would be today's last look and turn the screen to the way home in the morning): the seed commute's home → work at the middle of its morning window and work → home at the middle of its evening window, picked false; then browse.pair, picked, at 12:00, when there is a seed commute and the pair is neither of its two directions (at noon it can't become the first trip). With no commute there are NO entries: the seed alone shows at any hour until the rider's first look, so a browse-only rider's screen doesn't change (chooseTrip rule 4). The middle of a window is (start + end) / 2 rounded down to 15 minutes, read forwards across midnight (22:00–01:00 → 23:30). " +
       "(8) setupShown = useLocation; useLocation is carried. headsUpNote = headsUp (the one-time note). What each platform lists as dropped is its own copy and isn't pinned. " +
@@ -156,24 +218,24 @@ export function migrationFixtures() {
       ),
       c(
         "mixed-modes-are-walk",
-        "Morning walk 12, evening drive 25: walk (never assume a car; there is no `Walk or drive` since 1.1), and F keeps the line it had (drove).",
+        "Morning walk 12, evening drive 25: the default is walk (never assume a car; there is no `Walk or drive` since 1.1), and F, driven every time, gets its own Drive and keeps the line it had (drove). The owner's pattern: drive on one side, walk on the other.",
         { commutes: [commute({ morning: leg(12, 5, "walk", "06:30", "10:00"), evening: leg(25, 5, "drive", "16:00", "19:30") })] },
-        { settings: { terminals: { [S]: t(12), [F]: t(25, false, true) }, gettingThere: "walk" } },
+        { settings: { terminals: { [S]: t(12), [F]: t(25, false, true, "drive") }, gettingThere: "walk" } },
       ),
       c(
         "second-commute-longer-at-shared-terminal",
-        "Default S ⇄ F (F walk 18); a second M ⇄ F commute drives 20 from M and 25 from F. F keeps the longer 25 and the line; M is 20, drove. The second commute's legs count for gettingThere: drives beside a walk, so walk.",
+        "Default S ⇄ F (F walk 18); a second M ⇄ F commute drives 20 from M and 25 from F. F keeps the longer 25 and the line; M is 20, drove. The second commute's legs count for gettingThere: drives beside a walk, so walk. M, driven every time, gets its own Drive; F was walked to as well (c1's evening), so it has no choice of its own (walk, with the line from drove).",
         {
           commutes: [
             commute(),
             { id: "c2", home: M, work: F, morning: leg(20, 5, "drive", "06:00", "09:00"), evening: leg(25, 5, "drive", "17:00", "20:00") },
           ],
         },
-        { settings: { terminals: { [S]: t(12, true), [F]: t(25, false, true), [M]: t(20, false, true) }, gettingThere: "walk" } },
+        { settings: { terminals: { [S]: t(12, true), [F]: t(25, false, true), [M]: t(20, false, true, "drive") }, gettingThere: "walk" } },
       ),
       c(
         "drive-leg-beside-walk-leg-keeps-drove",
-        "Default S ⇄ F walks 12 from S; a second S ⇄ V commute drives 10 from S. S keeps the longer 12 (a walk), and drove, so the drive commute keeps its boarding line.",
+        "Default S ⇄ F walks 12 from S; a second S ⇄ V commute drives 10 from S. S keeps the longer 12 (a walk), and drove, so the drive commute keeps its boarding line. S was walked to as well: no choice of its own (walk); V's only leg walks.",
         {
           commutes: [
             commute({ morning: leg(12, 5, "walk", "06:30", "10:00") }),
