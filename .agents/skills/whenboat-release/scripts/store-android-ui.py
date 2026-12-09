@@ -25,6 +25,10 @@ the same steps drive every language.
                                                              "<top|bottom|required> <y> <up> <down> <text>"
                                                              (px to move the content up, or down, to mend
                                                              it; 0 when unknown)
+  store-android-ui.py solve <ui.xml> <package> <top> <bottom> px to move a list's content up (negative:
+                                                             down) to the nearest place where no row
+                                                             is cut, from this dump alone; exit 1 if
+                                                             none within what it shows
   store-android-ui.py shift <before.xml> <after.xml>          how far the content moved up (px), the median
                                                              over the labelled nodes in both
   store-android-ui.py selftest                               the edge rules on recorded cases (exit 1 if
@@ -184,7 +188,7 @@ def pinned_tops(labelled, scrollers, ancestors):
     return tops, pinned
 
 
-def edges(ui, package, top, bottom, required=None, required_bottom=None):
+def edges(ui, package, top, bottom, required=None, required_bottom=None, boxes=None):
     """The first cut at an edge, as (kind, y, up, down, text), or None: how far to move the
     content up, or down, to mend it (hide or show the node whole), 0 when unknown (a node
     clipped to its container's edge whose whole height no sibling tells: the same class,
@@ -305,6 +309,34 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
             if full is None or h < full - 2:
                 return ("top", b[1], h, (full - h) if full else 0, inner[0])
 
+    if boxes is not None:
+        # For `solve`: each labelled node of a list, its whole box (y0, y1; None where
+        # unknown) and how much of it may pass an edge, by the list it scrolls in.
+        for n, b in all_nodes:
+            text = label(n)
+            if not text or b[3] <= b[1] or n.get("scrollable") == "true":
+                continue
+            lists = [a for a in ancestors(n) if a.get("scrollable") == "true" and a.get("package") == package]
+            if not lists:
+                continue
+            c = [int(v) for v in re.findall(r"\d+", lists[0].get("bounds") or "")]
+            h = b[3] - b[1]
+            full, exact = row_height(n, b)
+            pad = ROW_PAD if exact and full and 100 <= full <= 260 and (b[2] - b[0]) >= 0.7 * (c[2] - c[0]) else 0
+            if full is None and abs(b[1] - c[1]) <= 1:
+                boxes.append((tuple(c), None, b[3], 0, text))
+            elif full is None and abs(b[3] - c[3]) <= 1:
+                boxes.append((tuple(c), b[1], None, 0, text))
+            else:
+                y0, y1 = b[1], b[3]
+                if full and h < full - 2:
+                    if b[1] <= c[1] + 1:
+                        y0 = b[3] - full
+                    else:
+                        y1 = b[1] + full
+                boxes.append((tuple(c), y0, y1, pad, text))
+        return None
+
     for n, b in all_nodes:
         text = label(n)
         if not text or b[3] <= b[1] or n.get("scrollable") == "true" or id(n) in pinned:
@@ -349,6 +381,43 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
             return ("top", b[1], b[3] - top, top - b[1], text)
         if b[1] < bottom < b[3]:
             return ("bottom", b[3], b[3] - bottom, bottom - b[1], text)
+    return None
+
+
+def solve(ui, package, top, bottom):
+    """How far to move a list's content up (negative: down) to the nearest place where
+    no row of it is cut at either edge, from one dump: every row's whole box as `edges`
+    sees it, moved within what the dump knows (never so far that a row it hasn't seen
+    comes in). None when there's no such place within it. A list of rows of three
+    heights rarely meets both edges at once; the step-by-step search went past every
+    place in 40 moves (Woodstock's zh-Hans timetable, 2026-12-09)."""
+    boxes = []
+    edges(ui, package, top, bottom, boxes=boxes)
+    if not boxes:
+        return None
+    by = {}
+    for c, y0, y1, pad, _ in boxes:
+        by.setdefault(c, []).append((y0, y1, pad))
+    c, rows = max(by.items(), key=lambda kv: len(kv[1]))
+    known = [(y0, y1, pad) for y0, y1, pad in rows if y0 is not None and y1 is not None]
+    if not known:
+        return None
+    lo = min(0, min(y0 for y0, _, _ in known) - c[1])
+    hi = max(0, max(y1 for _, y1, _ in known) - c[3])
+    for d in sorted(range(lo, hi + 1), key=lambda d: (abs(d), d)):
+        ok = True
+        for y0, y1, pad in rows:
+            if y0 is None:  # clipped at the top, its top unknown: only hidden wholly
+                ok = y1 - d <= c[1] + 1
+            elif y1 is None:  # clipped at the bottom: only hidden wholly
+                ok = y0 - d >= c[3] - 1
+            else:
+                a, z = y0 - d, y1 - d
+                ok = not (a < c[1] - 1 - pad and z > c[1] + 1) and not (a < c[3] - 1 and z > c[3] + 1 + pad)
+            if not ok:
+                break
+        if ok:
+            return d
     return None
 
 
@@ -516,6 +585,11 @@ def main(a):
         if cut:
             print(cut[0], cut[1], cut[2], cut[3], spaced(cut[4]).replace("\n", " ")[:60])
             sys.exit(1)
+    elif a[0] == "solve":
+        d = solve(a[1], a[2], int(a[3]), int(a[4]))
+        if d is None:
+            sys.exit(1)
+        print(d)
     elif a[0] == "shift":
         before = {label(n): b[1] for n, b in nodes(a[1]) if label(n)}
         moves = sorted(before[label(n)] - b[1] for n, b in nodes(a[2]) if label(n) in before)

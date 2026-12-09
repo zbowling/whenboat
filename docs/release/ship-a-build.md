@@ -266,7 +266,10 @@ is its own from an earlier dump in the scene, else, in a list whose rows
 share one height, that height; a row clipped at an edge whose height isn't
 known is cut (Woodstock's timetable rows are one, two or three lines tall,
 and a clipped three-line row can look like a whole one-line row), so the
-timetable is first moved two screens down and back to see every row whole.
+timetable is first moved two screens down and back to see every row whole,
+and then moved straight to the nearest place where no row is cut, worked
+out from one dump (`store-android-ui.py solve`): step by step, Woodstock's
+zh-Hans timetable went 40 moves without meeting one.
 Up to 24 px of a list row's own padding may pass under the list's edge,
 never its text (the text sits 30 px or more inside each row; with rows of
 three heights no place showed every row to the last pixel). A sheet's last

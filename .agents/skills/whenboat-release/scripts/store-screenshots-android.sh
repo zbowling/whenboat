@@ -482,6 +482,14 @@ settle_edges() {
     fi
     echo "   edges: $out ($dir)" >&2
     read -r kind y up down _ <<<"$out"
+    # A list (SETTLE_SOLVE=1): straight to the nearest clean place this dump
+    # shows, if there is one (store-android-ui.py solve), else a step as below.
+    local d=""
+    if [ -n "${SETTLE_SOLVE:-}" ] && [ "$kind" != required ] && d=$($UI solve "$XML" "$PKG" "$STATUS_BOTTOM" 2160) && [ "$d" != 0 ]; then
+      echo "   solve: $d" >&2
+      if [ "$d" -gt 0 ]; then nudge_up "$d"; else nudge_down $((-d)); fi
+      continue
+    fi
     before=$(grep -o 'bounds="[^"]*"' "$XML" | md5)
     if [ "$kind" = required ] && [ "$y" -lt 0 ]; then
       [ "$dir" = up ] || break
@@ -764,7 +772,7 @@ scene() {
       scroll_to_str full_timetable
       sleep 2
       prescan
-      settle_edges
+      SETTLE_SOLVE=1 settle_edges
       shot "$file" timetable
       A shell input keyevent BACK ;;
     dark)
