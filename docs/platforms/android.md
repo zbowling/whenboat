@@ -170,8 +170,12 @@ approved by the owner 2026-12-08 ("Yes, build it"), with question A answered
 (a missed boat keeps its own time under the buoy, drawn in front on its
 halo; a mode switch never moves a boat). Questions B to J are built with the
 spec's defaults and listed there. Built for both flavors on branch
-`track-continuum-android` (Robolectric and Roborazzi; **not yet looked at on
-a device or an emulator**). It replaces the draft motion spec's piecewise
+`track-continuum-android` (Robolectric and Roborazzi; once on a throwaway
+API 36 emulator, demo at 4:48 PM: the accessibility tree reads the group
+label, then the 5:20, the buoy, the 6:05, the 7:00 and the parked 8:10 in
+that order, and a tap on the 5:20 shows its caption, its tie and the row's
+wash. The mode switch, TalkBack itself, the haptic and RTL were not run on
+a device). It replaces the draft motion spec's piecewise
 poses, the rescale cross-fade, the sail-off and the mirrored linger; the
 pier, the buoy, the wave, the ambient, Wave motion and the stale rest are as
 the motion spec built them.
@@ -319,9 +323,9 @@ the motion spec built them.
   reads a rail element's box as mostly wave; it is noted, not a finding
   (`A11Y-AND-10` in [testing.md](../testing.md)).
 - **Open on Android** (besides the spec's B to J): the splash on a caption
-  tap; offered modes not yet estimated count with their usual time; not
-  looked at on a device or emulator, nor felt (haptic) or heard; RTL not
-  checked; the lane in zh and vi at the largest text (J).
+  tap; offered modes not yet estimated count with their usual time; the
+  mode switch not watched on a device, nothing felt (haptic) or heard; RTL
+  not checked; the lane in zh and vi at the largest text (J).
 
 ## Offline sync
 
