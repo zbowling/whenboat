@@ -9,7 +9,9 @@ export const sfbay: RegionConfig = {
   name: "San Francisco Bay",
   timeZone: "America/Los_Angeles",
   realtime: {
+    // Trip updates and alerts each every 3 min: 2 × 20 = 40 calls/hour (docs/data-pipeline.md "Budget arithmetic").
     pollSeconds: 180,
+    alertsSeconds: 180,
     serviceHours: { start: 5 * 60, end: 24 * 60 + 30 },
   },
   sources: [
@@ -22,8 +24,9 @@ export const sfbay: RegionConfig = {
       // Not published while `verified` is false: the manifest says `license: null` (api/app.ts).
       license: { name: "ODC-By-1.0", url: "https://opendatacommons.org/licenses/by/1-0/", verified: false },
       feed: { url: "https://gtfs.sanfranciscobayferry.com/gtfs.zip", maxBytes: 5 * 1024 * 1024 },
-      // UNVERIFIED: Transitland reports 511 operator id "SB" for SF Bay Ferry.
-      realtime: { provider: "511", operatorId: "SB", verified: false },
+      // 511 lists "SB" as San Francisco Bay Ferry, realtime-enabled (`Monitored: true`), in both
+      // `gtfsoperators` and `operators` (checked 2026-12-08); its trip updates carry this feed's trip ids.
+      realtime: { provider: "511", operatorId: "SB", verified: true, alerts: "operator" },
       terminals: {
         "7201": { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },
         "7205": {

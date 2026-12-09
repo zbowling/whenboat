@@ -12,6 +12,22 @@ export interface TerminalMapping {
   url?: string;
 }
 
+/** A source's realtime feeds at 511 (docs/data-pipeline.md "Realtime"). */
+export interface RealtimeSource {
+  provider: "511";
+  /** 511's agency id for the operator (`agency=` on every request). */
+  operatorId: string;
+  /** True once the id was checked against 511's operator lists (`gtfsoperators`, `operators`). */
+  verified: boolean;
+  /**
+   * Where this operator's service alerts come from: its own feed
+   * (`servicealerts?agency=<operatorId>`), 511's regional feed
+   * (`servicealerts?agency=RG`, one request shared by every source that names
+   * it, filtered to this operator's entities), or nowhere.
+   */
+  alerts: "operator" | "regional" | null;
+}
+
 export interface SourceConfig {
   /** Operator id used in Terminal.operator and manifest.operators[].id. */
   id: string;
@@ -29,7 +45,7 @@ export interface SourceConfig {
    * anything (lib/transcription.ts and lib/gtfs/source.ts, docs/data-pipeline.md "Transcribed timetables").
    */
   feed: { url: string; maxBytes: number; transcription?: Transcription };
-  realtime: { provider: "511"; operatorId: string; verified: boolean } | null;
+  realtime: RealtimeSource | null;
   /** Upstream parent-station-or-stop id → terminal. Unmapped stops get an auto slug and a warning. */
   terminals: Record<string, TerminalMapping>;
   /**
@@ -146,7 +162,14 @@ export interface RegionConfig {
   name: string;
   timeZone: string;
   realtime: {
+    /**
+     * Seconds between trip-update requests for each realtime source (also the
+     * manifest's `pollSeconds`). A multiple of the cron tick (`REALTIME_TICK_SECONDS`):
+     * a tick on which no feed is due makes no call.
+     */
     pollSeconds: number;
+    /** Seconds between service-alert requests (per alerts feed), a multiple of the tick too. */
+    alertsSeconds: number;
     /** Local service hours in minutes after midnight; `end` may exceed 1440 to run past midnight. */
     serviceHours: { start: number; end: number };
   };

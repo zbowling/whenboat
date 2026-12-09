@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { keys } from "../../src/lib/publish/layout.ts";
 import {
   available,
+  DEFAULT_MAX_CALLS_PER_HOUR,
   emptyBudget,
   failed,
   retryAfterMs,
@@ -9,8 +10,23 @@ import {
   type BudgetState,
 } from "../../src/lib/realtime/budget.ts";
 import { decodeFeed, StopRelationship, type RtFeed, type RtStopTimeUpdate } from "../../src/lib/realtime/gtfsrt.ts";
-import { normalizeAlerts, normalizeTripUpdates, statusAt, withThroughTrips } from "../../src/lib/realtime/normalize.ts";
-import { inServiceHours, pollRealtime, type PollOptions } from "../../src/lib/realtime/poll.ts";
+import {
+  learnRoutes,
+  normalizeAlerts,
+  normalizeTripUpdates,
+  statusAt,
+  withThroughTrips,
+} from "../../src/lib/realtime/normalize.ts";
+import {
+  inServiceHours,
+  plannedCallsPerHour,
+  pollRealtime,
+  REALTIME_TICK_SECONDS,
+  realtimeFeeds,
+  type PollOptions,
+} from "../../src/lib/realtime/poll.ts";
+import { REALTIME_CRON } from "../../src/ingest/run.ts";
+import { enabledRegions } from "../../src/regions/index.ts";
 import { countingStore, getJSON, putJSON, type ObjectStore } from "../../src/lib/store/types.ts";
 import { publishSnapshot } from "../../src/lib/publish/publish.ts";
 import { MemoryStore } from "../../src/lib/store/memory.ts";
@@ -21,7 +37,7 @@ import { sfbay } from "../../src/regions/sfbay.ts";
 import { loadFeed, loadJSON } from "./feeds.ts";
 import { at, fake511, MON_1650, rtBytes, seededStore, snapshotOf, SRC, steppedStore } from "./helpers.ts";
 import { zipFeed } from "../shared/zip.ts";
-import { anything, like, matching, urlOf } from "../shared/matchers.ts";
+import { anything, containing, like, matching, urlOf } from "../shared/matchers.ts";
 import { encodeFeed, type FixtureFeed } from "../shared/gtfsrt-encode.ts";
 
 const MIN = 60_000;
@@ -271,9 +287,41 @@ describe("upstream budget and backoff", () => {
     expect(callTimes).toHaveLength(120);
     for (const t of callTimes)
       expect(callTimes.filter((x) => x <= t && t - x < WINDOW_MS).length).toBeLessThanOrEqual(40);
-    // A 21st poll inside the same hour is refused before any upstream call.
+    // A 21st poll inside the same hour (a manual dispatch a minute after a tick) has nothing due.
     const extra = await poll(store, start + 3 * 3600_000 - 2 * MIN, up);
-    expect(extra).toMatchObject({ status: "budget", calls: 0 });
+    expect(extra).toMatchObject({ status: "not-due", calls: 0, writes: 0 });
+    expect(callTimes).toHaveLength(120);
+  });
+
+  it("refuses a due poll the hour's budget can't cover, and fetches trip updates before alerts", async () => {
+    // Two environments sharing one token would split the cap, e.g. 30 here: 20 ticks can't all fetch both feeds.
+    const { store } = await seededStore();
+    const up = fake511({ tu: () => "delay", alerts: () => "alerts" });
+    const start = at("2026-12-07T08:00:00-08:00");
+    const times: number[] = [];
+    const statuses: string[] = [];
+    for (let t = start; t < start + 2 * 3600_000; t += 3 * MIN) {
+      const r = await poll(store, t, up, { maxCallsPerHour: 30 });
+      statuses.push(r.status);
+      for (let i = 0; i < r.calls; i++) times.push(t);
+    }
+    for (const t of times) expect(times.filter((x) => x <= t && t - x < WINDOW_MS).length).toBeLessThanOrEqual(30);
+    expect(statuses).toContain("budget");
+
+    // One call left in the hour: trip updates get it, and the alerts wait for the next tick that has room.
+    const { store: tight } = await seededStore();
+    const t0 = at("2026-12-07T09:00:00-08:00");
+    await putJSON(tight, keys.realtimeBudget("511"), {
+      ...emptyBudget(),
+      calls: Array<number>(39).fill(t0 - 50 * MIN),
+    });
+    const one = fake511({ tu: () => "delay", alerts: () => "alerts" });
+    expect(await poll(tight, t0, one)).toMatchObject({ calls: 1 });
+    expect(one.calls).toEqual(["tripupdates"]);
+    expect(await poll(tight, t0 + 3 * MIN, one)).toMatchObject({ status: "budget", calls: 0 });
+    // 09:12: the 08:10 calls have left the window; the alerts, due since 09:00, go first-come with trip updates.
+    expect(await poll(tight, t0 + 12 * MIN, one)).toMatchObject({ calls: 2 });
+    expect(one.calls).toEqual(["tripupdates", "tripupdates", "servicealerts"]);
   });
 
   it("honors Retry-After and backs off exponentially with jitter, counting retries", async () => {
@@ -433,13 +481,17 @@ describe("overlapping polls", () => {
   // The reviewer's case: a 16:50 poll is still waiting on 511 when a 16:53 poll publishes a
   // cancellation, then finishes with its older feed. 16:52:45 puts the newer observation
   // within the older poll's clock skew, so it isn't mistaken for one from the future either.
-  for (const started of ["16:50:30", "16:52:45"])
+  // The newer poll starts a tick (3 min) after the older one: sooner, its feeds wouldn't be due yet.
+  for (const [started, newer, next] of [
+    ["16:50:30", "16:53:30", "16:56:30"],
+    ["16:52:45", "16:55:45", "16:58:45"],
+  ] as const)
     it(`an older poll (started ${started}) that finishes last keeps the newer cancellation`, async () => {
       const { store } = await seededStore();
       const older = heldUpstream(() => "delay"); // header 16:50:00, no cancellations
       const a = poll(store, t(started), older);
       await older.arrived;
-      await poll(store, t("16:53:30"), fake511({ tu: () => "cancellation" })); // header 16:53:00
+      await poll(store, t(newer), fake511({ tu: () => "cancellation" })); // header 16:53:00
       const published = await doc(store);
       expect(published).toMatchObject({ status: "fresh", observedAt: "2026-12-07T16:53:00-08:00" });
       expect(cancelled(published)).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
@@ -451,7 +503,7 @@ describe("overlapping polls", () => {
       expect((await budget(store)).lastHeader["SB:tripupdates"]).toBe(t("16:53:00") / 1000);
 
       // The next tick gets the same 16:53 feed again (a duplicate): still cancelled.
-      await poll(store, t("16:56:30"), fake511({ tu: () => "cancellation" }));
+      await poll(store, t(next), fake511({ tu: () => "cancellation" }));
       expect(cancelled(await doc(store))).toEqual(["HB-WD-1725", "SEA-WD-1645"]);
       expect((await doc(store))!.observedAt).toBe("2026-12-07T16:53:00-08:00");
     });
@@ -573,7 +625,7 @@ describe("overlapping polls", () => {
     // The 16:52 feed's OA-WD-1705 update was observed at 16:40: older than the 16:50 feed's,
     // so in turn the 16:50 prediction survives (see "keeps the newer prediction…").
     const tA = t("16:51:00");
-    const tB = t("16:52:30");
+    const tB = t("16:54:00");
     const { store: serial } = await seededStore();
     await poll(serial, tA, fake511({ tu: () => "delay" }));
     await poll(serial, tB, fake511({ tu: () => "late-arriving" }));
@@ -601,10 +653,10 @@ describe("overlapping polls", () => {
     const { store } = await seededStore();
     await poll(store, t("16:51:00"), fake511({ tu: () => "delay" })); // observed 16:50
     // 17:01: A's 511 call is slow and fails; the last observation is then 11 minutes old, so A
-    // means to publish `unavailable`. B (17:01:30) started while A was still waiting on 511
-    // (before A's failure and backoff were recorded), and its fresh feed lands first.
+    // means to publish `unavailable`. B (17:04, the next tick) started while A was still waiting
+    // on 511 (before A's failure and backoff were recorded), and its fresh feed lands first.
     const feed: FixtureFeed = {
-      header: { timestamp: t("17:01:00") / 1000 },
+      header: { timestamp: t("17:04:00") / 1000 },
       entities: [
         {
           id: "a",
@@ -621,7 +673,7 @@ describe("overlapping polls", () => {
     const writeB = sb.pause("put", keys.realtime("sfbay"));
     const b = poll(
       sb.store,
-      t("17:01:30"),
+      t("17:04:00"),
       fake511({ tu: () => new Response(encodeFeed(feed) as Uint8Array<ArrayBuffer>) }),
     );
     await writeB.reached;
@@ -630,7 +682,7 @@ describe("overlapping polls", () => {
     writeB.release();
     expect((await b).status).toBe("updated");
     const published = await doc(store);
-    expect(published).toMatchObject({ status: "fresh", observedAt: "2026-12-07T17:01:00-08:00" });
+    expect(published).toMatchObject({ status: "fresh", observedAt: "2026-12-07T17:04:00-08:00" });
 
     writeA.release();
     expect((await a).status).toBe("failed");
@@ -722,7 +774,7 @@ describe("overlapping polls", () => {
       versionPrefix: "gg",
       idPrefix: "t2:",
       name: "Second Operator (test)",
-      realtime: { provider: "511" as const, operatorId: "GG", verified: false },
+      realtime: { provider: "511" as const, operatorId: "GG", verified: false, alerts: "operator" as const },
     };
     const region: RegionConfig = { ...sfbay, sources: [SRC, second] };
     const seeded = at("2026-11-30T09:00:00-08:00");
@@ -1275,5 +1327,315 @@ describe("stay-aboard realtime fan-out (fixtures/stay-aboard)", () => {
         entry("OA1-B", "09:08", "scheduled", [skip("oakland")]),
       ),
     ).toEqual(want("09:03", "scheduled", [late("sf-ferry-building", "09:24"), skip("oakland")]));
+  });
+});
+
+describe("511 requests, refusals and the per-feed schedule", () => {
+  const DAY = 24 * 3600_000;
+  /** A fake 511 that also records each request's URL and Accept header. */
+  function recorded(up: ReturnType<typeof fake511>) {
+    const seen: { url: URL; accept: string | null }[] = [];
+    const f = ((input: string | URL | Request, init?: RequestInit) => {
+      seen.push({ url: urlOf(input), accept: new Headers(init?.headers).get("Accept") });
+      return up.fetch(input, init);
+    }) as typeof fetch;
+    return { fetch: f, seen, calls: up.calls };
+  }
+
+  it("asks for protobuf by the media type 511's spec names, over https", async () => {
+    const { store } = await seededStore();
+    const up = recorded(fake511({ tu: () => "delay", alerts: () => "alerts" }));
+    await pollRealtime(store, sfbay, { apiKey: KEY, now: () => MON_1650 + MIN, fetch: up.fetch, random: () => 0.5 });
+    expect(
+      up.seen.map(({ url, accept }) => [url.origin, url.pathname, url.searchParams.get("agency"), accept]),
+    ).toEqual([
+      ["https://api.511.org", "/transit/tripupdates", "SB", "application/x-google-protobuf"],
+      ["https://api.511.org", "/transit/servicealerts", "SB", "application/x-google-protobuf"],
+    ]);
+  });
+
+  it("sfbay's schedule is 40 calls an hour, on the cron's ticks, in every deployment", () => {
+    expect(REALTIME_CRON).toBe(`*/${REALTIME_TICK_SECONDS / 60} * * * *`);
+    expect(realtimeFeeds(sfbay).feeds.map((f) => [f.key, f.everySeconds])).toEqual([
+      ["SB:tripupdates", 180],
+      ["SB:servicealerts", 180],
+    ]);
+    expect(plannedCallsPerHour(sfbay)).toBe(40);
+    for (const env of ["development", "staging", "production"])
+      for (const region of enabledRegions(undefined, env)) {
+        expect(plannedCallsPerHour(region)).toBeLessThanOrEqual(DEFAULT_MAX_CALLS_PER_HOUR);
+        for (const f of realtimeFeeds(region).feeds) expect(f.everySeconds % REALTIME_TICK_SECONDS).toBe(0);
+      }
+  });
+
+  it("requests each feed on its own interval: a tick with nothing due makes no call", async () => {
+    const { store } = await seededStore();
+    const region: RegionConfig = { ...sfbay, realtime: { ...sfbay.realtime, pollSeconds: 360, alertsSeconds: 900 } };
+    const up = fake511({ tu: () => "delay", alerts: () => "alerts" });
+    const start = at("2026-12-07T08:00:00-08:00");
+    const statuses: string[] = [];
+    // Ticks fire a few seconds late now and then; a feed is still due on its tick.
+    for (let i = 0; i < 20; i++) {
+      const r = await pollRealtime(store, region, {
+        apiKey: KEY,
+        now: () => start + i * 3 * MIN + (i % 3) * 4000,
+        fetch: up.fetch,
+        random: () => 0.5,
+      });
+      statuses.push(r.status);
+    }
+    expect(up.calls.filter((c) => c === "tripupdates")).toHaveLength(10);
+    expect(up.calls.filter((c) => c === "servicealerts")).toHaveLength(4);
+    expect(plannedCallsPerHour(region)).toBe(14);
+    // Trip updates on every other tick, alerts on every fifth: 8 ticks of 20 have nothing due.
+    expect(statuses.filter((s) => s === "not-due")).toHaveLength(8);
+  });
+
+  for (const status of [401, 403])
+    it(`a refused key (HTTP ${status}) stops every request until the key changes, and says so without the key`, async () => {
+      const { store } = await seededStore();
+      const logs: string[] = [];
+      await poll(store, MON_1650 + 4 * MIN, fake511({ tu: () => "cancellation" })); // 16:53: two cancellations
+      const refused = fake511({ tu: () => new Response("Invalid API key", { status }) });
+      const t1 = MON_1650 + 7 * MIN;
+      const r1 = await poll(store, t1, refused, { log: (m) => logs.push(m) });
+      expect(r1).toMatchObject({
+        status: "stopped",
+        calls: 1,
+        detail: containing(`refused the API key (HTTP ${status})`),
+      });
+      const b = await budget(store);
+      expect(b).toMatchObject({
+        backoffUntil: 0,
+        consecutiveFailures: 0,
+        keyRejected: { status, at: t1, recheckAt: t1 + DAY },
+        lastError: containing("no requests until the key changes"),
+      });
+      expect(b.keyRejected!.key).toMatch(/^[0-9a-f]{16}$/);
+      expect(logs.join("\n")).toContain("sfbay realtime stopped: 511 refused the API key");
+
+      // No request on the ticks after; realtime turns `unavailable` once the last observation is 10 min old,
+      // and the explicit cancellations stay until their sailings pass.
+      for (let t = t1 + 3 * MIN; t < t1 + 15 * MIN; t += 3 * MIN)
+        expect(await poll(store, t, refused, { log: (m) => logs.push(m) })).toMatchObject({
+          status: "stopped",
+          calls: 0,
+        });
+      expect(refused.calls).toEqual(["tripupdates"]);
+      const d = (await doc(store))!;
+      expect(d.status).toBe("unavailable");
+      expect(d.trips.map((x) => [x.tripId, x.status])).toContainEqual(["HB-WD-1725", "cancelled"]);
+
+      // The same key gets one request a day.
+      expect(await poll(store, t1 + DAY - MIN, refused)).toMatchObject({ status: "stopped", calls: 0 });
+      expect(await poll(store, t1 + DAY, refused)).toMatchObject({ status: "stopped", calls: 1 });
+      expect((await budget(store)).keyRejected).toMatchObject({ recheckAt: t1 + 2 * DAY });
+
+      // A new key is tried on the next tick, and polling goes on.
+      const later = { header: { timestamp: (t1 + DAY + 2 * MIN) / 1000 }, entities: [] };
+      const fresh = fake511({ tu: () => new Response(encodeFeed(later) as Uint8Array<ArrayBuffer>) });
+      const r2 = await pollRealtime(store, sfbay, {
+        apiKey: "another-test-key-not-real",
+        now: () => t1 + DAY + 3 * MIN,
+        fetch: fresh.fetch,
+        random: () => 0.5,
+      });
+      expect(r2).toMatchObject({ calls: 2 });
+      expect(await budget(store)).toMatchObject({ keyRejected: null, lastError: null });
+
+      const raw = JSON.stringify([...store.objects.values()].map((o) => new TextDecoder().decode(o.body)));
+      expect(raw).not.toContain(KEY);
+      expect(logs.join("\n")).not.toContain(KEY);
+    });
+
+  it("a feed 511 doesn't have (HTTP 404) stops that feed only, and its alerts go", async () => {
+    const { store } = await seededStore();
+    await poll(store, MON_1650 + MIN, fake511({ tu: () => "delay", alerts: () => "alerts" }));
+    expect((await doc(store))!.alerts).toHaveLength(3);
+    const up = fake511({ tu: () => "delay", alerts: () => new Response("Not Found", { status: 404 }) });
+    const t1 = MON_1650 + 4 * MIN;
+    const r = await poll(store, t1, up);
+    expect(r).toMatchObject({ calls: 2, detail: containing("SB:servicealerts: no such 511 feed (HTTP 404)") });
+    expect(await budget(store)).toMatchObject({
+      backoffUntil: 0,
+      consecutiveFailures: 0,
+      keyRejected: null,
+      missing: { "SB:servicealerts": { status: 404, at: t1, recheckAt: t1 + DAY } },
+    });
+    const d = (await doc(store))!;
+    expect(d.alerts).toEqual([]);
+    expect(d.feedHeaders).not.toHaveProperty("SB:servicealerts");
+    for (let t = t1 + 3 * MIN; t < t1 + 18 * MIN; t += 3 * MIN) await poll(store, t, up);
+    expect(up.calls).toEqual(["tripupdates", "servicealerts", ...Array<string>(5).fill("tripupdates")]);
+
+    // A day later, one request: the feed answers again (with what it had), so the stop clears and its alerts return.
+    const back = fake511({ tu: () => "delay", alerts: () => "alerts" });
+    await poll(store, t1 + DAY, back);
+    expect(back.calls).toEqual(["tripupdates", "servicealerts"]);
+    expect((await budget(store)).missing).toEqual({});
+    expect((await doc(store))!.alerts.map((a) => a.id)).toEqual(["al-all", "al-msa"]);
+  });
+
+  it("refused trip updates are an outage: predictions expire, alerts keep coming", async () => {
+    const { store } = await seededStore();
+    await poll(store, MON_1650 + MIN, fake511({ tu: () => "delay", alerts: () => "alerts" }));
+    const up = fake511({ tu: () => new Response("Not Found", { status: 404 }), alerts: () => "alerts" });
+    await poll(store, MON_1650 + 4 * MIN, up);
+    expect((await doc(store))!.trips.length).toBeGreaterThan(0); // 4 min old: still fresh
+    expect(await poll(store, MON_1650 + 13 * MIN, up)).toMatchObject({
+      calls: 1,
+      detail: containing("SB:tripupdates: no such 511 feed"),
+    });
+    expect(await doc(store)).toMatchObject({ status: "unavailable", trips: [] });
+    expect((await doc(store))!.alerts.map((a) => a.id)).toEqual(["al-all", "al-msa", "al-sea"]);
+    expect(up.calls).toEqual(["tripupdates", "servicealerts", "servicealerts"]);
+  });
+
+  for (const status of [429, 500, 503])
+    it(`HTTP ${status} backs off like any outage and stops nothing`, async () => {
+      const { store } = await seededStore();
+      const t0 = MON_1650 + MIN;
+      const r = await poll(store, t0, fake511({ tu: () => new Response("busy", { status }) }));
+      expect(r).toMatchObject({ status: "failed", calls: 1 });
+      const b = await budget(store);
+      expect(b).toMatchObject({ consecutiveFailures: 1, keyRejected: null, missing: {}, lastError: `HTTP ${status}` });
+      expect(b.backoffUntil).toBeGreaterThan(t0);
+    });
+});
+
+describe("alert scope", () => {
+  // feeds/stay-aboard uses the operator's real route ids (11114 Oakland & Alameda, 19417 Alameda
+  // Seaplane); 511 names the same routes "OA" and "SEA", as its live trip updates for SB do.
+  const now = at("2026-12-12T09:10:30-08:00");
+  async function stayAboardStore() {
+    const importAt = at("2026-11-30T09:00:00-08:00");
+    const store = new MemoryStore(() => importAt);
+    await publishSnapshot(store, await snapshotOf(loadFeed("stay-aboard"), importAt), { now: importAt });
+    return store;
+  }
+  const header = { timestamp: at("2026-12-12T09:10:00-08:00") / 1000 };
+  const tripUpdates: FixtureFeed = {
+    header,
+    entities: [
+      { id: "t1", tripUpdate: { trip: { tripId: "OA1-A", routeId: "OA", startDate: "20261212" } } },
+      { id: "t2", tripUpdate: { trip: { tripId: "SE-A", routeId: "SEA", startDate: "20261212" } } },
+    ],
+  };
+  const alert = (
+    id: string,
+    informedEntities: NonNullable<FixtureFeed["entities"][number]["alert"]>["informedEntities"],
+    effect?: "NO_SERVICE",
+  ) => ({
+    id,
+    alert: { informedEntities, headerText: [{ text: `Alert ${id}` }], ...(effect ? { effect } : {}) },
+  });
+  const bytes = (f: FixtureFeed) => new Response(encodeFeed(f) as Uint8Array<ArrayBuffer>);
+
+  it("puts 511's route ids on the timetable's routes, and leaves out an alert it can't place", async () => {
+    const store = await stayAboardStore();
+    const alerts: FixtureFeed = {
+      header,
+      entities: [
+        alert("a-oa", [{ agencyId: "SB", routeId: "OA" }], "NO_SERVICE"),
+        alert("a-trip", [{ trip: { tripId: "MX-B", startDate: "20261212" } }]),
+        alert("a-stop", [{ stopId: "7209" }]),
+        alert("a-all", [{ agencyId: "SB" }]),
+        alert("a-vjo", [{ routeId: "VJO" }]), // a route the timetable doesn't have
+        alert("a-nowhere", [{ stopId: "99999" }]),
+      ],
+    };
+    const logs: string[] = [];
+    const r = await poll(store, now, fake511({ tu: () => bytes(tripUpdates), alerts: () => bytes(alerts) }), {
+      log: (m) => logs.push(m),
+    });
+    expect(r.detail).toContain("left out alerts naming nothing in the timetable: a-nowhere, a-vjo");
+    expect(logs.join("\n")).toContain("a-nowhere, a-vjo");
+    const d = (await doc(store))!;
+    expect(d.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
+      { id: "a-all", routes: [], terminals: [] },
+      { id: "a-oa", routes: ["11114"], terminals: [] },
+      { id: "a-stop", routes: [], terminals: ["oakland"] },
+      { id: "a-trip", routes: ["19417"], terminals: [] },
+    ]);
+    // An alert never cancels or changes a sailing: the trip updates named no change.
+    expect(d.trips.filter((t) => t.status === "cancelled")).toEqual([]);
+    expect(await budget(store)).toMatchObject({ routes: { "SB:OA": "11114", "SB:SEA": "19417" } });
+
+    // Learned once, the routes hold on a tick whose trip updates name no trip of them.
+    const later: FixtureFeed = { header: { timestamp: header.timestamp + 180 }, entities: [] };
+    const laterAlerts: FixtureFeed = {
+      header: { timestamp: header.timestamp + 180 },
+      entities: [alert("b-sea", [{ routeId: "SEA" }])],
+    };
+    await poll(store, now + 3 * MIN, fake511({ tu: () => bytes(later), alerts: () => bytes(laterAlerts) }));
+    expect((await doc(store))!.alerts.map((a) => [a.id, a.routes])).toEqual([["b-sea", ["19417"]]]);
+  });
+
+  it("learns no route a feed puts on trips of two routes", () => {
+    const days = {
+      "2026-12-12": {
+        trips: [
+          { tripId: "A", routeId: "1" },
+          { tripId: "B", routeId: "2" },
+          { tripId: "C", routeId: "1" },
+        ],
+      },
+    };
+    const feed = decodeFeed(
+      encodeFeed({
+        header,
+        entities: [
+          { id: "1", tripUpdate: { trip: { tripId: "A", routeId: "X" } } },
+          { id: "2", tripUpdate: { trip: { tripId: "B", routeId: "X" } } },
+          { id: "3", tripUpdate: { trip: { tripId: "C", routeId: "Y" } } },
+          { id: "4", tripUpdate: { trip: { tripId: "unknown", routeId: "Z" } } },
+        ],
+      }),
+    );
+    expect([...learnRoutes(feed, { days: days as unknown as Record<string, DayFile>, ns: "" })]).toEqual([["Y", "1"]]);
+  });
+
+  it("reads only its own agency's alerts from 511's regional feed", async () => {
+    const { store } = await seededStore();
+    const region: RegionConfig = {
+      ...sfbay,
+      sources: sfbay.sources.map((s) =>
+        s.realtime ? { ...s, realtime: { ...s.realtime, alerts: "regional" as const } } : s,
+      ),
+    };
+    const regional: FixtureFeed = {
+      header: { timestamp: MON_1650 / 1000 },
+      entities: [
+        alert("sb-sea", [{ agencyId: "SB", routeId: "SB:SEA" }]),
+        alert("sb-msa", [{ agencyId: "SB", stopId: "7208" }]),
+        alert("sb-all", [{ agencyId: "SB" }]),
+        alert("ac-7208", [{ agencyId: "AC", stopId: "7208" }]), // another agency's stop with the same id
+        alert("ac-all", [{ agencyId: "AC" }]),
+        alert("no-agency", [{ stopId: "7208" }]), // whose? not said: not ours
+        alert("sb-gone", [{ agencyId: "SB", routeId: "SB:VJO" }]),
+      ],
+    };
+    const agencies: string[] = [];
+    const up = fake511({ tu: () => "delay", alerts: () => bytes(regional) });
+    const f = ((input: string | URL | Request, init?: RequestInit) => {
+      const url = urlOf(input);
+      agencies.push(`${url.pathname.split("/").pop() ?? ""}?agency=${url.searchParams.get("agency") ?? ""}`);
+      return up.fetch(input, init);
+    }) as typeof fetch;
+    const r = await pollRealtime(store, region, {
+      apiKey: KEY,
+      now: () => MON_1650 + MIN,
+      fetch: f,
+      random: () => 0.5,
+    });
+    expect(agencies).toEqual(["tripupdates?agency=SB", "servicealerts?agency=RG"]);
+    expect(r.detail).toContain("RG:servicealerts SB: left out alerts naming nothing in the timetable: sb-gone");
+    const d = (await doc(store))!;
+    expect(d.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
+      { id: "sb-all", routes: [], terminals: [] },
+      { id: "sb-msa", routes: [], terminals: ["main-street-alameda"] },
+      { id: "sb-sea", routes: ["SEA"], terminals: [] },
+    ]);
+    expect(Object.keys(d.feedHeaders ?? {})).toEqual(["RG:servicealerts", "SB:tripupdates"]);
   });
 });
