@@ -598,6 +598,8 @@ async function journey(
   await openBoard(page);
   await answerFix(page, o.fix ?? CROW_999);
   await expect(page.locator("#you")).toBeVisible();
+  // The buoy fades in once the fix has placed it: shoot after it has.
+  await page.clock.runFor(2000);
 }
 
 test("journey: walk, light and dark", async ({ page }) => {
@@ -619,6 +621,7 @@ test("journey: location off, today's route with the dots after TO", async ({ pag
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await openBoard(page, { path: LINK });
   await expect(page.locator("#you")).toBeHidden();
+  await page.clock.runFor(2000);
   await shot(page, "journey-off");
 });
 
@@ -661,6 +664,7 @@ test("getting there: light and dark", async ({ page }) => {
   await modes(page).getByRole("button", { name: "Bike", exact: true }).click();
   await expect(page.locator("#assume")).toContainText("bike ride from here");
   await page.mouse.move(0, 0);
+  await page.clock.runFor(2000);
   await shot(page, "getting-there-dark");
 });
 
