@@ -118,6 +118,15 @@ enum Diagnostics {
         return sound == .default ? "default" : "other"
     }
 
+    /// The launch arguments that shape settings at startup: the widget demo
+    /// flag, Woodstock's timing and `-WBGettingThere` on the real timetable.
+    @MainActor
+    static func applyLaunchArguments(_ s: inout UserSettings, config: AppConfig, store: SettingsStore) {
+        applyWidgetDemo(appGroup: config.appGroup)
+        applyTimingIfAsked(&s, pair: config.fixedPair, store: store)
+        applyGettingThereToRealData(&s, demo: config.demo, store: store)
+    }
+
     /// `-WBWidgetDemo YES|NO`: tells the widget extension (through the App
     /// Group) to show the demo timetable at the screenshot instant, for Home
     /// Screen screenshots. It writes one flag; real data is never touched.

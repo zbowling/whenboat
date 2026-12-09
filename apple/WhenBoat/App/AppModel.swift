@@ -195,9 +195,7 @@ final class AppModel {
         if config.demo { Self.startDemo(&s, store: store, config: config, now: start) }
         if let forced = config.forcedClock { s.clock = forced }
         #if DEBUG
-        Diagnostics.applyWidgetDemo(appGroup: config.appGroup)
-        Diagnostics.applyTimingIfAsked(&s, pair: config.fixedPair, store: settingsStore)
-        Diagnostics.applyGettingThereToRealData(&s, demo: config.demo, store: settingsStore)
+        Diagnostics.applyLaunchArguments(&s, config: config, store: settingsStore)
         #endif
         if let pair = config.fixedPair { s = pair.shape(s) }
         settings = s
