@@ -12,6 +12,7 @@ import {
   type NearCall,
   nearHold,
   type NearHold,
+  nearYou,
   onLand,
 } from "../src/lib/engine/near";
 import { parseInstant } from "../src/lib/engine/time";
@@ -50,6 +51,7 @@ describe("near fixtures: the pinned tuning", () => {
     expect(NEAR.bridge).toEqual(k.bridge);
     expect(NEAR.line).toEqual(k.line);
     expect(NEAR.candidatesMax).toBe(k.candidatesMax);
+    expect(NEAR.nearYouMax).toBe(k.nearYouMax);
     expect(NEAR.hold).toEqual(k.nearHold);
   });
 });
@@ -99,6 +101,20 @@ describe("near fixtures: located", () => {
   });
 });
 
+describe("near fixtures: nearYou (the picker's Near you rows)", () => {
+  it.each(each("nearYou"))("%s", (_id, c: Json) => {
+    const got = nearYou({
+      table: table(c.table),
+      fix: c.fix === null ? null : fixIn(c.fix),
+      grant: c.grant,
+      now: parseInstant(c.now),
+      held: c.held,
+      listed: c.listed,
+    });
+    expect(got).toEqual(c.expect);
+  });
+});
+
 describe("near fixtures: crow (the journey line's distance)", () => {
   it.each(each("crow"))("%s", (_id, c: Json) => {
     expect(journeyCrowMm(table(c.table), c.terminal, fixIn(c.fix))).toBe(c.expect);
@@ -114,8 +130,8 @@ describe("near fixtures: land (rule 5 reads it)", () => {
 describe("near fixtures: every case ran", () => {
   it("has the counts the fixtures were written with", () => {
     const count = (g: string) => doc[g].cases.length;
-    expect(["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "crow", "land"].map(count)).toEqual([
-      23, 56, 31, 40, 7, 16, 10,
-    ]);
+    expect(
+      ["atTerminal", "nearerEnd", "nearestTerminal", "nearHold", "located", "nearYou", "crow", "land"].map(count),
+    ).toEqual([23, 56, 31, 40, 7, 25, 16, 10]);
   });
 });

@@ -226,8 +226,8 @@ One list, in the app's design:
   |---|---|
   | Title | `Leaving from` on FROM, `Going to` on TO |
   | First row (FROM only) | `Closest to me`, with the located terminal's name under it when there is one |
-  | First section, only while location has candidates | `Near you`: `nearestTerminal`'s terminal or its candidates, in its order |
-  | The rest | `All terminals`, by name in the catalog's order; on TO, only terminals with service from FROM |
+  | First section, FROM only, while location has placed the rider | `Near you`: up to 4 terminals the rider could start from, the closest first ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)) |
+  | The rest | `All terminals`: every terminal, by name in the catalog's order, the ones under `Near you` included; on TO, only terminals with service from FROM |
 
   **Rows are names only.** The picker never shows minutes, a distance or a
   way of getting there beside a terminal: that would be a second set of
@@ -242,6 +242,45 @@ One list, in the app's design:
   first, and never returns (recommended; owner question 3).
 - A pick wins at once, shows `YOUR CHOICE`, and is remembered
   ([A manual pick](#a-manual-pick)).
+
+#### Near you: the picker's closest terminals (2026-12-08)
+
+Built on the web board 2026-12-08 (`nearYou` in `engine/near.ts`); Apple
+and Android still list the located terminal or the candidates only. Until
+then every platform listed `nearestTerminal`'s terminal or candidates, so
+once one terminal was decisive the group was one name, the same one
+`Closest to me` already shows. Pinned by `near/cases.json` `nearYou`.
+
+`nearYou(table, fix, grant, now, held, listed) → terminal ids`:
+
+- **held**: the hold's terminal, else its candidates (`located(nearHold)`).
+  Nothing held, no readable table, or a grant that is denied or approximate:
+  no group, as before.
+- **reach**: from `fix`, the last fix `nearHold` acted on (its
+  `nearestTerminal` result named a terminal or candidates and wasn't close
+  and imprecise), read with the `now` it was taken at, so the rows follow
+  the hold and don't lapse with the fix's age. Kept in memory beside the
+  hold, never stored. With no such fix, or one `nearestTerminal` places
+  nowhere, there is no reach. Otherwise: `nearestTerminal`'s terminal (or
+  its candidates), then every other terminal of the travel table that is
+  not more than 20 km away (`far`) and that the fix gives a walk or a drive
+  value for (`nearerEnd`'s disc: a 254 cell, a terminal reached only across
+  a listed bridge, gives none), the quickest to reach first: the smaller
+  walk `hiMax`, then the smaller drive `hiMax`, then id, a terminal with no
+  value sorting after every one with one (the candidates' order).
+- **The rows**: held, then reach, each terminal once, only terminals the
+  picker lists, **at most 4**. When that is every terminal the picker
+  lists, no group (it would repeat `All terminals`; Woodstock's two docks).
+- Names only, as every row of the picker. It changes no trip, hold,
+  answer, leave time or string: `chooseTrip`, `nearHold` and the candidates
+  are as they were.
+
+On the shipped table (fixture `alameda-city-hall`), Alameda City Hall
+lists Bohol Circle, Seaplane Lagoon and Main Street (the candidates) then
+Harbor Bay (walk `hiMax` 120 against Jack London's 134 and Oakland's 138);
+on the Bohol Circle gate (`bohol-circle-gate`), Bohol Circle (its own walk
+cell is 254, so it has no walk value: it leads as `nearestTerminal`'s
+terminal), Main Street, Seaplane Lagoon and Jack London.
 
 ### Settings
 
@@ -1003,7 +1042,7 @@ that is null.
 | Situation | What `nearestTerminal` says | What the screen shows |
 |---|---|---|
 | Between two or three terminals, with history | `ambiguous`, candidates | Rule 3 with "near `N`" read as "near any candidate": return, then habit over entries whose `near` or `from` is a candidate. Caption `NEAR YOU` once confirmed. A habit whose TO the fix's straight lines say is plainly nearer than its FROM is turned round (rule 5). |
-| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the other candidates first, under `Near you`. |
+| Between terminals, no history | `ambiguous`, candidates | The first candidate (the quickest to reach) → its default destination. The picker lists the candidates first under `Near you`, then other terminals in reach, up to 4 ([Near you](#near-you-the-pickers-closest-terminals-2026-12-08)). |
 | At a gate | a terminal, via `at` | That terminal, and the answer is [at the terminal](#at-the-terminal). |
 | On the boat, speed reported | `moving` | Nothing changes: a held terminal stays, else rule 4's `recent` shows the trip the rider last looked at. The `departed · arrives 5:45` row is their boat. Rule 5 never reads a fix over 2 m/s. |
 | On the boat, speed unknown | `onWater` | The same: rule 5 never reads a fix off land. |
@@ -2528,6 +2567,7 @@ existing fixture keeps passing while platforms move one at a time.
 | which of two | `nearerEnd({ table, a, b, fix, grant, now })` | `TravelEngine.nearerEnd(…)` | `nearerEnd(…)` |
 | closest | `nearestTerminal({ table, fix, grant, now }): Nearest` | `TravelEngine.nearestTerminal(…)` | `nearestTerminal(…)` |
 | hysteresis | `nearHold(held, call): NearHold \| null` | `NearHold.next(_:_:)` | `nearHold(held, call)` |
+| the picker's `Near you` | `nearYou({ table, fix, grant, now, held, listed }): string[]` | not yet | not yet |
 | band floor | `travelBand` gains `floorMinutes`, `precise`, `agrees` | the same | the same |
 | pace | `pacedMinutes(band, pace): number`; `PACES` (step id → percent) | `Pace.minutes(_:band:)` | `pacedMinutes(band, pace)` |
 | mode | `chooseMode(setting, walkBand, driveBand, bikeBand)` → `{ mode }` (`askMode` until 1.1) | `Pace.chooseMode(…)` | `chooseMode(…)` |

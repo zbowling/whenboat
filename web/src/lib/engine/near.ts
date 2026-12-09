@@ -34,6 +34,8 @@ export const NEAR = {
   bridge: { maxAccuracyMeters: 150, maxDriveMinutes: 30 },
   line: { ratio: 2, capMeters: 20_000, walkUnitMeters: 50 },
   candidatesMax: 3,
+  /** The FROM picker's `Near you` rows, at most. */
+  nearYouMax: 4,
   hold: { keepMinutes: 15, confirmSeconds: 20 },
 } as const;
 
@@ -479,7 +481,6 @@ export function nearestTerminal(args: { table: TravelTable | null; fix: Fix; gra
   // Each pair is compared as nearerEnd compares it: `close` is the pair's own.
   const pair = (e: View, o: View) => pairRule(e, o, r, fix.accuracyMeters, e.walk.inside && o.walk.inside);
   const beats = (e: View, o: View) => pair(e, o).end === e.id;
-  const far = (e: View) => !(ceilDiv(e.crowMm, 1000) <= NEAR.line.capMeters);
   const others = (e: View) => views.filter((o) => o !== e);
   const unbeaten = views.filter((e) => !far(e) && !others(e).some((o) => beats(o, e)));
   if (unbeaten.length === 0) return nowhere("far", obs, close, precise);
@@ -492,16 +493,67 @@ export function nearestTerminal(args: { table: TravelTable | null; fix: Fix; gra
     return { terminal: only.id, candidates: [only.id], via, off: null, close, precise, observedAt: obs, demo };
   }
 
-  // A terminal with no value sorts after every terminal with one.
-  const hiMax = (l: LayerView) => l.disc?.hiMax ?? Infinity;
   const candidates = [...unbeaten]
-    .sort((x, y) => cmp(hiMax(x.walk), hiMax(y.walk)) || cmp(hiMax(x.drive), hiMax(y.drive)) || cmp(x.id, y.id))
+    .sort(quickest)
     .slice(0, NEAR.candidatesMax)
     .map((v) => v.id);
   return { terminal: null, candidates, via: null, off: "ambiguous", close, precise, observedAt: obs, demo };
 }
 
 const cmp = <T extends number | string>(a: T, b: T) => (a === b ? 0 : a < b ? -1 : 1);
+
+/** More than 20 km away in a straight line (the line step's cap). */
+const far = (e: View) => !(ceilDiv(e.crowMm, 1000) <= NEAR.line.capMeters);
+
+/** The quickest to reach first: the smaller walk hiMax, then drive hiMax, then id; no value sorts after every value. */
+function quickest(x: View, y: View): number {
+  const hiMax = (l: LayerView) => l.disc?.hiMax ?? Infinity;
+  return cmp(hiMax(x.walk), hiMax(y.walk)) || cmp(hiMax(x.drive), hiMax(y.drive)) || cmp(x.id, y.id);
+}
+
+/**
+ * The FROM picker's `Near you` rows (commute-model.md, "The one-tap
+ * override"; near/cases.json `nearYou`): the hold's terminal or candidates
+ * (`held`), then the terminals the rider could start from by this fix (its
+ * closest terminal or candidates, then every other terminal it gives a walk
+ * or drive value for and that isn't more than 20 km away, the quickest to
+ * reach first), each once, only those the picker lists, at most 4. None with
+ * nothing held, no readable table or no precise grant, and none when the rows
+ * would be every terminal the picker lists. `fix` is the last fix `nearHold`
+ * acted on, with the `now` it was read at. Names only; it changes no trip or
+ * answer. In memory only.
+ */
+export function nearYou(args: {
+  table: TravelTable | null;
+  fix: Fix | null;
+  grant: Grant;
+  now: number;
+  held: readonly string[];
+  listed: readonly string[];
+}): string[] {
+  const { table, fix, grant, now, held, listed } = args;
+  if (held.length === 0 || !readable(table) || grantGate(grant) !== null) return [];
+  const reach: string[] = [];
+  if (fix) {
+    const result = nearestTerminal({ table, fix, grant, now });
+    const lead = result.terminal !== null ? [result.terminal] : result.candidates;
+    // Only a fix that places the rider, as nearHold reads it: an imprecise close fix counts for nothing.
+    if (lead.length > 0 && !(result.close && !result.precise)) {
+      const r = radius(fix);
+      const inReach = [...terminalsOf(table)]
+        .map(([id, entries]) => viewOf(id, entries, fix, r))
+        .filter((v) => !far(v) && (v.walk.disc !== null || v.drive.disc !== null))
+        .sort(quickest)
+        .map((v) => v.id);
+      reach.push(...lead, ...inReach);
+    }
+  }
+  const allowed = new Set(listed);
+  const rows: string[] = [];
+  for (const id of [...held, ...reach]) if (allowed.has(id) && !rows.includes(id)) rows.push(id);
+  const shown = rows.slice(0, NEAR.nearYouMax);
+  return shown.length === allowed.size ? [] : shown;
+}
 
 // ─── The hold ───
 

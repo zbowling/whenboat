@@ -1,5 +1,6 @@
 // near/cases.json: where you are (docs/domain/commute-model.md section 2,
-// fixture plan A): atTerminal, nearerEnd, nearestTerminal and nearHold.
+// fixture plan A): atTerminal, nearerEnd, nearestTerminal, nearHold and the
+// picker's `Near you` rows (nearYou).
 //
 // Hand-written, like everything build.mjs emits. The expectations below were
 // worked out from the rules in the spec, with the arithmetic in each note.
@@ -7,6 +8,8 @@
 //
 // Imported by build.mjs, which emits the file. Kept in its own module so the
 // commute model can land beside the other families without touching them.
+
+import { ALAMEDA_CITY_HALL, BOHOL_CIRCLE_GATE, BOHOL_GATE, CITY_HALL } from "./near-slices.mjs";
 
 const PT = "America/Los_Angeles";
 const MON = "2026-12-07";
@@ -271,6 +274,73 @@ const OF_EAST = [OF_LAT, ofLon(23500)]; // o3 and m0; east of k-dock's own walk 
 const OF_INLET = [OF_LAT, ofLon(20700)]; // k3 (water) and o2 (data); west of m-dock's walk grid
 const OF_WEST = [OF_LAT, ofLon(5000)]; // west of every walk grid and of k-dock@other's drive grid
 
+// tables.nearby: eight terminals for the picker's `Near you` (nearYou). a-dock
+// to f-dock share one walk cell of 4500 × 5700 µ° from (37600000, −122300000)
+// and one drive cell of 20000 × 40000 µ° from (37590000, −122320000):
+//   a-dock walk lo 0 hi 4,    drive lo 0 hi 3   gate (37602250, −122297150), the cell's centre
+//   b-dock walk lo 10 hi 20,  drive lo 2 hi 6   gate 3414 µ° east of a's (299,973 mm)
+//   c-dock walk lo 10 hi 20,  drive lo 2 hi 6   gate 3414 µ° west of a's (299,973 mm): b-dock's twin
+//   d-dock walk lo 30 hi 40,  drive lo 4 hi 8   gate 2699 µ° north of a's (300,088 mm)
+//   e-dock walk lo 40 hi 50,  drive lo 5 hi 9   gate 2699 µ° south of a's (300,088 mm)
+//   f-dock walk 254,          drive lo 1 hi 2   gate 6828 µ° east of a's (599,947 mm): its own walk cell has no estimate
+// g-far's gate is 224,850 µ° north of a's (exactly 25,000,000 mm); its walk
+// cell is around its own gate, and one drive cell of 260000 × 40000 µ° from
+// (37590000, −122320000), lo 20 hi 30, holds the whole box: a value, but far.
+// h-cut's gate is 11,381 µ° east of a's (1,000,000 mm); its walk cell is
+// around its own gate, and its drive cell is the shared one, 254 (reached only
+// across a listed bridge): no value.
+const NB_WALK = [37600000, -122300000];
+const NB_DRIVE = [37590000, -122320000];
+const NB_A = [37602250, -122297150];
+const nbGate = (dLat, dLon) => [NB_A[0] + dLat, NB_A[1] + dLon];
+const nb = (gate, wlo, whi, dlo, dhi) => ({ ...BASE, walk: layer([gate], NB_WALK, [4500, 5700], 50, [[wlo]], [[whi]]), drive: layer([gate], NB_DRIVE, [20000, 40000], 1, [[dlo]], [[dhi]]) });
+const NB_G = nbGate(224850, 0);
+const NB_H = nbGate(0, 11381);
+const NEARBY = {
+  ...TABLE_HEAD,
+  version: "tt-261208-0nearby0",
+  terminals: {
+    "a-dock": nb(NB_A, 0, 4, 0, 3),
+    "b-dock": nb(nbGate(0, 3414), 10, 20, 2, 6),
+    "c-dock": nb(nbGate(0, -3414), 10, 20, 2, 6),
+    "d-dock": nb(nbGate(2699, 0), 30, 40, 4, 8),
+    "e-dock": nb(nbGate(-2699, 0), 40, 50, 5, 9),
+    "f-dock": nb(nbGate(0, 6828), X, X, 1, 2),
+    "g-far": { ...BASE, walk: layer([NB_G], [NB_G[0] - 2250, NB_G[1] - 2850], [4500, 5700], 50, [[0]], [[4]]), drive: layer([NB_G], NB_DRIVE, [260000, 40000], 1, [[20]], [[30]]) },
+    "h-cut": { ...BASE, walk: layer([NB_H], [NB_H[0] - 2250, NB_H[1] - 2850], [4500, 5700], 50, [[0]], [[4]]), drive: layer([NB_H], NB_DRIVE, [20000, 40000], 1, [[X]], [[X]]) },
+  },
+};
+const NB_ALL = ["a-dock", "b-dock", "c-dock", "d-dock", "e-dock", "f-dock", "g-far", "h-cut"];
+
+// tables.alamedaCityHall and tables.boholCircleGate: the shipped table's own
+// cells around two public points (near-slices.mjs). Their terminals have the
+// real table's e6PerKm, e.g. [9010, 11412]: at 15 m, dLat 271 and dLon 343 µ°.
+// WhenBoat's catalog (web/src/data/sfbay-terminals.json, its order), which the
+// picker lists: pier-41 and pier-48 have no travel-table entry.
+const WB_CATALOG = [
+  "sf-ferry-building",
+  "alameda-seaplane",
+  "main-street-alameda",
+  "harbor-bay",
+  "oakland",
+  "south-san-francisco",
+  "richmond",
+  "vallejo",
+  "mare-island",
+  "pier-41",
+  "pier-48",
+  "jack-london-water-shuttle",
+  "alameda-bohol-circle",
+  "larkspur",
+  "sausalito",
+  "tiburon",
+  "angel-island",
+  "tiburon-21-main",
+  "treasure-island",
+];
+// Woodstock by WhenBoat's two docks.
+const WS_CATALOG = ["alameda-bohol-circle", "jack-london-water-shuttle"];
+
 // ---------------------------------------------------------------------------
 const fix = (latE6, lonE6, accuracyMeters = 15, over = {}) => ({ latE6, lonE6, accuracyMeters, speedMps: null, observedAt: NOW, injected: false, ...over });
 const SYNTH = { table: true, location: false };
@@ -290,6 +360,14 @@ const nearest = (terminal, via, close, precise, over = {}) => ({ terminal, candi
 const ambiguous = (candidates, close, precise, over = {}) => ({ terminal: null, candidates, via: null, off: "ambiguous", close, precise, observedAt: NOW, demo: SYNTH, ...over });
 const nowhere = (off, over = {}) => ({ terminal: null, candidates: [], via: null, off, close: false, precise: false, observedAt: NOW, demo: SYNTH, ...over });
 const nt = (id, note, f, expect, over = {}) => ({ id, note, table: "direction", fix: f, grant: "precise", now: NOW, ...over, expect });
+
+// nearYou: { table, fix, grant, now, held, listed } → ids
+const ny = (id, note, f, held, expect, over = {}) => ({ id, note, table: "nearby", fix: f, grant: "precise", now: NOW, held, listed: NB_ALL, ...over, expect });
+const BH = "alameda-bohol-circle";
+const SP = "alameda-seaplane";
+const MS = "main-street-alameda";
+const HB = "harbor-bay";
+const JL = "jack-london-water-shuttle";
 
 const N = "n-dock";
 const S = "s-dock";
@@ -315,7 +393,7 @@ const seq = (id, note, start, steps) => ({ id, note, start, steps: steps.map(([c
 export function nearFixtures() {
   return {
     description:
-      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every terminal here has e6PerKm [8994, 11381]. Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × 8994 / 1000⌉ and dLon = ⌈r × 11381 / 1000⌉ µ°; crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / 8994⌋, dxMm = ⌊|Δlon| × 10⁶ / 11381⌋, isqrt of the sum of squares). Instants are compared as instants.",
+      "Where you are (docs/domain/commute-model.md section 2, DRAFT revision 3, built on the recommended defaults). Clients: Apple, Android, web. All pure, with the injected `now`. Tables are in the shipped travel-table format (travel/cases.json `tables`); tables.direction is a hand-written synthetic table, tables.futureFormat is the same with apiVersion 2, tables.twins has two gates 100 m apart, tables.directionWithBike is tables.direction with bike layers that contradict its walk table (n-dock lo 0 hi 1, s-dock lo 40 hi 60 in every walk-grid cell): direction never reads a bike layer, so every answer on it is tables.direction's (travel-time.md \"Bike\"); tables.shared has a `slug@source` key, and tables.offset has one whose grids are offset from its slug's, as the real table's are. tables.nearby has eight terminals for nearYou; tables.alamedaCityHall and tables.boholCircleGate are the shipped table's own cells (version tt-261205-d59d4878, 3 × 3 around the point, or the origin cell where the grid doesn't hold it) around Alameda City Hall and the Bohol Circle Dock gate, so every rule reads there what it reads on the whole table. Terminals are slugs: a key `slug@source` (travel-time.md, another operator's gates at a shared terminal) is more gates of the terminal `slug`, never a terminal of its own, so no result ever names it and nearerEnd given one answers noTable. A terminal's entries (its plain key and its `slug@source` keys) merge: crowMm(t) is the least over every entry's walk points (each with its own e6PerKm); t's layer for a mode holds the fix when any entry's does, and its own cell is 255 when it is 255 in every entry's layer that holds it; t's disc has a value when any entry's disc has one, from the entries that have one (an entry with no value is skipped, as a 254 cell inside one entry's disc is): loMin and hiMin are the least of theirs, and hiMax is the least of their hiMax (the quickest gate's worst case, an upper bound for the terminal); t's drive disc is `own 254` only when every entry's is. A terminal with one entry is unchanged. Every synthetic terminal here has e6PerKm [8994, 11381] (the slices of the shipped table keep its own, e.g. [9010, 11412]). Integer arithmetic only, as travel-time.md `Lookup`: r = ⌈2 × accuracyMeters⌉; dLat = ⌈r × e6PerKm[0] / 1000⌉ and dLon = ⌈r × e6PerKm[1] / 1000⌉ µ° (8994 and 11381 here: 271 and 343 on the slices at 15 m); crowMm(t) is travelBand's integer straight line to t's nearest WALK point (dyMm = ⌊|Δlat| × 10⁶ / e6PerKm[0]⌋, dxMm = ⌊|Δlon| × 10⁶ / e6PerKm[1]⌋, isqrt of the sum of squares). Instants are compared as instants.",
     constants: {
       note: "Pinned tuning, all UNVERIFIED. Engines hard-code it; the cases pin each value at its boundary.",
       maxAgeSeconds: 120,
@@ -328,9 +406,20 @@ export function nearFixtures() {
       bridge: { maxAccuracyMeters: 150, maxDriveMinutes: 30 },
       line: { ratio: 2, capMeters: 20000, walkUnitMeters: 50 },
       candidatesMax: 3,
+      nearYouMax: 4,
       nearHold: { keepMinutes: 15, confirmSeconds: 20 },
     },
-    tables: { direction: DIRECTION, futureFormat: { ...DIRECTION, apiVersion: 2 }, twins: TWINS, directionWithBike: DIRECTION_WITH_BIKE, shared: SHARED, offset: OFFSET },
+    tables: {
+      direction: DIRECTION,
+      futureFormat: { ...DIRECTION, apiVersion: 2 },
+      twins: TWINS,
+      directionWithBike: DIRECTION_WITH_BIKE,
+      shared: SHARED,
+      offset: OFFSET,
+      nearby: NEARBY,
+      alamedaCityHall: ALAMEDA_CITY_HALL,
+      boholCircleGate: BOHOL_CIRCLE_GATE,
+    },
     decode: {
       description: "The readable grids of tables.direction (row 0 the southernmost, col 0 the westernmost; 255 no network, 254 no estimate), so a reviewer can follow each case. Decoding is pinned by travel/cases.json `decode`; engines needn't run this.",
       "n-dock": { walk: { lo: N_WALK_LO, hi: N_WALK_HI }, drive: { lo: N_DRIVE_LO, hi: N_DRIVE_HI } },
@@ -750,6 +839,66 @@ export function nearFixtures() {
         { id: "waiting-with-candidates", held: between([N, S], { challenger: { terminal: N, at: at("16:40:30") } }), expect: { terminal: null, candidates: [N, S], confirmed: true, demo: NO_DEMO } },
         { id: "carried-with-a-challenger", held: hold(N, at("16:40"), false, { challenger: { terminal: S, at: at("16:50:05") } }), expect: { terminal: N, candidates: [N], confirmed: false, demo: NO_DEMO } },
         { id: "candidates-only", held: { terminal: null, candidates: [N, S], lastAt: null, confirmed: true, challenger: null, demo: NO_DEMO }, expect: { terminal: null, candidates: [N, S], confirmed: true, demo: NO_DEMO } },
+      ],
+    },
+    // The FROM picker's `Near you` rows (commute-model.md "The one-tap override").
+    nearYou: {
+      description:
+        "nearYou(table, fix, grant, now, held, listed) → terminal ids: the FROM picker's `Near you` rows, in order. held = the hold's terminal as a one-item list, else its candidates (located(nearHold): [] when it is null), so `Closest to me`'s terminal is always one of the rows. listed = the ids the picker's `All terminals` lists (its order is not read). fix is the last fix nearHold acted on (its nearestTerminal result named a terminal or candidates and was not close and imprecise), with the `now` it was read at, or null; platforms keep it in memory beside the hold and never store it. [] when held is empty (nothing located: as before, no `Near you`), when there is no readable table (none, or an unknown apiVersion), or when grant is denied or approximate. reach: [] when fix is null, or when R = nearestTerminal(table, fix, grant, now) names no terminal and no candidates (every gate, rough, outOfArea, onWater, far), or R is close and not precise (a fix nearHold ignores). Otherwise R's terminal (or its candidates, in R's order), then every other terminal of the table (slugs, entries merged as above) that is not far (⌈crowMm / 1000⌉ > 20,000) and has a walk value or a drive value from the fix (disc(e, mode) as nearerEnd reads it: none when the disc leaves the grid, the own cell is 254, or no data cell is left; a 255 own cell keeps its value with noNetPad), ordered as nearestTerminal orders candidates: the smaller walk hiMax, then the smaller drive hiMax, then id, a terminal with no value in a mode sorting after every terminal with one. The rows: held, then reach, each id once (its first place), keeping only ids in listed, at most 4 (constants.nearYouMax). When the rows are every id in listed: [] (the group would repeat `All terminals`; Woodstock's two docks). Rows are names only. It never changes the trip, the hold or any answer. Pure; computed on the device and never stored or sent.",
+      cases: [
+        ny("at-a-gate-closest-first-capped", "tables.nearby, on a-dock's gate at 15 m (r 30, dLat 270, dLon 342): every disc is the one shared cell. atTerminal: a-dock (m 0; b-dock and c-dock 299 − 30 = 269, the rest further), so R is a-dock, close (six walk boxes hold the fix) and precise. In reach: a-dock (walk hiMax 4, drive 3), b-dock and c-dock (20, 6), d-dock (40, 8), e-dock (50, 9), f-dock (no walk value: its own walk cell is 254; drive 2). g-far has a drive value (30) but is 25,000 m away: far. h-cut has no walk box here and its drive cell is 254: no value. b-dock and c-dock tie on walk and drive: id. a-dock, b-dock, c-dock, d-dock, e-dock, f-dock; the first 4. listed is given last to first: its order is not read.", fix(...NB_A), ["a-dock"], ["a-dock", "b-dock", "c-dock", "d-dock"], { listed: [...NB_ALL].reverse() }),
+        ny("listed-only-no-value-last", "The same fix with a picker that lists a-dock, e-dock, f-dock, g-far and h-cut: f-dock, with no walk value, after e-dock (walk 50) though its drive (2) is the quickest; g-far (far) and h-cut (no value) are not rows. Three rows of five listed.", fix(...NB_A), ["a-dock"], ["a-dock", "e-dock", "f-dock"], { listed: ["h-cut", "g-far", "f-dock", "e-dock", "a-dock"] }),
+        ny("every-listed-is-no-group", "A picker that lists only a-dock and b-dock: both are rows, which is every listed terminal, so no `Near you` (as Woodstock's two docks).", fix(...NB_A), ["a-dock"], [], { listed: ["b-dock", "a-dock"] }),
+        ny("a-listed-terminal-without-a-table-keeps-the-group", "a-dock, b-dock and pier-x (in the catalog, not in the travel table): pier-x is never a row, and two rows of three listed is not every one.", fix(...NB_A), ["a-dock"], ["a-dock", "b-dock"], { listed: ["a-dock", "b-dock", "pier-x"] }),
+        ny("held-carried-leads", "The hold carries d-dock (a fix earlier this visit; this fix waits as its challenger): d-dock first, as `Closest to me` names it, then this fix's terminal and the rest in reach.", fix(...NB_A), ["d-dock"], ["d-dock", "a-dock", "b-dock", "c-dock"]),
+        ny("held-candidates-lead", "The hold is between d-dock and e-dock: both first, in the hold's order, then a-dock (R) and b-dock.", fix(...NB_A), ["d-dock", "e-dock"], ["d-dock", "e-dock", "a-dock", "b-dock"]),
+        ny("nothing-held-no-group", "Nothing located yet (no hold, or a terminal waiting for its second fix): no `Near you`, whatever the fix says.", fix(...NB_A), [], []),
+        ny("no-fix-held-only", "No fix in memory: the held terminal alone.", null, ["a-dock"], ["a-dock"]),
+        ny("imprecise-close-held-only", "a-dock's gate at 45 m: not at (over 30 m). R is ambiguous (a-dock, f-dock: f-dock has no walk value, the drive table doesn't separate them and the line abstains for a close pair whose rival has no walk floor), close and not precise: a fix nearHold ignores, so no reach. The held terminal alone.", fix(...NB_A, 45), ["a-dock"], ["a-dock"]),
+        ny("stale-held-only", "Observed 120.001 s before now: stale, no reach.", fix(...NB_A, 15, { observedAt: at("16:37:59.999") }), ["a-dock"], ["a-dock"]),
+        ny("age-120-s-reaches", "Observed exactly 120 s before now: not stale.", fix(...NB_A, 15, { observedAt: at("16:38") }), ["a-dock"], ["a-dock", "b-dock", "c-dock", "d-dock"]),
+        ny("moving-held-only", "3.01 m/s: moving, no reach.", fix(...NB_A, 15, { speedMps: 3.01 }), ["a-dock"], ["a-dock"]),
+        ny("future-held-only", "Observed 5.001 s after now.", fix(...NB_A, 15, { observedAt: at("16:40:05.001") }), ["a-dock"], ["a-dock"]),
+        ny("rough-held-only", "750.5 m: rough, no reach.", fix(...NB_A, 750.5), ["a-dock"], ["a-dock"]),
+        ny("out-of-area-held-only", "New York: outOfArea, no reach. The hold keeps its terminal (nearHold), so it stays the one row.", fix(40712800, -74006000), ["a-dock"], ["a-dock"]),
+        ny("denied-no-group", "No grant: location is off, so no `Near you`.", fix(...NB_A), ["a-dock"], [], { grant: "denied" }),
+        ny("approximate-no-group", "Approximate location never places the rider: no `Near you`.", fix(...NB_A), ["a-dock"], [], { grant: "approximate" }),
+        ny("no-table-no-group", "No table loaded.", fix(...NB_A), ["a-dock"], [], { table: null }),
+        ny("future-format-no-group", "apiVersion 2.", fix(...N_GATE), [N], [], { table: "futureFormat", listed: [N, S, XF, PP, PA] }),
+        ny(
+          "between-two-docks",
+          "tables.direction, nearest-ambiguous-pair's fix (mid-channel): R is ambiguous, s-dock then n-dock; the hold is between them in that order. x-far is 25 km away (far); p-port's and p-across's grids don't hold the fix. Two rows of five listed.",
+          fix(37786750, -122292000),
+          [S, N],
+          [S, N],
+          { table: "direction", listed: [N, S, XF, PP, PA] },
+        ),
+        ny("between-two-docks-carried", "The same fix with n-dock carried from earlier this visit: n-dock first, then s-dock.", fix(37786750, -122292000), [N], [N, S], { table: "direction", listed: [N, S, XF, PP, PA] }),
+        ny(
+          "alameda-city-hall",
+          "tables.alamedaCityHall, Alameda City Hall at 15 m, WhenBoat's catalog listed. Walk hiMax there: Bohol Circle 115 (row 1, cols 1–2: hi 113, 115), Harbor Bay 120 (120, 120), Jack London 134 (col 1), Oakland 138 (138, 135); Seaplane Lagoon and Main Street have no walk value (their walk grids end west of the point). Bohol Circle beats Harbor Bay, Jack London and Oakland by walk (115 < their hiMin 120, 134, 135); nothing beats Seaplane Lagoon or Main Street (no walk value, the drive table doesn't separate them, and the line abstains), so R is ambiguous: Bohol Circle (walk 115), Seaplane Lagoon (drive hiMax 18), Main Street (drive 19), as the hold holds them. Then Harbor Bay (walk 120), Jack London (134), Oakland (138), Richmond (drive only, 47). San Francisco, South San Francisco and Treasure Island are 254 in every drive cell here (no estimate: across the water); Angel Island, Tiburon, Tiburon 21 Main, Sausalito, Larkspur, Vallejo and Mare Island are more than 20 km away. The first 4: the four Alameda terminals.",
+          fix(...CITY_HALL),
+          [BH, SP, MS],
+          [BH, SP, MS, HB],
+          { table: "alamedaCityHall", listed: WB_CATALOG },
+        ),
+        ny(
+          "bohol-circle-gate",
+          "tables.boholCircleGate, on the Bohol Circle Dock gate at 15 m: at Bohol Circle (Jack London's gate is 254 m away: 254 − 30 > 100), the hold's terminal. Its own walk cell is 254, so it has no walk value (drive 12) and would sort after every terminal with one: R puts it first. Then by walk hiMax: Main Street 50 (rows 0–1, cols 1–2: 46, 50, 50; one 255 skipped), Seaplane Lagoon 72, Jack London 81, Oakland 85 (across the estuary: 367 m in a straight line, a long walk round), then drive only: Harbor Bay 28, Richmond 43. The first 4.",
+          fix(...BOHOL_GATE),
+          [BH],
+          [BH, MS, SP, JL],
+          { table: "boholCircleGate", listed: WB_CATALOG },
+        ),
+        ny(
+          "bohol-circle-gate-another-held",
+          "The same fix while the hold still carries Main Street (this fix waits as its challenger): Main Street first, then R's Bohol Circle; without R first, Bohol Circle (no walk value) would come after Oakland and miss the 4.",
+          fix(...BOHOL_GATE),
+          [MS],
+          [MS, BH, SP, JL],
+          { table: "boholCircleGate", listed: WB_CATALOG },
+        ),
+        ny("bohol-circle-gate-woodstock", "The same fix in Woodstock, whose picker would list its two docks: Bohol Circle and Jack London are both rows, every listed terminal, so no `Near you`.", fix(...BOHOL_GATE), [BH], [], { table: "boholCircleGate", listed: WS_CATALOG }),
       ],
     },
     // The journey line's distance (commute-model.md "The journey line"; labels/cases.json `hereDistances`).
