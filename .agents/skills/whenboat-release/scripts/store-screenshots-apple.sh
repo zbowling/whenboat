@@ -13,8 +13,10 @@
 # rejected/ with the reason in its name and the run exits 1. Every scene's
 # result is recorded in <out>/manifest.jsonl with the run id, and the sets
 # are rebuilt from it (store-manifest.py): only a scene that passed its
-# checks in the run that shot it is in a set. Simulators are named
-# wb-store-<app>-<device>-<language>-<pid>.
+# checks in the run that shot it is in a set, and a set is for upload only
+# when it is whole (every story scene passed, or is a documented gap), from
+# one run and one clean commit, read at each shot. Simulators are named
+# <STORE_SIM_PREFIX>-<app>-<device>-<language>-<pid> (default wb-store).
 #
 #   store-screenshots-apple.sh [options] <out-dir>
 #
@@ -45,6 +47,9 @@
 #                        section 7): the test waits for the Lock Screen to read the minute.
 #   APPLE_LOCK           a lock directory: taken (mkdir) around every xcodebuild, for a Mac
 #                        that runs one Apple build or test at a time
+#   STORE_ALLOW_MIXED=1  a test run: starts from a tree with local changes, and a set that
+#                        isn't whole, one run and one clean commit is a note (NOT-FOR-UPLOAD.txt)
+#   STORE_SIM_PREFIX     the simulators' name prefix (default wb-store)
 #   KEEP=1               keep the simulators
 #
 # Output: <out-dir>/<app>/<DISPLAY_TYPE>/<language>/NN-<scene>.png, the set
@@ -90,7 +95,9 @@ NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 16 Plus}
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
+store_require_clean "$REPO" "$COMMIT"
 MANIFEST="python3 -I $HERE/store-manifest.py"
+SIM_PREFIX=${STORE_SIM_PREFIX:-wb-store}
 IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 
 # The story, in order (the files are numbered by it). Each name is a
@@ -227,7 +234,7 @@ run_ios() { # <app> <device>
     local tag="$app-$device-$lang"
     say "$tag: $scenes"
     local udid
-    udid=$(xcrun simctl create "wb-store-$tag-$$" "$type") || die "can't create a $type simulator"
+    udid=$(xcrun simctl create "$SIM_PREFIX-$tag-$$" "$type") || die "can't create a $type simulator"
     SIMS+=("$udid")
     # The device language first (SpringBoard, the Lock Screen and the widgets follow it), then a reboot.
     xcrun simctl bootstatus "$udid" -b >/dev/null
@@ -252,7 +259,9 @@ run_ios() { # <app> <device>
     # too: the default wallpaper's calm, dark variant), all at the store
     # instant. The Lock Screen goes last: a dark run after it once came up on
     # the real clock.
-    local pass names expect
+    local pass names expect pre
+    # The commit before the shots; each scene's is read again when it's recorded (shot_commit).
+    pre=$(store_commit "$REPO")
     expect=$(python3 -I "$HERE/store-expect.py" "$REPO" "$lang" "$app" apple) || die "store-expect.py failed"
     for pass in light dark lock; do
       case $pass in
@@ -283,8 +292,13 @@ run_ios() { # <app> <device>
     for scene in "${list[@]}"; do
       nn=$(story_nn "$scene" "$story" "$ALL_SCENES")
       rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
-      local rec=(run="$RUN_ID" commit="$COMMIT" app="$app" display="$display" lang="$lang" nn="$nn" scene="$scene")
-      if [ -n "$rejected" ]; then
+      shot_commit "$REPO" "$COMMIT" "$pre"
+      local rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app="$app" display="$display" lang="$lang" story="$story" nn="$nn" scene="$scene")
+      if [ -n "$SHOT_REFUSED" ] && [ -z "$rejected" ] && [ -f "$res/$scene.png" ]; then
+        # Shot from a tree with local changes, or after HEAD moved: never in a set.
+        $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="$SHOT_REFUSED"
+        FAILED+=("$tag: $scene refused: $SHOT_REFUSED ($SHOT_COMMIT; the run started at $COMMIT)")
+      elif [ -n "$rejected" ]; then
         # A scene that failed a check, a step or its edges: never in the set.
         reason=$(basename "$rejected" .png)
         reason=${reason#"rejected-$scene "}
@@ -329,7 +343,7 @@ done
 
 # The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
 say "sets (run $RUN_ID, $COMMIT)"
-assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: a story scene missing, more than one run or commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2

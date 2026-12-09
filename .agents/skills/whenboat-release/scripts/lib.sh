@@ -100,6 +100,34 @@ store_commit() {
   [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ] || c="$c-dirty"
   echo "$c"
 }
+# store_require_clean <repo> <commit>: a run starts only from a committed,
+# clean tree (STORE_ALLOW_MIXED=1, a test run, starts anyway: its sets are
+# marked NOT-FOR-UPLOAD).
+store_require_clean() {
+  case $2 in
+    *-dirty | unknown)
+      [ "${STORE_ALLOW_MIXED:-0}" = 1 ] && { echo "note: $2: a test run (STORE_ALLOW_MIXED=1)" >&2; return 0; }
+      die "the tree has local changes ($2): commit them first (STORE_ALLOW_MIXED=1 for a test run)" ;;
+  esac
+}
+# shot_commit <repo> <run's commit> [commit just before the shot]: the commit a
+# scene is shot at, read at its shot, not once at the run's start (bash reads
+# a running script as it goes, so an edit or a commit partway through a run
+# changes what the rest of it does). Sets SHOT_COMMIT, and SHOT_REFUSED to why
+# the shot can't go in a set (`dirty-tree`: local changes; `commit-changed`:
+# HEAD moved since the run started, or during the shot), else empty. With
+# STORE_ALLOW_MIXED=1 nothing is refused; the shot is recorded at its real
+# commit and `assemble` marks its set NOT-FOR-UPLOAD.
+shot_commit() {
+  SHOT_COMMIT=$(store_commit "$1")
+  SHOT_REFUSED=""
+  case $SHOT_COMMIT in *-dirty | unknown) SHOT_REFUSED=dirty-tree ;; esac
+  if [ -z "$SHOT_REFUSED" ] && { [ "$SHOT_COMMIT" != "$2" ] || [ "${3:-$2}" != "$2" ]; }; then
+    SHOT_REFUSED=commit-changed
+  fi
+  if [ -n "$SHOT_REFUSED" ] && [ "${STORE_ALLOW_MIXED:-0}" = 1 ]; then SHOT_REFUSED=""; fi
+  return 0
+}
 # story_nn <scene> <story> <all scenes>: the scene's number in the default
 # story (a run of some scenes keeps the set's numbers). A scene outside the
 # story (`--scenes bike`) numbers after the story's: the story's length plus
@@ -120,9 +148,10 @@ story_nn() {
   die "story_nn: unknown scene $1 (not in: $3)"
 }
 
-# assemble_sets <manifest command> <out>: the sets from the manifest; a set of
-# more than one commit, or a dirty one, fails unless STORE_ALLOW_MIXED=1 (a
-# test run). Returns store-manifest.py's status.
+# assemble_sets <manifest command> <out>: the sets from the manifest; a set
+# missing a story scene (a failure, or never shot; a documented gap is the
+# only stand-in), of more than one run or commit, or a dirty one, fails unless
+# STORE_ALLOW_MIXED=1 (a test run). Returns store-manifest.py's status.
 assemble_sets() {
   if [ "${STORE_ALLOW_MIXED:-0}" = 1 ]; then $1 assemble --allow-mixed "$2"; else $1 assemble "$2"; fi
 }

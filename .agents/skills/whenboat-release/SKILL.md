@@ -82,9 +82,12 @@ name and the script exits 1. Every result goes into `<out>/manifest.jsonl`
 (run id, commit, scene, language, pass/fail/gap) and the sets are rebuilt
 from it (`store-manifest.py assemble`): each scene's latest result decides,
 and only a pass, from the run whose checks it passed, puts a picture in the
-set (`set.tsv` lists each file's run and commit). A set from more than
-one commit or a dirty tree makes `assemble` exit 1 and leaves
-`<out>/NOT-FOR-UPLOAD.txt` (`STORE_ALLOW_MIXED=1` for a test run). The iPhone Lock Screen
+set (`set.tsv` lists each file's run and commit). A set missing a story
+scene (a failure; only a documented gap stands in), from more than one run
+(the Lock Screen's live run excepted) or commit, or from a dirty tree makes
+`assemble` exit 1 and leaves `<out>/NOT-FOR-UPLOAD.txt`; each scene's
+commit is read at its shot, and a dirty tree is refused there
+(`STORE_ALLOW_MIXED=1` for a test run). The iPhone Lock Screen
 can't be pinned: the automatic run records a gap (`04-lock-screen.GAP.txt`)
 and the shot is a manual step on the store morning (runbook section 7),
 run into the same `<out>`. Then open every PNG.

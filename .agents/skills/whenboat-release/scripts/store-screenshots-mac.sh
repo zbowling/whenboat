@@ -58,6 +58,7 @@ NOW=${STORE_NOW:-2026-12-08T09:28:00-08:00}
 DERIVED="$OUT/DerivedDataMac"
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
+store_require_clean "$REPO" "$COMMIT"
 MANIFEST="python3 -I $HERE/store-manifest.py"
 
 with_lock() {
@@ -89,10 +90,16 @@ apple_locale() {
 }
 
 FAILED=()
-# record <lang> <nn> <scene> <shot or ""> [reason]: the scene's result in the manifest.
+STORY=menu-bar,window,window-dark
+# record <lang> <nn> <scene> <shot or ""> [reason]: the scene's result in the
+# manifest, at the commit read now (PRE: the commit before the launch that drew it).
 record() {
-  local rec=(run="$RUN_ID" commit="$COMMIT" app=whenboat display=APP_DESKTOP lang="$1" nn="$2" scene="$3")
-  if [ -n "$4" ] && [ -f "$OUT/$4" ]; then
+  shot_commit "$REPO" "$COMMIT" "$PRE"
+  local rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app=whenboat display=APP_DESKTOP lang="$1" story="$STORY" nn="$2" scene="$3")
+  if [ -n "$SHOT_REFUSED" ] && [ -n "$4" ] && [ -f "$OUT/$4" ]; then
+    $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="$SHOT_REFUSED"
+    FAILED+=("mac $1: $3 refused: $SHOT_REFUSED ($SHOT_COMMIT; the run started at $COMMIT)")
+  elif [ -n "$4" ] && [ -f "$OUT/$4" ]; then
     $MANIFEST record "$OUT" "${rec[@]}" result=pass file="$4"
   else
     $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="${5:-no-shot}"
@@ -111,6 +118,7 @@ for lang in "${langs[@]}"; do
     rm -rf "$shots"
     mkdir -p "$shots" "$home"
     say "mac $lang $look"
+    PRE=$(store_commit "$REPO")
     # Both looks named (StoreShot sets the app's appearance): the light one must not follow a Mac in dark mode.
     appearance=(-WBStoreShotLook "$look")
     # A scratch home: the app's files (trip memory, cache) land there, not in the owner's.
@@ -140,7 +148,7 @@ done
 
 # The sets, from the manifest alone (the iPhone's and Android's too, when they share <out-dir>).
 say "sets (run $RUN_ID, $COMMIT)"
-assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: a story scene missing, more than one run or commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   printf '  %s\n' "${FAILED[@]}" >&2

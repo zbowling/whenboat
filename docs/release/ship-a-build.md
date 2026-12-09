@@ -295,13 +295,23 @@ rebuilds `<out>/<app>/<display>/<language>/` from it: for each scene its
 latest entry decides, only a pass puts a picture there, and anything else
 in the folder is removed. So every picture in a set passed its checks in
 the run that took it, and `set.tsv` says which run and commit. **A set is
-one build**: `assemble` exits 1 (and writes `<out>/NOT-FOR-UPLOAD.txt`)
-when a set's shots come from more than one commit or from a tree with
-local changes (`-dirty`); `STORE_ALLOW_MIXED=1` makes that a note for a
-test run, and the marker stays until a clean assemble. Runs that share
+whole, one run and one build**: `assemble` exits 1 (and writes
+`<out>/NOT-FOR-UPLOAD.txt`) when a set is missing a story scene (never
+shot, or its latest result a failure; a documented gap, the iPhone Lock
+Screen's manual step, is the only stand-in, and a gap for any other scene
+is refused), when its shots come from more than one run (the Lock Screen's
+live run alone may be its own run, of the same commit), or from more than
+one commit or a tree with local changes (`-dirty`). Each scene's commit is
+read at its shot, not once at the run's start (bash reads a running
+script as it goes: an edit partway through a run changes what the rest of
+it does), and a shot from a tree with local changes, or after HEAD moved
+during the run, is refused (`dirty-tree`, `commit-changed`); a run doesn't
+start from a dirty tree at all. `STORE_ALLOW_MIXED=1` makes all of that a
+note for a test run, and the marker stays until a clean assemble
+(`store-manifest.py selftest` checks these rules). Runs that share
 `<out>` (the Lock Screen's six) take turns on `<out>/.manifest.lock`.
-Rerun a failed scene with `--scenes <scene>` into the same `<out>`: it
-keeps its number (NN is its place in the default story; a scene outside
+Rerun a failed scene with `--scenes <scene>` into the same `<out>` to see
+it pass, then rerun the whole set in one run for upload: a scene keeps its number (NN is its place in the default story; a scene outside
 the story numbers after it, by its place in the script's list of every
 scene, so it never takes a story scene's number). The status bar's demo mode
 (Android: the store minute, full battery, no notification icons) is set

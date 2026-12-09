@@ -17,7 +17,9 @@
 # shot goes to rejected/ with the reason in its name, and the run exits 1.
 # Every scene's result is recorded in <out>/manifest.jsonl with the run id,
 # and the sets are rebuilt from it (store-manifest.py): only a scene that
-# passed in the run that shot it is in a set. The status bar is in demo mode
+# passed in the run that shot it is in a set, and a set is for upload only
+# when it is whole (every story scene passed), from one run and one clean
+# commit, read at each shot. The status bar is in demo mode
 # (the store minute, full battery, no notification icons), set again just
 # before every shot. The home screen gets a calm wallpaper and no other
 # apps' icons. The emulator and its AVD are deleted at the end.
@@ -35,7 +37,10 @@
 # shows at 9:28:00),
 # STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
-# image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
+# image, so adb can run as root to set the clock), KEEP=1 (keep the emulator),
+# STORE_ALLOW_MIXED=1 (a test run: starts from a tree with local changes, and
+# a set that isn't whole, one run and one clean commit is a note,
+# NOT-FOR-UPLOAD.txt), STORE_SIM_PREFIX (the AVD's name prefix, default wb-store).
 #
 # Output: <out-dir>/<app>/phone/<language>/NN-<scene>.png (RGB, 1080x2160),
 # the set, assembled from manifest.jsonl and runs/<run id>/ (set.tsv: each
@@ -57,6 +62,8 @@ UI="python3 -I $HERE/store-android-ui.py"
 MANIFEST="python3 -I $HERE/store-manifest.py"
 RUN_ID=$(store_run_id)
 COMMIT=$(store_commit "$REPO")
+store_require_clean "$REPO" "$COMMIT"
+SIM_PREFIX=${STORE_SIM_PREFIX:-wb-store}
 
 APPS=whenboat,woodstock
 LANGUAGES=en,es,zh-Hant,zh-Hans,vi,tl
@@ -84,7 +91,7 @@ NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
 NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
 IMAGE=${SYSTEM_IMAGE:-system-images;android-36;google_apis;arm64-v8a}
 SERIAL=emulator-$PORT
-AVD=wb-store-$PORT-$$
+AVD=$SIM_PREFIX-$PORT-$$
 
 # The story, in order (see `scene` below). WhenBoat's: the answer on foot
 # from Alameda Point (Walk in the mode row), Bike tapped in the mode row
@@ -149,7 +156,7 @@ EMU=""
 if "$ADB" devices | grep -q "^$SERIAL\b"; then
   # Only an emulator this script made (KEEP=1 on an earlier run) is reused.
   name=$("$ADB" -s "$SERIAL" emu avd name 2>/dev/null | head -1 | tr -d '\r')
-  case $name in wb-store-*) AVD=$name; say "reusing $SERIAL ($AVD)" ;; *) die "$SERIAL is already running: pick another --port" ;; esac
+  case $name in "$SIM_PREFIX"-*) AVD=$name; say "reusing $SERIAL ($AVD)" ;; *) die "$SERIAL is already running: pick another --port" ;; esac
 else
   say "emulator $AVD on port $PORT"
   echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" -s create avd -n "$AVD" -k "$IMAGE" -d pixel_7 --force \
@@ -874,8 +881,12 @@ for app in ${APPS//,/ }; do
       nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"
       rm -f "$file"
+      # The commit before the scene and again at its record, right after its shot (shot_commit).
+      pre=$(store_commit "$REPO")
       (scene "$s" "$file") >>"$OUT/logs/$TAG.log" 2>&1 || fail "step-failed"
-      rec=(run="$RUN_ID" commit="$COMMIT" app="$app" display=phone lang="$LANG_ID" nn="$nn" scene="$s")
+      shot_commit "$REPO" "$COMMIT" "$pre"
+      [ -z "$SHOT_REFUSED" ] || fail "$SHOT_REFUSED"
+      rec=(run="$RUN_ID" commit="$SHOT_COMMIT" app="$app" display=phone lang="$LANG_ID" story="$story" nn="$nn" scene="$s")
       if [ -f "$OUT/raw/.failed" ] || [ ! -f "$file" ]; then
         # Never in the set: rejected/, named for the first reason.
         [ -f "$OUT/raw/.failed" ] || fail no-shot
@@ -894,7 +905,7 @@ done
 
 # The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
 say "sets (run $RUN_ID, $COMMIT)"
-assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: more than one commit, or a dirty tree)")
+assemble_sets "$MANIFEST" "$OUT" || FAILED+=("sets: not for upload (NOT-FOR-UPLOAD.txt: a story scene missing, more than one run or commit, or a dirty tree)")
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2
