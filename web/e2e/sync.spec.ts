@@ -27,8 +27,10 @@ const BUNDLED = /Using the timetable built into this site on \w{3} \w{3} \d+\.$/
  */
 async function firstVisit(page: Page, extra: MockOptions = { missingDays: true }, o: { blockBundled?: boolean } = {}) {
   const at = Date.parse(mondayInSnapshot());
-  // The mock's coverage is the bundled timetable's, so both cover `at`.
-  const mock: MockOptions = { coverage: SNAPSHOT_SIDECAR.coverage, ...extra };
+  // The mock's coverage is the bundled timetable's, so both cover `at`. Its live updates, when
+  // asked for, are from a minute before `at`, whichever Monday the bundled timetable gives.
+  const realtimeAt = mondayInSnapshot().replace("T16:48:", "T16:47:");
+  const mock: MockOptions = { coverage: SNAPSHOT_SIDECAR.coverage, realtimeAt, ...extra };
   const snapshotHits: string[] = [];
   page.on("request", (r) => r.url().endsWith(SNAPSHOT_PATH) && snapshotHits.push(r.url()));
   if (o.blockBundled) await blockSnapshot(page);
