@@ -3,15 +3,12 @@ import Testing
 
 @testable import WhenBoatKit
 
-// Review 2026-12-06 b (release blockers, item 7): App Transport Security's
-// `NSAllowsLocalNetworking` was `true` in every configuration of WhenBoat,
-// the watch app and Woodstock. The first fix made it a build setting
-// (`YES` for Debug, `NO` otherwise), which reaches the built Info.plist as a
-// string, and ATS doesn't read the string `NO` as false: measured on macOS
-// 27.2, `<false/>` blocks plain http to `localhost` and a `.local` host while
-// `<string>NO</string>`, `<string>YES</string>`, `<true/>` and no key at all
-// let it through (third review 2026-12-06). So the key did nothing in either
-// configuration. It is gone: no Info.plist carries an ATS exception.
+// No Info.plist carries an App Transport Security exception. A build setting
+// reaches the built Info.plist as a string, and ATS doesn't read the string
+// `NO` as false: measured on macOS 27.2, `<false/>` blocks plain http to
+// `localhost` and a `.local` host while `<string>NO</string>`,
+// `<string>YES</string>`, `<true/>` and no key at all let it through. So
+// `NSAllowsLocalNetworking` as a per-configuration setting does nothing.
 
 @Suite("Project configuration")
 struct ProjectConfigTests {

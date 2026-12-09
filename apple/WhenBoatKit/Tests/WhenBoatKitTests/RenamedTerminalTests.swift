@@ -3,11 +3,10 @@ import Testing
 
 @testable import WhenBoatKit
 
-// Review 2026-12-06 b, finding 1 (parity with the web board's `resolveSaved`):
-// a terminal renamed since a commute was saved. The catalog lists the old id
-// in `retired` with its `replacedBy`; the apps decoded that and never used it,
-// so the commute silently dropped to the browsing defaults (another pair,
-// 10 + 5 minutes).
+// A terminal renamed since a commute was saved (as the web board's
+// `resolveSaved`). The catalog lists the old id in `retired` with its
+// `replacedBy`; without following it, the commute would drop to the browsing
+// defaults (another pair, 10 + 5 minutes).
 
 @Suite("A renamed terminal")
 struct RenamedTerminalTests {
@@ -59,8 +58,7 @@ struct RenamedTerminalTests {
 
     /// The saved commute keeps answering after the rename: the same pair
     /// under its new id, with the commute's own minutes, way of getting there
-    /// and caption. It used to show the first pair in the catalog with the
-    /// browsing 10 + 5.
+    /// and caption, never the catalog's first pair with the browsing 10 + 5.
     @Test func aSavedCommuteFollowsTheRename() throws {
         let store = try Self.store(retired: [.init(id: "alameda-point", replacedBy: "alameda-seaplane")])
         let state = try #require(ClockState.make(settings: Self.settings, store: store, now: Self.now, deviceTimeZone: DemoData.zone))
@@ -90,10 +88,9 @@ struct RenamedTerminalTests {
         s.browsing = true
         let browsing = try #require(ClockState.make(settings: s, store: store, now: Self.now, deviceTimeZone: DemoData.zone))
         #expect(browsing.from.id == "alameda-seaplane" && browsing.to.id == "sf-ferry-building")
-        // A pair asked for by its old id (a tapped alert, an intent's route). Third review
-        // 2026-12-06: the pair asked for is one neither the browsed pair nor the fallback for
-        // an unknown terminal (the catalog's first pair) gives, so this fails without the
-        // override being followed.
+        // A pair asked for by its old id (a tapped alert, an intent's route). Neither the
+        // browsed pair nor the fallback for an unknown terminal (the catalog's first pair)
+        // gives it, so this fails without the override being followed.
         let third = try #require(store.terminals?.terminals.first { $0.id == "oakland" })
         let fallback = try #require(
             ClockState.make(
@@ -108,7 +105,7 @@ struct RenamedTerminalTests {
         #expect(asked.route == .init(from: third.id, to: "alameda-seaplane"))
     }
 
-    // MARK: The surfaces that plan with the commute (third review 2026-12-06)
+    // MARK: The surfaces that plan with the commute
 
     /// An App Intent's minutes for a pair (`IntentContext.plan`, which is
     /// `UserSettings.plan`): the pair is asked for by its current ids, and a
@@ -119,7 +116,7 @@ struct RenamedTerminalTests {
         let evening = s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: store.terminals)
         #expect(evening == DemoData.commute.plan(.evening))
         #expect(s.plan(from: "alameda-seaplane", to: "sf-ferry-building", catalog: store.terminals) == DemoData.commute.plan(.morning))
-        // Without the catalog (or before the fix) the commute never matched: the browsing 10 + 5.
+        // Without the catalog the commute never matches: the browsing 10 + 5.
         let browsing = Plan(accessMinutes: s.browseAccessMinutes, marginMinutes: s.browseMarginMinutes, placeLabel: nil)
         #expect(s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: nil) == browsing)
         #expect(evening != browsing)
@@ -158,7 +155,7 @@ struct RenamedTerminalTests {
         #expect(!scheduler.contains("HeadsUpPlanner.plan("))
     }
 
-    // MARK: Armed reminders (third review 2026-12-06)
+    // MARK: Armed reminders
 
     /// A reminder armed for the first boat at least half an hour ahead on
     /// `from` → `to` as the timetable names them now, saved as it was before
@@ -225,7 +222,7 @@ struct RenamedTerminalTests {
         // Delivery judges it on the same board, and re-keys the same way.
         let shown = ReminderPlanner.deliver(saved, following: store.terminals, now: saved.fireAt, style: .h12, board: lookup)
         #expect(shown.action == .show && shown.rekey == rekey)
-        // The boat has gone: nothing, as for any reminder (it used to be shown: no board, so "keep").
+        // The boat has gone: nothing, as for any reminder (not "keep" for want of a board).
         let late = WBTime.parse(sailing.scheduledDeparture)!.addingTimeInterval(60)
         let lateOut = ReminderPlanner.deliver(saved, following: store.terminals, now: late, style: .h12) {
             store.board(from: $0, to: $1, windowStart: saved.serviceDate, days: 2, now: late)

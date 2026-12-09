@@ -1,18 +1,15 @@
 import Foundation
 
-// The time to the terminal (docs/domain/commute-model.md section 3, a DRAFT
-// built on its recommended defaults): the rider's pace on the estimate, the
+// The time to the terminal (docs/domain/commute-model.md section 3): the
+// rider's pace on the estimate, the
 // floor it can never go below, the way of getting there, the usual time, the
 // buffer and whether the rider is at the terminal. Pure functions with the
 // injected `now`. Pinned by service/fixtures/pace/cases.json; the hold is in
 // PaceHold.swift and the strings in PaceText.swift.
 //
-// Additive: these take today's band and plan values as inputs, and nothing
-// in the answer engine calls them yet.
-//
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `Pace.steps` (open
-// question 1), `Pace.gettingThere` (question 6) and `PaceConstants` (the
-// tuning). A later pick edits those tables, not the rules.
+// Each open choice lives in one place: `Pace.steps` (open question 1),
+// `Pace.gettingThere` (question 6) and `PaceConstants` (the tuning).
+// Changing a choice edits those tables, not the rules.
 
 /// One step of `Your pace`.
 public struct PaceStep: Hashable, Sendable {
@@ -28,7 +25,7 @@ public struct PaceStep: Hashable, Sendable {
 }
 
 /// How the rider gets to the terminal: four explicit choices. `Walk or
-/// drive` (`auto`) was removed in 1.1 (decision 2026-12-08); a stored
+/// drive` (`auto`) was removed in 1.1; a stored
 /// `auto` is migrated to walk once (`SettingsCodec`), and reads as walk here.
 public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
     case walk, bike, drive, other
@@ -36,8 +33,8 @@ public enum GettingThere: String, Codable, Hashable, Sendable, CaseIterable {
     /// A setting this build doesn't know is the walk (`auto` included): WhenBoat never assumes a car.
     public init(setting: String) { self = Self(rawValue: setting) ?? .walk }
 
-    /// The way of getting to one terminal (pace/cases.json `gettingThereFor`;
-    /// decision 2026-12-08, "Yes, per terminal"): the terminal's own
+    /// The way of getting to one terminal (pace/cases.json `gettingThereFor`):
+    /// the terminal's own
     /// choice, else the app-wide setting, the default. Either way a value
     /// this build doesn't know is the walk, and a terminal's own unknown value
     /// never falls through to the default.
@@ -61,7 +58,7 @@ public struct GettingThereOption: Hashable, Sendable {
     public var isDefault: Bool
 }
 
-/// The pinned tuning (`pace/cases.json` `constants`; all UNVERIFIED).
+/// The pinned tuning (`pace/cases.json` `constants`).
 public enum PaceConstants {
     /// What the fix's age adds to a floor.
     public static let agePadMinutes = 3
@@ -72,7 +69,7 @@ public enum PaceConstants {
     public static let usualDates = 5
     /// `Arrive early` on a new install, Reset, or settings without the key (WhenBoat).
     public static let bufferDefaultMinutes = 5
-    /// Woodstock's own: its short shuttle needs little, so 2 (decision 2026-12-07).
+    /// Woodstock's own: its short shuttle needs little, so 2.
     public static let woodstockBufferDefaultMinutes = 2
     public static let bufferMinMinutes = 0
     public static let bufferMaxMinutes = 30
@@ -201,7 +198,7 @@ public enum Pace {
     }
 
     /// `From {terminal}`: which terminal Settings' `Getting there` applies to
-    /// (pace/cases.json `gettingThereFrom`; per terminal since 2026-12-08).
+    /// (pace/cases.json `gettingThereFrom`).
     public static func gettingThereFrom(_ terminalName: String, lang: String) -> String {
         L10n.tr(lang, "gettingThere.from", ["terminal": terminalName])
     }

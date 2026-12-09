@@ -6,7 +6,7 @@ import Foundation
 // memory only: nothing here logs, prints or stores, and every type that holds
 // something location-derived prints redacted (`LiveTripRunTests`).
 
-/// Decision 2026-12-06: location only during an active trip. One check,
+/// Location only during an active trip. One check,
 /// run at every launch and before every fix is used. Location may go on only
 /// when it returns nil.
 public enum LiveTripGate {
@@ -242,7 +242,7 @@ public struct LiveTripSession: Sendable, LocationRedacted {
     }
 }
 
-/// Features built but held back until decided (docs/domain/live-activity.md
+/// Features built but switched off (docs/domain/live-activity.md
 /// "Open decisions").
 public enum LiveFeatures {
     /// Woodstock's next-shuttle countdown (decision 13a): off while

@@ -148,8 +148,8 @@ struct AppLogicTests {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    /// The panel's `Remind me to leave` on a day with no more boats (parity
-    /// review 2026-12-07, as Android's `NoBoatsTodayPanelTest`): WhenBoat
+    /// The panel's `Remind me to leave` on a day with no more boats (as
+    /// Android's `NoBoatsTodayPanelTest`): WhenBoat
     /// offers the next boat's on `No more boats today` and `No boats today`,
     /// and on `Timetable unverified` when the engine names a next boat (as
     /// Android's `remindable`; docs/domain/commute-model.md); Woodstock's

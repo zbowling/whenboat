@@ -9,8 +9,7 @@ import Testing
 /// "Colors"): every word and glyph measured against the ground it is drawn on,
 /// in every place, appearance and contrast setting, for both apps; and every
 /// color a plain value, so no part of the activity can resolve in another
-/// appearance than the rest (build 4's dark Live Activity was unreadable
-/// that way).
+/// appearance than the rest (a mixed appearance is unreadable).
 @Suite("Live Activity palette")
 struct LivePaletteTests {
     struct Case: CustomStringConvertible {

@@ -3,8 +3,7 @@ import Testing
 
 @testable import WhenBoatKit
 
-// Code review findings 6 and 7: the reminder scheduler and the OS's queue of
-// pending alerts (ReminderQueue, ReminderPlanner.merge).
+// The reminder scheduler and the OS's queue of pending alerts (ReminderQueue, ReminderPlanner.merge).
 
 /// The OS queue, in memory: pending requests by identifier, in the order
 /// the OS received them. `refuse` makes every `add` throw.
@@ -50,11 +49,11 @@ struct ReminderQueueTests {
             accessMinutes: minutes, marginMinutes: 5, sound: .horn, timeZone: zone)
     }
 
-    // MARK: Finding 6
+    // MARK: A refused request
 
     /// Editing an armed reminder: the OS refuses the new request, so the
-    /// alert that was armed must still be pending, unchanged (it was removed
-    /// before the replacement was accepted).
+    /// alert that was armed must still be pending, unchanged (never removed
+    /// before the replacement is accepted).
     @Test func aRefusedReplacementKeepsTheArmedAlert() async {
         let queue = FakeAlertQueue()
         let old = Self.reminder("T1720", departs: "17:20", fires: "17:00")
@@ -97,7 +96,7 @@ struct ReminderQueueTests {
         #expect(await queue.pending() == [headsUp.key])
     }
 
-    // MARK: Finding 7
+    // MARK: A change while reconcile awaits the OS
 
     /// The rider removes a reminder while reconcile awaits the OS, and
     /// reconcile kept it (re-submitting the request it found lost): it stays
@@ -143,14 +142,14 @@ struct ReminderQueueTests {
         #expect(Set(m.withdraw) == [a.key, renamed.key])
     }
 
-    // MARK: Code review 2026-12-06, finding 4
+    // MARK: Another scheduler's change
 
     /// Siri or Shortcuts re-arms the same sailing with 25 min (its own
     /// scheduler, the same saved reminders) while the app's refresh awaits
     /// the OS in reconcile, and reconcile kept the saved alert, placing its
     /// request again. The rider's 4:50 alert stands, in the saved list and
-    /// the OS queue; the app's scheduler used to put back 5:00, since only its
-    /// own edits counted.
+    /// the OS queue; the app's scheduler never puts back 5:00, because every
+    /// scheduler's edits count.
     @Test func anEditByAnotherSchedulerDuringReconcileIsKept() throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -193,11 +192,11 @@ struct ReminderQueueTests {
         #expect(app.armed == [b])
     }
 
-    /// Review of the finding 4 fix: Siri re-arms a sailing (4:50, then 4:45)
-    /// after the app's reconcile merged but before its resubmit reached that
-    /// key. The app's late request for the merged 4:50 used to land last under
-    /// the same identifier, so the alert sounded 5 min after the rider's time.
-    /// The resubmit leaves a key changed after the merge to its writer.
+    /// Siri re-arms a sailing (4:50, then 4:45) after the app's reconcile
+    /// merged but before its resubmit reached that key. A late request for
+    /// the merged 4:50 landing last under the same identifier would sound the
+    /// alert 5 min after the rider's time, so the resubmit leaves a key
+    /// changed after the merge to its writer.
     @Test func aResubmitLeavesAKeyReArmedAfterTheMergeToItsWriter() async throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -255,10 +254,10 @@ struct ReminderQueueTests {
         #expect(placed.isEmpty, "already due")
     }
 
-    /// Review of the finding 4 fix: `noteChanged`, `put` and `remove` were a
-    /// read-modify-write of one defaults value with nothing between writers,
-    /// so the app and the widget extension could each read version N and
-    /// write N+1, and one change (Siri's) was lost to the next reconcile.
+    /// `noteChanged`, `put` and `remove` are a read-modify-write of one
+    /// defaults value. Unlocked, the app and the widget extension could each
+    /// read version N and write N+1, and one change (Siri's) would be lost to
+    /// the next reconcile.
     /// Two writers, each with its own defaults object and the same lock file
     /// (as the two processes have), on two threads: nothing is lost.
     @Test func twoWritersNeverLoseAChange() throws {

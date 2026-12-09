@@ -6,7 +6,7 @@ import Foundation
 public enum DemoData {
     public static let zone = "America/Los_Angeles"
     public static let screenshotInstant = WBTime.parse("2026-12-07T16:48:00-08:00")!
-    /// Woodstock's screenshot instant: Tue 2026-12-08 5:04 PM, the approved
+    /// Woodstock's screenshot instant: Tue 2026-12-08 5:04 PM, the
     /// study's moment (a Monday has no water shuttle).
     public static let waterShuttleInstant = WBTime.parse("2026-12-08T17:04:00-08:00")!
 
@@ -157,7 +157,7 @@ public enum DemoData {
         }
     }
 
-    /// Woodstock's demo choices on the water shuttle: the approved study's
+    /// Woodstock's demo choices on the water shuttle: the study's
     /// 8 minutes to each dock and a 2 minute margin, Towards Oakland.
     public static func waterShuttleSettings(_ s: UserSettings) -> UserSettings {
         let pair = FixedPair.waterShuttle

@@ -24,8 +24,8 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
     /// to travel time`); nil when the minutes already include it or it was
     /// never asked. The footnote names it (` + 20 min parking`) and the
     /// estimate from location takes it in place of the terminal's usual
-    /// parking (travel-time.md "Lookup", `parking`; code review 2026-12-06
-    /// finding 2). Older saved windows read as nil.
+    /// parking (travel-time.md "Lookup", `parking`). Older saved windows
+    /// read as nil.
     public var parkingMinutes: Int?
 
     public init(
@@ -77,15 +77,14 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
 
     /// The editor's `Travel time`: `minutes` of travel, and a drive's own
     /// parking stays on top of it, so stepping the travel time down never
-    /// eats into the parking (it used to leave `Drive 0 min + 15 min
-    /// parking`; review 2026-12-06 b, finding 2).
+    /// eats into the parking (never `Drive 0 min + 15 min parking`).
     ///
     /// Any other way of getting there has no parking in its minutes. One
     /// kept from a drive (`changingMode` keeps it for a mis-tap) stops
     /// applying once the rider changes the minutes there: they are the
-    /// rider's whole minutes now, and switching back to Drive with the old
-    /// parking still attached gave `Drive 0 min + 10 min parking` (12 + 20,
-    /// Walk, down to 10, Drive; third review 2026-12-06).
+    /// rider's whole minutes now. Switching back to Drive with the old
+    /// parking still attached would give `Drive 0 min + 10 min parking`
+    /// (12 + 20, Walk, down to 10, Drive).
     public func settingTravelMinutes(_ minutes: Int) -> Self {
         var w = self
         if mode != .drive {
@@ -103,8 +102,7 @@ public struct CommuteWindow: Codable, Hashable, Sendable {
     /// changes it (the whole minutes follow), or clears it with nil (the
     /// minutes go back to the travel time alone, and a drive's band takes the
     /// terminal's usual parking again). Any other way of getting there is
-    /// unchanged. After `Add to travel time` there used to be no way to do
-    /// either short of deleting the commute.
+    /// unchanged.
     public func settingParking(_ minutes: Int?) -> Self {
         guard mode == .drive, parkingMinutes != nil else { return self }
         var w = self

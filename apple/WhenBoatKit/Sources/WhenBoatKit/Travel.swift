@@ -33,7 +33,7 @@ public enum TravelMode: String, Codable, Hashable, Sendable, CaseIterable {
     public func noun(_ lang: String) -> String { L10n.tr(lang, "mode.\(rawValue)") }
 }
 
-/// The pinned tuning (`travel/cases.json` `constants`; all UNVERIFIED).
+/// The pinned tuning (`travel/cases.json` `constants`).
 public enum TravelConstants {
     public struct Layer: Sendable {
         /// A band is usable while `now − observedAt ≤ maxAge` (inclusive).

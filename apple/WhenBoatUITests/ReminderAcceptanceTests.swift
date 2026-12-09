@@ -559,10 +559,9 @@ final class TimetableConnectionTests: XCTestCase {
 
 /// Reset puts every choice back to its default and stores that at once, and
 /// Settings says nothing about route counts: no telemetry in v1
-/// (decision 2026-12-06, `Telemetry.available` is false), so no switch, no
-/// footer, no Reset sentence and no line in the privacy summary. `Arrive
-/// early` goes from its default 5 min to 6, then Reset: 5 again (the default
-/// since 2026-12-07), and still 5 on the next launch. Real data, on whatever the simulator holds: a Reset
+/// (`Telemetry.available` is false), so no switch, no footer, no Reset
+/// sentence and no line in the privacy summary. `Arrive early` goes from its
+/// default 5 min to 6, then Reset: 5 again, and still 5 on the next launch. Real data, on whatever the simulator holds: a Reset
 /// first gives the known defaults.
 @MainActor
 final class SettingsResetTests: XCTestCase {

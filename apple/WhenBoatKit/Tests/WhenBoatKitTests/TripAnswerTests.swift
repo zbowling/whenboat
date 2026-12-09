@@ -219,7 +219,7 @@ struct TripHereTests {
 
     /// A drive trip's band is the main screen's for the same fix: both plan
     /// with the table's park-and-walk, and a migrated rider's stored
-    /// browse-era parking is never read (parity review 2026-12-07; Android
+    /// browse-era parking is never read (as Android's
     /// `LiveTripTest.aDriveTripPlansWithTheMainScreensParking`).
     @Test func aDriveTripPlansWithTheMainScreensParking() async throws {
         let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")

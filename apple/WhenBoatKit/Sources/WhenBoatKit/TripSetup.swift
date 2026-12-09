@@ -1,7 +1,7 @@
 import Foundation
 
-// Migration from today's commutes (docs/domain/commute-model.md section 8, a
-// DRAFT built on its recommended defaults): the saved commutes, the browse
+// Migration from the saved commutes (docs/domain/commute-model.md section 8):
+// the saved commutes, the browse
 // settings and Woodstock's dock times become the seed, the typed times, the
 // buffer and the way of getting there. Pure: no clock, no catalog, no files.
 //
@@ -26,8 +26,8 @@ public struct TerminalTime: Codable, Hashable, Sendable {
     /// mixed walk-and-drive commuter would otherwise lose the line on the
     /// drive leg (or gain it on the walk leg). Encoded only when true.
     public var drove: Bool
-    /// The rider's way of getting to this terminal (per terminal since
-    /// 2026-12-08): the mode row and Settings write it for the trip's FROM.
+    /// The rider's way of getting to this terminal: the mode row and
+    /// Settings write it for the trip's FROM.
     /// Nil: the app-wide `gettingThere`, the default (`GettingThere(own:default:)`).
     /// A value this build doesn't know is kept as stored and read as walk.
     public var gettingThere: String?
@@ -183,7 +183,7 @@ public enum TripSetup {
 
     public static let headsUpRetired = "headsUpRetired"
 
-    /// The one-time note after the move from commutes (UI label, approved copy):
+    /// The one-time note after the move from commutes (UI label, spec copy):
     /// the same words as Android's dialog and the web board's Settings
     /// (commute-model.md "Cross-platform parity").
     public struct Note: Hashable, Sendable, Identifiable {
@@ -308,8 +308,8 @@ public enum TripSetup {
             gettingThere = .drive
             asked = true
         } else if modes.contains(.drive) {
-            // A mix: a terminal whose walk and drive legs all drove gets its own Drive (per terminal since
-            // 2026-12-08: a rider may drive to Seaplane and walk from the Ferry Building); one walked to as well
+            // A mix: a terminal whose walk and drive legs all drove gets its own Drive (a rider may
+            // drive to Seaplane and walk from the Ferry Building); one walked to as well
             // stays on the default walk, with the line from `drove`.
             var drives: [String: Bool] = [:]
             for c in legacy.commutes {
@@ -338,8 +338,7 @@ public enum TripSetup {
 
 extension TripSetup {
     /// A stored app-wide `Getting there` in the per-terminal model
-    /// (migration/cases.json `gettingThere`; decision 2026-12-08, "Yes,
-    /// per terminal"). A stored `auto` (`Walk or drive`, removed in 1.1): the
+    /// (migration/cases.json `gettingThere`). A stored `auto` (`Walk or drive`, removed in 1.1): the
     /// default becomes walk, and every terminal the rider has driven to
     /// (`drove`, or a look in the trip memory that used the drive estimate)
     /// with no way of its own gets Drive. Any other value is the default as

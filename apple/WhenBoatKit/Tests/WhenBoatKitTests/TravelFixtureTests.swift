@@ -190,7 +190,7 @@ struct ReminderSheetTests {
     static var targetCases: Any? { (doc["remindTarget"] as! [String: Any])["cases"] }
     static var cannotCases: Any? { (doc["sheetCannot"] as! [String: Any])["cases"] }
 
-    /// The sheet's cannot line (review 2026-12-06, S1): a row saying `can't walk there in time`
+    /// The sheet's cannot line: a row saying `can't walk there in time`
     /// must not open a sheet saying `Time to leave now`.
     @Test(arguments: StyledCase.all(Fixtures.ids(cannotCases)))
     func cannotLine(_ sc: StyledCase) throws {

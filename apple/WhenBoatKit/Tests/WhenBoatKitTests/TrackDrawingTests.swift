@@ -243,8 +243,7 @@ struct TrackDrawingTests {
         }
     }
 
-    /// The label draws the engine's glyph before its words (decision
-    /// 2026-12-07): the warning triangle, as wide as about one em, and the
+    /// The label draws the engine's glyph before its words: the warning triangle, as wide as about one em, and the
     /// lane's `glyphEms` allowance covers it and the space after it at the
     /// default size and at the AX2 cap, so the reserved lane is never short.
     @MainActor

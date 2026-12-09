@@ -46,9 +46,9 @@ final class TerminalChoiceTests: XCTestCase {
         XCTAssertEqual(TerminalChoice.destinations(from: "", in: catalog), [])
     }
 
-    /// The bug this pins: San Francisco → Alameda Seaplane on screen, From
-    /// changed to Larkspur. To used to stay `alameda-seaplane` behind a blank
-    /// row, and Show departures gave `No boats today` for a pair nobody runs.
+    /// San Francisco → Alameda Seaplane on screen, From changed to Larkspur.
+    /// To must not stay `alameda-seaplane` behind a blank row, where Show
+    /// departures would give `No boats today` for a pair nobody runs.
     func testChoosingLarkspurSelectsItsOnlyDestination() {
         XCTAssertEqual(TerminalChoice.destination("alameda-seaplane", from: "larkspur", in: catalog), "sf-ferry-building")
         XCTAssertEqual(TerminalChoice.destination("", from: "sausalito", in: catalog), "sf-ferry-building")

@@ -9,8 +9,7 @@ import Testing
 // watch follow, the trip a surface shows, and the answer with the usual time,
 // the buffer and the pace. The rules themselves are pinned by the shared
 // fixtures (`TripFixtureTests`, `PaceFixtureTests`, `NearFixtureTests`); the
-// migration and the decision have no fixture yet, so these follow the spec by
-// hand.
+// migration and the decision have no fixture, so these follow the spec.
 
 enum TripWiring {
     static let zone = DemoData.zone
@@ -401,7 +400,7 @@ struct TripFileTests {
             row.spoken
                 == "Seaplane to Ferry Building, 6:45 to 7:00 AM, boat around 7:15 AM, nearest Seaplane, 12 minute walk away, you picked this."
         )
-        // A floor below the estimate has no unexplained second number (its words are approved copy still to be written).
+        // A floor below the estimate has no unexplained second number (it has no words; commute-model.md "Trip memory").
         var floored = entry
         floored.est = TripEstimate(mode: .walk, hi: 36, floor: 18)
         let f = TripMemoryText.row(floored, index: 3, name: { $0 }, appName: "WhenBoat", timeZone: TripWiring.zone, style: .h12)
@@ -481,12 +480,11 @@ struct TripSurfaceTests {
         #expect(fresh.plan.accessMinutes == PaceConstants.defaultMinutes && fresh.plan.marginMinutes == 5)
     }
 
-    /// Review 2026-12-07 a, finding 3: a terminal renamed before or after
-    /// the update keeps the rider's typed time on every path (the main
-    /// screen and the decision read `usualTime(…, catalog:)`; widgets, the
-    /// watch and intents `TripSurface`), and a remembered trip under the old
-    /// id teaches the new one. Before, the main screen and the decision read
-    /// 10 for a typed 25, so the leave-by moved 15 minutes later.
+    /// A terminal renamed before or after the update keeps the rider's typed
+    /// time on every path (the main screen and the decision read
+    /// `usualTime(…, catalog:)`; widgets, the watch and intents
+    /// `TripSurface`), and a remembered trip under the old id teaches the new
+    /// one. Reading 10 for a typed 25 would move the leave-by 15 minutes later.
     @Test func aRenamedTerminalKeepsItsTypedTimeEverywhere() throws {
         let store = try RenamedTerminalTests.store(retired: [.init(id: "alameda-point", replacedBy: TripWiring.home)])
         let catalog = store.terminals
@@ -535,8 +533,7 @@ struct TripSurfaceTests {
 
     static func today(_ now: Date) -> String { WBTime.localDate(now, TripWiring.zone) }
 
-    /// Review 2026-12-07 a, finding 4: after the update and before the app
-    /// first runs, a widget follows the migrated commute: out in the
+    /// After the update and before the app first runs, a widget follows the migrated commute: out in the
     /// morning, home in the evening (as it did before the update).
     @Test func beforeTheFirstOpenAWidgetFollowsTheMigratedCommute() throws {
         let s = try TripWiring.migrated(TripWiring.commuter)

@@ -1,17 +1,14 @@
 import Foundation
 
-// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2, a
-// DRAFT built on its recommended defaults): the shapes, the captions, the
+// Which trip is on screen (docs/domain/commute-model.md sections 1 and 2):
+// the shapes, the captions, the
 // manual pick, the default destination, the last departure, the one spoken
 // announcement and setup. `TripChooser.choose` itself is in
 // TripChooser.swift. Pure, with the injected `now`; every date and time of
 // day is the terminal's (`timeZone`), never the device's. Pinned by
 // service/fixtures/trip/cases.json.
 //
-// Additive: nothing here is called by the apps yet, and the old direction
-// rule stays beside it until the cleanup step.
-//
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE EACH: `TripConstants`
+// Each open choice lives in one place: `TripConstants`
 // (TripMemory.swift) and `TripCaption` (open question 8).
 
 public struct TripPair: Codable, Hashable, Sendable {

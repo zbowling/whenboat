@@ -6,7 +6,7 @@ public extension Text {
     /// `.tracking(_:)` and `.kerning(_:)` also take their amount off the last
     /// glyph's advance. A negative amount then pulls the text's frame into that
     /// glyph's ink, and SwiftUI clips a text's drawing to its frame: the `8` of
-    /// `Leave in 18 min` lost its right edge (iPhone, Woodstock TestFlight build 1).
+    /// `Leave in 18 min` loses its right edge on iPhone.
     /// Here the last glyph keeps its whole advance, so its ink stays inside the
     /// frame, and the tightness between the glyphs is the same. The frame is
     /// `-tracking` wider than `.tracking(_:)` made it; where something sits to
@@ -14,8 +14,8 @@ public extension Text {
     ///
     /// The same holds for the last glyph of every line of a text that wraps:
     /// a wrapped text's frame is the width it was offered, and a line that
-    /// only just fits by its tracked width ended inside its last glyph's ink
-    /// (review 2026-12-06 b). So a character before a space or a line break
+    /// only just fits by its tracked width would end inside its last glyph's
+    /// ink. So a character before a space or a line break
     /// keeps its whole advance too, and the space takes that amount as well
     /// as its own: on one line the text is exactly as tight as before.
     ///

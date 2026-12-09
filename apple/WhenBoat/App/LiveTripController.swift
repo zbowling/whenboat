@@ -7,8 +7,8 @@ import WhenBoatKit
 /// WhenBoat on iPhone and iPad. A rider's tap in the reminder sheet or on the
 /// leave alert's `On my way` action starts a trip on the boat's Live
 /// Activity; no URL, widget, intent or background task ever starts one
-/// (`HereChecksTests`). With location (decision 2026-12-06: an active
-/// trip only, iPhone only, When In Use only), each fix passes `LiveTripGate`
+/// (`HereChecksTests`). With location (an active trip only, iPhone only,
+/// When In Use only), each fix passes `LiveTripGate`
 /// first, is evaluated at most every 20 s, and posts only when a word
 /// changes, a claim needs renewing, or the trip's one alert goes. The bands
 /// and the pending "can't" live in `LiveTripSession`, in memory only: never

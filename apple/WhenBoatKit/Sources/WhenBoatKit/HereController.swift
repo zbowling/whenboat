@@ -61,7 +61,7 @@ public final class HereController {
     /// of getting there (it picks the accuracy and the re-fix time) and a
     /// drive's parking. Nil while it shows a commute window that bikes, takes
     /// transit or says other: no estimate, so no fix is asked for and no re-fix
-    /// waits (code review 2026-12-06 finding 7). Before the screen's first
+    /// waits. Before the screen's first
     /// state it is not known (`routeKnown`), and nothing is asked: a show then
     /// would otherwise ask for a walk's fix for a commute that bikes.
     @ObservationIgnored var route: Route?
@@ -394,8 +394,7 @@ public final class HereController {
     /// precise grant, a route with an estimate (never bike, transit or other)
     /// and a table that has the route's terminal: without its entry there is
     /// no band to work out, so no position is asked for (as on Android,
-    /// `HereSession.attempt`; it used to ask at every show and pull to
-    /// refresh; review 2026-12-06 b, finding 7). A `rough` fix gets one retry
+    /// `HereSession.attempt`). A `rough` fix gets one retry
     /// at the best accuracy, and so does, when finding the terminal, a fix
     /// over 30 m near close terminals (`wantsPrecise`, which `nearHold` would
     /// count for nothing). The more accurate of the two is kept (the retry on

@@ -3,11 +3,10 @@ import Foundation
 /// Anonymous route counts (`POST /v1/telemetry`, docs/privacy/telemetry.md):
 /// at most one event per terminal pair per day, no identifiers.
 ///
-/// **Off in v1.** `Telemetry.available` is the build-time flag. Decision
-/// 2026-12-06: "No telemetry in v1; opt-in later". While it is false, no
-/// surface shows the switch or any copy about route counts, and `routeUsed`
-/// neither writes a marker nor makes a request, whatever the stored settings
-/// say. A later version may turn it on, as opt-in only:
+/// **Off in v1.** `Telemetry.available` is the build-time flag. While it is
+/// false, no surface shows the switch or any copy about route counts, and
+/// `routeUsed` neither writes a marker nor makes a request, whatever the
+/// stored settings say. If it is turned on, it is opt-in only:
 /// `UserSettings.shareRouteCounts` is off until the rider turns it on.
 public actor Telemetry {
     /// The build-time flag for anonymous route counts. False in v1: nothing is

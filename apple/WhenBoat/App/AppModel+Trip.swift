@@ -25,7 +25,7 @@ extension AppModel {
         case fallback(FallbackLine?)
     }
 
-    /// The one line above the fallback list (approved copy, commute-model.md "What each answer does").
+    /// The one line above the fallback list (spec copy, commute-model.md "What each answer does").
     enum FallbackLine: Hashable {
         case approximate, noFix, far
     }
@@ -530,7 +530,7 @@ extension AppModel {
     /// The way the mode row shows: `Bus or another way` at a FROM the rider
     /// reaches their own way (the engine treats it as `other` whatever the
     /// setting says, and the journey line says so), else the way of getting to
-    /// FROM (its own choice, else the default; per terminal since 2026-12-08).
+    /// FROM (its own choice, else the default).
     var shownGettingThere: GettingThere {
         state.map { shownGettingThere(from: $0.from.id) } ?? GettingThere(setting: settings.gettingThere)
     }
@@ -588,6 +588,6 @@ struct TripScreen {
 }
 
 enum TripFirstFrame {
-    /// The first frame's wait for the first fix before the caption shows (UNVERIFIED tuning).
+    /// The first frame's wait for the first fix before the caption shows (tuning).
     static let milliseconds = 1_000
 }

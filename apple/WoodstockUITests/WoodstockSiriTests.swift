@@ -4,7 +4,7 @@ import XCTest
 import AppIntentsTesting
 #endif
 
-/// Woodstock's two App Shortcuts (build 4; docs/domain/siri.md):
+/// Woodstock's two App Shortcuts (docs/domain/siri.md):
 /// exactly its own two intents, and "When's the next shuttle?" runs in the
 /// app the way Siri runs it. Its words (both ways, the shown one first) are
 /// pinned by the siri fixtures and `IntentAnswersTests`. The Siri tip is in

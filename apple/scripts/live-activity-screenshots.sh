@@ -2,17 +2,17 @@
 # The Live Activity (docs/domain/live-activity.md) on a fresh iPhone 17
 # simulator, demo mode: each state on the Lock Screen and in the Dynamic
 # Island (compact, then expanded), after the button flow (`On my way` →
-# `Stop`) and Woodstock's check that it offers none yet (decision 13a is
-# still open). Every state in light and again in dark; with Increase
-# Contrast on, the countdown and the busiest trip in light and every trip in
-# dark; the appearance switched while it runs (`light-to-dark`,
-# `dark-to-light`); then 24-hour time, and the countdown and every trip at
-# the largest text the activity allows (xxLarge). `ONLY=light|dark|switch|more`
-# runs one of those sets after the button flows. Each state must show its
-# words on the Lock Screen (`TEST_RUNNER_WB_LIVE_EXPECT`): one that doesn't
-# is tried again, and the script exits 1 naming any that never did. The system timers run on
-# the real clock from each state's instant; the status bar (and the Lock
-# Screen's clock) is pinned to it. Screenshots land in
+# `Stop`) and Woodstock's check that it offers none (decision 13a). Every
+# state in light and again in dark; with Increase Contrast on, the countdown
+# and the busiest trip in light and every trip in dark; the appearance
+# switched while it runs (`light-to-dark`, `dark-to-light`); then 24-hour
+# time, and the countdown and every trip at the largest text the activity
+# allows (xxLarge). `ONLY=light|dark|switch|more` runs one of those sets after
+# the button flows. Each state must show its words on the Lock Screen
+# (`TEST_RUNNER_WB_LIVE_EXPECT`): one that doesn't is tried again, and the
+# script exits 1 naming any that never did. The system timers run on the real
+# clock from each state's instant; the status bar (and the Lock Screen's
+# clock) is pinned to it. Screenshots land in
 # build/live-activity-screenshots/<state>/.
 #
 #   apple/scripts/live-activity-screenshots.sh          # creates, runs, deletes the simulator
@@ -145,7 +145,7 @@ hc() {
   fi
   xcrun simctl ui "$phone" increase_contrast disabled
 }
-# On a new simulator the first few launches start no activity (seen 2026-12-08, iOS 27.2): two throwaway
+# On a new simulator the first few launches start no activity (seen on iOS 27.2): two throwaway
 # states first (nothing asked of them), so the photographed ones find the system ready.
 state warmup-1 "${D}T16:48:00-08:00" "$AT48" "" ""
 state warmup-2 "${D}T16:48:00-08:00" "$AT48" "" ""

@@ -7,12 +7,11 @@ import Testing
 // (docs/domain/travel-time.md "When a fix is taken" and "Interactions"), on
 // the fakes of HereLocationTests.
 
-/// Code review 2026-12-06 (findings 2 and 7): what a fix is asked for, and
-/// the parking a drive commute's band takes.
+/// What a fix is asked for, and the parking a drive commute's band takes.
 @Suite("From where you are: the route on screen")
 @MainActor
 struct HereRouteTests {
-    /// Finding 2: a drive commute whose minutes leave parking out, with the
+    /// A drive commute whose minutes leave parking out, with the
     /// rider's own 20 min added in the editor (`Add to travel time`), at San
     /// Francisco, whose usual parking is 8. The band's upper bound takes the
     /// rider's 20 (74 min), not the table's 8 (62 min, which let the rider
@@ -42,10 +41,9 @@ struct HereRouteTests {
         #expect(band.hiMinutes == 74, "the rider's 20 min parking, not the table's 8 (62)")
     }
 
-    /// Review of the finding 2 fix: a mode switch away from Drive and back (a
-    /// mis-tap, a later edit) kept the 32 min but dropped the 20 min parking
-    /// in them, so the band took the table's 8 again (hi 62, not 74) and the
-    /// footnote went back to `Drive 32 min + 5 min margin`.
+    /// A mode switch away from Drive and back (a mis-tap, a later edit) keeps
+    /// the 32 min and the 20 min parking in them, so the band never takes the
+    /// table's 8 again (hi 74, not 62) and the footnote keeps the parking.
     @Test func aModeSwitchAndBackKeepsTheRidersOwnParking() async throws {
         var screen = DemoScreen(commute: true)
         var commute = try #require(screen.settings.defaultCommute)
@@ -69,7 +67,7 @@ struct HereRouteTests {
         #expect(commute.evening.changingMode(to: .walk).driveParkingMinutes == nil)
     }
 
-    /// Finding 2, the editor's side: the parking is kept apart, a second
+    /// The editor's side: the parking is kept apart, a second
     /// `Add to travel time` adds again (the minutes never get shorter), and
     /// only a drive takes it.
     @Test func addingParkingKeepsItApartAndNeverShortensTheMinutes() {
@@ -88,11 +86,10 @@ struct HereRouteTests {
         #expect(shortened.driveParkingMinutes == nil)
     }
 
-    /// Review 2026-12-06 b, finding 2: once added, the parking could be
-    /// neither changed nor cleared (the editor hid it for good), and lowering
-    /// `Travel time` ate into it (`Drive 0 min + 15 min parking`). The
-    /// editor's `Parking and walk` row changes it, `Remove parking and walk`
-    /// clears it, and `Travel time` is the travel alone.
+    /// Once added, the parking stays editable: the editor's `Parking and
+    /// walk` row changes it, `Remove parking and walk` clears it, and
+    /// lowering `Travel time` never eats into it (`Travel time` is the travel
+    /// alone, never `Drive 0 min + 15 min parking`).
     @Test func parkingKeptApartCanBeChangedAndCleared() {
         let drive = CommuteWindow(start: "16:00", end: "19:30", accessMinutes: 12, marginMinutes: 5, mode: .drive, placeLabel: "work")
         let added = drive.addingParking(20)
@@ -126,9 +123,9 @@ struct HereRouteTests {
         #expect(added.changingMode(to: .walk).travelMinutes == 32)
         // A mis-tap to Walk and back keeps the parking with its minutes.
         #expect(added.changingMode(to: .walk).changingMode(to: .drive) == added)
-        // Third review 2026-12-06: Walk, the minutes stepped down to 10, Drive again. The
-        // kept parking no longer applies to minutes the rider set as a walk; it used to
-        // come back clamped, as `Drive 0 min + 10 min parking`.
+        // Walk, the minutes stepped down to 10, Drive again. The kept parking doesn't
+        // apply to minutes the rider set as a walk, so it never comes back clamped
+        // as `Drive 0 min + 10 min parking`.
         let walked = added.changingMode(to: .walk).settingTravelMinutes(10)
         #expect(walked.accessMinutes == 10 && walked.parkingMinutes == nil)
         let back = walked.changingMode(to: .drive)
@@ -139,7 +136,7 @@ struct HereRouteTests {
         #expect(added.changingMode(to: .walk).settingTravelMinutes(32) == added.changingMode(to: .walk))
     }
 
-    /// Finding 7: with the switch on, a commute window that bikes has no
+    /// With the switch on, a commute window that bikes has no
     /// estimate, so nothing asks for a fix (the screen appearing, pull to
     /// refresh, the switch's tap) and no re-fix waits.
     @Test func aCommuteThatBikesTakesNoFix() async {
@@ -162,11 +159,10 @@ struct HereRouteTests {
         #expect(!c.refixScheduled)
     }
 
-    /// Review 2026-12-06 b, finding 7: the route's terminal isn't in the
-    /// travel table (a new terminal the bundled table predates), so there is
-    /// no band to work out. Nothing asks the OS for a position: the screen
-    /// appearing, pull to refresh, the switch's tap, a new grant. It used to
-    /// ask every time the screen appeared, for a fix nothing could use.
+    /// The route's terminal isn't in the travel table (a terminal the bundled
+    /// table predates), so there is no band to work out. Nothing asks the OS
+    /// for a position: the screen appearing, pull to refresh, the switch's
+    /// tap, a new grant.
     @Test func aTerminalTheTableLacksTakesNoFix() async throws {
         let screen = DemoScreen()
         let fake = FakeLocationProvider(.granted(precise: true))
@@ -199,10 +195,9 @@ struct HereRouteTests {
         #expect(fake.requested.count == 1)
     }
 
-    /// Review of the finding 7 fix: the screen shows before its first state
-    /// (no timetable yet at launch), on a commute that bikes. Nothing is
-    /// asked for then: the first state is a bike's, which has no estimate.
-    /// (The controller used to assume a walk and ask the OS for a fix.)
+    /// The screen shows before its first state (no timetable yet at launch),
+    /// on a commute that bikes. Nothing is asked for then: the first state is
+    /// a bike's, which has no estimate, so the controller never assumes a walk.
     @Test func aShowBeforeTheFirstStateAsksNothingForABike() async {
         let screen = DemoScreen(at: "2026-12-07T08:00:00-08:00", commute: true)
         let fake = FakeLocationProvider(.granted(precise: true))
@@ -234,7 +229,7 @@ struct HereRouteTests {
         #expect(fake.requested.count == 1)
     }
 
-    /// Finding 7: the screen turns from the evening walk to the morning bike
+    /// The screen turns from the evening walk to the morning bike
     /// (a flip) while visible: the re-fix stops. Back to the walk with its
     /// band still usable, the re-fix waits again and nothing new is asked.
     @Test func aRouteThatTurnsToBikeStopsTheReFix() async {
@@ -259,7 +254,7 @@ struct HereRouteTests {
         #expect(c.refixScheduled)
     }
 
-    /// Finding 7: a fresh reading too rough for the route gives no estimate,
+    /// A fresh reading too rough for the route gives no estimate,
     /// so it never counts as usable: the screen reopening asks again, and the
     /// precise reading available then gives the band. (A rough reading used
     /// to count as usable by its age alone, and no re-fix follows a reading

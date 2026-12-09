@@ -177,8 +177,8 @@ struct LiveBody: View {
     /// The drop order at larger text (docs/domain/live-activity.md "When it
     /// doesn't fit"): the bar first, then `lines[1]` when it's a caption, a
     /// `Then …` line or an old-boat line. Never the claim, the `cannot`
-    /// sentence or the `Next:` line under it. Whether the 160 pt fit holds on
-    /// a device at each size is UNVERIFIED (probe P11).
+    /// sentence or the `Next:` line under it. The 160 pt fit on a device at
+    /// each size is probe P11 (live-activity.md).
     /// In the island the tags take the bar's room (the island's height is fixed; the words carry everything).
     private var showsBar: Bool { typeSize < .xLarge && !(island && !face.tags.isEmpty) }
     private var showsSecond: Bool { typeSize < .xxLarge || face.claim == .cannot }
@@ -384,8 +384,8 @@ struct LiveButton: View {
 
 extension View {
     /// A 44 pt tall tap area around a smaller capsule, without taking more of
-    /// the 160 pt layout (the frame's extra height is padded back out). Whether
-    /// the Lock Screen honors the larger area on a device is UNVERIFIED.
+    /// the 160 pt layout (the frame's extra height is padded back out).
+    /// Whether a device's Lock Screen honors the larger area is probe P17.
     fileprivate func tapTarget() -> some View {
         frame(minHeight: 44).contentShape(Rectangle()).padding(.vertical, -8)
     }

@@ -1,7 +1,7 @@
 import Foundation
 
 // The Apple Watch's own trip choice (docs/platforms/apple.md "The watch's own
-// choice", decisions recorded there and in docs/design/surfaces.md):
+// choice", and docs/design/surfaces.md):
 //
 // - the swap button reverses the trip on the wrist, and the picker (`Your
 //   trips`, then `Leaving from`, then `Going to`) chooses another;
@@ -75,7 +75,7 @@ public enum WatchTrip {
     }
 
     /// The phone's first leg after the choice was made that is the chosen
-    /// trip itself (decision W7, 2026-12-07): e.g. a morning swap to the
+    /// trip itself (item W7): e.g. a morning swap to the
     /// way home, then the phone's evening leg is that same trip.
     public static func caughtUp(_ choice: WatchChoice, phone: TripDecision?) -> TripLeg? {
         phone?.timeline.first { $0.at > choice.setAt && $0.pair == choice.pair }

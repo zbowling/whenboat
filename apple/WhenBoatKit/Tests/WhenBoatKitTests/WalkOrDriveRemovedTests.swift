@@ -4,7 +4,7 @@ import Testing
 @testable import WhenBoatKit
 
 /// `Walk or drive` (`auto`) was removed in 1.1 and the way of getting there
-/// is remembered per terminal (decisions 2026-12-08): four explicit
+/// is remembered per terminal: four explicit
 /// choices, and a stored `auto` becomes per-terminal choices once.
 @Suite("Getting there: Walk or drive removed, remembered per terminal")
 struct WalkOrDriveRemovedTests {

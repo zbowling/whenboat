@@ -43,7 +43,7 @@ struct TripVisitTests {
 
     func located(_ terminal: String) -> Located { Located(terminal: terminal, candidates: [terminal], confirmed: true, demo: .none) }
 
-    /// Review 2026-12-07 a, finding 1: every visit that shows a pick renews
+    /// Every visit that shows a pick renews
     /// `lastShownAt`. Picked at 08:00, shown again at 09:59: still the
     /// rider's choice at 11:00, three hours after the tap. Without that
     /// visit it lapses at 10:00 and is erased.
@@ -86,8 +86,7 @@ struct TripVisitTests {
         return t
     }
 
-    /// Review 2026-12-07 a, finding 2: with the screen open across the
-    /// turn, the trip stays and nothing is announced; the next show turns it.
+    /// With the screen open across the turn, the trip stays and nothing is announced; the next show turns it.
     @Test func theTripNeverTurnsWithTheClockWhileItShows() throws {
         let turn = try turn()
         var visit = TripVisit()
@@ -107,7 +106,7 @@ struct TripVisitTests {
         #expect(data.choose(input(turn + 60), data: "v2", locationOn: false, visible: true).choice.pair == next.choice.pair)
     }
 
-    /// Rule 5 (field reports 2026-12-08): a fix that says the rider is at
+    /// Rule 5: a fix that says the rider is at
     /// the trip's TO end turns it round within the visit, said once like a
     /// located terminal. A new fix that says nothing new never lets the clock
     /// turn the trip while it shows.
@@ -125,7 +124,7 @@ struct TripVisitTests {
         #expect(later.choice.pair == pair, "a fix that says nothing new keeps the visit's trip")
         #expect(later.announcement == nil)
 
-        // Before the clock's turn, so only rule 5 can turn it (review 2026-12-08 item 3): a fix at the trip's TO end.
+        // Before the clock's turn, so only rule 5 can turn it: a fix at the trip's TO end.
         #expect(TripChooser.choose(input(turn - 30)).pair == pair, "the clock alone hasn't turned it yet")
         let near = pair.to == TripWiring.work ? fix(turn - 30, home: 11, work: 0.5) : fix(turn - 30, home: 0.5, work: 11)
         var second = TripVisit()
@@ -172,7 +171,7 @@ struct TripVisitTests {
 
 @Suite("Commute model: how long Finding your terminal waits")
 struct FindingWaitTests {
-    /// Review 2026-12-07 b: with no fix at all after 15 s, `Couldn't find
+    /// With no fix at all after 15 s, `Couldn't find
     /// you just now` (commute-model.md "What each answer does"); a fix in
     /// hand waits for its confirming fix, and nothing waits past 55 s.
     @Test func noFixGivesUpAt15SecondsAndAFixWaitsForItsConfirmation() {

@@ -54,10 +54,10 @@ struct ArrivalRowTests {
         #expect(Self.model(try #require(h24.departedRow(now: now))).words == "departed · arrives 17:00")
     }
 
-    /// Review 2026-12-06 b: a row's `Reminder set for …` says when the alert
-    /// sounds. The 5:20's leave-by is 5:00 with the plan's minutes; armed
-    /// from the sheet with 25 minutes, its alert is at 4:50, and the row said
-    /// `Reminder set for 5:00 PM` (the panel's button already said 4:50).
+    /// A row's `Reminder set for …` says when the alert sounds. The 5:20's
+    /// leave-by is 5:00 with the plan's minutes; armed from the sheet with 25
+    /// minutes, its alert is at 4:50, so the row says 4:50, as the panel's
+    /// button does, not the leave-by's 5:00.
     @Test func anArmedRowSaysWhenItsAlertSounds() throws {
         let now = DemoData.screenshotInstant
         let (state, dir) = try Self.demoState(at: now)

@@ -4,8 +4,8 @@ import WhenBoatKit
 
 // The Live Activity (docs/domain/live-activity.md), iOS only: the app model's
 // side of `LiveActivities` (Shared/App). WhenBoat, and Woodstock's next shuttle
-// (decision 13a, countdown only), which stays off until approved
-// (`LiveFeatures.woodstockCountdown`). Every update is made here on the phone:
+// (decision 13a, countdown only), which is off while
+// `LiveFeatures.woodstockCountdown` is false. Every update is made here on the phone:
 // no push. On my way and a trip's location are WhenBoat's `LiveTripController`.
 
 extension AppModel {
@@ -92,7 +92,7 @@ extension AppModel {
     }
 
     /// The way of getting there the activity starts with (a trip may choose
-    /// again): the way of getting to its FROM (per terminal since 2026-12-08).
+    /// again): the way of getting to its FROM (remembered per terminal).
     func liveMode(from: String) -> TravelMode { settings.gettingThere(from: from).liveMode }
 
     /// Woodstock's route row: `Towards Oakland` / `Towards Alameda` (UI labels, as its widgets show). Nil in WhenBoat.

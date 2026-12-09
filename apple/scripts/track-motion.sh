@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boat progress in motion (DRAFT spec, docs/design/studies/motion/spec-draft.md
+# Boat progress in motion (spec, docs/design/studies/motion/spec-draft.md
 # §6 and §8): the cold launch, the switch, the boarding label and the sail-off,
 # recorded on simulators with the demo timetable on a RUNNING clock
 # (`-WBStartNow <instant>`, debug builds only: the app's clock starts there and

@@ -31,7 +31,7 @@ public enum ReminderQueue {
     /// success, else what to tell the rider. The same key replaces the
     /// earlier request, so repeated taps never duplicate; nothing is withdrawn
     /// first, so a request the OS refuses leaves the alert that was armed
-    /// pending, unchanged (code review finding 6). A routine heads-up for the
+    /// pending, unchanged. A routine heads-up for the
     /// same sailing gives way only once the one-off alert is in.
     public static func schedule(_ r: ArmedReminder, trigger: AlertTrigger, in queue: any AlertQueue) async -> String? {
         do {
@@ -64,8 +64,8 @@ public struct ReconcileMerge: Hashable, Sendable {
 }
 
 extension ReminderPlanner {
-    /// The armed list after a reconcile that started from `snapshot` (code
-    /// review finding 7): `outcome` is what it keeps for each saved key
+    /// The armed list after a reconcile that started from `snapshot`:
+    /// `outcome` is what it keeps for each saved key
     /// (re-keyed, moved or unchanged; absent when it ended or removed it),
     /// `current` the armed list now, `changed` the keys the rider armed,
     /// edited or removed (or an alert's delivery ended) while it awaited the

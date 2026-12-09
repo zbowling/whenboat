@@ -11,8 +11,8 @@ extension Connections {
     /// (service/fixtures/connections/cases.json, pinned by `ConnectionTests`):
     /// towards Oakland only, T 7 and M 25, San Francisco and South San
     /// Francisco. Towards Alameda is off in v1 (connections.md, Q5). The
-    /// terminal catalog doesn't publish `connections` yet (Build order step 3),
-    /// so these are the defaults until it does.
+    /// terminal catalog doesn't publish `connections`, so these are the
+    /// defaults.
     public static let rules: [ConnectionRule] = [
         ConnectionRule(
             kind: .toFerry, shown: .init(from: "alameda-bohol-circle", to: "jack-london-water-shuttle"), hub: "oakland",

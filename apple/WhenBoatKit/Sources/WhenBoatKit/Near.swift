@@ -1,13 +1,11 @@
 import Foundation
 
-// Where you are (docs/domain/commute-model.md section 2, a DRAFT built on its
-// recommended defaults): at a terminal, which of two terminals is nearer and
+// Where you are (docs/domain/commute-model.md section 2): at a terminal, which of two terminals is nearer and
 // the closest terminal across the whole travel table. Pure functions over the
 // bundled table and one fix, with the injected `now`; integer arithmetic only.
 // Pinned by service/fixtures/near/cases.json.
 //
-// Nothing here is called by the apps yet. Like every location type, the
-// results print redacted and live in process memory only.
+// Like every location type, the results print redacted and live in process memory only.
 
 /// A location-derived value: it prints as `Name(redacted)` every way
 /// (interpolation, `print`, `dump`, `Mirror`, `String(reflecting:)`), so it
@@ -28,7 +26,7 @@ public enum LocationGrant: String, Codable, Hashable, Sendable {
     case precise, approximate, denied
 }
 
-/// The pinned tuning (`near/cases.json` `constants`; all UNVERIFIED).
+/// The pinned tuning (`near/cases.json` `constants`).
 public enum NearConstants {
     /// A fix older than this decides nothing (`stale`).
     public static let maxAgeSeconds = 120

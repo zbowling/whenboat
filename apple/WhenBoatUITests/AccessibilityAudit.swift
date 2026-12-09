@@ -33,7 +33,7 @@ struct A11yRecord: Codable, Hashable, Sendable {
     func hash(into h: inout Hasher) { h.combine(key) }
 }
 
-/// A triaged audit issue that is real and not fixed yet.
+/// A triaged audit issue that is real and open.
 struct A11yFinding: Sendable {
     let id: String
     /// The audit type's name (`contrast`, `textClipped`, …) or `label` for WhenBoat's own checks.
@@ -300,7 +300,7 @@ extension XCTestCase {
     }
 }
 
-/// The triaged findings (accessibility audit for build 4, iPhone 17 Pro,
+/// The triaged findings (accessibility audit on iPhone 17 Pro,
 /// iOS 27.2). Each is real and unfixed; its id is the one in the audit
 /// report. Delete an entry when its fix lands: the run then fails if the
 /// issue comes back. Contrast figures were measured from the run's

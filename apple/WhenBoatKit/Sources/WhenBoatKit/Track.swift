@@ -48,7 +48,7 @@ public enum TrackBoardingGlyph: String, Hashable, Sendable { case warning }
 
 public struct TrackBoarding: Hashable, Sendable {
     public var sailingId: String
-    /// A small warning sign before the label (decision 2026-12-07: no time in the caption).
+    /// A small warning sign before the label (no time in the caption).
     public var glyph: TrackBoardingGlyph
     /// `Likely boarding` in both clocks: the boat at the pier and the spoken sentence name the sailing.
     public var label: String
@@ -76,18 +76,16 @@ public struct Track: Hashable, Sendable {
 public enum TrackVariant: String, Hashable, Sendable { case whenboat, woodstock }
 
 public enum TrackConstants {
-    /// Boarding usually starts this long before departure. STATED
-    /// 2026-12-06, UNVERIFIED: "Boats usually start boarding ten minutes before
-    /// departure (not always)". Every word built on it is hedged (`likely`).
+    /// Boarding usually starts this long before departure, not always, so
+    /// every word built on it is hedged (`likely`).
     public static let boardingLeadMinutes = 10
-    /// Routes that differ. 77075 (the water shuttle) has no boarding phase until spec question 3 is answered.
+    /// Routes that differ. 77075 (the water shuttle) has no boarding phase (spec question 3).
     public static let boardingLeadMinutesByRoute: [String: Int?] = ["77075": nil]
     public static let minWindowMinutes = 60
     /// At least this many track-minutes before the buoy: W = max(60, ceil10(T + 20)).
     public static let leadRoomMinutes = 20
     /// A departed boat lingers on the track this long after its departsAt (spec
-    /// §17.2). PROPOSED 2026-12-06 from the report "there for a minute or 3
-    /// after departure time"; not yet confirmed. It is a look only: a lingering
+    /// §17.2, tuning). It is a look only: a lingering
     /// boat has left and can't be caught.
     public static let lingerMinutes = 2
     /// The Wave motion setting's label (Settings → Display).

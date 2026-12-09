@@ -73,7 +73,7 @@ public enum LiveActivityAction: Hashable, Sendable {
 public enum LiveActivityRun {
     /// Every update carries this score (`update` otherwise resets it to 0).
     public static let relevanceScore = 100.0
-    /// A claim is renewed this long before its `staleAt` when a newer usable band exists (UNVERIFIED tuning).
+    /// A claim is renewed this long before its `staleAt` when a newer usable band exists (tuning).
     public static let renewSeconds = 45.0
 
     /// The engine's settings for an activity: its own minutes, the rider's

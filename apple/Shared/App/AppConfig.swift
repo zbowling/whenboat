@@ -56,7 +56,7 @@ struct AppConfig: Sendable {
             apiBase: URL(string: info["WBAPIBase"] as? String ?? "https://api.whenboat.com")!,
             siteBase: URL(string: info["WBSiteBase"] as? String ?? "https://whenboat.com")!,
             appGroup: (group?.isEmpty == false) ? group : nil,
-            // Demo mode: `-WBDemo YES` (screenshots, previews, App Review fallback is NOT this).
+            // Demo mode: `-WBDemo YES` (screenshots, previews). It is not the App Review fallback.
             demo: args.bool(forKey: "WBDemo"),
             fixedNow: args.string(forKey: "WBFixedNow").flatMap(WBTime.parse),
             clockOffset: Self.startOffset(args),

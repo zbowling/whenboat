@@ -42,7 +42,7 @@ opt_in_rules:
 
 # Negative tracking also takes its amount off the last glyph's advance, so
 # the text's frame cuts into that glyph and SwiftUI clips it there (the `8`
-# of `Leave in 18 min`, Woodstock build 1). Text(_:innerTracking:) tracks
+# of `Leave in 18 min`). Text(_:innerTracking:) tracks
 # between glyphs only (WhenBoatUI/TrackedText.swift, TrackedTextTests).
 custom_rules:
   negative_tracking:

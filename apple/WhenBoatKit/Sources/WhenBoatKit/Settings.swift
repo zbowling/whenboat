@@ -104,8 +104,7 @@ public struct UserSettings: Codable, Hashable, Sendable {
     public var bufferMinutes: Int = Self.newInstallBufferMinutes
     /// `Getting there`: `walk`, `bike`, `drive` or `other` (`GettingThere`),
     /// the DEFAULT for a terminal with no way of its own
-    /// (`terminals[id].gettingThere`; per terminal since 2026-12-08, read
-    /// through `gettingThere(from:)`). A stored `auto` (`Walk or drive`,
+    /// (`terminals[id].gettingThere`, read through `gettingThere(from:)`). A stored `auto` (`Walk or drive`,
     /// removed in 1.1) becomes per-terminal choices once (`SettingsCodec.toV6`
     /// and `pendingGettingThereMigration`), and any value this build doesn't
     /// know reads as walk (`GettingThere(setting:)`).
@@ -201,8 +200,8 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// These settings with every saved terminal id as `catalog` names it now
     /// (`TerminalCatalog.resolved`): a commute or browsed pair saved before a
     /// terminal was renamed keeps answering, with its own minutes, instead of
-    /// dropping to the browsing defaults (review 2026-12-06 b, finding 1; the
-    /// web board's `resolveSaved`). Read-time only, never saved back: each
+    /// dropping to the browsing defaults (the web board's `resolveSaved`).
+    /// Read-time only, never saved back: each
     /// surface follows with its own catalog, so a watch or widget still on
     /// the older timetable keeps the id it knows. An id the catalog can't
     /// place stays as saved (then the existing fallback applies), and so does
@@ -331,8 +330,7 @@ public enum SettingsCodec {
         return raw
     }
 
-    /// v4 (decision 2026-12-08, "reset 0 to 5 for beta 3 users"):
-    /// build 3 started `Arrive early` at 0, so a 0 it stored is almost always
+    /// v4: build 3 started `Arrive early` at 0, so a 0 it stored is almost always
     /// that untouched default. It becomes the variant's default once (5;
     /// Woodstock 2); any other value is kept. Decoding is pure, so every
     /// reader of a schema 3 blob (the app, widgets, intents, the watch) reads
@@ -344,8 +342,7 @@ public enum SettingsCodec {
         return raw
     }
 
-    /// v6 (decisions 2026-12-08, 1.1: `Walk or drive` is gone, and the
-    /// way of getting there is remembered per terminal): a stored `auto`
+    /// v6 (1.1: `Walk or drive` is gone, and the way of getting there is remembered per terminal): a stored `auto`
     /// becomes per-terminal choices once (migration/cases.json `gettingThere`):
     /// the default walk, and Drive at every terminal a migrated drive leg left
     /// from (`drove`). The trip memory's drives live in the device file, so

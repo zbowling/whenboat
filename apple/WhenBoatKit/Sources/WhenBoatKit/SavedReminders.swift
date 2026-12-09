@@ -7,10 +7,9 @@ import Foundation
 // for the next boat", in the app's process or the widget extension's),
 // delivery and reconcile (docs/platforms/apple.md "Catch this boat").
 //
-// Code review 2026-12-06 finding 4: the edit record used to live in each
-// scheduler, so a reconcile in the app couldn't see a re-arm made meanwhile
-// through Siri or Shortcuts, and `ReminderPlanner.merge` put the old alert
-// back. Here it is one store-level version, written with the list.
+// The edit record is one store-level version, written with the list, so a
+// reconcile in the app sees a re-arm made meanwhile through Siri or
+// Shortcuts and `ReminderPlanner.merge` never puts the old alert back.
 
 /// The armed reminders in the shared settings defaults, and the edit record
 /// a reconcile checks before its outcome replaces anything
@@ -47,8 +46,7 @@ public struct SavedReminders: Sendable {
     /// under the lock: never a list from between a writer's two values.
     /// There is no setter: every change is one locked read-modify-write
     /// below (`put`, `remove`, `rekey`, `restore`, `finishReconcile`), so no
-    /// writer can put back a list it read before another's change (review
-    /// 2026-12-06 b, finding 4).
+    /// writer can put back a list it read before another's change.
     public var armed: [ArmedReminder] { lock.run { readArmed() } }
 
     /// The store's edit version now, whichever writer made the last change.
@@ -134,10 +132,9 @@ public struct SavedReminders: Sendable {
     /// in this process or the app's) then places this one, whichever lands
     /// last. The other way round, a reconcile that finished between the OS
     /// accepting the request and the save put the old alert's request back
-    /// over it, and the alert sounded at the old, later time (review
-    /// 2026-12-06 b, finding 4, point 1). A request the OS refuses takes the
-    /// save back (`restore`), so the alert that was armed stays armed and
-    /// pending (finding 6).
+    /// over it, and the alert sounded at the old, later time. A request the
+    /// OS refuses takes the save back (`restore`), so the alert that was
+    /// armed stays armed and pending.
     public func arm(
         _ r: ArmedReminder, in queue: any AlertQueue, clock: WBClock, isolation: isolated (any Actor)? = #isolation
     ) async -> String? {
@@ -222,8 +219,7 @@ public struct SavedReminders: Sendable {
     /// trigger at an instant already past would leave an alert that never
     /// sounds. "Due" is judged on the injected `clock`, read each round, not
     /// on an instant the caller captured before it awaited the OS: a
-    /// fire-now saved seconds after that instant looked ahead of it (third
-    /// review 2026-12-06).
+    /// fire-now saved seconds after that instant would look ahead of it.
     func settle(
         _ placed: ArmedReminder, clock: WBClock, isolation: isolated (any Actor)? = #isolation,
         withdraw: ([String]) -> Void, place: (ArmedReminder) async -> Void

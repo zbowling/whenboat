@@ -262,8 +262,8 @@ extension TripChooser {
     /// are the usual time to its FROM, never a live estimate. No trip at all
     /// gives an empty timeline.
     ///
-    /// UNPINNED: fixture plan C has no decision cases yet; this follows
-    /// "Widgets, the watch and the Mac" by hand (`TripDecisionTests`).
+    /// No fixture pins this: it follows "Widgets, the watch and the Mac"
+    /// (`TripDecisionTests`).
     public static func decision(_ input: DecisionInput) -> TripDecision {
         var legs: [TripLeg] = []
         var at: Date? = input.now
@@ -291,7 +291,7 @@ extension TripMemory {
     /// The migration's seeded entries (`TripSetup.Pending`), dated the day
     /// before it runs: an entry of today's date would read as a trip looked
     /// at today (rule 4's `recent`), and the evening one would hold the
-    /// screen all morning. UNPINNED: the spec doesn't say which date.
+    /// screen all morning. The spec doesn't say which date.
     public static func seeded(_ entries: [TripSetup.SeedEntry], now: Date, timeZone: String) -> [TripEntry] {
         let date = WBTime.addDays(WBTime.localDate(now, timeZone), -1)
         let parts = WBTime.parts(now, timeZone)

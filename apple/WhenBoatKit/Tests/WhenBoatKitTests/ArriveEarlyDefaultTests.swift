@@ -3,12 +3,11 @@ import Testing
 
 @testable import WhenBoatKit
 
-// `Arrive early` defaults to 5 (decision 2026-12-07; commute-model.md
-// "Arrive early defaults to 5"). A new install, Reset or a blob without the
-// key takes the default. A 0 that build 3 stored (schema 3, default 0)
-// becomes the default once (decision 2026-12-08); any other stored
-// value, and a 0 chosen since, is the rider's and is kept.
-// Woodstock has its own 2 (decision 2026-12-07), chosen by the
+// `Arrive early` defaults to 5 (commute-model.md "Arrive early defaults to
+// 5"). A new install, Reset or a blob without the key takes the default. A 0
+// that build 3 stored (schema 3, default 0) becomes the default once; any
+// other stored value, and a 0 chosen since, is the rider's and is kept.
+// Woodstock has its own 2, chosen by the
 // bundle's `WBVariant` (the test bundle has none, so it reads as WhenBoat).
 
 @Suite("Arrive early's default")

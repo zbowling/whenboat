@@ -10,7 +10,7 @@ import UIKit
 /// before the main screen, in the app's own design. `Use my location` is the
 /// only thing here that can raise the OS prompt; `Pick a terminal myself`
 /// never does. Then `Finding your terminal…`, or the fallback list. Labels
-/// are approved copy, not engine strings.
+/// are spec copy, not engine strings.
 struct TripSetupView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -184,7 +184,7 @@ struct TripSetupView: View {
         }
     }
 
-    /// The one line above the list (approved copy). A refusal gets none.
+    /// The one line above the list (spec copy). A refusal gets none.
     static func words(_ line: AppModel.FallbackLine, app: String) -> String {
         switch line {
         case .approximate: String(localized: "Your location is set to approximate, so \(app) can't tell which terminal is closest.")

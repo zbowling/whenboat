@@ -66,12 +66,12 @@ struct TrackedTextTests {
         }
     }
 
-    /// Review 2026-12-06 b: a headline that wraps. The tracking came off the
-    /// string's last character only, so the last glyph of every other line
-    /// still gave up its amount. A wrapped text's frame is the width it was
+    /// A headline that wraps. Taking the tracking off the string's last
+    /// character alone isn't enough: the last glyph of every other line would
+    /// still give up its amount. A wrapped text's frame is the width it was
     /// offered, and a line fits by its tracked width: offered just that, the
-    /// frame ended up to the tracking's amount inside the line's last glyph
-    /// (`w`, `y`, `r`, `t` have no room to spare), and SwiftUI clips there.
+    /// frame would end up to the tracking's amount inside the line's last
+    /// glyph (`w`, `y`, `r`, `t` have no room to spare), and SwiftUI clips there.
     /// Every word of every headline is checked as the end of a line, at the
     /// widths where it only just fits, wrapped at its space and at a newline.
     /// (A single word wider than its container still breaks inside the word,
@@ -103,7 +103,7 @@ struct TrackedTextTests {
     }
 
     /// The same tightness on one line: a wrapped-safe headline is exactly as
-    /// wide as build 1's `.tracking` made it, plus the last glyph's amount
+    /// wide as plain `.tracking` makes it, plus the last glyph's amount
     /// (the space takes the tracking the glyph before it gives up).
     @Test func aHeadlineIsAsTightAsBefore() {
         for headline in ["Leave now", "No more boats today", "No verified timetable for Thu yet"] {
@@ -149,15 +149,14 @@ struct TrackedTextTests {
         }
     }
 
-    /// Review 2026-12-06 b: the Live Activity's system timer (`CatchTimer`)
-    /// is the one text that keeps `.tracking(-…)`, and nothing rendered it.
-    /// At both sizes it is drawn (the expanded island's 36, the Lock
+    /// The Live Activity's system timer (`CatchTimer`) is the one text that
+    /// keeps `.tracking(-…)`. At both sizes it is drawn (the expanded island's 36, the Lock
     /// Screen's 44), with minutes and with hours, every last digit, hugging
     /// its text and in the width it is offered: its ink ends inside its
     /// frame, to within one pixel at 3x. (Its frame is its tracked width; a
     /// tabular digit's blank right side takes the 0.02 em, and with hours at
-    /// 44 pt the `3`, `4` and `8` end exactly on the frame's edge. Build 1's
-    /// number, at -0.035 em with proportional digits, lost 3 pt.)
+    /// 44 pt the `3`, `4` and `8` end exactly on the frame's edge. Plain
+    /// `.tracking`, at -0.035 em with proportional digits, loses 3 pt.)
     @Test func theLiveActivityTimerIsWhole() {
         // An interval that hasn't begun shows its whole length, so each render is that length's digits.
         let start = Date(timeIntervalSinceReferenceDate: 4_000_000_000)

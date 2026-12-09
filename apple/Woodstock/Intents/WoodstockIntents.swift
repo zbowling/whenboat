@@ -2,7 +2,7 @@ import AppIntents
 import Foundation
 import WhenBoatKit
 
-// Woodstock's two App Shortcuts (build 4; docs/design/woodstock.md
+// Woodstock's two App Shortcuts (docs/design/woodstock.md
 // "Lifted for Siri", docs/domain/siri.md). Its own intents, never WhenBoat's:
 // no controls, no Spotlight terminals, no other phrases; its one entity is a
 // direction to choose between, never indexed. Words are the

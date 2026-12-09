@@ -1,12 +1,11 @@
 import Foundation
 
 // The candidate, the hold and the basis (docs/domain/commute-model.md
-// section 3, a DRAFT built on its recommended defaults). Pure and
-// idempotent. Pinned by service/fixtures/pace/cases.json `candidate`, `hold`
+// section 3). Pure and idempotent. Pinned by service/fixtures/pace/cases.json `candidate`, `hold`
 // and `basis`.
 //
-// Additive: Travel.swift keeps its own `holdCandidate` and `holdBasis` until
-// the engines are joined. In memory only; never stored or restored.
+// Travel.swift keeps its own `holdCandidate` and `holdBasis`. In memory
+// only; never stored or restored.
 
 /// What a held value belongs to: a change of any part starts a new hold.
 public struct PaceHoldKey: Hashable, Sendable {

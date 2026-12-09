@@ -98,8 +98,8 @@ public extension Answer {
     func absoluteTitle(style: ClockStyle, lang: String = "en") -> String {
         guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
         let time = WBTime.clock(p.leaveBy, timeZone, style)
-        // English keeps the pinned `Leave 5:00`; the catalog has no short form
-        // yet, so another language says the whole `Leave at` sentence (`Sal a las 5:00`).
+        // English keeps the pinned `Leave 5:00`; the catalog has no short form,
+        // so another language says the whole `Leave at` sentence (`Sal a las 5:00`).
         return lang == "en" ? "Leave \(time)" : L10n.tr(lang, "answer.leaveAt", ["time": time])
     }
 

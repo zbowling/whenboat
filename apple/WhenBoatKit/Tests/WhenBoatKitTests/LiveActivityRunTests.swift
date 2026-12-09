@@ -169,7 +169,7 @@ struct LiveActivityRunTests {
         #expect(LiveActivityRun.alert([r], sailingId: "other") == nil)
     }
 
-    // MARK: Review fixes (2026-12-07)
+    // MARK: Relaunches, renewals and refusals
 
     /// The input of one fixture case evaluated again at a later instant, with
     /// the follow and memory the first evaluation returned.
@@ -269,8 +269,8 @@ struct LiveActivityRunTests {
     /// A trip's mode is the one chosen at the tap, kept with the activity
     /// while the trip lasts; a relaunch resumes location only with it (never
     /// the settings at relaunch), and a trip from an older build that didn't
-    /// keep it goes on without location (parity review 2026-12-07: a driver
-    /// must never resume as a walk).
+    /// keep it goes on without location (a driver must never resume as a
+    /// walk).
     @Test func aRelaunchResumesWithTheModeChosenAtTheTap() throws {
         let start = Self.result("trip", "trip-no-location")
         var located = start.follow
@@ -318,8 +318,7 @@ struct LiveActivityRunTests {
     /// while `lines[1]` says `Next: 6:05 ferry · arrives 6:30` under the
     /// claim (docs/domain/live-activity.md "Moving to the next boat"). Only a
     /// single text line (Android's notification text, the spoken sentence)
-    /// leaves the second mention out (parity review 2026-12-07: the iOS
-    /// column follows the spec, pending a decision).
+    /// leaves the second mention out.
     @Test(arguments: [ClockStyle.h12, .h24])
     func theArrivalColumnFollowsTheMoveToTheNextBoat(_ style: ClockStyle) throws {
         let moved = try #require(Self.result("trip", "trip-cannot-next-boat", style).content?.face)
@@ -339,7 +338,7 @@ struct LiveActivityRunTests {
     /// On my way checks the engine's offer with the tapped minutes before it
     /// touches anything: a refusal never replaces the running countdown (its
     /// minutes, alert floor and follow stay), and only an offered trip with
-    /// other minutes starts a new activity (parity review 2026-12-07).
+    /// other minutes starts a new activity.
     @Test func onMyWayIsRefusedBeforeACountdownIsReplaced() {
         // Refused: the running countdown, whatever its minutes, stays as it is.
         #expect(LiveActivityRun.onMyWayStart(running: (onTrip: false, sameMinutes: false), offered: false) == .refuse)
@@ -368,7 +367,7 @@ struct LiveActivityRunTests {
         #expect(!LiveActivityRun.endsWithAlert(key: "k1", follow: trip, removedKey: "k1", sailingId: "s1"), "a trip goes on")
     }
 
-    /// Woodstock's countdown (decision 13a) waits for approval (docs/design/woodstock.md "Not in v1").
+    /// Woodstock's countdown (decision 13a) is off (docs/design/woodstock.md "Not in v1").
     @Test func woodstocksCountdownIsOffUntilApproved() {
         #expect(!LiveFeatures.woodstockCountdown)
     }

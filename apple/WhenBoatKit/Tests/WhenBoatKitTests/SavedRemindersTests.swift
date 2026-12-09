@@ -3,8 +3,7 @@ import Testing
 
 @testable import WhenBoatKit
 
-// Review 2026-12-06 b, finding 4: what was left of the saved reminders' races
-// after the first fix. Every change to the saved list is one locked
+// The saved reminders' races. Every change to the saved list is one locked
 // read-modify-write, every read is under the lock, and the saved list and the
 // OS queue stay in step when another writer (Siri, Shortcuts, the control, in
 // the app's process or the widget extension's) changes a reminder while this
@@ -40,9 +39,9 @@ struct SavedRemindersTests {
     // MARK: Locked read-modify-writes (delivery's re-key, reconcile's fire-now)
 
     /// Delivery re-keys a reminder (a renamed trip) while an App Intent arms
-    /// others. `deliver()` used to read the list, map it and write it back
-    /// with nothing held between, so a `put` in between was overwritten and
-    /// Siri's reminder was gone. One writer re-keys back and forth, the other
+    /// others. A `deliver()` that read the list, mapped it and wrote it back
+    /// with nothing held between would overwrite a `put` in between and lose
+    /// Siri's reminder. One writer re-keys back and forth, the other
     /// arms 300 sailings: every one is kept.
     @Test func aReKeyNeverDropsAnotherWritersReminder() throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
@@ -116,10 +115,10 @@ struct SavedRemindersTests {
     // MARK: Locked reads across both values
 
     /// A writer holds the lock between its two values (the list is written,
-    /// the edit record not yet). `armed`, `version`, `changed(since:)` and
-    /// `snapshot()` used to read straight through: a reconcile could start
-    /// from the new list with the old version and count the rider's change as
-    /// its own to undo. Each read waits for the writer.
+    /// the edit record not yet). If `armed`, `version`, `changed(since:)` or
+    /// `snapshot()` read straight through, a reconcile could start from the
+    /// new list with the old version and count the rider's change as its own
+    /// to undo. Each read waits for the writer.
     @Test(arguments: ["armed", "version", "changed", "snapshot"])
     func readsWaitForAWriter(_ read: String) throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
@@ -153,9 +152,8 @@ struct SavedRemindersTests {
         #expect(done.wait(timeout: .now() + 5) == .success, "and goes on once the writer is done")
     }
 
-    /// Every change waits for a writer too, the re-key included (third review
-    /// 2026-12-06: the stress test above caught an unlocked `rekey` only some
-    /// of the time). A second thread holds the store's lock; each write
+    /// Every change waits for a writer too, the re-key included (the stress
+    /// test above catches an unlocked `rekey` only some of the time). A second thread holds the store's lock; each write
     /// stays out until it lets go, and then lands.
     @Test(arguments: ["rekey", "put", "remove", "restore", "noteChanged", "finishReconcile"])
     func writesWaitForAWriter(_ write: String) throws {
@@ -261,7 +259,7 @@ struct SavedRemindersTests {
     }
 
     /// A request the OS refuses takes the save back: the alert that was
-    /// armed is armed and pending, unchanged (finding 6), and a first alert
+    /// armed is armed and pending, unchanged, and a first alert
     /// that is refused leaves nothing armed.
     @Test func aRefusedRequestLeavesWhatWasArmed() async throws {
         try await Self.withStore { store, _ in
@@ -304,14 +302,13 @@ struct SavedRemindersTests {
         }
     }
 
-    /// Third review 2026-12-06: `arm` captured `now` before it asked for
-    /// permission and awaited the OS, and `settle` judged "already due"
-    /// against that instant. A reconcile that started after arm's save found
-    /// the new deadline already past and sounded the alert at once: it
-    /// placed `.after(1)` and saved the alert time as its own, later, now.
-    /// Two seconds after arm's `now`, that looked "still ahead", so `settle`
-    /// replaced the request with a calendar trigger at an instant already
-    /// past, which never sounds. The clock is read when it is judged.
+    /// A reconcile that starts after arm's save finds the new deadline
+    /// already past and sounds the alert at once: it places `.after(1)` and
+    /// saves the alert time as its own, later, now. Judged against a `now`
+    /// that `arm` captured before it awaited the OS, that would look "still
+    /// ahead", and `settle` would replace the request with a calendar trigger
+    /// at an instant already past, which never sounds. The clock is read when
+    /// it is judged.
     @Test func aFireNowWhileArmAwaitedTheOSKeepsItsRequest() async throws {
         try await Self.withStore { app, defaults in
             let queue = FakeAlertQueue()
@@ -359,11 +356,10 @@ struct SavedRemindersTests {
     // MARK: 2. Withdrawing after the merge
 
     /// Reconcile ended a reminder and withdraws its request; Siri re-arms
-    /// that sailing at the same moment. The withdrawal used to run after the
-    /// merge let the lock go, with no second look, so a re-arm between the
-    /// two lost its request: saved as armed, nothing pending, no alert. The
-    /// withdrawal now runs under the lock with the merge, so the re-arm waits
-    /// and its request follows it.
+    /// that sailing at the same moment. Outside the lock, a re-arm between
+    /// the merge and the withdrawal would lose its request: saved as armed,
+    /// nothing pending, no alert. The withdrawal runs under the lock with the
+    /// merge, so the re-arm waits and its request follows it.
     @Test func aWithdrawalCannotTakeAReArmsRequest() throws {
         let suite = "wb-saved-reminders-\(UUID().uuidString)"
         let lockFile = FileManager.default.temporaryDirectory.appendingPathComponent("\(suite).lock")

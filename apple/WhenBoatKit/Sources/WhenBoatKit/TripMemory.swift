@@ -1,11 +1,11 @@
 import Foundation
 
-// The trip memory (docs/domain/commute-model.md section 1, "Trip memory", a
-// DRAFT built on its recommended defaults): what the rider looked at, by
+// The trip memory (docs/domain/commute-model.md section 1, "Trip memory"):
+// what the rider looked at, by
 // terminal-local date, on this device only. Pure, with the injected `now`.
 // Pinned by service/fixtures/trip/cases.json `recordLook`.
 //
-// THE OPEN OPEN CHOICES LIVE IN ONE PLACE: `TripConstants` (the tuning, and
+// The open choices live in one place: `TripConstants` (the tuning, and
 // `memoryShape`, open question 4).
 
 /// What the trip memory keeps (open question 4). `nearAndEst` (recommended)
@@ -15,7 +15,7 @@ public enum TripMemoryShape: String, Codable, Hashable, Sendable {
     case nearAndEst, pairsAndTimes
 }
 
-/// The pinned tuning (`trip/cases.json` `constants`; all UNVERIFIED).
+/// The pinned tuning (`trip/cases.json` `constants`).
 public enum TripConstants {
     public static let memoryShape = TripMemoryShape.nearAndEst
     /// A look, and a pick, are kept this long after they were last shown.

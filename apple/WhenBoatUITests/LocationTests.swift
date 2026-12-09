@@ -169,8 +169,7 @@ final class LocationTests: XCTestCase {
         attach(app, "getting-there-settings")
     }
 
-    /// The way of getting there is remembered per terminal (decision
-    /// 2026-12-08): Drive at San Francisco leaves Alameda Seaplane on the
+    /// The way of getting there is remembered per terminal: Drive at San Francisco leaves Alameda Seaplane on the
     /// default Walk, and the way back keeps each terminal's own.
     func testGettingThereRowIsPerTerminal() throws {
         let app = launch(now: "2026-12-07T16:48:00-08:00", ["-WBFixedLocation", Self.demoLocation])
@@ -367,8 +366,8 @@ final class LocationTests: XCTestCase {
     /// simulator's location. The answer leaves from here on the travel table
     /// the app ships, or on the one in `WB_TRAVEL_TABLE` (a folder with
     /// `sfbay-travel.deflate` and its sidecar, `-WBTravelTable`).
-    /// NOT RUN since the commute model (2026-12-07): rewritten for the
-    /// first-run ask, which replaced the Settings switch as the way in.
+    /// Written for the first-run ask, the way in since the commute model.
+    /// Not run since that rewrite (docs/testing.md).
     func testRealLocation() throws {
         let env = ProcessInfo.processInfo.environment
         guard env["WB_REAL_LOCATION"] == "1" else { throw XCTSkip("location-acceptance.sh sets WB_REAL_LOCATION=1") }

@@ -21,7 +21,7 @@ public struct TravelModeRow: View {
     let label: String
     let onChoose: (GettingThere) -> Void
     /// The glyph scales with text up to xxxLarge, while each segment stays a
-    /// 44 pt target, so all four (and a fifth later) fit at 320. (A `.dynamicTypeSize` cap on
+    /// 44 pt target, so all four fit at 320 with room for a fifth. (A `.dynamicTypeSize` cap on
     /// the row wouldn't reach this metric: it reads the caller's size.)
     @ScaledMetric(relativeTo: .body) private var glyph: CGFloat = 20
     /// 20 pt at xxxLarge: body's 17 → 23 (Apple's Dynamic Type table).

@@ -61,8 +61,8 @@ final class WoodstockFlowTests: XCTestCase {
     }
 
     /// Monday 9:12 AM (the shuttle doesn't run on Mondays), on the real
-    /// bundled timetable: study D's quiet panel (decision 2026-12-06,
-    /// docs/design/woodstock.md, States). The engine's `No boats today` and
+    /// bundled timetable: study D's quiet panel (docs/design/woodstock.md,
+    /// States). The engine's `No boats today` and
     /// next boat, then no rows and no `Remind me to leave`, 30 pt between the
     /// words and the wave (`.quiet .wave`) and `Full timetable ›` 6 under the
     /// panel; the switch, the route and the footer stay.
@@ -148,10 +148,8 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertTrue(control.buttons["Towards Oakland"].waitForSelection())
     }
 
-    /// Third review 2026-12-06: a rider who has just boarded the 6:10 opens
-    /// the timetable to see which ferry it meets. Woodstock had no departed
-    /// row, so the boat and its line were gone the moment it left. A minute
-    /// after it sails the row is first under today: `departed`, no arrival
+    /// A rider who has just boarded the 6:10 opens the timetable to see which
+    /// ferry it meets. A minute after it sails the row is first under today: `departed`, no arrival
     /// (Woodstock shows none), and the same line it had before. It is not a
     /// button (nothing to remind), and the main screen has no such row.
     func testTheBoatYouAreOnKeepsItsLineInTheFullTimetable() throws {
@@ -318,8 +316,7 @@ final class WoodstockFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["Remind me to leave"].exists, "no alert for another route's boat")
     }
 
-    /// No telemetry in v1 (decision 2026-12-06, `Telemetry.available`
-    /// is false): Settings has no route counts switch and says nothing about
+    /// No telemetry in v1 (`Telemetry.available` is false): Settings has no route counts switch and says nothing about
     /// route counts, the Privacy footer and the Reset footer included. The
     /// form loads lazily, so each screenful is checked on the way down.
     func testSettingsSayNothingAboutRouteCounts() throws {

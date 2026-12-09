@@ -165,8 +165,8 @@ public enum ReminderPlanner {
     // MARK: A renamed terminal
 
     /// `reconcile` for a reminder that may have been armed before one of its
-    /// terminals was renamed (review 2026-12-06 b, finding 1, for reminders;
-    /// the web board's `followTerminals`). The reminder's terminals are read
+    /// terminals was renamed (the web board's `followTerminals`). The
+    /// reminder's terminals are read
     /// through `catalog` (`ArmedReminder.following`), `board` gives the board
     /// for the pair as named now, and the rules run on that. When a terminal
     /// was renamed and the boat is on that board, the outcome carries a

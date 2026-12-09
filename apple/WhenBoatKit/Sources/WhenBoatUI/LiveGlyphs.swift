@@ -6,8 +6,8 @@ import WhenBoatKit
 /// meaning never changes without a visible sign. `mark` (leave-by) is the
 /// WhenBoat mark; `buoy` (be-there-by) is the track's lamp buoy; `dock`
 /// (departure) is the track's plank pier. Drawn from the track's own shapes
-/// (`TrackDrawing`), never image assets: the `make assets` glyphs the spec
-/// names are not made yet. Hidden from assistive tech: the timer's lead says it.
+/// (`TrackDrawing`), never image assets (the spec's `make assets` glyphs
+/// don't exist). Hidden from assistive tech: the timer's lead says it.
 public struct LiveGlyphView: View {
     let glyph: LiveGlyph
     let tint: Color?

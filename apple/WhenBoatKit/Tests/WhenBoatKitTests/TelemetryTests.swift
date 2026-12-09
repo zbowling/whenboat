@@ -3,8 +3,7 @@ import Testing
 
 @testable import WhenBoatKit
 
-/// No telemetry in v1 (decision 2026-12-06: "No telemetry in v1; opt-in
-/// later"). With the build flag off, `Telemetry` makes no request and writes
+/// No telemetry in v1. With the build flag off, `Telemetry` makes no request and writes
 /// no marker, whatever the stored settings say; a build that turns the flag
 /// on sends only for a rider who turned route counts on.
 @Suite("Route counts (telemetry)")
@@ -33,8 +32,8 @@ struct TelemetryTests {
         await telemetry.routeUsed(region: "sfbay", between: "sf-ferry-building", and: "alameda-seaplane", today: today, enabled: enabled)
     }
 
-    /// The flag this build ships with. Turning it on is a decision for a
-    /// later version, and then only as opt-in (this test changes with it).
+    /// The flag this build ships with. Route counts return only as opt-in,
+    /// and this test changes with the flag.
     @Test func routeCountsAreOffInThisBuild() {
         #expect(Telemetry.available == false)
     }
@@ -53,7 +52,7 @@ struct TelemetryTests {
             let legacy = SettingsStore(defaults: defaults).load()
             await countRoute(telemetry, enabled: legacy.shareRouteCounts)
 
-            // The current setting on (as a later build's opt-in would store it).
+            // The current setting on (as an opt-in would store it).
             var on = UserSettings()
             on.shareRouteCounts = true
             SettingsStore(defaults: defaults).save(on)

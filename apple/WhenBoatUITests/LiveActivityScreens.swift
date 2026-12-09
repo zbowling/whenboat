@@ -4,7 +4,7 @@ import XCTest
 /// mode. WoodstockUITests compiles this file too.
 ///
 /// - `testOnMyWayStartsATrip` (WhenBoat) drives the app's own buttons;
-///   `testShowOnLockScreenIsOffInWoodstock` checks Woodstock offers none yet.
+///   `testShowOnLockScreenIsOffInWoodstock` checks Woodstock offers none.
 /// - `testLiveActivityState` photographs one state on the Lock Screen and in
 ///   the Dynamic Island (compact, then expanded). It runs only on request,
 ///   with the app's launch arguments in `TEST_RUNNER_WB_LIVE_ARGS` and the
@@ -51,7 +51,7 @@ final class LiveActivityScreens: XCTestCase {
     }
 
     /// Woodstock (decision 13a): the next shuttle's `Show on Lock Screen` is
-    /// built but off until approved (docs/design/woodstock.md
+    /// built but off (docs/design/woodstock.md
     /// "Not in v1", `LiveFeatures.woodstockCountdown`): never offered.
     func testShowOnLockScreenIsOffInWoodstock() throws {
         try XCTSkipUnless(woodstock, "Woodstock only")

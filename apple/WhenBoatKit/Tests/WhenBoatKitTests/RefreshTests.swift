@@ -3,7 +3,7 @@ import Testing
 
 @testable import WhenBoatKit
 
-// Code review finding 5: an earlier estimate that expires can make a boat
+// An earlier estimate that expires can make a boat
 // catchable again, so every surface that ticks wakes when a fresh estimate
 // stops being fresh (docs/domain/leave-time.md, nextTextChange).
 

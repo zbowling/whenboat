@@ -23,8 +23,8 @@ struct TrackDrawing: View {
     static let funnel = MarkShape(part: .funnel).path(in: box)
     static let dash = MarkShape(part: .dash).path(in: box)
     static let edge = MarkOutline().path(in: box)
-    /// Woodstock's later-sailing mark (spec §2.4, feedback 2026-12-06:
-    /// a hull alone read as a half-drawn boat): the whole mark again at 70 %
+    /// Woodstock's later-sailing mark (spec §2.4; a hull alone reads as a
+    /// half-drawn boat): the whole mark again at 70 %
     /// (28 × 14 pt) about its waterline, an `ink2` outline with no fill, so
     /// it reads as "the next one coming". Its windows are left out: at this
     /// size they would close up under the stroke.
@@ -106,7 +106,7 @@ struct TrackDrawing: View {
             style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
     }
 
-    // MARK: The leave-by buoy (decision 2026-12-06: Buoy 1, "Lamp buoy")
+    // MARK: The leave-by buoy (Buoy 1, "Lamp buoy")
 
     /// The lamp buoy's three shapes. (0, 0) is the wave line at the buoy's x and
     /// y grows down: 11 wide, 15.8 above the wave, 2.4 below. The band is a
@@ -241,7 +241,7 @@ struct TrackDrawing: View {
         }
     }
 
-    // MARK: The dock (decision 2026-12-06: Dock 1, "Plank pier to shore")
+    // MARK: The dock (Dock 1, "Plank pier to shore")
 
     /// The deck's top: y 5 in the wave box. x is from the docked boat's bow.
     static let deckY = 5.0

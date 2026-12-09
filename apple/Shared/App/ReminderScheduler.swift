@@ -51,8 +51,7 @@ final class ReminderScheduler {
     private let queue: any AlertQueue
     /// The saved reminders and their edit record, shared with every other
     /// scheduler on this store (each App Intent makes its own): a reconcile
-    /// here sees a change made through Siri or Shortcuts meanwhile (code
-    /// review 2026-12-06 finding 4).
+    /// here sees a change made through Siri or Shortcuts meanwhile.
     private let reminders: SavedReminders
 
     /// `lockFile`: the App Group's lock for the saved reminders
@@ -66,7 +65,7 @@ final class ReminderScheduler {
 
     /// What is armed. Read only: every change goes through `reminders`, one
     /// locked read-modify-write each, so none puts back a list read before
-    /// another writer's change (review 2026-12-06 b, finding 4).
+    /// another writer's change.
     var armed: [ArmedReminder] { reminders.armed }
 
     // MARK: Permission
@@ -109,7 +108,7 @@ final class ReminderScheduler {
             title: plan.text.title, body: plan.text.body)
         // Saved, then handed to the OS (`SavedReminders.arm`): a reconcile that
         // places a request for this key meanwhile places this one. A refused
-        // request leaves the alert that was armed, armed (finding 6).
+        // request leaves the alert that was armed, armed.
         if let failure = await reminders.arm(reminder, in: queue, clock: AppConfig.current.clock) { return .failed(failure) }
 
         let settings = await center.notificationSettings()
@@ -228,7 +227,7 @@ final class ReminderScheduler {
     /// or removed while this awaited the OS, here or through any other writer
     /// of the same store (an App Intent's scheduler), stays as the rider left
     /// it, in the saved list and in the OS queue (`ReminderPlanner.merge`,
-    /// finding 7; `SavedReminders`, code review 2026-12-06 finding 4).
+    /// `SavedReminders`).
     func reconcile(store: SnapshotStore, now: Date, style: ClockStyle) async -> Reconciled {
         // The edit version and the list in one locked read.
         let (start, snapshot) = reminders.snapshot()

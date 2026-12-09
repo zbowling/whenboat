@@ -76,7 +76,7 @@ struct SettingsView: View {
                 }
                 #endif
                 Section {
-                    // Route counts are off in v1 (`Telemetry.available`); a later build may offer them, opt-in.
+                    // Route counts are off in v1 (`Telemetry.available`); if they return, they are opt-in.
                     if Telemetry.available {
                         Toggle("Share anonymous route counts", isOn: $model.settings.shareRouteCounts)
                     }

@@ -52,8 +52,7 @@ struct HereFindPrecisionTests {
         #expect(c.findOutcome == .found)
     }
 
-    /// Field report 2026-12-08 (commute-model.md "Never towards where you
-    /// are"): indoors in Alameda the fix stays at 65 m, so between close
+    /// commute-model.md "Never towards where you are": indoors in Alameda the fix stays at 65 m, so between close
     /// terminals nothing is located, yet its straight lines already say the
     /// rider is at Seaplane Lagoon's end. `tripFix` hands them to
     /// `chooseTrip`, which turns San Francisco → Seaplane round.

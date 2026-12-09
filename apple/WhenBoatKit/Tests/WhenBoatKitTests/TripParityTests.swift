@@ -79,7 +79,7 @@ struct TripParityTests {
         #expect(TripSetup.migrate(legacy).pending.dropped.contains("commute oakland ⇄ sf-ferry-building"))
     }
 
-    /// Third pass (2026-12-07): every decision leg, typed or learned, takes the
+    /// Every decision leg, typed or learned, takes the
     /// longer of its minutes and the usual time now (as Android's `tripSide`),
     /// so a typed time lowered since the decision never makes a widget's
     /// leave-by later until the app writes the decision again.

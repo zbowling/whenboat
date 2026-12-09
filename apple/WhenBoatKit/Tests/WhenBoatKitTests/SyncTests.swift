@@ -31,12 +31,12 @@ private func shown(_ state: ClockState?) -> String {
 
 @Suite("Timetable sync: offline coverage, staged replacement, realtime")
 struct SyncTests {
-    // MARK: Item 1: a same-version refresh keeps the installed days
+    // MARK: A same-version refresh keeps the installed days
 
     /// Install the bundle, refresh successfully against the same version, go
     /// offline, and answer three weeks later: past the 14-day download window
-    /// but inside the bundle. Before the fix the refresh shortened the
-    /// recorded coverage to the window and this said `Timetable expired`.
+    /// but inside the bundle. A refresh that shortened the recorded coverage
+    /// to the window would make this say `Timetable expired`.
     @Test func aSameVersionRefreshKeepsBundledDaysBeyondTheWindow() async throws {
         let s = try BundledTimetableTests.sidecar()
         let now = BundledTimetableTests.ordinaryMorning(s)
@@ -95,7 +95,7 @@ struct SyncTests {
         #expect(store.hasDay("2026-12-20"))
     }
 
-    // MARK: Item 2: atomic replacement
+    // MARK: Atomic replacement
 
     /// A version change interrupted after the first new day: the old manifest,
     /// catalog and days stay together for every reader (a separate store
@@ -215,9 +215,8 @@ struct SyncTests {
     /// installed in the flat layout (every day to the end of its coverage) and
     /// the service still publishes that version. The one-time restage keeps
     /// every installed day: nothing is downloaded again, and three weeks later,
-    /// offline, the answer is the bundle's own. Before, the restage kept only
-    /// the 14-day window, so this said `Timetable expired` while the days had
-    /// been on disk (item 1 again, once per upgraded install).
+    /// offline, the answer is the bundle's own, never `Timetable expired`
+    /// with the days on disk.
     @Test func upgradingAFlatBundledStoreKeepsItsDays() async throws {
         let s = try BundledTimetableTests.sidecar()
         let now = BundledTimetableTests.ordinaryMorning(s)
@@ -262,9 +261,9 @@ struct SyncTests {
     }
 
     /// Overlapping refreshes (the watch's launch task and its scene becoming
-    /// active, each starting one) share one download. Before, both staged the
-    /// same version into one folder: every file was fetched twice, and the
-    /// second commit found its staging folder moved away and failed.
+    /// active, each starting one) share one download. Staging the same
+    /// version into one folder twice would fetch every file twice, and the
+    /// second commit would find its staging folder moved away and fail.
     @Test func overlappingRefreshesShareOneDownload() async throws {
         let now = DemoData.screenshotInstant
         let a = try ServiceTimetable.demo(version: "v-a", around: now)
@@ -312,7 +311,7 @@ struct SyncTests {
     /// Reset puts back the bundled timetable without ever emptying the store:
     /// a widget or App Intent reading during the reset finds the old timetable
     /// or the new one, never nothing (it would install its own few days into
-    /// the same staging folder). Before, Reset removed everything first.
+    /// the same staging folder), so Reset never removes everything first.
     @Test func aResetNeverEmptiesTheStoreForOtherReaders() async throws {
         let s = try BundledTimetableTests.sidecar()
         let now = BundledTimetableTests.ordinaryMorning(s)
@@ -378,7 +377,7 @@ struct SyncTests {
                 == .skipped("cache already has \(s.version)"))
     }
 
-    // MARK: Item 6: realtime while visible
+    // MARK: Realtime while visible
 
     /// First launch: the bundled manifest has no realtime, so nothing polls.
     /// The manifest sync then learns that realtime exists; polling starts at

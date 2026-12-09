@@ -9,7 +9,7 @@ import UIKit
 /// `Your timing` (docs/domain/commute-model.md "Settings"): `Your pace`,
 /// `Arrive early`, `Getting there`, `Time to the terminal`, `Use my location`
 /// and `Trips WhenBoat remembers`. With location off it is three rows, in
-/// this order: one time, the buffer, and the switch with the memory. Labels are approved copy;
+/// this order: one time, the buffer, and the switch with the memory. Labels are spec copy;
 /// the pace's effect line is the engine's (`Pace.paceEffect`). Last, on iPhone
 /// and iPad, `Directions open in` when another map app is installed
 /// (docs/design/directions.md).
@@ -297,11 +297,11 @@ struct TimingSettingsSection: View {
         URL(string: config.site("licenses").absoluteString + "#travel") ?? config.site("licenses")
     }
 
-    /// The privacy copy under `Use my location` (approved copy; commute-model.md
+    /// The privacy copy under `Use my location` (spec copy; commute-model.md
     /// "Trip memory"). It never says the location isn't saved: the memory
     /// keeps which terminal was nearest and how many minutes away.
     static func locationFooter(app: String, companion: Bool) -> String {
-        // WhenBoat only: a trip the rider starts with On my way (decision 2026-12-06; draft copy).
+        // WhenBoat only: a trip the rider starts with On my way.
         // Whole sentences per app (docs/localization.md): no English fragments glued together.
         companion
             ? String(
@@ -392,7 +392,7 @@ struct TripMemoryView: View {
         }
     }
 
-    /// The memory list's footer (approved copy).
+    /// The memory list's footer (spec copy).
     static func footer(app: String, companion: Bool) -> String {
         let device = TripSetupView.device
         return companion

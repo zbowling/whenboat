@@ -1,7 +1,7 @@
 import Foundation
 
-// chooseTrip (docs/domain/commute-model.md section 1, "Which trip", a DRAFT
-// built on its recommended defaults): FROM and TO. The first rule that
+// chooseTrip (docs/domain/commute-model.md section 1, "Which trip"): FROM
+// and TO. The first rule that
 // applies wins: a trip in progress, a live manual pick, a located terminal
 // (the way back today, a habit from here, the default destination), then
 // with no location the trip last looked at, the way back, and the time of
@@ -231,7 +231,7 @@ extension TripChooser {
             return fix
         }
 
-        /// Rule 5 (field reports 2026-12-08): an automatic choice never shows
+        /// Rule 5: an automatic choice never shows
         /// a trip towards where the rider plainly is. With a located
         /// terminal, that is a TO equal to it; with none, a TO whose straight
         /// line from the freshest fix is shorter than FROM's by more than

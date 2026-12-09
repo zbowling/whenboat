@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# From where you are (docs/domain/travel-time.md, build order step 7) on a
-# fresh iPhone simulator, for WhenBoat and Woodstock:
+# From where you are (docs/domain/travel-time.md) on a fresh iPhone
+# simulator, for WhenBoat and Woodstock:
 #
 #   1. demo mode (an injected `Demo location` on the synthetic table, never an
 #      OS location API): location on, can't make it, off then on, and iOS

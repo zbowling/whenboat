@@ -1,7 +1,7 @@
 import Foundation
 
 // Hysteresis for the closest terminal (docs/domain/commute-model.md section 2,
-// "Hysteresis: nearHold", a DRAFT built on its recommended defaults). One-shot
+// "Hysteresis: nearHold"). One-shot
 // fixes jitter: between close terminals a single fix is never enough. Pure
 // and idempotent. Pinned by service/fixtures/near/cases.json `nearHold` and
 // `located`.

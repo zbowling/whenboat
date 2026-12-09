@@ -1,6 +1,6 @@
 import XCTest
 
-/// WhenBoat's accessibility audit (build 4): every screen in demo mode at the
+/// WhenBoat's accessibility audit: every screen in demo mode at the
 /// screenshot instant (Mon 2026-12-07 4:48 PM unless a case says otherwise),
 /// light and dark, at the default text size and at AX5, through
 /// `performAccessibilityAudit` (every audit type) and the label checks in

@@ -120,11 +120,10 @@ struct TimetableConnectionTests {
         }
     }
 
-    /// Review 2026-12-06 b: the boat you're on keeps its connection line. A
-    /// rider who has just boarded the shuttle opens the timetable to see
-    /// which Oakland ferry it meets; the `departed` row was built without its
-    /// line (and the note went with it when no other row had one), though
-    /// connections.md lists every boat of the date, past ones included. On
+    /// The boat you're on keeps its connection line. A rider who has just
+    /// boarded the shuttle opens the timetable to see which Oakland ferry it
+    /// meets, and connections.md lists every boat of the date, past ones
+    /// included, so the `departed` row has its line (and the note). On
     /// the real bundled timetable, a minute after a shuttle with a connection
     /// leaves: that boat is the departed row, and its line is there for it.
     @Test func theBoatYoureOnKeepsItsConnection() throws {
@@ -166,9 +165,9 @@ struct TimetableConnectionTests {
         #expect(heard.contains(", departed, arrives at "))
         #expect(heard.hasSuffix(". \(try #require(line.spoken))"))
 
-        // Third review 2026-12-06: Woodstock, the app this rider is using, had no departed row
-        // at all, so the boat and its line left the list the moment it sailed. Its timetable
-        // lists the row too, built as Woodstock builds every row: no arrival, shown or heard.
+        // Woodstock, the app this rider is using, lists the departed row too, so the boat and
+        // its line stay after it sails. It is built as Woodstock builds every row: no arrival,
+        // shown or heard.
         let woodstock = departed.rowModel(day: nil, connection: line, arrivals: false)
         #expect(woodstock.statusText == "departed" && woodstock.arrival == nil && woodstock.spokenArrival == nil)
         #expect(woodstock.connection == line.label)

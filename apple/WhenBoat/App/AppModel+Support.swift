@@ -94,7 +94,7 @@ extension AppModel {
 
     /// Demo mode (`-WBDemo YES`): the synthetic timetable in its own store, the
     /// Debug hooks' synthetic overlays, and the demo choices: WhenBoat's demo
-    /// commute, or for Woodstock the approved study's timing, Towards Oakland.
+    /// commute, or for Woodstock the study's timing, Towards Oakland.
     /// The rider's real settings and cache are never touched.
     static func startDemo(_ s: inout UserSettings, store: SnapshotStore, config: AppConfig, now: Date) {
         DemoData.install(into: store, now: now, network: config.demoNetwork)

@@ -1,6 +1,6 @@
 import XCTest
 
-/// Woodstock by WhenBoat's accessibility audit (build 4), with the shared
+/// Woodstock by WhenBoat's accessibility audit, with the shared
 /// AccessibilityAudit.swift: on the real bundled timetable at Tue 2026-12-08
 /// 5:04 PM with 8 minutes to each dock and a 2 minute margin (as
 /// WoodstockFlowTests), light and dark, default text size and AX5.

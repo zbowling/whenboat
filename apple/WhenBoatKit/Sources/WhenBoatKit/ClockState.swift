@@ -139,7 +139,7 @@ public struct ClockState: Sendable {
     public func compactTitle(now: Date) -> String {
         guard let p = answer.primary, answer.state == .leave || answer.state == .leaveNow else { return answer.text.headline }
         if answer.state == .leaveNow { return L10n.tr(lang, "answer.leaveNow") }
-        // The catalog has no short forms yet: another language shows its whole headline (`Sal en 12 min`).
+        // The catalog has no short forms: another language shows its whole headline (`Sal en 12 min`).
         guard lang == "en" else { return p.secondsRemaining < 3600 ? answer.text.headline : absoluteTitle }
         if p.secondsRemaining < 3600 { return "\(p.secondsRemaining / 60) min" }
         return "Leave \(WBTime.clock(p.leaveBy, board.timeZone, style))"
@@ -165,7 +165,7 @@ public struct ClockState: Sendable {
         return max(wake, now.addingTimeInterval(0.05))
     }
 
-    /// The answer panel's track at `now` (boat progress, DRAFT spec
+    /// The answer panel's track at `now` (boat progress,
     /// docs/design/studies/motion/spec-draft.md §10): `Engine.track` with this
     /// state's answer, board, plan, location state and clock style. Only the
     /// app's main screen draws it; every other surface keeps the static foot.

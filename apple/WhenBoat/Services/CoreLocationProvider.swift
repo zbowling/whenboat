@@ -16,7 +16,7 @@ import WhenBoatKit
 /// No `NSLocationDefaultAccuracyReduced` and no temporary full accuracy:
 /// under Approximate Location there is no estimate.
 ///
-/// The one exception (decision 2026-12-06, docs/domain/live-activity.md):
+/// The one exception (docs/domain/live-activity.md):
 /// a trip the rider started with On my way reads continuous updates, also in
 /// the background, through a `CLBackgroundActivitySession` and
 /// `CLLocationUpdate.liveUpdates` (`TripLocationSource`). The app's
@@ -148,7 +148,7 @@ final class CoreLocationProvider: NSObject, LocationProvider, @preconcurrency CL
 extension CoreLocationProvider: TripLocationSource {
     /// Navigation-grade updates for a drive; `.fitness` for a walk and a ride
     /// (travel-time.md "The commute model and On my way (bike)"; whether
-    /// `.otherNavigation` paces either better is probe P1, UNVERIFIED).
+    /// `.otherNavigation` paces either better is probe P1).
     func startTrip(mode: TravelMode, onFix: @escaping @MainActor (HereFix) -> Void) {
         stopTrip()
         tripSession = CLBackgroundActivitySession()
