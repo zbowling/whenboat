@@ -97,7 +97,7 @@
     "note.cannot.walk": "步行來不及趕上{ferry}",
     "note.cannot.drive": "開車來不及趕上{ferry}",
     "note.cannot.bike": "騎車來不及趕上{ferry}",
-    "note.pastLeave": "已過了搭乘{ferry}的出發時間",
+    "note.pastLeave": "已過了你搭乘{ferry}的出發時間",
     "note.pastUsualLeave": "已過了你平常搭乘{ferry}的出發時間",
     "note.estimateLater": "預計{estimate} 開船 · 仍請在{leave} 前出發",
     "note.estimateEarlier": "預計{estimate} 開船 · 請在{leave} 前出發",

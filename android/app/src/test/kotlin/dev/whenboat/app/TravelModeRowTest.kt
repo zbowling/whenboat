@@ -123,7 +123,7 @@ class TravelModeRowTest {
     @Test
     @Config(qualifiers = "b+zh+Hant-w393dp-h1200dp-xxhdpi")
     fun theNamesAndTheTimeListAreTraditionalChinese() {
-        val t = row(GettingThere.Walk, null, fromName = "舊金山渡輪大廈")
+        val t = row(GettingThere.Walk, null)
         val names =
             compose
                 .onAllNodes(
@@ -132,7 +132,7 @@ class TravelModeRowTest {
                 .map { it.config.getOrNull(SemanticsProperties.ContentDescription)?.single() }
         assertEquals(listOf("步行", "騎車", "開車", "公車或其他方式"), names)
         compose.onNodeWithContentDescription("公車或其他方式").performClick()
-        compose.onNodeWithText("到 舊金山渡輪大廈 的時間").assertExists()
+        compose.onNodeWithText("到 San Francisco Ferry Building 的時間").assertExists()
         compose.onNode(hasText("10 分鐘") and isSelectable()).assertIsSelected()
         compose.onAllNodesWithText("min", substring = true).assertCountEquals(0)
         compose.onNodeWithText("20 分鐘").performClick()

@@ -159,9 +159,10 @@ class DirectionsTest {
         val es = assertNotNull(directionsUi(layered, sf, sfName, "walk", lang = "es"))
         assertEquals("Cómo llegar a $sfName", es.label)
         assertEquals("abrir una app de mapas", es.action)
-        val zh = assertNotNull(directionsUi(layered, sf, "舊金山渡輪大廈", "walk", lang = "zh-Hant"))
-        assertEquals("前往 舊金山渡輪大廈 的路線", zh.label)
-        assertTrue(zh.geo.endsWith("(%E8%88%8A%E9%87%91%E5%B1%B1%E6%B8%A1%E8%BC%AA%E5%A4%A7%E5%BB%88)"), zh.geo)
+        // Terminal names stay as published (English), so the template spaces them off the Chinese.
+        val zh = assertNotNull(directionsUi(layered, sf, sfName, "walk", lang = "zh-Hant"))
+        assertEquals("前往 San Francisco Ferry Building 的路線", zh.label)
+        assertTrue(zh.geo.endsWith("(San%20Francisco%20Ferry%20Building)"), zh.geo)
     }
 
     /** The main screen's state: FROM's point in FROM's way; a flip moves it to the new FROM. */
