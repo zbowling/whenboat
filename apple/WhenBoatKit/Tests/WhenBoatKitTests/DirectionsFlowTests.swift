@@ -239,8 +239,10 @@ struct DirectionsTargetTests {
         #expect(point("sf-ferry-building", "auto") == point("sf-ferry-building", "walk"))
         // Woodstock's docks are in it too.
         #expect(point("jack-london-water-shuttle", "walk") != nil && point("alameda-bohol-circle", "bike") != nil)
+        // Treasure Island and Tiburon's 21 Main Street are in it since tt-261205-d59d4878.
+        #expect(point("treasure-island", "walk") != nil && point("tiburon-21-main", "walk") != nil)
         // A terminal the table lacks gets no button.
-        #expect(point("treasure-island", "walk") == nil)
+        #expect(point("not-a-terminal", "walk") == nil)
         #expect(DirectionsTarget(terminalId: "oakland", name: "Oakland", gettingThere: "walk", layers: nil) == nil)
     }
 

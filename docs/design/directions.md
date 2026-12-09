@@ -103,8 +103,8 @@ The Mac menu-bar popover has **no** button (glance surface).
 ### When there's no button
 
 - The travel table has no entry for the FROM terminal, or none is loaded
-  (a terminal newer than the table, e.g. Treasure Island until the travel
-  build that adds it ships; a failed load): no button, and nothing says
+  (a terminal newer than the table; a failed load): no button, and
+  nothing says
   why. The timetable carries no coordinates of its own, so there is
   nothing else to route to (see [The destination](#the-destination)).
 - Demo mode: the button shows and works (the synthetic table's points).

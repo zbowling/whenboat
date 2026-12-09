@@ -2207,8 +2207,9 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
   (`AppModel.directionsVisible`; demo mode's synthetic table, Debug
   `-WBTravelTable`, else the bundled one, which the Mac now reads too);
   `DirectionsTarget(terminalId:…)` picks the way's point (`Directions.point`).
-  No table or no entry (Treasure Island until the travel build that adds
-  it): no button.
+  No table or no entry (a terminal newer than the table): no button.
+  Since `tt-261205-d59d4878` the table has Treasure
+  Island and Tiburon's 21 Main Street too.
 - **A tap:** `DirectionsFlow` (WhenBoatKit). iPhone and iPad: the installed
   apps are read again (`MapAppAvailability`, the one `canOpenURL` call,
   `LSApplicationQueriesSchemes` `comgooglemaps`, `waze` in WhenBoat's and
