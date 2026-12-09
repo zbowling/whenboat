@@ -162,8 +162,9 @@ plus, for translations:
   `Lịch phà đã hết hạn`, `Luma na ang iskedyul`), buttons and settings
   from each platform's strings (`apple/**/Localizable.xcstrings`,
   `android/app/src/*/res/values-*/strings.xml`). Where Apple and Android
-  differ, each store quotes its own (Vietnamese `Đang đến` on Apple, `Tôi
-  đang đến` on Android; `Về Oakland` and `Hướng Oakland`). Glossary:
+  differ, each store quotes its own (Quiet is Vietnamese `Im lặng` on
+  Apple and `Nhắc im lặng` on Android, Chinese `静音` and `静音提醒`).
+  Glossary:
   [../../localization.md](../../localization.md#glossary-use-these-words-on-every-surface).
 - **Only what the app does** ([../../state.md](../../state.md)): timetable
   times only, no live boat positions, delays or cancellations; the
