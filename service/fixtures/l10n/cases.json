@@ -20,7 +20,7 @@
         "expect": {
           "text": {
             "headline": "Sal en 12 min",
-            "detail": "Sal de work a más tardar a las 5:00 · ferry de las 5:20",
+            "detail": "Sal de work a más tardar a las 5:00 · inicio de viaje a las 5:20",
             "next": "Otra opción: sal a las 5:45",
             "notes": [],
             "zoneNote": null
@@ -39,8 +39,8 @@
           "row": {
             "status": "sal a las 5:00",
             "spoken": "sal a más tardar a las 5:00 p. m.",
-            "arrival": "llega 5:45",
-            "arrivalSpoken": "llega a las 5:45 p. m."
+            "arrival": "llegada 5:45",
+            "arrivalSpoken": "llegada a las 5:45 p. m."
           }
         }
       },
@@ -149,7 +149,7 @@
         "expect": {
           "text": {
             "headline": "Sal a las 6:50",
-            "detail": "Sal a más tardar a las 6:50 · ferry de las 7:10",
+            "detail": "Sal a más tardar a las 6:50 · inicio de viaje a las 7:10",
             "next": "Otra opción: sal a las 8:20",
             "notes": [],
             "zoneNote": null
@@ -179,10 +179,28 @@
         "expect": {
           "text": {
             "headline": "Sal en 57 min",
-            "detail": "Sal de work a más tardar a las 17:45 · ferry de las 18:05",
+            "detail": "Sal de work a más tardar a las 17:45 · inicio de viaje a las 18:05",
             "next": "Otra opción: sal a las 18:40",
             "notes": [
               "Se canceló el ferry de las 17:20"
+            ],
+            "zoneNote": null
+          }
+        }
+      },
+      {
+        "id": "es-skipped-stop-h12",
+        "scenario": "skipped-stop",
+        "lang": "es",
+        "clock": "h12",
+        "note": "The ferry label (inicio de viaje a las …) can't be a sentence's subject, so the skip note sets it off with ` · `, like the no-boarding note.",
+        "expect": {
+          "text": {
+            "headline": "Sal en 57 min",
+            "detail": "Sal de work a más tardar a las 5:45 · inicio de viaje a las 6:05",
+            "next": "Otra opción: sal a las 6:40",
+            "notes": [
+              "inicio de viaje a las 5:20 · no para aquí"
             ],
             "zoneNote": null
           }
@@ -197,7 +215,7 @@
         "expect": {
           "text": {
             "headline": "No hay más barcos hoy",
-            "detail": "Siguiente: ferry de mañana a las 7:10 a. m. · sal a más tardar a las 6:50 a. m.",
+            "detail": "Siguiente: inicio de viaje mañana a las 7:10 a. m. · sal a más tardar a las 6:50 a. m.",
             "next": "El último barco de hoy salió a las 8:10",
             "notes": [],
             "zoneNote": null
@@ -258,7 +276,7 @@
         "expect": {
           "text": {
             "headline": "Sal en 24 min",
-            "detail": "Sal de aquí a más tardar a las 5:39 · ferry de las 6:05",
+            "detail": "Sal de aquí a más tardar a las 5:39 · inicio de viaje a las 6:05",
             "next": "Otra opción: sal a las 6:34",
             "notes": [
               "No llegas a pie a tiempo para el ferry de las 5:20"
@@ -522,7 +540,7 @@
           "title": "Hora de salir para el ferry",
           "body": "Sal ahora para el ferry de las 5:20 p. m. de San Francisco a Alameda Seaplane.",
           "confirmation": "Bocina de barco programada para las 5:00 p. m.",
-          "summary": "San Francisco → Alameda Seaplane · ferry de las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
+          "summary": "San Francisco → Alameda Seaplane · inicio de viaje a las 5:20 p. m. · 15 min de viaje + 5 min de margen · alerta a las 5:00 p. m.",
           "message": null
         }
       },
@@ -550,7 +568,7 @@
         "clock": "h12",
         "expect": {
           "ferry": {
-            "text": "ferry de las 5:20",
+            "text": "inicio de viaje a las 5:20",
             "spoken": "El ferry de las 5:20 p. m."
           },
           "route": {
@@ -562,16 +580,16 @@
             "spoken": "Sal en"
           },
           "arrival": {
-            "text": "Llega 5:45",
-            "spoken": "Llega a las 5:45 p. m."
+            "text": "Llegada 5:45",
+            "spoken": "Llegada a las 5:45 p. m."
           },
           "lines": [
             {
-              "text": "Sal a más tardar a las 5:00 · ferry de las 5:20",
+              "text": "Sal a más tardar a las 5:00 · inicio de viaje a las 5:20",
               "spoken": "Sal a más tardar a las 5:00 p. m. para el ferry de las 5:20 p. m."
             },
             {
-              "text": "Luego: ferry de las 6:05 · sal a más tardar a las 5:45",
+              "text": "Luego: inicio de viaje a las 6:05 · sal a más tardar a las 5:45",
               "spoken": "Luego, el ferry de las 6:05 p. m., sal a más tardar a las 5:45 p. m."
             }
           ]
