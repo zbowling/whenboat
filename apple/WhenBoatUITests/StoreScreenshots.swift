@@ -385,6 +385,11 @@ final class StoreScreenshots: XCTestCase {
         let bottom = app.frame.height
         let visibleTop = max(top, root.frame.minY)
         var offset: CGFloat = 0
+        // After a scroll the list's scroll indicator fades out slowly: a shot
+        // taken 2 s after a 5 pt move still had a faint bar down the right edge
+        // (2026-12-09, en answer). Wait it out before the scene's checks and shot.
+        var scrolled = false
+        defer { if scrolled { sleep(4) } }
         // UIKit keeps the first points of a drag (touch slop, about 10 pt): learned below.
         var slop: CGFloat = 10
         // Pieces seen to stay put while the content moved: pinned.
@@ -410,6 +415,7 @@ final class StoreScreenshots: XCTestCase {
             if abs(t) < 0.5 { return }
             guard attempt < 5 else { break }
             let (moved, after) = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: moving, root: root)
+            scrolled = true
             offset += moved
             print("store: edges: asked \(t) (+\(slop) slop), moved \(moved), top \(edge)\(pinned.isEmpty ? "" : " under \(pinned.count) pinned")")
             // What stayed put while the rest moved is pinned (a list's header): the next round's top.
