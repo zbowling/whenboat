@@ -19,7 +19,7 @@ From top to bottom:
    the direction caption (`EVENING · FROM`). Full terminal names wrap and
    never truncate. A round flip button sits on the right.
    While location is in use, the `Getting there` **mode row** sits under
-   the route: five glyphs, the current way in a quiet capsule
+   the route: four glyphs, the current way in a quiet capsule
    ([mode-picker.md](mode-picker.md)).
 3. **Answer panel.** The one soft sky-blue surface on the screen. It holds
    the three levels of attention:

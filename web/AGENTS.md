@@ -109,7 +109,9 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   Never compute a distance or a leg in UI code. `#you` and the dots fading
   out after TO are `aria-hidden`; FROM is described by `#you-heard`.
 - The mode row (`#modes`, `../docs/design/mode-picker.md`; web.md "The
-  mode row"): Settings' `Getting there` as five glyphs under the route,
+  mode row"): Settings' `Getting there` as four glyphs under the route
+  (Walk, Bike, Drive, Bus or another way; `Walk or drive` was removed in
+  1.1 and `wb:prefs` schema 8 turns a stored `auto` into `walk`),
   shown exactly when `locationInUse` (`settings-ui.ts`) says Settings shows
   it. A tap is Settings' own write (`chooseMode` → `setPrefs`); never a
   separate setting, never words of its own (the engine's labels, visually

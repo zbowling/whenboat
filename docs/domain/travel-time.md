@@ -2046,11 +2046,11 @@ PM`.
 
 - **`Getting there`** gains `bike`. `chooseMode`: bike → the bike band when
   it is usable, else **none** (the usual time): never the walk or the drive
-  figure, as `drive` never falls back to the walk. Walk, `Walk or drive`
-  and Drive never read the bike band. Bike is one of the five glyphs in the
-  main screen's `Getting there` row ([mode-picker.md](../design/mode-picker.md)),
-  which replaced `Not walking?` on every platform (the engines' `askMode`
-  keeps its condition, pinned by `pace/cases.json`, and no screen asks it).
+  figure, as `drive` never falls back to the walk. Walk and Drive never
+  read the bike band. Bike is one of the four glyphs in the main screen's
+  `Getting there` row ([mode-picker.md](../design/mode-picker.md)), which
+  replaced `Not walking?` on every platform (the engines' `askMode` went
+  with `Walk or drive` in 1.1).
 - **The usual time** learns from bike estimates only under Bike (`dates`:
   bike → bike), and a terminal marked `ownTime` keeps its typed minutes.
 - **The floor** keeps the boarding minute, the age pad and the crossing
@@ -2173,7 +2173,8 @@ Hand-written, additive (no walk or drive expectation changed):
   there, the usual time). Or the spec's later "refinement of cells that
   straddle a barrier" (finer bike cells near the water)?
 - **B8.** `Walk or drive` stays walk-or-drive (built). A `Walk or bike`
-  mode is not proposed.
+  mode is not proposed. **Superseded 2026-12-08:** `Walk or drive` itself
+  was removed in 1.1 (commute-model.md "Getting there").
 - **B9.** Coverage ±8 km at about 250 m (built in the format), or ±6 km to
   save space?
 - **B10.** If the built table passes 200 KB deflated: raise the budget to

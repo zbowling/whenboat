@@ -21,7 +21,7 @@ This policy is published by Zac Bowling, PO Box 994, 1415 Webster St, Alameda, C
 
 These are stored only on your device (in the apps' local storage, or in your browser's `localStorage` for this site). They are not uploaded to WhenBoat:
 
-- **Your timing**: your pace, the minutes you like to arrive early, how you get to the terminal (walk, bike, walk or drive, drive, or bus or another way), and the minutes you chose for a terminal.
+- **Your timing**: your pace, the minutes you like to arrive early, how you get to the terminal (walk, bike, drive, or bus or another way), and the minutes you chose for a terminal.
 - **Trips WhenBoat remembers**: which terminals you travel between and roughly when, so it can pick your next trip for you. [Trips WhenBoat remembers](#trips-whenboat-remembers) below says exactly what is kept, for how long, and how to forget it.
 - **Commutes saved in an earlier version**: WhenBoat no longer uses saved commutes. It moved your minutes to each terminal into your timing, and it keeps the old copy on your device, unused, for one more release before deleting it.
 - **Stopwatch samples** (apps, from an earlier version): WhenBoat no longer has a stopwatch. Timings you recorded before stay on the device, unused, for one more release, and are then deleted.

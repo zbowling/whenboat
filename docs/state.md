@@ -143,13 +143,26 @@ whether that happened is UNVERIFIED.
 | 3 | 2026-12-07 (Apple only on `main`) | Golden Gate Ferry; driver defaults (Alameda Seaplane parking and boarding line); the commute model (trip picked for you, trip memory, migration from saved commutes); playful touches; the Live Activity and Android countdown rebuilt on the shared live content, with On my way; Woodstock's countdown built but off; the Mac right-click menu and settings as sheets |
 | after 3, on `main` | 2026-12-07 | A parity pass (remind me for the next day's boat, the zone note on Android glance surfaces); whenboat.com's private beta sign-up |
 | 4 | 2026-12-08 (Apple build 4, Android `versionCode` 4) | Bike timing to the terminal on every platform (the travel table's bike layer, the pace, On my way, Woodstock); the track's `Likely boarding` caption with the engine's warning glyph; the watch's margins and its own choice (swap, trip picker, complications follow it); Siri phase 1 (every spoken answer from the engine, one terminal, cancel, Spotlight terminals, Woodstock's two shortcuts); the side timetable scrolling in place on the web, iPad and Mac; the journey line above FROM; Android's `Near you` and first-run terminals by name; `Your usual` only with a date before today; a `slug@source` travel-table key as more gates of its terminal; a location fix must be newer than the ask (Android and Apple) with a precise retry for a walk; the final App Store copy; accessibility audits of every screen in both apps (XCUITest on Apple, ATF on Android, light and dark, default and largest text) with the fixes they found, and 3:1 field outlines on the web board; `Arrive early` defaults to 5 whenever nothing is stored (a new install, Reset, or settings without the key; Woodstock 2), and a 0 stored before that (build 3's default, and the web board's) becomes the default once (owner decision 2026-12-08: Apple schema 4, Android v8, web schema 7); other stored values, and a 0 chosen since, are kept |
-| 1.1 (5) | 2026-12-08 (Apple 1.1.0 build 5, Android 1.1.0 `versionCode` 5; integrated, not shipped) | The app in Spanish, Chinese (Traditional and Simplified), Tagalog and Vietnamese with a language setting; the Getting there row on the main screen (walk, bike, walk or drive, drive, bus or another way) on iPhone, iPad, Android and the web board; an automatic trip never heads toward where the rider clearly is (rule 5, from a fix on land at walking pace or slower); the Android launch-crash fix for the translated engine; remembered-trip and advisory wording in every language |
+| 1.1 (5) | 2026-12-08 (Apple 1.1.0 build 5, Android 1.1.0 `versionCode` 5; integrated, not shipped) | The app in Spanish, Chinese (Traditional and Simplified), Tagalog and Vietnamese with a language setting; the Getting there row on the main screen (walk, bike, drive, bus or another way; `Walk or drive` removed, see below) on iPhone, iPad, Android and the web board; an automatic trip never heads toward where the rider clearly is (rule 5, from a fix on land at walking pace or slower); the Android launch-crash fix for the translated engine; remembered-trip and advisory wording in every language |
 | after 4, on `main` | 2026-12-08 | `Getting there` on the main screen: a row of five mode glyphs under the route on iPhone, iPad, Android and the web board, in WhenBoat and Woodstock and every language, replacing `Not walking?` ([design/mode-picker.md](design/mode-picker.md)) |
 
 Every TestFlight build ships three products: WhenBoat for iOS (with the
 watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
+
+- Branch `remove-walk-or-drive` (owner decision 2026-12-08, for 1.1): the
+  automatic `Walk or drive` way of getting there is removed everywhere, so
+  `Getting there` is four explicit choices (Walk, Bike, Drive, Bus or
+  another way) in Settings and the main screen's row, on iPhone, iPad,
+  Android and the web board, WhenBoat and Woodstock. Fixtures first
+  (`pace/cases.json`, `migration/cases.json`, the engine strings in six
+  languages); the engines' `askMode` and the 25-minute line went with it.
+  A stored `auto` becomes Walk once (Apple settings schema 5, Android v9,
+  web `wb:prefs` 8). The idea of a smarter version is in
+  [ideas.md](ideas.md#smart-getting-there-removed-in-11-to-come-back-smarter).
+  The 1.1 store listing (branch `store-1-1`) still names `walk or drive`
+  and needs the same change.
 
 - Branch `launch-fixes` (owner reports 2026-12-08, not in a build yet):
   which trip shows never heads towards where the rider plainly is (rule 5,

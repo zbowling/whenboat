@@ -84,8 +84,9 @@ and Woodstock. Spec, rules and files:
   an advisory banner goes
   between the row and the panel. At accessibility text sizes it follows
   the route below the answer.
-- **Look:** five equal segments, one per `Getting there` choice in the
-  engine's order, spanning the answer panel's width (its 16 pt / 16 dp /
+- **Look:** four equal segments (Walk, Bike, Drive, Bus or another way;
+  five until `Walk or drive` was removed in 1.1, owner decision
+  2026-12-08), one per `Getting there` choice in the engine's order, spanning the answer panel's width (its 16 pt / 16 dp /
   `--panel-inset` margins); 44 pt / 48 dp / 44 px tall; no track, dividers
   or labels. Settings' glyph for each choice at 20 pt / 31 dp / 22 px
   (Android in a heavier line, to match the SF Symbols' size and weight),

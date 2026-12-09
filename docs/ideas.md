@@ -385,19 +385,49 @@ Built 2026-12-08: Spanish, Chinese (Traditional and Simplified), Tagalog and
 Vietnamese on every surface ([localization.md](localization.md)). Still open:
 a native-speaker review of each language, and more languages if riders ask.
 
-## A clearer "Walk or drive" icon
+## Smart getting there (removed in 1.1; to come back smarter)
 
-The main screen's mode picker (built for 1.1, spec
-[design/mode-picker.md](design/mode-picker.md)) shows "Walk or drive" as a
-forking arrow. The owner, 2026-12-08: the middle icon "doesn't really scream
-both walk or drive, auto etc." It reads as "a fork in the road", not "walk
-when it's close, drive when it's far". Ideas to try when this is picked up:
-a walking figure and a small car together, a figure with a small "A" (auto)
-badge, or a split glyph (half figure, half car). It must stay one calm glyph
-at the row's size, read at the largest text sizes and in Increase Contrast,
-and match on Apple (an SF Symbol or a custom symbol), Android
-(`WhenBoatIcons`) and the web board. Settings keeps the written-out
-description either way.
+`Walk or drive` (`auto`) was the one `Getting there` choice that decided for
+the rider: it walked while the walk estimate was at most 25 minutes and
+drove beyond that. It was removed from every platform for 1.1 (the
+`remove-walk-or-drive` branch; [commute-model.md "Getting
+there"](domain/commute-model.md#getting-there),
+[design/mode-picker.md](design/mode-picker.md#four-segments-why-walk-or-drive-went)).
+The owner, 2026-12-08:
+
+> when we have the auto walk or drive, we always show the worst time i feel
+> like show it shows always the upper bound time. We should communicate
+> which the user should better. Like try to suggest if they should drive or
+> uber/waymo based on distance. That whole feature is feels a little half
+> baked. The drive or walk. We maybe should just remove it? Just be explict
+> instead of being magical until we can actually be magical and smart about
+> it
+
+The idea, for when it can be done well: instead of silently showing the
+upper-bound time of whichever mode a rule picked, **say which way is better
+for this boat and why**, from what WhenBoat already knows on the device:
+
+- the walk, bike and drive estimates from here (the travel table), and how
+  far it is;
+- parking at the terminal (the driver defaults' `parkAndWalkMinutes`, and
+  the boarding line where there is one, such as Seaplane's weekday mornings);
+- a ride-hail (Uber, Lyft, Waymo) as its own option: a drive without
+  parking, but with a pickup wait. WhenBoat has no data on pickup waits today
+  and must never call a service or send a location to find one, so any wait
+  would be a stated assumption, not a live figure;
+- the boats: whether walking still makes this boat, and what a faster way
+  buys (`Walk: the 5:20 if you leave now. Drive or a ride: the 5:20 with 10
+  minutes to spare.`).
+
+It would be a suggestion beside the rider's own choice, never a silent
+switch: the answer stays the way the rider picked, one tap on the mode row
+changes it, and the conservative rules hold (round toward `Leave now`; a
+suggestion never makes a leave time later than the chosen way's). Open
+questions for the owner before it is specced: where it shows (the answer
+panel, the journey line, a note under the row), how often (only when the
+chosen way can't make the next boat, or always), whether naming ride-hail
+brands is wanted, and the copy in six languages. It is a rule change, so it
+starts in the fixtures on all three engines.
 
 ## The App Clip (deferred)
 

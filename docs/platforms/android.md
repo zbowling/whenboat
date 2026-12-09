@@ -965,8 +965,9 @@ hardware. The chip, promotion and the Lock Screen are UNVERIFIED.
   tracker on the bar (the boat is the destination).
 - **With location** only when every gate condition already holds (the
   switch on, a precise grant, walk, bike or drive, exact alarms allowed,
-  notifications on); `other`, `auto` with no estimate on screen, and a
-  terminal the rider reaches their own way start a trip without location
+  notifications on); `other` and a terminal the rider reaches their own
+  way start a trip without location (a stored `auto`, the `Walk or drive`
+  removed in 1.1, is the walk)
   (never a guess). `ContextCompat.startForegroundService`
   from the visible app starts `live/TripService.kt` (type `location`,
   `START_NOT_STICKY`, `setForegroundServiceBehavior(IMMEDIATE)`), and only
@@ -1351,7 +1352,7 @@ gate the `atTerminal` answer (`Departs in 8 min`), and beyond the walk table
 the drive figure as a floor (every one of today's boats; the reminder sheet
 defaults to it too). The buffer is `Plan.marginMinutes`. The line: the usual
 time takes it by `usualTakesLine` (a learned drive time, `drove`, or a typed
-or default time under `Drive` or `Walk or drive`, never for an own-way
+or default time under `Drive`, never for an own-way
 terminal), kept in `PacedPlan.usualDrive`; each row takes its own by
 `rowTravel` (rows on `T` the usual time's, rows on the basis the band's mode
 or the drive floor's). Parking is
@@ -1410,8 +1411,8 @@ The default commute becomes the seed and two seeded trips (written to the
 device file at the next start, dated the day before); each leg's minutes
 become that terminal's usual time, the longest when several commutes leave
 from one terminal, with `drove` set when that leg was a drive (so the
-boarding line stays although `Getting there` becomes `auto` for a rider with
-a walk leg and a drive leg). The buffer is the largest margin the rider had
+boarding line stays although `Getting there` becomes `walk` for a rider with
+a walk leg and a drive leg; it was `auto` until 1.1). The buffer is the largest margin the rider had
 anywhere: every commute's legs and the browse margin. A browse time the
 rider had changed from the default fills both ends of the browsed pair and
 is kept as `carriedMinutes` for every terminal with no time of its own
@@ -1455,7 +1456,9 @@ copy to confirm).
 
 **Bike** (`docs/domain/travel-time.md` "Bike"; built 2026-12-07, not yet
 run on a device or emulator). `Getting there` lists the engine's
-`GettingThere` (Walk, Bike, Walk or drive, Drive, Bus or another way), in
+`GettingThere` (Walk, Bike, Drive, Bus or another way; `Walk or drive`
+was removed in 1.1, owner decision 2026-12-08, and settings v9
+(`SettingsMigrations.v8ToV9`) turns a stored `auto` into `walk` once), in
 WhenBoat's and Woodstock's `Your timing` alike. Under Bike the trip's
 location side looks up the bike layer (`HereState.tripLayers`) and
 `chooseMode` uses it or nothing: a table without bike layers (an older
@@ -1481,7 +1484,7 @@ as on the web and Apple (`BundledTravelTableTest.aMalformedBikeLayerIsNoTable`).
 **The `Getting there` row** (docs/design/mode-picker.md, built on Android
 2026-12-08) replaced `Not walking?` and its dialog (`GettingTherePicker.kt`,
 deleted with `R.string.trip_not_walking`). `ui/TravelModeRow.kt`:
-`TravelModeRow` draws five equal 48 dp segments across the answer panel's
+`TravelModeRow` draws four equal 48 dp segments (five until 1.1) across the answer panel's
 width (gutter − 8 dp each side), one per `GettingThere` in the engine's
 order, each Settings' glyph at 31 dp in a heavier line
 (`gettingThereGlyph(g, bold = true)`: `WhenBoatIcons.WalkBold` … `BusBold`,
@@ -1518,7 +1521,7 @@ dock route (16 dp, as Apple's Woodstock). At accessibility sizes
 products). The time dialog's state is the row's own
 (`rememberSaveable`), so unlike the old picker it does not pause the track's
 ambient or hold the trip announcement while open. Tests:
-`TravelModeRowTest` (semantics, no TalkBack stop but the five segments,
+`TravelModeRowTest` (semantics, no TalkBack stop but the four segments,
 Spanish and Traditional Chinese names and time list, 48 dp targets at 393
 and 320 dp, tap rules,
 the answer following a tap through the engine, Settings agreeing, Bus and
@@ -1536,8 +1539,9 @@ Woodstock's `trip_getting_there{,_dark}.png`, copied to
 `docs/screenshots/woodstock/android/getting-there-*.png`. **Glyphs** (decision 2026-12-07, owner
 question B14): Settings' `Getting there` list draws a quiet `ink2` glyph
 beside each choice, as Apple's SF Symbols (`figure.walk`, `bicycle`,
-`arrow.triangle.branch`, `car`, `bus`), in the app's own line-icon set
-(`WhenBoatIcons.Walk`, `Bike`, `Branch`, `Car`, `Bus`; no Material icon
+`car`, `bus`), in the app's own line-icon set
+(`WhenBoatIcons.Walk`, `Bike`, `Car`, `Bus`; the fork `Branch` went with
+`Walk or drive` in 1.1; no Material icon
 library is bundled). The web board's list has none. The demo table (`DemoTravel`) has a synthetic bike layer
 (±8 km at 250 m, 1 min boarding). Tests: `BikeTripTest`
 (`app/src/test/screenshots/bike_*.png`), `LiveTripTest`

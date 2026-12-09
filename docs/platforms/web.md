@@ -620,7 +620,7 @@ request or the console):
 
 | Key                   | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Module            |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| `wb:prefs` (schema 7) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5 since 2026-12-07; a 0 stored at schema 6 (the board before 2026-12-08, default 0) becomes 5 once, for parity with the apps, and the schema 7 written with it is the marker; any other stored value, or a 0 chosen since, is kept (except that a rollback, or a tab left open from before the update, saves at schema 6, so a 0 it saves is reset once more on the next load; accepted), and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default (`Forget my trips` never touches `wb:prefs`); a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `bike`, `auto`, `drive`, `other`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
+| `wb:prefs` (schema 8) | `useLocation` (the rider's wish, never the browser's grant), `pace` (a step id from the engine's `PACES`), `bufferMinutes` (`Arrive early`, the stepper 0–30, default 5 since 2026-12-07; a 0 stored at schema 6 (the board before 2026-12-08, default 0) becomes 5 once, for parity with the apps, and the schema written with it (7, now 8) is the marker; any other stored value, or a 0 chosen since, is kept (except that a rollback, or a tab left open from before the update, saves at schema 6, so a 0 it saves is reset once more on the next load; accepted), and only nothing stored, Reset (`resetPrefs`) or a non-number takes the default (`Forget my trips` never touches `wb:prefs`); a migrated margin up to 60 is kept, never clamped down), `gettingThere` (`walk`, `bike`, `drive`, `other`; a stored `auto`, the `Walk or drive` removed in 1.1, becomes `walk` once at schema 8, and the sanitizer reads any unknown value as `walk`), `gettingThereAsked`, `terminals` (per terminal: `typedMinutes`, `ownTime`, and `drove` for a migrated drive leg, which keeps the boarding line), `carriedMinutes` (a browse time the rider had changed, for every terminal with no time of its own), `moved` (what the migration didn't carry, until the rider has read it), `clock`, `waveMotion`, `telemetry` (off; v1 has no switch). For one release also the old `commutes`, `defaultCommuteId` and `browse`, untouched and unused, so a rollback still reads them. | `client/prefs.ts` |
 | `wb:trips`            | The trip memory: the engine's entries (`date`, `near`, `from`, `to`, `firstAt`, `lastAt`, `boatAt`, `picked`, `guessed`, `est`, `seeded`), at most 120, pruned by the engine at 8 weeks.                                                                                                                                                                                                                                                                                                                                                                         | `client/trips.ts` |
 | `wb:pick`             | The manual pick (`from`, `to`, `setAt`, `lastShownAt`, `at`), erased when it lapses (2 hours after it was last shown).                                                                                                                                                                                                                                                                                                                                                                                                                                           | `client/trips.ts` |
 | `wb:hint`             | `Not your trip? Tap to change.`: the visits it has shown on and whether the rider has used the picker (two numbers; nothing about a trip). | `client/trips.ts` |
@@ -722,7 +722,7 @@ validate). `Your timing`:
   typed number (0–30; an empty box changes nothing, a larger number is held
   at 30; heard `None` at 0). A migrated buffer above 30 is shown and kept
   until the rider changes it; − steps down by one from it, + stops at 30;
-- `Getting there` (Walk, Bike, Walk or drive, Drive, Bus or another way:
+- `Getting there` (Walk, Bike, Drive, Bus or another way:
   the engine's `GETTING_THERE`), only with location on. WhenBoat never
   assumes a car: a new rider walks. Like Walk and Drive, the choices are
   words only, no icons (the apps draw a quiet glyph beside each choice in
@@ -992,8 +992,8 @@ from here`, `… at your pace`, `… from where you were at 4:48` while a
   estimate and no comment: the usual time and its footnote. The way of
   getting there is chosen on the board itself, in [the mode
   row](#the-mode-row-getting-there-on-the-board) under the route;
-  `Not walking?` is gone (the engine's `askMode` is still computed and
-  shown nowhere).
+  `Not walking?` is gone (and the engine's `askMode` with `Walk or drive`
+  in 1.1).
 - **Reminder sheet.** The travel minutes start at the engine's
   `sheetAccessMinutes` for the plan on screen (the estimate and the line
   when one is in use), with the estimate's caption under them while they
@@ -1101,17 +1101,17 @@ UNVERIFIED beyond headless Chromium (VoiceOver, TalkBack, Safari and
 Firefox not tried).
 
 - **What.** `#modes` in `index.astro`, the last thing in `.route-block`:
-  a `role="toolbar"` named `Getting there` with five
+  a `role="toolbar"` named `Getting there` with four (five until 1.1)
   `<button aria-pressed>`, one per `GETTING_THERE` choice in the engine's
   order, each named by a visually hidden span with the engine's label
-  (`Walk`, `Bike`, `Walk or drive`, `Drive`, `Bus or another way`). In the
+  (`Walk`, `Bike`, `Drive`, `Bus or another way`). In the
   board's language, as Settings: the toolbar's name is
   `settings.gettingThere` (`data-i18n-aria-label`, `Cómo llegas`,
   `前往方式`, …) and each span is `engine:gettingThere.{id}.label`
   (`data-i18n`, the engine catalog's `A pie`, `步行`, …), so a language
   change renames the row at once with the rest of the page. The
-  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Branch,
-  Car, Bus), the same paths and stroke widths, inline at 22 px and
+  glyphs are Android's `WhenBoatIcons` line icons (Walk, Bike, Car, Bus;
+  the fork went with `Walk or drive`), the same paths and stroke widths, inline at 22 px and
   `aria-hidden`; `GLYPHS` in `index.astro` is keyed by `GettingThere`, so a
   new choice fails `astro check` until it has one.
 - **When.** Exactly when Settings shows `Getting there`:
@@ -1136,7 +1136,7 @@ Firefox not tried).
   focus is in the row. Left/Right (mirrored under `dir="rtl"`), Home and
   End move focus and never choose; Enter or Space (the button's own)
   chooses. Nothing is announced after a tap.
-- **Look** (`board.css` `.modes`): five equal columns across the answer
+- **Look** (`board.css` `.modes`): four equal columns across the answer
   panel's width (its inset), 44 px tall, no track or dividers. Unselected
   glyphs `ink2` (`ink` on hover); the chosen one is a capsule 2 px in from
   the segment's sides in `panel` with a 1.5 px inset ring and the glyph in
@@ -1146,7 +1146,7 @@ Firefox not tried).
   clears the `Walk` capsule's rounded ring by about 3 px), row → panel 24, a banner between them keeps its own 28/16. At large text
   (the `17em` query) the row moves with the route below the answer; the
   glyphs follow page zoom, not the text size.
-- **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; five segments
+- **Tests.** `e2e/mode-row.spec.ts` (hidden off and denied; four segments
   in the engine's order, Walk pressed, 44 px, the panel's edges, row →
   panel 24; a tap changes the footnote and Settings agrees both ways; Bus
   with no time opens `Time to San Francisco Ferry Building`, `20` gives

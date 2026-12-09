@@ -1172,11 +1172,13 @@ a simulator.
   `WBVariant`; a 0 stored at schema 3 (build 3, default 0) becomes that
   default once, as `SettingsCodec.toV4` takes the blob to schema 4, and any
   other stored value, or a 0 chosen since, is kept; a migrated margin above
-  30 is kept and the stepper reaches it), `Getting there` (Walk, Bike, Walk or
-  drive, Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
-  `figure.walk`, `bicycle`, `arrow.triangle.branch`, `car`, `bus`; a UI
-  choice, the words are the engine's `Pace.gettingThere`; Android draws the
-  same five in its own line-icon set, the web board none: owner question
+  30 is kept and the stepper reaches it), `Getting there` (Walk, Bike,
+  Drive, Bus or another way, each with a quiet SF Symbol in `ink2`:
+  `figure.walk`, `bicycle`, `car`, `bus`; a UI choice, the words are the
+  engine's `Pace.gettingThere`; `Walk or drive` and its
+  `arrow.triangle.branch` were removed in 1.1, owner decision 2026-12-08,
+  and `SettingsCodec` schema 5 (`toV5`) turns a stored `auto` into `walk`
+  once; Android draws the same four in its own line-icon set, the web board none: owner question
   B14 in travel-time.md), `Time to the terminal` (only when no estimate
   is in use: location off, another way, or a terminal the rider reaches
   their own way; Woodstock lists both docks) and `Use my location`. `Your
@@ -1203,9 +1205,9 @@ a simulator.
   the walk table applies to every one of today's boats at any hour, and the
   reminder sheet defaults to it too. Any `Getting there` choice in Settings
   or the mode row sets `gettingThereAsked`. `Not walking?` is gone: the
-  mode row answers it (the kit's `askMode` stays, unread by the app).
+  mode row answers it (the kit's `askMode` went in 1.1).
 - **The mode row** ([design/mode-picker.md](../design/mode-picker.md),
-  built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s five
+  built 2026-12-08, iPhone and iPad in both apps). `Getting there`'s four
   choices as glyphs under the route (the route block, or Woodstock's dock
   route, → 16 → row → 24 → panel, `GettingThereRow.routeToRow` and
   `rowToPanel`; Woodstock's dock route → row is 24,
@@ -1214,7 +1216,7 @@ a simulator.
   9 in both apps, `FadingDotsLayoutTests` and `WoodstockLocationTests`; at accessibility sizes after
   the route, below the panel). `TravelModeRow`
   (WhenBoatUI, iOS and macOS only; `symbol` is Settings' glyph too) draws
-  it: five equal 44 pt segments at the panel's margins, the chosen one a
+  it: four equal 44 pt segments (five until 1.1) at the panel's margins, the chosen one a
   `panel` capsule with a 1.5 pt `accent` ring (`blue` | Woodstock `ink`),
   the others `ink2`, glyphs 20 pt scaling to xxxLarge (`glyphCap`), no
   labels. VoiceOver hears a segmented `Getting there` picker of the
@@ -1265,7 +1267,7 @@ a simulator.
   usual time (`Your usual 10 min bike ride`). Demo mode's synthetic table
   has a bike layer (`DemoTravel`, the pipeline's cell rule on a made-up
   16 km/h ride, one minute to wheel the bike aboard); Debug
-  `-WBGettingThere walk|bike|auto|drive|other` sets the answer in demo
+  `-WBGettingThere walk|bike|drive|other` sets the answer in demo
   mode, and the scripted `-WBDemoTrip` follows the trip's mode. Seen on a
   new iPhone 17 simulator (iOS 27.2), 2026-12-07, demo mode: WhenBoat at
   4:48 PM 1.7 km from the Ferry Building, `Leave here by 4:56 · 5:20
@@ -1281,7 +1283,7 @@ a simulator.
   and the web). The usual time takes the from-terminal's boarding line when
   it is a learned drive time, a typed time from a migrated drive leg
   (`TerminalTime.drove`), or a typed or default time while the rider says
-  `Drive` or `Walk or drive`; never for a walker, a terminal reached the
+  `Drive`; never for a walker, a terminal reached the
   rider's own way, or Woodstock's dock. Rows on `T` (other days, past the
   horizon) keep that line; rows on the basis take the basis's own (the
   band's mode, true for the drive floor). The line only adds time

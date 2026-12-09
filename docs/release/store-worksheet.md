@@ -302,6 +302,12 @@ How they were made, and what to know:
   others had it on is UNVERIFIED) no longer matches a build with the row:
   reshoot it, or leave it out, before submitting that build. Nothing new is
   collected or asked, so the privacy answers stay.
+- **For the owner, 1.1:** `Walk or drive` is removed (owner decision
+  2026-12-08), so the row has four icons (walk, bike, drive, bus). Any
+  listing text that lists the ways of getting there (the 1.1 copy names
+  "walk, bike, walk or drive, drive, or bus or another way" in every
+  language, on branch `store-1-1`) and any shot of the row with five icons
+  must change before 1.1 is submitted.
 
 The dev captures in `docs/screenshots/{ios,ipad,watch,mac,web}` are a
 different thing: mostly demo data at Mon 2026-12-07 16:48 PT, and some are

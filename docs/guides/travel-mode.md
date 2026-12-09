@@ -8,6 +8,14 @@
 > [add-a-feature.md](add-a-feature.md) for one kind of change that is
 > easy to get wrong. The owner decides first: [product.md](../product.md)
 > says WhenBoat doesn't compare modes.
+>
+> **Since 1.1 (owner decision 2026-12-08) every choice is explicit**: the
+> automatic `Walk or drive` (`auto`) was removed, so a new mode is a fifth
+> plain choice, never a rule that picks between modes for the rider. Taking
+> a mode *out* is the same list in reverse; `Walk or drive`'s removal is the
+> worked case (the `remove-walk-or-drive` commits: fixtures and strings
+> first, a once-only settings migration of the stored value to `walk` on
+> each platform, the glyph, the row's tests and screenshots).
 
 ## Pick the scope first
 
@@ -22,7 +30,7 @@ Nothing else in the docs says this, and it's the main trap.
 
 | Type | Meaning | TypeScript | Swift | Kotlin |
 |---|---|---|---|---|
-| `GettingThere` (setting) | walk, bike (since build 4), auto, drive, other | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
+| `GettingThere` (setting) | walk, bike (since build 4), drive, other (`auto` until 1.1: a stored one migrates to walk) | `web/src/lib/engine/pace.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Pace.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Pace.kt` |
 | `TravelMode` (estimate) | walk, drive, bike (since build 4) | `web/src/lib/engine/travel.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Travel.swift` | `android/core/src/main/kotlin/dev/whenboat/core/engine/Travel.kt` has **five** values (walk, bike, drive, transit, other) with an `estimated` flag: same name, different meaning |
 | `AccessMode` (footnote word, legacy commutes, browse) | walk, bike, drive, transit, other | `web/src/lib/engine/types.ts`; the board's `Mode`, `MODES` and `BrowseMode` in `web/src/lib/client/prefs.ts` | `apple/WhenBoatKit/Sources/WhenBoatKit/Direction.swift` (still used by the live engine: `Plan.mode`, the footnote words) | a second copy in the app: `android/app/src/main/kotlin/dev/whenboat/app/settings/AppSettings.kt` |
 
@@ -32,8 +40,8 @@ engine's option list (`GETTING_THERE` in `service/fixtures/commute-pace.mjs`
 pins it), so a new option appears in Settings, and in the main screen's
 mode row ([design/mode-picker.md](../design/mode-picker.md)), with no UI
 string work. It does need a **glyph on all three platforms**: the row has
-no labels on screen, so the glyph is the whole visible choice (and a sixth
-segment still fits at 320: 48 each). The glyph maps are exhaustive, so
+no labels on screen, so the glyph is the whole visible choice (and a fifth
+or sixth segment still fits at 320: 48 each). The glyph maps are exhaustive, so
 the compiler finds them: Apple `TravelModeRow.symbol` (WhenBoatUI, also
 Settings' glyph), Android `gettingThereGlyph` (`ui/TripSettings.kt`,
 Settings and the row), and the web's `GLYPHS` in `web/src/pages/index.astro`
@@ -90,14 +98,15 @@ new mode down the walk or drive path:
   turns off walk and drive estimates in every older build too.
 
 Do one of: decode unknown values tolerantly (with a fixture that proves
-it), or store the new value under a new key. Settings schemas: Swift 3
-(`Settings.swift`), Kotlin 7 (`AppSettings.kt`), web prefs 6 (`prefs.ts`).
+it), or store the new value under a new key. Settings schemas: Swift 5
+(`Settings.swift`), Kotlin 9 (`AppSettings.kt`), web prefs 8 (`prefs.ts`);
+removing a value needs a step that rewrites it (as `auto` → `walk`).
 
 ## Steps
 
 1. **Spec.**
    - [commute-model.md](../domain/commute-model.md): "Getting there"
-     (`mode()`, the labels table, `askMode`, the mode row), "Settings",
+     (`mode()`, the labels table, the mode row), "Settings",
      "Stored shape",
      the usual time, `atFrom`.
    - B only: [travel-time.md](../domain/travel-time.md): the lookup
@@ -109,7 +118,7 @@ it), or store the new value under a new key. Settings schemas: Swift 3
      under "Opt-in and permissions".
    - [live-activity.md](../domain/live-activity.md) for On my way's words.
    - Decide whether the boarding-line allowance applies (`usualTakesLine`
-     in `pace.ts` covers drive and auto only).
+     in `pace.ts` covers drive only).
 2. **Fixtures.**
    - `service/fixtures/commute-pace.mjs`: `GETTING_THERE`, the `mode-*`,
      `usual-*`, footnote (`foot(…)`), `atFrom` and refresh cases.
@@ -139,7 +148,7 @@ it), or store the new value under a new key. Settings schemas: Swift 3
      `web/src/components/SettingsDialog.astro` and
      `web/src/lib/client/settings-ui.ts`.
    - The main screen's mode row: a glyph per platform (above); the row's
-     tests count five segments (Apple `LocationTests.testGettingThereRow`,
+     tests count four segments (Apple `LocationTests.testGettingThereRow`,
      Android `TravelModeRowTest`, web `e2e/mode-row.spec.ts`) and need the
      new one. Re-record the `getting-there-*` screenshots.
    - The main screen footnote, the reminder sheet, On my way
@@ -152,7 +161,7 @@ it), or store the new value under a new key. Settings schemas: Swift 3
      `LocationSection` with only Walk/Drive (`browse.mode`) is reached only
      by code-built `AppSettings()` in tests.
 7. **Copy that lists the modes in words:** `web/src/pages/privacy.md`
-   ("walk, walk or drive, drive, or another way", "whether it was a walk or
+   ("walk, bike, drive, or bus or another way", "whether it was a walk or
    a drive"), `web/src/pages/licenses.md` (B: the routing profile),
    [release/store-worksheet.md](../release/store-worksheet.md),
    [privacy/inventory.md](../privacy/inventory.md).

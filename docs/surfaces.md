@@ -518,7 +518,7 @@ merged manifest.
   track (`#sea`), rows with arrivals (`#rows`), the footnote (`#foot`,
   spoken `#foot-heard`), the journey line (`#you`, FROM heard through
   `#you-heard`), the mode row under the route (`#modes`, `Getting there`
-  as five glyphs, shown exactly when Settings shows `Getting there`:
+  as four glyphs (Walk, Bike, Drive, Bus or another way), shown exactly when Settings shows `Getting there`:
   `locationInUse` in `settings-ui.ts`; [design/mode-picker.md](design/mode-picker.md)),
   the full timetable (`#timetable`, with its own advisory
   and connections note; beside the answer it scrolls in place and follows

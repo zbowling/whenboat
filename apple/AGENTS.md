@@ -114,7 +114,7 @@ its flows).
   (Debug: `-WBDemoFresh YES` starts demo mode with nothing left armed or
   remembered, `-WBSetup ask|fallback` shows the first run, `-WBSetup done` skips it for one launch,
   `-WBDemoLegacy YES` migrates a schema 2 commute at launch,
-  `-WBGettingThere walk|bike|auto|drive|other` answers `Getting there` in demo mode,
+  `-WBGettingThere walk|bike|drive|other` answers `Getting there` in demo mode,
   `-WBOwnTime <terminal>` marks a demo terminal as reached your own way).
   The main screen's mode row (`TravelModeRow`, `GettingThereRow`) and
   Settings' `Getting there` show under one rule, `AppModel.choosesGettingThere`,

@@ -379,7 +379,9 @@ advisory banner").
   non-null (location on and precise, Settings' own rule), writes what
   Settings writes (`choosingGettingThere`, which also clears an own-time
   FROM) and asks `Time to {FROM}` for `Bus or another way` without a typed
-  time. It replaced `Not walking?` and `GettingTherePicker`.
+  time. It replaced `Not walking?` and `GettingTherePicker`. Four choices
+  since 1.1: `Walk or drive` (`auto`) was removed (owner decision
+  2026-12-08) and settings v9 turns a stored `auto` into `walk` once.
 - No third-party SDKs, no analytics. No telemetry in
   v1 (owner decision 2026-12-06): `whenboat.telemetryAvailable=false` in
   `gradle.properties` → `BuildConfig.TELEMETRY_AVAILABLE`. Off means

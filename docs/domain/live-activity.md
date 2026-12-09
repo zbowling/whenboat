@@ -1900,13 +1900,15 @@ more than the evidence supports. Each is pinned by a test on each platform
   new boat's own armed alert sets its floor (`LiveActivityRun.alert(_:sailingId:)`).
 - **Which way a trip reads location for**, from the settings at the tap,
   for every entry point (the sheet, the countdown's and the horn's On my
-  way): `walk`, `bike` (specced 2026-12-07) and `drive` as set; `auto` the mode the main screen chose,
-  only while it shows that pair; `other` or a terminal with its own time, a
-  trip without location. A drive rider's trip from a notification is never
-  a walk (a false "can't" is the costly error). Owner decision 23.
-  "The mode the main screen chose" is `chooseMode`'s, whatever the paced
-  basis is (iOS `TripHere.mode`; Android the mode of the main screen's
-  `here`, `shownChosenMode`), not whether the basis came from the band.
+  way): `walk`, `bike` (specced 2026-12-07) and `drive` as set; `other` or
+  a terminal with its own time, a trip without location. A drive rider's
+  trip from a notification is never a walk (a false "can't" is the costly
+  error). Until 1.1, `auto` (`Walk or drive`) took the mode the main screen
+  chose for that pair (owner decision 23); with `Walk or drive` removed
+  (owner decision 2026-12-08) every setting names its own mode, a stored
+  `auto` reads as the walk, and the main screen's chosen mode is no longer
+  passed in (iOS `LiveTripMode.mode(gettingThere:ownTime:)`, Android
+  `liveTripMode(gettingThere, ownTime)`).
 - **The mode stays the tap's.** iOS keeps it with the activity
   (`LiveActivityState.tripMode`: a mode, never a location), and a launch
   (a Core Location relaunch included) resumes location only with it,
@@ -2121,6 +2123,8 @@ Not in v1 (the owner: "keep this simple for this initial release"):
     main screen chose for that pair, only while it shows it, else no
     location (recommended, built on both); or always no location for
     `auto` (never a guess, but most auto riders then get no claims).
+    **Moot since 1.1:** `Walk or drive` was removed (owner decision
+    2026-12-08).
 24. **The privacy page and Settings footer copy** for trips (draft, built
     on both apps and the site): the privacy page's "On my way" bullet, and
     the footer's "while it's open and during a trip you start with On my
