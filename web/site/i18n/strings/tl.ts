@@ -16,7 +16,7 @@ const tl: Strings = {
     support: "Suporta",
     sourceCode: "Source code",
     independent:
-      "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC o 511.",
+      "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC o 511.",
     checkNotices: "Tingnan ang mga abiso ng operator bago bumiyahe.",
     legalNote:
       "Nasa Ingles ang mga pahina ng Privacy, Mga Tuntunin, Mga Lisensya at Suporta, at ang tekstong Ingles ang masusunod.",
@@ -24,9 +24,9 @@ const tl: Strings = {
   home: {
     title: "WhenBoat — alamin kung kailan aalis papunta sa ferry",
     description:
-      "Sinasabi ng WhenBoat kung kailan ka dapat umalis para sa susunod na barko ng San Francisco Bay Ferry o Golden Gate Ferry. Libre, pribado, at gumagana kahit offline.",
+      "Sinasabi ng WhenBoat kung kailan ka dapat umalis para sa susunod na barko ng San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry o Treasure Island Ferry. Libre, pribado, at gumagana kahit offline.",
     hero: ["Hindi kung kailan aalis ang barko.", "Kung kailan ka aalis."],
-    lede: "Ginagawa ng WhenBoat na isang sagot ang mga iskedyul ng San Francisco Bay Ferry at Golden Gate Ferry: gaano pa katagal bago ka kailangang umalis. Libre, pribado, at gumagana kahit offline.",
+    lede: "Ginagawa ng WhenBoat na isang sagot ang mga iskedyul ng San Francisco Bay Ferry, Golden Gate Ferry, at ng mga ferry ng Angel Island at Treasure Island: gaano pa katagal bago ka kailangang umalis. Libre, pribado, at gumagana kahit offline.",
     clockNote: "Parehong iskedyul, parehong patakaran gaya ng mga app.",
     noscriptHtml:
       'Ito ang sagot para sa isang gabi ng karaniwang araw. I-on ang JavaScript para subukan ang orasan, o <a class="link" href="{board}">buksan ang web board</a>.',
@@ -45,7 +45,7 @@ const tl: Strings = {
     steps: [
       {
         h: "Piliin ang barko mo.",
-        html: "Kung saan ka sasakay, kung saan ka pupunta. Kahit anong ruta ng San Francisco Bay Ferry o Golden Gate Ferry.",
+        html: "Kung saan ka sasakay, kung saan ka pupunta. Kahit anong ruta ng San Francisco Bay Ferry o Golden Gate Ferry, Tiburon papuntang Angel Island, o ang ferry ng Treasure Island.",
       },
       {
         h: "Sabihin kung gaano ka katagal.",
@@ -139,15 +139,15 @@ const tl: Strings = {
     faq: [
       {
         q: "Aling mga ferry ang sakop nito?",
-        html: "San Francisco Bay Ferry, bawat ruta sa nailathala nitong iskedyul. Kasama ang San Francisco Ferry Building, Alameda (Main Street at Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo at Mare Island, pati ang Oakland–Alameda Water Shuttle. At Golden Gate Ferry, sa pagitan ng Ferry Building at Larkspur, Sausalito, Tiburon at Angel Island. Hindi kasama ang ibang ferry operator.",
+        html: "San Francisco Bay Ferry, bawat ruta sa nailathala nitong iskedyul. Kasama ang San Francisco Ferry Building, Alameda (Main Street at Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo at Mare Island, pati ang Oakland–Alameda Water Shuttle. At Golden Gate Ferry, sa pagitan ng Ferry Building at Larkspur, Sausalito, Tiburon at Angel Island. Ang Angel Island Tiburon Ferry, sa pagitan ng Tiburon at Angel Island. At ang Treasure Island Ferry, sa pagitan ng Ferry Building at Treasure Island. Hindi kasama ang ibang ferry operator.",
       },
       {
         q: "Opisyal ba ang WhenBoat?",
-        html: "Hindi. Independiyenteng proyekto ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC o 511. Ginagamit nito ang mga iskedyul na inilalathala ng dalawang operator. Para sa mga abiso sa serbisyo, ang operator ang laging may huling salita.",
+        html: "Hindi. Independiyenteng proyekto ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC o 511. Ginagamit nito ang mga iskedyul na inilalathala ng mga operator. Para sa mga abiso sa serbisyo, ang operator ang laging may huling salita.",
       },
       {
         q: "Saan galing ang mga oras, at gaano katumpak ang mga ito?",
-        html: 'Mula sa mga iskedyul na inilalathala ng San Francisco Bay Ferry at Golden Gate Ferry, walang binagong oras. Sa ilalim ng bawat sagot, pinangangalanan ng WhenBoat ang operator na ang mga oras ang ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito mapanindigan ang data, sinasabi nito ang <span class="str">Luma na ang iskedyul</span> sa halip na manghula. Kasinghusay lang ng oras ng pag-alis mo ang mga minutong ibinibigay mo, kaya orasan mo ang lakad mo nang isang beses.',
+        html: 'Mula sa mga iskedyul na inilalathala ng mga operator, walang binagong oras. Sa kanilang website lang inilalathala ng Angel Island Tiburon Ferry at Treasure Island Ferry ang kanilang iskedyul, kaya kinokopya ito ng WhenBoat nang mano-mano. Sa ilalim ng bawat sagot, pinangangalanan ng WhenBoat ang operator na ang mga oras ang ipinapakita nito. Kung maubos ang kalendaryo ng Golden Gate Ferry bago mailathala ang susunod, patuloy na ipinapakita ng WhenBoat ang karaniwan nitong lingguhang iskedyul nang limitadong panahon at sinasabi ito. Pababa mag-round ang WhenBoat, kaya hindi ka nito sasabihang mas marami kang oras kaysa sa totoo. Kapag hindi nito mapanindigan ang data, sinasabi nito ang <span class="str">Luma na ang iskedyul</span> sa halip na manghula. Kasinghusay lang ng oras ng pag-alis mo ang mga minutong ibinibigay mo, kaya orasan mo ang lakad mo nang isang beses.',
       },
       {
         q: "Gumagana ba ito offline?",

@@ -131,7 +131,8 @@ describe("bundle round trip (synthetic demo feed)", () => {
   it("the CLI refuses a synthetic feed and writes nothing", () => {
     const zip = join(tmp, "demo.zip");
     const out = join(tmp, "cli-out");
-    // Production sees both operators, so the CLI needs a file for each.
+    // Production sees both downloaded operators, so the CLI needs a file for each (the transcribed
+    // ones are built from the config).
     const second = join(tmp, "golden-gate.zip");
     writeFileSync(zip, demo);
     writeFileSync(second, zipFeed(loadFeed("golden-gate")));
@@ -211,13 +212,18 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
   it("is real, attributed data with provenance", () => {
     const { schedule } = bundle.manifest;
     expect(schedule.synthetic).toBe(false);
-    // Two operators since 2026-12-07: the schedule's source is the region, and
-    // the sidecar traces each operator's feed, in the region's order.
+    // Two operators since 2026-12-07 and four since 2026-12-08: the schedule's source is the region,
+    // and the sidecar traces each operator's feed (or, for a transcribed one, its page), in the region's order.
     const sources = regionById("sfbay", "production")!.sources;
-    expect(sources.map((s) => s.id)).toEqual(["sfbayferry", "goldengateferry"]);
+    expect(sources.map((s) => s.id)).toEqual([
+      "sfbayferry",
+      "goldengateferry",
+      "angelislandferry",
+      "treasureislandferry",
+    ]);
     expect(schedule.source).toMatchObject({
       id: "sfbay",
-      name: "San Francisco Bay Ferry + Golden Gate Ferry",
+      name: "San Francisco Bay Ferry + Golden Gate Ferry + Angel Island Tiburon Ferry + Treasure Island Ferry",
       url: null,
       feedVersion: sidecar.feedVersion,
     });
@@ -227,17 +233,29 @@ describe("committed sfbay snapshot (the real timetable the apps ship)", () => {
       expect(s.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(s.fetchedAt).toBe(schedule.source.fetchedAt);
     }
-    // SF Bay Ferry's feed names its version; Golden Gate's has no feed_info.
-    expect(sidecar.source.map((s) => s.feedVersion === null)).toEqual([false, true]);
+    // SF Bay Ferry's feed names its version; Golden Gate's has no feed_info; a transcription names its check.
+    expect(sidecar.source.map((s) => s.feedVersion === null)).toEqual([false, true, false, false]);
+    expect(sidecar.source.slice(2).map((s) => s.feedVersion)).toEqual(
+      sources.slice(2).map((s) => `transcribed-${s.feed.transcription!.checked}`),
+    );
     // So the bundle has no one feed version: null in the public sidecar and in the manifest,
     // never a joined placeholder ("2026-12-04+?").
     expect(sidecar.feedVersion).toBeNull();
     expect(schedule.source.feedVersion).toBeNull();
     expect(sidecar.version).toBe(schedule.version);
-    expect(sidecar.license).toBe(`${LICENSE_NOTE} ${LICENSE_NOTES.goldengateferry}`);
+    expect(sidecar.license).toBe(
+      [
+        LICENSE_NOTE,
+        LICENSE_NOTES.goldengateferry,
+        LICENSE_NOTES.angelislandferry,
+        LICENSE_NOTES.treasureislandferry,
+      ].join(" "),
+    );
     expect(sidecar.attribution).toEqual([
       "Timetable data from San Francisco Bay Ferry.",
       "Timetable data from Golden Gate Ferry.",
+      "Timetable data from Angel Island Tiburon Ferry.",
+      "Timetable data from Treasure Island Ferry.",
     ]);
     // Published with the timetable (linked from /licenses): who lists the
     // license and what it requires, never a note to ourselves.

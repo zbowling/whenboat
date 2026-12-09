@@ -24,7 +24,7 @@ const en = {
   "site.support": "Support",
   "site.apps": "Get the apps",
   "site.independent":
-    "WhenBoat is independent. It is not affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511.",
+    "WhenBoat is independent. It is not affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC or 511.",
   "site.checkOperator": "Always check the operator for service notices.",
 
   // The board
@@ -264,7 +264,7 @@ const es: Table = {
   "site.support": "Ayuda",
   "site.apps": "Descarga las apps",
   "site.independent":
-    "WhenBoat es independiente. No está afiliado ni respaldado por San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC ni 511.",
+    "WhenBoat es independiente. No está afiliado ni respaldado por San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC ni 511.",
   "site.checkOperator": "Consulta siempre los avisos de servicio con el operador.",
   "board.settings": "Ajustes",
   "board.route": "Ruta",
@@ -492,7 +492,7 @@ const zhHant: Table = {
   "site.support": "支援",
   "site.apps": "下載 App",
   "site.independent":
-    "WhenBoat 為獨立服務，與 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、MTC 或 511 均無關聯，亦未獲其背書。",
+    "WhenBoat 為獨立服務，與 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均無關聯，亦未獲其背書。",
   "site.checkOperator": "請隨時向營運商確認服務公告。",
   "board.settings": "設定",
   "board.route": "路線",
@@ -712,7 +712,7 @@ const zhHans: Table = {
   "site.support": "支持",
   "site.apps": "下载应用",
   "site.independent":
-    "WhenBoat 是独立服务，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、MTC 或 511 均无关联，也未获其认可。",
+    "WhenBoat 是独立服务，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均无关联，也未获其认可。",
   "site.checkOperator": "请随时向运营商确认服务公告。",
   "board.settings": "设置",
   "board.route": "路线",
@@ -932,7 +932,7 @@ const tl: Table = {
   "site.support": "Suporta",
   "site.apps": "Kunin ang mga app",
   "site.independent":
-    "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC o 511.",
+    "Independiyente ang WhenBoat. Hindi ito kaanib o inendorso ng San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC o 511.",
   "site.checkOperator": "Laging tingnan sa operator ang mga abiso sa serbisyo.",
   "board.settings": "Mga Setting",
   "board.route": "Ruta",
@@ -1163,7 +1163,7 @@ const vi: Table = {
   "site.support": "Hỗ trợ",
   "site.apps": "Tải ứng dụng",
   "site.independent":
-    "WhenBoat là dịch vụ độc lập, không liên kết hay được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC hay 511.",
+    "WhenBoat là dịch vụ độc lập, không liên kết hay được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC hay 511.",
   "site.checkOperator": "Luôn kiểm tra thông báo dịch vụ với nhà vận hành.",
   "board.settings": "Cài đặt",
   "board.route": "Tuyến",

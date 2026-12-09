@@ -16,16 +16,16 @@ const zhHans: Strings = {
     support: "支持",
     sourceCode: "源代码",
     independent:
-      "WhenBoat 是独立项目，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、MTC 或 511 均无关联，也未获其认可。",
+      "WhenBoat 是独立项目，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均无关联，也未获其认可。",
     checkNotices: "出发前请查看运营商的公告。",
     legalNote: "隐私、条款、许可和支持页面仅提供英文版，并以英文内容为准。",
   },
   home: {
     title: "WhenBoat — 知道何时该出发去坐渡轮",
     description:
-      "WhenBoat 告诉你何时该出发，赶上下一班 San Francisco Bay Ferry 或 Golden Gate Ferry 渡轮。免费、注重隐私，而且离线也能用。",
+      "WhenBoat 告诉你何时该出发，赶上下一班 San Francisco Bay Ferry、Golden Gate Ferry、Angel Island Tiburon Ferry 或 Treasure Island Ferry 渡轮。免费、注重隐私，而且离线也能用。",
     hero: ["不是船何时开，", "而是你何时走。"],
-    lede: "WhenBoat 把 San Francisco Bay Ferry 和 Golden Gate Ferry 的时刻表变成一个答案：你还有多少时间才需要出门。免费、注重隐私，而且离线也能用。",
+    lede: "WhenBoat 把 San Francisco Bay Ferry、Golden Gate Ferry，以及 Angel Island 和 Treasure Island 渡轮的时刻表变成一个答案：你还有多少时间才需要出门。免费、注重隐私，而且离线也能用。",
     clockNote: "与 App 相同的时刻表、相同的规则。",
     noscriptHtml:
       '这是工作日傍晚的答案。打开 JavaScript 即可试用时钟，或<a class="link" href="{board}">打开网页版</a>。',
@@ -43,7 +43,7 @@ const zhHans: Strings = {
     steps: [
       {
         h: "选择你的船。",
-        html: "从哪里上船、要去哪里。任何 San Francisco Bay Ferry 或 Golden Gate Ferry 航线都可以。",
+        html: "从哪里上船、要去哪里。任何 San Francisco Bay Ferry 或 Golden Gate Ferry 航线、Tiburon 往返 Angel Island，或 Treasure Island 渡轮都可以。",
       },
       {
         h: "告诉它你要多久。",
@@ -135,15 +135,15 @@ const zhHans: Strings = {
     faq: [
       {
         q: "涵盖哪些渡轮？",
-        html: "San Francisco Bay Ferry 已公布时刻表中的所有航线，包括 San Francisco Ferry Building、Alameda（Main Street 和 Seaplane Lagoon）、Oakland、Harbor Bay、South San Francisco、Richmond、Vallejo 和 Mare Island，以及 Oakland–Alameda Water Shuttle。还有 Golden Gate Ferry，往返 Ferry Building 与 Larkspur、Sausalito、Tiburon 和 Angel Island。不包括其他渡轮运营商。",
+        html: "San Francisco Bay Ferry 已公布时刻表中的所有航线，包括 San Francisco Ferry Building、Alameda（Main Street 和 Seaplane Lagoon）、Oakland、Harbor Bay、South San Francisco、Richmond、Vallejo 和 Mare Island，以及 Oakland–Alameda Water Shuttle。还有 Golden Gate Ferry，往返 Ferry Building 与 Larkspur、Sausalito、Tiburon 和 Angel Island。Angel Island Tiburon Ferry，往返 Tiburon 与 Angel Island。以及 Treasure Island Ferry，往返 Ferry Building 与 Treasure Island。不包括其他渡轮运营商。",
       },
       {
         q: "WhenBoat 是官方的吗？",
-        html: "不是。WhenBoat 是独立项目，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、MTC 或 511 均无关联，也未获其认可。它使用这两家运营商公布的时刻表。服务公告一律以运营商为准。",
+        html: "不是。WhenBoat 是独立项目，与 San Francisco Bay Ferry、WETA、Golden Gate Ferry、Golden Gate Bridge, Highway and Transportation District、Angel Island Tiburon Ferry、Treasure Island Ferry、MTC 或 511 均无关联，也未获其认可。它使用各运营商公布的时刻表。服务公告一律以运营商为准。",
       },
       {
         q: "时间从哪里来？准确吗？",
-        html: '来自 San Francisco Bay Ferry 和 Golden Gate Ferry 公布的时刻表，没有更改任何时间。每个答案下方，WhenBoat 都会标明所显示时间的运营商。如果 Golden Gate Ferry 的日历在下一份公布前就到期，WhenBoat 会在有限时间内继续显示其平常的每周班表，并且会说明。WhenBoat 只向下取整，所以绝不会告诉你比实际更多的时间。无法确认数据时，它会显示 <span class="str">时刻表已过期</span>，而不是去猜。你的出发时间取决于你给它的分钟数，所以请实际计时走一次。',
+        html: '来自各运营商公布的时刻表，没有更改任何时间。Angel Island Tiburon Ferry 和 Treasure Island Ferry 只在自己的网站上公布时刻表，所以 WhenBoat 以人工方式抄录。每个答案下方，WhenBoat 都会标明所显示时间的运营商。如果 Golden Gate Ferry 的日历在下一份公布前就到期，WhenBoat 会在有限时间内继续显示其平常的每周班表，并且会说明。WhenBoat 只向下取整，所以绝不会告诉你比实际更多的时间。无法确认数据时，它会显示 <span class="str">时刻表已过期</span>，而不是去猜。你的出发时间取决于你给它的分钟数，所以请实际计时走一次。',
       },
       {
         q: "离线也能用吗？",

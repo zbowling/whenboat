@@ -25,7 +25,7 @@ const en = {
     support: "Support",
     sourceCode: "Source code",
     independent:
-      "WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511.",
+      "WhenBoat is independent. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC or 511.",
     checkNotices: "Check operator notices before you travel.",
     /** Said on a translated page only: the legal and support pages are English. */
     legalNote: "",
@@ -33,9 +33,9 @@ const en = {
   home: {
     title: "WhenBoat — know when to leave for the ferry",
     description:
-      "WhenBoat tells you when to leave for the next San Francisco Bay Ferry or Golden Gate Ferry boat. Free, private, and it works offline.",
+      "WhenBoat tells you when to leave for your next San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry or Treasure Island Ferry boat. Free, private, and it works offline.",
     hero: ["Not when the boat leaves.", "When you do."],
-    lede: "WhenBoat turns the San Francisco Bay Ferry and Golden Gate Ferry timetables into one answer: how long you have before you need to head out. Free, private, and it works offline.",
+    lede: "WhenBoat turns the timetables of San Francisco Bay Ferry, Golden Gate Ferry, and the Angel Island and Treasure Island ferries into one answer: how long you have before you need to head out. Free, private, and it works offline.",
     clockNote: "Same timetable, same rules as the apps.",
     noscriptHtml:
       'This is the answer for a weekday evening. Turn on JavaScript to try the clock, or <a class="link" href="{board}">open the web board</a>.',
@@ -54,7 +54,7 @@ const en = {
     steps: [
       {
         h: "Pick your boat.",
-        html: "Where you get on, where you're going. Any San Francisco Bay Ferry or Golden Gate Ferry route.",
+        html: "Where you get on, where you're going. Any San Francisco Bay Ferry or Golden Gate Ferry route, Tiburon to Angel Island, or the Treasure Island ferry.",
       },
       {
         h: "Say how long it takes you.",
@@ -147,15 +147,15 @@ const en = {
     faq: [
       {
         q: "Which ferries does it cover?",
-        html: "San Francisco Bay Ferry, every route in its published timetable. That includes the San Francisco Ferry Building, Alameda (Main Street and Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. Other ferry operators aren't included.",
+        html: "San Francisco Bay Ferry, every route in its published timetable. That includes the San Francisco Ferry Building, Alameda (Main Street and Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo and Mare Island, plus the Oakland–Alameda Water Shuttle. And Golden Gate Ferry, between the Ferry Building and Larkspur, Sausalito, Tiburon and Angel Island. The Angel Island Tiburon Ferry, between Tiburon and Angel Island. And the Treasure Island Ferry, between the Ferry Building and Treasure Island. Other ferry operators aren't included.",
       },
       {
         q: "Is WhenBoat official?",
-        html: "No. WhenBoat is an independent project. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, MTC or 511. It uses the timetables the two operators publish. For service notices, the operator always has the final word.",
+        html: "No. WhenBoat is an independent project. It isn't affiliated with or endorsed by San Francisco Bay Ferry, WETA, Golden Gate Ferry, the Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC or 511. It uses the timetables the operators publish. For service notices, the operator always has the final word.",
       },
       {
         q: "Where do the times come from, and how accurate are they?",
-        html: "From the timetables San Francisco Bay Ferry and Golden Gate Ferry publish, with no times changed. Under every answer WhenBoat names the operator whose times it shows. If Golden Gate Ferry's calendar runs out before its next one is posted, WhenBoat keeps showing its usual weekly schedule for a limited time and says so. WhenBoat rounds down, so it never tells you that you have more time than you do. When it can't vouch for the data, it says <span class=\"str\">Timetable expired</span> instead of guessing. Your leave time is only as good as the minutes you give it, so time your walk once.",
+        html: "From the timetables the operators publish, with no times changed. The Angel Island Tiburon Ferry and the Treasure Island Ferry publish theirs only on their websites, so WhenBoat copies those by hand. Under every answer WhenBoat names the operator whose times it shows. If Golden Gate Ferry's calendar runs out before its next one is posted, WhenBoat keeps showing its usual weekly schedule for a limited time and says so. WhenBoat rounds down, so it never tells you that you have more time than you do. When it can't vouch for the data, it says <span class=\"str\">Timetable expired</span> instead of guessing. Your leave time is only as good as the minutes you give it, so time your walk once.",
       },
       {
         q: "Does it work offline?",

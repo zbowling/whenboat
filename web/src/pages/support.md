@@ -22,11 +22,11 @@ Every board is built from a specific timetable version, so with these details we
 
 ## Live updates
 
-In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", or "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island. Live predictions from 511 SF Bay are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
+In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island, "Angel Island Tiburon Ferry timetable" between Tiburon (21 Main Street) and Angel Island, or "Treasure Island Ferry timetable" for Treasure Island. Live predictions from 511 SF Bay are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
 
 ## Service alerts
 
-For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) or, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/) directly. Operator notices always override WhenBoat.
+For cancellations, weather and holiday changes, check [San Francisco Bay Ferry](https://sanfranciscobayferry.com/) or, for Larkspur, Sausalito, Tiburon and Angel Island, [Golden Gate Ferry](https://www.goldengate.org/ferry/), for Tiburon (21 Main Street) to Angel Island, [Angel Island Tiburon Ferry](https://angelislandferry.com/schedule), and for Treasure Island, [Treasure Island Ferry](https://www.tisf.com/ferry) directly. Operator notices always override WhenBoat.
 
 ## Common questions
 

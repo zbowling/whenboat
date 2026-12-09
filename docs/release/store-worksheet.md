@@ -34,6 +34,22 @@ estimates" below, stop being true) and adds the journey line
   Ferry are named as the timetables' publishers, always with the
   not-affiliated line; no operator logo or colour in any screenshot.
   Keywords carry no operator names.
+- **The two transcribed operators (draft, 2026-12-08, for the owner).**
+  Nothing below is in a listing yet. In each description's "Which
+  ferries", after the Golden Gate Ferry line, add:
+
+  ```
+  Angel Island Tiburon Ferry: Tiburon (21 Main Street) to and from Angel Island.
+  Treasure Island Ferry: the San Francisco Ferry Building to and from Treasure Island.
+  ```
+
+  Add both names to the not-affiliated line ("…San Francisco Bay Ferry,
+  Golden Gate Ferry, Angel Island Tiburon Ferry, Treasure Island Ferry or
+  any other ferry operator"). Where a description says the timetables are
+  "the public GTFS feeds", add: "Angel Island Tiburon Ferry and Treasure
+  Island Ferry publish no feed, so their posted schedules are copied by
+  hand." Promotional text and subtitles keep naming two operators, or
+  none: four names don't fit.
 - **Keywords** don't repeat the app name, the category or a word already in
   the name or subtitle (Apple indexes those already).
 - Engine strings (`Leave in 12 min`, `Timetable expired`) are quoted

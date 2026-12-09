@@ -16,7 +16,7 @@ const vi: Strings = {
     support: "Hỗ trợ",
     sourceCode: "Mã nguồn",
     independent:
-      "WhenBoat là dự án độc lập. WhenBoat không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC hay 511.",
+      "WhenBoat là dự án độc lập. WhenBoat không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC hay 511.",
     checkNotices: "Hãy xem thông báo của nhà vận hành trước khi đi.",
     legalNote:
       "Các trang Quyền riêng tư, Điều khoản, Giấy phép và Hỗ trợ chỉ có bằng tiếng Anh, và bản tiếng Anh là bản có hiệu lực.",
@@ -24,9 +24,9 @@ const vi: Strings = {
   home: {
     title: "WhenBoat — biết khi nào cần đi để kịp phà",
     description:
-      "WhenBoat cho biết khi nào cần đi để kịp chuyến phà San Francisco Bay Ferry hoặc Golden Gate Ferry tiếp theo. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
+      "WhenBoat cho biết khi nào cần đi để kịp chuyến phà San Francisco Bay Ferry, Golden Gate Ferry, Angel Island Tiburon Ferry hoặc Treasure Island Ferry tiếp theo. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
     hero: ["Không phải lúc phà chạy.", "Mà là lúc bạn đi."],
-    lede: "WhenBoat biến lịch phà của San Francisco Bay Ferry và Golden Gate Ferry thành một câu trả lời: còn bao lâu nữa thì cần ra khỏi nhà. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
+    lede: "WhenBoat biến lịch phà của San Francisco Bay Ferry, Golden Gate Ferry, cùng phà Angel Island và Treasure Island thành một câu trả lời: còn bao lâu nữa thì cần ra khỏi nhà. Miễn phí, riêng tư và dùng được khi ngoại tuyến.",
     clockNote: "Cùng lịch phà, cùng quy tắc như các ứng dụng.",
     noscriptHtml:
       'Đây là câu trả lời cho một buổi tối ngày thường. Bật JavaScript để thử đồng hồ, hoặc <a class="link" href="{board}">mở bản web</a>.',
@@ -44,7 +44,7 @@ const vi: Strings = {
     steps: [
       {
         h: "Chọn chuyến phà.",
-        html: "Lên phà ở đâu, đi đến đâu. Bất kỳ tuyến nào của San Francisco Bay Ferry hoặc Golden Gate Ferry.",
+        html: "Lên phà ở đâu, đi đến đâu. Bất kỳ tuyến nào của San Francisco Bay Ferry hoặc Golden Gate Ferry, Tiburon đi Angel Island, hoặc phà Treasure Island.",
       },
       {
         h: "Cho biết bạn mất bao lâu.",
@@ -137,15 +137,15 @@ const vi: Strings = {
     faq: [
       {
         q: "Ứng dụng có những tuyến phà nào?",
-        html: "San Francisco Bay Ferry, mọi tuyến trong lịch phà đã công bố. Bao gồm San Francisco Ferry Building, Alameda (Main Street và Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo và Mare Island, cùng Oakland–Alameda Water Shuttle. Và Golden Gate Ferry, giữa Ferry Building và Larkspur, Sausalito, Tiburon và Angel Island. Không bao gồm các nhà vận hành phà khác.",
+        html: "San Francisco Bay Ferry, mọi tuyến trong lịch phà đã công bố. Bao gồm San Francisco Ferry Building, Alameda (Main Street và Seaplane Lagoon), Oakland, Harbor Bay, South San Francisco, Richmond, Vallejo và Mare Island, cùng Oakland–Alameda Water Shuttle. Và Golden Gate Ferry, giữa Ferry Building và Larkspur, Sausalito, Tiburon và Angel Island. Angel Island Tiburon Ferry, giữa Tiburon và Angel Island. Và Treasure Island Ferry, giữa Ferry Building và Treasure Island. Không bao gồm các nhà vận hành phà khác.",
       },
       {
         q: "WhenBoat có phải ứng dụng chính thức không?",
-        html: "Không. WhenBoat là dự án độc lập, không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, MTC hay 511. Ứng dụng dùng lịch phà do hai nhà vận hành công bố. Về thông báo dịch vụ, nhà vận hành luôn là bên quyết định cuối cùng.",
+        html: "Không. WhenBoat là dự án độc lập, không liên kết với và không được bảo trợ bởi San Francisco Bay Ferry, WETA, Golden Gate Ferry, Golden Gate Bridge, Highway and Transportation District, Angel Island Tiburon Ferry, Treasure Island Ferry, MTC hay 511. Ứng dụng dùng lịch phà do các nhà vận hành công bố. Về thông báo dịch vụ, nhà vận hành luôn là bên quyết định cuối cùng.",
       },
       {
         q: "Giờ lấy từ đâu, và chính xác đến mức nào?",
-        html: 'Từ lịch phà do San Francisco Bay Ferry và Golden Gate Ferry công bố, không thay đổi giờ nào. Dưới mỗi câu trả lời, WhenBoat ghi tên nhà vận hành có giờ đang hiển thị. Nếu lịch của Golden Gate Ferry hết hạn trước khi lịch mới được đăng, WhenBoat tiếp tục hiển thị lịch hàng tuần thường lệ trong một thời gian giới hạn và có ghi rõ. WhenBoat làm tròn xuống, nên không bao giờ báo bạn còn nhiều thời gian hơn thực tế. Khi không thể bảo đảm dữ liệu, ứng dụng hiện <span class="str">Lịch phà đã hết hạn</span> thay vì đoán. Giờ cần đi chỉ chính xác bằng số phút bạn nhập, nên hãy bấm giờ quãng đi bộ một lần.',
+        html: 'Từ lịch phà do các nhà vận hành công bố, không thay đổi giờ nào. Angel Island Tiburon Ferry và Treasure Island Ferry chỉ đăng lịch trên trang web của họ, nên WhenBoat chép lại thủ công. Dưới mỗi câu trả lời, WhenBoat ghi tên nhà vận hành có giờ đang hiển thị. Nếu lịch của Golden Gate Ferry hết hạn trước khi lịch mới được đăng, WhenBoat tiếp tục hiển thị lịch hàng tuần thường lệ trong một thời gian giới hạn và có ghi rõ. WhenBoat làm tròn xuống, nên không bao giờ báo bạn còn nhiều thời gian hơn thực tế. Khi không thể bảo đảm dữ liệu, ứng dụng hiện <span class="str">Lịch phà đã hết hạn</span> thay vì đoán. Giờ cần đi chỉ chính xác bằng số phút bạn nhập, nên hãy bấm giờ quãng đi bộ một lần.',
       },
       {
         q: "Có dùng được khi ngoại tuyến không?",

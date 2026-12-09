@@ -126,16 +126,14 @@ const sfbayOff: RegionConfig = { ...sfbay, sources: [sb, ggOff] };
 describe("which sources a deployment sees (enabledIn)", () => {
   it("Golden Gate is on in production, staging and development, and off when the environment is unknown", () => {
     const ids = (env?: string) => regionById("sfbay", env)!.sources.map((s) => s.id);
-    expect(ids("production")).toEqual(["sfbayferry", "goldengateferry"]);
-    expect(ids("staging")).toEqual(["sfbayferry", "goldengateferry"]);
-    // Local development also sees the two transcribed operators (2026-12-08).
-    expect(ids("development")).toEqual(["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"]);
+    // The two transcribed operators are on in every deployment too (turned on 2026-12-08, on a branch).
+    const all = ["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"];
+    expect(ids("production")).toEqual(all);
+    expect(ids("staging")).toEqual(all);
+    expect(ids("development")).toEqual(all);
     expect(ids(undefined)).toEqual(["sfbayferry"]);
     expect(ids("preview")).toEqual(["sfbayferry"]);
-    expect(enabledRegions("sfbay", "production")[0]!.sources.map((s) => s.id)).toEqual([
-      "sfbayferry",
-      "goldengateferry",
-    ]);
+    expect(enabledRegions("sfbay", "production")[0]!.sources.map((s) => s.id)).toEqual(all);
     expect(enabledRegions(undefined, "development")[0]!.sources).toHaveLength(4);
   });
 

@@ -3,40 +3,54 @@
   "region": "sfbay",
   "file": "sfbay-snapshot.deflate",
   "format": "raw DEFLATE (RFC 1951, no zlib/gzip header) of UTF-8 JSON {apiVersion, region, generatedAt, manifest, terminals, days}",
-  "version": "sfbay-0e64bb2d",
+  "version": "sfbay-f9eabf07",
   "feedVersion": null,
   "coverage": {
-    "start": "2026-12-06",
+    "start": "2026-12-07",
     "end": "2027-03-01"
   },
   "feedCoverage": {
     "start": "2026-09-13",
     "end": "2027-03-01"
   },
-  "days": 85,
-  "sha256": "2361f889b4015ba61e8ed2c7e59c06ff23b2cc08986b498fcfb3a5da296872a4",
+  "days": 84,
+  "sha256": "0180e3a62b979db8f4b82c71bf00d778876478748647e269c0c3cee1309ce4cc",
   "bytes": {
-    "compressed": 344645,
-    "raw": 8299195
+    "compressed": 373646,
+    "raw": 8818031
   },
-  "generatedAt": "2026-12-07T07:59:29-08:00",
+  "generatedAt": "2026-12-08T15:31:55-08:00",
   "source": [
     {
       "url": "https://gtfs.sanfranciscobayferry.com/gtfs.zip",
-      "feedVersion": "2026-12-04",
-      "sha256": "43f105a8d341bf6b1c8a82e64e166035c2076e234f36ea3130bcfcbb3ade77a9",
-      "fetchedAt": "2026-12-07T07:59:29-08:00"
+      "feedVersion": "2026-12-07",
+      "sha256": "25e437d3f3c287b3b09b3ad72fe21776527fc5034e37ffa39f50777b8fffdf98",
+      "fetchedAt": "2026-12-08T15:31:55-08:00"
     },
     {
       "url": "https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip",
       "feedVersion": null,
       "sha256": "3bf02b79666a3c317a3fb87bacc5508c3d36abb2ace62f40cc5ed8b1a0e3d596",
-      "fetchedAt": "2026-12-07T07:59:29-08:00"
+      "fetchedAt": "2026-12-08T15:31:55-08:00"
+    },
+    {
+      "url": "https://angelislandferry.com/schedule",
+      "feedVersion": "transcribed-2026-12-08",
+      "sha256": "ac5830a350fca3639d070878c19ed3b8fc9eb47d9494177380420e6aa848274b",
+      "fetchedAt": "2026-12-08T15:31:55-08:00"
+    },
+    {
+      "url": "https://www.tisf.com/ferry",
+      "feedVersion": "transcribed-2026-12-08",
+      "sha256": "51ae3045e9c52f11d5d808245a30be88873c3cf13d08dedd04ea96f79aaa2020",
+      "fetchedAt": "2026-12-08T15:31:55-08:00"
     }
   ],
   "attribution": [
     "Timetable data from San Francisco Bay Ferry.",
-    "Timetable data from Golden Gate Ferry."
+    "Timetable data from Golden Gate Ferry.",
+    "Timetable data from Angel Island Tiburon Ferry.",
+    "Timetable data from Treasure Island Ferry."
   ],
-  "license": "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required. Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given."
+  "license": "San Francisco Bay Ferry GTFS feed. The Mobility Database lists its license as Open Data Commons Attribution (ODC-By). Attribution required. Golden Gate Ferry GTFS feed (Golden Gate Bridge, Highway and Transportation District), ferry routes only. Attribution given. Angel Island Tiburon Ferry schedule, transcribed from the operator's published schedule page (the operator publishes no GTFS feed). Attribution given. Treasure Island Ferry schedule, transcribed from the operator's published schedule page at tisf.com (the operator publishes no GTFS feed). Attribution given."
 }

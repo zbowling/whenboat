@@ -27,6 +27,35 @@ const GOLDEN_GATE_SIGN_OFF: EnableSignOff = {
   ],
 };
 
+// The sign-off for the two transcribed operators in staging and production,
+// typed by an agent session on 2026-12-08 (`recordedBy: "agent"`) from the
+// owner's request, passed to it, to add both operators everywhere the others
+// are. `unconfirmed` lists what the transcription assumes that the operator's
+// page doesn't say. The turn-on is one commit, which can be reverted alone
+// (docs/data-pipeline.md "Transcribed timetables").
+const TRANSCRIBED_SIGN_OFF = (operator: string, extra: string[]): EnableSignOff => ({
+  date: "2026-12-08",
+  by: "owner",
+  recordedBy: "agent",
+  note:
+    `Owner request 2026-12-08 (through the session that started this work): add ${operator} everywhere the existing ` +
+    "operators show. Transcribed by hand from the operator's page, never 511; attribution, no logos. Clients: the " +
+    "several-operator rules built 2026-12-06 apply unchanged.",
+  unconfirmed: [
+    ...extra,
+    "Nothing watches the operator's page: someone edits the transcription before its through date.",
+  ],
+});
+
+const AI_OPEN = [
+  "The crossing time (15 min, a placeholder; the page prints none).",
+  "The 3 pm Tiburon departure is left out as campers only.",
+  'The terminal name "Tiburon, 21 Main Street" beside Golden Gate Ferry\'s "Tiburon".',
+];
+const TI_OPEN = [
+  "The holidays (Christmas Day closed, New Year's Day on the weekend table) follow 2025 alerts seen only as search snippets.",
+];
+
 // SF Bay Ferry (WETA). Facts verified against the operator feed on 2026-12-05
 // unless marked UNVERIFIED. Terminal names are WhenBoat's curated display names.
 export const sfbay: RegionConfig = {
@@ -192,8 +221,8 @@ export const sfbay: RegionConfig = {
     // Angel Island Tiburon Ferry (Tiburon, 21 Main Street ↔ Angel Island).
     // Added 2026-12-08. The operator publishes no GTFS, so its timetable is
     // transcribed from its schedule page (regions/transcribed/, docs/data-pipeline.md
-    // "Transcribed timetables"). Never 511. On in local development; staging
-    // and production follow in a commit of their own.
+    // "Transcribed timetables"). Never 511. Turned on for staging and
+    // production in a commit of its own, with the sign-off above.
     {
       id: "angelislandferry",
       versionPrefix: "ai",
@@ -204,7 +233,11 @@ export const sfbay: RegionConfig = {
       license: null,
       feed: { url: ANGEL_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: ANGEL_ISLAND_TIBURON_FERRY },
       realtime: null,
-      enabledIn: ["development"],
+      enabledIn: ["development", "staging", "production"],
+      enabledSignOff: {
+        staging: TRANSCRIBED_SIGN_OFF("Angel Island Tiburon Ferry", AI_OPEN),
+        production: TRANSCRIBED_SIGN_OFF("Angel Island Tiburon Ferry", AI_OPEN),
+      },
       terminals: {
         // Its own pier at 21 Main Street, about 25 m from Golden Gate Ferry's
         // "Tiburon Ferry Landing" but a separate dock and a separate ride: one
@@ -218,7 +251,7 @@ export const sfbay: RegionConfig = {
     },
     // Treasure Island Ferry (San Francisco Ferry Building, Gate B ↔ Treasure
     // Island). Added 2026-12-08, transcribed from https://www.tisf.com/ferry as
-    // above. Never 511. On in local development, like the Angel Island ferry.
+    // above. Never 511. Turned on in the same commit as the Angel Island ferry.
     {
       id: "treasureislandferry",
       versionPrefix: "ti",
@@ -229,7 +262,11 @@ export const sfbay: RegionConfig = {
       license: null,
       feed: { url: TREASURE_ISLAND_FERRY_PAGE, maxBytes: 64 * 1024, transcription: TREASURE_ISLAND_FERRY },
       realtime: null,
-      enabledIn: ["development"],
+      enabledIn: ["development", "staging", "production"],
+      enabledSignOff: {
+        staging: TRANSCRIBED_SIGN_OFF("Treasure Island Ferry", TI_OPEN),
+        production: TRANSCRIBED_SIGN_OFF("Treasure Island Ferry", TI_OPEN),
+      },
       terminals: {
         // Gate B of the one Ferry Building terminal, shared with both operators above.
         sf: { slug: "sf-ferry-building", name: "San Francisco Ferry Building", shortName: "San Francisco" },

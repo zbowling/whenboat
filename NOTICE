@@ -14,8 +14,17 @@ Timetable data
     https://gtfs.sanfranciscobayferry.com/gtfs.zip
   Timetable data from Golden Gate Ferry.
     https://realtime.goldengate.org/gtfsstatic/GTFSTransitData.zip
+  The operators' published schedules, transcribed by hand (neither
+  publishes a feed):
+  Timetable data from Angel Island Tiburon Ferry.
+    https://angelislandferry.com/schedule
+  Timetable data from Treasure Island Ferry.
+    https://www.tisf.com/ferry
   Paths:
-    **/sfbay-snapshot.* (both operators)
+    **/sfbay-snapshot.* (all four operators)
+    service/src/regions/transcribed/angel-island-tiburon-ferry.ts and
+    service/src/regions/transcribed/treasure-island-ferry.ts (the
+    timetable rows; the code around them is under the Apache License)
     web/brand/studies/marketing/demo-data.json and the inline timetable
     JSON in web/brand/studies/marketing/a-quiet-billboard.html,
     b-app-first.html and c-every-surface.html

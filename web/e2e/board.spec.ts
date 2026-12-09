@@ -86,7 +86,13 @@ test("/support quotes only what the board shows: the footnote's source, the vers
   // "Timetable expired" is the engine's headline once the timetable runs out (data.spec.ts).
   // The operators' footnote words are the engine's (fixtures/operators, operatorLine): this
   // board's data is the demo's, so they show on real data (data.spec.ts, operators.spec.ts).
-  const elsewhere = ["Timetable expired", "San Francisco Bay Ferry timetable", "Golden Gate Ferry timetable"];
+  const elsewhere = [
+    "Timetable expired",
+    "San Francisco Bay Ferry timetable",
+    "Golden Gate Ferry timetable",
+    "Angel Island Tiburon Ferry timetable",
+    "Treasure Island Ferry timetable",
+  ];
   expect(quoted.filter((q) => !shown.includes(q) && !elsewhere.includes(q))).toEqual([]);
   expect(quoted).toEqual(expect.arrayContaining(["version sb-…", "San Francisco Bay Ferry timetable"]));
   expect(text).toContain("in Settings, under About");
@@ -265,10 +271,17 @@ test("without JavaScript: an explanation and each operator's official schedule l
   await expect(page.getByText("The live board needs JavaScript.")).toBeVisible();
   // Every operator of the bundled timetable, each linked to its own site.
   const links = page.locator(".noscript a");
-  await expect(links).toHaveText(["San Francisco Bay Ferry", "Golden Gate Ferry"]);
+  await expect(links).toHaveText([
+    "San Francisco Bay Ferry",
+    "Golden Gate Ferry",
+    "Angel Island Tiburon Ferry",
+    "Treasure Island Ferry",
+  ]);
   expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
     "https://sanfranciscobayferry.com",
     "https://www.goldengate.org/ferry/",
+    "https://angelislandferry.com",
+    "https://www.tisf.com/ferry",
   ]);
   for (const sel of ["#flip", "#open-settings", "#answer", ".route"]) await expect(page.locator(sel)).toBeHidden();
 });

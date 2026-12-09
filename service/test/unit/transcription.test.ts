@@ -167,11 +167,16 @@ describe("the tables a transcription becomes", () => {
 });
 
 describe("the region's transcribed operators", () => {
-  it("are the two operators without a GTFS feed, never 511, on in local development", () => {
+  it("are the two operators without a GTFS feed, never 511, on everywhere with a sign-off the agent recorded", () => {
     expect(transcribed.map((s) => s.id)).toEqual(["angelislandferry", "treasureislandferry"]);
     for (const s of transcribed) {
-      expect(s.enabledIn, s.id).toEqual(["development"]);
-      expect(s.enabledSignOff, s.id).toBeUndefined();
+      expect(s.enabledIn, s.id).toEqual(["development", "staging", "production"]);
+      for (const env of ["staging", "production"]) {
+        const signOff = s.enabledSignOff?.[env];
+        expect(signOff?.recordedBy, `${s.id} ${env}`).toBe("agent");
+        // What the transcription assumes beyond the operator's page waits for the owner.
+        expect(signOff?.unconfirmed.length, `${s.id} ${env}`).toBeGreaterThan(0);
+      }
       expect(s.feed.url, s.id).toBe(s.feed.transcription!.page);
       // Never copied from 511: neither where it was read nor anything in the copy names it.
       expect(s.feed.url + JSON.stringify(s.feed.transcription), s.id).not.toMatch(/511/);
@@ -180,11 +185,11 @@ describe("the region's transcribed operators", () => {
       expect(s.license, s.id).toBeNull();
       expect(s.attribution, s.id).toBe(`Timetable data from ${s.name}.`);
     }
-    for (const env of ["production", "staging"])
+    for (const env of ["production", "staging", "development"])
       expect(
         regionById("sfbay", env)!.sources.map((s) => s.id),
         env,
-      ).toEqual(["sfbayferry", "goldengateferry"]);
+      ).toEqual(["sfbayferry", "goldengateferry", "angelislandferry", "treasureislandferry"]);
   });
 
   it("stay close to the day someone read the page, unless the page itself dates its tables", () => {

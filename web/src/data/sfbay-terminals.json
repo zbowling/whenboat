@@ -23,6 +23,8 @@
     { "id": "larkspur", "name": "Larkspur Ferry Terminal", "shortName": "Larkspur" },
     { "id": "sausalito", "name": "Sausalito Ferry Landing", "shortName": "Sausalito" },
     { "id": "tiburon", "name": "Tiburon Ferry Landing", "shortName": "Tiburon" },
-    { "id": "angel-island", "name": "Angel Island Ferry Landing", "shortName": "Angel Island" }
+    { "id": "angel-island", "name": "Angel Island Ferry Landing", "shortName": "Angel Island" },
+    { "id": "tiburon-21-main", "name": "Tiburon, 21 Main Street", "shortName": "Tiburon, 21 Main St" },
+    { "id": "treasure-island", "name": "Treasure Island Ferry Landing", "shortName": "Treasure Island" }
   ]
 }
