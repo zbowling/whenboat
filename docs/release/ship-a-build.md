@@ -433,9 +433,10 @@ Known limits (2026-12-08):
   keyboard (in Chinese, Pinyin took the typed name as a composition).
 - iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
   in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
-  five (2026-12-09, every scene passing its words and edges, the sets
-  assembled from the manifest), the iPhone Lock Screen excepted (the
-  manual step above). The Mac
+  five, the iPhone Lock Screen excepted (the manual step above), and the
+  Android phone in all six languages for WhenBoat and Woodstock
+  (2026-12-09, every scene passing its words and edges, the sets assembled
+  from the manifest). The Mac
   builds with no App Group (unsigned, it may not write the group's
   container: the bundled timetable didn't install and the window read
   `Couldn't download the timetable`) and names each look to the app; its

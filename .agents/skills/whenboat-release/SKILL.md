@@ -110,9 +110,15 @@ row half under its pinned day header, which the edge check of the day
 missed; the check now counts the header as the top edge, and a list row
 that is one button by its texts. Rerun on the iPhone timetable scene in en
 and es (2026-12-09): the header was found pinned on the real accessibility
-tree, and both shots passed with no row cut at either edge. The Lock Screen's live run,
-the iPad, Woodstock and Mac paths are written but not yet run with this
-story.
+tree, and both shots passed with no row cut at either edge. Android, the
+whole story for WhenBoat and Woodstock in all six languages (en, es,
+zh-Hant, zh-Hans, vi, tl; 2026-12-09): every scene passed its words and
+edges and every set is one commit's, assembled from the manifest; the run
+added the 12-hour clock, Woodstock's own place checks, its widget from the
+launcher's picker, whole-box rows and the timetable's solver. Apple's
+iPhone, WhenBoat and Woodstock in en, es, zh-Hant, zh-Hans and vi
+(2026-12-09), the Lock Screen excepted. The Lock Screen's live run and the
+iPad are written but not yet run with this story.
 
 The scratch versions of these scripts shipped builds 1 to 3. Build 4's
 What to Test note went in with `asc.mjs what-to-test` (2026-12-08,
