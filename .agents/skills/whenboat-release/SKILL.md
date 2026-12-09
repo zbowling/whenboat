@@ -73,11 +73,17 @@ the place's on the main screen before it acts (NEAR YOU, the journey line,
 the answer, the footnote) and the surface's just before its shot (the
 sheet's ferry and alert time, the Live Activity or live countdown, a
 timetable row, the widget), at the same pinned minute (9:28, the 10:10
-ferry). A scene that fails goes to `rejected/` with the reason in its file
-name, never into the set, and the script exits 1. The iPhone Lock Screen
-can't be pinned: the automatic run leaves `04-lock-screen.GAP.txt` and the
-shot is a manual step on the store morning (runbook section 7). Then open
-every PNG.
+ferry). Before the shot each scene scrolls until nothing is cut at an edge
+(no row or link half under a bar or off the bottom). A scene that fails a
+check, a step or its edges goes to `rejected/` with the reason in its file
+name and the script exits 1. Every result goes into `<out>/manifest.jsonl`
+(run id, commit, scene, language, pass/fail/gap) and the sets are rebuilt
+from it (`store-manifest.py assemble`): each scene's latest result decides,
+and only a pass, from the run whose checks it passed, puts a picture in the
+set (`set.tsv` lists each file's run and commit). The iPhone Lock Screen
+can't be pinned: the automatic run records a gap (`04-lock-screen.GAP.txt`)
+and the shot is a manual step on the store morning (runbook section 7),
+run into the same `<out>`. Then open every PNG.
 
 Run them from the main checkout or any worktree; every script reads the
 env file itself. `ASC_DRY_RUN=1` prints writes without sending them.
@@ -91,10 +97,13 @@ of apple". A run cancelled by a newer push needs `gh run rerun <id>`.
 
 ## What has been exercised
 
-Store screenshots (2026-12-08): `store-screenshots-apple.sh` on iPhone 6.7"
-and `store-screenshots-android.sh` on a 1080x2160 emulator, WhenBoat, en, es
-and zh-Hant, with the mode-row scene. The iPad, Woodstock and Mac paths are
-written but not yet run with this story.
+Store screenshots (2026-12-09): `store-screenshots-apple.sh` on iPhone 6.7"
+(answer, mode-picker, reminder, timetable, dark) and
+`store-screenshots-android.sh` on a 1080x2160 emulator (the whole story),
+WhenBoat, en, es and zh-Hant: every scene passed its words and its edges,
+and the sets were assembled from the manifest. The Lock Screen's live run,
+the iPad, Woodstock and Mac paths are written but not yet run with this
+story.
 
 The scratch versions of these scripts shipped builds 1 to 3. Build 4's
 What to Test note went in with `asc.mjs what-to-test` (2026-12-08,

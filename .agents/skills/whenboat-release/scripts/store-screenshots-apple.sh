@@ -8,9 +8,13 @@
 # -WBStartNow and stops at -WBStopAt (the store instant), and a simulated
 # location, scene by scene, checking each scene's words from the engine
 # catalog on the main screen and on the surface before its shot:
-# store-expect.py) and deletes the simulator. A scene that fails a check goes
-# to rejected/ with the reason in its name, never into the set, and the run
-# exits 1. Simulators are named wb-store-<app>-<device>-<language>-<pid>.
+# store-expect.py) and deletes the simulator. A scene that fails a check, a
+# step, or its edges (a row cut at the top or bottom of the screen) goes to
+# rejected/ with the reason in its name and the run exits 1. Every scene's
+# result is recorded in <out>/manifest.jsonl with the run id, and the sets
+# are rebuilt from it (store-manifest.py): only a scene that passed its
+# checks in the run that shot it is in a set. Simulators are named
+# wb-store-<app>-<device>-<language>-<pid>.
 #
 #   store-screenshots-apple.sh [options] <out-dir>
 #
@@ -43,12 +47,16 @@
 #                        that runs one Apple build or test at a time
 #   KEEP=1               keep the simulators
 #
-# Output: <out-dir>/<app>/<DISPLAY_TYPE>/<language>/NN-<scene>.png (RGB, no
-# alpha; NN-lock-screen.GAP.txt where the Lock Screen is the manual step),
+# Output: <out-dir>/<app>/<DISPLAY_TYPE>/<language>/NN-<scene>.png, the set
+# (RGB, no alpha; NN-lock-screen.GAP.txt where the Lock Screen is the manual
+# step), assembled from manifest.jsonl and runs/<run id>/ (every passing
+# shot, by run); set.tsv says which run and commit each file came from;
 # rejected/<app>/<DISPLAY_TYPE>/<language>-NN-<scene>-<reason>.png (scenes that
-# failed a check: never upload these), raw/ (result bundles, every
-# attachment) and logs/. The folder must be outside the repo. Open every PNG
-# before uploading; nothing here uploads anything.
+# failed: never upload these), raw/ (result bundles, every attachment) and
+# logs/. NN is the scene's place in the default story, so a later run of one
+# scene (the Lock Screen's manual step) into the same <out-dir> fills its
+# place. The folder must be outside the repo. Open every PNG before
+# uploading; nothing here uploads anything.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -80,6 +88,9 @@ DERIVED="$OUT/DerivedData"
 NOW_WB=${STORE_NOW:-2026-12-08T09:28:00-08:00}
 NOW_WS=${STORE_NOW_WOODSTOCK:-2026-12-08T17:04:00-08:00}
 IPHONE_TYPE=${IPHONE_TYPE:-iPhone 16 Plus}
+RUN_ID=$(store_run_id)
+COMMIT=$(store_commit "$REPO")
+MANIFEST="python3 -I $HERE/store-manifest.py"
 IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 
 # The story, in order (the files are numbered by it). Each name is a
@@ -93,6 +104,9 @@ IPAD_TYPE=${IPAD_TYPE:-iPad Pro (12.9-inch) (6th generation)}
 # scene, out of the default story.)
 scenes_for() { # <app> <device>
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
+  story_for "$1" "$2"
+}
+story_for() { # <app> <device>: the default story (its order numbers the files)
   case "$1/$2" in
     whenboat/iphone) echo answer,mode-picker,reminder,lock-screen,timetable,dark ;;
     whenboat/ipad) echo answer,mode-picker,reminder,timetable,dark ;;
@@ -260,32 +274,40 @@ run_ios() { # <app> <device>
       export_shots "$res.$pass.xcresult" "$res/$pass"
       find "$res/$pass" -maxdepth 1 -name '*.png' -exec cp {} "$res/" \;
     done
-    local dest="$OUT/$app/$display/$lang" n=0 nn rejected reason
-    mkdir -p "$dest"
+    local runs="runs/$RUN_ID/$app/$display/$lang" n=0 nn rejected reason story
+    story=$(story_for "$app" "$device")
+    mkdir -p "$OUT/$runs"
     for scene in "${list[@]}"; do
       n=$((n + 1))
-      nn=$(printf %02d "$n")
+      nn=$(story_nn "$scene" "$story" "$n")
       rejected=$(find "$res" -maxdepth 1 -name "rejected-$scene *.png" | head -1)
-      if [ -f "$res/$scene.png" ]; then
-        "$IMG" flatten "$res/$scene.png" "$dest/$nn-$scene.png"
-      elif [ -n "$rejected" ]; then
-        # A scene that failed its words: never in the set.
+      local rec=(run="$RUN_ID" commit="$COMMIT" app="$app" display="$display" lang="$lang" nn="$nn" scene="$scene")
+      if [ -n "$rejected" ]; then
+        # A scene that failed a check, a step or its edges: never in the set.
         reason=$(basename "$rejected" .png)
         reason=${reason#"rejected-$scene "}
         mkdir -p "$OUT/rejected/$app/$display"
         "$IMG" flatten "$rejected" "$OUT/rejected/$app/$display/$lang-$nn-$scene-$reason.png"
+        $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="$reason"
         FAILED+=("$tag: $scene rejected: $reason (rejected/$app/$display)")
+      elif [ -f "$res/$scene.png" ]; then
+        "$IMG" flatten "$res/$scene.png" "$OUT/$runs/$nn-$scene.png"
+        $MANIFEST record "$OUT" "${rec[@]}" result=pass file="$runs/$nn-$scene.png"
       elif [ "$scene" = lock-screen ] && [ "${STORE_LOCK_NOW:-gap}" != live ]; then
         # The gap marker: the number stays, the shot is the manual step.
-        printf '%s\n' "No automatic lock-screen shot: the Lock Screen's clock can't be pinned in the simulator." \
-          "Shoot it on the real clock on the store morning (STORE_LOCK_NOW=live), docs/release/ship-a-build.md section 7." \
-          >"$dest/$nn-lock-screen.GAP.txt"
+        $MANIFEST record "$OUT" "${rec[@]}" result=gap
       else
+        $MANIFEST record "$OUT" "${rec[@]}" result=fail reason=no-shot
         FAILED+=("$tag: no $scene")
       fi
     done
-    [ "${KEEP:-0}" = 1 ] || { xcrun simctl shutdown "$udid" 2>/dev/null; xcrun simctl delete "$udid"; }
-    echo "   $(find "$dest" -name '*.png' | wc -l | tr -d ' ') shots in $dest (status bar $clock)"
+    # Shut down and deleted now (the exit trap retries a simulator still here); a
+    # simulator that is already down must not stop the run under set -e.
+    if [ "${KEEP:-0}" != 1 ]; then
+      xcrun simctl shutdown "$udid" 2>/dev/null || true
+      xcrun simctl delete "$udid" 2>/dev/null || true
+    fi
+    echo "   $tag: done (status bar $clock)"
   done
 }
 
@@ -302,6 +324,10 @@ for app in ${APPS//,/ }; do
     esac
   done
 done
+
+# The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
+say "sets (run $RUN_ID, $COMMIT)"
+$MANIFEST assemble "$OUT"
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2

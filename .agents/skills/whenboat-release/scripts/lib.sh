@@ -90,3 +90,23 @@ wait_ci_green() {
     sleep 30
   done
 }
+
+# The store screenshots' manifest (store-manifest.py): store_run_id names a
+# run; store_commit the build it shot (`-dirty` with local changes).
+store_run_id() { echo "$(date +%Y%m%dT%H%M%S)-$$"; }
+store_commit() {
+  local c
+  c=$(git -C "$1" rev-parse --short HEAD 2>/dev/null) || { echo unknown; return; }
+  [ -z "$(git -C "$1" status --porcelain --untracked-files=no 2>/dev/null)" ] || c="$c-dirty"
+  echo "$c"
+}
+# story_nn <scene> <story> <fallback>: the scene's number in the default story
+# (a run of some scenes keeps the set's numbers), else the fallback.
+story_nn() {
+  local i=0 s
+  for s in ${2//,/ }; do
+    i=$((i + 1))
+    [ "$s" = "$1" ] && { printf %02d "$i"; return; }
+  done
+  printf %02d "$3"
+}

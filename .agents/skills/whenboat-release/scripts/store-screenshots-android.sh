@@ -11,10 +11,16 @@
 # and each scene checks its words from the engine catalog (store-expect.py):
 # the place's on the main screen before the scene acts, and the surface's
 # (the sheet, the shade, the widget, a timetable row, the headline) just
-# before its shot. A scene that fails a check or a step never goes in the
-# set: its shot goes to rejected/ with the reason in its name, and the run
-# exits 1. The home screen gets a calm wallpaper and no other apps' icons.
-# The emulator and its AVD are deleted at the end.
+# before its shot, and nothing cut at an edge (store-android-ui.py edges: a
+# row or link half under the top or the bottom of the screen or sheet). A
+# scene that fails a check, a step or its edges never goes in the set: its
+# shot goes to rejected/ with the reason in its name, and the run exits 1.
+# Every scene's result is recorded in <out>/manifest.jsonl with the run id,
+# and the sets are rebuilt from it (store-manifest.py): only a scene that
+# passed in the run that shot it is in a set. The status bar is in demo mode
+# (the store minute, full battery, no notification icons), set again just
+# before every shot. The home screen gets a calm wallpaper and no other
+# apps' icons. The emulator and its AVD are deleted at the end.
 #
 #   store-screenshots-android.sh [options] <out-dir>
 #
@@ -32,9 +38,11 @@
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
 #
 # Output: <out-dir>/<app>/phone/<language>/NN-<scene>.png (RGB, 1080x2160),
-# rejected/<app>/phone/<language>-NN-<scene>-<reason>.png (a scene that failed
-# a check: never upload these), raw/ (UI dumps when a step fails) and logs/.
-# Outside the repo. Nothing here uploads anything.
+# the set, assembled from manifest.jsonl and runs/<run id>/ (set.tsv: each
+# file's run and commit); rejected/<app>/phone/<language>-NN-<scene>-<reason>.png
+# (a scene that failed: never upload these), raw/ (UI dumps when a step
+# fails) and logs/. NN is the scene's place in the default story. Outside the
+# repo. Nothing here uploads anything.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(git -C "$HERE" rev-parse --show-toplevel)
@@ -46,6 +54,9 @@ JAVA_HOME="${JAVA_HOME:-$(cd "$REPO/android" && mise where java)}" || die "no JD
 export JAVA_HOME
 ADB="$ANDROID_HOME/platform-tools/adb"
 UI="python3 -I $HERE/store-android-ui.py"
+MANIFEST="python3 -I $HERE/store-manifest.py"
+RUN_ID=$(store_run_id)
+COMMIT=$(store_commit "$REPO")
 
 APPS=whenboat,woodstock
 LANGUAGES=en,es,zh-Hant,zh-Hans,vi,tl
@@ -83,6 +94,9 @@ AVD=wb-store-$PORT-$$
 # default story.
 scenes_for() {
   [ -n "$SCENES" ] && { echo "$SCENES"; return; }
+  story_for "$1"
+}
+story_for() { # <app>: the default story (its order numbers the files)
   case $1 in
     whenboat) echo answer,mode-picker,reminder,live-update,widget,timetable ;;
     woodstock) echo towards-oakland,towards-alameda,reminder,widget,timetable,dark ;;
@@ -166,6 +180,11 @@ A shell settings put global window_animation_scale 0.5
 # Demo mode: a clean status bar.
 A shell settings put global sysui_demo_allowed 1
 demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
+# The status bar's bottom (its inset, 74 px here) and the line a sheet's last
+# button must end above (the gesture bar).
+STATUS_BOTTOM=$(A shell dumpsys window | grep -m1 -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]*\]$' | tr -d ']')
+STATUS_BOTTOM=${STATUS_BOTTOM:-74}
+REQUIRED_BOTTOM=2040
 
 # epoch <ISO instant>: seconds since 1970.
 epoch() { date -j -f "%Y-%m-%dT%H:%M:%S%z" "${1:0:19}$(echo "${1:19}" | tr -d :)" +%s; }
@@ -178,8 +197,17 @@ shift_instant() {
 set_clock() {
   local t=$1 # 2026-12-08T09:41:00-08:00
   A shell date "${t:5:2}${t:8:2}${t:11:2}${t:14:2}${t:0:4}.${t:17:2}" >/dev/null
+  status_demo
+}
+# status_demo: the status bar's demo mode, whole: the store minute (NOW) while
+# the clock runs up to it, full battery, Wi-Fi, and no notification icons.
+# Sent again, from a clean exit, just before every shot: SystemUI drops part
+# of the state after a framework restart or a shade expand (the app's live
+# countdown icon showed in some languages' widget shots and not others), and
+# entering again without an exit left a second, mobile signal icon.
+status_demo() {
+  demo exit
   demo enter
-  # The status bar keeps the store minute (NOW) while the clock runs up to it.
   demo clock -e hhmm "${NOW:11:2}${NOW:14:2}"
   demo battery -e level 100 -e plugged false
   demo network -e wifi show -e level 4 -e fully true
@@ -308,6 +336,8 @@ shot() { # <file> <scene>: its surface's words, then the screenshot
   wait_clock "$SHOT_AT" || fail clock-past-the-shot
   sleep "${STORE_SETTLE:-3}"
   expect_words "$2" shot || true
+  status_demo
+  sleep 1
   A exec-out screencap -p >"$1.raw.png"
   "$IMG" flatten "$1.raw.png" "$1" && rm "$1.raw.png"
 }
@@ -353,38 +383,115 @@ expect_words() {
   [ "${3:-}" = quiet ] || fail "$2-missing-$word"
   return 1
 }
-# reveal_str <name> [top]: scrolls a sheet until the string's node shows, clear
-# of the gesture bar (a node below the sheet's fold isn't in the dump at all);
-# then, with `top` (a string resource), on until that node's row starts at the
-# sheet's top edge, so no row is cut in half there.
+# reveal_str <name>: scrolls a sheet until the string's node shows, clear of
+# the gesture bar (a node below the sheet's fold isn't in the dump at all).
 reveal_str() {
-  local name=$1 top=${2:-} text box i
+  local name=$1 text box i
   text=$(str "$name")
   for i in 1 2 3 4 5; do
     dump
     if box=$($UI bounds "$XML" "$text"); then
       # shellcheck disable=SC2086
       set -- $box
-      [ "$4" -le 1960 ] && break
-      A shell input swipe 540 1500 540 $((1500 - ($4 - 1900))) 800
+      [ "$4" -le "$REQUIRED_BOTTOM" ] && return 0
+      nudge_up $(($4 - REQUIRED_BOTTOM + 40))
     else
-      A shell input swipe 540 1500 540 1000 800
+      nudge_up 500
     fi
-    sleep 1
     [ "$i" -lt 5 ] || { fail "step-not-revealed-$name"; return 1; }
   done
-  [ -n "$top" ] || return 0
-  # The row's label just below the drag handle's band (the sheet's top 150 px);
-  # a slow drag loses some of its way, so measure and drag again, twice at most.
-  for i in 1 2 3; do
+}
+# nudge_up <px> / nudge_down <px>: moves the scrolling content up (or down)
+# by px, with no fling: a finger down, past the touch slop (Compose scrolls by
+# what the finger moves beyond it), on until the content has moved px, held
+# still, then up. The slop is measured after every move (SLOP, from 21 px:
+# 8 dp here) by how far the content really went (store-android-ui.py shift).
+# A plain `input swipe` that short is read as a tap.
+SLOP=21
+nudge_up() { nudge 1500 -1 "$1"; }
+nudge_down() { nudge 700 1 "$1"; }
+nudge() { # <start y> <-1 up | 1 down> <px>
+  local y0=$1 d=$2 px=$3 moved
+  [ "$px" -gt 1200 ] && px=1200
+  [ "$px" -lt 1 ] && px=1
+  cp "$XML" "$XML.before" 2>/dev/null || true
+  A shell input motionevent DOWN 540 "$y0"
+  A shell input motionevent MOVE 540 $((y0 + d * (SLOP + 40)))
+  A shell input motionevent MOVE 540 $((y0 + d * (SLOP + px)))
+  sleep 0.6
+  A shell input motionevent UP 540 $((y0 + d * (SLOP + px)))
+  sleep 1
+  dump
+  moved=$($UI shift "$XML.before" "$XML" 2>/dev/null || echo 0)
+  moved=$((moved * -d))
+  # Learn the slop from a move that went somewhere (a stuck end moves nothing).
+  if [ "$moved" -gt 0 ] && [ "$px" -lt 600 ]; then
+    SLOP=$((SLOP + px - moved))
+    [ "$SLOP" -lt 0 ] && SLOP=0
+    [ "$SLOP" -gt 80 ] && SLOP=80
+  fi
+  echo "   nudge $([ "$d" = -1 ] && echo up || echo down) $px: moved $moved, slop now $SLOP" >&2
+}
+# settle_edges [required string name] [keep-top [try]]: finds a place where nothing
+# of the app's is cut at an edge (store-android-ui.py edges: a row half under
+# a sheet's top or the status bar, a row or link half off the bottom), with
+# the required string's node whole above the gesture bar. It moves the
+# content by what each cut needs (hiding a row cut at the top; with
+# keep-top, a main screen, showing it whole instead, so the header stays),
+# and where that isn't known, scans in small steps: up, then from the end of
+# the content back down. A scene with no such place (or none in 40 moves) is
+# rejected: `cut-at-edge-<text>`; with `try`, it only returns 1 (after 12).
+settle_edges() {
+  local need="" keep=${2:-} try=${3:-} i out="" kind y up down dir=up before limit=40
+  [ -n "${1:-}" ] && need=$(str "$1")
+  [ -n "$try" ] && limit=12
+  for i in $(seq 1 $limit); do
     dump
-    box=$($UI bounds "$XML" "$(str "$top")") || return 0
-    # shellcheck disable=SC2086
-    set -- $box
-    [ "$2" -le 200 ] && return 0
-    A shell input swipe 540 1300 540 $((1300 - ($2 - 170))) 1500
-    sleep 1
+    if out=$($UI edges "$XML" "$PKG" "$STATUS_BOTTOM" 2160 "$need" "$REQUIRED_BOTTOM"); then
+      echo "   edges: clean after $((i - 1)) moves" >&2
+      return 0
+    fi
+    echo "   edges: $out ($dir)" >&2
+    read -r kind y up down _ <<<"$out"
+    before=$(grep -o 'bounds="[^"]*"' "$XML" | md5)
+    if [ "$kind" = required ] && [ "$y" -lt 0 ]; then
+      [ "$dir" = up ] || break
+      nudge_up 500
+    elif [ "$kind" = required ]; then
+      # Scanning down moved it past the gesture bar: no place left.
+      [ "$dir" = up ] || break
+      nudge_up "$up"
+    elif [ "$kind" = top ] && [ -n "$keep" ]; then
+      # A main screen keeps its header: show the row whole, never scroll it away.
+      [ "$down" -gt 0 ] && nudge_down "$down" || nudge_down "${STORE_EDGE_STEP:-30}"
+    elif [ "$dir" = up ] && [ "$up" -gt 0 ]; then
+      nudge_up "$up"
+    elif [ "$dir" = up ]; then
+      nudge_up "${STORE_EDGE_STEP:-30}"
+    elif [ "$down" -gt 0 ]; then
+      nudge_down "$down"
+    else
+      # Back down in steps finer than the gaps between rows.
+      nudge_down "${STORE_EDGE_STEP_BACK:-12}"
+    fi
+    if [ "$(grep -o 'bounds="[^"]*"' "$XML" | md5)" = "$before" ]; then
+      # The end of the content: scan back the other way, once.
+      [ "$dir" = up ] || break
+      dir=down
+    fi
   done
+  [ -n "$try" ] && return 1
+  cp "$XML" "$OUT/raw/$TAG-edges.xml"
+  fail "cut-at-edge-$(echo "$out" | cut -d' ' -f5- | tr ' /:' '___' | cut -c1-30)"
+  return 1
+}
+# settle_main: a main screen's edges with its header kept if any place
+# allows it, else scrolled up past the header (the row at the bottom shown
+# whole, the header wholly gone: never half of either).
+settle_main() {
+  settle_edges "" keep-top try && return 0
+  echo "   edges: no clean place with the header: it scrolls away" >&2
+  settle_edges
 }
 # segment <gettingThere.walk.label|…>: taps the mode row's segment (named by the engine's label).
 segment() { tap_text "$($UI engine "$REPO" "$LANG_ID" "$1")" 20 "$1"; }
@@ -437,11 +544,16 @@ scene() {
       place "$ALAMEDA_POINT"
       relaunch
       place_ok answer
+      settle_main
       shot "$file" answer ;;
     mode-picker)
-      # Bike, tapped in the row at the answer's place; Walk again after the shot.
+      # Bike, tapped in the row at the answer's place; Walk again after the
+      # shot (the way is remembered per departure terminal: the next scenes
+      # leave Seaplane Lagoon on foot).
       relaunch
       segment gettingThere.bike.label
+      sleep 2
+      settle_main
       shot "$file" mode-picker
       segment gettingThere.walk.label
       sleep 2 ;;
@@ -449,25 +561,29 @@ scene() {
       place "$ALAMEDA_LANDING"
       relaunch
       place_ok "$name"
+      settle_main
       shot "$file" "$name" ;;
     towards-alameda)
       place "$JACK_LONDON"
       relaunch
       place_ok "$name"
+      settle_main
       shot "$file" "$name" ;;
     bike)
       getting_there mode_bike
       place "$WEST_END"
       relaunch
       place_ok bike
+      settle_main
       shot "$file" bike ;;
     reminder)
       relaunch
       place_ok reminder
       tap_str action_remind 20
       sleep 2
-      # Nothing cut at the gesture bar: the sheet's button above it.
-      reveal_str set_reminder ferry
+      # Set leave alert whole above the gesture bar, and no row cut at the
+      # sheet's top or bottom (the row above Ferry wholly hidden or shown).
+      settle_edges set_reminder
       shot "$file" reminder ;;
     live-update)
       # Set the alert from the sheet, then the live countdown in the shade.
@@ -527,12 +643,14 @@ scene() {
       place_ok timetable
       scroll_to_str full_timetable
       sleep 2
+      settle_edges
       shot "$file" timetable
       A shell input keyevent BACK ;;
     dark)
       A shell cmd uimode night yes
       relaunch 10
       place_ok dark
+      settle_main
       shot "$file" dark
       A shell cmd uimode night no ;;
     *) die "unknown scene $name" ;;
@@ -567,6 +685,15 @@ for app in ${APPS//,/ }; do
     for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do
       A shell pm grant "$PKG" "android.permission.$p" 2>/dev/null || true
     done
+    # Alarms & reminders, as a rider who allowed it (the sheet links to it). A
+    # fresh install on Android 14+ doesn't have it, so the leave alert was
+    # inexact: its window opens 10 minutes before the leave time (9:25 for
+    # 9:35), and the system could deliver `Time to leave` right after the alert
+    # was set, in place of the live countdown (live-update, es and zh-Hant,
+    # 2026-12-08).
+    A shell appops set "$PKG" SCHEDULE_EXACT_ALARM allow
+    A shell appops get "$PKG" SCHEDULE_EXACT_ALARM | grep -q allow \
+      || FAILED+=("$TAG: exact alarms not allowed (live-update would get an inexact alert)")
     A shell cmd locale set-app-locales "$PKG" --locales "$(android_locale "$LANG_ID")"
     A shell cmd uimode night no
     # The first run ten minutes early: nothing the app keeps is ever "later"
@@ -580,8 +707,9 @@ for app in ${APPS//,/ }; do
     {
       tap_str trip_ask_use 25 && wait_main 90 && getting_there mode_walk
     } >>"$OUT/logs/$TAG.log" 2>&1 || FAILED+=("$TAG: first run (logs/$TAG.log)")
-    dest="$OUT/$app/phone/$LANG_ID"
-    mkdir -p "$dest"
+    runs="runs/$RUN_ID/$app/phone/$LANG_ID"
+    mkdir -p "$OUT/$runs"
+    story=$(story_for "$app")
     n=0
     for s in "${scenes[@]}"; do
       n=$((n + 1))
@@ -595,20 +723,30 @@ for app in ${APPS//,/ }; do
       set_clock "$(shift_instant "$NOW" -180)"
       SHOT_AT=$(shift_instant "$NOW" -30)
       rm -f "$OUT/raw/.failed"
-      file="$dest/$(printf %02d "$n")-$s.png"
+      nn=$(story_nn "$s" "$story" "$n")
+      file="$OUT/$runs/$nn-$s.png"
       rm -f "$file"
       (scene "$s" "$file") >>"$OUT/logs/$TAG.log" 2>&1 || fail "step-failed"
-      if [ -f "$OUT/raw/.failed" ]; then
+      rec=(run="$RUN_ID" commit="$COMMIT" app="$app" display=phone lang="$LANG_ID" nn="$nn" scene="$s")
+      if [ -f "$OUT/raw/.failed" ] || [ ! -f "$file" ]; then
         # Never in the set: rejected/, named for the first reason.
+        [ -f "$OUT/raw/.failed" ] || fail no-shot
         reason=$(head -1 "$OUT/raw/.failed" | tr ' /:\t' '__--' | cut -c1-80)
         mkdir -p "$OUT/rejected/$app/phone"
-        [ -f "$file" ] && mv "$file" "$OUT/rejected/$app/phone/$LANG_ID-$(printf %02d "$n")-$s-$reason.png"
+        [ -f "$file" ] && mv "$file" "$OUT/rejected/$app/phone/$LANG_ID-$nn-$s-$reason.png"
+        $MANIFEST record "$OUT" "${rec[@]}" result=fail reason="$reason"
         FAILED+=("$TAG: $s rejected: $(head -1 "$OUT/raw/.failed") (logs/$TAG.log, raw/$TAG-*)")
+      else
+        $MANIFEST record "$OUT" "${rec[@]}" result=pass file="$runs/$nn-$s.png"
       fi
     done
-    echo "   $(find "$dest" -name '*.png' | wc -l | tr -d ' ') shots in $dest"
+    echo "   $TAG: done"
   done
 done
+
+# The sets, from the manifest alone: each scene's latest result, a picture only for a pass.
+say "sets (run $RUN_ID, $COMMIT)"
+$MANIFEST assemble "$OUT"
 
 if [ ${#FAILED[@]} -gt 0 ]; then
   echo "Not everything ran:" >&2

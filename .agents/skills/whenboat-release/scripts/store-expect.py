@@ -23,7 +23,10 @@ time to its period with a no-break space; the check reads it as a space.
 
 The figures are the store instant's (docs/release/ship-a-build.md section
 7), worked out with the engine on the bundled timetable and travel table
-(2026-12-08, travel table tt-261205-d59d4878):
+(2026-12-08, travel table tt-261205-d59d4878; re-derived on main after the
+way of getting there became per departure terminal: the bands are the FROM
+terminal's way's, Walk from Seaplane Lagoon and Larkspur, Bike from Seaplane
+Lagoon in the mode-picker scene, which taps Walk again after its shot):
 
 - WhenBoat, 9:28 on Tue Dec 8 (Pacific), the default 5 min margin.
   Alameda Point (37.7788, -122.2863): 0.7 mi from Seaplane Lagoon, a
@@ -106,8 +109,9 @@ def place_words(cat, way, headline=True, footnote=False):
 
 
 def ferry(cat, hm):
-    """The ferry's label, on the clock (the Lock Screen, a row) or with its period (the sheet)."""
-    return [fill(cat, "ferry.time", time=hm), fill(cat, "ferry.time", time=full_time(cat, hm))]
+    """The ferry's label, on the clock (the Lock Screen, a row) or with its period (the sheet),
+    mid-line or starting a line (`ferry.timeStart`: Spanish `Inicio de viaje a las 10:10`, a widget's line)."""
+    return [fill(cat, key, time=t) for key in ("ferry.time", "ferry.timeStart") for t in (hm, full_time(cat, hm))]
 
 
 def headline(cat, way):

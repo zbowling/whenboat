@@ -15,6 +15,23 @@ the same steps drive every language.
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
   store-android-ui.py confirm <ui.xml> <app package>         "x y" of a system dialog's positive
                                                              button (the last labelled one), any language
+  store-android-ui.py edges <ui.xml> <package> <top> <bottom> [<required text> <required bottom>]
+                                                             exit 0 when nothing of the app's is cut at
+                                                             an edge, else 1 and the first cut, as
+                                                             "<top|bottom|required> <y> <up> <down> <text>"
+                                                             (px to move the content up, or down, to mend
+                                                             it; 0 when unknown)
+  store-android-ui.py shift <before.xml> <after.xml>          how far the content moved up (px), the median
+                                                             over the labelled nodes in both
+
+Edges. A node that crosses its scrolling container's edge (a sheet's list,
+the main screen) shows in a UI dump either whole, straddling the edge, or
+clipped to it, ending exactly on the edge and shorter than its siblings (the
+same class, left edge and width: a timetable row's). Either is cut there. And no labelled node of the app may
+straddle `top` (the status bar's bottom: or sit above it, under the status
+bar) or `bottom`. `required`: a node (a string's text) that must show whole
+and end above <required bottom> (the gesture bar); "required" with y -1 when
+it isn't on screen yet.
 """
 
 import os
@@ -112,6 +129,61 @@ def confirm(ui, app):
     return ((best[0] + best[2]) // 2, (best[1] + best[3]) // 2) if best else None
 
 
+def label(n):
+    return ((n.get("text") or "").strip() or (n.get("content-desc") or "").strip())
+
+
+def edges(ui, package, top, bottom, required=None, required_bottom=None):
+    """The first cut at an edge, as (kind, y, up, down, text), or None: how far to move the
+    content up, or down, to mend it (hide or show the node whole), 0 when unknown (a node
+    clipped to its container's edge whose whole height no sibling tells: the same class,
+    left edge and width, as a timetable row's)."""
+    all_nodes = [(n, b) for n, b in nodes(ui) if n.get("package") == package]
+    scrollers = [b for n, b in all_nodes if n.get("scrollable") == "true" and b[3] > b[1]]
+    if required:
+        hit = find(ui, required, box=True)
+        if not hit:
+            return ("required", -1, 0, 0, required)
+        if hit[3] > required_bottom:
+            return ("required", hit[3], hit[3] - required_bottom + 8, 0, required)
+
+    def whole_height(n, b):
+        """The tallest sibling's height: same class, left edge and width."""
+        hs = [
+            o[3] - o[1]
+            for m, o in all_nodes
+            if m is not n and m.get("class") == n.get("class") and abs(o[0] - b[0]) <= 2 and abs(o[2] - b[2]) <= 2
+        ]
+        return max(hs) if hs else None
+
+    for n, b in all_nodes:
+        text = label(n)
+        if not text or b[3] <= b[1] or n.get("scrollable") == "true":
+            continue
+        h = b[3] - b[1]
+        full = whole_height(n, b)
+        clipped = full is None or h < full - 2
+        # Cut by the container that scrolls it. Compose reports a node that
+        # crosses the container's edge either whole (then it straddles the edge)
+        # or clipped to it (then it ends on the edge, shorter than its siblings).
+        for c in scrollers:
+            if not (c[0] <= b[0] and b[2] <= c[2]) or b[3] <= c[1] or b[1] >= c[3]:
+                continue
+            if b[1] < c[1] - 1 and b[3] > c[1] + 1:
+                return ("top", b[1], b[3] - c[1], c[1] - b[1], text)
+            if b[1] < c[3] - 1 and b[3] > c[3] + 1:
+                return ("bottom", b[3], b[3] - c[3], c[3] - b[1], text)
+            if abs(b[1] - c[1]) <= 1 and clipped:
+                return ("top", b[1], h, (full - h) if full else 0, text)
+            if abs(b[3] - c[3]) <= 1 and clipped:
+                return ("bottom", b[3], (full - h) if full else 0, h, text)
+        if b[1] < top < b[3]:
+            return ("top", b[1], b[3] - top, top - b[1], text)
+        if b[1] < bottom < b[3]:
+            return ("bottom", b[3], b[3] - bottom, bottom - b[1], text)
+    return None
+
+
 def main(a):
     if a[0] == "text":
         print(text(a[1], a[2], a[3], a[4]))
@@ -136,6 +208,16 @@ def main(a):
         if not hit:
             sys.exit(1)
         print(*hit)
+    elif a[0] == "edges":
+        req = a[5] if len(a) > 6 and a[5] else None
+        cut = edges(a[1], a[2], int(a[3]), int(a[4]), req, int(a[6]) if req else None)
+        if cut:
+            print(cut[0], cut[1], cut[2], cut[3], spaced(cut[4]).replace("\n", " ")[:60])
+            sys.exit(1)
+    elif a[0] == "shift":
+        before = {label(n): b[1] for n, b in nodes(a[1]) if label(n)}
+        moves = sorted(before[label(n)] - b[1] for n, b in nodes(a[2]) if label(n) in before)
+        print(moves[len(moves) // 2] if moves else 0)
     elif a[0] == "dump":
         for n, b in nodes(a[1]):
             s = (n.get("text") or "") + (" [" + n.get("content-desc") + "]" if n.get("content-desc") else "")

@@ -33,9 +33,14 @@ import XCTest
 /// it acts (`NEAR YOU`, the journey line, the answer, the footnote; a launch
 /// that settled elsewhere goes again, up to twice), and its `shot` words on
 /// the surface just before the shot (the sheet's ferry and alert time, the
-/// Live Activity's ferry and leave-by, a timetable row). A scene that fails
-/// either is attached as `rejected-<scene> <reason>`, and the script puts it
-/// in `rejected/`, never in the set. Elements are found by accessibility
+/// Live Activity's ferry and leave-by, a timetable row). Before the shot the
+/// scene's surface is scrolled until nothing is cut at either edge
+/// (`settleEdges`: every text and button wholly inside the visible area or
+/// wholly outside it, and nothing under a sheet's bar). A scene that fails a
+/// check, can't settle its edges, or has any failed step (a missing button, a
+/// tap that didn't land: any XCTest failure while it runs) is attached as
+/// `rejected-<scene> <reason>`, and the script puts it in `rejected/`, never
+/// in the set. Elements are found by accessibility
 /// identifier, never by label, so every language runs the same steps. Dark
 /// mode comes from the script (`simctl ui appearance dark`:
 /// `XCUIDevice.appearance` doesn't reach the app on iOS 27.2), so `dark` and
@@ -161,6 +166,7 @@ final class StoreScreenshots: XCTestCase {
             return
         }
         rejection = nil
+        failuresAtStart = testRun?.totalFailureCount ?? 0
         var app = launch(s)
         if scene == .modePicker { tapBike(app) }
         // The place's words before the scene acts (the mode row's after Bike); a
@@ -183,9 +189,18 @@ final class StoreScreenshots: XCTestCase {
             waitFor(app, "remind-me", 20).tap()
             waitFor(app, "reminder-set-alert", 20)
             sleep(2)
-            revealSheetButtons(app)
+            settleSheet(app)
             check(app, scene)
             finish(scene)
+        case .modePicker:
+            settleMain(app)
+            check(app, scene)
+            finish(scene)
+            // The way is remembered per departure terminal: Walk again, so the
+            // scenes after this one leave Seaplane Lagoon on foot, as a rider
+            // who tried Bike and went back would.
+            tapSegment(app, 0)
+            sleep(2)
         case .lockScreen:
             waitFor(app, "remind-me", 20).tap()
             lockScreen(app)
@@ -196,19 +211,26 @@ final class StoreScreenshots: XCTestCase {
                 link.tap()
                 waitFor(app, "timetable-list", 20)
                 sleep(2)
+                settleEdges(app, root: app.descendants(matching: .any)["timetable-list"], top: navigationBarBottom(app), mayHideUnderTop: true)
+            } else {
+                settleMain(app)
             }
             check(app, scene)
             finish(scene)
         default:
+            settleMain(app)
             check(app, scene)
             finish(scene)
         }
     }
 
     /// Bike, the mode row's second segment (the engine's order in every language).
-    private func tapBike(_ app: XCUIApplication) {
-        let bike = app.segmentedControls["getting-there"].buttons.element(boundBy: 1)
-        if bike.waitForExistence(timeout: 10) { bike.tap() } else { dump(app, "missing-getting-there") }
+    private func tapBike(_ app: XCUIApplication) { tapSegment(app, 1) }
+
+    /// The mode row's segment `index` (0 Walk, 1 Bike, 2 Drive, 3 Bus or another way).
+    private func tapSegment(_ app: XCUIApplication, _ index: Int) {
+        let segment = app.segmentedControls["getting-there"].buttons.element(boundBy: index)
+        if segment.waitForExistence(timeout: 10) { segment.tap() } else { dump(app, "missing-getting-there") }
     }
 
     /// The scene's `shot` words on `root` (mode-picker checked them as its place).
@@ -221,6 +243,9 @@ final class StoreScreenshots: XCTestCase {
     /// The shot, named for the set, or `rejected-<scene> <reason>` when a check
     /// failed: the script keeps those out of the set (`rejected/`, with the reason).
     private func finish(_ scene: Scene) {
+        // Any failure while the scene ran (a missing element, a tap that
+        // couldn't land) rejects it, named for the first one `dump` recorded.
+        if (testRun?.totalFailureCount ?? 0) > failuresAtStart { reject("step-failed") }
         if let rejection {
             attach("rejected-\(scene.rawValue) \(Self.fileSafe(rejection))")
         } else {
@@ -234,34 +259,197 @@ final class StoreScreenshots: XCTestCase {
         return String(String(cleaned).split(separator: " ").joined(separator: "_").prefix(80))
     }
 
-    /// Scrolls the reminder sheet until its last button (On my way, or Show on
-    /// Lock Screen) sits clear of the screen's bottom edge (long translations,
-    /// `Voy en camino`, push it below the fold), then on until the From row is
-    /// wholly under the sheet's bar or wholly below it, so no line is cut in half
-    /// at either edge.
-    private func revealSheetButtons(_ app: XCUIApplication) {
-        let last = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"]
-            .map { app.buttons[$0] }.first { $0.exists }
-        guard let last else { return }
-        let height = app.frame.height
-        for _ in 0..<3 {
-            let overshoot = last.frame.maxY - (height - 56)
-            guard overshoot > 0 else { break }
-            scrollSheet(app, by: overshoot + 8)
-        }
-        let from = app.descendants(matching: .any)["reminder-from"]
-        let bar = app.navigationBars.firstMatch
-        guard from.exists, bar.exists else { return }
-        let top = bar.frame.maxY
-        if from.frame.minY < top, from.frame.maxY > top { scrollSheet(app, by: from.frame.maxY - top + 2) }
+    // MARK: Edges
+
+    /// The reminder sheet: its last button (On my way, or Show on Lock Screen)
+    /// wholly above the home indicator (long translations, `Voy en camino`,
+    /// push it below the fold), nothing under the sheet's bar (From shows
+    /// whole at the top, never a blurred ghost behind `Close`), and nothing
+    /// cut at the bottom edge: the notification footnote is either whole or
+    /// wholly below the fold.
+    private func settleSheet(_ app: XCUIApplication) {
+        let form = app.descendants(matching: .any).matching(
+            NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.collectionView.rawValue, XCUIElement.ElementType.table.rawValue])
+        ).containing(.any, identifier: "reminder-from").firstMatch
+        // The last button that fits with From whole at the top: On my way, else
+        // Show on Lock Screen, else Set leave alert (On my way then waits wholly
+        // below the fold in the longest languages).
+        let buttons = ["reminder-on-my-way", "reminder-show-lock-screen", "reminder-set-alert"].filter { app.buttons[$0].exists }
+        settleEdges(app, root: form, top: navigationBarBottom(app), required: buttons.map { ($0, 20) })
     }
 
-    /// Drags the sheet's content up by `points`, slowly, so it doesn't coast.
-    private func scrollSheet(_ app: XCUIApplication, by points: CGFloat) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-        let end = start.withOffset(CGVector(dx: 0, dy: -points))
-        start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
+    /// A main screen: nothing under the status bar and nothing cut at the
+    /// screen's bottom edge (a row or `Full timetable` half on screen).
+    private func settleMain(_ app: XCUIApplication) {
+        settleEdges(app, root: app, top: statusBarBottom(app))
+    }
+
+    private func navigationBarBottom(_ app: XCUIApplication) -> CGFloat {
+        let bar = app.navigationBars.firstMatch
+        return bar.exists ? bar.frame.maxY : statusBarBottom(app)
+    }
+
+    /// The status bar's bottom: SpringBoard's (or the app's) bar, else the
+    /// top safe area of the store devices (iPhone 59 pt, iPad 24 pt).
+    private func statusBarBottom(_ app: XCUIApplication) -> CGFloat {
+        for bar in [springboard.statusBars.firstMatch, app.statusBars.firstMatch] where bar.exists && bar.frame.height > 0 {
+            return bar.frame.maxY
+        }
+        return app.frame.width > 600 ? 24 : 59
+    }
+
+    /// A text or control on screen, as the edge check sees it.
+    private struct Piece {
+        var key: String
+        var frame: CGRect
+    }
+
+    /// The texts and controls under `root` (not in a bar), with their frames:
+    /// static texts, controls, and an element that speaks its own label with
+    /// no text inside it (a combined element; one with texts inside counts by
+    /// them, since its frame takes in its padding). A link's frame is
+    /// its 44 pt tap target; what shows is the text in its middle, so a
+    /// narrow button counts as that band (a full-width button's fill shows
+    /// whole).
+    private func pieces(_ root: XCUIElement) -> [Piece] {
+        guard let snap = try? root.snapshot() else { return [] }
+        let kinds: Set<XCUIElement.ElementType> = [.staticText, .button, .link, .stepper, .switch, .segmentedControl, .textField]
+        let bars: Set<XCUIElement.ElementType> = [.navigationBar, .statusBar, .toolbar, .tabBar, .keyboard]
+        let width = snap.frame.width
+        var out: [Piece] = []
+        func hasText(_ e: XCUIElementSnapshot) -> Bool {
+            e.children.contains { kinds.contains($0.elementType) || hasText($0) }
+        }
+        func walk(_ e: XCUIElementSnapshot) {
+            if bars.contains(e.elementType) { return }
+            let labelled = !e.label.isEmpty && [.other, .image].contains(e.elementType) && !hasText(e)
+            // Not a scroll bar's indicator or a container as tall as the screen.
+            let piece = e.frame.width > 1 && e.frame.height > 1 && e.frame.height < snap.frame.height * 0.5
+            if kinds.contains(e.elementType) || labelled, piece {
+                let name = e.identifier.isEmpty ? e.label : e.identifier
+                var frame = e.frame
+                if e.elementType == .button || e.elementType == .link, frame.width < width * 0.8, frame.height > 30 {
+                    frame = frame.insetBy(dx: 0, dy: (frame.height - 26) / 2)
+                }
+                out.append(Piece(key: "\(e.elementType.rawValue)|\(name)", frame: frame))
+                // A control's own parts (a stepper's buttons) move with it.
+                if e.elementType == .stepper || e.elementType == .segmentedControl { return }
+            }
+            e.children.forEach(walk)
+        }
+        walk(snap)
+        return out
+    }
+
+    /// Scrolls `root`'s content (by slow drags, measured after each) to the
+    /// nearest position where every text and control is wholly inside
+    /// `top`...screen bottom or wholly outside it: none straddles the top or
+    /// the bottom edge. Unless `mayHideUnderTop`, nothing may sit under the
+    /// top at all (a sheet's bar blurs what's behind it into a ghost; the
+    /// status bar would draw over it). `required`: an identifier that must
+    /// end up wholly visible, at least that many points above the bottom (the
+    /// home indicator). The content starts at its top (offset 0). Rejects the
+    /// scene, naming the first piece cut, when no such position exists.
+    private func settleEdges(
+        _ app: XCUIApplication, root: XCUIElement, top: CGFloat, mayHideUnderTop: Bool = false, required: [(String, CGFloat)] = []
+    ) {
+        guard root.waitForExistence(timeout: 5) else {
+            dump(app, "edges-no-root")
+            return
+        }
+        let bottom = app.frame.height
+        var offset: CGFloat = 0
+        // UIKit keeps the first points of a drag (touch slop, about 10 pt): learned below.
+        var slop: CGFloat = 10
+        for attempt in 0..<6 {
+            let now = pieces(root)
+            // The first required piece a clean position can show whole (none required: any clean position).
+            let options: [(CGRect, CGFloat)?] = required.isEmpty
+                ? [nil] : required.compactMap { r in now.first { $0.key.hasSuffix("|\(r.0)") }.map { ($0.frame, r.1) } }
+            let shifts = options.lazy.compactMap {
+                Self.edgeShift(now.map(\.frame), top: top, bottom: bottom, minShift: -offset, mayHideUnderTop: mayHideUnderTop, required: $0)
+            }
+            guard let t = shifts.first
+            else {
+                let cut = Self.cutPiece(now, top: top, bottom: bottom, mayHideUnderTop: mayHideUnderTop)
+                print("store: edges: no clean position (\(cut ?? "?"))")
+                dump(app, "edges-cut \(cut ?? "?")", fail: false)
+                reject("cut-at-edge-\(cut ?? "?")")
+                return
+            }
+            if abs(t) < 0.5 { return }
+            guard attempt < 5 else { break }
+            let moved = scrollContent(app, by: t + (t > 0 ? slop : -slop), compare: now, root: root)
+            offset += moved
+            print("store: edges: asked \(t) (+\(slop) slop), moved \(moved)")
+            // Learn the slop from the shortfall (a drag that moved nothing lost it all).
+            if abs(moved) < abs(t) - 0.5 { slop = min(40, slop + (abs(t) - abs(moved))) }
+            if abs(moved) > abs(t) + 0.5 { slop = max(0, slop - (abs(moved) - abs(t))) }
+        }
+        let cut = Self.cutPiece(pieces(root), top: top, bottom: bottom, mayHideUnderTop: mayHideUnderTop)
+        if let cut {
+            dump(app, "edges-cut \(cut)", fail: false)
+            reject("cut-at-edge-\(cut)")
+        }
+    }
+
+    /// The smallest shift `t` (content moves up by `t`; negative moves it
+    /// down, never past `minShift`, the top of the content) after which no
+    /// frame straddles `top` or `bottom` (and, unless `mayHideUnderTop`, none
+    /// is under `top` while still on screen), with `required` wholly visible;
+    /// nil when there is none.
+    static func edgeShift(
+        _ frames: [CGRect], top: CGFloat, bottom: CGFloat, minShift: CGFloat, mayHideUnderTop: Bool, required: (CGRect, CGFloat)?
+    ) -> CGFloat? {
+        // Each frame forbids an open interval of shifts.
+        var forbidden: [(CGFloat, CGFloat)] = []
+        for f in frames {
+            forbidden.append((f.minY - bottom, f.maxY - bottom))
+            forbidden.append(mayHideUnderTop ? (f.minY - top, f.maxY - top) : (f.minY - top, f.maxY))
+        }
+        var lo = minShift
+        // Never past the end of what's there (the content can't scroll further).
+        var hi = max(0, (frames.map(\.maxY).max() ?? bottom) - bottom + 40)
+        if let req = required {
+            lo = max(lo, req.0.maxY - (bottom - req.1))
+            hi = min(hi, req.0.minY - top)
+        }
+        guard lo <= hi else { return nil }
+        // A text's frame takes in its line's leading: 3 pt of it past an edge shows no ink.
+        let ok: (CGFloat) -> Bool = { t in t >= lo && t <= hi && !forbidden.contains { t > $0.0 + inkless && t < $0.1 - inkless } }
+        var candidates: [CGFloat] = [0, lo]
+        for (a, b) in forbidden { candidates += [a, b, a - 1, b + 1] }
+        return candidates.filter(ok).min { abs($0) < abs($1) }
+    }
+
+    /// How far (pt) a frame may cross an edge with nothing showing: a line's leading.
+    static let inkless: CGFloat = 3
+
+    /// The first piece cut at an edge now, or nil.
+    private static func cutPiece(_ now: [Piece], top: CGFloat, bottom: CGFloat, mayHideUnderTop: Bool) -> String? {
+        for p in now {
+            let f = p.frame
+            let atBottom = f.minY < bottom - inkless && f.maxY > bottom + inkless
+            let atTop = mayHideUnderTop ? (f.minY < top - inkless && f.maxY > top + inkless) : (f.minY < top - inkless && f.maxY > inkless)
+            if atBottom || atTop { return String(String(p.key.split(separator: "|").last ?? "").prefix(40)) }
+        }
+        return nil
+    }
+
+    /// Drags the content up by `points` (down when negative), slowly so it
+    /// doesn't coast, and returns how far it really moved (the median shift
+    /// of the pieces seen before and after).
+    private func scrollContent(_ app: XCUIApplication, by points: CGFloat, compare before: [Piece], root: XCUIElement) -> CGFloat {
+        let height = app.frame.height
+        let startY = points > 0 ? 0.75 : 0.35
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+        let distance = min(abs(points), height * 0.3)
+        let end = start.withOffset(CGVector(dx: 0, dy: points > 0 ? -distance : distance))
+        start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.6)
         sleep(1)
+        let after = Dictionary(pieces(root).map { ($0.key, $0.frame.minY) }, uniquingKeysWith: { a, _ in a })
+        let shifts = before.compactMap { p in after[p.key].map { p.frame.minY - $0 } }.sorted()
+        return shifts.isEmpty ? 0 : shifts[shifts.count / 2]
     }
 
     private var woodstockSkips: Set<Scene> { [.lockScreen, .bike, .modePicker] }
@@ -293,6 +481,9 @@ final class StoreScreenshots: XCTestCase {
 
     /// Why the scene's shot can't go in the set (its first missing check), or nil.
     private var rejection: String?
+
+    /// XCTest's failure count when the scene started (`finish` compares).
+    private var failuresAtStart = 0
 
     private func reject(_ reason: String) {
         if rejection == nil { rejection = reason }
@@ -475,8 +666,16 @@ final class StoreScreenshots: XCTestCase {
                 sleep(2)
             }
             if !clock.exists {
-                dump(springboard, "lock-screen-not-\(minute)")
+                dump(springboard, "lock-screen-not-\(minute)", fail: false)
                 reject("clock-not-\(minute)")
+            } else if let date = storeDate {
+                // The real clock on the wrong morning reads 9:28 too: the Lock
+                // Screen's weekday and date must be STORE_NOW's, in its language.
+                let day = springboard.descendants(matching: .any).matching(date.predicate).firstMatch
+                if !day.waitForExistence(timeout: 5) {
+                    dump(springboard, "lock-screen-not-\(date.name)", fail: false)
+                    reject("date-not-\(date.name)")
+                }
             }
         } else {
             reject("pinned-clock")
@@ -488,6 +687,31 @@ final class StoreScreenshots: XCTestCase {
         sleep(2)
         XCUIDevice.shared.press(.home)
         sleep(2)
+    }
+
+    /// STORE_NOW's weekday and date as the Lock Screen may write them in the
+    /// run's language (`Tuesday, December 8`, `martes, 8 de diciembre`,
+    /// `12月8日 星期二`): a label with one of the weekday's forms (full or
+    /// short) and one of the date's (month spelled out or short).
+    private var storeDate: (predicate: NSPredicate, name: String)? {
+        guard let now = env["WB_STORE_NOW"], let date = ISO8601DateFormatter().date(from: now), now.count >= 25 else { return nil }
+        let offset = String(now.suffix(6))
+        let sign = offset.hasPrefix("-") ? -1 : 1
+        let parts = offset.dropFirst().split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, let zone = TimeZone(secondsFromGMT: sign * (parts[0] * 3600 + parts[1] * 60)) else { return nil }
+        let locale = Locale(identifier: env["WB_STORE_LOCALE"] ?? "en_US")
+        func format(_ template: String, fixed: Bool = false) -> String {
+            let f = DateFormatter()
+            f.locale = locale
+            f.timeZone = zone
+            if fixed { f.dateFormat = template } else { f.setLocalizedDateFormatFromTemplate(template) }
+            return f.string(from: date)
+        }
+        let weekdays = Set([format("EEEE", fixed: true), format("EEE", fixed: true), format("cccc", fixed: true), format("ccc", fixed: true)])
+        let dates = Set([format("MMMMd"), format("MMMd")])
+        let anyDay = NSCompoundPredicate(orPredicateWithSubpredicates: weekdays.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
+        let anyDate = NSCompoundPredicate(orPredicateWithSubpredicates: dates.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
+        return (NSCompoundPredicate(andPredicateWithSubpredicates: [anyDay, anyDate]), Self.fileSafe(format("EEEMMMd")))
     }
 
     /// The store instant's wall-clock time as the Lock Screen draws it (`9:28`).
@@ -520,13 +744,18 @@ final class StoreScreenshots: XCTestCase {
         return el
     }
 
+    /// Attaches the screen and the element tree; with `fail`, a failed step:
+    /// the test fails and the scene is rejected, named for it.
     private func dump(_ app: XCUIElement, _ name: String, fail: Bool = true) {
-        attach("debug-\(name)")
+        attach("debug-\(Self.fileSafe(name))")
         let tree = XCTAttachment(string: app.debugDescription)
-        tree.name = "debug-\(name)-tree"
+        tree.name = "debug-\(Self.fileSafe(name))-tree"
         tree.lifetime = .keepAlways
         add(tree)
-        if fail { XCTFail(name) }
+        if fail {
+            reject("step-\(name)")
+            XCTFail(name)
+        }
     }
 
     private func attach(_ name: String) {
