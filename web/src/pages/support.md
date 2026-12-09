@@ -2,7 +2,7 @@
 layout: ../layouts/Legal.astro
 title: Support
 description: How to get help with WhenBoat and how to report a wrong sailing.
-lastUpdated: "December 6, 2026"
+lastUpdated: "December 8, 2026"
 ---
 
 ## Get help
@@ -22,7 +22,7 @@ Every board is built from a specific timetable version, so with these details we
 
 ## Live updates
 
-In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", or "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island. Live predictions from 511 SF Bay need written authorization from MTC before we can redistribute them, and they are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
+In this release, WhenBoat shows **timetable times only**, and the footnote under the times names where they come from: "San Francisco Bay Ferry timetable", or "Golden Gate Ferry timetable" for Larkspur, Sausalito, Tiburon and Angel Island. Live predictions from 511 SF Bay are not enabled yet. A missing live update never means a boat is on time. Once live updates are on, the board adds a line only when they're delayed or unavailable.
 
 ## Service alerts
 
