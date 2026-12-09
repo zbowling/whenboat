@@ -213,8 +213,9 @@ bar (the store minute, full battery). Every shot shows the same instant,
 clock runs from a minute before it and stops there (`-WBStartNow`,
 `-WBStopAt`, Debug only), so the confirming location fix can land 20 s
 after the first and then every language shows the same minute; on Android
-each scene cold-starts the app two minutes early on the emulator's clock
-and moves the clock on to 9:28:00 for the shot. Before each shot the scene
+each scene cold-starts the app three minutes early on the emulator's
+running clock and takes the shot between 9:27:30 and 9:27:55, which shows
+the same rounded-down minutes as 9:28:00 (the status bar says 9:28). Before each shot the scene
 checks its words from the engine catalog in that language
 (`store-expect.py`): `NEAR YOU`, the journey line's leg (`20 min walk`),
 the answer (`Leave in 17 min`) and, on Apple, the footnote (`20 min walk

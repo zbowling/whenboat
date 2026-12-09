@@ -21,7 +21,8 @@
 #   --skip-build                (use the debug APKs already built in android/app/build)
 #
 # Environment: STORE_NOW (WhenBoat, default 2026-12-08T09:28:00-08:00: the status bar's 9:28;
-# each shot is taken at 9:28:00, `Leave in 17 min` on foot for the 10:10 ferry, as on Apple),
+# each shot is taken half a minute before, `Leave in 17 min` on foot for the 10:10 ferry, as Apple
+# shows at 9:28:00),
 # STORE_NOW_WOODSTOCK (default 2026-12-08T17:04:00-08:00), SYSTEM_IMAGE
 # (default system-images;android-36;google_apis;arm64-v8a: a google_apis
 # image, so adb can run as root to set the clock), KEEP=1 (keep the emulator).
@@ -300,12 +301,13 @@ shot() { # <file> [scene: check its headline first]
 }
 launch() { A shell am start -W -n "$ACTIVITY" >/dev/null; sleep 3; }
 # wait_clock <ISO instant>: waits until the emulator's clock reaches it; 1
-# if it was already a minute or more past (the shot would show another minute).
+# if it was already 25 s or more past (the shot, with its headline check,
+# would run into the next minute).
 wait_clock() {
   local want have
   want=$(epoch "$1")
   have=$(A shell date +%s | tr -d '\r')
-  if [ $((have - want)) -ge 55 ]; then
+  if [ $((have - want)) -ge 25 ]; then
     echo "   the clock is $((have - want)) s past $1 already" >&2
     return 1
   fi
@@ -506,12 +508,15 @@ for app in ${APPS//,/ }; do
     n=0
     for s in "${scenes[@]}"; do
       n=$((n + 1))
-      # Each scene's clock starts 2 min before the status bar's minute and the
-      # shot waits for that minute (SHOT_AT) once the place has settled.
+      # Each scene's clock starts 3 min before the status bar's minute and the
+      # shot waits for half a minute before it (SHOT_AT, 9:27:30) once the
+      # place has settled: the answer rounds down, so 9:27:30 to 9:27:59 shows
+      # what Apple's clock stopped at 9:28:00 shows (`Leave in 17 min` for a
+      # 9:45 leave), under the status bar's 9:28.
       # Every scene starts with a cold launch: after the clock goes back, the
       # app must not hold a fix from "later".
-      set_clock "$(shift_instant "$NOW" -120)"
-      SHOT_AT=$NOW
+      set_clock "$(shift_instant "$NOW" -180)"
+      SHOT_AT=$(shift_instant "$NOW" -30)
       rm -f "$OUT/raw/.failed"
       (scene "$s" "$dest/$(printf %02d "$n")-$s.png") >>"$OUT/logs/$TAG.log" 2>&1 || touch "$OUT/raw/.failed"
       if [ -f "$OUT/raw/.failed" ]; then
