@@ -79,6 +79,39 @@ class LocalizationTest {
         }
     }
 
+    /** Every `<string>` in [file]: name → (text, translatable). */
+    private fun strings(file: File): Map<String, Pair<String, Boolean>> {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = doc.documentElement.getElementsByTagName("string")
+        return (0 until nodes.length).map { nodes.item(it) as Element }.associate {
+            it.getAttribute("name") to (it.textContent to (it.getAttribute("translatable") != "false"))
+        }
+    }
+
+    /**
+     * The product name is never translated (root AGENTS.md: exactly
+     * `WhenBoat` and `Woodstock by WhenBoat` in every language). The store
+     * review of 2026-12-09 found Spanish Woodstock's masthead reading
+     * `Woodstock por WhenBoat`. The strings that are the name are
+     * untranslatable, so no language has its own copy of them, and no
+     * translation names the product any other way.
+     */
+    @Test fun theProductNameIsNeverTranslated() {
+        val names = setOf("app_name", "woodstock_by", "woodstock_full_name")
+        val named = Regex("""Woodstock[^.。,，、:;!?]{0,12}WhenBoat""")
+        res.forEach { dir ->
+            val base = strings(dir.resolve("values/strings.xml"))
+            names.filter { it in base }.forEach { assertEquals("$dir: $it is translatable", false, base.getValue(it).second) }
+            translated.map { dir.resolve("$it/strings.xml") }.forEach { file ->
+                val own = strings(file)
+                assertEquals("$file has its own product name", emptySet<String>(), names.intersect(own.keys))
+                own
+                    .flatMap { (name, entry) -> named.findAll(entry.first).map { name to it.value }.toList() }
+                    .forEach { (name, said) -> assertEquals("$file: $name", "Woodstock by WhenBoat", said) }
+            }
+        }
+    }
+
     @Test fun tagalogAndFilipinoAreTheSame() {
         res.forEach { dir ->
             assertEquals(dir.resolve("values-tl/strings.xml").readText(), dir.resolve("values-fil/strings.xml").readText())

@@ -12,8 +12,6 @@
     <string name="reset_explain">从此设备移除你的提醒、设置和 Woodstock 记住的行程（包括你到每个码头的时间），并恢复 Woodstock 自带的时刻表。</string>
     <string name="widget_label">出发坐渡轮</string>
     <string name="widget_description">根据此设备上的时刻表，告诉你何时出发坐渡轮。</string>
-    <string name="woodstock_by">by WhenBoat</string>
-    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
     <string name="time_to_dock">到 %1$s 的时间</string>
     <string name="margin">预留时间</string>
     <string name="not_affiliated">与 San Francisco Bay Ferry 无关。</string>

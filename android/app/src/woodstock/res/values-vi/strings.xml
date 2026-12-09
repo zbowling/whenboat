@@ -12,8 +12,6 @@
     <string name="reset_explain">Xóa lời nhắc, cài đặt và các chuyến đi Woodstock ghi nhớ khỏi thiết bị này, kể cả thời gian đến từng bến, và khôi phục lịch phà đi kèm Woodstock.</string>
     <string name="widget_label">Đi cho kịp phà</string>
     <string name="widget_description">Khi nào đi cho kịp phà, theo lịch phà trên thiết bị này.</string>
-    <string name="woodstock_by">by WhenBoat</string>
-    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
     <string name="time_to_dock">Thời gian đến %1$s</string>
     <string name="margin">Dự phòng</string>
     <string name="not_affiliated">Không liên kết với San Francisco Bay Ferry.</string>

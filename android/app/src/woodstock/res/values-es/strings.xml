@@ -12,8 +12,6 @@
     <string name="reset_explain">Borra de este dispositivo tus recordatorios, tus ajustes y los viajes que Woodstock recuerda, incluidos tus tiempos hasta cada muelle, y vuelve a poner el horario que viene con Woodstock.</string>
     <string name="widget_label">Salir para el ferry</string>
     <string name="widget_description">Cuándo salir para el ferry, según el horario guardado en este dispositivo.</string>
-    <string name="woodstock_by">por WhenBoat</string>
-    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
     <string name="time_to_dock">Tiempo hasta %1$s</string>
     <string name="margin">Margen</string>
     <string name="not_affiliated">Sin afiliación con San Francisco Bay Ferry.</string>

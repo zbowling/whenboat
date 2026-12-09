@@ -12,8 +12,6 @@
     <string name="reset_explain">Inaalis sa device na ito ang mga paalala mo, mga setting at ang mga biyaheng tanda ng Woodstock, pati ang oras mo papunta sa bawat daungan, at ibinabalik ang iskedyul na kasama ng Woodstock.</string>
     <string name="widget_label">Umalis para sa ferry</string>
     <string name="widget_description">Kung kailan aalis para sa ferry, mula sa iskedyul sa device na ito.</string>
-    <string name="woodstock_by">by WhenBoat</string>
-    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
     <string name="time_to_dock">Oras papunta sa %1$s</string>
     <string name="margin">Palugit</string>
     <string name="not_affiliated">Hindi kaanib ng San Francisco Bay Ferry.</string>

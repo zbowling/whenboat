@@ -5,7 +5,9 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.LocaleList
 import android.os.Looper
 import android.service.quicksettings.TileService
 import androidx.lifecycle.SavedStateHandle
@@ -54,6 +56,23 @@ class WoodstockSurfacesTest {
         assertEquals("Woodstock", app.getString(R.string.app_name))
         assertEquals("Woodstock by WhenBoat", app.getString(R.string.woodstock_full_name))
         assertEquals("Not affiliated with San Francisco Bay Ferry.", app.getString(R.string.not_affiliated))
+    }
+
+    /**
+     * The product name is the same in every language the app speaks (store
+     * review 2026-12-09: the Spanish masthead read `Woodstock por WhenBoat`).
+     * LocalizationTest checks the resource files; this is what Android
+     * resolves for each.
+     */
+    @Test
+    fun theNameIsWoodstockByWhenBoatInEveryLanguage() {
+        for (tag in listOf("en-US", "es-MX", "zh-TW", "zh-Hant", "zh-CN", "zh-Hans", "fil-PH", "tl", "vi-VN")) {
+            val config = Configuration(app.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+            val local = app.createConfigurationContext(config)
+            assertEquals("Woodstock", local.getString(R.string.app_name), tag)
+            assertEquals("by WhenBoat", local.getString(R.string.woodstock_by), tag)
+            assertEquals("Woodstock by WhenBoat", local.getString(R.string.woodstock_full_name), tag)
+        }
     }
 
     @Test

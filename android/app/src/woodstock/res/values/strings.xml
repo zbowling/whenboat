@@ -23,9 +23,10 @@
     <string name="widget_preview_ferry" translatable="false">5:26 ferry</string>
     <string name="widget_preview_destination" translatable="false">Towards Oakland</string>
 
-    <!-- Masthead: the mark, `Woodstock`, `by WhenBoat`; TalkBack hears one heading. -->
-    <string name="woodstock_by">by WhenBoat</string>
-    <string name="woodstock_full_name">Woodstock by WhenBoat</string>
+    <!-- Masthead: the mark, `Woodstock`, `by WhenBoat`; TalkBack hears one heading. The product
+         name is never translated ('Woodstock by WhenBoat' in every language). -->
+    <string name="woodstock_by" translatable="false">by WhenBoat</string>
+    <string name="woodstock_full_name" translatable="false">Woodstock by WhenBoat</string>
 
     <!-- Settings -->
     <string name="time_to_dock">Time to %1$s</string>

@@ -39,6 +39,12 @@ the `Hans` script (`zh-Hans-HK` → `zh-Hans`, as Android's resources pick); any
 ## What is never translated
 
 - Product names: **WhenBoat**, **Woodstock by WhenBoat**, **Woodstock**.
+  Woodstock's masthead `by WhenBoat` is part of the name, so it stays in
+  English too. On Android the strings that are the name (`app_name`,
+  `woodstock_by`, `woodstock_full_name`) are `translatable="false"`, with
+  no copy in any language folder; `LocalizationTest.theProductNameIsNeverTranslated`
+  and `WoodstockSurfacesTest.theNameIsWoodstockByWhenBoatInEveryLanguage`
+  guard it. Apple's masthead is a fixed string (`Woodstock.byline`).
 - Store and platform names: **App Store**, **Google Play**, **TestFlight**,
   iPhone, iPad, Mac, Apple Watch, Android (whenboat.com's store lines and
   FAQ; `site/test/i18n.test.ts` checks the store names).
