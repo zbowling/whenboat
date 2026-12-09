@@ -133,8 +133,14 @@ by the daily import and bundled in each app and on both websites.
     the next nightly import or a dispatch, with no deploy. Riders' saved
     Golden Gate routes are cleared and don't come back.
 - [ ] **511.org realtime.** Off in production. Turning it on is your call.
-  Staging polls with its own token since 2026-12-09 (no client reads it). It needs a
-  token (`API_KEY_511`, and `API_KEY_511_NONPROD` for staging). SF Bay
+  Staging polls 511 since 2026-12-08 with the token in its
+  `API_KEY_511_NONPROD` secret (no client reads staging). Production polls
+  only with `API_KEY_511`, which isn't set. Before production polls, either
+  give it a different token from staging's, or stop staging (delete its
+  `API_KEY_511_NONPROD`) or lower staging's `REALTIME_MAX_CALLS_PER_HOUR`
+  so the two caps add up to 60 or less: both polling on one token at
+  40 calls/hour each is 80 calls/hour, over 511's 60 per token
+  ([../data-pipeline.md](../data-pipeline.md#budget-arithmetic)). SF Bay
   Ferry's 511 operator ID is `SB` (511's own operator lists, checked
   2026-12-08). Realtime stays off until you turn it on.
   **Before enabling it**, every surface that shows a 511-derived value (an
@@ -293,7 +299,7 @@ by the daily import and bundled in each app and on both websites.
   when any of them drift apart.
 - [ ] **Resources:** the production R2 bucket exists and was seeded with
   the real feed on 2026-12-06; the daily import's GitHub secrets are set and
-  a run succeeded. The staging bucket was created on 2026-12-09 and seeded
+  a run succeeded. The staging bucket was created on 2026-12-08 and seeded
   from a local import of the real feeds (`sfbay-8a802553`, uploaded with
   `wrangler r2 object put`, pointer last); the staging ingest Worker is
   deployed and polls 511 with `API_KEY_511_NONPROD`. The staging API Worker
