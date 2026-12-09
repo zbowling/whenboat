@@ -1,95 +1,69 @@
 # WhenBoat
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+<p align="center"><img src="docs/design/icon-1024.png" width="128" alt="WhenBoat icon"></p>
 
-A small ferry clock. One answer: **how much longer can I stay
-here and still catch my usual boat?**
+WhenBoat is a ferry clock. It answers one question: how much longer can I
+stay here and still catch my boat?
 
 > Leave in 12 min
 > Leave work by 5:00 · 5:20 ferry
 > Next option: leave 5:45
 
-WhenBoat runs on iPhone, iPad, Mac (window and menu bar), Apple Watch,
-Android, and the web, with home-screen and Lock Screen widgets. It's
-offline-first: the apps download the published timetable once and compute
-every answer on the device. It starts with San Francisco Bay Ferry and the
-Alameda commute.
+It runs on iPhone, iPad, Mac (window and menu bar), Apple Watch, Android and
+the web, with home-screen and Lock Screen widgets. It covers the San
+Francisco Bay ferries. Woodstock by WhenBoat is its version for the
+Oakland–Alameda Water Shuttle. Get it at [whenboat.com](https://whenboat.com).
 
-<p align="center"><img src="docs/design/icon-1024.png" width="128" alt="WhenBoat icon"></p>
+## How it works
+
+The service publishes each operator's timetable. The apps bundle a copy,
+refresh it when they can, and compute every answer on the device, so they
+work offline and send nothing about the rider. One spec and a set of
+hand-written fixtures keep the Swift, Kotlin and TypeScript engines in
+agreement.
 
 ## Repository
 
-| Dir | Product |
+| Dir | What |
 |---|---|
-| [`apple/`](apple/) | Xcode project: iOS/iPadOS/macOS app, Mac menu-bar extra, WidgetKit widgets, watch app and complications; `WhenBoatKit` Swift package |
-| [`android/`](android/) | Kotlin + Jetpack Compose app, home widget, local leave alerts |
-| [`service/`](service/) | Cloudflare Workers API and importer, R2 snapshots, OpenAPI contract, **golden fixtures** |
-| [`web/`](web/) | Astro static site: departure board, legal and support pages, brand sources |
-| [`docs/`](docs/README.md) | Architecture, rules, design, platform guides, privacy, operations, release |
+| [`apple/`](apple/) | iPhone, iPad, Mac, Apple Watch, widgets and the Live Activity; the `WhenBoatKit` Swift package |
+| [`android/`](android/) | The Kotlin and Jetpack Compose app, widget, tile and leave alerts |
+| [`service/`](service/) | The Cloudflare Workers API and timetable import, the OpenAPI contract, and the golden fixtures |
+| [`web/`](web/) | The web board (whenboat.app), the marketing site (whenboat.com) and the brand sources |
+| [`docs/`](docs/README.md) | Product, rules, design, platform guides, privacy, operations and release |
 
-Agents and humans: start with [AGENTS.md](AGENTS.md).
+Start with [AGENTS.md](AGENTS.md), then [docs/README.md](docs/README.md).
 
 ## Quick start
 
-Each product pins its own toolchain with [mise](https://mise.jdx.dev). Run
-`mise install` inside the folder you're working on; there's no need to
-install every SDK.
+Each product pins its toolchain with [mise](https://mise.jdx.dev). Run
+`mise install` in the folder you work on.
 
 ```bash
-make demo             # fixtures/demo setup: seed the local API with a synthetic timetable
-make test-contracts   # contract tests: fixtures in sync + service + web against the shared fixtures
-make dev              # web + service dev loop: API http://localhost:8787, board http://localhost:4321
+make demo             # seed the local API with a synthetic timetable
+make test-contracts   # fixtures in sync; service and web against the fixtures
+make dev              # API on :8787, web board on :4321
+
+make test-apple       # Swift engine against the fixtures (Xcode)
+make run-ios          # the iPhone app in demo mode in the simulator
+make test-android     # Kotlin engine against the fixtures, and app unit tests
 ```
 
-Native:
-
-```bash
-make test-apple       # Swift engine vs. fixtures (Xcode 27.2)
-make run-ios          # build + launch the iPhone app in demo mode at the screenshot instant
-open apple/WhenBoat.xcodeproj       # IDE entry point (schemes: WhenBoat, WhenBoatWatch)
-
-make test-android     # Kotlin engine vs. fixtures + app unit tests (JDK 21, Android SDK 36)
-cd android && ./gradlew :app:installDebug   # or open android/ in Android Studio
-```
-
-CI runs on GitHub Actions: Linux for service, web and Android, macOS for
-Apple. See [`.github/workflows/`](.github/workflows/).
-
-## Status
-
-See [docs/testing.md](docs/testing.md) for exactly what was built and run on
-which machine, simulator or device, and what still needs a runner or a
-human. Owner-only release inputs are in
-[docs/release/checklist.md](docs/release/checklist.md).
-
-Deployed (first on 2026-12-06): the marketing site at
-[whenboat.com](https://whenboat.com) (and www) and the web departure board at
-[whenboat.app](https://whenboat.app). The API (`api.whenboat.com`) and the
-timetable ingest have been live since 2026-12-06. WhenBoat and Woodstock by
-WhenBoat have been on the App Store since 2026-12-08. Build 4 (version
-1.0.0) is in TestFlight and Google Play closed testing, and in Play
-production review. What's shipped where: [docs/state.md](docs/state.md).
+`make help` lists every target. CI runs on GitHub Actions
+([`.github/workflows/`](.github/workflows/)).
 
 ## License
 
-WhenBoat's source code is licensed under the
-[Apache License, Version 2.0](LICENSE). It is provided "as is", without
-warranties or conditions of any kind; see sections 7 and 8 of the license.
-A departure time from WhenBoat is an estimate from a published timetable:
-always check the operator's own notices before you rely on it.
-
-Some files aren't covered by Apache-2.0: the timetable data (the
-operators' published timetables), the OpenStreetMap travel-time table
-(ODbL 1.0), the Arimo font (OFL 1.1), the horn sound, and the WhenBoat
-names, mark and icons. [NOTICE](NOTICE) lists them,
-[TRADEMARKS.md](TRADEMARKS.md) says what forks must change, and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) has the sources and
-attributions. WhenBoat is independent and isn't affiliated with any ferry
-operator.
+The source code is under the [Apache License 2.0](LICENSE). Some files
+aren't, including the timetable data, the travel-time table, fonts, sounds
+and the WhenBoat names and icons: see [NOTICE](NOTICE),
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and
+[TRADEMARKS.md](TRADEMARKS.md). WhenBoat is independent and isn't
+affiliated with any ferry operator.
 
 ## Contributing
 
-Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) (commits
-need a DCO sign-off) and the [Code of Conduct](CODE_OF_CONDUCT.md). Report
-security problems privately ([SECURITY.md](SECURITY.md)). Changes are
-recorded in [CHANGELOG.md](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) (commits need a DCO sign-off) and
+the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems
+privately ([SECURITY.md](SECURITY.md)). Releases are in
+[CHANGELOG.md](CHANGELOG.md).
