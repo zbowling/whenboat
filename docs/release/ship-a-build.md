@@ -261,7 +261,17 @@ status bar while its text showed whole, passed on 2026-12-09)
 (`store-android-ui.py edges`; Android's timetable headers scroll with their
 rows today; the moves are measured, and a main screen keeps its header
 where any place allows it, searched in 8 px steps, else scrolls up until
-the header is wholly gone). Both check their rules on recorded
+the header is wholly gone). A row is judged by its whole box: its height
+is its own from an earlier dump in the scene, else, in a list whose rows
+share one height, that height; a row clipped at an edge whose height isn't
+known is cut (Woodstock's timetable rows are one, two or three lines tall,
+and a clipped three-line row can look like a whole one-line row), so the
+timetable is first moved two screens down and back to see every row whole.
+Up to 24 px of a list row's own padding may pass under the list's edge,
+never its text (the text sits 30 px or more inside each row; with rows of
+three heights no place showed every row to the last pixel). A sheet's last
+button counts by its own box, which must end 6 px above the gesture bar's
+inset. Both check their rules on recorded
 cases before a run (`StoreEdgeChecks`, from the 2026-12-09 timetable whose
 `9:25 departed` row sat half under the header and passed;
 `store-android-ui.py selftest`), and stop if one fails. Of the clean places the one nearest the content's top is taken, so a
@@ -408,12 +418,18 @@ Known limits (2026-12-08):
 - The Android widget scene disables the emulator's own dock apps
   (Phone, Messages, Gmail, Chrome, Camera) and app suggestions, and
   clears the launcher, so the dock is empty; the launcher's search bar
-  stays. The emulator is thrown away afterwards.
+  stays. The emulator is thrown away afterwards. WhenBoat pins its widget
+  from Settings (`Add the widget to your home screen`); Woodstock's
+  settings have no such row, so the script adds it from the launcher's
+  widget picker by the picker's resource ids (a long press on the home
+  screen, its second item, the `Woodstock` entry scrolled to, the preview,
+  Add), never through the picker's search, which goes through the
+  keyboard (in Chinese, Pinyin took the typed name as a composition).
 - iPad hasn't been run with this story yet. WhenBoat on iPhone was shot
   in en, es, zh-Hant, zh-Hans and vi and Woodstock on iPhone in the same
   five (2026-12-09, every scene passing its words and edges, the sets
   assembled from the manifest), the iPhone Lock Screen excepted (the
-  manual step above); the Android phone in en, es and zh-Hant. The Mac
+  manual step above). The Mac
   builds with no App Group (unsigned, it may not write the group's
   container: the bundled timetable didn't install and the window read
   `Couldn't download the timetable`) and names each look to the app; its

@@ -10,6 +10,10 @@ the same steps drive every language.
   store-android-ui.py has <ui.xml> <text>                    exit 0 if any node shows it
   store-android-ui.py bounds <ui.xml> <text>                 print "x0 y0 x1 y1" of the first node that shows it
   store-android-ui.py contains <ui.xml> <text>               exit 0 if any node's text or description contains it
+  store-android-ui.py id <ui.xml> <name> [index] [text]      print "x y" of the index-th node (0) whose
+                                                             resource-id is <package>:id/<name> (and
+                                                             text is <text>): the launcher's widget
+                                                             picker, any language (idbox: "x0 y0 x1 y1")
   store-android-ui.py engine <repo> <lang> <key>             print an engine catalog string (the mode row's
                                                              segment names: gettingThere.bike.label)
   store-android-ui.py dump <ui.xml>                          bounds and text of every node
@@ -41,8 +45,9 @@ top of the scroller that starts at the status bar's bottom, its text whole
 below, is cut (its whole height is unknown, so one with no sibling of its
 class, left edge and width that starts exactly on that edge is). And no
 labelled node of the app may straddle `top` (the status bar's bottom: or sit above it, under the status
-bar) or `bottom`. `required`: a node (a string's text) that must show whole
-and end above <required bottom> (the gesture bar); "required" with y -1 when
+bar) or `bottom`. `required`: a node (a string's text) that must show whole,
+its button's own box (its clickable parent) ending above <required bottom>
+(the gesture bar); "required" with y -1 when
 it isn't on screen yet.
 """
 
@@ -147,6 +152,11 @@ def label(n):
     return ((n.get("text") or "").strip() or (n.get("content-desc") or "").strip())
 
 
+# How much of a list row's own padding may pass under its container's edge
+# (9 dp at 420 dpi): the rows' text sits 30 px or more inside them.
+ROW_PAD = 24
+
+
 def pinned_tops(labelled, scrollers, ancestors):
     """Each scroller's top edge (px), below a sticky header sitting at its top when one has
     a labelled node under it, and the sticky headers' node ids. Of two overlapping nodes the
@@ -197,8 +207,19 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
         hit = find(ui, required, box=True)
         if not hit:
             return ("required", -1, 0, 0, required)
-        if hit[3] > required_bottom:
-            return ("required", hit[3], hit[3] - required_bottom + 8, 0, required)
+        # The control's own box (the button around the text), when it has one: the
+        # whole button must end above the line, not just its text.
+        bottom_of = hit[3]
+        for n, b in all_nodes:
+            if tuple(b) == tuple(hit) and label(n):
+                for a in ancestors(n):
+                    ab = [int(v) for v in re.findall(r"\d+", a.get("bounds") or "")]
+                    if len(ab) == 4 and a.get("clickable") == "true" and ab[3] - ab[1] <= 300:
+                        bottom_of = max(bottom_of, ab[3])
+                        break
+                break
+        if bottom_of > required_bottom:
+            return ("required", bottom_of, bottom_of - required_bottom + 8, 0, required)
 
     def whole_height(n, b, kin=False):
         """The tallest sibling's height: same class, left edge and width (with `kin`, not the
@@ -210,6 +231,55 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
             if id(m) not in skip and m.get("class") == n.get("class") and abs(o[0] - b[0]) <= 2 and abs(o[2] - b[2]) <= 2
         ]
         return max(hs) if hs else None
+
+    def inside(b):
+        """The scroller that holds b, or None."""
+        for c in scrollers:
+            if c[0] <= b[0] and b[2] <= c[2] and b[1] >= c[1] - 1 and b[3] <= c[3] + 1 and (b[0], b[1], b[2], b[3]) != tuple(c):
+                return c
+        return None
+
+    def interior(b):
+        c = inside(b)
+        return c is not None and b[1] > c[1] + 1 and b[3] < c[3] - 1
+
+    # Each row's whole height, as seen in this scene's earlier dumps (STORE_HEIGHTS, a
+    # JSON file the script keeps per scene): a row clipped at an edge now was whole
+    # inside the list before the last move.
+    import json
+
+    cache_path = os.environ.get("STORE_HEIGHTS")
+    seen = {}
+    if cache_path and os.path.exists(cache_path):
+        with open(cache_path, encoding="utf-8") as f:
+            seen = json.load(f)
+    key = lambda n: f"{n.get('class')}|{label(n)}"
+    for n, b in labelled:
+        if interior(b):
+            seen[key(n)] = b[3] - b[1]
+    if cache_path:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(seen, f)
+
+    def row_height(n, b):
+        """(whole height or None, exact): this node's own from an earlier dump in the
+        scene; else, where its siblings (the same class, left edge and width, wholly
+        inside the list) all share one height, that one (a node shorter is clipped,
+        one as tall whole); else (rows of one, two or three lines, whose clipped
+        three-line row can look like a whole one-line row: 2026-12-09) unknown."""
+        h = b[3] - b[1]
+        if key(n) in seen:
+            return seen[key(n)], True
+        hs = {
+            o[3] - o[1]
+            for m, o in all_nodes
+            if m is not n and m.get("class") == n.get("class") and abs(o[0] - b[0]) <= 2 and abs(o[2] - b[2]) <= 2
+            and (interior(o) or inside(o) is None)
+        }
+        if len(hs) != 1:
+            return None, False
+        x = hs.pop()
+        return (x if h < x - 2 else h), True
 
     # A control's own box on a main screen: an unlabelled container (a selected
     # segment's pill, a button's frame) around labelled nodes, clipped to the top
@@ -240,26 +310,41 @@ def edges(ui, package, top, bottom, required=None, required_bottom=None):
         if not text or b[3] <= b[1] or n.get("scrollable") == "true" or id(n) in pinned:
             continue
         h = b[3] - b[1]
-        full = whole_height(n, b)
-        clipped = full is None or h < full - 2
+        full, exact = row_height(n, b)
         # Cut by the container that scrolls it. Compose reports a node that
         # crosses the container's edge either whole (then it straddles the edge)
         # or clipped to it (then it ends on the edge, shorter than its siblings).
         for ci, c in enumerate(scrollers):
             if not (c[0] <= b[0] and b[2] <= c[2]) or b[3] <= c[1] or b[1] >= c[3]:
                 continue
+            # A list row's own padding may pass under the container's edge, never its
+            # text: up to ROW_PAD of a row (a node of its siblings' height, at least 70%
+            # of the container's width, 100 to 260 px tall) whose text sits 30 px or
+            # more inside it. Woodstock's timetable rows differ in height (one, two or
+            # three lines), so no place showed every row to the last pixel (2026-12-09).
+            pad = ROW_PAD if exact and full and 100 <= full <= 260 and (b[2] - b[0]) >= 0.7 * (c[2] - c[0]) else 0
             # Half under a sticky header at the container's top (its bottom is the edge there).
             ct = tops[ci]
             if ct > c[1] and b[1] < ct - 1 and b[3] > ct + 1:
                 return ("top", b[1], b[3] - ct, ct - b[1], text)
-            if b[1] < c[1] - 1 and b[3] > c[1] + 1:
-                return ("top", b[1], b[3] - c[1], c[1] - b[1], text)
-            if b[1] < c[3] - 1 and b[3] > c[3] + 1:
-                return ("bottom", b[3], b[3] - c[3], c[3] - b[1], text)
-            if abs(b[1] - c[1]) <= 1 and clipped:
-                return ("top", b[1], h, (full - h) if full else 0, text)
-            if abs(b[3] - c[3]) <= 1 and clipped:
-                return ("bottom", b[3], (full - h) if full else 0, h, text)
+            # A clipped node, its height unknown, flush with an edge: cut, by an unknown amount.
+            if full is None and abs(b[1] - c[1]) <= 1:
+                return ("top", b[1], h, 0, text)
+            if full is None and abs(b[3] - c[3]) <= 1:
+                return ("bottom", b[3], 0, h, text)
+            # Its whole box: a clipped node reaches its whole height past the edge it's
+            # clipped at (Compose may clip it short of the list's own edge, or not at all:
+            # a 153 px row reported [1991, 2117] under a list ending at 2097, 2026-12-09).
+            y0, y1 = b[1], b[3]
+            if full and h < full - 2:
+                if b[1] <= c[1] + 1:
+                    y0 = b[3] - full
+                else:
+                    y1 = b[1] + full
+            if y0 < c[1] - 1 - pad and y1 > c[1] + 1:
+                return ("top", y0, y1 - c[1], c[1] - y0, text)
+            if y0 < c[3] - 1 and y1 > c[3] + 1 + pad:
+                return ("bottom", y1, y1 - c[3], c[3] - y0, text)
         if b[1] < top < b[3]:
             return ("top", b[1], b[3] - top, top - b[1], text)
         if b[1] < bottom < b[3]:
@@ -314,6 +399,63 @@ def selftest():
         f.close()
         return f.name
 
+    def rows(heights, top):
+        # Woodstock's timetable (2026-12-09): the list from 211 to 2097, rows of one, two or
+        # three lines starting at `top`; the last row's padding past the bottom.
+        out = ['<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">',
+               '<node package="p" class="android.view.View" scrollable="true" bounds="[0,211][1080,2097]">']
+        y = top
+        for i, hh in enumerate(heights):
+            a, z = max(y, 211), min(y + hh, 2097)
+            if z > a:
+                out.append(f'<node package="p" class="android.widget.Button" text="row {i}" bounds="[63,{a}][1017,{z}]"/>')
+            y += hh
+        out.append("</node></node></hierarchy>")
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write("".join(out))
+        f.close()
+        return f.name
+
+    day = [129, 129, 129, 153, 129, 153, 129, 153, 198, 129, 153, 198]
+    heights = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+    heights.close()
+    os.remove(heights.name)
+    os.environ["STORE_HEIGHTS"] = heights.name
+    try:
+        # Unseen, a three-line row clipped to a one-line row's height at the bottom is cut.
+        cut = edges(rows(day[:11] + [198], 2097 - 129 - sum(day[:11])), "p", 74, 2160)
+        if not cut or cut[0] != "bottom" or cut[4] != "row 11":
+            return f"an unseen three-line row clipped to one line passes: {cut}"
+        # Seen whole first (every row inside the list), then: a one-line row flush with
+        # the top is whole, and the three-line row's last 7 px (padding) past the bottom too.
+        edges(rows(day, 300), "p", 74, 2160)
+        cut = edges(rows(day, 2104 - sum(day)), "p", 74, 2160)
+        if cut:
+            return f"a row with only its padding under the edge, or a whole short row, is cut: {cut}"
+        cut = edges(rows(day[:11] + [198], 2097 - 129 - sum(day[:11])), "p", 74, 2160)
+        if not cut or cut[4] != "row 11":
+            return f"a seen three-line row clipped to one line passes: {cut}"
+        # A two-line row reported 126 of its 153 px, to 20 px past the list's end (2097): its
+        # whole box reaches 47 px past it, its note's line cut (2026-12-09): cut.
+        f = tempfile.NamedTemporaryFile("w", suffix=".xml", delete=False, encoding="utf-8")
+        f.write('<hierarchy><node package="p" class="android.view.View" bounds="[0,0][1080,2160]">'
+                '<node package="p" class="android.view.View" scrollable="true" bounds="[0,200][1080,2097]">'
+                '<node package="p" class="android.widget.Button" text="two-line row" bounds="[63,1000][1017,1153]"/>'
+                '<node package="p" class="android.widget.Button" text="last two-line row" bounds="[63,1991][1017,2117]"/>'
+                "</node></node></hierarchy>")
+        f.close()
+        cut = edges(f.name, "p", 74, 2160)
+        if not cut or cut[0] != "bottom" or cut[4] != "last two-line row":
+            return f"a row reported short of its whole height past the list's end passes: {cut}"
+        # 40 px of the first row under the top: cut (its text).
+        cut = edges(rows(day, 171), "p", 74, 2160)
+        if not cut or cut[0] != "top" or cut[4] != "row 0":
+            return f"a row 40 px under the list's top passes: {cut}"
+    finally:
+        os.environ.pop("STORE_HEIGHTS", None)
+        if os.path.exists(heights.name):
+            os.remove(heights.name)
+
     # The pill 7 px under the status bar, its text whole: cut. Below it, clear: whole.
     cut = edges(main_screen(67), "p", 74, 2097)
     if not cut or cut[0] != "top" or cut[4] != "Towards Oakland":
@@ -338,6 +480,20 @@ def main(a):
         if not hit:
             sys.exit(1)
         print(*hit)
+    elif a[0] in ("id", "idbox"):
+        # The center of the <index>th node (from 0) whose resource-id is <package>:id/<name>
+        # (and, given <text>, whose text is exactly that).
+        want = a[4] if len(a) > 4 else None
+        hits = [
+            b
+            for n, b in nodes(a[1])
+            if (n.get("resource-id") or "").endswith(":id/" + a[2]) and (want is None or (n.get("text") or "").strip() == want)
+        ]
+        i = int(a[3]) if len(a) > 3 else 0
+        if len(hits) <= i:
+            sys.exit(1)
+        b = hits[i]
+        print(*b) if a[0] == "idbox" else print((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
     elif a[0] == "bounds":
         hit = find(a[1], a[2], box=True)
         if not hit:

@@ -194,7 +194,11 @@ demo() { A shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev
 # button must end above (the gesture bar).
 STATUS_BOTTOM=$(A shell dumpsys window | grep -m1 -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | grep -o '[0-9]*\]$' | tr -d ']')
 STATUS_BOTTOM=${STATUS_BOTTOM:-74}
-REQUIRED_BOTTOM=2040
+# The sheet's last button's own box (not just its text) ends above it: 6 px
+# above the gesture bar's inset (2097). It was 2040 for the button's text, which
+# left Woodstock's zh-Hans sheet no place: `From` 4 px under the sheet's top at
+# its end, or the text at 2046 with its button whole at 2077 (2026-12-09).
+REQUIRED_BOTTOM=2091
 
 # epoch <ISO instant>: seconds since 1970.
 epoch() { date -j -f "%Y-%m-%dT%H:%M:%S%z" "${1:0:19}$(echo "${1:19}" | tr -d :)" +%s; }
@@ -438,8 +442,10 @@ nudge() { # <start y> <-1 up | 1 down> <px>
   dump
   moved=$($UI shift "$XML.before" "$XML" 2>/dev/null || echo 0)
   moved=$((moved * -d))
-  # Learn the slop from a move that went somewhere (a stuck end moves nothing).
-  if [ "$moved" -gt 0 ] && [ "$px" -lt 600 ]; then
+  # Learn the slop from a short move that went somewhere (a stuck end moves
+  # nothing; a long one may stop at the end of the content: a 500 px move that
+  # went 293 taught a slop of 80, and the next 45 px move went 104, 2026-12-09).
+  if [ "$moved" -gt 0 ] && [ "$px" -le 200 ]; then
     SLOP=$((SLOP + px - moved))
     [ "$SLOP" -lt 0 ] && SLOP=0
     [ "$SLOP" -gt 80 ] && SLOP=80
@@ -501,6 +507,23 @@ settle_edges() {
   fail "cut-at-edge-$(echo "$out" | cut -d' ' -f5- | tr ' /:' '___' | cut -c1-30)"
   return 1
 }
+# prescan [screens]: each row's whole height first, for a list whose rows
+# differ (Woodstock's timetable: one, two or three lines): the list moved up a
+# screen at a time and back, every dump read by the edge check (which keeps
+# what it saw whole in STORE_HEIGHTS), so a row clipped at an edge is known.
+prescan() {
+  local i n=${1:-2}
+  dump
+  $UI edges "$XML" "$PKG" "$STATUS_BOTTOM" 2160 >/dev/null 2>&1 || true
+  for ((i = 0; i < n; i++)); do
+    nudge_up 900
+    $UI edges "$XML" "$PKG" "$STATUS_BOTTOM" 2160 >/dev/null 2>&1 || true
+  done
+  for ((i = 0; i < n; i++)); do
+    nudge_down 900
+    $UI edges "$XML" "$PKG" "$STATUS_BOTTOM" 2160 >/dev/null 2>&1 || true
+  done
+}
 # settle_main: a main screen's edges with its header kept if any place
 # allows it, else scrolled up past the header (the row at the bottom shown
 # whole, the header wholly gone: never half of either).
@@ -545,6 +568,72 @@ getting_there() {
   scroll_to_str "$1"
   sleep 1
   to_main
+}
+
+# tap_id <resource id name> [index] [timeout s] [text]: waits for the launcher's
+# node (with that text, if given), then taps it.
+tap_id() {
+  local i xy=""
+  for ((i = 0; i < ${3:-10}; i += 2)); do
+    dump
+    xy=$($UI id "$XML" "$1" "${2:-0}" ${4:+"$4"}) && break
+    sleep 2
+  done
+  [ -n "$xy" ] || { cp "$XML" "$OUT/raw/$TAG-missing-$1.xml"; A exec-out screencap -p >"$OUT/raw/$TAG-missing-$1.png"; echo "   missing: $1" >&2; return 1; }
+  # shellcheck disable=SC2086
+  A shell input tap $xy
+}
+# pick_widget <app label>: the app's first widget on the home screen from the
+# launcher's picker: a long press on the empty home screen, its second item
+# (Widgets: Wallpaper & style, Widgets, Apps list, Home settings), the app's
+# entry by its title, scrolled to (the picker's search goes through the
+# keyboard, and in Chinese Pinyin took the typed name as a composition, so
+# the first entry, Battery, was added instead: 2026-12-09), the widget's
+# preview, then Add.
+pick_widget() {
+  local i xy=""
+  A shell input keyevent HOME
+  sleep 2
+  A shell input swipe 540 1300 540 1300 1500
+  sleep 2
+  tap_id system_shortcut 1 || return 1
+  sleep 3
+  for i in $(seq 1 15); do
+    dump
+    xy=$($UI id "$XML" app_title 0 "$1") && break
+    A shell input swipe 540 1800 540 1000 600
+    sleep 1
+  done
+  [ -n "$xy" ] || { cp "$XML" "$OUT/raw/$TAG-missing-widget-entry.xml"; echo "   missing: $1 in the widget picker" >&2; return 1; }
+  # shellcheck disable=SC2086
+  A shell input tap $xy
+  sleep 2
+  # The entry opens below the fold when it's last in the list: scrolled up to it.
+  tap_id_whole widget_preview_container || return 1
+  sleep 1
+  tap_id_whole widget_add_button || return 1
+  sleep 3
+}
+# tap_id_whole <resource id name>: scrolls the picker up until the node shows
+# whole above the gesture bar, then taps it.
+tap_id_whole() {
+  local i box
+  for i in 1 2 3 4 5 6; do
+    dump
+    if box=$($UI idbox "$XML" "$1"); then
+      # shellcheck disable=SC2086
+      set -- "$1" $box
+      if [ "$5" -le "$REQUIRED_BOTTOM" ] && [ $(($5 - $3)) -gt 20 ]; then
+        A shell input tap $((($2 + $4) / 2)) $((($3 + $5) / 2))
+        return 0
+      fi
+    fi
+    A shell input swipe 540 1700 540 1100 600
+    sleep 1
+  done
+  cp "$XML" "$OUT/raw/$TAG-missing-$1.xml"
+  echo "   missing: $1 (whole)" >&2
+  return 1
 }
 
 # scene <name> <file>: drives one scene and saves its screenshot. `place`
@@ -637,20 +726,26 @@ scene() {
       A shell pm clear com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
       A shell input keyevent HOME
       sleep 4
-      launch
-      to_main
-      settings_open
-      scroll_to_str add_widget
-      sleep 3
-      # The launcher's confirmation, in the system language: its last labelled button.
-      dump
-      if xy=$($UI confirm "$XML" "$PKG"); then
-        # shellcheck disable=SC2086
-        A shell input tap $xy
+      if [ "$FLAVOR" = woodstock ]; then
+        # Woodstock's settings have no `Add the widget` row: the launcher's own
+        # widget picker, by its resource ids (any language).
+        pick_widget Woodstock || fail step-widget-picker
       else
-        tap_text "Add to home screen" 2 pin-confirm || true
+        launch
+        to_main
+        settings_open
+        scroll_to_str add_widget
+        sleep 3
+        # The launcher's confirmation, in the system language: its last labelled button.
+        dump
+        if xy=$($UI confirm "$XML" "$PKG"); then
+          # shellcheck disable=SC2086
+          A shell input tap $xy
+        else
+          tap_text "Add to home screen" 2 pin-confirm || true
+        fi
+        sleep 2
       fi
-      sleep 2
       A shell input keyevent HOME
       sleep 6
       shot "$file" widget ;;
@@ -659,6 +754,7 @@ scene() {
       place_ok timetable
       scroll_to_str full_timetable
       sleep 2
+      prescan
       settle_edges
       shot "$file" timetable
       A shell input keyevent BACK ;;
@@ -743,6 +839,9 @@ for app in ${APPS//,/ }; do
       # failed, 2026-12-09).
       place "$HOME_PLACE"
       rm -f "$OUT/raw/.failed"
+      # Each row's whole height as the edge check sees it, from this scene's dumps only.
+      export STORE_HEIGHTS="$OUT/raw/.heights"
+      rm -f "$STORE_HEIGHTS"
       nn=$(story_nn "$s" "$story" "$ALL_SCENES")
       file="$OUT/$runs/$nn-$s.png"
       rm -f "$file"
