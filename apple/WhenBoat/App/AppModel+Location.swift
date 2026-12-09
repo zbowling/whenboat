@@ -127,8 +127,10 @@ extension AppModel {
     }
 
     /// A table that went away, or lost a terminal's line, takes its numbers with it.
+    /// A new table also drops the trips' old estimates, once (`TripDevice.keepEstimates`).
     private func keepDriverDefaults(_ found: DriverDefaults?) {
         if settings.driverDefaults != found { settings.driverDefaults = found }
+        if let version = found?.tableVersion, tripDevice.keepEstimates(fromTable: version) { saveDevice() }
     }
 
     /// The table the driver defaults come from: the bundled one. Demo mode

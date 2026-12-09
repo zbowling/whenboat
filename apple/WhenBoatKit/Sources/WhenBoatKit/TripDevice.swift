@@ -49,12 +49,32 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
     public var trips: [TripEntry]
     public var pick: TripPick?
     public var hint: Hint
+    /// The travel table (`tt-…`) the trips' estimates came from; nil before one was kept.
+    public var estimatesTable: String?
 
-    public init(setup: Setup = Setup(), trips: [TripEntry] = [], pick: TripPick? = nil, hint: Hint = Hint()) {
-        self.setup = setup; self.trips = trips; self.pick = pick; self.hint = hint
+    public init(
+        setup: Setup = Setup(), trips: [TripEntry] = [], pick: TripPick? = nil, hint: Hint = Hint(), estimatesTable: String? = nil
+    ) {
+        self.setup = setup; self.trips = trips; self.pick = pick; self.hint = hint; self.estimatesTable = estimatesTable
     }
 
-    enum CodingKeys: String, CodingKey { case setup, trips, pick, hint }
+    enum CodingKeys: String, CodingKey { case setup, trips, pick, hint, estimatesTable }
+
+    /// Learned usual times come from the trips' estimates, which are only as
+    /// good as the travel table that gave them (travel-time.md "Usual time
+    /// and the travel table"). When the loaded table isn't the one they came
+    /// from, the estimates go, once, and the table is kept; a device with none
+    /// kept counts as a change. The trips themselves stay. True when it changed anything.
+    public mutating func keepEstimates(fromTable version: String) -> Bool {
+        guard estimatesTable != version else { return false }
+        trips = trips.map {
+            var e = $0
+            e.est = nil
+            return e
+        }
+        estimatesTable = version
+        return true
+    }
 
     /// Tolerant: a damaged part reads as empty, never as a crash.
     public init(from decoder: any Decoder) throws {
@@ -63,6 +83,7 @@ public struct TripDevice: Codable, Hashable, Sendable, LocationRedacted {
         trips = (try? c.decodeIfPresent([TripEntry].self, forKey: .trips)) ?? []
         pick = try? c.decodeIfPresent(TripPick.self, forKey: .pick)
         hint = (try? c.decodeIfPresent(Hint.self, forKey: .hint)) ?? Hint()
+        estimatesTable = try? c.decodeIfPresent(String.self, forKey: .estimatesTable)
     }
 }
 

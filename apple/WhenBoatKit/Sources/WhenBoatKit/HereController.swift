@@ -271,7 +271,8 @@ public final class HereController {
     /// getting there and, for a drive, the parking the rider gave apart
     /// (`Plan.parkingMinutes`; minutes that include parking take the table's);
     /// otherwise, browsing and Woodstock, `Getting there (when browsing)` and
-    /// the rider's parking. Nil for bike, transit and other: a saved commute
+    /// the table's parking (nil), as Android and the web board use it. Nil
+    /// for bike, transit and other: a saved commute
     /// window that bikes keeps the rider's own minutes (bike estimates come
     /// through `Getting there`, travel-time.md "Bike" B4).
     static func route(for state: ClockState, settings: UserSettings) -> Route? {
@@ -280,7 +281,7 @@ public final class HereController {
             return Route(terminal: state.from.id, mode: m, parking: m == .drive ? state.plan.parkingMinutes : nil)
         }
         let mode = settings.browseTravelMode
-        return Route(terminal: state.from.id, mode: mode, parking: mode == .drive ? settings.parkAndWalkMinutes : nil)
+        return Route(terminal: state.from.id, mode: mode, parking: nil)
     }
 
     /// The screen shows `new` (each recompute calls `here`). While visible, a

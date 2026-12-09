@@ -5,13 +5,13 @@ import Testing
 
 /// Driver defaults on the surfaces (docs/domain/travel-time.md "Driver
 /// defaults"): the table's parking and line windows, kept in the settings,
-/// reach every plan a surface builds. The rule itself is pinned by the
-/// fixtures (`LineAllowanceTests`, the `line-*` scenarios).
+/// reach every plan a surface builds. The line windows add no minutes; the
+/// rule is pinned by the fixtures (`LineWindowTests`, the `line-*` scenarios).
 @Suite("Driver defaults: from the table to every surface's plan")
 struct DriverDefaultsTests {
     static let window = LineWindow(minutes: 8, days: [1, 2, 3, 4, 5], from: "06:00", to: "09:30")
     static let defaults = DriverDefaults(
-        tableVersion: "tt-test", parking: ["alameda-seaplane": 12, "sf-ferry-building": 15, "mare-island": 4],
+        tableVersion: "tt-test", parking: ["alameda-seaplane": 3, "sf-ferry-building": 15, "mare-island": 4],
         line: ["alameda-seaplane": [window]])
     /// A Tuesday before the morning boats.
     static let early = WBTime.parse("2026-12-08T06:00:00-08:00")!
@@ -35,11 +35,11 @@ struct DriverDefaultsTests {
         return s
     }
 
-    /// The same words and the same leave-by for every row.
+    /// The same words and the same leave-by for every row; the footnote the same but for the line note.
     static func expectSame(_ a: ClockState, _ b: ClockState) {
         #expect(a.answer.text == b.answer.text)
         #expect(a.answer.spoken == b.answer.spoken)
-        #expect(a.answer.footnote == b.answer.footnote)
+        #expect(a.answer.footnote.filter { $0.kind != .line } == b.answer.footnote)
         #expect(a.answer.primary?.leaveBy == b.answer.primary?.leaveBy)
         #expect(a.rows(limit: 6, armed: [], now: early).map(\.statusText) == b.rows(limit: 6, armed: [], now: early).map(\.statusText))
     }
@@ -68,12 +68,14 @@ struct DriverDefaultsTests {
     }
 
     /// The commute editor's `Parking and walk` starts at the terminal's usual
-    /// minutes only where its driver defaults list a line (open question D3),
-    /// never under 5, and at 5
-    /// at every other terminal.
+    /// minutes only where its driver defaults list a line window (open
+    /// question D3), never under 5, and at 5 at every other terminal.
     @Test func theEditorsParkingStartsAtAnApprovedTerminalsAndNeverUnderFive() {
-        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "alameda-seaplane") == 12)
-        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "alameda-seaplane") == 12)
+        #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "alameda-seaplane") == 3)
+        #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "alameda-seaplane") == 5)
+        var high = Self.defaults
+        high.parking["alameda-seaplane"] = 12
+        #expect(DriverDefaults.parkingStart(high, terminal: "alameda-seaplane") == 12)
         #expect(DriverDefaults.commuteUsual(Self.defaults, terminal: "sf-ferry-building") == nil)
         #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "sf-ferry-building") == 5)
         #expect(DriverDefaults.parkingStart(Self.defaults, terminal: "mare-island") == 5)
@@ -84,24 +86,45 @@ struct DriverDefaultsTests {
         #expect(DriverDefaults.parkingStart(low, terminal: "alameda-seaplane") == 5)
     }
 
-    /// The editor's two help lines: the same words as Android and the web.
-    @Test func theEditorsHelpLinesNameTheUsualAndTheLine() {
-        func help(_ terminal: String, _ parking: Int?) -> (usual: String?, line: String?) {
-            DriverDefaults.editorHelp(Self.defaults, terminal: terminal, name: "Alameda Seaplane", parking: parking)
+    /// The editor's help line: the same words as Android. No line help: the line adds no minutes.
+    @Test func theEditorsHelpLineNamesTheUsual() {
+        var high = Self.defaults
+        high.parking["alameda-seaplane"] = 12
+        func help(_ terminal: String, _ parking: Int?) -> String? {
+            DriverDefaults.editorHelp(high, terminal: terminal, name: "Alameda Seaplane", parking: parking)
         }
-        let line = "Busy boats from Alameda Seaplane get 8 min more for the boarding line."
-        #expect(help("alameda-seaplane", 12).usual == nil)
-        #expect(help("alameda-seaplane", 12).line == line)
-        #expect(help("alameda-seaplane", 6).usual == "WhenBoat’s usual for Alameda Seaplane is 12 min.")
-        #expect(help("alameda-seaplane", 6).line == line)
-        // A drop-off (0 min parking) takes no line; the rider's own total (nil) takes neither.
-        #expect(help("alameda-seaplane", 0).line == nil)
-        #expect(help("alameda-seaplane", nil).usual == nil)
-        #expect(help("alameda-seaplane", nil).line == nil)
+        #expect(help("alameda-seaplane", 12) == nil)
+        #expect(help("alameda-seaplane", 6) == "WhenBoat’s usual for Alameda Seaplane is 12 min.")
+        // The rider's own total (nil): nothing.
+        #expect(help("alameda-seaplane", nil) == nil)
         // Every other terminal: nothing.
-        #expect(help("sf-ferry-building", 5).usual == nil)
-        #expect(help("sf-ferry-building", 5).line == nil)
-        #expect(DriverDefaults.editorHelp(nil, terminal: "alameda-seaplane", name: "Alameda Seaplane", parking: 6).usual == nil)
+        #expect(help("sf-ferry-building", 5) == nil)
+        #expect(DriverDefaults.editorHelp(nil, terminal: "alameda-seaplane", name: "Alameda Seaplane", parking: 6) == nil)
+    }
+
+    // MARK: A new table and the learned usual time
+
+    @Test func aNewTableDropsTheTripsEstimatesOnce() throws {
+        let entry = TripEntry(
+            date: "2026-12-08", near: nil, from: "alameda-seaplane", to: "sf-ferry-building", firstAt: 420, lastAt: 420, boatAt: 450,
+            picked: false, guessed: false, est: TripEstimate(mode: .drive, hi: 28, floor: 10), seeded: false)
+        var d = TripDevice(trips: [entry])
+        // A device with no table kept counts as a change.
+        let first = d.keepEstimates(fromTable: "tt-new")
+        #expect(first)
+        #expect(d.trips.count == 1)
+        #expect(d.trips[0].est == nil)
+        #expect(d.estimatesTable == "tt-new")
+        // The same table again changes nothing: a look recorded since keeps its estimate.
+        d.trips[0].est = TripEstimate(mode: .drive, hi: 15, floor: 6)
+        let again = d.keepEstimates(fromTable: "tt-new")
+        #expect(!again)
+        #expect(d.trips[0].est?.hi == 15)
+        let back = try JSONDecoder().decode(TripDevice.self, from: JSONEncoder().encode(d))
+        #expect(back.estimatesTable == "tt-new")
+        // A device saved before this read as none kept.
+        let old = try JSONDecoder().decode(TripDevice.self, from: Data(#"{"trips": []}"#.utf8))
+        #expect(old.estimatesTable == nil)
     }
 
     // MARK: Settings
@@ -123,7 +146,7 @@ struct DriverDefaultsTests {
 
     // MARK: The main screen, widgets and the watch (`ClockState.make`)
 
-    @Test func aDriveWithItsParkingApartTakesTheLineOnACommuteHourBoat() throws {
+    @Test func aCommuteHourBoatGetsTheNoteAndNoMinutes() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         let with = try #require(
@@ -132,22 +155,23 @@ struct DriverDefaultsTests {
             ClockState.make(
                 settings: Self.settings(Self.driver, defaults: nil), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
         #expect(with.from.id == "alameda-seaplane")
-        #expect(with.answer.footnote.first?.text == "Drive 4 min + 12 min parking + 8 min line + 5 min margin")
-        #expect(
-            with.answer.footnote.first?.spoken
-                == "Drive 4 minutes, plus 12 minutes' parking, plus 8 minutes for the line, plus 5 minutes' margin")
+        #expect(with.answer.footnote.first?.text == "Drive 4 min + 12 min parking + 5 min margin")
+        #expect(with.answer.footnote.dropFirst().first?.kind == .line)
+        #expect(with.answer.footnote.dropFirst().first?.text == "boarding line may be long at this time")
+        #expect(with.answer.footnote.dropFirst().first?.spoken == "The boarding line may be long at this time")
         #expect(without.answer.footnote.first?.text == "Drive 4 min + 12 min parking + 5 min margin")
-        // Eight minutes earlier, never later.
+        #expect(without.answer.footnote.contains { $0.kind == .line } == false)
+        // The same leave-by.
         let a = try #require(with.answer.primary), b = try #require(without.answer.primary)
         #expect(a.sailing.id == b.sailing.id)
-        #expect(a.leaveBy == b.leaveBy.addingTimeInterval(-8 * 60))
-        // The reminder sheet starts at the plan's minutes and the line, once.
+        #expect(a.leaveBy == b.leaveBy)
+        // The reminder sheet starts at the plan's minutes.
         let sheet = ReminderPlanner.sheetAccessMinutes(
             board: with.board, sailingId: a.sailing.id, plan: with.plan, here: nil, armedMinutes: nil, now: Self.early, style: .h12)
-        #expect(sheet.minutes == 24)
+        #expect(sheet.minutes == 16)
         #expect(sheet.caption.isEmpty)
         // An alert set without the sheet (Siri, a widget) takes the same minutes.
-        #expect(ReminderPlanner.typedAccessMinutes(board: with.board, sailingId: a.sailing.id, plan: with.plan, now: Self.early) == 24)
+        #expect(ReminderPlanner.typedAccessMinutes(board: with.board, sailingId: a.sailing.id, plan: with.plan, now: Self.early) == 16)
         let plain = ReminderPlanner.typedAccessMinutes(board: without.board, sailingId: b.sailing.id, plan: without.plan, now: Self.early)
         #expect(plain == 16)
         let alert = ReminderPlanner.plan(
@@ -156,7 +180,7 @@ struct DriverDefaultsTests {
         #expect(alert.fireAt == a.leaveBy)
     }
 
-    @Test func aWalkerAndADriveThatIncludesParkingTakeNothing() throws {
+    @Test func aWalkerAndADriveThatIncludesParkingGetTheNoteToo() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
         var own = DemoData.commute
@@ -168,7 +192,7 @@ struct DriverDefaultsTests {
                 ClockState.make(
                     settings: Self.settings(commute, defaults: nil), store: store, now: Self.early, deviceTimeZone: DemoData.zone))
             Self.expectSame(with, without)
-            #expect(with.answer.footnote.first?.text?.contains("line") == false)
+            #expect(with.answer.footnote.contains { $0.kind == .line })
         }
     }
 
@@ -187,8 +211,7 @@ struct DriverDefaultsTests {
         #expect(state.answer.footnote.first?.text == "Drive 10 min + 15 min parking + 5 min margin")
     }
 
-    /// Browsing carries the windows (a drive band from here takes them), and
-    /// the generic minutes take nothing.
+    /// Browsing carries the windows (the note shows), and adds no minutes.
     @Test func browsingCarriesTheWindowsAndAddsNothingByItself() throws {
         let (store, dir) = demoStore()
         defer { try? FileManager.default.removeItem(at: dir) }
@@ -226,7 +249,7 @@ struct DriverDefaultsTests {
         #expect(morning.line == PlanLine(timeZone: DemoData.zone, windows: [Self.window]))
         #expect(morning.parkingMinutes == 12)
         #expect(s.plan(from: "sf-ferry-building", to: "alameda-seaplane", catalog: nil).line == nil)
-        // Another pair plans with the browsing minutes, which take no line.
+        // Another pair plans with the browsing minutes and has no windows.
         #expect(s.plan(from: "alameda-seaplane", to: "oakland", catalog: nil).line == nil)
     }
 
@@ -242,7 +265,7 @@ struct DriverDefaultsTests {
         }
         let with = try #require(plans(Self.defaults)), without = try #require(plans(nil))
         #expect(without.body == "Leave home by 6:39 · 7:00 ferry")
-        #expect(with.body == "Leave home by 6:31 · 7:00 ferry")
-        #expect(with.fireAt <= without.fireAt)
+        #expect(with.body == "Leave home by 6:39 · 7:00 ferry")
+        #expect(with.fireAt == without.fireAt)
     }
 }

@@ -273,13 +273,13 @@ struct TrackContinuumTests {
         #expect(r.groupLabel == (ContinuumFixture.doc["groupLabels"] as! [String: String])[lang])
     }
 
-    /// The lane is reserved for a drive's buoy with its boarding line before
-    /// the rider switches to Drive: the line comes from the terminal, whatever
-    /// the current way (finding: rows used to jump on that switch).
-    @Test func theBuoyCaptionsReserveADrivesLine() {
+    /// The lane is reserved for a drive's buoy with its parking before the
+    /// rider switches to Drive, whatever the current way (finding: rows used
+    /// to jump on that switch). A line window adds nothing to a caption.
+    @Test func theBuoyCaptionsReserveADrivesParking() {
         let plan = Fixtures.decode(Plan.self, ContinuumFixture.byId("line-buoy-0448")["plan"]!)
         let ways = Engine.buoyCaptionWidest(plan: plan).map(\.status)
-        #expect(ways.contains("Drive 88 min + 88 min parking + 88 min line + 5 min margin"), "\(ways)")
+        #expect(ways.contains("Drive 88 min + 88 min parking + 5 min margin"), "\(ways)")
         var walking = plan
         walking.mode = .walk
         #expect(Engine.buoyCaptionWidest(plan: walking) == Engine.buoyCaptionWidest(plan: plan), "the same lane in every way")

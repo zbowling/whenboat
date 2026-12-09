@@ -69,8 +69,10 @@ public struct UserSettings: Codable, Hashable, Sendable {
     /// `Getting there when browsing` (Woodstock: `Getting there`): walk or
     /// drive. A commute window uses its own way of getting there.
     public var browseTravelMode: TravelMode = .walk
-    /// `Parking and walk to the gate` with drive; nil until the rider sets it
-    /// (the terminal's usual value from the travel table).
+    /// An older build's `Parking and walk to the gate` while browsing by car.
+    /// Still decoded so stored settings load, and never read: browsing uses
+    /// the terminal's usual value from the travel table, as Android and the
+    /// web board do.
     public var parkAndWalkMinutes: Int?
     /// `Wave motion` (Settings → Display): the answer panel's wave drifts and
     /// its boat bobs while the times are current. On by default; off gives the

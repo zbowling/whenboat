@@ -229,13 +229,11 @@ extension HereController {
     /// offers (the track continuum's `slowestMinutes` before the margin,
     /// docs/design/track-continuum.md §3.1): the walk, bike and drive
     /// estimates at the fix in memory, at the rider's pace, and the rider's
-    /// own `usualMinutes` for the bus or another way. A drive also counts
-    /// `driveLine`, the terminal's boarding line (its largest window, so it
-    /// is the same whichever boat each way lights). The rail's window covers
+    /// own `usualMinutes` for the bus or another way. The rail's window covers
     /// them all, so a mode switch never rescales it. Read only: it uses the
     /// per-fix lookups `tripHere` uses and changes no hold, route or re-fix.
     /// Nil while location isn't in use or there is no fix.
-    public func slowestAccessMinutes(from: String, usualMinutes: Int, pace: String, now: Date, driveLine: Int = 0) -> Int? {
+    public func slowestAccessMinutes(from: String, usualMinutes: Int, pace: String, now: Date) -> Int? {
         guard available, enabled, permission == .granted(precise: true), let fix, let table = currentTable(),
             let terminal = table.terminals[from]
         else { return nil }
@@ -244,8 +242,7 @@ extension HereController {
             guard let band = lookup(table, terminal: from, mode: mode, parking: nil, fix: fix, now: now).band,
                 let entry = lookups[LookupKey(terminal: from, mode: mode, parking: nil)]
             else { continue }
-            let line = mode == .drive ? driveLine : 0
-            most = max(most, Pace.pacedMinutes(paceBand(entry, band, mode: mode, terminal: terminal).minutes, pace: pace) + line)
+            most = max(most, Pace.pacedMinutes(paceBand(entry, band, mode: mode, terminal: terminal).minutes, pace: pace))
         }
         return most
     }

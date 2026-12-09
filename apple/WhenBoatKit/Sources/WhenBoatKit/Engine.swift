@@ -47,9 +47,9 @@ public struct Plan: Codable, Hashable, Sendable {
     public var ownMinutes: Bool
     /// `terminal`, or Woodstock's `dock` (`8 min to the dock`).
     public var accessTo: AccessTarget
-    /// The from-terminal's boarding-line allowance, or nil. The engine adds
-    /// it only where a drive's parking is added (`Engine.lineMinutes`), so a
-    /// plan may carry it whatever its mode.
+    /// The from-terminal's boarding-line windows, or nil. They add no
+    /// minutes: the footnote shows a note when the answer's sailing is in one
+    /// (`Engine.inLineWindow`), whatever the plan's mode.
     public var line: PlanLine?
     /// The commute model's inputs (docs/domain/commute-model.md section 3),
     /// or nil for a plan of the older kind, whose rules are then unchanged.
@@ -158,8 +158,6 @@ public struct Evaluated: Sendable {
     public var usable: Bool
     /// The minutes this leave-by used (`T`, or a from-here basis).
     public var accessMinutes: Int
-    /// The boarding-line allowance inside `leaveBy`, minutes (0: none).
-    public var lineMinutes: Int = 0
 
     /// The first instant a fresh estimate is stale (its age in whole seconds
     /// passes 600): `predictionObservedAt + 601 s`. Nil unless fresh.
@@ -173,26 +171,20 @@ public enum Engine {
     /// An estimate observed at most this long ago is fresh (inclusive).
     public static let freshEstimateSeconds = 600
 
-    /// The boarding-line allowance one sailing's leave-by takes (travel-time.md
-    /// "Driver defaults"; pinned by labels `lineMinutes`). It goes wherever a
-    /// drive's parking is added: a plan that drives with its parking kept
-    /// apart, or a leave-by that comes from a drive band (`fromDriveBand`).
-    /// Then the largest `minutes` of the windows the sailing's scheduled
-    /// departure is in, by the terminal's own clock. 0 otherwise: never for a
-    /// walker, or for minutes that are the rider's own door-to-gate total.
-    public static func lineMinutes(_ plan: Plan, scheduledDeparture: Date, fromDriveBand: Bool = false) -> Int {
-        guard let line = plan.line, !line.windows.isEmpty else { return 0 }
-        let parts = plan.mode == .drive && (plan.parkingMinutes ?? 0) > 0
-        guard parts || fromDriveBand else { return 0 }
+    /// Whether a sailing is in one of its from-terminal's boarding-line
+    /// windows (travel-time.md "Driver defaults"; pinned by labels
+    /// `lineNote`): the scheduled departure's ISO weekday and local HH:MM, by
+    /// the terminal's own clock, both window ends inclusive. It decides the
+    /// footnote's note only and never changes a leave-by.
+    public static func inLineWindow(_ line: PlanLine?, scheduledDeparture: Date) -> Bool {
+        guard let line, !line.windows.isEmpty else { return false }
         let local = WBTime.parts(scheduledDeparture, line.timeZone)
         let day = WBTime.isoWeekday(String(format: "%04d-%02d-%02d", local.year, local.month, local.day))
         let hhmm = String(format: "%02d:%02d", local.hour, local.minute)
-        return line.windows.filter { $0.days.contains(day) && $0.from <= hhmm && hhmm <= $0.to }.map(\.minutes).max() ?? 0
+        return line.windows.contains { $0.days.contains(day) && $0.from <= hhmm && hhmm <= $0.to }
     }
 
-    /// `fromDriveBand`: the plan's minutes are a from-here basis from a drive
-    /// band, whose minutes include parking, so the leave-by takes the line.
-    public static func evaluate(_ s: Sailing, now: Date, plan: Plan, fromDriveBand: Bool = false) -> Evaluated {
+    public static func evaluate(_ s: Sailing, now: Date, plan: Plan) -> Evaluated {
         let scheduled = WBTime.parse(s.scheduledDeparture) ?? .distantPast
         let predicted = s.predictedDeparture.flatMap(WBTime.parse)
         var estimate = EstimateKind.none
@@ -204,11 +196,10 @@ public enum Engine {
         let effective = (estimate == .fresh && predicted! < scheduled) ? predicted! : scheduled
         let retain = estimate == .fresh ? max(scheduled, predicted!) : scheduled
         let usable = s.status == .scheduled && s.boarding != .none && s.alighting != .none
-        let line = lineMinutes(plan, scheduledDeparture: scheduled, fromDriveBand: fromDriveBand)
         return Evaluated(
             sailing: s, scheduled: scheduled, predicted: predicted, estimate: estimate,
-            effectiveDeparture: effective, leaveBy: effective.addingTimeInterval(-plan.leadSeconds - Double(line * 60)),
-            retainUntil: retain, usable: usable, accessMinutes: plan.accessMinutes, lineMinutes: line)
+            effectiveDeparture: effective, leaveBy: effective.addingTimeInterval(-plan.leadSeconds),
+            retainUntil: retain, usable: usable, accessMinutes: plan.accessMinutes)
     }
 
     /// Whole seconds until `leaveBy`, rounded down (toward "leave now").
@@ -340,7 +331,8 @@ public enum Engine {
         parts += heard.notes.map(said) + [zoneNote].compactMap { $0 }
         let spoken = L10n.sentences(lang, parts)
 
-        let (footnote, bandInText, travelBasis) = footnoteSegments(ctx, fromHere: fromHere, line: primary?.lineMinutes ?? 0)
+        let (footnote, bandInText, travelBasis) = footnoteSegments(
+            ctx, fromHere: fromHere, lineNote: primary.map { inLineWindow(plan.line, scheduledDeparture: $0.scheduled) } ?? false)
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
@@ -401,9 +393,6 @@ public enum Engine {
         let band: TravelBand?
         /// The rider is plainly at the route's other terminal.
         let otherEnd: Bool
-        /// A from-here leave-by comes from a drive band, whose minutes include
-        /// parking: it takes the line allowance.
-        let fromDriveBand: Bool
         /// The commute model's basis for today's sailings (nil for a plan of
         /// the older kind): the minutes, whether they are from the band
         /// (`fromBand`), and whether the drive figure raised them.
@@ -423,10 +412,8 @@ public enum Engine {
             let tz = board.timeZone
             let today = WBTime.localDate(now, tz)
             self.today = today
-            let tripLine = plan.trip?.line ?? false
-            let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan, fromDriveBand: tripLine) }
-            let lineless = plan.line == nil ? typed : board.sailings.map { Engine.evaluate($0, now: now, plan: plan.with(line: nil)) }
-            let typedPrimary = Engine.order(lineless, now: now).first
+            let typed = board.sailings.map { Engine.evaluate($0, now: now, plan: plan) }
+            let typedPrimary = Engine.order(typed, now: now).first
             self.typedPrimary = typedPrimary
             // By the effective departure's local date, as Kotlin and TypeScript.
             func departsToday(_ e: Evaluated) -> Bool { WBTime.localDate(e.effectiveDeparture, tz) == today }
@@ -442,7 +429,6 @@ public enum Engine {
                 // The commute model (commute-model.md "The candidate, the hold and the basis").
                 self.held = nil
                 let rows = Engine.tripRows(trip, board: board, now: now, plan: plan, near: near, typed: typed, departsToday: departsToday)
-                self.fromDriveBand = rows.basis.drives
                 tripBasis = rows.basis
                 basisMinutes = rows.basis.minutes
                 all = rows.all
@@ -456,13 +442,11 @@ public enum Engine {
                 let basis = near ? max(t, held?.basisMinutes ?? t) : t
                 self.basisMinutes = basis
                 let basisPlan = plan.with(accessMinutes: basis)
-                let fromDriveBand = here?.mode == .drive
-                self.fromDriveBand = fromDriveBand
                 all =
                     basis == t
                     ? typed
                     : typed.map {
-                        departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan, fromDriveBand: fromDriveBand) : $0
+                        departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan) : $0
                     }
             }
             let band = here?.usableBand(now: now)

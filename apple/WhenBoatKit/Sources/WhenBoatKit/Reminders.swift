@@ -499,9 +499,9 @@ extension ReminderPlanner {
         guard let s = board.sailings.first(where: { $0.id == sailingId }) else {
             return SheetDefault(minutes: armedMinutes ?? plan.accessMinutes, caption: [])
         }
-        let e = Engine.evaluate(s, now: now, plan: plan, fromDriveBand: plan.trip?.line ?? false)
-        // The line allowance is part of the default, once: armed minutes already carry whatever the rider kept.
-        let base = armedMinutes ?? (plan.accessMinutes + e.lineMinutes)
+        let e = Engine.evaluate(s, now: now, plan: plan)
+        // Armed minutes are whatever the rider kept.
+        let base = armedMinutes ?? plan.accessMinutes
         guard let here else { return SheetDefault(minutes: base, caption: []) }
         let ctx = Engine.Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         func marks() -> [FootnoteSegment] {
@@ -530,7 +530,7 @@ extension ReminderPlanner {
             guard let basis = ctx.tripBasis, basis.driveFloor || (basis.fromBand && inHorizon), basis.minutes > plan.accessMinutes,
                 !trip.atFrom, ctx.departsToday(e)
             else { return SheetDefault(minutes: base, caption: []) }
-            let raised = basis.minutes + Engine.lineMinutes(plan, scheduledDeparture: e.scheduled, fromDriveBand: basis.drives)
+            let raised = basis.minutes
             guard raised > base else { return SheetDefault(minutes: base, caption: []) }
             var about = FootnoteBasis.driveFloor(minutes: basis.minutes)
             if basis.fromBand, let held = trip.held {
@@ -550,7 +550,7 @@ extension ReminderPlanner {
         guard ctx.near, let held = ctx.held, held.basisMinutes > plan.accessMinutes, ctx.departsToday(e),
             WBTime.millis(e.effectiveDeparture) <= WBTime.millis(now) + horizon
         else { return SheetDefault(minutes: base, caption: []) }
-        let fromBand = held.basisMinutes + Engine.lineMinutes(plan, scheduledDeparture: e.scheduled, fromDriveBand: ctx.fromDriveBand)
+        let fromBand = held.basisMinutes
         guard fromBand > base else { return SheetDefault(minutes: base, caption: []) }
         let l = Travel.heldLabel(held, here: here, now: now, timeZone: board.timeZone, style: style, lang: lang)
         return SheetDefault(minutes: fromBand, caption: [FootnoteSegment(kind: .here, text: l.text, spoken: l.spoken)] + marks())

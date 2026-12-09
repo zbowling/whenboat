@@ -11,7 +11,7 @@ import Foundation
 /// placeholder: each surface writes its timetable and realtime words there),
 /// the OpenStreetMap attribution with its link, and the demo markers.
 public struct FootnoteSegment: Hashable, Sendable {
-    public enum Kind: String, Hashable, Sendable { case plan, here, `operator`, attribution, demo }
+    public enum Kind: String, Hashable, Sendable { case plan, here, line, `operator`, attribution, demo }
     public var kind: Kind
     /// Nil only for the `operator` placeholder.
     public var text: String?
@@ -156,11 +156,9 @@ extension Engine {
     /// minutes when they leave it out), `10 min to the terminal + 5 min
     /// margin` while browsing, `8 min to the dock + 2 min margin` in
     /// Woodstock. Heard: `Walk 15 minutes, plus 5 minutes' margin`. Pinned by
-    /// labels `footnotePlans`. With the answer's sailing's line allowance
-    /// (`line` minutes), ` + 8 min line` comes just before the margin, heard
-    /// `, plus 8 minutes for the line`.
-    public static func planSegment(_ plan: Plan, line: Int = 0, lang: String = "en") -> FootnoteSegment {
-        var rest = [lineWords(line, lang: lang), marginWords(plan.marginMinutes, lang: lang)]
+    /// labels `footnotePlans`.
+    public static func planSegment(_ plan: Plan, lang: String = "en") -> FootnoteSegment {
+        var rest = [marginWords(plan.marginMinutes, lang: lang)]
         let head: (text: String, spoken: String)
         if let mode = plan.mode {
             let parking = plan.parkingMinutes.flatMap { $0 > 0 ? $0 : nil } ?? 0
@@ -183,25 +181,23 @@ extension Engine {
         (L10n.tr(lang, "footnote.plus") + part.text, L10n.tr(lang, "footnote.spoken.plus") + part.spoken)
     }
 
-    /// The line allowance, between the travel and the margin: ` + 8 min line`,
-    /// heard `, plus 8 minutes for the line`; empty for 0.
-    static func lineWords(_ line: Int, lang: String = "en") -> (text: String, spoken: String) {
-        line > 0 ? plusWords(lang, segmentWords(lang, "line", line)) : ("", "")
-    }
-
     /// ` + 5 min margin`, heard `, plus 5 minutes' margin`.
     static func marginWords(_ margin: Int, lang: String = "en") -> (text: String, spoken: String) {
         plusWords(lang, segmentWords(lang, "margin", margin))
+    }
+
+    /// The boarding line: a note when the answer's sailing is in a window (labels `lineNote`); never minutes.
+    static func lineNoteSegment(_ lang: String) -> FootnoteSegment {
+        FootnoteSegment(kind: .line, text: L10n.tr(lang, "footnote.lineNote"), spoken: L10n.tr(lang, "footnote.spoken.lineNote"))
     }
 
     /// The footnote (travel-time.md "The footnote"), whether the current
     /// band shows in the text (its expiry then changes the text), and the
     /// commute model's travel basis (nil for a plan of the older kind), which
     /// the journey line's leg reads (`Journey.legLabel`).
-    /// `line` is the answer's sailing's line allowance, which the plan segment names.
-    static func footnoteSegments(_ ctx: Context, fromHere: Bool, line: Int = 0) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
+    /// `lineNote`: the answer's sailing is in a boarding-line window (labels `lineNote`).
+    static func footnoteSegments(_ ctx: Context, fromHere: Bool, lineNote: Bool = false) -> ([FootnoteSegment], Bool, FootnoteBasis?) {
         let lang = ctx.lang
-        let queue = lineWords(line, lang: lang)
         let tz = ctx.board.timeZone
         let margin = ctx.plan.marginMinutes
         var segments: [FootnoteSegment] = []
@@ -228,7 +224,7 @@ extension Engine {
             }
             travelBasis = about
             if let said = Pace.travelFootnote(
-                basis: about, bufferMinutes: margin, line: line, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style,
+                basis: about, bufferMinutes: margin, accessTo: ctx.plan.accessTo, timeZone: tz, style: ctx.style,
                 lang: lang)
             {
                 segments.append(FootnoteSegment(kind: .plan, text: said.text, spoken: said.spoken))
@@ -238,12 +234,12 @@ extension Engine {
             let plus = marginWords(margin, lang: lang)
             segments.append(
                 FootnoteSegment(
-                    kind: .plan, text: "\(l.text)\(queue.text)\(plus.text)", spoken: "\(l.spoken)\(queue.spoken)\(plus.spoken)"))
+                    kind: .plan, text: "\(l.text)\(plus.text)", spoken: "\(l.spoken)\(plus.spoken)"))
             bandLabel = true
             location = true
             bandInText = ctx.band == held.band
         } else {
-            segments.append(planSegment(ctx.plan, line: line, lang: lang))
+            segments.append(planSegment(ctx.plan, lang: lang))
         }
         let reachShown = ctx.all.contains { ctx.reach($0) != nil }
         if reachShown { bandInText = true }
@@ -266,6 +262,7 @@ extension Engine {
                 location = true
             }
         }
+        if lineNote { segments.append(lineNoteSegment(lang)) }
         segments.append(.operatorPlaceholder)
         if bandLabel {
             segments.append(

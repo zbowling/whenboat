@@ -193,8 +193,7 @@ extension Engine {
     /// a view to reserve the caption lane before any mode switch or minute
     /// step (spec §5, pinned by continuum.json `buoyCaptionWidest`):
     /// `Leave by 12:58` over `Walk`, `Bike`, `Drive` (with the plan's
-    /// parking, and its boarding line when the terminal has one, as a drive's
-    /// buoy says it) and the bus or another way's `to the terminal` (`to the
+    /// parking, as a drive's buoy says it) and the bus or another way's `to the terminal` (`to the
     /// dock` on Woodstock), each with two-digit minutes and the plan's margin.
     /// The rail's own buoy caption is measured beside them.
     public static func buoyCaptionWidest(plan: Plan, lang: String = "en") -> [RailCaption] {
@@ -202,10 +201,9 @@ extension Engine {
         let title = L10n.tr(lang, "track.buoy.title", ["time": "12:58"])
         let margin = marginWords(plan.marginMinutes, lang: lang).text
         let parking = (plan.parkingMinutes ?? 0) > 0 ? plusWords(lang, segmentWords(lang, "parking", wide)).text : ""
-        let line = plan.line?.windows.isEmpty == false ? lineWords(wide, lang: lang).text : ""
         let ways = [
             segmentWords(lang, "mode.walk", wide).text, segmentWords(lang, "mode.bike", wide).text,
-            segmentWords(lang, "mode.drive", wide).text + parking + line,
+            segmentWords(lang, "mode.drive", wide).text + parking,
             segmentWords(lang, plan.accessTo == .dock ? "toDock" : "toTerminal", wide).text,
         ]
         return ways.map { RailCaption(title: title, status: $0 + margin) }
@@ -223,7 +221,7 @@ extension Engine {
             ?? segmentWords(lang, plan.accessTo == .dock ? "toDock" : "toTerminal", basis)
         let rest =
             (parking > 0 ? [plusWords(lang, segmentWords(lang, "parking", parking))] : [])
-            + [lineWords(e.lineMinutes, lang: lang), marginWords(plan.marginMinutes, lang: lang)]
+            + [marginWords(plan.marginMinutes, lang: lang)]
         return (head.text + rest.map(\.text).joined(), head.spoken + rest.map(\.spoken).joined())
     }
 

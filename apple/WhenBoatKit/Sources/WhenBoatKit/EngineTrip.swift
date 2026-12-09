@@ -24,9 +24,8 @@ public struct TripPlan: Hashable, Sendable {
     public var atFrom: Bool
     /// At another tabled terminal: no reach classes.
     public var suppressReach: Bool
-    /// The usual time takes the from-terminal's boarding-line allowance
-    /// (`Pace.usualTakesLine`). Rows on the basis take the basis's own
-    /// (`Pace.rowTravel`): a band's mode, or the drive floor's.
+    /// The usual time is a drive's (`Pace.usualTakesLine`). No leave-by reads
+    /// it: the boarding line adds no minutes (travel-time.md "Driver defaults").
     public var line: Bool
     /// When the gate result behind `atFrom` or `suppressReach` goes stale
     /// with its fix: the answer changes then.
@@ -44,11 +43,11 @@ public struct TripPlan: Hashable, Sendable {
 
 extension Engine {
     /// The basis of today's sailings: its minutes, whether they are from the
-    /// band, whether the drive figure raised them, and whether rows on it take the line.
+    /// band, whether the drive figure raised them, and whether they are a drive's.
     typealias TripBasis = (minutes: Int, fromBand: Bool, driveFloor: Bool, drives: Bool)
 
     /// Today's rows for a trip ("The candidate, the hold and the basis"):
-    /// basis 0 at the terminal (no pace, no buffer, no line), else the usual
+    /// basis 0 at the terminal (no pace, no buffer), else the usual
     /// time, the held estimate near departure, or the drive figure beyond the
     /// walk table, which can only add time.
     static func tripRows(
@@ -75,7 +74,7 @@ extension Engine {
                 floor = true
             }
         }
-        // pace/cases.json `rowTravel`: rows on T keep the usual time's own line; rows on the basis take the basis's.
+        // pace/cases.json `rowTravel`: the minutes each of today's rows uses.
         let source: Pace.BasisSource = b.fromBand ? .band : floor ? .driveFloor : .usual
         let bandMode = held?.key.mode ?? trip.mode
         let drives = source == .band ? bandMode == .drive : source == .driveFloor ? true : trip.line
@@ -83,8 +82,7 @@ extension Engine {
             let r = Pace.rowTravel(
                 today: departsToday(e), basis: b.basis, usual: t, source: source, bandMode: bandMode, usualDrives: trip.line,
                 effectiveDeparture: e.effectiveDeparture, now: now)
-            return r.minutes == t && r.drives == trip.line
-                ? e : Self.evaluate(e.sailing, now: now, plan: plan.with(accessMinutes: r.minutes), fromDriveBand: r.drives)
+            return r.minutes == t ? e : Self.evaluate(e.sailing, now: now, plan: plan.with(accessMinutes: r.minutes))
         }
         return ((b.basis, b.fromBand, floor, drives), all)
     }

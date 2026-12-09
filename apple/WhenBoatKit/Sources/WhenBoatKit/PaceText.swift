@@ -54,7 +54,7 @@ extension Pace {
     /// `Your usual 21 min walk`, `15 min to the terminal`, then
     /// ` + 5 min early`. Nil at the terminal (no travel segment, no buffer).
     public static func travelFootnote(
-        basis: FootnoteBasis, bufferMinutes: Int?, line: Int = 0, accessTo: AccessTarget, timeZone: String, style: ClockStyle,
+        basis: FootnoteBasis, bufferMinutes: Int?, accessTo: AccessTarget, timeZone: String, style: ClockStyle,
         lang: String = "en"
     ) -> Said? {
         func words(_ key: String, _ params: [String: String]) -> Said {
@@ -89,9 +89,6 @@ extension Pace {
         case .driveFloor(let minutes):
             said = words("atLeastTo\(to)", ["n": "\(minutes)"])
         }
-        // The boarding-line allowance of the answer's sailing, between the travel and the buffer.
-        let queue = Engine.lineWords(line, lang: lang)
-        said = Said(text: said.text + queue.text, spoken: said.spoken + queue.spoken)
         let buffer = max(0, bufferMinutes ?? 0)
         guard buffer > 0 else { return said }
         let early = Engine.plusWords(lang, Engine.segmentWords(lang, "early", buffer))
