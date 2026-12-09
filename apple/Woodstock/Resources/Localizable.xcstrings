@@ -328,7 +328,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ → %2$@, ferry de las %3$@ · alerta a las %4$@"
+            "value" : "%1$@ → %2$@, inicio de viaje a las %3$@ · alerta a las %4$@"
           }
         },
         "fil" : {
@@ -2891,7 +2891,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿No es tu viaje? Toca para cambiarlo."
+            "value" : "¿No es tu destino? Toca para cambiarlo."
           }
         },
         "fil" : {
