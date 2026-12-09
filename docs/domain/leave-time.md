@@ -30,7 +30,7 @@ and fixtures disagree, the fixtures win. Fix the prose.
 ```
 estimate      = none | fresh (observed ≤ 600 s ago, inclusive) | stale
 effectiveDep  = predicted if (fresh AND predicted < scheduled) else scheduled
-leaveBy       = effectiveDep − (accessMinutes + lineMinutes + marginMinutes) minutes
+leaveBy       = effectiveDep − (accessMinutes + marginMinutes) minutes
 retainUntil   = max(scheduled, predicted) if fresh else scheduled
 usable        = status == scheduled AND boarding != none AND alighting != none
 catchable     = usable AND leaveBy ≥ now          ← inclusive deadline
@@ -39,12 +39,10 @@ secondsLeft   = floor((leaveBy − now) / 1 s)      ← rounds toward "leave now
 
 - A delay never grants extra time. A fresh *earlier* estimate brings the
   deadline forward.
-- `lineMinutes` is the boarding-line allowance of
-  [travel-time.md "Driver defaults"](travel-time.md#driver-defaults-provisional):
-  0 unless the plan carries a `line` for its terminal, the sailing's
-  scheduled departure is in one of its windows, and the plan drives with
-  its parking kept apart (or the leave-by comes from a drive band). It
-  only ever makes a leave-by earlier. Provisional.
+- A boarding-line window
+  ([travel-time.md "Driver defaults"](travel-time.md#driver-defaults-provisional))
+  adds no minutes, for any way of getting there. It only adds the
+  footnote's note when the answer's sailing is in one.
 - An explicit cancellation or a skipped stop removes the sailing
   immediately. A missing update is not a cancellation.
 - Work in instants. Render wall-clock times only in the board's `timeZone`.
@@ -185,10 +183,13 @@ listed).
 
      Heard: `Walk 15 minutes, plus 5 minutes' margin`.
   2. At most one location segment (travel-time.md).
-  3. The operator's timetable, from the engine (`operatorLine`, below), and
+  3. The boarding-line note, `boarding line may be long at this time`
+     (heard `The boarding line may be long at this time`), when the answer's
+     sailing is in one of its terminal's line windows (labels `lineNote`).
+  4. The operator's timetable, from the engine (`operatorLine`, below), and
      Apple's realtime word (the platform's own, not pinned). Scenarios keep
      a placeholder here, because the words depend on the board alone.
-  4. The OpenStreetMap attribution and the demo markers, only with location.
+  5. The OpenStreetMap attribution and the demo markers, only with location.
 
   Pinned by `labels/cases.json` `footnotePlans` and every scenario.
 - **Row status** on the main screen, for each sailing still in port

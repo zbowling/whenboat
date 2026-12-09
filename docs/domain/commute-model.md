@@ -317,7 +317,7 @@ settings (backed up like today's settings)
   terminals          = { [terminalId]: { typedMinutes, ownTime, drove, gettingThere } }
                        typedMinutes: a time the rider chose, or one carried over by migration
                        ownTime: true when the rider gets to this terminal their own way (a migrated bike or bus leg); never an estimate there until they opt in
-                       drove: true when a migrated drive leg left from it: its typed time keeps the boarding line (usualLine)
+                       drove: true when a migrated drive leg left from it (usualLine; the boarding line adds no minutes since build 6)
                        gettingThere: the rider's way of getting to this terminal (the mode row and Settings write it for the
                                      trip's FROM); absent: the default. A value a build doesn't know reads as walk
   pendingGettingThereMigration = boolean (Apple and Android)  the auto migration's trip-memory half is still owed (see Getting there)
@@ -1367,7 +1367,7 @@ its own (a new install: walk). The way for a leg is
 `gettingThereFor(settings, FROM)` (pace/cases.json `gettingThereFor`), and
 everything that reads the setting reads it for that leg's FROM: the answer
 (`chooseMode`), the journey line and footnote, the travel estimate and the
-drive floor beyond the walk table, the boarding line (`usualTakesLine`),
+drive floor beyond the walk table, `usualTakesLine` (read by the migration checks only: the boarding line adds no minutes),
 `Your usual` (learned per terminal from that terminal's mode,
 `usualMinutes`), `refixAt`, On my way (a running trip keeps the mode it
 started with), the decision widgets, the Live Activity and the watch
@@ -1496,6 +1496,12 @@ pastDate(X) = usual(X) is learned(X), and learned(X) worked out over the dates i
                                                         (today: the terminal-local date of now, as recordLook dates a look)
 ```
 
+- **Usual time: learned looks are reset when the travel table changes.**
+  Each look keeps the estimate it had, so after a table rebuild old looks
+  would hold the old minutes for days. Every platform keeps the table
+  version the estimates came from next to the trip memory and clears the
+  estimates (not the trips) once when the loaded table's version differs
+  ([travel-time.md "Usual time and the travel table"](travel-time.md#usual-time-and-the-travel-table)).
 - **Learned, not asked.** A rider with location never types a time: their
   usual time to a terminal is the longest estimate WhenBoat used for them
   from there on their last five days, at their current pace.
@@ -1768,7 +1774,7 @@ The picker still shows names only.
 
 | State | The line |
 |---|---|
-| Walk, drive, bike | `You · 0.6 mi away · 15 min walk`, `You · 2.8 mi away · 14 min drive` (the drive figure includes parking; `+ 8 min line` stays in the footnote), `You · 2.1 mi away · 13 min bike ride` (the footnote's own noun; a fix counts by the bike's limits, 600 m and 12 m/s) |
+| Walk, drive, bike | `You · 0.6 mi away · 15 min walk`, `You · 2.8 mi away · 14 min drive` (the drive figure includes parking; the boarding-line note stays in the footnote), `You · 2.1 mi away · 13 min bike ride` (the footnote's own noun; a fix counts by the bike's limits, 600 m and 12 m/s) |
 | The floor won | `You · 0.6 mi away · at least 14 min walk` |
 | Another pace | `You · 0.6 mi away · 17 min walk` (no `at your pace`: the footnote says it) |
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |

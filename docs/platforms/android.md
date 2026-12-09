@@ -1339,9 +1339,9 @@ working and upgrading again migrates again.
 The default commute becomes the seed and two seeded trips (written to the
 device file at the next start, dated the day before); each leg's minutes
 become that terminal's usual time, the longest when several commutes leave
-from one terminal, with `drove` set when that leg was a drive (so the
-boarding line stays although `Getting there` becomes `walk` for a rider with
-a walk leg and a drive leg; it was `auto` until 1.1). The buffer is the largest margin the rider had
+from one terminal, with `drove` set when that leg was a drive (so that
+terminal gets its own Drive although `Getting there` becomes `walk` for a
+rider with a walk leg and a drive leg; it was `auto` until 1.1). The buffer is the largest margin the rider had
 anywhere: every commute's legs and the browse margin. A browse time the
 rider had changed from the default fills both ends of the browsed pair and
 is kept as `carriedMinutes` for every terminal with no time of its own
@@ -1523,16 +1523,18 @@ cross-midnight or overlapping window can't be stored.
 
 [travel-time.md, "Driver defaults"](../domain/travel-time.md#driver-defaults-provisional)
 (**provisional**). The engine owns the rule and
-every word (`:core` `lineMinutes`, `planLine`, `footnotePlan`,
+every word (`:core` `inLineWindow`, `planLine`, `footnotePlan`,
 `sheetAccessMinutes`); the app only puts the terminal's numbers on the plan.
-WhenBoat only: a Woodstock dock plan never carries a line.
+A line window adds no minutes: the footnote shows the engine's note when
+the answer's sailing is in one. WhenBoat only: a Woodstock dock plan never
+carries a line.
 
 **The bundled table carries them.**
 `assets/travel/sfbay-travel.deflate` was re-shipped from the new region
-config (12 min at Alameda Seaplane and its `line`), so riders get them
+config (3 min at Alameda Seaplane and its `line`), so riders get them
 with the next release. Everything below is checked against
-the debug demo's synthetic table, whose Seaplane carries the same numbers
-(12 min parking, 8 min line on weekday departures 6:00 to 9:30).
+the debug demo's synthetic table, whose Seaplane carries its own 12 min parking
+and a line window on weekday departures 6:00 to 9:30.
 
 - **Where the numbers come from** (`data/DriverDefaults.kt`). Each
   terminal's `parkAndWalkMinutes` and `line` windows, read from the bundled
@@ -1545,27 +1547,29 @@ the debug demo's synthetic table, whose Seaplane carries the same numbers
   (the demo profile uses the demo table). Without a table, or before the
   first read, there are no defaults and every plan is the typed one: never
   later than before.
-  This answers the spec's open point (owner question D5) for Android: a
-  typed drive commute gets the line with the location switch off, and on
-  the widget, the tile and the heads-up, because all of them run in the app
-  process and read the same asset.
+  This answers the spec's open point (owner question D5) for Android: the
+  note shows with the location switch off too, and the widget, the tile
+  and the heads-up use the same plan, because all of them run in the app
+  process and read the same asset. `AppGraph.settleTrips` also drops the
+  trips' estimates once when the table's version is new
+  (`TripDevice.keepEstimates`, travel-time.md "Usual time and the travel
+  table").
 - **Every surface plans with the same plan.** `UiInputs.driver` carries the
   defaults; `resolveRoute`, `planFor` and `CommuteSettings.plan` put the
   from-terminal's `PlanLine` (in the timetable's zone) on the plan. So the
   main screen, its rows, the full timetable, the widget
   (`WidgetUpdater.updateAll`), the Quick Settings tile and the routine
   heads-up (`HeadsUp.nextFire` and `message` now take the commute's own
-  plans, with a drive's parking and the line) all give one leave-by. Armed
+  plans, with a drive's parking) all give one leave-by. Armed
   alerts and the live countdown use the minutes the alert saved, as always.
 - **Main screen.** Nothing new is composed: the footnote is the engine's
-  (`Drive 4 min + 12 min parking + 8 min line + 5 min margin`, heard `…,
-  plus 8 minutes for the line, …`; from a drive band `11–21 min drive from
-  here + 8 min line + 5 min margin`), and each row's `leave 6:31` is its
-  own boat's.
+  (`Drive 4 min + 12 min parking + 5 min margin · boarding line may be long
+  at this time`), and each row's `leave 6:39` is its own boat's, the same
+  with or without the window.
 - **Reminder sheet** (`ReminderSheetController.open`). The travel stepper's
   default is the engine's `sheetAccessMinutes`, now also without location:
-  the armed minutes, else `T` plus that sailing's line (a 4 + 12 drive on
-  the 7:00 opens at 24 min), so an alert set from the sheet fires at the
+  the armed minutes, else `T` (a 4 + 12 drive on the 7:00 opens at 16
+  min), so an alert set from the sheet fires at the
   main screen's leave-by. Armed minutes are never topped up. No new
   caption: the location caption shows only when a band set the default, as
   before. `SavedSheet` keeps this default (it is not location-derived).
@@ -1579,23 +1583,17 @@ the debug demo's synthetic table, whose Seaplane carries the same numbers
   (owner question D3). Never below the old 5: a default only makes a
   leave-by earlier. A window that already had its parking apart is never
   rewritten: a saved number stays, and an unsaved one keeps counting 5.
-  At such a terminal, a drive with its parking apart (above 0) gets a total
-  that names both plans, so it agrees with the main screen:
-  `You'll leave 21 min before departure, 29 min before a busy boat.`
-  (`R.string.total_before_departure_busy`), and two help lines, the same
-  words as Apple and the web (draft copy, owner to confirm):
-  `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
-  (`R.string.line_help`) and, only while the rider's own parking is under
-  the usual, `WhenBoat’s usual for Alameda Seaplane is 12 min.`
-  (`R.string.usual_parking_help`). There is no control for the line (the
-  spec's "no control").
-- **Settings, `From where you are`.** `Parking and walk to the gate` already
-  starts at the table's value for the terminal browsed from, so Seaplane
-  reads 12. No sentence about the line there,
-  on any platform: the footnote names it.
+  The total is one plan (`You'll leave 21 min before departure.`), and one
+  help line, the same words as Apple, shows only while the rider's own
+  parking is under the usual: `WhenBoat’s usual for Alameda Seaplane is
+  12 min.` (`R.string.usual_parking_help`). There is no line help.
+- **Settings, `From where you are`.** No parking stepper: browsing by car
+  passes no parking (`hereRoute`), so the band takes the table's value, as
+  on Apple and the web. The stored `browse.parkingMinutes` is still read
+  by the migration and nothing else.
 - **Not done here.** A saved commute keeps its own parking (owner question
   D3: recommended, never rewrite a saved number), so the rider of the real
-  trip keeps their 6 and gains only the line. A rider who picks `No` and
+  trip keeps their 6. A rider who picks `No` and
   then changes the boarding terminal keeps the first terminal's number in
   the stepper, in plain sight. Not run on an emulator.
 - **Tests** (JVM): `DriverDefaultsTest` (the real trip's plan says `Leave

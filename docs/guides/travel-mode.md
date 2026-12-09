@@ -118,8 +118,9 @@ choices).
      its own form), and the accuracy table
      under "Opt-in and permissions".
    - [live-activity.md](../domain/live-activity.md) for On my way's words.
-   - Decide whether the boarding-line allowance applies (`usualTakesLine`
-     in `pace.ts` covers drive only).
+   - The boarding line adds no minutes to any mode; its footnote note
+     shows for every way of getting there (travel-time.md "Driver
+     defaults").
 2. **Fixtures.**
    - `service/fixtures/commute-pace.mjs`: `GETTING_THERE`, the `mode-*`,
      `usual-*`, footnote (`foot(…)`), `atFrom` and refresh cases.

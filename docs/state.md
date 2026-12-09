@@ -68,6 +68,17 @@
   `tt-261205-d59d4878`, the same 16 entries byte for byte plus Treasure
   Island, Tiburon (21 Main Street) and Treasure Island Ferry's Gate B,
   190,680 B deflated.
+- **Drive times** (build 6): the table's drive `hi` is closer to a real
+  trip (`TRAVEL_VERSION` 7: ×1.2 traffic factor on short trips rising to
+  ×1.6, no slack minute), Seaplane's parking is the owner's 3 min (others
+  provisional by lot type), and the Seaplane boarding line is a footnote
+  note that adds no minutes. From central Alameda the drive reads 15 min,
+  where it read 28. Learned usual times reset once per new table. The
+  `TRAVEL_VERSION` 7 table is built but not shipped: validation failed on
+  one bike graph-consistency sample at Alameda Seaplane (a point the
+  `bike` profile can't route from; the bike layer is byte-identical to
+  the shipped one), so the bundled tables are still version 6 and the
+  landmark and re-ship tests fail until it ships.
 
 ## What's built, by platform
 

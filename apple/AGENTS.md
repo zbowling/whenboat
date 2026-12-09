@@ -91,9 +91,9 @@ its flows).
   location (`TripFileTests`). Neither file is ever in `UserDefaults`, and
   `TripDevice`, `TripDecision` and `TripLeg` print redacted like a fix. The
   gate (`atTerminal`) is read at the answer's `now`, never cached from the
-  fix, and lapses with it (`TripPlan.gateUntil`). The line allowance on a
-  typed time follows `TerminalTime.drove` (migration) or `Drive`
-  (`ClockState.takesLine`).
+  fix, and lapses with it (`TripPlan.gateUntil`). `ClockState.takesLine`
+  still says whether a typed time is a drive's; the boarding line adds no
+  minutes, so no leave-by reads it.
   Settings are schema 6 (`UserSettings.currentSchema`: 4 is 3 plus the
   one-time `Arrive early` reset of a stored 0, `SettingsCodec.toV4`; 6 turns
   a stored `Walk or drive` into per-terminal ways, `SettingsCodec.toV6`; 5

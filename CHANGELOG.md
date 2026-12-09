@@ -31,6 +31,14 @@ shipped alongside.
 
 ### Changed
 
+- Drive times from where you are are closer to the real trip: a short
+  drive in town no longer counts nearly double, and Alameda Seaplane's
+  parking is 3 min. Other terminals' parking is set from their lots.
+- The boarding line at Alameda Seaplane no longer adds minutes. On weekday
+  mornings the footnote says the boarding line may be long at this time.
+- A learned usual time starts again from the new drive times.
+- Browsing by car uses each terminal's usual parking; the parking setting
+  for browsing is gone on Android.
 - `Getting there` is four explicit choices: Walk, Bike, Drive, and Bus or
   another way. The automatic `Walk or drive` is gone. A stored
   `Walk or drive` becomes Drive at the terminals you drove to and Walk

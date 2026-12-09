@@ -356,16 +356,10 @@ These are the owner's; the builds record what exists.
 
 - [ ] **Driver defaults (provisional)**:
   [../domain/travel-time.md](../domain/travel-time.md#owner-questions-driver-defaults).
-  Before release: all three platforms released together (the merge
-  checklist there); your
-  answers to D2 (the reporting rider's saved commute moves 8 minutes, not
-  12), D3 (raise saved parking or only show the `usual` line; other
-  terminals' editor start), D5 (where the line lives), D8 to D10 (the
-  editor hint's hours, rows with and without the line, the track when the
-  buoy steps back) and D7 (a driver who
-  only browses); and the two help lines' wording (`WhenBoat’s usual for
-  Alameda Seaplane is 12 min.`, `Busy boats from Alameda Seaplane get
-  8 min more for the boarding line.`).
+  Before release: all three platforms released together, with the
+  rebuilt travel table (`TRAVEL_VERSION` 7). Open: time a trip at each
+  terminal whose parking is provisional (D4), paid-parking days at
+  Seaplane (D6), and a driver who only browses (D7).
 - [ ] Route caption wording: `EVENING · AUTOMATIC` vs `EVENING · FROM`.
   The commute model's captions (`NEAR YOU · FROM` and the rest,
   [../domain/commute-model.md](../domain/commute-model.md#captions-engine-strings))

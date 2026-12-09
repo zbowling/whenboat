@@ -118,7 +118,7 @@ WhenBoat is a calm little clock for people who take the ferry. Open it and the a
 
 It works out your trip
 • If you let it use your location, it finds your closest terminal and the way you’re probably heading. It remembers the trips you take, on your device, so your way home shows up in the evening on its own.
-• It estimates your walk or drive to the terminal. Driving? It counts parking, the walk from the lot and, where it gets busy, the boarding line.
+• It estimates your walk or drive to the terminal. Driving? It counts parking and the walk from the lot, and says when the boarding line may be long.
 • Set your pace: quick, about right, or a few more minutes. Add time to arrive early when the line gets long.
 • Rather not share your location? Pick your terminal and say how long it takes you. Not your trip? One tap changes it.
 • After the last boat of the day, it shows tomorrow’s first boats and when to leave for each, so you know when to set the alarm.

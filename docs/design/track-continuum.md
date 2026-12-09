@@ -55,12 +55,10 @@ usable sailing within the window W sits where its timetable puts it: its
 bow is at "minutes until it reaches the pier" on a fixed linear scale, and
 it steps one minute toward the pier each minute. The **buoy is your
 cut-off** for the way you're getting there: `T_eff − B` minutes before the
-pier, which depends on the mode and not on the clock (with one exception:
-a boarding line, §3.3). Switching modes moves
+pier, which depends on the mode and not on the clock. Switching modes moves
 **only the buoy** (a 600 ms slide). As the buoy crosses a boat, that boat
 changes its look, and the light hops to the first boat still behind the
-buoy (on a drive with a boarding line, the first one whose leave-by hasn't
-passed: §3.3). **No boat appears, vanishes or moves because of a mode switch, at any
+buoy. **No boat appears, vanishes or moves because of a mode switch, at any
 instant** (§3.5 says exactly how, and names the one case where your own boat
 is drawn differently). The gap
 between the lit boat's bow and the buoy **is** the countdown: at `Leave in
@@ -161,29 +159,14 @@ is listed.
 ### 3.3 The buoy
 
 `buoyMinutes = M = (primary.dockAt − primary.leaveBy) / 1 min` (that is
-`T_eff − B`, the line included), and null when there is no primary, `M ≤ 0`
+`T_eff − B`), and null when there is no primary, `M ≤ 0`
 (`T_eff ≤ B`: with a primary whose own boarding has begun, its caption
 carries the leave-by) or `M ≥ W`.
 
-**Known limit (H): the boarding line.** A line belongs to each sailing (its
-scheduled departure is in a line window or not), so on a drive with a line
-`M` is the lit boat's own and changes when the light moves to a boat with a
-different line. When a missed boat took a longer line than the lit boat,
-it sits **behind** the buoy, on the side where boats are still catchable,
-by up to the difference, for as many minutes. The drive of
-`line-past-0452` (16 + 8 line + 5) leaves by 4:51 for the 5:20 (M 19);
-from 4:51 the 6:05, with no line, is lit (M 11), and the missed 5:20, 18
-then 17 then 16 … minutes out, stays behind the buoy until it closes to 11
-at 4:59. The light is on the 6:05 all the while, so the first boat behind
-the buoy isn't the lit one then. The other way round can't happen: a
-missed boat with a shorter line is already past its own, smaller M, and a
-catchable boat is never past the buoy. Its look (dashed) and its caption
-are always right; only its place relative to the buoy isn't, because
-places are time only (A) and the buoy is the lit boat's leave-by. It
-happens to drivers with their parking kept apart or a drive estimate from
-here, at terminals with line windows, for a few minutes after the last boat
-in a window is missed. It never comes from a mode switch
-(`invariance.sweeps` `line` pins that). Open as owner question H.
+A boarding-line window adds no minutes (travel-time.md "Driver defaults"),
+so `M` is the same for every boat of one plan: a boat is past its leave
+time exactly when it is under the buoy. `invariance.sweeps` `line` pins
+that a line window changes nothing on the rail.
 
 ### 3.4 Captions and spoken sentences (`marks`)
 
@@ -208,7 +191,7 @@ Woodstock `shuttle`). Titles are the scheduled departure (`5:20 ferry`).
 
 The buoy: title `Leave by 5:01`; status the plan in the commute-window
 footnote form, with the primary's own minutes (`Drive 14 min + 5 min
-margin`, `Drive 4 min + 12 min parking + 8 min line + 5 min margin`,
+margin`, `Drive 4 min + 12 min parking + 5 min margin`,
 `24 min to the terminal + 5 min margin`, `8 min to the dock + 2 min
 margin`). When the primary's leave-by comes from location, the minutes are
 its basis and the mode is the location's (`Walk 21 min + 5 min margin`),
@@ -260,7 +243,7 @@ the edge, 100 minutes or more at Alameda). Nothing else changes. Below
 
 `continuum.json` `invariance.sweeps` pins this at every instant across the
 day (37 s steps, so every second of the minute comes up), for every pair of
-plans, on the Alameda timetable (with and without a drive's boarding line),
+plans, on the Alameda timetable (with and without a line window),
 a fresh estimate off the minute, a 15-minute route, two routes 8 minutes
 apart, a 105-minute trip and Woodstock's shuttle. All three engines and the Apple, Android and web
 panels run it with zero tolerance.
@@ -373,14 +356,6 @@ Each is open, and built with the default named here.
   minutes it closes on the boarding boat. Default: accepted (the row stays).
 - **G. The departed boat under the pier.** Default: 55 % then 32 %, 2
   minutes. Does it read as "it left"?
-- **H. The line allowance** (§3.3). On a drive with a boarding line, a
-  missed boat that took a longer line than the lit boat sits behind the
-  buoy (on the catchable side) by up to the difference, for as many
-  minutes, after the last boat in a window is missed (every sweep board
-  shows it at 4:51 to 4:59). Default: its
-  look and caption are right; its place is time only. Alternative: hold
-  the buoy at the larger M until the missed boat has passed it (the buoy
-  would then be no one boat's leave-by for those minutes).
 - **I. Implied tracking.** Default mitigations: the group label, no boat
   faster than the clock, a parked boat as a queue, no word for approaching
   or arriving. Worth a look on a device.
@@ -390,13 +365,10 @@ Each is open, and built with the default named here.
 ## Notes from building it on Apple
 
 - `slowestMinutes` on Apple is the walk, bike and drive estimates at the
-  fix in memory at the rider's pace (the drive plus the terminal's largest
-  boarding line), and the rider's own time, plus the margin
-  (`HereController.slowestAccessMinutes`). Android and the web take each
-  offered way's own answer instead, with the drive's `T_eff` counted
-  without its boat's line plus the terminal's largest line, as on Apple
-  (2026-12-09: they used the lit boat's line, so a window opening or
-  closing could change W during the day). Every platform covers every way,
+  fix in memory at the rider's pace, and the rider's own time, plus the
+  margin (`HereController.slowestAccessMinutes`). Android and the web take
+  each offered way's own answer instead. A line window adds nothing to any
+  of them. Every platform covers every way,
   so no switch rescales the rail; a new location fix still can, as a plan
   change. Nil without the mode row (browsing, the Mac, Woodstock).
 - The lane also measures this plan's buoy in every way of getting there

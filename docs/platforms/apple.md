@@ -1285,8 +1285,7 @@ a simulator.
   re-fix 45 s after the band's fix, `Can't bike to the 5:20 ferry in
   time`, the row's `can't bike there in time`, the reminder sheet's cannot
   line, On my way's location (`LiveTripMode` `.bike`) and the trip memory
-  (`12 min bike ride away`). A bike never takes a drive's boarding line or
-  a walk's or drive's figure: a table without a bike layer (or a terminal
+  (`12 min bike ride away`). A bike never takes a walk's or drive's figure: a table without a bike layer (or a terminal
   with no ride in it, Angel Island) keeps the usual time. A rider whose migrated
   commute biked keeps their own minutes (`ownTime`) until they tap `Use
   WhenBoat's estimate`; a saved commute window that bikes keeps its typed
@@ -1307,16 +1306,10 @@ a simulator.
   (`LocationTests.testBikeFromHere`). Not checked: a real ride with
   CoreLocation, `.fitness` for a ride on a device, and the real table's
   bands (wide until timed rides tune them).
-- **The line allowance.** Pinned by pace/cases.json `usualLine` and
-  `rowTravel` (`Pace.usualTakesLine`, `Pace.rowTravel`, shared with Android
-  and the web). The usual time takes the from-terminal's boarding line when
-  it is a learned drive time, a typed time from a migrated drive leg
-  (`TerminalTime.drove`), or a typed or default time while the rider says
-  `Drive`; never for a walker, a terminal reached the
-  rider's own way, or Woodstock's dock. Rows on `T` (other days, past the
-  horizon) keep that line; rows on the basis take the basis's own (the
-  band's mode, true for the drive floor). The line only adds time
-  (`aLineNeverMakesALeaveByLater`).
+- **The boarding line adds no minutes.** `Pace.usualTakesLine` and
+  `Pace.rowTravel`'s `drives` (pace/cases.json `usualLine`, `rowTravel`)
+  still say whether a time is a drive's; no leave-by reads them. The
+  footnote's note is the engine's (`Engine.inLineWindow`).
 - **Trip memory.** A look is recorded when the main screen has shown one
   trip for 10 seconds, or at once when the rider opens the timetable or an
   alert for it (`TripMemory.record`); an alert the rider sets is a look
@@ -2162,8 +2155,9 @@ Activity, the watch or intents (`DirectionsSourceChecks`).
 
 Built on the engine's rule
 ([travel-time.md](../domain/travel-time.md#driver-defaults-provisional),
-provisional). The bundled travel table carries Seaplane's 12 and its
-`line`; a table without them reads as "no allowance".
+provisional). The bundled travel table carries each terminal's parking
+(Seaplane 3) and Seaplane's `line` windows. A window adds no minutes; it
+only adds the footnote's note.
 
 - **Where the numbers live.** `DriverDefaults` (WhenBoatKit): each
   terminal's usual `parkAndWalkMinutes` and its boarding-line windows,
@@ -2173,13 +2167,15 @@ provisional). The bundled travel table carries Seaplane's 12 and its
   grids still load only while `Estimate from my location` is on. The
   settings are what the widgets, the watch (over `WatchBridge`), App
   Intents and the routine heads-up already read, so every surface plans
-  with the same numbers and none answers 8 minutes later than the app.
+  with the same numbers.
   These are terminal facts from a bundled file, never a rider's choice and
   never from location; they are backed up with the settings like any other
   key.
 - **Who copies them.** `AppModel.refreshDriverDefaults`, once per launch,
-  off the main thread, with the location switch on or off (a typed drive
-  needs the line with location off). Reset keeps them: they aren't
+  off the main thread, with the location switch on or off (the note shows
+  with location off too). It also drops the trips' estimates once when
+  the table's version is new (`TripDevice.keepEstimates`, travel-time.md
+  "Usual time and the travel table"). Reset keeps them: they aren't
   choices. A table that is gone,
   or that lost a terminal's line, takes its numbers with it. Demo mode
   keeps none (its travel table is a made-up field), except a Debug
@@ -2189,19 +2185,17 @@ provisional). The bundled travel table carries Seaplane's 12 and its
   for a commute and while browsing, and never for Woodstock's dock.
   `UserSettings.plan(from:to:catalog:)` (App Intents) and
   `HeadsUpPlanner.plan(commute:driverDefaults:…)` do the same through
-  `Commute.plan(_:driverDefaults:)`. The engine alone decides whether a
-  sailing takes them (`Engine.lineMinutes`): a drive whose parking is kept
-  apart, or a leave-by from a drive band.
+  `Commute.plan(_:driverDefaults:)`. The engine alone decides whether the
+  answer's sailing is in one (`Engine.inLineWindow`), for any way of
+  getting there.
 - **The words are the engine's.** The footnote reads `Drive 4 min + 12 min
-  parking + 8 min line + 5 min margin` (VoiceOver: `…, plus 8 minutes for
-  the line, …`), and a drive band `11–21 min drive from here + 8 min line +
-  5 min margin`. Rows, the timetable, the widgets' `Leave 6:56`, the watch
-  and the menu bar show each boat's own leave-by, so the 7:25 and the
-  10:00 can differ in one list. No view adds or rephrases anything.
+  parking + 5 min margin · boarding line may be long at this time`
+  (VoiceOver: `The boarding line may be long at this time`). Rows, the
+  timetable, the widgets, the watch and the menu bar show each boat's own
+  leave-by, unchanged by the window. No view adds or rephrases anything.
 - **Reminders.** The sheet's travel stepper starts at
-  `ReminderPlanner.sheetAccessMinutes`, which already carries the line
-  once (a 16-minute plan opens at `24 min` for a commute-hour boat), so the
-  alert sounds at the main screen's leave-by. There is no new caption.
+  `ReminderPlanner.sheetAccessMinutes` (a 16-minute plan opens at `16
+  min`, window or not), so the alert sounds at the main screen's leave-by. There is no new caption.
   `Remind me to leave` from Siri, Shortcuts, a widget or the control arms
   with the same default (`ReminderActions.remind`), and its Live Activity
   takes those minutes. An armed alert keeps the minutes it was armed with.
@@ -2213,28 +2207,26 @@ provisional). The bundled travel table carries Seaplane's 12 and its
   lists a line, so Alameda Seaplane alone; 5 at every other terminal,
   owner question D3), never under the 5 it started at before, and follows
   the terminal picker until the rider steps it. A saved commute keeps the
-  parking the rider gave: nothing rewrites it. Two help lines under a
-  drive's parking at such a terminal, the same words as Android and the
-  web (`DriverDefaults.editorHelp`; draft copy, owner to confirm):
-  `WhenBoat’s usual for Alameda Seaplane is 12 min.` only
-  while the rider's own number is under it, and
-  `Busy boats from Alameda Seaplane get 8 min more for the boarding line.`
-  while that parking is above 0.
-- **Settings.** `Parking and walk to the gate` (From where you are, with
-  Drive) already starts at the table's value for the terminal on screen,
-  so it reads 12 at Seaplane. Its footer is the
-  owner's copy and is unchanged: the line has no control and no sentence
-  of its own (owner question D1/D3 in the spec).
+  parking the rider gave: nothing rewrites it. One help line under a
+  drive's parking at such a terminal, the same words as Android
+  (`DriverDefaults.editorHelp`): `WhenBoat’s usual for Alameda Seaplane is
+  {n} min.` only while the rider's own number is under it. There is no
+  line help.
+- **Settings.** Browsing by car has no parking stepper: the location
+  route passes no parking (`HereController.route`), so the band takes the
+  table's value, as on Android and the web. `UserSettings.parkAndWalkMinutes`
+  is still decoded so older settings load, and nothing reads it.
 - **Not covered.** A terminal renamed after the table was built has no
   entry under its new id until the table is rebuilt (no line, the 5-minute
   start). A watch whose phone has not run the new app yet has no numbers
   and answers as before.
 - **Tests.** `DriverDefaultsTests` (WhenBoatKit): the copy from a table,
   the editor's start, the settings round trip and a damaged value, the
-  main state with and without the numbers (8 minutes earlier, never
-  later; a walker, a drive that includes parking, the other terminal,
-  browsing and Woodstock take nothing), the sheet default and its alert
-  time, an intent's plan and the heads-up.
+  main state with and without the numbers (the same leave-by, with the
+  note on a commute-hour boat for every way of getting there; the other
+  terminal and Woodstock have none), the sheet default and its alert
+  time, an intent's plan, the heads-up, and the estimate reset on a new
+  table (`aNewTableDropsTheTripsEstimatesOnce`).
   `LocationTests.testDriverDefaultsReachATypedDrive` (UI, skipped unless
   `TEST_RUNNER_WB_DRIVER_TABLE` names a folder with a table that carries
   Seaplane's 12 and its line): the editor opens at `Parking and walk: 12
