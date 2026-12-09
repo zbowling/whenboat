@@ -11,6 +11,7 @@ import {
 } from "../../src/lib/realtime/budget.ts";
 import { decodeFeed, StopRelationship, type RtFeed, type RtStopTimeUpdate } from "../../src/lib/realtime/gtfsrt.ts";
 import {
+  alertsOf,
   learnRoutes,
   normalizeAlerts,
   normalizeTripUpdates,
@@ -234,8 +235,9 @@ describe("realtime polling", () => {
         url: null,
         effect: "OTHER_EFFECT",
         activePeriods: [],
-        routes: [],
-        terminals: [],
+        // Names only the agency: every route and terminal the operator runs, never the whole region.
+        routes: ["HB", "OA", "SEA"],
+        terminals: ["alameda-seaplane", "harbor-bay", "main-street-alameda", "oakland", "sf-ferry-building"],
       },
       {
         id: "al-msa",
@@ -920,7 +922,7 @@ describe("untrustworthy upstream timestamps", () => {
           tripUpdate: null,
           alert: {
             activePeriods: [{ start: MON_1650 / 1000, end: MON_1650 }],
-            informed: [],
+            informed: [{ agencyId: null, routeId: null, stopId: "7208", trip: null }],
             effect: null,
             url: [],
             header: [{ text: "Ramp closed", language: "en" }],
@@ -933,7 +935,7 @@ describe("untrustworthy upstream timestamps", () => {
       region: "sfbay",
       timeZone: "America/Los_Angeles",
       days: {},
-      stopTerminals: new Map(),
+      stopTerminals: new Map([["7208", "main-street-alameda"]]),
       ns: "",
       now: MON_1650,
     };
@@ -1542,17 +1544,23 @@ describe("alert scope", () => {
         alert("a-all", [{ agencyId: "SB" }]),
         alert("a-vjo", [{ routeId: "VJO" }]), // a route the timetable doesn't have
         alert("a-nowhere", [{ stopId: "99999" }]),
+        alert("a-none", []), // names nothing: whose, and where, is not said
+        alert("a-blank", [{}]),
       ],
     };
     const logs: string[] = [];
     const r = await poll(store, now, fake511({ tu: () => bytes(tripUpdates), alerts: () => bytes(alerts) }), {
       log: (m) => logs.push(m),
     });
-    expect(r.detail).toContain("left out alerts naming nothing in the timetable: a-nowhere, a-vjo");
-    expect(logs.join("\n")).toContain("a-nowhere, a-vjo");
+    expect(r.detail).toContain("left out alerts naming nothing in the timetable: a-blank, a-none, a-nowhere, a-vjo");
+    expect(logs.join("\n")).toContain("a-blank, a-none, a-nowhere, a-vjo");
     const d = (await doc(store))!;
     expect(d.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
-      { id: "a-all", routes: [], terminals: [] },
+      {
+        id: "a-all",
+        routes: ["11114", "19417"],
+        terminals: ["alameda-seaplane", "main-street-alameda", "oakland", "pier-41", "sf-ferry-building"],
+      },
       { id: "a-oa", routes: ["11114"], terminals: [] },
       { id: "a-stop", routes: [], terminals: ["oakland"] },
       { id: "a-trip", routes: ["19417"], terminals: [] },
@@ -1569,6 +1577,75 @@ describe("alert scope", () => {
     };
     await poll(store, now + 3 * MIN, fake511({ tu: () => bytes(later), alerts: () => bytes(laterAlerts) }));
     expect((await doc(store))!.alerts.map((a) => [a.id, a.routes])).toEqual([["b-sea", ["19417"]]]);
+  });
+
+  it("with several operators, an agency-wide alert names its operator's routes and terminals only", () => {
+    // SF Bay Ferry (bare ids) and a second operator ("gg:") share the Ferry Building, and both
+    // call at Angel Island; Larkspur is the second operator's alone. An alert that named no
+    // route and no terminal would reach every operator's boards, so none is published.
+    const stop = (terminal: string) => ({ terminal }) as DayStop;
+    const trip = (tripId: string, routeId: string, terminals: string[]) =>
+      ({ tripId, routeId, stops: terminals.map(stop) }) as DayTrip;
+    const days = {
+      "2026-12-12": {
+        trips: [
+          trip("OA1", "OA", ["sf-ferry-building", "oakland"]),
+          trip("AI1", "AI", ["sf-ferry-building", "angel-island"]),
+          trip("gg:L1", "gg:LS", ["sf-ferry-building", "larkspur"]),
+          trip("gg:T1", "gg:AT", ["tiburon", "angel-island"]),
+        ],
+      },
+    } as unknown as Record<string, DayFile>;
+    const feed = decodeFeed(
+      encodeFeed({
+        header,
+        entities: [alert("sb-all", [{ agencyId: "SB" }]), alert("sb-none", []), alert("sb-blank", [{}])],
+      }),
+    );
+    const ctx = {
+      region: "sfbay",
+      timeZone: "America/Los_Angeles",
+      days,
+      stopTerminals: new Map<string, string>(),
+      ns: "",
+      now,
+      owns: (id: string) => !id.startsWith("gg:"),
+    };
+    const r = alertsOf(feed, ctx);
+    expect(r.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
+      { id: "sb-all", routes: ["AI", "OA"], terminals: ["oakland"] },
+    ]);
+    expect(r.unmatched).toEqual(["sb-blank", "sb-none"]);
+    expect(r.alerts.every((a) => a.routes.length > 0 || a.terminals.length > 0)).toBe(true);
+
+    // The second operator's own agency-wide alert stays on its side the same way.
+    const gg = alertsOf(feed, { ...ctx, ns: "gg:", owns: (id: string) => id.startsWith("gg:") });
+    expect(gg.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
+      { id: "sb-all", routes: ["gg:AT", "gg:LS"], terminals: ["larkspur", "tiburon"] },
+    ]);
+  });
+
+  it("never keeps a stored alert that names no route and no terminal", async () => {
+    const store = await stayAboardStore();
+    await poll(store, now, fake511({ tu: () => bytes(tripUpdates), alerts: () => bytes({ header, entities: [] }) }));
+    // As an earlier build published an agency-wide alert: no route, no terminal.
+    const stored = (await doc(store))!;
+    const wide = { ...stored.alerts[0], id: "old-wide", header: "Old", description: null, url: null, effect: null };
+    await putJSON(store, keys.realtime("sfbay"), {
+      ...stored,
+      alerts: [
+        { ...wide, activePeriods: [], routes: [], terminals: [] },
+        { ...wide, id: "old-oa", activePeriods: [], routes: ["11114"], terminals: [] },
+      ],
+    } satisfies RealtimeDoc);
+    // New trip updates; the alerts feed repeats its header (nothing new), so the stored alerts are kept.
+    const later: FixtureFeed = { header: { timestamp: header.timestamp + 180 }, entities: [] };
+    await poll(
+      store,
+      now + 3 * MIN,
+      fake511({ tu: () => bytes(later), alerts: () => bytes({ header, entities: [] }) }),
+    );
+    expect((await doc(store))!.alerts.map((a) => a.id)).toEqual(["old-oa"]);
   });
 
   it("learns no route a feed puts on trips of two routes", () => {
@@ -1632,7 +1709,11 @@ describe("alert scope", () => {
     expect(r.detail).toContain("RG:servicealerts SB: left out alerts naming nothing in the timetable: sb-gone");
     const d = (await doc(store))!;
     expect(d.alerts.map(({ id, routes, terminals }) => ({ id, routes, terminals }))).toEqual([
-      { id: "sb-all", routes: [], terminals: [] },
+      {
+        id: "sb-all",
+        routes: ["HB", "OA", "SEA"],
+        terminals: ["alameda-seaplane", "harbor-bay", "main-street-alameda", "oakland", "sf-ferry-building"],
+      },
       { id: "sb-msa", routes: [], terminals: ["main-street-alameda"] },
       { id: "sb-sea", routes: ["SEA"], terminals: [] },
     ]);

@@ -544,12 +544,16 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
     /** An id of this source: under its prefix, and under no longer prefix of another source. */
     const ownedBy = (ns: string) => (id: string) =>
       id.startsWith(ns) && !prefixes.some((p) => p.length > ns.length && p.startsWith(ns) && id.startsWith(p));
+    /**
+     * A previous alert this source can keep. One naming no route and no terminal would reach
+     * every operator's boards (an earlier build published agency-wide alerts so): never kept.
+     */
+    const keeps = (own: (id: string) => boolean) => (a: RealtimeAlert) =>
+      a.routes.every(own) && (a.routes.length > 0 || a.terminals.length > 0);
     /** The previous document's alerts, less those of a source whose alerts feed 511 refuses: nobody can confirm them. */
     const keptAlerts = () =>
       sources.flatMap(({ src, alerts }) =>
-        alerts === null || stopped.has(alerts)
-          ? []
-          : (prev?.alerts ?? []).filter((a) => a.routes.every(ownedBy(src.idPrefix ?? ""))),
+        alerts === null || stopped.has(alerts) ? [] : (prev?.alerts ?? []).filter(keeps(ownedBy(src.idPrefix ?? ""))),
       );
 
     let next: RealtimeDoc | null = null;
@@ -570,6 +574,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
           ns,
           now,
           routeIds: routesOf(op),
+          owns: own,
           ...(regional ? { agency: op } : {}),
         };
         const mine = (t: { tripId: string }) => own(t.tripId);
@@ -595,8 +600,7 @@ export async function pollRealtime(store: ObjectStore, region: RegionConfig, opt
           if (r.unmatched.length > 0)
             notes.add(`${alKey} ${op}: left out alerts naming nothing in the timetable: ${r.unmatched.join(", ")}`);
           feedHeaders[alKey] = al.feed.timestamp ?? 0;
-        } else if (alKey !== null && !stopped.has(alKey))
-          alerts.push(...(prev?.alerts ?? []).filter((a) => a.routes.every(own)));
+        } else if (alKey !== null && !stopped.has(alKey)) alerts.push(...(prev?.alerts ?? []).filter(keeps(own)));
       }
       const observedAt = observed === null ? null : formatInstant(observed, region.timeZone);
       next = {

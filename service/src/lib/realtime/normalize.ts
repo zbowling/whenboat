@@ -36,6 +36,12 @@ export interface NormalizeContext {
    * removed, and an alert naming none of them is not this source's.
    */
   agency?: string;
+  /**
+   * Whether a day-file routeId is this source's. Default: it starts with `ns`.
+   * A region's first operator has `ns` "", so the poller passes one that also
+   * excludes ids under another source's longer prefix.
+   */
+  owns?: (routeId: string) => boolean;
 }
 
 export interface NormalizeStats {
@@ -262,16 +268,36 @@ function tripRoute(
 }
 
 /**
+ * What this source runs in the day files: its routes, and the terminals no
+ * other operator's trips call at (a shared terminal is never the source's alone).
+ */
+function ownedScope(ctx: NormalizeContext): { routes: Set<string>; terminals: Set<string> } {
+  const owns = ctx.owns ?? ((id: string) => id.startsWith(ctx.ns));
+  const routes = new Set<string>();
+  const mine = new Set<string>();
+  const others = new Set<string>();
+  for (const day of Object.values(ctx.days))
+    for (const t of day?.trips ?? []) {
+      const own = owns(t.routeId);
+      if (own) routes.add(t.routeId);
+      for (const st of t.stops) (own ? mine : others).add(st.terminal);
+    }
+  return { routes, terminals: new Set([...mine].filter((t) => !others.has(t))) };
+}
+
+/**
  * What an alert's informed entities name in the published timetable. Routes
  * come from a trip id in the day files, else from a 511 route id (learned, or
  * equal to a day-file routeId); stops from the terminal map. An entity naming
- * only an agency makes the alert region-wide. Anything that can't be placed
- * is left out, so an alert never reaches a route or terminal it doesn't name.
+ * only the agency names the source's own routes and terminals (`ownedScope`),
+ * never the region: other operators share it. Anything that can't be placed,
+ * an entity naming nothing included, is left out, so an alert never reaches a
+ * route or terminal it doesn't name.
  */
 function scopeOf(
   a: NonNullable<RtFeed["entities"][number]["alert"]>,
   ctx: NormalizeContext,
-): { routes: Set<string>; terminals: Set<string>; regionWide: boolean; mine: boolean } {
+): { routes: Set<string>; terminals: Set<string>; mine: boolean } {
   const routes = new Set<string>();
   const terminals = new Set<string>();
   const dayRoutes = new Set<string>();
@@ -290,8 +316,8 @@ function scopeOf(
     if (learned !== undefined) return learned;
     return dayRoutes.has(ctx.ns + raw) ? ctx.ns + raw : null;
   };
-  // With the operator's own feed, an alert that names nothing is the operator's (region-wide).
-  let regionWide = own === null && a.informed.length === 0;
+  // With the operator's own feed, every alert is the operator's (an alert naming nothing too:
+  // it is left out, and reported as unmatched).
   let mine = own === null;
   for (const s of a.informed) {
     const agencyNamed = own !== null && s.agencyId === ctx.agency;
@@ -304,8 +330,12 @@ function scopeOf(
     const tripRouteId = local(s.trip?.routeId ?? null, agencyNamed);
     const stopId = local(s.stopId, agencyNamed);
     if (routeId === null && tripId === null && tripRouteId === null && stopId === null) {
-      // Only an agency (or nothing) named: the whole operator.
-      if (s.routeId === null && s.stopId === null && s.trip === null) regionWide = true;
+      // Only the agency named: everything this source runs in the day files. Nothing named: nothing.
+      if (s.agencyId && s.routeId === null && s.stopId === null && s.trip === null) {
+        const o = ownedScope(ctx);
+        for (const r of o.routes) routes.add(r);
+        for (const t of o.terminals) terminals.add(t);
+      }
       continue;
     }
     const r =
@@ -318,7 +348,7 @@ function scopeOf(
       if (t) terminals.add(t);
     }
   }
-  return { routes, terminals, regionWide, mine };
+  return { routes, terminals, mine };
 }
 
 /** Alerts of one source, and the ids of those whose informed entities name nothing it publishes (left out). */
@@ -332,10 +362,11 @@ export function alertsOf(feed: RtFeed, ctx: NormalizeContext): { alerts: Realtim
     const header = pick(a.header);
     if (!header) continue;
     if (a.activePeriods.length > 0 && a.activePeriods.every((p) => p.end && p.end < nowSecs)) continue;
-    const { routes, terminals, regionWide, mine } = scopeOf(a, ctx);
-    if (routes.size === 0 && terminals.size === 0 && !regionWide) {
-      // Another agency's (regional feed), or names a route, trip or stop the timetable doesn't have:
-      // never widened to the whole region, never put on a route it doesn't name.
+    const { routes, terminals, mine } = scopeOf(a, ctx);
+    if (routes.size === 0 && terminals.size === 0) {
+      // Another agency's (regional feed), names nothing, or names a route, trip or stop the
+      // timetable doesn't have: never widened to the whole region (an alert with no routes and
+      // no terminals reaches every operator's boards), never put on a route it doesn't name.
       if (mine) unmatched.push(e.id);
       continue;
     }

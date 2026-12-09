@@ -1277,13 +1277,14 @@ describe("serving two operators", () => {
     const up = fake511({ tu: () => "cancellation", alerts: () => "alerts" });
     expect((await pollRealtime(store, both, { apiKey: "k", now: () => now, fetch: up.fetch })).status).toBe("updated");
     const doc = (await getJSON<RealtimeDoc>(store, keys.realtime("sfbay")))!.value;
-    // The stored document has alerts that would reach any board: one with no
-    // route or terminal, or one naming the shared terminal.
-    expect(
-      doc.alerts.some(
-        (a) => (a.routes.length === 0 && a.terminals.length === 0) || a.terminals.includes("sf-ferry-building"),
-      ),
-    ).toBe(true);
+    // No alert names no route and no terminal (that would reach every operator's boards):
+    // SF Bay Ferry's agency-wide alert names its own routes, and only the terminals no
+    // Golden Gate trip calls at, never the shared Ferry Building.
+    expect(doc.alerts.every((a) => a.routes.length > 0 || a.terminals.length > 0)).toBe(true);
+    expect(doc.alerts.find((a) => a.id === "al-all")).toMatchObject({
+      routes: ["HB", "OA", "SEA"],
+      terminals: ["alameda-seaplane", "harbor-bay", "main-street-alameda", "oakland"],
+    });
     for (const [from, to] of [
       ["sf-ferry-building", "larkspur"],
       ["larkspur", "sf-ferry-building"],
@@ -1306,6 +1307,9 @@ describe("serving two operators", () => {
     const hb = await board(store, "harbor-bay", "sf-ferry-building", "2026-12-07", 1, now);
     expect(hb.realtime.status).toBe("fresh");
     expect([...sf.sailings, ...hb.sailings].some((x) => x.status === "cancelled")).toBe(true);
+    // The agency-wide alert reaches SF Bay Ferry's sailings through their routes.
+    expect(sf.alerts.map((a) => a.id)).toContain("al-all");
+    expect(sf.sailings.every((x) => x.alertIds.includes("al-all"))).toBe(true);
   });
 
   it("realtime: SF Bay Ferry's updates still join on bare ids, and none lands on a Golden Gate trip", async () => {
