@@ -1,0 +1,628 @@
+{
+  "description": "The too-far flag: { v: 1, terminal, way: walk | bike, takenAt }, the one short value the app saves for the surfaces that never see a location (docs/domain/travel-time.md \"The too-far flag\"). It holds no coordinates and no distance. read: tooFarFromFlag(flag, terminal, mode, now) → { mode, until, demo } | null, where terminal and mode are the surface's own (the trip's FROM and the way of getting there for it). It is non-null only when flag.v is 1, flag.way is walk or bike, flag.terminal is the terminal, flag.way is the mode, takenAt is not more than 5 s after now, and now < takenAt + 10 minutes (so a flag exactly 10 minutes old is stale). until = takenAt + 10 minutes, demo both false. liveActivityEnds: a Live Activity counting down to a sailing from this terminal in this way ends when the read is non-null (it is never brought back by itself). surfaces: the scenario's board, plan and now with its `tooFar` input replaced by the read, answer exactly as the scenario named by `like` expects (the answer, rows and text). write: nextTooFarFlag(prev, { locationOn, terminal, mode, tooFar, now }) → keep | clear | write { flag }: location off clears a saved flag; a too-far answer for a walk or bike writes the flag with takenAt = now to the whole second, but leaves a flag for the same terminal and way taken under 60 s ago alone (the first instant it is 60 s old it is written again); any other answer clears a flag that names this terminal and keeps one that names another.",
+  "read": [
+    {
+      "id": "fresh-walk",
+      "note": "Taken 61 s ago: counts until 8:31:00.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "walk",
+        "until": "2026-12-07T20:31:00-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "taken-now",
+      "note": "Taken this second.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:22:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "walk",
+        "until": "2026-12-07T20:32:00-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "fresh-bike",
+      "note": "The same by bike: ten minutes whatever the way (a fix counts 90 s, the flag 600 s).",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "bike",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "bike",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "bike",
+        "until": "2026-12-07T20:31:00-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "one-second-short-of-ten-minutes",
+      "note": "Taken 9 min 59 s ago: still counts, until 8:22:01.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:12:01-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "walk",
+        "until": "2026-12-07T20:22:01-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "exactly-ten-minutes",
+      "note": "Taken exactly 10 min ago: stale (until is now), so the usual answer shows.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:12:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "older",
+      "note": "Taken at 8:00: stale.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:00:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "five-seconds-ahead",
+      "note": "Taken 5 s after now: within the clock's tolerance, counts.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:22:05-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "walk",
+        "until": "2026-12-07T20:32:05-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "beyond-the-tolerance",
+      "note": "Taken 5.001 s after now: not believed.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:22:05.001-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "another-terminal",
+      "note": "The flag names Alameda Seaplane; the surface follows the Ferry Building: ignored.",
+      "flag": {
+        "v": 1,
+        "terminal": "alameda-seaplane",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "the-other-end-of-the-trip",
+      "note": "The same flag, for the surface whose FROM is Alameda Seaplane: counts.",
+      "flag": {
+        "v": 1,
+        "terminal": "alameda-seaplane",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "alameda-seaplane",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": {
+        "mode": "walk",
+        "until": "2026-12-07T20:31:00-08:00",
+        "demo": {
+          "table": false,
+          "location": false
+        }
+      },
+      "liveActivityEnds": true
+    },
+    {
+      "id": "another-way",
+      "note": "The flag says walk; this terminal's way for the surface is bike: ignored.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "bike",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "a-drive",
+      "note": "The surface's way is drive: never too far.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "drive",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "bus-or-another-way",
+      "note": "The surface's way is the rider's own minutes (no mode): ignored.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": null,
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "a-drive-flag",
+      "note": "A flag that names drive is not one this reader knows: ignored.",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "drive",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "drive",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "a-later-version",
+      "note": "v 2: a build that doesn't know it ignores it.",
+      "flag": {
+        "v": 2,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    },
+    {
+      "id": "no-flag",
+      "note": "Nothing saved: the usual answer.",
+      "flag": null,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "expect": null,
+      "liveActivityEnds": false
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "fresh-walk-says-too-far",
+      "note": "A widget, the watch or the tile for the Ferry Building trip on foot, with a flag taken 61 s ago: the app's too-far answer.",
+      "scenario": "too-far-walk",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "like": "too-far-walk"
+    },
+    {
+      "id": "fresh-bike-says-too-far",
+      "note": "By bike.",
+      "scenario": "too-far-bike",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "bike",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "mode": "bike",
+      "now": "2026-12-07T20:22:00-08:00",
+      "like": "too-far-bike"
+    },
+    {
+      "id": "woodstock-dock-wording",
+      "note": "Woodstock's water shuttle: the hint says the dock. Its flag is its own (a Woodstock app group), here with the shuttle's terminal.",
+      "scenario": "too-far-dock",
+      "flag": {
+        "v": 1,
+        "terminal": "alameda-bohol-circle",
+        "way": "walk",
+        "takenAt": "2026-12-08T17:09:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-08T17:10:00-08:00",
+      "like": "too-far-dock"
+    },
+    {
+      "id": "exactly-ten-minutes-says-the-usual-time",
+      "note": "Taken exactly 10 min ago: the usual answer, the one `too-far-fix-expired` expects at this instant.",
+      "scenario": "too-far-walk",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:12:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "like": "too-far-fix-expired"
+    },
+    {
+      "id": "another-terminal-says-the-usual-time",
+      "note": "The flag names Alameda Seaplane: ignored.",
+      "scenario": "too-far-walk",
+      "flag": {
+        "v": 1,
+        "terminal": "alameda-seaplane",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "like": "too-far-fix-expired"
+    },
+    {
+      "id": "another-way-says-the-usual-time",
+      "note": "The flag says bike, the surface walks: ignored.",
+      "scenario": "too-far-walk",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "bike",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-07T20:22:00-08:00",
+      "like": "too-far-fix-expired"
+    },
+    {
+      "id": "before-the-horizon-says-the-usual-time",
+      "note": "A fresh flag, but the usual answer's boat is more than 90 minutes away: the usual time answers, as in the app.",
+      "scenario": "too-far-before-the-horizon",
+      "flag": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T18:04:00-08:00"
+      },
+      "mode": "walk",
+      "now": "2026-12-07T18:04:30-08:00",
+      "like": "too-far-before-the-horizon"
+    }
+  ],
+  "write": [
+    {
+      "id": "first-too-far",
+      "note": "A too-far answer with nothing saved: write, to the whole second.",
+      "prev": null,
+      "now": "2026-12-07T20:22:00.500-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "write",
+        "flag": {
+          "v": 1,
+          "terminal": "sf-ferry-building",
+          "way": "walk",
+          "takenAt": "2026-12-07T20:22:00-08:00"
+        }
+      }
+    },
+    {
+      "id": "too-far-again-soon",
+      "note": "The same terminal and way, saved 30 s ago: leave it.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:30-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "id": "too-far-again-at-59-seconds",
+      "note": "Saved 59 s ago: leave it.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:01-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "id": "too-far-again-at-60-seconds",
+      "note": "Saved 60 s ago: write again.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:00-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "write",
+        "flag": {
+          "v": 1,
+          "terminal": "sf-ferry-building",
+          "way": "walk",
+          "takenAt": "2026-12-07T20:22:00-08:00"
+        }
+      }
+    },
+    {
+      "id": "too-far-in-another-way",
+      "note": "Saved for walk, the answer is too far to bike: write for bike.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:50-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "bike",
+      "tooFar": true,
+      "expect": {
+        "action": "write",
+        "flag": {
+          "v": 1,
+          "terminal": "sf-ferry-building",
+          "way": "bike",
+          "takenAt": "2026-12-07T20:22:00-08:00"
+        }
+      }
+    },
+    {
+      "id": "too-far-from-another-terminal",
+      "note": "Saved for Alameda Seaplane, the answer is too far for the Ferry Building: write the new one (one flag).",
+      "prev": {
+        "v": 1,
+        "terminal": "alameda-seaplane",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:50-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "write",
+        "flag": {
+          "v": 1,
+          "terminal": "sf-ferry-building",
+          "way": "walk",
+          "takenAt": "2026-12-07T20:22:00-08:00"
+        }
+      }
+    },
+    {
+      "id": "saved-from-the-future",
+      "note": "A saved flag taken after now (a clock moved back): write again.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:23:00-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": true,
+      "expect": {
+        "action": "write",
+        "flag": {
+          "v": 1,
+          "terminal": "sf-ferry-building",
+          "way": "walk",
+          "takenAt": "2026-12-07T20:22:00-08:00"
+        }
+      }
+    },
+    {
+      "id": "too-far-by-drive-never",
+      "note": "A way that is never too far (drive): nothing is written.",
+      "prev": null,
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "drive",
+      "tooFar": true,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "id": "no-longer-too-far",
+      "note": "The answer isn't too far for the terminal the flag names (the rider moved, or chose another way): clear.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:50-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": false,
+      "expect": {
+        "action": "clear"
+      }
+    },
+    {
+      "id": "not-too-far-elsewhere",
+      "note": "The answer isn't too far for another terminal: the flag for this one stays.",
+      "prev": {
+        "v": 1,
+        "terminal": "alameda-seaplane",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:50-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": false,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "id": "nothing-to-clear",
+      "note": "Not too far and nothing saved.",
+      "prev": null,
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": true,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": false,
+      "expect": {
+        "action": "keep"
+      }
+    },
+    {
+      "id": "location-off",
+      "note": "Location turned off: clear whatever is saved.",
+      "prev": {
+        "v": 1,
+        "terminal": "sf-ferry-building",
+        "way": "walk",
+        "takenAt": "2026-12-07T20:21:50-08:00"
+      },
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": false,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": false,
+      "expect": {
+        "action": "clear"
+      }
+    },
+    {
+      "id": "location-off-nothing-saved",
+      "note": "Location off and nothing saved.",
+      "prev": null,
+      "now": "2026-12-07T20:22:00-08:00",
+      "locationOn": false,
+      "terminal": "sf-ferry-building",
+      "mode": "walk",
+      "tooFar": false,
+      "expect": {
+        "action": "keep"
+      }
+    }
+  ]
+}
