@@ -101,6 +101,8 @@
   None of it is ever stored, backed up, restored, logged, sent, or put into
   a URL, share link, widget, notification, Live Activity or telemetry. How
   this is enforced: [In memory only](#in-memory-only-how-it-is-enforced).
+  The one thing the app derives from it for those surfaces is the
+  [too-far flag](#the-too-far-flag), below.
   **An active trip only (WhenBoat on iPhone and Android):** during a trip the rider started with On my way, the engine's
   claim (an enum and its sentences), the roll reasons and whether location
   ended at the terminal or on the last boat go into the Live Activity's
@@ -124,6 +126,26 @@
   - With the sailing and the alert time, those minutes say roughly how far
     from the terminal the rider was when they set the alert. A typed number
     says the same.
+- **One location-derived flag can be stored.** When the main screen says
+  `Too far to walk from here`, the app saves **a terminal, a way (walk or
+  bike) and a time**: `too far to walk to terminal sf-ferry-building as of
+  8:22`. It holds no coordinates, no distance, no accuracy and no fix time.
+  It exists so the surfaces that never see a location can say the same
+  thing for 10 minutes ([The too-far flag](#the-too-far-flag)).
+  - Apple: `too-far-flag.json` in the App Group container beside the
+    decision, excluded from backups; sent to the rider's own paired watch
+    with the decision (WatchConnectivity, never a server), which keeps its
+    own copy outside backups.
+  - Android: `too-far-flag.json` under `noBackupFilesDir` beside the
+    decision, outside Auto Backup and device transfer.
+  - WhenBoat and Woodstock each keep their own.
+  - It is overwritten on the next too-far answer, cleared as soon as the
+    app's answer for that terminal isn't too far or location is turned off,
+    and deleted with `Forget my trips` and Reset. It is never read by the
+    main screen, and it stops counting 10 minutes after its time.
+  - With the terminal and the time it says roughly that the rider was far
+    from that terminal then, and nothing else: no direction, place or
+    distance.
 - The travel table is **bundled** with the app. It is one region-wide file,
   the same bytes for everyone.
   - Location adds **no network call**, and no request is ever made or
@@ -1444,17 +1466,56 @@ fix.
 - While the screen stays up, the fix that said too far (or set the floor)
   is refreshed before it stops counting (pace/cases.json `refixAt`,
   `straightAt`), so the answer doesn't lapse into the usual time.
-- Widgets, complications, the watch, the Mac and its menu bar, Siri and
-  App Intents, Control Center, the Android tile and the Live Activity
-  before a trip never see the fix, as for every from-here basis: they
-  answer with the usual time, the answer a rider with location off gets.
-  Writing a location-derived flag to them would break
-  [What stays on the device](#what-stays-on-the-device).
+- The Mac and its menu bar never place the rider, so they never say too
+  far. Every other surface without the fix reads the
+  [flag](#the-too-far-flag) instead.
 - The rows still open the reminder sheet, and from it On my way. Near
   departure the sheet's default for today's boats starts at the straight
   line (the commute floor, `at least 116 min to the terminal`), never at
   the usual time, so it never offers the leave-by the answer dropped. The
   rider can still change the minutes, as for any boat.
+
+### The too-far flag
+
+**Rule: a surface that never sees a location says `Too far to walk` only
+while the app has said so in the last 10 minutes, and otherwise gives the
+usual answer.** It is pinned by `flag/cases.json`.
+
+The value is `{ v: 1, terminal, way: walk | bike, takenAt }`.
+
+- **Written** by the app after each answer for the main screen (WhenBoat and
+  Woodstock, iPhone and Android), only for the live data:
+  - the answer is `tooFar` for the shown FROM and the rider's way: write
+    `takenAt = now` (whole seconds), but leave a flag for the same terminal
+    and way that is under 60 s old alone;
+  - the answer is not too far for the terminal the flag names: clear it
+    (another terminal's flag stays);
+  - location is off: clear it.
+  `nextTooFarFlag` is the rule. The main screen's answer never reads the
+  flag.
+- **Read** by `tooFarFromFlag(flag, terminal, mode, now)`, where `terminal`
+  is the surface's FROM and `mode` the way it follows for that terminal
+  (the terminal's own way, else the default; none for Drive and `Bus or
+  another way`). It gives `plan.tooFar = { mode, until: takenAt + 10 min,
+  demo: none }` only when the version is 1, the flag names this terminal and
+  this way, `takenAt` is not more than 5 s ahead of now, and `now <
+  until`: a flag exactly 10 minutes old is stale. Anything else gives the
+  usual answer (invariant 4).
+- The engine then applies it as for a fix: the same `tooFar` state,
+  headline, hint and rows ([the answer](#too-far-the-answer-pinned-by-the-too-far--scenarios)),
+  decided on the usual time's boat, so a boat beyond the 90-minute horizon
+  keeps its leave time.
+
+What each surface shows while the flag is fresh:
+
+| Surface | Shows |
+|---|---|
+| Home and Lock Screen widgets, complications (Apple), Android widget and Quick Settings tile | The short headline `Too far to walk` (`answer.tooFarShort.*`) where the leave time was; the hint under it (Apple: the third line; Android: the detail line); no ferry line, no leave time, no sailing to remind; the large widget's rows give departures and arrivals only. They reload when the flag stops counting. |
+| Watch app | The app's too-far answer (full headline, hint, rows). It gets the flag from the phone with the decision. |
+| Siri and App Shortcuts | The engine's spoken sentence (`Too far to walk from here. Pick another way to the terminal, or switch direction.`). |
+| Live Activity (iPhone) and the live countdown (Android) | The countdown for a boat from that terminal in that way **ends**: it never counts down to a leave time the flag says can't be made. The leave alert stays armed, and the countdown isn't started again for that boat. A trip the rider started with On my way is left alone. |
+
+A different terminal or way ignores the flag, and the Mac never has one.
 
 ## Driver defaults (provisional)
 
@@ -2390,7 +2451,7 @@ Fixes are one-shot only, never continuous updates, except during that trip:
 | iPhone, iPad (WhenBoat, Woodstock) | yes | **Permission:** When In Use only (never Always). WhenBoat adds `UIBackgroundModes` `location`, `CLBackgroundActivitySession` and `CLLocationUpdate.liveUpdates`, used only during a trip the rider started with On my way, on iPhone (never iPad), in `CoreLocationProvider` only. `NSLocationWhenInUseUsageDescription` in each target (draft: "WhenBoat uses your location on this device to estimate how long it takes you to get to the terminal. WhenBoat never sends or saves your location." Woodstock says "Woodstock" and "dock"). **Request:** `CLLocationManager.requestLocation()`, under `#if os(iOS)` in the app targets only, behind a protocol injected like `WBClock`; a reading from before the ask is skipped and one more `requestLocation()` follows a second later (until a new reading or the timeout), as the web's `maximumAge: 0`. **Accuracy:** walk asks `kCLLocationAccuracyNearestTenMeters`, because waterfront Wi-Fi is sparse and a cell fix would be `rough` exactly where barriers matter; drive asks `kCLLocationAccuracyHundredMeters`; a `rough` result gets one retry at `kCLLocationAccuracyBest` (not checked how often it's needed), and so does, when finding the terminal (the commute model's `nearHold`), a result over `precise` (30 m) near close terminals, which the near hold would count for nothing (2026-12-07, parity with Android's walk request); far from close terminals the first result decides. The more accurate of the two is the fix (the first when the retry is rougher or brings nothing); each request keeps its own 15 s timeout. WhenBoatKit gets plain numbers and never imports CoreLocation. No `NSLocationDefaultAccuracyReduced`, and no temporary full accuracy in v1. **Grant states:** "Allow Once" works for that visit, and when the grant lapses the toggle turns itself off (never re-prompt). Denied: the toggle stays on and shows the status row. After a restore on a new device the toggle comes back but the permission doesn't, so the status row shows. **Known limitation (built, v1):** an Allow Once grant that lapses while the app isn't running isn't noticed after the relaunch (iOS then reports "not determined" to a process that never saw the grant), so the toggle stays on with `Location is off for WhenBoat` (or Woodstock) instead of turning itself off; it never prompts. |
 | Android phones (both flavors) | yes | **Permission:** manifest `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, requested together from the toggle. Never `ACCESS_BACKGROUND_LOCATION`. No location foreground service, except one of type `location` while a WhenBoat trip the rider started runs (Woodstock's manifest removes it). `uses-feature` `android.hardware.location.gps` and `.network` with `required="false"`. **Request:** one update request, `LocationManagerCompat.requestLocationUpdates` (androidx.core 1.18, already shipped), with no Play services. A walk's request ends with the first reading taken after the ask that is within the engine's `precise` (30 m, `PRECISE_ACCURACY_METERS`); without one by the 15 s timeout the most accurate new reading is the fix. Apple gets there with one retry at best instead: after a `rough` fix, and, finding the terminal, after one over 30 m near close terminals; Android waits for 30 m on every walk request, even far from close terminals. A drive's request ends with its first new reading. A new reading with no accuracy ends either request (as Apple's `noFix`) with the most accurate one kept so far, or none. A reading from before the ask (the platform's cache) is never a fix, as the web's `maximumAge: 0`; `getCurrentLocation` (no longer used) returned a last location under 30 s old, so the confirming fix was the first reading again (versionCode 3's `Couldn't find you just now`). Provider: walk takes `fused` if present, else `gps`, else `network`; drive takes `fused`, else `network`, else `gps`. Whether fused quality can be set without Play services is not checked. When location is off, send the rider to settings. "Only this time" works like Allow Once. **Play:** the precise-location declaration, per the "Minimum Scope" policy, opens in December 2026 and is mandatory from 2027-01-27. This was read through a fetch summary, so the wording, and whether it applies at targetSdk 36, are not checked. The location button comes with targetSdk 37. |
 | Web board (whenboat.app) | **yes** | **Permission:** the browser's geolocation permission, on whenboat.app only (`Permissions-Policy: geolocation=(self)`); whenboat.com keeps `geolocation=()` and never asks. Secure contexts only: without `isSecureContext` and `navigator.geolocation` the section isn't shown. **Request:** `getCurrentPosition({ enableHighAccuracy: true, timeout: 15000, maximumAge: 0 })`, behind a provider interface with an injected clock (`web/src/lib/client/location.ts`). Only the switch's tap (and, in Settings, `Use my location`) may raise the browser's prompt: the call is made synchronously inside that tap. Every other fix (on show, at the re-fix time, a new route) is taken only while the Permissions API says `granted`, never on `prompt` or unknown. **Table:** the board's own `/data/sfbay-travel.deflate`, read for location only while the switch is on (also fetched once per page load with the switch off, for the directions link's point: [directions.md](../design/directions.md#web-board)), kept in page memory and the browser's HTTP cache (a day). **Grant states:** browsers have no precise/approximate grant, so a coarse fix (iOS Precise Location off, desktop IP or Wi-Fi location) is `rough`: no `Precise Location is off` row, and `no estimate from here` near departure. Denied (also a policy block): the switch stays on with `Location is off for WhenBoat` and a web line instead of `Open Settings` (a page can't open site settings). `prompt` after a reload (Safari reports `prompt` until the page uses the API; Chrome's "Allow this time" and Firefox's temporary grant lapse to it) doesn't turn the switch off, because `prompt` doesn't prove a lapse: no automatic fix, the main screen stays typed, and Settings shows `Not using your location yet` with `Use my location` (draft copy, owner to confirm) whenever the grant isn't `granted` (`prompt`, unknown, a dismissed prompt, a temporary grant the browser still reports as `prompt`) and there's no usable band for the route on screen. A no from the browser while it reports `granted` (the device or the browser blocking location) shows `Location is off for WhenBoat` with the help line, never `Use my location`. **Switch:** saved as it's switched, as in the apps; the rest of the dialog waits for Save. **Open (owner decision, not checked on real devices):** if Safari really reports `prompt` on every new visit, an iPhone rider gets no estimate on a visit until they open Settings and tap `Use my location`, since the main screen never nags; options are a one-tap affordance near departure or a Settings line saying the browser asks again each visit. **Memory:** a reload or a closed tab is process death; a hidden page never starts a fix and drops a pending one's result. |
-| Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception:** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. |
+| Mac, Apple Watch, widgets, Lock Screen, Live Activity, complications, Quick Settings tile, menu bar, App Intents, Siri, Shortcuts, Control Center | never in v1, with one exception | Typed minutes. The Mac app reads only the table's terminal facts (the driver defaults and the directions points), never with a position. **Exception:** the Live Activity (and the watch's and CarPlay's mirrors of it) and the Android trip notification show the engine's claim during a WhenBoat trip the rider started; they never receive a fix, a band or a position. The widgets, watch, Siri, the Live Activity and the tile also read the [too-far flag](#the-too-far-flag) (a terminal, a way and a time). |
 
 Store labels:
 
