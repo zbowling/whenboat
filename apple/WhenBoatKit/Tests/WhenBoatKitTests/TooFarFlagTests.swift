@@ -66,7 +66,7 @@ struct TooFarFlagFixtureTests {
         let got = TooFarFlag.next(
             Fixtures.flag(c["prev"]), locationOn: c["locationOn"] as! Bool, terminal: c["terminal"] as! String,
             mode: (c["mode"] as? String).flatMap(TravelMode.init(rawValue:)), tooFar: c["tooFar"] as! Bool,
-            now: try #require(Fixtures.date(c["now"])).addingTimeInterval((c["nowMs"] as? Double ?? 0) / 1000))
+            now: try #require(Fixtures.date(c["now"])))
         let e = c["expect"] as! [String: Any]
         switch e["action"] as! String {
         case "keep": #expect(got == .keep, "\(id)")

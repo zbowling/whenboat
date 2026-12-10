@@ -46,7 +46,7 @@ describe("nextTooFarFlag", () => {
         terminal: c.terminal,
         mode: c.mode,
         tooFar: c.tooFar,
-        now: parseInstant(c.now) + (c.nowMs ?? 0),
+        now: parseInstant(c.now),
       });
       const e = c.expect;
       expect(got).toEqual(e.flag ? { ...e, flag: { ...e.flag, takenAt: parseInstant(e.flag.takenAt) } } : e);

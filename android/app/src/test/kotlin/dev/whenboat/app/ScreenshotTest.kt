@@ -41,6 +41,7 @@ import dev.whenboat.app.ui.SettingsScreen
 import dev.whenboat.app.ui.SheetState
 import dev.whenboat.app.ui.SheetView
 import dev.whenboat.app.ui.TimetableScreen
+import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.theme.WB
@@ -50,6 +51,8 @@ import dev.whenboat.app.ui.widgetUiState
 import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.ReminderSound
+import dev.whenboat.core.engine.TooFarFlag
+import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
 import org.junit.Rule
 import org.junit.Test
@@ -380,9 +383,19 @@ class ScreenshotTest {
         widthDp: Int,
         heightDp: Int,
         checkFits: Boolean = false,
+        tooFar: Boolean = false,
     ) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val state = widgetUiState(UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12))
+        val usual = UiInputs(Demo.snapshot(), Demo.settings, emptyList(), Demo.now, "America/Los_Angeles", ClockFormat.H12)
+        // The app's too-far flag, taken a minute ago for the trip's terminal (travel-time.md "The too-far flag").
+        val inputs =
+            if (tooFar) {
+                val from = mainUiState(usual, null).route!!.from.id
+                usual.copy(trips = TripsInputs(tooFarFlag = TooFarFlag(from, TravelMode.Walk, Demo.now.minusSeconds(60))))
+            } else {
+                usual
+            }
+        val state = widgetUiState(inputs)
         val parent = FrameLayout(context)
         val view =
             if (layout == R.layout.widget_preview) {
@@ -483,6 +496,11 @@ class ScreenshotTest {
     @Test fun widgetMedium() = widget("widget_medium", R.layout.widget_medium, 330, 170)
 
     @Test fun widgetSmall() = widget("widget_small", R.layout.widget_small, 170, 170)
+
+    /** Too far to walk: the short headline and the hint, no leave time, no ferry line (the app's flag, fresh). */
+    @Test fun widgetSmallTooFar() = widget("widget_small_too_far", R.layout.widget_small, 170, 170, checkFits = true, tooFar = true)
+
+    @Test fun widgetMediumTooFar() = widget("widget_medium_too_far", R.layout.widget_medium, 330, 170, checkFits = true, tooFar = true)
 
     @Test fun widgetPickerPreview() = widget("widget_preview", R.layout.widget_preview, 170, 170)
 
