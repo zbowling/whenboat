@@ -21,15 +21,15 @@ extension AppModel {
         case .keep:
             return
         case .clear:
-            tooFarFlagStore.remove()
-            savedTooFarFlag = nil
+            tooFarFlagFile.remove()
+            tripScreen.savedFlag = nil
         case .write(let flag):
-            tooFarFlagStore.save(flag)
-            savedTooFarFlag = flag
+            tooFarFlagFile.save(flag)
+            tripScreen.savedFlag = flag
         }
         reloadWidgets()
         #if os(iOS) && !WOODSTOCK
-        WatchBridge.shared.push(tooFarFlag: savedTooFarFlag)
+        WatchBridge.shared.push(tooFarFlag: tripScreen.savedFlag)
         #endif
         #if os(iOS)
         // A countdown for this terminal and way ends (or is left alone once the flag is cleared).
@@ -37,9 +37,23 @@ extension AppModel {
         #endif
     }
 
+    /// The flag's file, found once.
+    private var tooFarFlagFile: TripFileStore<TooFarFlag> {
+        if let file = tripScreen.flagFile { return file }
+        let file = TripFiles.tooFarFlag(appGroup: config.appGroup, demo: config.demo)
+        tripScreen.flagFile = file
+        return file
+    }
+
     /// The saved flag, read once and kept.
     var tooFarFlagNow: TooFarFlag? {
-        if savedTooFarFlag == nil { savedTooFarFlag = tooFarFlagStore.load() }
-        return savedTooFarFlag
+        if tripScreen.savedFlag == nil { tripScreen.savedFlag = tooFarFlagFile.load() }
+        return tripScreen.savedFlag
+    }
+
+    /// Reset: the flag goes with the trips.
+    func resetTooFarFlag() {
+        tooFarFlagFile.remove()
+        tripScreen.savedFlag = nil
     }
 }

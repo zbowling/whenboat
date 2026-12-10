@@ -36,7 +36,8 @@ struct TooFarFlagFixtureTests {
         }
         #expect((got != nil) == (c["liveActivityEnds"] as! Bool))
         if let flag, let mode {
-            #expect(LiveActivityRun.endsForTooFar(flag, from: c["terminal"] as! String, mode: mode, now: try #require(Fixtures.date(c["now"]))) == (got != nil))
+            let now = try #require(Fixtures.date(c["now"]))
+            #expect(LiveActivityRun.endsForTooFar(flag, from: c["terminal"] as! String, mode: mode, now: now) == (got != nil))
         }
     }
 

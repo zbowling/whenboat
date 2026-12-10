@@ -36,8 +36,10 @@ export function tooFarFromFlag(
   mode: string | null,
   now: number,
 ): TooFar | null {
-  if (!flag || flag.v !== TOO_FAR_FLAG_VERSION) return null;
-  if (flag.way !== "walk" && flag.way !== "bike") return null;
+  if (flag?.v !== TOO_FAR_FLAG_VERSION) return null;
+  // A flag read from storage may carry a way this reader doesn't know.
+  const way: string = flag.way;
+  if (way !== "walk" && way !== "bike") return null;
   if (flag.terminal !== terminal || flag.way !== mode) return null;
   if (!Number.isFinite(flag.takenAt) || flag.takenAt > now + TOO_FAR_FLAG_FUTURE_TOLERANCE_MS) return null;
   const until = flag.takenAt + TOO_FAR_FLAG_MAX_AGE_MS;
@@ -61,8 +63,7 @@ export function nextTooFarFlag(
   if (tooFar && (mode === "walk" || mode === "bike")) {
     const age = prev ? now - prev.takenAt : Infinity;
     if (
-      prev &&
-      prev.v === TOO_FAR_FLAG_VERSION &&
+      prev?.v === TOO_FAR_FLAG_VERSION &&
       prev.terminal === terminal &&
       prev.way === mode &&
       age >= 0 &&
@@ -74,5 +75,5 @@ export function nextTooFarFlag(
       flag: { v: TOO_FAR_FLAG_VERSION, terminal, way: mode, takenAt: Math.floor(now / 1000) * 1000 },
     };
   }
-  return prev && prev.terminal === terminal ? { action: "clear" } : { action: "keep" };
+  return prev?.terminal === terminal ? { action: "clear" } : { action: "keep" };
 }

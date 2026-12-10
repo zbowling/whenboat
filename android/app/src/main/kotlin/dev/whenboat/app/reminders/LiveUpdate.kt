@@ -185,9 +185,7 @@ object LiveUpdate {
         // to a leave time the rider can't make (a trip is the rider's own); the alert stays armed, and the countdown
         // isn't started again for that boat (`end`).
         profile.trips.load()
-        if (session != null && !session.onTrip && session.dismissAt == null &&
-            tooFarFromFlag(profile.trips.tooFarFlag.value, session.fromId, TravelMode.of(session.mode), now) != null
-        ) {
+        if (session != null && endsForTooFar(profile, session, now)) {
             end(context, profile)
             session = profile.live.current()
         }
@@ -205,6 +203,16 @@ object LiveUpdate {
         }
         show(context, profile, session, reminders, clock, wallTime)
     }
+
+    /** The flag is fresh for this countdown's terminal and way, and it isn't a trip the rider started. */
+    private fun endsForTooFar(
+        profile: Profile,
+        session: LiveSession,
+        now: Instant,
+    ): Boolean =
+        !session.onTrip &&
+            session.dismissAt == null &&
+            tooFarFromFlag(profile.trips.tooFarFlag.value, session.fromId, TravelMode.of(session.mode), now) != null
 
     /** `Show on Lock Screen`: the countdown for [start], with no alert needed. Replaces any countdown but a trip. */
     suspend fun showOnLockScreen(

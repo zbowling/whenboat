@@ -2,6 +2,7 @@ package dev.whenboat.core
 
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FlagAction
+import dev.whenboat.core.engine.FlagAnswer
 import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.computeAnswer
@@ -43,9 +44,13 @@ class TooFarFlagFixtureTest(
                 }
 
         fun flag(e: JsonElement?): TooFarFlag? {
-            val o = e as? JsonObject ?: return null
-            val way = TravelMode.of(o["way"].str) ?: return null
-            return TooFarFlag(o["terminal"].str!!, way, parseInstant(o["takenAt"].str!!), o["v"]!!.jsonPrimitive.int)
+            val o = e as? JsonObject
+            val way = TravelMode.of(o?.get("way").str)
+            return if (o == null || way == null) {
+                null
+            } else {
+                TooFarFlag(o["terminal"].str!!, way, parseInstant(o["takenAt"].str!!), o["v"]!!.jsonPrimitive.int)
+            }
         }
     }
 
@@ -101,10 +106,12 @@ class TooFarFlagFixtureTest(
         val got: FlagAction =
             nextTooFarFlag(
                 flag(c["prev"]),
-                c["locationOn"]!!.jsonPrimitive.boolean,
-                c["terminal"].str!!,
-                TravelMode.of(c["mode"].str),
-                c["tooFar"]!!.jsonPrimitive.boolean,
+                FlagAnswer(
+                    c["locationOn"]!!.jsonPrimitive.boolean,
+                    c["terminal"].str!!,
+                    TravelMode.of(c["mode"].str),
+                    c["tooFar"]!!.jsonPrimitive.boolean,
+                ),
                 parseInstant(c["now"].str!!),
             )
         val e = c["expect"]!!.jsonObject

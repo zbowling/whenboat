@@ -10,14 +10,20 @@ import java.time.Instant
 
 const val TOO_FAR_FLAG_VERSION = 1
 
+private const val MAX_AGE_SECONDS = 600L
+private const val FUTURE_TOLERANCE_SECONDS = 5L
+private const val REWRITE_SECONDS = 60L
+
 /** A flag counts for this long after [TooFarFlag.takenAt]; at exactly this age it no longer does. */
-val TOO_FAR_FLAG_MAX_AGE: Duration = Duration.ofMinutes(10)
+val TOO_FAR_FLAG_MAX_AGE: Duration = Duration.ofSeconds(MAX_AGE_SECONDS)
 
 /** A flag taken later than this after now is not believed. */
-val TOO_FAR_FLAG_FUTURE_TOLERANCE: Duration = Duration.ofSeconds(5)
+val TOO_FAR_FLAG_FUTURE_TOLERANCE: Duration = Duration.ofSeconds(FUTURE_TOLERANCE_SECONDS)
 
 /** The app leaves a fresh flag for the same terminal and way alone for this long. */
-val TOO_FAR_FLAG_REWRITE: Duration = Duration.ofSeconds(60)
+val TOO_FAR_FLAG_REWRITE: Duration = Duration.ofSeconds(REWRITE_SECONDS)
+
+private val FLAG_WAYS = setOf(TravelMode.Walk, TravelMode.Bike)
 
 /** `Too far to {walk|bike} to terminal {terminal} as of {takenAt}`. [takenAt] is a whole second. */
 data class TooFarFlag(
@@ -27,6 +33,14 @@ data class TooFarFlag(
     val v: Int = TOO_FAR_FLAG_VERSION,
 ) {
     override fun toString(): String = "TooFarFlag(redacted)"
+
+    /** A version and a way this build reads. */
+    private val known: Boolean get() = v == TOO_FAR_FLAG_VERSION && way in FLAG_WAYS
+
+    internal fun names(
+        terminal: String,
+        mode: TravelMode?,
+    ): Boolean = known && this.terminal == terminal && way == mode
 }
 
 /**
@@ -40,13 +54,9 @@ fun tooFarFromFlag(
     mode: TravelMode?,
     now: Instant,
 ): TooFar? {
-    if (flag == null || flag.v != TOO_FAR_FLAG_VERSION) return null
-    if (flag.way != TravelMode.Walk && flag.way != TravelMode.Bike) return null
-    if (flag.terminal != terminal || flag.way != mode) return null
-    if (flag.takenAt.isAfter(now.plus(TOO_FAR_FLAG_FUTURE_TOLERANCE))) return null
-    val until = flag.takenAt.plus(TOO_FAR_FLAG_MAX_AGE)
-    if (now >= until) return null
-    return TooFar(flag.way, until)
+    val named = flag?.takeIf { it.names(terminal, mode) && !it.takenAt.isAfter(now.plus(TOO_FAR_FLAG_FUTURE_TOLERANCE)) }
+    val until = named?.takenAt?.plus(TOO_FAR_FLAG_MAX_AGE)
+    return if (named != null && until != null && now < until) TooFar(named.way, until) else null
 }
 
 /** The way a surface follows for a terminal: walk or bike, else none (drive, the rider's own minutes). */
@@ -67,26 +77,40 @@ sealed interface FlagAction {
     ) : FlagAction
 }
 
+/** What the main screen's answer says: whether location is on, and whether it is `tooFar` for [terminal] in [mode]. */
+data class FlagAnswer(
+    val locationOn: Boolean,
+    val terminal: String,
+    val mode: TravelMode?,
+    val tooFar: Boolean,
+)
+
 /**
  * What the app does with the saved flag after it works out the main
- * screen's answer; [tooFar] is whether that answer is `tooFar` for
- * [terminal] in [mode].
+ * screen's answer.
  */
 fun nextTooFarFlag(
     prev: TooFarFlag?,
-    locationOn: Boolean,
+    answer: FlagAnswer,
+    now: Instant,
+): FlagAction =
+    when {
+        !answer.locationOn -> if (prev != null) FlagAction.Clear else FlagAction.Keep
+        answer.tooFar && answer.mode in FLAG_WAYS -> writeUnlessFresh(prev, answer.terminal, answer.mode!!, now)
+        prev?.terminal == answer.terminal -> FlagAction.Clear
+        else -> FlagAction.Keep
+    }
+
+private fun writeUnlessFresh(
+    prev: TooFarFlag?,
     terminal: String,
-    mode: TravelMode?,
-    tooFar: Boolean,
+    mode: TravelMode,
     now: Instant,
 ): FlagAction {
-    if (!locationOn) return if (prev != null) FlagAction.Clear else FlagAction.Keep
-    if (tooFar && (mode == TravelMode.Walk || mode == TravelMode.Bike)) {
-        if (prev != null && prev.v == TOO_FAR_FLAG_VERSION && prev.terminal == terminal && prev.way == mode) {
-            val age = Duration.between(prev.takenAt, now)
-            if (!age.isNegative && age < TOO_FAR_FLAG_REWRITE) return FlagAction.Keep
-        }
-        return FlagAction.Write(TooFarFlag(terminal, mode, Instant.ofEpochSecond(now.epochSecond)))
+    val age = prev?.takeIf { it.names(terminal, mode) }?.let { Duration.between(it.takenAt, now) }
+    return if (age != null && !age.isNegative && age < TOO_FAR_FLAG_REWRITE) {
+        FlagAction.Keep
+    } else {
+        FlagAction.Write(TooFarFlag(terminal, mode, Instant.ofEpochSecond(now.epochSecond)))
     }
-    return if (prev != null && prev.terminal == terminal) FlagAction.Clear else FlagAction.Keep
 }

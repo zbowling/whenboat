@@ -75,6 +75,7 @@ import dev.whenboat.app.widget.WidgetUpdater
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.FlagAction
+import dev.whenboat.core.engine.FlagAnswer
 import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
@@ -389,31 +390,20 @@ class AppGraph(
         p: Profile,
         main: MainUiState,
     ) {
-        if (p.kind != ProfileKind.Live) return
-        val route = main.route ?: return
-        val answer = main.answer ?: return
+        val route = main.route
+        val answer = main.answer
+        if (p.kind != ProfileKind.Live || route == null || answer == null) return
         val s = p.settingsNow()
         val far = route.plan.tooFar.takeIf { answer.state == AnswerState.TooFar }
         val from = route.from.id
         val on = s.tripModel && s.useLocation && here.access.value == LocationAccess.Precise
-        val action =
-            nextTooFarFlag(
-                p.trips.tooFarFlag.value,
-                on,
-                from,
-                far?.mode ?: s.shownGettingThere(from).tooFarWay(),
-                far != null,
-                p.now(),
-            )
-        val next =
-            when (action) {
-                FlagAction.Keep -> return
-                FlagAction.Clear -> null
-                is FlagAction.Write -> action.flag
-            }
-        p.trips.setTooFarFlag(next)
-        WidgetUpdater.updateAll(app)
-        refreshLiveUpdate(p)
+        val about = FlagAnswer(on, from, far?.mode ?: s.shownGettingThere(from).tooFarWay(), far != null)
+        val action = nextTooFarFlag(p.trips.tooFarFlag.value, about, p.now())
+        if (action != FlagAction.Keep) {
+            p.trips.setTooFarFlag((action as? FlagAction.Write)?.flag)
+            WidgetUpdater.updateAll(app)
+            refreshLiveUpdate(p)
+        }
     }
 
     /** `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. */

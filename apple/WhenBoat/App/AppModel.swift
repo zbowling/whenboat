@@ -58,9 +58,6 @@ final class AppModel {
 
     @ObservationIgnored let deviceStore: TripFileStore<TripDevice>
     @ObservationIgnored let decisionStore: TripFileStore<TripDecision>
-    /// The too-far flag the surfaces without location read (`AppModel+TooFar.swift`) and the copy last saved or cleared.
-    @ObservationIgnored let tooFarFlagStore: TripFileStore<TooFarFlag>
-    @ObservationIgnored var savedTooFarFlag: TooFarFlag?
     /// The device file: whether setup was shown, the trip memory, the pick.
     var tripDevice = TripDevice()
     /// What setup shows over the main screen.
@@ -170,7 +167,6 @@ final class AppModel {
         settingsStore = SettingsStore(defaults: defaults)
         deviceStore = TripFiles.device(demo: config.demo)
         decisionStore = TripFiles.decision(appGroup: config.appGroup, demo: config.demo)
-        tooFarFlagStore = TripFiles.tooFarFlag(appGroup: config.appGroup, demo: config.demo)
         #if DEBUG
         // `-WBDemoFresh YES`: no trips, pick or decision left by an earlier run either.
         if config.demo, UserDefaults.standard.bool(forKey: "WBDemoFresh") {
@@ -555,8 +551,7 @@ final class AppModel {
         tripDevice = TripDevice()
         deviceStore.remove()
         decisionStore.remove()
-        tooFarFlagStore.remove()
-        savedTooFarFlag = nil
+        resetTooFarFlag()
         TripFiles.pendingPick(appGroup: config.appGroup, demo: config.demo).remove()
         lastDecision = nil
         tripVisit.reset()

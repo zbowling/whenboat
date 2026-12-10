@@ -587,6 +587,9 @@ struct TripScreen {
     var firstFrameTimer: Task<Void, Never>?
     /// `Now showing … to …`, held while a sheet or setup covers the main screen, and the trip it names.
     var heldAnnouncement: (words: String, pair: TripPair)?
+    /// The too-far flag's file and the copy last read, saved or cleared (`AppModel+TooFar.swift`).
+    var flagFile: TripFileStore<TooFarFlag>?
+    var savedFlag: TooFarFlag?
 }
 
 enum TripFirstFrame {

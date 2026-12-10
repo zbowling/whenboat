@@ -231,6 +231,7 @@ targets:
       - path: WhenBoat/Services/CoreLocationProvider.swift
       - path: WhenBoat/App/AppModel+Trip.swift
       - path: WhenBoat/App/AppModel+Live.swift
+      - path: WhenBoat/App/AppModel+TooFar.swift
       # Directions to the dock (docs/design/directions.md): the tap, the sheet's flow and MapKit.
       - path: WhenBoat/App/AppModel+Directions.swift
       - path: WhenBoat/Services/DirectionsOpener.swift

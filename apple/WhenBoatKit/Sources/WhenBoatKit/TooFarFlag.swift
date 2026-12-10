@@ -21,15 +21,15 @@ public struct TooFarFlag: Codable, Hashable, Sendable {
     /// Whole seconds.
     public var takenAt: Date
 
-    public init(terminal: String, way: TravelMode, takenAt: Date, v: Int = TooFarFlag.version) {
+    public init(terminal: String, way: TravelMode, takenAt: Date, v: Int = Self.version) {
         self.v = v; self.terminal = terminal; self.way = way; self.takenAt = takenAt
     }
 
     /// What a surface without location passes the answer as `plan.tooFar`:
     /// the flag when it names `terminal` and `mode`, and is fresh at `now`.
     /// Nil otherwise, so the usual answer shows (invariant 4).
-    public static func tooFar(_ flag: TooFarFlag?, terminal: String, mode: TravelMode?, now: Date) -> TooFar? {
-        guard let flag, flag.v == version, flag.way != .drive, flag.terminal == terminal, flag.way == mode else { return nil }
+    public static func tooFar(_ flag: Self?, terminal: String, mode: TravelMode?, now: Date) -> TooFar? {
+        guard let flag, flag.v == Self.version, flag.way != .drive, flag.terminal == terminal, flag.way == mode else { return nil }
         let taken = WBTime.millis(flag.takenAt)
         let nowMs = WBTime.millis(now)
         if taken > nowMs + Int64(futureTolerance * 1000) { return nil }
@@ -50,22 +50,24 @@ public struct TooFarFlag: Codable, Hashable, Sendable {
     }
 
     public enum Action: Equatable, Sendable {
-        case keep, clear, write(TooFarFlag)
+        case keep
+        case clear
+        case write(TooFarFlag)
     }
 
     /// What the app does with the saved flag after it works out the main
     /// screen's answer; `tooFar` is whether that answer is `tooFar` for `terminal` in `mode`.
     public static func next(
-        _ prev: TooFarFlag?, locationOn: Bool, terminal: String, mode: TravelMode?, tooFar: Bool, now: Date
+        _ prev: Self?, locationOn: Bool, terminal: String, mode: TravelMode?, tooFar: Bool, now: Date
     ) -> Action {
         if !locationOn { return prev == nil ? .keep : .clear }
         if tooFar, let mode, mode == .walk || mode == .bike {
-            if let prev, prev.v == version, prev.terminal == terminal, prev.way == mode {
+            if let prev, prev.v == Self.version, prev.terminal == terminal, prev.way == mode {
                 let age = now.timeIntervalSince(prev.takenAt)
                 if age >= 0, age < rewriteAfter { return .keep }
             }
             let whole = Date(timeIntervalSince1970: now.timeIntervalSince1970.rounded(.down))
-            return .write(TooFarFlag(terminal: terminal, way: mode, takenAt: whole))
+            return .write(Self(terminal: terminal, way: mode, takenAt: whole))
         }
         return prev?.terminal == terminal ? .clear : .keep
     }
