@@ -49,6 +49,12 @@ export interface CommuteNow {
   hereBand: PaceBand | null;
   /** Beyond the walk table (the walk setting, no usable walk band): the usable drive band, else null. */
   beyondWalkDrive: PaceBandMinutes | null;
+  /**
+   * Near departure with no usable band in the rider's way: the straight line
+   * from a fresh fix at the way's fastest pace (travel.ts `straightFromHere`),
+   * which the basis never goes below. Null or absent: none.
+   */
+  straightMinutes?: number | null;
   /** near.ts `atTerminal` for the current fix, or null. */
   atTerminal: string | null;
   /**
@@ -117,16 +123,22 @@ export function commutePlan(now: CommuteNow): Plan {
       footnote: fromBand && estimate ? estimate : usualFootnote,
       heldFootnote: estimate,
     };
-  } else if (now.beyondWalkDrive) {
-    // No walk estimate: the usual time, raised to the drive figure when that is longer. It can only add time.
-    const b = beyondWalkBasis({ usual: T, driveBand: now.beyondWalkDrive, pace });
-    if (b.source === "driveFloor")
-      commute = {
-        ...commute,
-        basisMinutes: b.minutes,
-        basisDrives: true,
-        footnote: { kind: "driveFloor", minutes: b.minutes },
-      };
+  } else {
+    // No estimate in the rider's way: the usual time, raised to the drive figure (walk) or the straight line when
+    // either is longer. Both can only add time.
+    if (now.beyondWalkDrive) {
+      const b = beyondWalkBasis({ usual: T, driveBand: now.beyondWalkDrive, pace });
+      if (b.source === "driveFloor")
+        commute = {
+          ...commute,
+          basisMinutes: b.minutes,
+          basisDrives: true,
+          footnote: { kind: "driveFloor", minutes: b.minutes },
+        };
+    }
+    const line = now.straightMinutes ?? null;
+    if (line !== null && line > commute.basisMinutes)
+      commute = { ...commute, basisMinutes: line, footnote: { kind: "driveFloor", minutes: line } };
   }
   return {
     accessMinutes: T,

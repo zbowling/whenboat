@@ -484,7 +484,9 @@ const REFIX_LEAD_MS = 45_000;
  * (beyond the walk table, the drive band whose floor it uses), and before a
  * gate fix with no band goes stale. Bus or another way refreshes only the
  * gate; Bike refreshes its own band only (no walk or drive band stands in).
- * Null: none is due.
+ * A fix with no band in the setting's way but a straight line (too far, or
+ * the straight-line floor: `straightAt`) is refreshed before it stops
+ * counting too. Null: none is due.
  */
 export function refixAt(args: {
   setting: string;
@@ -492,6 +494,7 @@ export function refixAt(args: {
   driveBand: { observedAt: number; hiMinutes: number } | null;
   bikeBand?: { observedAt: number; hiMinutes: number } | null;
   gateFixAt: number | null;
+  straightAt?: number | null;
 }): number | null {
   const { setting, walkBand, driveBand, gateFixAt } = args;
   const bikeBand = args.bikeBand ?? null;
@@ -510,6 +513,8 @@ export function refixAt(args: {
               ? { band: driveBand, mode: "drive" }
               : null;
     if (used) dues.push(used.band.observedAt + MAX_AGE_MS[used.mode] - REFIX_LEAD_MS);
+    const straightAt = args.straightAt ?? null;
+    if (straightAt !== null && known !== "other") dues.push(straightAt + MAX_AGE_MS[known] - REFIX_LEAD_MS);
   }
   if (gateFixAt !== null) dues.push(gateFixAt + MAX_AGE_MS.walk - REFIX_LEAD_MS);
   return dues.length ? Math.min(...dues) : null;

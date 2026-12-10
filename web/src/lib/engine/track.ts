@@ -183,7 +183,10 @@ export function track(args: {
   const W = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes);
   const leaving = answer.state === "leave" || answer.state === "leaveNow";
   const rest =
-    answer.state === "expired" || answer.state === "unverified" || (leaving && board.schedule.coverage === null);
+    answer.state === "expired" ||
+    answer.state === "unverified" ||
+    answer.state === "tooFar" ||
+    (leaving && board.schedule.coverage === null);
   if (rest)
     return {
       mode: "rest",
@@ -547,7 +550,10 @@ export function continuum(args: {
     captionWidest: captionWidest(lang, noun),
   };
   const rest =
-    answer.state === "expired" || answer.state === "unverified" || (leaving && board.schedule.coverage === null);
+    answer.state === "expired" ||
+    answer.state === "unverified" ||
+    answer.state === "tooFar" ||
+    (leaving && board.schedule.coverage === null);
   if (rest) return { mode: "rest", ...base, buoyMinutes: null, boats: [], marks: [], nextChange: null };
 
   const all = evaluateBoard(board, now, plan, here);

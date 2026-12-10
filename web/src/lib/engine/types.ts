@@ -153,9 +153,23 @@ export interface PlanCommute {
   suppressReach: boolean;
 }
 
+/**
+ * A fresh, accurate fix says the from-terminal is out of this way's reach
+ * (travel.ts `straightFromHere`; docs/domain/travel-time.md "Too far from
+ * here"). In memory only, like the fix: never stored or sent.
+ */
+export interface TooFar {
+  mode: "walk" | "bike";
+  /** Epoch ms: the fix stops counting (its observedAt + maxAge + 1 ms). */
+  until: number;
+  demo: { table: boolean; location: boolean };
+}
+
 export interface Plan {
   /** With `commute`: the usual time to the from-terminal. */
   commute?: PlanCommute | null;
+  /** Near departure, today's boats get no leave time: `Too far to walk from here`. */
+  tooFar?: TooFar | null;
   accessMinutes: number;
   marginMinutes: number;
   placeLabel: string | null;
@@ -177,7 +191,15 @@ export interface Plan {
 
 export type Clock = "h12" | "h24";
 
-export type AnswerState = "leave" | "leaveNow" | "noMoreToday" | "noServiceToday" | "expired" | "unverified";
+export type AnswerState =
+  | "leave"
+  | "leaveNow"
+  | "noMoreToday"
+  | "noServiceToday"
+  | "expired"
+  | "unverified"
+  /** The from-terminal is out of the way's reach from where the rider is: no leave time (`plan.tooFar`). */
+  | "tooFar";
 
 export interface AnswerText {
   headline: string;

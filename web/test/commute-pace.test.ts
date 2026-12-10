@@ -243,6 +243,7 @@ describe("pace fixtures: refixAt", () => {
         driveBand: b(c.driveBand),
         bikeBand: b(c.bikeBand ?? null),
         gateFixAt: inst(c.gateFixAt),
+        straightAt: inst(c.straightAt ?? null),
       }),
     ).toBe(inst(c.expect)),
   );

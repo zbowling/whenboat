@@ -22,11 +22,12 @@ import {
   isqrt,
   layerGrid,
   planLine,
+  straightFromHere,
   travelBand,
   type TravelTable,
 } from "../src/lib/engine/travel";
 import type { FootnoteSegment, RowStatus } from "../src/lib/engine/types";
-import { loadJSON, scenarioIds } from "./fixtures";
+import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 const inst = (s: string | null) => (s === null ? null : parseInstant(s));
 
@@ -51,7 +52,7 @@ describe("golden leave-time scenarios", () => {
         const a = computeAnswer({
           board: sc.board,
           now: parseInstant(sc.now),
-          plan: sc.plan,
+          plan: scenarioPlan(sc),
           deviceTimeZone: sc.deviceTimeZone,
           clock,
           here: hereIn(sc.here),
@@ -474,6 +475,19 @@ describe("travel time from where you are", () => {
         previous: bandIn(c.previous),
       });
       expect(r).toEqual({ off: c.expect.off, band: c.expect.band && bandIn(c.expect.band) });
+    });
+  }
+
+  for (const c of doc.straight.cases) {
+    it(`straight: ${c.id}`, () => {
+      const r = straightFromHere({
+        table: c.table === null ? null : tables[c.table]!,
+        terminal: c.terminal,
+        mode: c.mode,
+        fix: { ...c.fix, observedAt: parseInstant(c.fix.observedAt) },
+        now: parseInstant(c.now),
+      });
+      expect(r).toEqual(c.expect && { ...c.expect, observedAt: parseInstant(c.expect.observedAt) });
     });
   }
 

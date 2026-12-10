@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   directionsCoordinate,
+  directionsHidden,
   directionsLink,
   directionsPoint,
   directionsWords,
@@ -18,6 +19,13 @@ describe("directions: the point", () => {
   for (const c of doc.points.cases as Json[])
     it(c.id, () => {
       expect(directionsPoint(c.layers, c.gettingThere)).toEqual(c.expect);
+    });
+});
+
+describe("directions: when the button hides", () => {
+  for (const c of doc.hidden.cases as Json[])
+    it(c.id, () => {
+      expect(directionsHidden(c.gettingThere, c.location, c.hereBand)).toBe(c.expect);
     });
 });
 

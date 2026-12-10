@@ -19,7 +19,7 @@ import {
   voiceSentences,
   WHICH_WAY,
 } from "../src/lib/engine/voice";
-import { loadJSON } from "./fixtures";
+import { loadJSON, scenarioPlan } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
@@ -47,7 +47,7 @@ describe("l10n/cases.json", () => {
         const a = computeAnswer({
           board: sc.board,
           now: parseInstant(sc.now),
-          plan: sc.plan,
+          plan: scenarioPlan(sc),
           deviceTimeZone: sc.deviceTimeZone,
           clock: c.clock,
           here,

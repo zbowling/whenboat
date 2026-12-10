@@ -17,7 +17,7 @@ import {
 } from "../src/lib/engine/track";
 import type { Here } from "../src/lib/engine/travel";
 import type { Clock } from "../src/lib/engine/types";
-import { loadJSON, scenarioIds } from "./fixtures";
+import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
@@ -38,8 +38,15 @@ const hereIn = (h: Json): Here | null =>
 function run(sc: Json, clock: Clock) {
   const now = parseInstant(sc.now);
   const here = hereIn(sc.here);
-  const answer = computeAnswer({ board: sc.board, now, plan: sc.plan, deviceTimeZone: sc.deviceTimeZone, clock, here });
-  return { now, answer, track: track({ answer, board: sc.board, plan: sc.plan, now, clock, here }) };
+  const answer = computeAnswer({
+    board: sc.board,
+    now,
+    plan: scenarioPlan(sc),
+    deviceTimeZone: sc.deviceTimeZone,
+    clock,
+    here,
+  });
+  return { now, answer, track: track({ answer, board: sc.board, plan: scenarioPlan(sc), now, clock, here }) };
 }
 
 /** Compares a track with its expectation: integers and instants exactly, fractions within 0.00005. */

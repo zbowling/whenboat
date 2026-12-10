@@ -16,14 +16,14 @@ import { parseInstant } from "../src/lib/engine/time";
 import type { Band, Here } from "../src/lib/engine/travel";
 import { assumptions, departedRow, footnoteParts, nextChange, rowsFor, upcoming } from "../src/lib/client/model";
 import type { Mode } from "../src/lib/client/prefs";
-import { loadJSON, scenarioIds } from "./fixtures";
+import { loadJSON, scenarioIds, scenarioPlan } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
 
 const all = scenarioIds().map((id) => loadJSON<Json>(`scenarios/${id}.json`));
 /** The scenarios without location. */
-const typed = all.filter((sc) => sc.here === null);
+const typed = all.filter((sc) => sc.here === null && sc.tooFar === null);
 
 const bandIn = (b: Json): Band | null => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
 const hereIn = (h: Json): Here | null =>
@@ -40,7 +40,7 @@ const answerFor = (sc: Json, clock: "h12" | "h24", now = parseInstant(sc.now)) =
   computeAnswer({
     board: sc.board,
     now,
-    plan: sc.plan,
+    plan: scenarioPlan(sc),
     deviceTimeZone: sc.deviceTimeZone,
     clock,
     here: hereIn(sc.here),
@@ -233,7 +233,7 @@ describe("the board's footnote is the engine's segments", () => {
           pinned.slice(at + 1).map((f, i) => ({ text: f.text, spoken: heard[at + 1 + i], url: f.url })),
         );
         // Without location, the line is exactly today's.
-        if (sc.here === null) {
+        if (sc.here === null && (sc.tooFar === null || a.state !== "tooFar")) {
           expect(after).toEqual([]);
           expect(lead).toBe(
             assumptions({

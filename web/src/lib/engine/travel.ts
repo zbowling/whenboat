@@ -420,6 +420,95 @@ export function travelBandDetail(args: {
   };
 }
 
+// ─── Too far from here ───
+
+/** Each axis of the straight line is capped here before squaring, so the arithmetic stays exact. */
+const STRAIGHT_AXIS_CAP_MM = 60_000_000;
+/** The fastest plausible pace in a straight line, as minutes = ⌊crowM × num / den⌋: 6, 25 and 100 km/h. */
+const STRAIGHT_PACE: Readonly<Record<TravelMode, { num: number; den: number }>> = {
+  walk: { num: 1, den: 100 },
+  bike: { num: 3, den: 1250 },
+  drive: { num: 3, den: 5000 },
+};
+
+/** What a fresh, accurate fix says when the table gives no estimate: the straight-line minutes, and whether FROM is out of reach. */
+export interface Straight {
+  minutes: number;
+  /** Walk and bike only: the fix is beyond the grid, or the table says this way can't reach FROM from near it. */
+  tooFar: boolean;
+  /** Epoch ms: min(fix.observedAt, now). */
+  observedAt: number;
+}
+
+/**
+ * The straight line from a fix to `terminal` in `mode` (travel/cases.json
+ * `straight`; docs/domain/travel-time.md "Too far from here"). Null for a
+ * way with no table, a terminal or layer the table lacks, and a fix the
+ * lookup turns away before the grid (noFix, future, stale, moving, rough).
+ * `minutes` is the straight line at the way's fastest plausible pace,
+ * rounded down, so a leave time is never earlier than it allows. `tooFar`
+ * (walk, bike): the fix's disk is beyond the grid, or every cell with a
+ * network in the disk grown by one cell is 254. Drive is never too far: its
+ * 254 also marks a toll-bridge route the table doesn't estimate.
+ */
+export function straightFromHere(args: {
+  table: TravelTable | null;
+  terminal: string;
+  mode: string;
+  fix: Fix;
+  now: number;
+}): Straight | null {
+  const { table, terminal, mode, fix, now } = args;
+  if (!isTravelMode(mode)) return null;
+  const t = table?.apiVersion === TRAVEL_API_VERSION ? table.terminals[terminal] : undefined;
+  const layer = t?.[mode];
+  if (!t || !layer) return null;
+  if (!(fix.accuracyMeters > 0)) return null;
+  const k = TRAVEL_LIMITS[mode];
+  if (fix.observedAt > now + k.futureToleranceSeconds * 1000) return null;
+  const obs = Math.min(fix.observedAt, now);
+  if (now - obs > k.maxAgeSeconds * 1000) return null;
+  if (k.movingAboveMps !== null && fix.speedMps !== null && fix.speedMps > k.movingAboveMps) return null;
+  const r = Math.ceil(2 * fix.accuracyMeters);
+  if (r > k.maxRadiusMeters) return null;
+
+  const [perKmLat, perKmLon] = t.e6PerKm;
+  let crowMm = Infinity;
+  for (const [pLat, pLon] of layer.pointsE6) {
+    const dyMm = Math.min(floorDiv(Math.abs(fix.latE6 - pLat) * 1_000_000, perKmLat), STRAIGHT_AXIS_CAP_MM);
+    const dxMm = Math.min(floorDiv(Math.abs(fix.lonE6 - pLon) * 1_000_000, perKmLon), STRAIGHT_AXIS_CAP_MM);
+    crowMm = Math.min(crowMm, isqrt(dxMm * dxMm + dyMm * dyMm));
+  }
+  const crowM = Number.isFinite(crowMm) ? Math.max(0, floorDiv(crowMm, 1000) - r) : 0;
+  const pace = STRAIGHT_PACE[mode];
+  const minutes = floorDiv(crowM * pace.num, pace.den);
+  if (mode === "drive") return { minutes, tooFar: false, observedAt: obs };
+
+  const [originLat, originLon] = layer.originE6;
+  const [stepLat, stepLon] = layer.stepE6;
+  const dLat = ceilDiv(r * perKmLat, 1000);
+  const dLon = ceilDiv(r * perKmLon, 1000);
+  const row0 = floorDiv(fix.latE6 - dLat - originLat, stepLat);
+  const row1 = floorDiv(fix.latE6 + dLat - originLat, stepLat);
+  const col0 = floorDiv(fix.lonE6 - dLon - originLon, stepLon);
+  const col1 = floorDiv(fix.lonE6 + dLon - originLon, stepLon);
+  if (row0 < 0 || col0 < 0 || row1 >= layer.rows || col1 >= layer.cols)
+    return { minutes, tooFar: true, observedAt: obs };
+  // The disk grown by one cell, clipped: a lone 254 beside cells with values is never too far.
+  const grid = decodeLayer(layer);
+  let noEstimate = false;
+  for (let row = Math.max(0, row0 - 1); row <= Math.min(layer.rows - 1, row1 + 1); row++) {
+    for (let col = Math.max(0, col0 - 1); col <= Math.min(layer.cols - 1, col1 + 1); col++) {
+      const i = row * layer.cols + col;
+      const lo = grid.lo[i]!;
+      const hi = grid.hi[i]!;
+      if (lo === NO_ESTIMATE || hi === NO_ESTIMATE) noEstimate = true;
+      else if (lo !== NO_NETWORK && hi !== NO_NETWORK) return { minutes, tooFar: false, observedAt: obs };
+    }
+  }
+  return { minutes, tooFar: noEstimate, observedAt: obs };
+}
+
 /** A band is usable only while `now − observedAt ≤ maxAge(mode)`. */
 export const bandUsable = (band: Band | null | undefined, mode: TravelMode, now: number): band is Band =>
   !!band && now - band.observedAt <= TRAVEL_LIMITS[mode].maxAgeSeconds * 1000;

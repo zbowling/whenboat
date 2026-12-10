@@ -156,3 +156,16 @@ export function directionsWords(
     hint: appName ? tr(lang, "directions.hint.opens", { app: appName }) : tr(lang, "directions.hint.choose"),
   };
 }
+
+/**
+ * Whether the main screen leaves the directions button out although the
+ * table has FROM (directions/cases.json `hidden`; docs/design/directions.md
+ * "When there's no button"): the fix is fresh, it gave no band to FROM in the
+ * way the answer uses, and that way is walk, bike or drive (an unknown id is
+ * walk). Nothing then says the rider can get there that way from here. Bus or
+ * another way keeps the button: it never has an estimate.
+ */
+export function directionsHidden(gettingThere: string, location: string, hereBand: boolean): boolean {
+  const way = gettingThere === "bike" || gettingThere === "drive" || gettingThere === "other" ? gettingThere : "walk";
+  return location === "fresh" && !hereBand && way !== "other";
+}

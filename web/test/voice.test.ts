@@ -21,7 +21,7 @@ import {
   terminalChoice,
   WHICH_WAY,
 } from "../src/lib/engine/voice";
-import { loadJSON } from "./fixtures";
+import { loadJSON, scenarioPlan } from "./fixtures";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- golden fixture JSON is untyped.
 type Json = any;
@@ -33,7 +33,7 @@ const scenarioAnswer = (id: string, clock: "h12" | "h24") => {
   const answer = computeAnswer({
     board: sc.board,
     now: parseInstant(sc.now),
-    plan: sc.plan,
+    plan: scenarioPlan(sc),
     deviceTimeZone: sc.deviceTimeZone,
     clock,
     here: null,
