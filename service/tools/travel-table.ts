@@ -28,8 +28,11 @@
 //          the ground truth or landmarks are still open: every automated check (format,
 //          size, checksums, ferry, snaps, gate walks, graph consistency at every terminal and
 //          mode) must pass, no ground-truth entry may fail without a recorded exception and no
-//          placed, set landmark may fail. It records what is open in the sidecar and in the
-//          committed provenance (`fieldChecksOpen`); CI accepts exactly that record and nothing else.
+//          placed, set landmark may fail. A graph-consistency sample listed in
+//          service/travel/graph-exceptions.json counts as passing only when it matches one
+//          recorded failure exactly (terminal, mode, kind, point). It records what is open and
+//          what is excepted in the sidecar and in the committed provenance (`fieldChecksOpen`);
+//          CI accepts exactly that record and nothing else.
 //
 // Start GraphHopper first, from service/.data/routing:
 //   java -Xmx8g -jar graphhopper/graphhopper-web-11.1.jar server ../../travel/graphhopper.yml
@@ -72,8 +75,10 @@ import {
   travelTableName,
   fieldChecksRecord,
   fieldChecksOutstanding,
+  graphExceptionProblems,
   validationProblems,
   type GateWalk,
+  type GraphExceptionsFile,
   type SnapRecord,
   type TravelSidecar,
 } from "./lib/travel-files.ts";
@@ -410,7 +415,10 @@ function ship(): void {
   delete sidecar.fieldChecksOpen;
   if (!v.passed && values["field-checks-open"]) {
     if (!fieldChecksOutstanding(v)) fail("refusing to ship: validation failed, and no field check is open");
-    sidecar.fieldChecksOpen = fieldChecksRecord(v);
+    const { exceptions } = readJson(join(paths.configDir, "graph-exceptions.json")) as GraphExceptionsFile;
+    const stale = graphExceptionProblems(exceptions, v);
+    if (stale.length > 0) fail(`refusing to ship (service/travel/graph-exceptions.json):\n  ${stale.join("\n  ")}`);
+    sidecar.fieldChecksOpen = fieldChecksRecord(v, exceptions);
   }
   const blocking = validationProblems(sidecar, table);
   if (blocking.length > 0)
@@ -421,6 +429,8 @@ function ship(): void {
   const problems = checkTravelDir(dir, region.id, { plainTable: true });
   if (problems.length > 0) fail(`refusing to ship:\n  ${problems.join("\n  ")}`);
   if (!sidecar.partial) writeAtomic(provenancePath(), sidecarText(sidecar));
+  for (const e of sidecar.fieldChecksOpen?.graphExceptions ?? [])
+    log(`excepted graph-consistency sample: ${e.terminal} ${e.mode} ${e.kind} [${e.point.join(", ")}] (${e.reason})`);
   if (sidecar.fieldChecksOpen)
     log(
       `shipping with field checks open: ground truth ${v.groundTruth.walks}/${VALIDATION.groundTruthWalks} walks, ${v.groundTruth.drives}/${VALIDATION.groundTruthDrives} drives, ${v.groundTruth.rides}/${VALIDATION.groundTruthRides} rides; landmarks unplaced ${sidecar.fieldChecksOpen.landmarks.unplaced.join(", ") || "none"}; unset ${sidecar.fieldChecksOpen.landmarks.unset.map((u) => u.id).join(", ") || "none"}`,

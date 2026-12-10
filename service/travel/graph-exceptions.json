@@ -1,0 +1,14 @@
+{
+  "$comment": "Graph-consistency samples accepted as failing (docs/domain/travel-time.md 'Validation'). An entry counts only when it matches one failure in the build's validation exactly: the same terminal, mode, kind (hi, lo or reach; a toll-bridge failure is never excepted) and point ([lat, lon] in integer microdegrees). ship --field-checks-open refuses an entry that matches nothing, and copies the list into the sidecar's fieldChecksOpen.graphExceptions. Each entry gives the reason, the date and who approved it.",
+  "exceptions": [
+    {
+      "terminal": "alameda-seaplane",
+      "mode": "bike",
+      "kind": "hi",
+      "point": [37833315, -122229009],
+      "reason": "The bike profile finds no route from where this point in Oakland snaps, so the check has no ride to hold the cell's hi of 53 min against. bike_lo routes it in 26.6 min, inside the cell's 23-53 min band. The bike layer is the same as table tt-261205-d59d4878's, whose check passed on a different sample of points.",
+      "date": "2026-12-09",
+      "approvedBy": "owner"
+    }
+  ]
+}

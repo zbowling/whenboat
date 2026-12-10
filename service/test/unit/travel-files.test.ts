@@ -16,6 +16,7 @@ import {
   checkTravelDir,
   decodeTravel,
   encodeTravel,
+  fieldChecksNote,
   fieldChecksRecord,
   sidecarFor,
   sidecarText,
@@ -26,6 +27,8 @@ import {
   travelSidecarName,
   travelTableName,
   type GateWalk,
+  type GraphException,
+  type GraphExceptionsFile,
   type SnapRecord,
   type TravelSidecar,
 } from "../../tools/lib/travel-files.ts";
@@ -103,6 +106,25 @@ const FIELD_CHECKS_LEFT: ValidationReport = {
     failures: [],
     passed: false,
   },
+};
+const FAILURE: GraphCheck["failures"][number] = {
+  point: [37_833_315, -122_229_009],
+  kind: "hi",
+  loC: 23,
+  hiC: 53,
+  reach: 23,
+  trueLo: 1_597_305,
+  trueHi: Infinity,
+  snapM: 0,
+};
+const EXCEPTION: GraphException = {
+  terminal: "jack-london-water-shuttle",
+  mode: "bike",
+  kind: "hi",
+  point: [37_833_315, -122_229_009],
+  reason: "No bike route from where the point snaps.",
+  date: "2026-12-09",
+  approvedBy: "owner",
 };
 const GATE_WALK: GateWalk = {
   terminal: "jack-london-water-shuttle",
@@ -412,12 +434,95 @@ describe("field-checks-open (beta) builds", () => {
       unplaced: ["unplaced"],
       unset: [{ id: "placeholder", problem: "reach 2 min outside 3–10" }],
     });
+    expect(rec.graphExceptions).toEqual([]);
     // The note is published (whenboat.com/data, linked from /licenses): what is
     // and isn't done, in a reader's words, with no build command or to-do in it.
     expect(rec.note).toMatch(
       /^Beta\. Every automated check passed\. The field checks are not complete: .*passed: false/,
     );
     expect(rec.note).not.toMatch(/to-?do|npm run|--/i);
+    const one = fieldChecksRecord(FIELD_CHECKS_LEFT, [EXCEPTION]).note;
+    expect(one).toBe(
+      "Beta. Every automated check passed except one bike-route sample, recorded with its reason in service/travel/graph-exceptions.json. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
+    );
+    expect(one).not.toMatch(/to-?do|npm run|--/i);
+    expect(fieldChecksNote([EXCEPTION, { ...EXCEPTION, kind: "lo" }, { ...EXCEPTION, mode: "walk" }])).toMatch(
+      /^Beta\. Every automated check passed except two bike-route samples and one walk-route sample, recorded with their reasons in /,
+    );
+  });
+
+  it("accept a failed graph check only through exceptions that match its failures exactly", () => {
+    // 300 compared, one hi failure: hi 0.99667, under the 0.999 target.
+    const failing = (failures: GraphCheck["failures"]): GraphCheck => ({
+      ...graphCheck("bike"),
+      compared: 300,
+      hiRate: (300 - failures.filter((f) => f.kind === "hi").length) / 300,
+      loRate: (300 - failures.filter((f) => f.kind === "lo").length) / 300,
+      reachRate: (300 - failures.filter((f) => f.kind === "reach").length) / 300,
+      passed: false,
+      failures,
+    });
+    const biked = fakeTable({
+      "jack-london-water-shuttle": fakeTerminal(
+        GATE,
+        walkFill,
+        () => [5, 20],
+        [GATE],
+        () => [4, 9],
+      ),
+    });
+    const build = (failures: GraphCheck["failures"], excepted: GraphException[]) =>
+      fresh(biked, (s) => {
+        s.validation = structuredClone(FIELD_CHECKS_LEFT);
+        s.validation.graph.push(failing(failures));
+        s.fieldChecksOpen = fieldChecksRecord(s.validation, excepted);
+      });
+    const listed = FAILURE;
+    // The listed failure passes.
+    expect(problems(build([listed], [EXCEPTION]))).toBe("");
+    // Without the exception it fails.
+    expect(problems(build([listed], []))).toMatch(/graph consistency failed for jack-london-water-shuttle bike/);
+    // An unlisted failure beside the listed one still fails (two hi failures: 0.9933 even with one excepted).
+    const unlisted = { ...FAILURE, point: [37_800_000, -122_270_000] as E6 };
+    expect(problems(build([listed, unlisted], [EXCEPTION]))).toMatch(
+      /graph consistency failed for jack-london-water-shuttle bike/,
+    );
+    // An unlisted failure of another kind fails the reach target (1.0) even with the hi one excepted.
+    expect(problems(build([listed, { ...FAILURE, kind: "reach" }], [EXCEPTION]))).toMatch(/graph consistency failed/);
+    // Only exact matches count: another point (one microdegree off), kind, mode or terminal.
+    for (const near of [
+      { ...EXCEPTION, point: [EXCEPTION.point[0] + 1, EXCEPTION.point[1]] as [number, number] },
+      { ...EXCEPTION, kind: "lo" as const },
+      { ...EXCEPTION, mode: "drive" as const },
+      { ...EXCEPTION, terminal: "oakland" },
+    ])
+      expect(problems(build([listed], [near]))).toMatch(/matches 0 recorded failures.*graph consistency failed/);
+    // A toll-bridge failure is never excepted.
+    expect(problems(build([listed, { ...FAILURE, kind: "bridge" }], [EXCEPTION]))).toMatch(/graph consistency failed/);
+    // An entry without a reason, date or approver is refused.
+    expect(problems(build([listed], [{ ...EXCEPTION, reason: " " }]))).toMatch(/needs a mode, a kind/);
+    expect(problems(build([listed], [{ ...EXCEPTION, date: "Dec 9" }]))).toMatch(/needs a mode, a kind/);
+    expect(problems(build([listed], [{ ...EXCEPTION, approvedBy: "" }]))).toMatch(/needs a mode, a kind/);
+    // A record whose note doesn't name the exception no longer says what was excepted.
+    expect(
+      problems(
+        fresh(biked, (s) => {
+          s.validation = structuredClone(FIELD_CHECKS_LEFT);
+          s.validation.graph.push(failing([listed]));
+          s.fieldChecksOpen = { ...fieldChecksRecord(s.validation, [EXCEPTION]), note: fieldChecksNote([]) };
+        }),
+      ),
+    ).toMatch(/record does not match/);
+    // Rates that disagree with the failures listed are damage.
+    expect(
+      problems(
+        fresh(biked, (s) => {
+          s.validation = structuredClone(FIELD_CHECKS_LEFT);
+          s.validation.graph.push({ ...failing([listed]), hiRate: 0.99 });
+          s.fieldChecksOpen = fieldChecksRecord(s.validation, [EXCEPTION]);
+        }),
+      ),
+    ).toMatch(/graph consistency failed/);
   });
 
   it("still fail on any other damage", () => {
@@ -484,6 +589,9 @@ describe("CI checks across copies", () => {
 });
 
 const landmarks = JSON.parse(readFileSync(join(SERVICE_ROOT, "travel", "landmarks.json"), "utf8")) as LandmarksFile;
+const graphExceptions = JSON.parse(
+  readFileSync(join(SERVICE_ROOT, "travel", "graph-exceptions.json"), "utf8"),
+) as GraphExceptionsFile;
 const groundTruth = JSON.parse(
   readFileSync(join(SERVICE_ROOT, "travel", "ground-truth.json"), "utf8"),
 ) as GroundTruthFile;
@@ -807,9 +915,12 @@ describe.skipIf(!shipped)("the committed travel table", () => {
     expect(open.filter((id) => !recorded.includes(id))).toEqual([]);
   });
 
-  it("carries the pipeline's own note, word for word, in every committed copy", () => {
+  // The samples excepted are exactly those in service/travel/graph-exceptions.json, and the note names them.
+  it("carries the pipeline's own note and the recorded graph exceptions, word for word, in every committed copy", () => {
     const rec = sidecar().fieldChecksOpen;
-    if (rec) expect(rec.note).toBe(fieldChecksRecord(sidecar().validation!).note);
+    if (!rec) return;
+    expect(rec.graphExceptions).toEqual(graphExceptions.exceptions);
+    expect(rec.note).toBe(fieldChecksNote(graphExceptions.exceptions));
   });
 
   it("holds every timed trip, and is complete unless recorded as pending", () => {

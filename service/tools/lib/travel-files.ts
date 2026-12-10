@@ -25,7 +25,7 @@ import {
   VALIDATION,
 } from "../../src/lib/travel/constants.ts";
 import { checkTable, isNoEstimateLayer, tableJson, type TravelTable } from "../../src/lib/travel/format.ts";
-import { bikeShoreProblems, type ValidationReport } from "./travel-validate.ts";
+import { bikeShoreProblems, type GraphCheck, type PointFailure, type ValidationReport } from "./travel-validate.ts";
 
 /** Repo-relative folders that receive the table; only the websites get the plain inflated copy. */
 export const TRAVEL_DESTINATIONS = [
@@ -112,16 +112,40 @@ export interface GateWalk {
 }
 
 /**
+ * One graph-consistency sample accepted as failing, with the reason
+ * (`service/travel/graph-exceptions.json`). It matches a recorded failure only
+ * exactly: the same terminal, mode, kind and point. A toll-bridge failure is
+ * never excepted.
+ */
+export interface GraphException {
+  terminal: string;
+  mode: "walk" | "drive" | "bike";
+  kind: "hi" | "lo" | "reach";
+  point: [number, number];
+  reason: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  approvedBy: string;
+}
+
+export interface GraphExceptionsFile {
+  exceptions: GraphException[];
+}
+
+/**
  * Recorded by `ship --field-checks-open` (docs/data-pipeline.md "Travel-time
  * table"): the table shipped as a beta with every automated check passed
  * (format, size, checksums, ferry, snaps, gate walks, graph consistency at
- * every terminal and mode) while the field checks are still open. It
- * names exactly what is open; CI accepts the build only while what is open
- * matches this record and nothing else failed.
+ * every terminal and mode, apart from the samples in `graphExceptions`)
+ * while the field checks are still open. It names exactly what is open and
+ * what is excepted; CI accepts the build only while both match this record
+ * and nothing else failed.
  */
 export interface FieldChecksOpen {
   mode: "field-checks-open";
   note: string;
+  /** The graph-consistency samples accepted as failing, copied from `service/travel/graph-exceptions.json`. */
+  graphExceptions: GraphException[];
   groundTruth: {
     walks: number;
     drives: number;
@@ -140,8 +164,21 @@ export interface FieldChecksOpen {
   };
 }
 
-export const FIELD_CHECKS_NOTE =
-  "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.";
+const FIELD_CHECKS_OPEN_NOTE =
+  "The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.";
+
+const COUNT_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+
+/** The published note: what passed, which route samples are excepted, and what is open. */
+export function fieldChecksNote(excepted: readonly GraphException[]): string {
+  if (excepted.length === 0) return `Beta. Every automated check passed. ${FIELD_CHECKS_OPEN_NOTE}`;
+  const modes = [...new Set(excepted.map((e) => e.mode))].sort();
+  const parts = modes.map((m) => {
+    const n = excepted.filter((e) => e.mode === m).length;
+    return `${COUNT_WORDS[n] ?? n} ${m}-route sample${n === 1 ? "" : "s"}`;
+  });
+  return `Beta. Every automated check passed except ${parts.join(" and ")}, recorded with ${excepted.length === 1 ? "its reason" : "their reasons"} in service/travel/graph-exceptions.json. ${FIELD_CHECKS_OPEN_NOTE}`;
+}
 
 export interface TravelSidecar {
   apiVersion: number;
@@ -379,15 +416,82 @@ export function gateWalkProblems(walks: readonly GateWalk[], table?: TravelTable
   return out;
 }
 
+const sameException = (e: GraphException, g: GraphCheck, f: PointFailure): boolean =>
+  e.terminal === g.terminal &&
+  e.mode === g.mode &&
+  e.kind === f.kind &&
+  e.point[0] === f.point[0] &&
+  e.point[1] === f.point[1];
+
+/**
+ * Whether a failed graph check passes once the excepted samples count as
+ * passing. At least one exception must match one of its failures. The rates
+ * are recomputed from `compared` and the failures, and must agree with the
+ * recorded ones; a toll-bridge failure never passes.
+ */
+function passesWithExceptions(g: GraphCheck, excepted: readonly GraphException[]): boolean {
+  if (g.compared === 0 || g.failures.some((f) => f.kind === "bridge")) return false;
+  if (!g.failures.some((f) => excepted.some((e) => sameException(e, g, f)))) return false;
+  const rate = (kind: PointFailure["kind"], recorded: number, target: number): boolean => {
+    const failed = g.failures.filter((f) => f.kind === kind);
+    if (Math.abs((g.compared - failed.length) / g.compared - recorded) > 1e-9) return false;
+    const left = failed.filter((f) => !excepted.some((e) => sameException(e, g, f))).length;
+    return (g.compared - left) / g.compared >= target;
+  };
+  return (
+    rate("hi", g.hiRate, VALIDATION.targetHi) &&
+    rate("lo", g.loRate, VALIDATION.targetLo) &&
+    rate("reach", g.reachRate, VALIDATION.targetReach)
+  );
+}
+
+/**
+ * Problems with recorded graph exceptions: each is well-formed and matches
+ * exactly one recorded failure. An entry that matches nothing is stale.
+ */
+export function graphExceptionProblems(excepted: readonly GraphException[], v: ValidationReport): string[] {
+  const out: string[] = [];
+  for (const e of excepted) {
+    // Read from a hand-edited file: check every field's shape before trusting the type.
+    const raw = e as Partial<Record<keyof GraphException, unknown>>;
+    const name = `graph exception ${String(raw.terminal)} ${String(raw.mode)} ${String(raw.kind)} ${JSON.stringify(raw.point)}`;
+    const text = (x: unknown): boolean => typeof x === "string" && x.trim() !== "";
+    if (
+      !text(raw.terminal) ||
+      !["walk", "drive", "bike"].includes(raw.mode as string) ||
+      !["hi", "lo", "reach"].includes(raw.kind as string) ||
+      !Array.isArray(raw.point) ||
+      raw.point.length !== 2 ||
+      !raw.point.every((x) => Number.isSafeInteger(x)) ||
+      !text(raw.reason) ||
+      !text(raw.approvedBy) ||
+      typeof raw.date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(raw.date)
+    ) {
+      out.push(`${name}: needs a mode, a kind of hi, lo or reach, an integer point, a reason, a date and an approver`);
+      continue;
+    }
+    const matches = v.graph.flatMap((g) => g.failures.filter((f) => sameException(e, g, f)));
+    if (matches.length !== 1) out.push(`${name}: matches ${matches.length} recorded failures, not exactly one`);
+  }
+  return out;
+}
+
 /**
  * Graph consistency ran and passed for every terminal and mode in the table
- * (bike wherever the terminal has a bike layer). The one exception is the
+ * (bike wherever the terminal has a bike layer), counting only the samples
+ * in `excepted` as passing. The one exception is the
  * drive layer of a walk-only terminal: the build recorded `drive: null` for
  * it (no road reaches it) and the layer is 254 in every cell, so there is no
  * estimate to compare. A layer that is all 254 without that record, or a
  * recorded walk-only terminal with drive data, fails.
  */
-function graphProblems(v: ValidationReport, table: TravelTable, access: RecordedAccess): string[] {
+function graphProblems(
+  v: ValidationReport,
+  table: TravelTable,
+  access: RecordedAccess,
+  excepted: readonly GraphException[],
+): string[] {
   const out: string[] = [];
   for (const slug of Object.keys(table.terminals).sort())
     for (const mode of ["walk", "drive", "bike"] as const) {
@@ -433,7 +537,7 @@ function graphProblems(v: ValidationReport, table: TravelTable, access: Recorded
         }
       }
       if (!g) out.push(`no graph-consistency check for ${slug} ${mode}`);
-      else if (!g.passed || g.compared === 0)
+      else if (g.compared === 0 || (!g.passed && !passesWithExceptions(g, excepted)))
         out.push(
           `graph consistency failed for ${slug} ${mode} (hi ${g.hiRate}, lo ${g.loRate}, reach ${g.reachRate}, ${g.failures.length} failures)`,
         );
@@ -441,11 +545,12 @@ function graphProblems(v: ValidationReport, table: TravelTable, access: Recorded
   return out;
 }
 
-/** The field-checks-open record a validation implies (which field checks are open). */
-export function fieldChecksRecord(v: ValidationReport): FieldChecksOpen {
+/** The field-checks-open record a validation implies (which field checks are open, which samples are excepted). */
+export function fieldChecksRecord(v: ValidationReport, excepted: readonly GraphException[] = []): FieldChecksOpen {
   return {
     mode: "field-checks-open",
-    note: FIELD_CHECKS_NOTE,
+    note: fieldChecksNote(excepted),
+    graphExceptions: excepted.map((e) => ({ ...e, point: [e.point[0], e.point[1]] })),
     groundTruth: {
       walks: v.groundTruth.walks,
       drives: v.groundTruth.drives,
@@ -470,16 +575,18 @@ export const fieldChecksOutstanding = (v: ValidationReport): boolean =>
 /**
  * The validation part of the CI checks. A validated build passes. A build
  * shipped with `--field-checks-open` passes only when every automated check
- * passed (graph consistency at every terminal and mode), no ground-truth
- * entry fails without a recorded exception, no placed landmark with a set
- * expectation fails, some field check really is open, and the record
- * says exactly what that is. Anything else is damage.
+ * passed (graph consistency at every terminal and mode, apart from the
+ * samples its record excepts, each matching one recorded failure exactly),
+ * no ground-truth entry fails without a recorded exception, no placed
+ * landmark with a set expectation fails, some field check really is open,
+ * and the record says exactly what that is. Anything else is damage.
  */
 export function validationProblems(sidecar: TravelSidecar, table: TravelTable): string[] {
   const v = sidecar.validation;
   if (!v) return ["validation did not pass (not validated)"];
-  const out = graphProblems(v, table, recordedAccess(sidecar));
   const rec = sidecar.fieldChecksOpen;
+  const excepted = rec?.graphExceptions ?? [];
+  const out = [...graphExceptionProblems(excepted, v), ...graphProblems(v, table, recordedAccess(sidecar), excepted)];
   if (v.passed) {
     if (rec) out.push("records field checks as pending, but validation passed");
     return out;
@@ -490,8 +597,9 @@ export function validationProblems(sidecar: TravelSidecar, table: TravelTable): 
     if (f.excepted === null) out.push(`ground truth ${f.id}: ${f.problem} (no exception recorded)`);
   for (const f of v.landmarks.failures) out.push(`landmark ${f.id}: ${f.problem}`);
   if (!fieldChecksOutstanding(v)) out.push("validation did not pass, and no field check is open");
-  const want = fieldChecksRecord(v);
-  const open = (r: FieldChecksOpen) => JSON.stringify({ groundTruth: r.groundTruth, landmarks: r.landmarks });
+  const want = fieldChecksRecord(v, excepted);
+  const open = (r: FieldChecksOpen) =>
+    JSON.stringify({ note: r.note, groundTruth: r.groundTruth, landmarks: r.landmarks });
   if (open(rec) !== open(want))
     out.push("the field-checks-open record does not match the validation (re-run ship --field-checks-open)");
   return out;
