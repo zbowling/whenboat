@@ -438,6 +438,7 @@ All engine strings, verbatim. No new strings and no new layouts.
 | Monday, and any day the pair has no trips (the engine's `noServiceToday`) | `No boats today` / `Next: tomorrow 7:20 AM ferry · leave by 7:10 AM`, as in study D: **no rows and no `Remind me to leave`**, and 30 pt between the words and the wave (`.quiet .wave` in the study). The switch, route block, `Full timetable ›` and footer stay. This is Woodstock only: WhenBoat keeps its rows in every state. |
 | After the last boat | `No more boats today` / the `Next: …` detail / `Last boat today was …` / `Remind me to leave` for the next morning's shuttle (on iPhone with its Lock Screen link, as for a catchable boat). Built on both apps; open question J in [commute-model.md](../domain/commute-model.md). |
 | Expired, unverified | `Timetable expired`, `Timetable unverified`, with their details. Never `No boats today`. |
+| Too far from the dock to walk or bike, near departure | `Too far to walk from here` / `Pick another way to the dock, or switch direction`, rows with the departure only (Woodstock leaves arrivals out), as in WhenBoat ([travel-time.md](../domain/travel-time.md#too-far-from-here)). |
 | Demo data | as above, plus `· Demo timetable` in the footer |
 
 An advisory on route `77075` (for example `Woodstock is out of service

@@ -927,6 +927,12 @@ same engine as the apps (`near.ts`, `pace.ts`, `trip.ts`, `travel.ts`,
 geolocation=()` there). "On the way" progress (`live-activity.md`) is not
 built on the web.
 
+- **Too far from here.** `HereState` keeps each lookup's straight line
+  (`straightFromHere`); with no band in the rider's way, `HereSession`
+  gives the plan the straight-line floor near departure and `tooFar` for a
+  walk or bike out of reach, and the board hides the directions link
+  (`directionsHidden`). Today's rows are drawn alike while the answer is
+  too far ([travel-time.md](../domain/travel-time.md#too-far-from-here)).
 - **The ask.** A first visit with no route in the address shows one card
   under the route (`#ask`, a region named `Use your location`): `Where are
 you leaving from?`, the spec's line, `Your location stays in this

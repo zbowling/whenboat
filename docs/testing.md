@@ -572,6 +572,14 @@ were not re-rendered.
 
 ## Needs a runner or a human (not verified yet)
 
+- **Too far from here.** Pinned by the `too-far-*` scenarios, travel
+  `straight`, pace `refixAt` and directions `hidden` in all three engines,
+  and by `web/test/too-far.test.ts`, Swift `TripHereTests` and Android
+  `JourneyModelTest`; drawn in the web board's `journey-far` screenshot and
+  Android's `trip_main_far_away` golden. Not run on a simulator, emulator
+  or device: no Apple UI test or screenshot shows it, and the Woodstock
+  dock wording is pinned only by the engine.
+
 - **The store screenshots' iPhone Lock Screen and iPad.** The Lock Screen
   scene is a manual run on a store morning
   ([ship-a-build.md](release/ship-a-build.md#platform-notes)); its date

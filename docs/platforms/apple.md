@@ -1853,6 +1853,13 @@ in iPhone 17 simulators (iOS 27.2) and as package renders.
 
 ## From where you are (location, iPhone and iPad)
 
+Too far from here ([travel-time.md](../domain/travel-time.md#too-far-from-here)):
+`HereController.tripHere` reads `Travel.straightFromHere` with no band in
+the rider's way; `TripHere.straightFloor` (near departure) joins the drive
+floor in `Engine.tripRows`, and `TripHere.tooFar` becomes `Plan.tooFar` in
+`tripLocated`. `ClockState.hidesDirections` drops the directions button
+(`AppModel.directionsControl`). Woodstock shares all of it.
+
 Built (docs/domain/travel-time.md, build order step 7), in
 WhenBoat on iPhone and iPad and in Woodstock. Never on the Mac, the watch,
 widgets, the Lock Screen, the Live Activity, complications, the menu bar,

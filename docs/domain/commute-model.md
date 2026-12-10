@@ -1480,6 +1480,11 @@ Every one of these has no estimate from here:
   before a trip;
 - an armed alert's saved minutes.
 
+Near departure a fresh, accurate fix with no estimate still bounds the
+answer: the basis is never below the straight line at the way's fastest
+pace, and a walk or bike that can't reach FROM gets no leave time at all
+([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
+
 ```
 typed(X)   = terminals[X].typedMinutes, else none        chosen by the rider in Settings, or carried over by migration
 base(X)    = typed(X), else 10                           (10 is today's default)

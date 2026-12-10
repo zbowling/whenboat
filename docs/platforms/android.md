@@ -1932,6 +1932,14 @@ flavors. The engine decides everything ([`:core`](#architecture), pinned by
 `service/fixtures/travel` and the `here-*` scenarios); the app only takes a
 fix, keeps the state in memory and passes `here` to `computeAnswer`.
 
+Too far from here ([travel-time.md](../domain/travel-time.md#too-far-from-here)):
+`HereState` keeps each lookup's straight line (`straightFromHere`);
+`travel()` raises the basis to it near departure with no band in the
+rider's way and returns `tooFar` for a walk or bike out of reach, which
+`routed` puts on the plan. `JourneyUi.hidesDirections` drops the
+directions button, and too-far rows (`RowKind.TooFar`) are drawn as
+catchable.
+
 - **Settings, `From where you are`** (`ui/LocationSettings.kt`, after the
   timing sections and before Leave alerts; Woodstock: after `Your timing`).
   `Estimate from my location` is off by default and is the only thing that
