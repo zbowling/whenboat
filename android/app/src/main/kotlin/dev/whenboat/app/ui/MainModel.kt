@@ -310,8 +310,9 @@ private fun rows(
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     return answer.rows
         .take(UPCOMING_ROWS)
-        .mapNotNull { row ->
-            val sailing = sailings[row.sailingId] ?: return@mapNotNull null
+        .mapNotNull { listed ->
+            val sailing = sailings[listed.sailingId] ?: return@mapNotNull null
+            val row = listed.withoutArrivalWords(inputs.arrivals)
             val scheduled = parseInstant(sailing.scheduledDeparture)
             val reminder = armed[row.sailingId]
             // :core rowDay: the day it departs when that isn't today (`tomorrow`, `Mon`), null for today.
@@ -332,6 +333,10 @@ private fun rows(
             )
         }
 }
+
+/** Too far: the status is the arrival, which a product without arrivals (Woodstock) leaves out. */
+internal fun RowStatus.withoutArrivalWords(arrivals: Boolean): RowStatus =
+    if (kind == RowKind.TooFar && !arrivals) copy(text = "", spoken = "") else this
 
 /**
  * A row's sailing for TalkBack: `5:20 PM ferry`, then its day when that isn't

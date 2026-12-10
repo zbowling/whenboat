@@ -2,6 +2,7 @@ import Foundation
 import Testing
 
 @testable import WhenBoatKit
+@testable import WhenBoatUI
 
 // The commute model's answer on Apple: the usual time, the buffer, the pace,
 // the line allowance, at the terminal, and the estimate from where the rider
@@ -204,6 +205,11 @@ struct TripHereTests {
         #expect(r.here.answer.text.headline == "Too far to walk from here")
         #expect(r.here.answer.primary == nil)
         #expect(r.here.hidesDirections(gettingThere: "walk"))
+        // Today's rows give the departure and the arrival; Woodstock, with no arrivals, the departure alone.
+        let row = try #require(r.here.rows(limit: 1, armed: [], now: screen.now).first)
+        #expect(row.kind == .tooFar && row.statusText.hasPrefix("arrives "))
+        let dock = row.rowModel(day: nil, arrivals: false)
+        #expect(dock.statusText.isEmpty && !dock.spokenLabel.contains("arrives") && dock.spokenLabel == "\(row.spokenDeparture) ferry")
         #expect(r.typed.answer.state == .leaveNow, "the same trip without the fix counts down as before")
         var drive = Self.settings
         drive.gettingThere = GettingThere.drive.rawValue

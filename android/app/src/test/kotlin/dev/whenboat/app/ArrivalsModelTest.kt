@@ -5,14 +5,18 @@ import dev.whenboat.app.ui.RowState
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.timetableUiState
+import dev.whenboat.app.ui.withoutArrivalWords
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.RowKind
+import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.parseInstant
-import org.junit.Test
+import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.junit.Test
 
 /**
  * Arrivals on the main rows, the full timetable and the boat you're on
@@ -153,5 +157,16 @@ class ArrivalsModelTest {
                 null,
             )
         assertTrue(t.sections.flatMap { it.rows }.all { it.arrival == null && "arrives" !in it.spoken })
+    }
+
+    @Test
+    fun aTooFarRowWithoutArrivalsSaysNothingAfterItsTime() {
+        // Too far: the engine's status is the arrival, which Woodstock leaves out, shown and heard.
+        val row = RowStatus("s", RowKind.TooFar, "arrives 5:51", "arrives at 5:51 PM", Instant.EPOCH)
+        assertEquals("", row.withoutArrivalWords(arrivals = false).text)
+        assertEquals("", row.withoutArrivalWords(arrivals = false).spoken)
+        assertEquals("arrives 5:51", row.withoutArrivalWords(arrivals = true).text)
+        val leave = row.copy(kind = RowKind.Leave, text = "leave 5:16")
+        assertEquals("leave 5:16", leave.withoutArrivalWords(arrivals = false).text)
     }
 }

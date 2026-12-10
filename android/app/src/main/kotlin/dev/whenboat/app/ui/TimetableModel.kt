@@ -185,12 +185,16 @@ private fun row(
     date: String,
     inputs: UiInputs,
 ): TimetableRowUi {
-    val (e, words, link) = listed
+    val (e, listedWords, link) = listed
+    val words = listedWords.withoutArrivalWords(inputs.arrivals)
     val shown = { at: Instant -> clockTime(at, board.timeZone, inputs.clock) }
     val heard = { at: Instant -> fullTime(at, board.timeZone, inputs.clock, inputs.lang) }
     val st = rowState(words.kind)
     // A fresh estimate that differs from the timetable is named after a catchable row's leave time.
-    val predicted = e.predicted?.takeIf { st == RowState.Catchable && e.estimate == EstimateKind.Fresh && it != e.scheduled }
+    val predicted =
+        e.predicted?.takeIf {
+            st == RowState.Catchable && words.kind != RowKind.TooFar && e.estimate == EstimateKind.Fresh && it != e.scheduled
+        }
     val middle = predicted?.let { tr(inputs.lang, "note.estimated", "note" to words.text, "time" to shown(it)) } ?: words.text
     val (reminderAt, delivery) = armedFor(e, inputs, heard)
     // A boat past midnight departs on another day than its section's date: it says which (`tomorrow`, `Wed`).
