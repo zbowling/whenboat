@@ -55,7 +55,9 @@ extension AppModel {
     func resetTooFarFlag() {
         tooFarFlagFile.remove()
         tripScreen.savedFlag = nil
+        #if os(iOS) && !WOODSTOCK
         WatchBridge.shared.push(tooFarFlag: nil)
+        #endif
         reloadWidgets()
     }
 }
