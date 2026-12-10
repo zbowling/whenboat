@@ -61,10 +61,10 @@ scheduled departure, then id. `next` is the second.
 | coverage end ≤ today | `expired` |
 | otherwise | `unverified` |
 
-Then, with location: a `leave` or `leaveNow` answer for a boat departing
-today becomes `tooFar` when the plan carries `tooFar` (a fresh, accurate
-fix with FROM out of the way's reach), that fix still counts, and the
-typed answer's boat is within the 90-minute horizon
+Then, with location: the answer is `tooFar` when the plan carries
+`tooFar` (a fresh, accurate fix with FROM out of the way's reach), that
+fix still counts, and the typed answer's boat departs today within the
+90-minute horizon
 ([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
 It never replaces the at-the-terminal answer.
 

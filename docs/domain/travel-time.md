@@ -1399,9 +1399,11 @@ estimate.
 The platform passes `plan.tooFar = { mode, until, demo }` when
 `straightFromHere` says `tooFar` for FROM in the rider's way (Walk or
 Bike); `until` is the fix's `observedAt + maxAge + 1 ms`. The engine
-applies it when `now < until`, the typed answer's boat departs today
-within the 90-minute horizon (`near`), and the answer would count down to
-a leave time for a boat departing today (never at the terminal):
+applies it when `now < until` and the usual time's answer is a boat
+departing today within the 90-minute horizon (`near`), never at the
+terminal. It is decided on the usual time, so a straight-line floor that
+leaves no boat catchable today still says too far, never `No more boats
+today`:
 
 | Field | Too far |
 |---|---|

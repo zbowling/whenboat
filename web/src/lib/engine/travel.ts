@@ -471,6 +471,8 @@ export function straightFromHere(args: {
   if (k.movingAboveMps !== null && fix.speedMps !== null && fix.speedMps > k.movingAboveMps) return null;
   const r = Math.ceil(2 * fix.accuracyMeters);
   if (r > k.maxRadiusMeters) return null;
+  // Coordinates outside the earth are no fix.
+  if (Math.abs(fix.latE6) > 90_000_000 || Math.abs(fix.lonE6) > 180_000_000) return null;
 
   const [perKmLat, perKmLon] = t.e6PerKm;
   let crowMm = Infinity;

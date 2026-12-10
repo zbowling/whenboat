@@ -4527,7 +4527,7 @@
     ]
   },
   "straight": {
-    "description": "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh, accurate fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); and for a fix the lookup turns away before the grid (noFix, future, stale, moving, rough, with the lookup's own constants). Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
+    "description": "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh, accurate fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); and for a fix the lookup turns away before the grid (noFix, future, stale, moving, rough, with the lookup's own constants), and for coordinates outside the earth (|lat| > 90°, |lon| > 180°). Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
     "cases": [
       {
         "id": "littlejohn-to-the-ferry-building-walk",
@@ -4796,6 +4796,23 @@
           "latE6": 37776069,
           "lonE6": -122261432,
           "accuracyMeters": 0,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "outside-the-earth",
+        "note": "Latitude 95°: no fix.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 95000000,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
           "speedMps": null,
           "observedAt": "2026-12-07T20:21:30-08:00",
           "injected": false

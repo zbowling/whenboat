@@ -485,21 +485,13 @@ export function computeAnswer(args: {
     state = "unverified";
   }
   // Too far from here (travel-time.md "Too far from here"): near departure, a leave time for one of today's
-  // boats would be one the rider can't make from where they are, so there is none.
+  // boats would be one the rider can't make from where they are, so there is none. Decided on the usual time,
+  // so a straight-line floor that leaves no boat catchable today still says too far.
   const far = plan.tooFar ?? null;
   const typed = hb.typedPrimary;
   const nearTyped =
     typed !== null && departsToday(typed) && typed.effectiveDeparture <= now + HERE_HORIZON_MINUTES * 60_000;
-  const tooFar =
-    far !== null &&
-    now < far.until &&
-    nearTyped &&
-    (state === "leave" || state === "leaveNow") &&
-    !hb.atGate &&
-    primary !== null &&
-    departsToday(primary)
-      ? far
-      : null;
+  const tooFar = far !== null && now < far.until && nearTyped && !hb.atGate ? far : null;
   if (tooFar) {
     state = "tooFar";
     primary = null;

@@ -35,8 +35,9 @@ const route = (from: string, to: string, setting: string): HereRoute => ({
 });
 const usual = { minutes: 9, source: "typed" as const, mode: null, pastDate: false };
 
-function planFor(r: HereRoute): Plan {
-  const v = HereState.EMPTY.locatedAt(LITTLEJOHN, table, r, NOW).view(r, "granted", NOW);
+function planFor(r: HereRoute, now = NOW): Plan {
+  const fix = { ...LITTLEJOHN, observedAt: now - 30_000 };
+  const v = HereState.EMPTY.locatedAt(fix, table, r, now).view(r, "granted", now);
   const s = v.straight;
   return {
     ...commutePlan({
@@ -78,6 +79,16 @@ describe("too far from here", () => {
     const plan = planFor(route("sf-ferry-building", "alameda-seaplane", "walk"));
     expect(plan.commute?.basisMinutes).toBe(116);
     expect(plan.commute?.footnote).toEqual({ kind: "driveFloor", minutes: 116 });
+  });
+
+  it("too far even when the straight line leaves no boat catchable today, never `No more boats today`", () => {
+    const now = parseInstant("2026-12-07T20:50:00-08:00");
+    const plan = planFor(route("sf-ferry-building", "alameda-seaplane", "walk"), now);
+    // 116 + 5 minutes before the 9:05 and the 10:35 have both passed.
+    expect(plan.commute?.basisMinutes).toBe(116);
+    const a = computeAnswer({ board, now, plan, deviceTimeZone: board.timeZone, clock: "h12" });
+    expect(a.state).toBe("tooFar");
+    expect(a.rows.slice(0, 2).map((x) => x.status)).toEqual(["arrives 9:30", "arrives 11:00"]);
   });
 
   it("a drive the table doesn't estimate is never too far, and keeps its straight-line floor", () => {
