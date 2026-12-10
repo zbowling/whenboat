@@ -345,13 +345,14 @@ extension AppModel {
                 near: located?.terminal ?? located?.candidates.first, from: state.from.id, to: state.to.id, picked: true, guessed: false))
     }
 
-    /// `Forget my trips`: the memory, the pick and the decision, on the watch too.
+    /// `Forget my trips`: the memory, the pick, the decision and the too-far flag, on the watch too.
     func forgetTrips() {
         tripDevice.trips = TripMemory.forgotten
         tripDevice.pick = nil
         saveDevice()
         visitSlot = nil
         decisionStore.remove()
+        resetTooFarFlag()
         writeDecision()
         recompute()
     }

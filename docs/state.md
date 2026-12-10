@@ -183,12 +183,12 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
-- Too far from here, on the `too-far` branch (not on `main`): `Too far to
+- Too far from here (not in a shipped build yet): `Too far to
   walk from here` and the straight-line floor on iPhone, iPad, Android and
   the web board, WhenBoat and Woodstock
   ([domain/travel-time.md](domain/travel-time.md#too-far-from-here)). Not
   run on a device.
-- The too-far flag, on the `too-far-flag` branch: widgets, complications,
+- The too-far flag (not in a shipped build yet): widgets, complications,
   the watch, Siri, the Live Activity, the Android widget, tile and live
   countdown say the app's `Too far to walk` for 10 minutes without seeing a
   location ([domain/travel-time.md](domain/travel-time.md#the-too-far-flag)).

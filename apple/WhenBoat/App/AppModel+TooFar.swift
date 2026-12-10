@@ -51,9 +51,11 @@ extension AppModel {
         return tripScreen.savedFlag
     }
 
-    /// Reset: the flag goes with the trips.
+    /// Forget my trips and Reset: the flag goes with the trips, on the watch too.
     func resetTooFarFlag() {
         tooFarFlagFile.remove()
         tripScreen.savedFlag = nil
+        WatchBridge.shared.push(tooFarFlag: nil)
+        reloadWidgets()
     }
 }
