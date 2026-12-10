@@ -172,7 +172,7 @@ reference the Swift and Kotlin engines follow. Cross-surface recipe: `../docs/gu
   is the engine's `commutePlan`, which `main.ts` gives the from-terminal's
   boarding-line windows (`planLine`); the engine alone decides whether the
   answer's sailing is in one and words the footnote's note (`boarding line
-  may be long at this time`). A window adds no minutes. Never add or word
+may be long at this time`). A window adds no minutes. Never add or word
   the line in UI code, and never give it a control.
   `src/data/sfbay-driver-defaults.json` must match
   `../service/src/regions/sfbay.ts` (the service's
