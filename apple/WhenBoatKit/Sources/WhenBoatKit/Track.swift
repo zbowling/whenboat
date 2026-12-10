@@ -196,7 +196,9 @@ extension Engine {
     ) -> Track {
         let window = trackWindowMinutes(plan.accessMinutes + plan.marginMinutes)
         let leaving = answer.state == .leave || answer.state == .leaveNow
-        if answer.state == .expired || answer.state == .unverified || (leaving && board.schedule.coverage == nil) {
+        if answer.state == .expired || answer.state == .unverified || answer.state == .tooFar
+            || (leaving && board.schedule.coverage == nil)
+        {
             return Track(
                 mode: .rest, windowMinutes: window, leaveMarkMinutes: nil, leaveMark: nil, boats: [], boarding: nil,
                 panelSpoken: answer.spoken, nextChange: nil)

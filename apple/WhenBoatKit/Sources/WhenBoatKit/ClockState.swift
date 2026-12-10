@@ -50,6 +50,14 @@ public struct ClockState: Sendable {
         return Journey.youLine(input, lang: lang)
     }
 
+    /// Whether the main screen leaves the directions button out
+    /// (`Directions.hidden`): the journey line's fix is fresh and gave no
+    /// estimate to FROM in `gettingThere`, the way the mode row shows.
+    public func hidesDirections(gettingThere: String) -> Bool {
+        guard let journey else { return false }
+        return Directions.hidden(gettingThere: gettingThere, location: journey.location, hereBand: journey.hereBand)
+    }
+
     /// Upcoming sailings for the rows under the answer (and the timetable):
     /// every sailing still in port (a fresh delay keeps it listed, so the
     /// `Past your usual leave time` note always has its row), with the

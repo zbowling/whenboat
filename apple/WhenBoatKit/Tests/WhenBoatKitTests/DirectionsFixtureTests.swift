@@ -85,6 +85,15 @@ struct DirectionsFixtureTests {
         #expect(got == Self.apps(c["expect"]))
     }
 
+    @Test(arguments: Fixtures.ids(group("hidden")))
+    func hidden(_ id: String) {
+        let c = Fixtures.find(Self.group("hidden"), id)
+        let got = Directions.hidden(
+            gettingThere: c["gettingThere"] as! String, location: YouLocation(rawValue: c["location"] as! String)!,
+            hereBand: c["hereBand"] as! Bool)
+        #expect(got == c["expect"] as! Bool)
+    }
+
     @Test(arguments: Fixtures.ids(group("words")))
     func words(_ id: String) {
         let c = Fixtures.find(Self.group("words"), id)
@@ -96,7 +105,7 @@ struct DirectionsFixtureTests {
     }
 
     @Test func everyGroupHasCases() {
-        for name in ["points", "coordinates", "links", "words"] { #expect(!Fixtures.ids(Self.group(name)).isEmpty) }
+        for name in ["points", "coordinates", "links", "words", "hidden"] { #expect(!Fixtures.ids(Self.group(name)).isEmpty) }
         #expect(Fixtures.ids(Self.section("choices")["tap"]).count >= 10)
     }
 }

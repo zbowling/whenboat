@@ -191,7 +191,7 @@ struct GlanceFixtureTests {
         let s = Fixtures.json("scenarios/\(sc.id).json")
         let a = Engine.answer(
             board: Fixtures.decode(DepartureBoard.self, s["board"]!), now: try #require(Fixtures.date(s["now"])),
-            plan: Fixtures.decode(Plan.self, s["plan"]!), deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
+            plan: Fixtures.scenarioPlan(s), deviceTimeZone: s["deviceTimeZone"] as! String, style: sc.style)
         let e = (c["expect"] as! [String: Any])[sc.style.rawValue] as! [String: Any]
         #expect(a.absoluteTitle(style: sc.style) == e["title"] as! String)
         #expect(a.ferry(style: sc.style) == e["ferry"] as? String)

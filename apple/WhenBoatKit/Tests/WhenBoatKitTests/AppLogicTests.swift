@@ -159,7 +159,7 @@ struct AppLogicTests {
         let sc = Fixtures.json("scenarios/\(id).json")
         let a = Engine.answer(
             board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
-            plan: Fixtures.decode(Plan.self, sc["plan"]!), here: Fixtures.here(sc["here"]),
+            plan: Fixtures.scenarioPlan(sc), here: Fixtures.here(sc["here"]),
             deviceTimeZone: sc["deviceTimeZone"] as! String, style: .h12)
         #expect([.noMoreToday, .noServiceToday, .unverified].contains(a.state))
         #expect(a.primary != nil)
@@ -252,7 +252,7 @@ struct AppLogicTests {
     @Test func aDelayedSailingStaysListedUntilItLeaves() throws {
         let sc = Fixtures.json("scenarios/missed-with-delay-estimate.json")
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
         let missed = try #require(answer.missed)

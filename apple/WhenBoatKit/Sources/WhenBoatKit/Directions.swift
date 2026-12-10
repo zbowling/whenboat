@@ -66,6 +66,14 @@ public enum DirectionsTap: Hashable, Sendable {
 
 public enum Directions {
     /// The neutral mode for a stored `gettingThere` id; a leftover `auto` or anything unknown walks.
+    /// Whether the main screen leaves the button out although the table has
+    /// FROM (directions/cases.json `hidden`): the fix is fresh, it gave no
+    /// band to FROM in the way the answer uses, and that way is walk, bike or
+    /// drive (an unknown id is walk). Bus or another way keeps the button.
+    public static func hidden(gettingThere: String, location: YouLocation, hereBand: Bool) -> Bool {
+        location == .fresh && !hereBand && GettingThere(setting: gettingThere) != .other
+    }
+
     public static func mode(_ gettingThere: String) -> DirectionsMode {
         switch gettingThere {
         case "drive": .driving

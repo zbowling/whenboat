@@ -64,9 +64,12 @@ extension Pace {
     /// before the band the answer uses expires (beyond the walk table, the
     /// drive band whose floor it uses), and before a gate fix with no band
     /// goes stale. `Bus or another way` refreshes only the gate; Bike only
-    /// its own band.
+    /// its own band. A fix with no band in the setting's way but a straight
+    /// line (too far, or the straight-line floor: `straightAt`) is refreshed
+    /// before it stops counting too.
     public static func refixAt(
-        setting: String, walkBand: RefixBand?, driveBand: RefixBand?, bikeBand: RefixBand? = nil, gateFixAt: Date?
+        setting: String, walkBand: RefixBand?, driveBand: RefixBand?, bikeBand: RefixBand? = nil, gateFixAt: Date?,
+        straightAt: Date? = nil
     ) -> Date? {
         var dues: [Date] = []
         func due(_ at: Date, _ mode: TravelMode) -> Date {
@@ -86,6 +89,9 @@ extension Pace {
                 dues.append(due(d.observedAt, .drive))
             } else if mode == nil, known == .walk, let d = driveBand {
                 dues.append(due(d.observedAt, .drive))
+            }
+            if let at = straightAt {
+                dues.append(due(at, known == .bike ? .bike : known == .drive ? .drive : .walk))
             }
         }
         if let gate = gateFixAt { dues.append(due(gate, .walk)) }

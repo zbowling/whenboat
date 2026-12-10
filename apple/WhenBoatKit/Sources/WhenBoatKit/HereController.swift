@@ -467,7 +467,8 @@ public final class HereController {
             // pace/cases.json `refixAt`, shared with Android and the web: the drive floor's band beyond the walk
             // table, and a gate fix with no band, are refreshed too; `Bus or another way` only at the gate.
             let next = Pace.refixAt(
-                setting: r.setting, walkBand: r.walk, driveBand: r.drive, bikeBand: r.bike, gateFixAt: r.gateFixAt)
+                setting: r.setting, walkBand: r.walk, driveBand: r.drive, bikeBand: r.bike, gateFixAt: r.gateFixAt,
+                straightAt: r.straightAt)
             guard let at = next else { return }
             due = at
         } else {

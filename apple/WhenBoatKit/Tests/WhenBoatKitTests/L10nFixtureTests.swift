@@ -55,7 +55,7 @@ struct L10nFixtureTests {
         let style = L10nFixture.style(c)
         let sc = Fixtures.json("scenarios/\(c["scenario"] as! String).json")
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let here = Fixtures.here(sc["here"])
         let a = Engine.answer(

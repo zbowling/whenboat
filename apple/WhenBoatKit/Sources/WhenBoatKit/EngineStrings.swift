@@ -44,6 +44,8 @@ public struct RowStatus: Hashable, Sendable {
         case departed
         /// At the terminal: the arrival only (`arrives 5:45`), no leave-by.
         case atTerminal
+        /// Too far from here: the arrival only, no leave-by (`Plan.tooFar`).
+        case tooFar
     }
     public var sailingId: String
     public var kind: Kind
@@ -96,6 +98,16 @@ extension Engine {
             }
             if e.sailing.boarding == .none { return row(.noBoarding, words("noBoarding")) }
             if e.sailing.alighting == .none { return row(.noDropOff, words("noDropOff", ["to": board.to.shortName])) }
+            if ctx.tooFar != nil, ctx.departsToday(e) {
+                // Too far: today's boats say when they arrive, never when to leave.
+                let arrival = Labels.arrival(e.sailing, now: now, timeZone: tz, clock: style, lang: lang)
+                return (
+                    e,
+                    RowStatus(
+                        sailingId: e.sailing.id, kind: .tooFar, text: arrival?.text ?? "", spoken: arrival?.spoken ?? "",
+                        leaveBy: e.leaveBy, arrival: nil, arrivalSpoken: nil)
+                )
+            }
             switch ctx.reach(e) {
             case .tight?:
                 let status = words("mightMake")
@@ -203,6 +215,13 @@ extension Engine {
         var segments: [FootnoteSegment] = []
         var bandLabel = false, location = false, bandInText = false
         var travelBasis: FootnoteBasis?
+        if let far = ctx.tooFar {
+            // No leave time, so no travel number: the claim comes from the travel table.
+            var out: [FootnoteSegment] = [.operatorPlaceholder, attribution(lang)]
+            if far.demo.location { out.append(demoMarker(lang, "footnote.demoLocation")) }
+            if far.demo.table { out.append(demoMarker(lang, "footnote.demoTravelTimes")) }
+            return (out, false, ctx.plan.trip.map { FootnoteBasis.usual($0.usual) })
+        }
         if let trip = ctx.plan.trip, let basis = ctx.tripBasis {
             // The commute model's travel segment: one number, the one the leave time used.
             var about = FootnoteBasis.usual(trip.usual)
@@ -264,20 +283,24 @@ extension Engine {
         }
         if lineNote { segments.append(lineNoteSegment(lang)) }
         segments.append(.operatorPlaceholder)
-        if bandLabel {
-            segments.append(
-                FootnoteSegment(
-                    kind: .attribution, text: L10n.tr(lang, "footnote.osm"), spoken: L10n.tr(lang, "footnote.spoken.osm"),
-                    url: TravelConstants.attributionUrl))
-        }
+        if bandLabel { segments.append(attribution(lang)) }
         if let demo = ctx.here?.demo {
-            func marker(_ key: String) -> FootnoteSegment {
-                let words = L10n.tr(lang, key)
-                return FootnoteSegment(kind: .demo, text: words, spoken: words)
-            }
-            if demo.location, location { segments.append(marker("footnote.demoLocation")) }
-            if demo.table, bandLabel { segments.append(marker("footnote.demoTravelTimes")) }
+            if demo.location, location { segments.append(demoMarker(lang, "footnote.demoLocation")) }
+            if demo.table, bandLabel { segments.append(demoMarker(lang, "footnote.demoTravelTimes")) }
         }
         return (segments, bandInText, travelBasis)
+    }
+
+    /// `© OpenStreetMap contributors`, with its link.
+    static func attribution(_ lang: String) -> FootnoteSegment {
+        FootnoteSegment(
+            kind: .attribution, text: L10n.tr(lang, "footnote.osm"), spoken: L10n.tr(lang, "footnote.spoken.osm"),
+            url: TravelConstants.attributionUrl)
+    }
+
+    /// `Demo location`, `Demo travel times` (invariant 6).
+    static func demoMarker(_ lang: String, _ key: String) -> FootnoteSegment {
+        let words = L10n.tr(lang, key)
+        return FootnoteSegment(kind: .demo, text: words, spoken: words)
     }
 }

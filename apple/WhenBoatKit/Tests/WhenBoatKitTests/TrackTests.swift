@@ -13,7 +13,7 @@ enum TrackFixture {
     /// A scenario or a track case: the answer, then its track.
     static func run(_ sc: [String: Any], _ style: ClockStyle) throws -> (Answer, Track, Date) {
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let here = Fixtures.here(sc["here"])
         let a = Engine.answer(
@@ -140,7 +140,7 @@ struct TrackTests {
         var board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
         board.sailings = []
         let t = Engine.track(
-            answer: a, board: board, plan: Fixtures.decode(Plan.self, sc["plan"]!), here: Fixtures.here(sc["here"]), now: now, style: .h12)
+            answer: a, board: board, plan: Fixtures.scenarioPlan(sc), here: Fixtures.here(sc["here"]), now: now, style: .h12)
         #expect(t.mode == .countdown && t.boats.isEmpty && t.departing.isEmpty)
         #expect(t.leaveMarkMinutes == nil && t.leaveMark == nil && t.boarding == nil)
         #expect(t.panelSpoken == a.spoken && t.nextChange == nil)

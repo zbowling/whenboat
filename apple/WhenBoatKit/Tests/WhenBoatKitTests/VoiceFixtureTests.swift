@@ -23,7 +23,7 @@ struct VoiceFixtureTests {
     static func scenario(_ id: String, _ style: ClockStyle) throws -> (DepartureBoard, Date, Plan, Answer) {
         let s = Fixtures.json("scenarios/\(id).json")
         let board = Fixtures.decode(DepartureBoard.self, s["board"]!)
-        let plan = Fixtures.decode(Plan.self, s["plan"]!)
+        let plan = Fixtures.scenarioPlan(s)
         let now = try #require(Fixtures.date(s["now"]))
         let a = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: s["deviceTimeZone"] as! String, style: style)
         return (board, now, plan, a)

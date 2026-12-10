@@ -246,7 +246,9 @@ extension Engine {
             ).window
         let groupLabel = L10n.tr(lang, "track.group")
         let widest = captionWidest(lang: lang, noun: noun)
-        if answer.state == .expired || answer.state == .unverified || (leaving && board.schedule.coverage == nil) {
+        if answer.state == .expired || answer.state == .unverified || answer.state == .tooFar
+            || (leaving && board.schedule.coverage == nil)
+        {
             return Rail(
                 mode: .rest, windowMinutes: window, typicalHeadwayMinutes: headway, buoyMinutes: nil, boats: [], marks: [],
                 groupLabel: groupLabel, captionWidest: widest, nextChange: nil)

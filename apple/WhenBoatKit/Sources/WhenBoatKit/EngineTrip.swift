@@ -30,6 +30,10 @@ public struct TripPlan: Hashable, Sendable {
     /// When the gate result behind `atFrom` or `suppressReach` goes stale
     /// with its fix: the answer changes then.
     public var gateUntil: Date?
+    /// Near departure with no band in the rider's way: the straight line from
+    /// a fresh fix at the way's fastest pace (`Travel.straightFromHere`),
+    /// which the basis never goes below.
+    public var straightFloor: Int?
 
     public init(
         usual: UsualTime, pace: String, mode: TravelMode? = nil, held: PaceHold? = nil, hereBand: PaceBand? = nil,
@@ -73,6 +77,11 @@ extension Engine {
                 b = PaceHold.Basis(basis: beyond.minutes, fromBand: false)
                 floor = true
             }
+        }
+        // No estimate in the rider's way: never below the straight line (travel-time.md "Too far from here").
+        if !b.fromBand, trip.mode == nil, let line = trip.straightFloor, line > b.basis {
+            b = PaceHold.Basis(basis: line, fromBand: false)
+            floor = true
         }
         // pace/cases.json `rowTravel`: the minutes each of today's rows uses.
         let source: Pace.BasisSource = b.fromBand ? .band : floor ? .driveFloor : .usual

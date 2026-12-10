@@ -18,6 +18,17 @@ enum Fixtures {
         try! JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: any))
     }
     static var scenarioIds: [String] { json("scenarios/index.json")["scenarios"] as! [String] }
+    /// A scenario's plan with its `tooFar` input (the engine's in-memory field, never decoded from the plan itself).
+    static func scenarioPlan(_ sc: [String: Any]) -> Plan {
+        var plan = decode(Plan.self, sc["plan"]!)
+        if let t = sc["tooFar"] as? [String: Any] {
+            let demo = t["demo"] as! [String: Any]
+            plan.tooFar = TooFar(
+                mode: TravelMode(rawValue: t["mode"] as! String)!, until: date(t["until"])!,
+                demo: TravelDemo(table: demo["table"] as! Bool, location: demo["location"] as! Bool))
+        }
+        return plan
+    }
     static func date(_ any: Any?) -> Date? { (any as? String).flatMap(WBTime.parse) }
     /// Whole milliseconds since 1970: instants compared at the fixtures' precision.
     static func millis(_ d: Date?) -> Int64? { d.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) } }
@@ -36,7 +47,7 @@ struct ScenarioTests {
     func scenario(_ c: ScenarioCase) throws {
         let sc = Fixtures.json("scenarios/\(c.id).json")
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let here = Fixtures.here(sc["here"])
         let a = Engine.answer(
@@ -248,7 +259,7 @@ struct TimeTests {
         let sc = Fixtures.json("scenarios/evening-12-min.json")
         let a = Engine.answer(
             board: Fixtures.decode(DepartureBoard.self, sc["board"]!), now: try #require(Fixtures.date(sc["now"])),
-            plan: Fixtures.decode(Plan.self, sc["plan"]!), deviceTimeZone: "America/Los_Angeles", style: .h12)
+            plan: Fixtures.scenarioPlan(sc), deviceTimeZone: "America/Los_Angeles", style: .h12)
         // The engine's spoken answer (Kotlin's wording): the place word, as on screen.
         #expect(a.spoken == "Leave in 12 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Next option: leave at 5:45 PM.")
         let now = try #require(Fixtures.date(sc["now"]))

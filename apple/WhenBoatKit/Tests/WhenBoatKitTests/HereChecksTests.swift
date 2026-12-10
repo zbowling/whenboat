@@ -14,7 +14,7 @@ struct HereAlignmentTests {
     static func hereSegments(_ reason: TravelOffReason, at now: Date? = nil, held: HereHold? = nil) -> [String?] {
         let sc = scenario
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         var here = Fixtures.here(sc["here"])!
         here.offReason = reason
         here.held = held
@@ -41,7 +41,7 @@ struct HereAlignmentTests {
     @Test func departsTodayUsesTheEffectiveDeparture() throws {
         let sc = Fixtures.json("scenarios/here-browse-farther.json")
         var board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let i = try #require(board.sailings.firstIndex { $0.tripId == "T2010" })
         board.sailings[i].scheduledDeparture = "2026-12-08T00:05:00-08:00"
         board.sailings[i].scheduledArrival = "2026-12-08T00:30:00-08:00"

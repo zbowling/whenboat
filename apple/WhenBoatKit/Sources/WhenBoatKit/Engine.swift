@@ -57,6 +57,10 @@ public struct Plan: Codable, Hashable, Sendable {
     /// With it `accessMinutes` is the usual time `T` and `marginMinutes` the
     /// buffer. In memory only: never encoded.
     public var trip: TripPlan?
+    /// A fresh, accurate fix says FROM is out of the way's reach (travel-time.md
+    /// "Too far from here"): near departure, today's boats get no leave time.
+    /// In memory only: never encoded.
+    public var tooFar: TooFar?
 
     public init(
         accessMinutes: Int, marginMinutes: Int, placeLabel: String?, mode: AccessMode? = nil, parkingMinutes: Int? = nil,
@@ -105,6 +109,9 @@ public enum AnswerState: String, Codable, Sendable {
     /// The rider is at the trip's FROM terminal (commute-model.md "At the
     /// terminal"): `Departs in 8 min`, basis 0, no buffer.
     case atTerminal
+    /// FROM is out of the way's reach from where the rider is (`Plan.tooFar`):
+    /// `Too far to walk from here`, and no leave time.
+    case tooFar
 }
 
 public struct AnswerText: Hashable, Sendable {
@@ -257,9 +264,10 @@ public enum Engine {
         let ctx = Context(board: board, now: now, plan: plan, here: here, style: style, lang: lang)
         let tz = board.timeZone
         let options = order(ctx.all, now: now)
-        let primary = options.first
-        let second = options.count > 1 ? options[1] : nil
-        let state = decideState(ctx, primary: primary)
+        let state = decideState(ctx, primary: options.first)
+        // Too far: no leave time, so no primary or next boat either.
+        let primary = state == .tooFar ? nil : options.first
+        let second = state == .tooFar || options.count < 2 ? nil : options[1]
         let fromHere = primary.map(ctx.usesHere) ?? false
 
         // Rule 2's sailing: the most recent usable one whose deadline has
@@ -300,6 +308,11 @@ public enum Engine {
             case .atTerminal:
                 let text = atGate!
                 return (text.headline, text.detail, text.next, [])
+            case .tooFar:
+                return (
+                    L10n.tr(lang, "answer.tooFar.\(ctx.tooFar!.mode.rawValue)"),
+                    L10n.tr(lang, "answer.tooFarHint.\(plan.accessTo == .dock ? "dock" : "terminal")"), nil, []
+                )
             }
         }
         let shown = lines { WBTime.clock($0, tz, style) }
@@ -337,6 +350,13 @@ public enum Engine {
         var changes = ctx.all.compactMap(\.estimateExpiry)
         if bandInText, let here, let band = ctx.band { changes.append(band.expiry(here.mode)) }
         changes += tripChanges(plan.trip) + [atGate?.nextChange].compactMap { $0 }
+        // Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts.
+        if let far = ctx.tooFar {
+            changes.append(far.until)
+        } else if let far = plan.tooFar, now < far.until, !ctx.typedNear, let p = ctx.typedPrimary, ctx.departsToday(p) {
+            let comesNear = p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60))
+            if comesNear < far.until { changes.append(comesNear) }
+        }
         if here != nil || plan.trip?.held != nil || plan.trip?.driveFloor != nil, !ctx.near, let p = ctx.typedPrimary, ctx.departsToday(p) {
             changes.append(p.effectiveDeparture.addingTimeInterval(-Double(TravelConstants.hereHorizonMinutes * 60)))
         }
@@ -398,6 +418,12 @@ public enum Engine {
         let tripBasis: TripBasis?
         /// The rider is at FROM (the commute model's `atFrom`).
         var atFrom: Bool { plan.trip?.atFrom ?? false }
+        /// The typed primary departs today within the horizon, with or without location.
+        let typedNear: Bool
+        /// `plan.tooFar` when it applies: the fix still counts and `typedNear`
+        /// (never at the terminal). Decided on the usual time, so a straight-line
+        /// floor that leaves no boat catchable today still says too far.
+        let tooFar: TooFar?
         let all: [Evaluated]
         var coverage: Coverage? { board.schedule.coverage }
 
@@ -448,6 +474,14 @@ public enum Engine {
                         departsToday($0) ? Engine.evaluate($0.sailing, now: now, plan: basisPlan) : $0
                     }
             }
+            let typedNear =
+                typedPrimary.map { departsToday($0) && WBTime.millis($0.effectiveDeparture) <= WBTime.millis(now) + horizon } == true
+            self.typedNear = typedNear
+            if let far = plan.tooFar, now < far.until, typedNear, !(plan.trip?.atFrom ?? false) {
+                tooFar = far
+            } else {
+                tooFar = nil
+            }
             let band = here?.usableBand(now: now)
             self.band = band
             if let here, let band, let other = here.other, other.usable(here.mode, now: now) {
@@ -490,6 +524,7 @@ public enum Engine {
 
     /// The state table in docs/domain/leave-time.md, evaluated in order.
     static func decideState(_ ctx: Context, primary: Evaluated?) -> AnswerState {
+        if ctx.tooFar != nil { return .tooFar }
         let todayStatus = ctx.board.dates.first { $0.date == ctx.today }?.status ?? .unknown
         if let p = primary, WBTime.localDate(p.effectiveDeparture, ctx.board.timeZone) == ctx.today || p.sailing.serviceDate == ctx.today {
             if ctx.atFrom, ctx.departsToday(p) { return .atTerminal }

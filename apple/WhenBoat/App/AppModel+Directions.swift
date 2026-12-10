@@ -50,10 +50,12 @@ extension AppModel {
         return settings.gettingThere(from: from)
     }
 
-    /// The button for `state`'s FROM terminal, or nil: the table has no point for it (or isn't read yet).
+    /// The button for `state`'s FROM terminal, or nil: the table has no point for it (or isn't read yet), or a
+    /// fresh fix gave no estimate in the rider's way (`ClockState.hidesDirections`).
     func directionsControl(_ state: ClockState) -> DirectionsControl? {
         let way = shownGettingThere(from: state.from.id).rawValue
         guard
+            !state.hidesDirections(gettingThere: way),
             let target = DirectionsTarget(
                 terminalId: state.from.id, name: state.from.name, gettingThere: way, layers: directions.layers)
         else { return nil }

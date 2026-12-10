@@ -192,6 +192,27 @@ struct TripHereTests {
         return s
     }
 
+    /// Beyond the walk table, near departure: `Too far to walk from here`,
+    /// no leave time, and no directions button (travel-time.md "Too far from
+    /// here"). Driving from there keeps a leave time, never below the
+    /// straight line at 100 km/h.
+    @Test func beyondTheWalkTableIsTooFarToWalk() async throws {
+        let screen = DemoScreen(at: "2026-12-07T16:20:00-08:00")
+        let r = try await Self.located(screen, Self.settings, north: 30_000)
+        #expect(r.found?.tooFar?.mode == .walk)
+        #expect(r.here.answer.state == .tooFar, "never No more boats today, though 30 km at 6 km/h leaves no boat catchable")
+        #expect(r.here.answer.text.headline == "Too far to walk from here")
+        #expect(r.here.answer.primary == nil)
+        #expect(r.here.hidesDirections(gettingThere: "walk"))
+        #expect(r.typed.answer.state == .leaveNow, "the same trip without the fix counts down as before")
+        var drive = Self.settings
+        drive.gettingThere = GettingThere.drive.rawValue
+        let d = try await Self.located(screen, drive, north: 30_000)
+        #expect(d.found?.tooFar == nil)
+        #expect(d.here.answer.state != .tooFar)
+        #expect((d.found?.straightFloor ?? 0) > 0, "the straight line at 100 km/h")
+    }
+
     /// Far from the terminal the walk from here is longer than the default
     /// 10 minutes: the leave-by moves earlier, never later, at every pace,
     /// and a slower pace is never later than a quicker one.

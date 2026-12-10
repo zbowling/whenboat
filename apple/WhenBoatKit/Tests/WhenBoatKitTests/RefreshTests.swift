@@ -14,7 +14,7 @@ struct RefreshTests {
     private func state(_ id: String, nextChange: Date? = nil) throws -> (ClockState, Date) {
         let sc = Fixtures.json("scenarios/\(id).json")
         let board = Fixtures.decode(DepartureBoard.self, sc["board"]!)
-        let plan = Fixtures.decode(Plan.self, sc["plan"]!)
+        let plan = Fixtures.scenarioPlan(sc)
         let now = try #require(Fixtures.date(sc["now"]))
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: board.timeZone, style: .h12)
         let s = ClockState(

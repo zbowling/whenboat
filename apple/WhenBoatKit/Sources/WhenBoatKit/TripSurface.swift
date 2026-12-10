@@ -75,10 +75,12 @@ extension ClockState {
         trip.held = found.held
         trip.hereBand = found.hereBand
         trip.driveFloor = found.driveFloor
+        trip.straightFloor = found.straightFloor
         trip.atFrom = found.atFrom
         trip.suppressReach = found.suppressReach
         trip.gateUntil = found.atFrom || found.suppressReach ? found.gateUntil : nil
         s.plan.trip = trip
+        s.plan.tooFar = found.tooFar
         s.here = found.here
         s.answer = Engine.answer(
             board: board, now: now, plan: s.plan, here: found.here, deviceTimeZone: deviceTimeZone, style: style, lang: lang)

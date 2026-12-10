@@ -34,15 +34,21 @@ public struct TripHere: Hashable, Sendable, LocationRedacted {
     public var crowMm: Int64?
     public var atTo: Bool
     public var ownWay: Bool
+    /// No band in the rider's way (walk, bike, drive): the straight line from
+    /// the fix near departure, which the basis never goes below
+    /// (`TripPlan.straightFloor`), and whether FROM is out of reach (`Plan.tooFar`).
+    public var straightFloor: Int?
+    public var tooFar: TooFar?
 
     public init(
         here: Here?, mode: TravelMode?, held: PaceHold?, hereBand: PaceBand?, driveFloor: PaceMinutes?, atFrom: Bool,
         suppressReach: Bool, est: TripEstimate?, gateUntil: Date? = nil, you: YouLocation = .old, youUntil: Date? = nil,
-        crowMm: Int64? = nil, atTo: Bool = false, ownWay: Bool = false
+        crowMm: Int64? = nil, atTo: Bool = false, ownWay: Bool = false, straightFloor: Int? = nil, tooFar: TooFar? = nil
     ) {
         self.here = here; self.mode = mode; self.held = held; self.hereBand = hereBand; self.driveFloor = driveFloor
         self.atFrom = atFrom; self.suppressReach = suppressReach; self.est = est; self.gateUntil = gateUntil
         self.you = you; self.youUntil = youUntil; self.crowMm = crowMm; self.atTo = atTo; self.ownWay = ownWay
+        self.straightFloor = straightFloor; self.tooFar = tooFar
     }
 }
 
@@ -159,6 +165,7 @@ extension HereController {
         var drive: Pace.RefixBand?
         var bike: Pace.RefixBand?
         var gateFixAt: Date?
+        var straightAt: Date?
     }
 
     /// The band to the terminal in hand in a mode, or why none (`Travel.band`).
@@ -306,12 +313,16 @@ extension HereController {
             let key = PaceHoldKey(terminal: from, mode: mode, usualMinutes: t, pace: settings.pace)
             paceHold = PaceHold.next(paceHold, .fix(key: key, near: near, band: used?.pace))
         }
-        // What the next fix is due by (pace/cases.json `refixAt`): the band the answer uses, and a gate fix.
+        // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
+        let straight = choice.mode == nil ? Self.straight(table: table, from: from, setting: setting, fix: fix, now: now) : nil
+        let tooFar = straight.flatMap { Self.tooFar($0.mode, $0.line, demo: demo) }
+        // What the next fix is due by (pace/cases.json `refixAt`): the band the answer uses, a gate fix, and the
+        // fix whose straight line says too far or sets the floor.
         tripRefix = TripRefix(
             setting: setting, walk: walk.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             drive: drive.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
             bike: bike.map { Pace.RefixBand(observedAt: $0.band.observedAt, hiMinutes: $0.band.hiMinutes) },
-            gateFixAt: gate == from ? fix.observedAt : nil)
+            gateFixAt: gate == from ? fix.observedAt : nil, straightAt: straight?.line.observedAt)
         let beyond = GettingThere(setting: setting) == .walk && walk == nil ? drive?.pace.minutes : nil
         var here: Here
         if let mode = choice.mode, let used {
@@ -336,7 +347,33 @@ extension HereController {
             here: here, mode: choice.mode, held: choice.mode == nil ? nil : paceHold, hereBand: used?.pace, driveFloor: beyond,
             atFrom: at.atFrom, suppressReach: at.suppressReach,
             est: Pace.lookEstimate(atFrom: at.atFrom, mode: choice.mode, band: used?.pace.minutes), gateUntil: gateUntil,
-            you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue)
+            you: you.location, youUntil: you.until, crowMm: crow, atTo: gate == to, ownWay: setting == GettingThere.other.rawValue,
+            straightFloor: near ? straight?.line.minutes : nil, tooFar: tooFar)
+    }
+}
+
+extension HereController {
+    /// The straight line from `fix` to `from` in the rider's way (walk, bike or drive; nil for `Bus or another way`).
+    nonisolated static func straight(
+        table: TravelTable, from: String, setting: String, fix: HereFix, now: Date
+    ) -> (mode: TravelMode, line: Travel.Straight)? {
+        let way: TravelMode? =
+            switch GettingThere(setting: setting) {
+            case .walk: .walk
+            case .bike: .bike
+            case .drive: .drive
+            case .other: nil
+            }
+        guard let way, let line = Travel.straightFromHere(table: table, terminal: from, mode: way.accessMode, fix: fix, now: now)
+        else { return nil }
+        return (way, line)
+    }
+
+    /// The answer's `tooFar` for a walk or bike out of reach, until the fix stops counting; never for a drive.
+    nonisolated static func tooFar(_ mode: TravelMode, _ line: Travel.Straight, demo: TravelDemo) -> TooFar? {
+        guard line.tooFar, mode != .drive else { return nil }
+        let until = line.observedAt.addingTimeInterval(Double(TravelConstants.layer(mode).maxAgeSeconds) + 0.001)
+        return TooFar(mode: mode, until: until, demo: demo)
     }
 }
 

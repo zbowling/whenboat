@@ -132,6 +132,29 @@ struct TravelFixtureTests {
         #expect(demo == TravelDemo(table: d["table"]!, location: d["location"]!))
     }
 
+    static var straightCases: Any? { (doc["straight"] as! [String: Any])["cases"] }
+
+    @Test(arguments: Fixtures.ids(straightCases))
+    func straight(_ id: String) throws {
+        let c = Fixtures.find(Self.straightCases, id)
+        let f = c["fix"] as! [String: Any]
+        let fix = HereFix(
+            latE6: f["latE6"] as! Int, lonE6: f["lonE6"] as! Int, accuracyMeters: (f["accuracyMeters"] as! NSNumber).doubleValue,
+            speedMps: (f["speedMps"] as? NSNumber)?.doubleValue, observedAt: try #require(Fixtures.date(f["observedAt"])),
+            injected: f["injected"] as! Bool)
+        let got = Travel.straightFromHere(
+            table: Fixtures.table(c["table"]), terminal: c["terminal"] as! String, mode: AccessMode(rawValue: c["mode"] as! String)!,
+            fix: fix, now: try #require(Fixtures.date(c["now"])))
+        guard let want = c["expect"] as? [String: Any] else {
+            #expect(got == nil)
+            return
+        }
+        let s = try #require(got)
+        #expect(s.minutes == want["minutes"] as! Int)
+        #expect(s.tooFar == want["tooFar"] as! Bool)
+        #expect(Fixtures.millis(s.observedAt) == Fixtures.millis(Fixtures.date(want["observedAt"])))
+    }
+
     @Test(arguments: StyledCase.all(Fixtures.ids(labelCases)))
     func label(_ sc: StyledCase) throws {
         let c = Fixtures.find(Self.labelCases, sc.id)
