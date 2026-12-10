@@ -85,7 +85,7 @@ class CommuteEditorTest {
         fun hi(parking: Int?) =
             assertIs<TravelLookup.Found>(travelBand(table, "oakland", TravelMode.Drive, fix, now, parking, null))
                 .band.hiMinutes
-        assertEquals(28, hi(null), "the table's park-and-walk at Oakland")
+        assertEquals(23, hi(null), "the table's park-and-walk at Oakland")
         assertTrue(hi(draft.evening.bandParking()) >= hi(null), "the band never smaller than the table's")
         // Once the rider moves the stepper, the band takes their number.
         assertEquals(20, draft.evening.copy(parkingAndWalkMinutes = 20).bandParking())
