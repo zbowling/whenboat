@@ -60,6 +60,6 @@ test("the public provenance files say what is known in plain words, and keep wha
   expect(t.validation.groundTruth).toMatchObject({ walks: 0, drives: 0, rides: 0, passed: false });
   expect(t.fieldChecksOpen?.groundTruth).toMatchObject({ needWalks: 30, needDrives: 10, needRides: 10 });
   expect(t.fieldChecksOpen?.note).toBe(
-    "Beta. Every automated check passed. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
+    "Beta. Every automated check passed except one bike-route sample, recorded with its reason in service/travel/graph-exceptions.json. The field checks are not complete: the timed walks, drives and rides (groundTruth) and the landmark checks listed here have not all been done, so the validation result above stays passed: false until they are.",
   );
 });
