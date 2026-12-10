@@ -211,6 +211,12 @@ struct TripHereTests {
         let dock = row.rowModel(day: nil, arrivals: false)
         #expect(dock.statusText.isEmpty && !dock.spokenLabel.contains("arrives") && dock.spokenLabel == "\(row.spokenDeparture) ferry")
         #expect(r.typed.answer.state == .leaveNow, "the same trip without the fix counts down as before")
+        // A row's reminder sheet starts at the straight line, never the usual time's leave-by.
+        let floor = try #require(r.found?.straightFloor)
+        let sheet = ReminderPlanner.sheetAccessMinutes(
+            board: r.here.board, sailingId: row.sailing.id, plan: r.here.plan, here: r.here.here, armedMinutes: nil,
+            now: screen.now, style: .h12)
+        #expect(floor > r.here.plan.accessMinutes && sheet.minutes == floor)
         var drive = Self.settings
         drive.gettingThere = GettingThere.drive.rawValue
         let d = try await Self.located(screen, drive, north: 30_000)

@@ -1433,9 +1433,11 @@ drive) and a fresh, accurate fix, the commute plan's basis is never below
 `straightFromHere`'s minutes. It joins the drive floor beyond the walk
 table: the basis is the largest of the usual time, the drive figure (walk
 only) and the straight line, and the footnote reads `at least {n} min to
-the terminal` when one of the two raised it. So a fix 7 miles away can
-never be given a 14-minute walk, even from a terminal with no table entry
-for the way.
+the terminal` when one of the two raised it. So a fix 7 miles away is
+never given a 14-minute walk. The floor needs the table's layer for FROM
+in that way (every shipped terminal has walk, bike and drive): with no
+table, or one the engine can't read, the usual time answers, as with no
+fix.
 
 ### Re-fixing and surfaces
 
@@ -1448,8 +1450,11 @@ for the way.
   answer with the usual time, the answer a rider with location off gets.
   Writing a location-derived flag to them would break
   [What stays on the device](#what-stays-on-the-device).
-- The rows still open the reminder sheet, and from it On my way: the rider
-  chooses the sheet's minutes there, as for any boat.
+- The rows still open the reminder sheet, and from it On my way. Near
+  departure the sheet's default for today's boats starts at the straight
+  line (the commute floor, `at least 116 min to the terminal`), never at
+  the usual time, so it never offers the leave-by the answer dropped. The
+  rider can still change the minutes, as for any boat.
 
 ## Driver defaults (provisional)
 

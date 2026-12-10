@@ -10,12 +10,14 @@ import dev.whenboat.app.ui.deviceDistanceUnits
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.spokenRoute
 import dev.whenboat.core.engine.AnswerState
+import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.YouLocation
 import dev.whenboat.core.engine.parseInstant
+import dev.whenboat.core.engine.sheetAccessMinutes
 import org.junit.Test
 import java.util.Locale
 import kotlin.test.assertEquals
@@ -93,6 +95,13 @@ class JourneyModelTest {
         assertEquals("Pick another way to the terminal, or switch direction", answer.text.detail)
         assertNull(answer.primary)
         assertNull(m.directions)
+        // A row's reminder sheet starts at the straight line, never the usual time's leave-by.
+        val board = assertNotNull(m.board)
+        val plan = assertNotNull(m.route).plan
+        val today = board.sailings.first { it.serviceDate == "2026-12-07" && parseInstant(it.scheduledDeparture) > at0700 }
+        val sheet = sheetAccessMinutes(board, today, plan, m.here, null, at0700, ClockFormat.H12)
+        assertEquals(plan.paced?.basis, sheet.minutes)
+        assertTrue(sheet.minutes > plan.accessMinutes, "${sheet.minutes} > ${plan.accessMinutes}")
         // Without the fix, the same trip counts down and keeps its button.
         val typed = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown, access = LocationAccess.Denied))
         assertNotNull(typed.directions)

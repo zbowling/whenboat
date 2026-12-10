@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { computeAnswer } from "../src/lib/engine/answer";
 import { commutePlan } from "../src/lib/engine/commute";
 import { directionsHidden } from "../src/lib/engine/directions";
+import { sheetAccessMinutes } from "../src/lib/engine/reminder";
 import { parseInstant } from "../src/lib/engine/time";
 import type { Fix, TravelTable } from "../src/lib/engine/travel";
 import type { DepartureBoard, Plan } from "../src/lib/engine/types";
@@ -79,6 +80,14 @@ describe("too far from here", () => {
     const plan = planFor(route("sf-ferry-building", "alameda-seaplane", "walk"));
     expect(plan.commute?.basisMinutes).toBe(116);
     expect(plan.commute?.footnote).toEqual({ kind: "driveFloor", minutes: 116 });
+  });
+
+  it("a row's reminder sheet starts at the straight line, never the usual time's leave-by", () => {
+    const plan = planFor(route("sf-ferry-building", "alameda-seaplane", "walk"));
+    const sailing = board.sailings.find((x) => x.serviceDate === "2026-12-07")!;
+    const d = sheetAccessMinutes({ board, sailing, plan, here: null, armed: null, now: NOW, clock: "h12" });
+    expect(d.minutes).toBe(116);
+    expect(d.caption[0]?.text).toBe("at least 116 min to the terminal");
   });
 
   it("too far even when the straight line leaves no boat catchable today, never `No more boats today`", () => {
