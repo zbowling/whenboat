@@ -115,7 +115,13 @@ class LeaveTileService : TileService() {
                     // The same plan as the app's, with the boarding-line windows for the engine's note.
                     val driver = g.loadDriverDefaults(p)
                     p.trips.load()
-                    combine(p.timetable.snapshot, p.settingsData, p.reminderStore.state, p.trips.decision) { snapshot, s, r, _ ->
+                    combine(
+                        p.timetable.snapshot,
+                        p.settingsData,
+                        p.reminderStore.state,
+                        p.trips.decision,
+                        p.trips.tooFarFlag,
+                    ) { snapshot, s, r, _, _ ->
                         val gate = AndroidNotificationGate(this@LeaveTileService)
                         tileUiState(
                             UiInputs(

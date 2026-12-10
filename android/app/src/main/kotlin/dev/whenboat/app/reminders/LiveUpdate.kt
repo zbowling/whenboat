@@ -58,6 +58,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.liveUpdateStartsAt
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.tooFarFromFlag
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 import java.time.ZoneId
@@ -180,6 +181,16 @@ object LiveUpdate {
         var session = profile.live.current()?.let { settle(it, reminders, now) }
         if (session == null || replaces(plan.show, session, reminders)) session = plan.show?.takeIf { alertsStart() }?.let(::alertSession)
         profile.live.set(session)
+        // While the app's too-far flag is fresh for this terminal and way, the countdown ends instead of counting down
+        // to a leave time the rider can't make (a trip is the rider's own); the alert stays armed, and the countdown
+        // isn't started again for that boat (`end`).
+        profile.trips.load()
+        if (session != null && !session.onTrip && session.dismissAt == null &&
+            tooFarFromFlag(profile.trips.tooFarFlag.value, session.fromId, TravelMode.of(session.mode), now) != null
+        ) {
+            end(context, profile)
+            session = profile.live.current()
+        }
         val nm = context.getSystemService(NotificationManager::class.java)
         if (session == null || session.onTrip) {
             // A trip owns its own notification (live/); with no session there's nothing to show.

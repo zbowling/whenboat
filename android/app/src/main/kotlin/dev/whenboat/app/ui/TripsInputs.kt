@@ -18,6 +18,7 @@ import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.GettingThere
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
+import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TripChoice
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
@@ -38,6 +39,8 @@ data class TripsInputs(
     val locationOn: Boolean = false,
     val choice: TripChoice? = null,
     val hint: Boolean = false,
+    /** What the app last said about being too far to walk or bike to the terminal; surfaces without location read it. */
+    val tooFarFlag: TooFarFlag? = null,
 ) {
     override fun toString(): String = "TripsInputs(redacted)"
 }

@@ -4,13 +4,15 @@
 // noBackupFilesDir: outside Auto Backup and device transfer (the backup rules
 // include settings.json only), never synced, never sent. They are the only
 // two places anything derived from location is written, and neither ever
-// holds a coordinate, an accuracy, a distance, a speed or a fix's time.
+// holds a coordinate, an accuracy, a distance, a speed or a fix's time. The
+// too-far flag (a terminal, a way and a time) has its own file there too.
 package dev.whenboat.app.trips
 
 import dev.whenboat.app.data.StoreJson
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
@@ -95,6 +97,20 @@ data class StoredDecision(
     val madeAt: Long,
     val timeline: List<StoredLeg> = emptyList(),
 )
+
+/** The too-far flag as stored: a terminal, a way and a time (epoch seconds), and its version. */
+@Serializable
+data class StoredFlag(
+    val v: Int,
+    val terminal: String,
+    val way: String,
+    val takenAt: Long,
+)
+
+internal fun TooFarFlag.stored() = StoredFlag(v, terminal, way.wire, takenAt.epochSecond)
+
+/** Null for a way this build doesn't know. */
+internal fun StoredFlag.flag(): TooFarFlag? = TravelMode.of(way)?.let { TooFarFlag(terminal, it, Instant.ofEpochSecond(takenAt), v) }
 
 /** The device file as the app uses it. Printed redacted: a log never carries a trip. */
 data class TripDevice(
@@ -185,11 +201,13 @@ internal fun StoredDecision.decision() =
 class TripStore(
     private val file: File,
     private val decisionFile: File,
+    private val flagFile: File = File(file.parentFile, "too-far-flag.json"),
 ) {
     private val lock = Mutex()
     private var loaded = false
     private val deviceState = MutableStateFlow(TripDevice())
     private val decisionState = MutableStateFlow<Decision?>(null)
+    private val flagState = MutableStateFlow<TooFarFlag?>(null)
 
     /** The device file; empty until [load]. */
     val device: StateFlow<TripDevice> = deviceState.asStateFlow()
@@ -197,12 +215,16 @@ class TripStore(
     /** The decision the widget and the tile follow; null until the app has decided. */
     val decision: StateFlow<Decision?> = decisionState.asStateFlow()
 
+    /** What the app last said about being too far to walk or bike to the terminal, for the surfaces without location; null when none. */
+    val tooFarFlag: StateFlow<TooFarFlag?> = flagState.asStateFlow()
+
     suspend fun load(): TripDevice =
         lock.withLock {
             if (!loaded) {
                 withContext(Dispatchers.IO) {
                     deviceState.value = read(file) { StoreJson.decodeFromString(TripFile.serializer(), it).device() } ?: TripDevice()
                     decisionState.value = read(decisionFile) { StoreJson.decodeFromString(StoredDecision.serializer(), it).decision() }
+                    flagState.value = read(flagFile) { StoreJson.decodeFromString(StoredFlag.serializer(), it).flag() }
                 }
                 loaded = true
             }
@@ -239,10 +261,23 @@ class TripStore(
         }
     }
 
-    /** `Forget my trips`: the memory, the pick and the decision. When setup was shown stays. */
+    /** Saves the too-far flag, or clears it with null. */
+    suspend fun setTooFarFlag(flag: TooFarFlag?) {
+        load()
+        lock.withLock {
+            if (flag == flagState.value) return
+            flagState.value = flag
+            withContext(Dispatchers.IO) {
+                if (flag == null) flagFile.delete() else write(flagFile, StoreJson.encodeToString(StoredFlag.serializer(), flag.stored()))
+            }
+        }
+    }
+
+    /** `Forget my trips`: the memory, the pick, the decision and the flag. When setup was shown stays. */
     suspend fun forget() {
         update { it.copy(memory = emptyList(), pick = null) }
         setDecision(null)
+        setTooFarFlag(null)
     }
 
     /** Reset: everything, so setup is shown again. */
@@ -251,9 +286,11 @@ class TripStore(
         lock.withLock {
             deviceState.value = TripDevice()
             decisionState.value = null
+            flagState.value = null
             withContext(Dispatchers.IO) {
                 file.delete()
                 decisionFile.delete()
+                flagFile.delete()
             }
         }
     }

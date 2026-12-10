@@ -5,6 +5,7 @@ import dev.whenboat.app.trips.TripStore
 import dev.whenboat.core.engine.Decision
 import dev.whenboat.core.engine.DecisionLeg
 import dev.whenboat.core.engine.Pick
+import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripEstimate
@@ -73,6 +74,29 @@ class TripStoreTest {
             listOf("lat", "lon", "accuracy", "meters", "speed", "observedAt", "fix").forEach { word ->
                 assertFalse(word in text, "the device file never holds `$word`")
             }
+        }
+
+    @Test
+    fun theTooFarFlagIsATerminalAWayAndATimeAndGoesWithForget() =
+        runTest {
+            val s = store()
+            val flag = TooFarFlag("sf-ferry-building", TravelMode.Walk, java.time.Instant.ofEpochSecond(1_800_000_000))
+            s.setTooFarFlag(flag)
+            assertEquals(flag, store().also { it.load() }.tooFarFlag.value)
+            assertEquals(
+                """{"v":1,"terminal":"sf-ferry-building","way":"walk","takenAt":1800000000}""",
+                File(tmp.root, "too-far-flag.json").readText(),
+            )
+            s.forget()
+            assertNull(store().also { it.load() }.tooFarFlag.value)
+            assertFalse(File(tmp.root, "too-far-flag.json").exists())
+        }
+
+    @Test
+    fun aFlagWithAWayThisBuildDoesNotKnowIsNoFlag() =
+        runTest {
+            File(tmp.root, "too-far-flag.json").writeText("""{"v":1,"terminal":"x","way":"scooter","takenAt":1}""")
+            assertNull(store().also { it.load() }.tooFarFlag.value)
         }
 
     @Test

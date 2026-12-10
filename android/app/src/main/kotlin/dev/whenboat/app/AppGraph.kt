@@ -61,21 +61,27 @@ import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.settings.TerminalTime
 import dev.whenboat.app.settings.currentTrips
 import dev.whenboat.app.settings.following
+import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.settings.tripFromCommutes
 import dev.whenboat.app.telemetry.TelemetryReporter
 import dev.whenboat.app.trips.TripStore
 import dev.whenboat.app.trips.timing
 import dev.whenboat.app.trips.tripInput
+import dev.whenboat.app.ui.MainUiState
 import dev.whenboat.app.ui.SplashGate
 import dev.whenboat.app.ui.TripsInputs
 import dev.whenboat.app.ui.tripSeed
 import dev.whenboat.app.widget.WidgetUpdater
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ClockFormat
+import dev.whenboat.core.engine.FlagAction
 import dev.whenboat.core.engine.TerminalWay
 import dev.whenboat.core.engine.TripEntry
 import dev.whenboat.core.engine.TripPair
 import dev.whenboat.core.engine.gettingThereMigration
 import dev.whenboat.core.engine.localDate
+import dev.whenboat.core.engine.nextTooFarFlag
+import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.engine.tripDecision
 import dev.whenboat.core.model.TelemetrySource
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -211,8 +217,12 @@ class AppGraph(
 
     /** Where the trip memory lives: `noBackupFilesDir`, outside Auto Backup and device transfer. */
     private val deviceDir by lazy { root?.let { File(it, "no-backup") } ?: app.noBackupFilesDir }
-    private val liveTrips by lazy { TripStore(File(deviceDir, "trips.json"), File(deviceDir, "trip-decision.json")) }
-    private val demoTrips by lazy { TripStore(File(deviceDir, "demo-trips.json"), File(deviceDir, "demo-trip-decision.json")) }
+    private val liveTrips by lazy {
+        TripStore(File(deviceDir, "trips.json"), File(deviceDir, "trip-decision.json"), File(deviceDir, "too-far-flag.json"))
+    }
+    private val demoTrips by lazy {
+        TripStore(File(deviceDir, "demo-trips.json"), File(deviceDir, "demo-trip-decision.json"), File(deviceDir, "demo-too-far-flag.json"))
+    }
     private val demoReminderStore by lazy { DataStoreReminderStore.create(File(storeDir, "demo-reminders.json"), scope) }
     private val liveSession by lazy { FileLiveSessionStore(File(deviceDir, "live-countdown.json")) }
     private val demoSession by lazy { FileLiveSessionStore(File(deviceDir, "demo-live-countdown.json")) }
@@ -303,7 +313,12 @@ class AppGraph(
         val memory =
             p.timetable.snapshot.value
                 .currentTrips(device.memory)
-        return TripsInputs(memory, p.trips.decision.value, s.useLocation && here.refreshAccess() == LocationAccess.Precise)
+        return TripsInputs(
+            memory,
+            p.trips.decision.value,
+            s.useLocation && here.refreshAccess() == LocationAccess.Precise,
+            tooFarFlag = p.trips.tooFarFlag.value,
+        )
     }
 
     /**
@@ -363,6 +378,42 @@ class AppGraph(
         val input = snapshot.tripInput(p.now(), memory, device.pick, null, tripSeed(snapshot, s), lang = engineLanguage())
         val on = s.useLocation && here.access.value == LocationAccess.Precise
         p.trips.setDecision(tripDecision(input, s.timing(on, snapshot.terminals.map { it.id }), s.pace).takeIf { it.timeline.isNotEmpty() })
+    }
+
+    /**
+     * The too-far flag (docs/domain/travel-time.md "The too-far flag"): after the main screen's answer for the live
+     * profile, saves, refreshes or clears the one short value (terminal, way, time) that the widget, the tile and the
+     * countdown read. The screen never reads it back, and it holds no position or distance.
+     */
+    suspend fun syncTooFarFlag(
+        p: Profile,
+        main: MainUiState,
+    ) {
+        if (p.kind != ProfileKind.Live) return
+        val route = main.route ?: return
+        val answer = main.answer ?: return
+        val s = p.settingsNow()
+        val far = route.plan.tooFar.takeIf { answer.state == AnswerState.TooFar }
+        val from = route.from.id
+        val on = s.tripModel && s.useLocation && here.access.value == LocationAccess.Precise
+        val action =
+            nextTooFarFlag(
+                p.trips.tooFarFlag.value,
+                on,
+                from,
+                far?.mode ?: s.shownGettingThere(from).tooFarWay(),
+                far != null,
+                p.now(),
+            )
+        val next =
+            when (action) {
+                FlagAction.Keep -> return
+                FlagAction.Clear -> null
+                is FlagAction.Write -> action.flag
+            }
+        p.trips.setTooFarFlag(next)
+        WidgetUpdater.updateAll(app)
+        refreshLiveUpdate(p)
     }
 
     /** `Forget my trips`: the memory, the pick and the decision, then the surfaces that followed them. */

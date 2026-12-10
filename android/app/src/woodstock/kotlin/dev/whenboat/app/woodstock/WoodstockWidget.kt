@@ -6,6 +6,7 @@
 // the flavor's res/values/colors.xml.
 package dev.whenboat.app.woodstock
 
+import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.FerryParts
 import dev.whenboat.app.ui.UiInputs
@@ -18,6 +19,8 @@ import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
+import dev.whenboat.core.engine.tooFarFromFlag
+import dev.whenboat.core.engine.tooFarWay
 
 /** Absolute leave-by text for Woodstock's widget, never a countdown. Advisories never show here. */
 fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
@@ -51,10 +54,13 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
             null,
         )
     }
-    val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
-    val g = glanceText(answer, inputs.clock, inputs.lang)
+    // The app's too-far flag, while it is fresh for this dock and way (travel-time.md "The too-far flag").
+    val far = tooFarFromFlag(inputs.trips.tooFarFlag, route.from.id, inputs.settings.shownGettingThere(route.from.id).tooFarWay(), now)
+    val plan = if (far != null) route.plan.copy(tooFar = far) else route.plan
+    val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
+    val g = glanceText(answer, inputs.clock, inputs.lang, tooFarWay = plan.tooFar?.mode)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
-    val heard = spokenGlance(answer, board, route.plan, inputs.clock, now, lang = inputs.lang)
+    val heard = spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang)
     return WidgetUiState(
         headline = g.title,
         detail = g.ferry ?: answer.text.detail,
@@ -71,7 +77,12 @@ fun woodstockWidgetUiState(inputs: UiInputs): WidgetUiState {
         deepLink = DeepLink.boardLink(route.from.id, route.to.id, auto = inputs.settings.tripModel),
         // glanceNextChange already includes the next terminal-local midnight; the decision's next leg turns the
         // widget to the other side without the app, as WhenBoat's and Apple's shared timeline do.
-        nextUpdate = listOfNotNull(glanceNextChange(answer, now), decisionNextLeg(inputs)).filter { it > now }.minOrNull(),
+        nextUpdate =
+            listOfNotNull(
+                glanceNextChange(answer, now),
+                plan.tooFar?.until,
+                decisionNextLeg(inputs),
+            ).filter { it > now }.minOrNull(),
         sailingId = if (leaving) answer.primary?.sailingId else null,
         spoken = listOfNotNull(heard.title, heard.detail, direction.label(inputs.words).takeIf { leaving }).joinToString(". "),
         spokenNext = answer.text.zoneNote ?: heard.next,

@@ -27,9 +27,13 @@ fun glanceText(
     answer: Answer,
     clock: ClockFormat,
     lang: String = ENGLISH,
+    /** The way a too-far answer is for ([Plan.tooFar]'s mode): its title is the short form, `Too far to walk`. */
+    tooFarWay: TravelMode? = null,
 ): GlanceText {
     val p = answer.primary
-    return if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
+    return if (answer.state == AnswerState.TooFar && tooFarWay != null) {
+        GlanceText(tr(lang, "answer.tooFarShort.${tooFarWay.wire}"), ferry = null)
+    } else if (p != null && (answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow)) {
         val tz = answer.timeZone
         GlanceText(
             title = glanceLeave(lang, clockTime(p.leaveBy, tz, clock)),

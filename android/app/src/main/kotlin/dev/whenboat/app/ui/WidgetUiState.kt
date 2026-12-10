@@ -1,15 +1,19 @@
 package dev.whenboat.app.ui
 
+import dev.whenboat.app.settings.shownGettingThere
 import dev.whenboat.app.variant.variantRoutes
 import dev.whenboat.core.engine.Answer
 import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.ENGLISH
+import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.computeAnswer
 import dev.whenboat.core.engine.fullTime
 import dev.whenboat.core.engine.glanceLeaveLayout
 import dev.whenboat.core.engine.glanceNextChange
 import dev.whenboat.core.engine.glanceText
 import dev.whenboat.core.engine.spokenGlance
+import dev.whenboat.core.engine.tooFarFromFlag
+import dev.whenboat.core.engine.tooFarWay
 import dev.whenboat.core.model.DepartureBoard
 import java.time.Instant
 
@@ -112,8 +116,17 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
         }
 
         else -> {
-            val answer = computeAnswer(board, now, route.plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
-            val g = glanceText(answer, inputs.clock, inputs.lang)
+            // The app's too-far flag, while it is fresh for this terminal and way (travel-time.md "The too-far flag").
+            val far =
+                tooFarFromFlag(
+                    inputs.trips.tooFarFlag,
+                    route.from.id,
+                    inputs.settings.shownGettingThere(route.from.id).tooFarWay(),
+                    now,
+                )
+            val plan = if (far != null) route.plan.copy(tooFar = far) else route.plan
+            val answer = computeAnswer(board, now, plan, inputs.deviceZone, inputs.clock, lang = inputs.lang)
+            val g = glanceText(answer, inputs.clock, inputs.lang, tooFarWay = plan.tooFar?.mode)
             val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
             // `5:20 ferry` + ` to Alameda Seaplane` is a layout join (the `to …` line is the widget's);
             // outside leave states the engine's own detail.
@@ -122,6 +135,7 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
             val nextUpdate =
                 listOfNotNull(
                     glanceNextChange(answer, now),
+                    plan.tooFar?.until,
                     route.choice?.nextAutoChange,
                     route.choice?.overrideExpiresAt,
                     decisionNextLeg(inputs),
@@ -141,8 +155,8 @@ fun widgetUiState(inputs: UiInputs): WidgetUiState {
                 deepLink = DeepLink.boardLink(route.from.id, route.to.id, commute?.id, auto = trips),
                 nextUpdate = nextUpdate,
                 sailingId = if (leaving) answer.primary?.sailingId else null,
-                spoken = spoken(answer, board, route, inputs),
-                spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, route.plan, inputs.clock, now, lang = inputs.lang).next,
+                spoken = spoken(answer, board, route, plan, inputs),
+                spokenNext = answer.text.zoneNote ?: spokenGlance(answer, board, plan, inputs.clock, now, lang = inputs.lang).next,
             )
         }
     }
@@ -161,9 +175,10 @@ private fun spoken(
     answer: Answer,
     board: DepartureBoard,
     route: RouteContext,
+    plan: Plan,
     inputs: UiInputs,
 ): String {
-    val heard = spokenGlance(answer, board, route.plan, inputs.clock, inputs.now, lang = inputs.lang)
+    val heard = spokenGlance(answer, board, plan, inputs.clock, inputs.now, lang = inputs.lang)
     val leaving = answer.state == AnswerState.Leave || answer.state == AnswerState.LeaveNow
     return "${heard.title}. ${heard.detail}${if (leaving) " ${inputs.words.to(route.to.shortName)}" else ""}"
 }
