@@ -339,7 +339,7 @@
       "mode": "drive",
       "point": [37776069, -122261432],
       "source": "osm",
-      "ref": "Littlejohn Park, central Alameda, about 2 mi (3.2 km) by road from the Seaplane terminal",
+      "ref": "Littlejohn Park, central Alameda, about 2 mi (3.2 km) in a straight line and 3.9 km by road from the Seaplane terminal",
       "expect": { "hiMinutesAtMost": 9, "journeyAtMost": 15, "journeyBelow": "bike" },
       "why": "Owner's figure: from central Alameda, about 2 mi from Seaplane, under 15 min door to the ferry by car, most days, with about 3 min to park (a public park stands in for the start). Two-sided: the drive's hi stays at most 9 min, its journey line at most 15, and a drive is quicker than a bike ride from here. Before TRAVEL_VERSION 7 the journey line said 28 min, above the bike's 23."
     }

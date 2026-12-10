@@ -274,12 +274,12 @@ All coordinates above are placeholders.
 | sf-ferry-building | 2 | 15 | owner-timed (signal-dense Embarcadero) | 0 |
 | oakland | 2 | 10 | 0 | owner to check (trains on Embarcadero West) |
 | jack-london-water-shuttle | 2 | 10 | 0 | owner to check (trains on Embarcadero West) |
-| vallejo | 2 | 10 | 0 | 0 |
-| harbor-bay | 1 | 8 | 0 | 0 |
-| main-street-alameda | 1 | 6 | 0 | 0 |
-| alameda-seaplane | 1 | 12 (was 6; [driver defaults](#driver-defaults-provisional), provisional) | 0 | 0 |
+| vallejo | 2 | 5 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
+| harbor-bay | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
+| main-street-alameda | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
+| alameda-seaplane | 1 | 3 (the owner's figure; [parking by terminal](#parking-by-terminal)) | 0 | 0 |
 | alameda-bohol-circle | 1 | 6 | 0 | 0 |
-| richmond | 1 | 6 | 0 | 0 |
+| richmond | 1 | 4 ([parking by terminal](#parking-by-terminal)) | 0 | 0 |
 | south-san-francisco | 1 | 5 | 0 | 0 |
 | mare-island | 1 | 4 | 0 | 0 |
 
@@ -798,6 +798,12 @@ server:  # both connectors bind_host: localhost, as now
     evidence"): before, a 2 mi drive in Alameda came out at nearly twice
     the real trip. Trips with 20 min or more of free flow lose only the
     slack minute.
+
+    The 1.2 for short trips is provisional off the island. A short drive
+    across the estuary, through the tubes or over a bridge, gets it too,
+    and no timed trip covers one at rush hour: Lake Merritt to Seaplane
+    reads 16 min (30 before), Fruitvale BART 22 (36 before). Timing one is
+    part of D4.
 11. **Write** the files into the three folders (the plain table JSON only
     to `web/public/data/`). Print the version, the sizes and the validation
     summary.
@@ -1507,9 +1513,10 @@ web bundle and the shipped table must both equal the region config.
 
 ### Owner questions (driver defaults)
 
-- **D4. Time the provisional terminals.** Every value marked provisional
-  above is a guess from the lot type. One timed trip at each would settle
-  it.
+- **D4. Time the provisional terminals.** Every parking value marked
+  provisional above is a guess from the lot type, and the short-trip
+  traffic factor is untimed across the estuary. One timed trip at each
+  would settle it.
 - **D5. Where the windows live.** The region config, read from the
   bundled table by the apps and from a bundled JSON by the web. The
   terminal catalog would reach every surface with a service deploy, at
