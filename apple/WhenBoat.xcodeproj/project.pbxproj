@@ -32,6 +32,7 @@
 		1EE66065092FE5B90DD08491 /* WhenBoatApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 223E9BD4D75A1A10C2F62CFA /* WhenBoatApp.swift */; };
 		20478C243179991D620C501F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 95AD1D3D519E99AA9BC445A8 /* Assets.xcassets */; };
 		21B49C42AE74E6E4927B4376 /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 230291302F27FA2E1045BE30 /* LiveActivityAttributes.swift */; };
+		2508EB0C0A629D5DA2EDEA42 /* AppModel+TooFar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */; };
 		253523E7B706D6BE963D5D49 /* ReminderAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FF898F83D87B7C582DA8CF /* ReminderAcceptanceTests.swift */; };
 		25D6452DDEB7DE6C5B90CF12 /* LiveActivities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4419076AD28229E0B638AE1A /* LiveActivities.swift */; };
 		283484B6B58EEC0D46CAD0AC /* WaveMotionToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 292A81CA5B7884156AC64EA1 /* WaveMotionToggle.swift */; };
@@ -354,6 +355,7 @@
 		763F5BBB1DF93A99741320E3 /* DirectionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionsTests.swift; sourceTree = "<group>"; };
 		76AE0E13B5751F78694F2F57 /* LiveTripController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTripController.swift; sourceTree = "<group>"; };
 		787EEC0E0FF813D3A11103A3 /* WhenBoatUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = WhenBoatUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppModel+TooFar.swift"; sourceTree = "<group>"; };
 		7F85DD1E6D51B6CC649AA5F7 /* Snippets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Snippets.swift; sourceTree = "<group>"; };
 		7FEC8378FFC7A0046F993705 /* Woodstock.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Woodstock.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		80FF898F83D87B7C582DA8CF /* ReminderAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderAcceptanceTests.swift; sourceTree = "<group>"; };
@@ -696,6 +698,7 @@
 				1B32ABB50391EEA1BFB7213C /* AppModel+Location.swift */,
 				E7D780A759C323C5B69DD36A /* AppModel+Notices.swift */,
 				14484CB6FE11436A2DDA4933 /* AppModel+Support.swift */,
+				7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */,
 				47D9AD22D3D9DD76F4796FAE /* AppModel+Trip.swift */,
 				76AE0E13B5751F78694F2F57 /* LiveTripController.swift */,
 				1167705DCB9BD08173638724 /* SceneSupport.swift */,
@@ -1340,6 +1343,7 @@
 				79ACBDAAE37914B32463569B /* AppModel+Location.swift in Sources */,
 				ADC245D2B4AB563748D3B1B0 /* AppModel+Notices.swift in Sources */,
 				F027FE592394225F6C578568 /* AppModel+Support.swift in Sources */,
+				2508EB0C0A629D5DA2EDEA42 /* AppModel+TooFar.swift in Sources */,
 				5871CCD012E4AC8A42BC680D /* AppModel+Trip.swift in Sources */,
 				32A5313B79560CFED47439EA /* AppModel.swift in Sources */,
 				DC3B408D8327B0D80DD6E1C0 /* ClockScreen.swift in Sources */,
