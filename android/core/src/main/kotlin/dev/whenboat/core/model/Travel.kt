@@ -35,7 +35,7 @@ data class TravelTerminal(
     val parkAndWalkMinutes: Int,
     val approachDelayMinutes: Int,
     val crossingDelayMinutes: Int,
-    /** The terminal's boarding-line allowance, by window (travel-time.md "Driver defaults"); none when absent. */
+    /** The terminal's boarding-line windows (travel-time.md "Driver defaults"), which give the line note; none when absent. */
     val line: List<LineWindow> = emptyList(),
     /**
      * Dismount and wheel the bike to the bike line (travel-time.md "Bike", B1).
@@ -60,9 +60,10 @@ data class TravelTerminal(
 }
 
 /**
- * One window of a terminal's boarding-line allowance: [minutes] for sailings
- * whose scheduled departure falls on one of [days] (ISO weekdays, Monday = 1)
- * from [from] to [to] (terminal-local `HH:MM`, both inclusive).
+ * One window of a terminal's boarding line: a sailing whose scheduled
+ * departure falls on one of [days] (ISO weekdays, Monday = 1) from [from] to
+ * [to] (terminal-local `HH:MM`, both inclusive) gets the engine's line note.
+ * [minutes] is the table's figure; no leave-by adds it.
  */
 @Serializable
 data class LineWindow(

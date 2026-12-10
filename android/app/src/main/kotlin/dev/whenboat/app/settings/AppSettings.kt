@@ -265,8 +265,8 @@ data class TerminalTime(
     val ownTime: Boolean = false,
     /**
      * The typed time was a drive (a migrated commute leg by car, its parking
-     * included): the terminal's boarding-line allowance still applies to it,
-     * whatever `Getting there` says, as it did for that leg.
+     * included): it stays a drive's time, whatever `Getting there` says. The
+     * boarding line adds no minutes to it.
      */
     val drove: Boolean = false,
     /**

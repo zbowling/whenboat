@@ -9,9 +9,9 @@ import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.Plan
 
 /**
- * [direction]'s plan of this commute, with its from-terminal's line allowance
- * (docs/domain/travel-time.md, "Driver defaults"): the morning leaves from
- * home, the evening from work.
+ * [direction]'s plan of this commute, with its from-terminal's boarding-line
+ * windows (docs/domain/travel-time.md, "Driver defaults"; a note, never
+ * minutes): the morning leaves from home, the evening from work.
  */
 fun CommuteSettings.plan(
     direction: Direction,

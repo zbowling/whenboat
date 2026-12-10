@@ -112,8 +112,9 @@ object DemoTravel {
     /**
      * The demo's one terminal with driver defaults like the region's
      * (docs/domain/travel-time.md, "Driver defaults"): 12 min to park and
-     * walk, and an 8 min boarding-line allowance on weekday departures from
-     * 6:00 to 9:30. Made up like the rest of this table.
+     * walk, and a boarding-line window on weekday departures from 6:00 to
+     * 9:30 (8 min in the data; the engine shows its note and adds no
+     * minutes). Made up like the rest of this table.
      */
     private const val LINE_TERMINAL = "alameda-seaplane"
     private const val LINE_PARKING_MINUTES = 12

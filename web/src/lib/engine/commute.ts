@@ -53,9 +53,9 @@ export interface CommuteNow {
   atTerminal: string | null;
   /**
    * The rider has said they drive (`Getting there` is `Drive` or `Walk or
-   * drive`): a typed or default usual time then takes the terminal's
-   * boarding-line allowance, as a drive's own minutes always did. Absent or
-   * false: only a learned drive time and a drive band take it.
+   * drive`): a typed or default usual time then counts as a drive's
+   * (`usualDrives`). The boarding line adds no minutes to it. Absent or
+   * false: only a learned drive time and a drive band count.
    */
   drives?: boolean;
 }
@@ -214,8 +214,8 @@ export interface MigratedTrip {
     gettingThereAsked: boolean;
     /**
      * Each terminal's typed time: the longest any leg from it had. `drove`:
-     * a drive leg left from it, so its typed time keeps the terminal's
-     * boarding-line allowance, as that leg's leave-by had it. `gettingThere`:
+     * a drive leg left from it, so its typed time stays a drive's, as that
+     * leg's was. `gettingThere`:
      * its own Drive, when the legs mix walking and driving and every walk or
      * drive leg from this terminal drove.
      */
@@ -293,7 +293,7 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
 
   const terminals: MigratedTrip["settings"]["terminals"] = {};
   const estimated = (mode: string) => mode === "walk" || mode === "drive";
-  // The longer time wins, with its own way of getting there; a drive among the legs keeps the line.
+  // The longer time wins, with its own way of getting there; a drive among the legs keeps `drove`.
   const fill = (terminal: string, leg: LegacyLeg) => {
     const had = terminals[terminal];
     const time = { typedMinutes: leg.accessMinutes, ownTime: !estimated(leg.mode) };
@@ -312,7 +312,7 @@ export function tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
   // No walk or drive leg: a rider who browsed by `Drive` with location on had said they drive.
   const browsedByCar = legs.length === 0 && legacy.useLocation && legacy.browse?.mode === "drive";
   // Drive only when every walk or drive leg drove; a mix is the walk (never assume a car; `Walk or drive`
-  // was removed in 1.1). A drive leg's terminal keeps `drove`, so its boarding line stays.
+  // was removed in 1.1). A drive leg's terminal keeps `drove`, so its time stays a drive's.
   const gettingThere: MigratedTrip["settings"]["gettingThere"] =
     browsedByCar || (legs.length > 0 && legs.every((l) => l.mode === "drive")) ? "drive" : "walk";
   // A mix: each terminal whose walk and drive legs all drove gets its own Drive (a rider may drive to

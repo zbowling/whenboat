@@ -63,9 +63,8 @@ object HeadsUp {
 
     /**
      * Next heads-up instant for [commute], or null. Pure. [plans] gives each
-     * direction's plan as the main screen has it (a drive's parking and the
-     * terminal's line allowance), so the heads-up never comes later than the
-     * app's own leave-by.
+     * direction's plan as the main screen has it (a drive's parking), so the
+     * heads-up never comes later than the app's own leave-by.
      */
     fun nextFire(
         commute: Commute,

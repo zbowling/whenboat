@@ -60,7 +60,7 @@ export interface TravelTerminal {
   parkAndWalkMinutes: number;
   approachDelayMinutes: number;
   crossingDelayMinutes: number;
-  /** The terminal's boarding-line allowance, by window ("Driver defaults"); absent: none. */
+  /** The terminal's boarding-line windows ("Driver defaults"), which give the line note; absent: none. */
   line?: LineWindow[];
   /** Dismount and wheel the bike to the bike line; present exactly when `bike` is ("Bike", B1). */
   bikeBoardingMinutes?: number;
@@ -90,7 +90,7 @@ export const TRAVEL_API_VERSION = 1;
  * A plan's `line` for a board from `terminal` (docs/domain/travel-time.md,
  * "Driver defaults"; pinned by travel `line`): the table's windows for it,
  * in the board's zone. Null without a table, for a format this reader
- * doesn't know, and for a terminal with no allowance.
+ * doesn't know, and for a terminal with no boarding-line window.
  */
 export function planLine(table: TravelTable | null, terminal: string, timeZone: string): PlanLine | null {
   const t = table?.apiVersion === TRAVEL_API_VERSION ? table.terminals[terminal] : undefined;

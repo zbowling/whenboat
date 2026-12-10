@@ -20,7 +20,7 @@ const int = (x: unknown): x is number => typeof x === "number" && Number.isInteg
 const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && x.every(int);
 const minutes = (x: unknown) => int(x) && x >= 0;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
-/** One window of a terminal's line allowance: minutes, ISO weekdays, and `HH:MM` bounds in order. */
+/** One boarding-line window (the engine's note; no leave-by adds its minutes): minutes, ISO weekdays, and `HH:MM` bounds in order. */
 const lineWindow = (x: unknown) =>
   isRecord(x) &&
   minutes(x.minutes) &&

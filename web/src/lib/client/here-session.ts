@@ -65,7 +65,7 @@ export interface TripView {
   bufferMinutes: number;
   /** `Getting there`, or `other` for a terminal the rider reaches their own way. */
   setting: string;
-  /** The from-terminal's typed time was a migrated drive (prefs.ts `TerminalTime.drove`): it keeps the boarding line. */
+  /** The from-terminal's typed time was a migrated drive (prefs.ts `TerminalTime.drove`): it stays a drive's time. */
   drove?: boolean;
   line: PlanLine | null;
   /** False for a pair whose boats leave from gates the travel table doesn't hold (board.ts `locationApplies`). */

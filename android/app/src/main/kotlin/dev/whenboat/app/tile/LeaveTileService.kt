@@ -112,7 +112,7 @@ class LeaveTileService : TileService() {
             withTimeoutOrNull(PREPARE_TIMEOUT_MS) { g.preparing.first { !it } }
             emitAll(
                 g.profile.flatMapLatest { p ->
-                    // The same plan as the app's, line allowance included.
+                    // The same plan as the app's, with the boarding-line windows for the engine's note.
                     val driver = g.loadDriverDefaults(p)
                     p.trips.load()
                     combine(p.timetable.snapshot, p.settingsData, p.reminderStore.state, p.trips.decision) { snapshot, s, r, _ ->

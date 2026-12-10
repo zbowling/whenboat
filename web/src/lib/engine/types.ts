@@ -80,10 +80,11 @@ export interface Alert {
 export type AccessMode = "walk" | "bike" | "drive" | "transit" | "other";
 
 /**
- * One window of a terminal's boarding-line allowance (docs/domain/travel-time.md,
- * "Driver defaults"): `minutes` for sailings whose scheduled departure falls
- * on one of `days` (ISO weekdays, Monday = 1) from `from` to `to`
- * (terminal-local `HH:MM`, both inclusive).
+ * One window of a terminal's boarding line (docs/domain/travel-time.md,
+ * "Driver defaults"): a sailing whose scheduled departure falls on one of
+ * `days` (ISO weekdays, Monday = 1) from `from` to `to` (terminal-local
+ * `HH:MM`, both inclusive) gets the engine's line note. `minutes` is the
+ * table's figure; no leave-by adds it.
  */
 export interface LineWindow {
   minutes: number;

@@ -179,7 +179,7 @@ object WidgetUpdater {
                     p.now(),
                     ZoneId.systemDefault().id,
                     g.clockFormat(s),
-                    // The same plan as the app's, line allowance included: never a later answer on the widget.
+                    // The same plan as the app's (the boarding-line windows included): never a later answer on the widget.
                     driver = g.loadDriverDefaults(p),
                     trips = g.tripsInputs(p, s),
                     words = ChromeWords.from(context.resources),

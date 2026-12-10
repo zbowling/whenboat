@@ -21,10 +21,10 @@ public struct TerminalTime: Codable, Hashable, Sendable {
     /// The rider gets to this terminal their own way (bike, bus): never an estimate there.
     public var ownTime: Bool
     /// The typed time came from a commute leg that drove (migration), so it
-    /// keeps the terminal's boarding-line allowance as that leg had it,
-    /// whatever `Getting there` says. Not in the spec's stored shape: a
-    /// mixed walk-and-drive commuter would otherwise lose the line on the
-    /// drive leg (or gain it on the walk leg). Encoded only when true.
+    /// stays a drive's time, whatever `Getting there` says. Not in the spec's
+    /// stored shape: a mixed walk-and-drive commuter would otherwise have the
+    /// drive leg's time read as a walk's. The boarding line adds no minutes
+    /// either way. Encoded only when true.
     public var drove: Bool
     /// The rider's way of getting to this terminal: the mode row and
     /// Settings write it for the trip's FROM.
@@ -310,7 +310,7 @@ public enum TripSetup {
         } else if modes.contains(.drive) {
             // A mix: a terminal whose walk and drive legs all drove gets its own Drive (a rider may
             // drive to Seaplane and walk from the Ferry Building); one walked to as well
-            // stays on the default walk, with the line from `drove`.
+            // stays on the default walk, its time marked a drive's by `drove`.
             var drives: [String: Bool] = [:]
             for c in legacy.commutes {
                 for leg in [c.morning, c.evening] where leg.mode == .walk || leg.mode == .drive {

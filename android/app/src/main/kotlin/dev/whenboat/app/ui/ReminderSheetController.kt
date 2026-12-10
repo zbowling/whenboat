@@ -118,7 +118,7 @@ class ReminderSheetController(
     ) {
         val existing = loadedReminders.firstOrNull { it.sailingId == sailingId }
         val (plan, mode) = plan(loadedSettings, fromId, toId)
-        // The engine's default without location: the armed minutes, else `T` with this sailing's line allowance.
+        // The engine's default without location: the armed minutes, else `T` (the boarding line adds none).
         val typed =
             sheetDefault(fromId, toId, date, sailingId, plan, null, existing?.accessMinutes, loadedSettings)?.minutes
                 ?: existing?.accessMinutes
@@ -165,7 +165,7 @@ class ReminderSheetController(
         }
     }
 
-    /** The from-terminal's boarding-line allowance for the sheet's plan (the driver defaults, as loaded). */
+    /** The from-terminal's boarding-line windows for the sheet's plan (the driver defaults, as loaded). */
     private fun lineFrom(fromId: String): PlanLine? {
         val p = profile.value
         return graph.driverDefaults(p).value.line(fromId, p.timetable.snapshot.value.timeZone)
@@ -173,8 +173,8 @@ class ReminderSheetController(
 
     /**
      * The engine's sheet default (travel-time.md, "The reminder sheet" and
-     * "Driver defaults"): the armed minutes, else `T` plus the sailing's line
-     * allowance, so an alert set from the sheet fires at the main screen's
+     * "Driver defaults"): the armed minutes, else `T` (the boarding line adds
+     * none), so an alert set from the sheet fires at the main screen's
      * leave-by. With location ([here]) never later than without it: raised to
      * the hold only for a sailing today within the horizon while the typed
      * answer is near.

@@ -32,7 +32,7 @@ import kotlinx.coroutines.sync.withLock
 data class TerminalDefaults(
     /** The usual minutes to park and walk to the gate. */
     val parkAndWalkMinutes: Int,
-    /** The boarding-line windows; empty when the terminal has no allowance. */
+    /** The boarding-line windows; empty when the terminal has none. */
     val line: List<LineWindow> = emptyList(),
     /** The terminal's access points, for directions (docs/design/directions.md, The destination); null: none. */
     val points: DirectionsLayers? = null,

@@ -52,11 +52,11 @@ extension ClockState {
         return plan
     }
 
-    /// Whether the usual time takes the from-terminal's boarding-line
-    /// allowance (pace/cases.json `usualLine`, shared with Android and the
-    /// web): a learned drive time; a typed or default time when a drive leg
+    /// Whether the usual time is a drive's (pace/cases.json `usualLine`,
+    /// shared with Android and the web; no leave-by adds a boarding line for
+    /// it): a learned drive time; a typed or default time when a drive leg
     /// was migrated to it, or while the rider says `Drive` for that terminal (its own choice, else the default) and doesn't
-    /// reach it their own way. The line only ever makes a leave-by earlier.
+    /// reach it their own way.
     public static func takesLine(settings: UserSettings, from: String, usual: UsualTime) -> Bool {
         let time = settings.typedTime(from)
         return Pace.usualTakesLine(

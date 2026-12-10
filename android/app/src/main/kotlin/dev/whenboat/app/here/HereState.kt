@@ -100,9 +100,9 @@ data class TripSide(
     val setting: GettingThere,
     val usual: UsualTime,
     val pace: String,
-    /** The typed time to this terminal was a drive (a migrated drive leg): it keeps the boarding-line allowance. */
+    /** The typed time to this terminal was a drive (a migrated drive leg): it stays a drive's time. */
     val typedDrive: Boolean = false,
-    /** The rider reaches this terminal their own way (a bike or bus leg): its typed time never takes the line from the setting. */
+    /** The rider reaches this terminal their own way (a bike or bus leg): its typed time is never a drive's from the setting. */
     val ownTime: Boolean = false,
 )
 

@@ -168,7 +168,7 @@ fun tripFromCommutes(legacy: LegacyCommuteSettings): MigratedTrip {
             else -> GettingThere.Walk
         }
     // A mix: a terminal whose walk and drive legs all drove gets its own Drive (a rider may drive to Seaplane and walk
-    // from the Ferry Building); one walked to as well stays on the default walk, with the line from `drove`.
+    // from the Ferry Building); one walked to as well stays on the default walk, its time marked a drive's by `drove`.
     if (gettingThere == GettingThere.Walk && "drive" in legs) {
         val drives = LinkedHashMap<String, Boolean>()
         legacy.commutes.forEach { c ->

@@ -5,8 +5,8 @@ import Foundation
 // `rowTravel` and `refixAt` with the web's and Android's twins. Pure.
 
 extension Pace {
-    /// Whether the usual time takes the from-terminal's boarding-line
-    /// allowance: a learned time when it was a drive's; a typed or default
+    /// Whether the usual time is a drive's (no leave-by adds a boarding
+    /// line for it): a learned time when it was a drive's; a typed or default
     /// time when a drive leg was migrated to it (`drove`), or when the rider
     /// has said they drive there (`Drive`, the terminal's own choice, else
     /// the default `gettingThere`) and doesn't reach that terminal their own way.
@@ -21,7 +21,7 @@ extension Pace {
     /// What set a plan's basis.
     public enum BasisSource: String, Hashable, Sendable { case usual, band, driveFloor }
 
-    /// One row's travel minutes and whether it takes the line.
+    /// One row's travel minutes and whether they are a drive's (no leave-by adds a line).
     public struct RowTravel: Hashable, Sendable {
         public var minutes: Int
         public var drives: Bool
@@ -29,10 +29,10 @@ extension Pace {
     }
 
     // swiftlint:disable function_parameter_count
-    /// The minutes one row's leave-by uses and whether it takes the line:
+    /// The minutes one row's leave-by uses and whether they are a drive's:
     /// other days, and today's rows past the horizon on a below-`T` basis,
-    /// use the usual time with its own line; today's rows on the basis take
-    /// the basis's (a band's mode, true for the drive floor).
+    /// use the usual time and its flag; today's rows on the basis take the
+    /// basis's (a band's mode, true for the drive floor).
     public static func rowTravel(
         today: Bool, basis: Int, usual: Int, source: BasisSource, bandMode: TravelMode?, usualDrives: Bool,
         effectiveDeparture: Date, now: Date

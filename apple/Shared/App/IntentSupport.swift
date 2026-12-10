@@ -130,9 +130,8 @@ enum ReminderActions {
             // (the engine's spoken `No more boats today. Next: …`).
             return sailingId == nil ? IntentAnswers.answer(current) : .said(Voice.sentences(ctx.lang).sailingGone)
         }
-        // The sheet's own default without location: the plan's minutes and, for a
-        // drive with its parking apart, this boat's line allowance (travel-time.md
-        // "Driver defaults"), so the alert sounds at the main screen's leave-by.
+        // The sheet's own default without location: the plan's minutes (the
+        // boarding line adds none), so the alert sounds at the main screen's leave-by.
         let access = ReminderPlanner.typedAccessMinutes(board: board, sailingId: target, plan: plan, now: ctx.now)
         let reminder = ReminderPlanner.plan(
             board: board.named(ctx.config.terminalLabels), sailingId: target, now: ctx.now, accessMinutes: access,

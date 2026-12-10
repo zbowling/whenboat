@@ -7,10 +7,11 @@ import Foundation
 /// Where the rider's minutes take them: a terminal, or Woodstock's dock.
 public enum AccessTarget: String, Codable, Hashable, Sendable { case terminal, dock }
 
-/// One window of a terminal's boarding-line allowance (travel-time.md
-/// "Driver defaults"): `minutes` for sailings whose scheduled departure falls
-/// on one of `days` (ISO weekdays, Monday = 1) from `from` to `to`
-/// (terminal-local `HH:MM`, both inclusive).
+/// One window of a terminal's boarding line (travel-time.md "Driver
+/// defaults"): a sailing whose scheduled departure falls on one of `days`
+/// (ISO weekdays, Monday = 1) from `from` to `to` (terminal-local `HH:MM`,
+/// both inclusive) gets the engine's line note. `minutes` is the table's
+/// figure; no leave-by adds it.
 public struct LineWindow: Codable, Hashable, Sendable {
     public var minutes: Int
     public var days: [Int]
@@ -22,7 +23,7 @@ public struct LineWindow: Codable, Hashable, Sendable {
     }
 }
 
-/// A plan's line allowance: the from-terminal's windows and the zone they are written in.
+/// A plan's boarding-line windows: the from-terminal's windows and the zone they are written in.
 public struct PlanLine: Codable, Hashable, Sendable {
     public var timeZone: String
     public var windows: [LineWindow]
@@ -377,9 +378,7 @@ public enum Engine {
         /// The language of every string the composers build.
         let lang: String
         let today: String
-        /// The typed plan's primary with `T`, read without the line allowance:
-        /// it decides `near`, and a line must never move that instant, or a
-        /// hold would drop sooner and a leave-by could get later (pinned by
+        /// The typed plan's primary with `T`: it decides `near` (pinned by
         /// `line-near-hold-never-later`).
         let typedPrimary: Evaluated?
         /// The typed primary departs today and leaves within the horizon.

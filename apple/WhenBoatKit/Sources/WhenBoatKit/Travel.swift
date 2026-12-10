@@ -129,8 +129,8 @@ public struct TravelTerminal: Decodable, Sendable {
     public var parkAndWalkMinutes: Int
     public var approachDelayMinutes: Int
     public var crossingDelayMinutes: Int
-    /// The terminal's boarding-line allowance, by window (travel-time.md
-    /// "Driver defaults"); empty when the table gives none.
+    /// The terminal's boarding-line windows (travel-time.md "Driver
+    /// defaults"), which give the line note; empty when the table gives none.
     public var line: [LineWindow]
     public var walk: TravelLayer
     public var drive: TravelLayer
@@ -433,7 +433,7 @@ public enum Travel {
     /// `terminal` (travel-time.md "Driver defaults"; pinned by travel `line`):
     /// the table's windows for it, in the board's zone. Nil without a table,
     /// for a format this reader doesn't know, and for a terminal with no
-    /// allowance.
+    /// boarding-line window.
     public static func planLine(table: TravelTable?, terminal: String, timeZone: String) -> PlanLine? {
         guard let table, table.apiVersion == TravelTable.supportedApiVersion, let t = table.terminals[terminal], !t.line.isEmpty
         else { return nil }

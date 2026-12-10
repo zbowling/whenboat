@@ -192,9 +192,9 @@ private fun browsedRoute(
 /**
  * A commute window's plan: its total minutes (a drive's with any parking it
  * leaves out, named for the footnote), margin and mode, minutes of the rider's
- * own for a known origin. [line] is its from-terminal's boarding-line allowance
- * (docs/domain/travel-time.md, "Driver defaults"): the engine adds it only
- * where the drive's parking is added, so every window carries it.
+ * own for a known origin. [line] is its from-terminal's boarding-line windows
+ * (docs/domain/travel-time.md, "Driver defaults"): the engine's note for a
+ * sailing in one, never minutes, so every window carries them.
  */
 fun WindowSettings.plan(
     place: String,
@@ -292,7 +292,7 @@ fun TimetableSnapshot.serves(route: BrowseRoute): Boolean =
 
 /**
  * Access + margin for an arbitrary pair: the matching commute direction, else
- * browse defaults. [line] is the from-terminal's line allowance
+ * browse defaults. [line] is the from-terminal's boarding-line windows
  * ([UiInputs.lineFrom]); [now] in [timeZone] dates today for the usual time.
  */
 fun planFor(

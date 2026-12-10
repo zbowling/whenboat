@@ -440,7 +440,7 @@ private fun confident(
  * A plan's `line` for a board from [terminal] (docs/domain/travel-time.md
  * "Driver defaults"; pinned by travel `line`): the table's windows for it, in
  * the board's zone. Null without a table, for a format this reader doesn't
- * know, and for a terminal with no allowance.
+ * know, and for a terminal with no boarding-line window.
  */
 fun planLine(
     table: TravelTable?,
