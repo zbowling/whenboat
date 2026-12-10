@@ -56,6 +56,11 @@ shipped alongside.
 
 ### Fixed
 
+- Far from the terminal, WhenBoat no longer gives a leave time you can't
+  make from where you are. Near departure it says `Too far to walk from
+  here` (or bike), lists the boats with their arrivals, and drops the
+  directions button; no leave time is ever earlier than the distance
+  allows.
 - A fresh launch no longer picks a trip heading toward where you already
   are.
 - The Live Activity is readable in dark mode.

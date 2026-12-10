@@ -183,6 +183,12 @@ watch app), WhenBoat for macOS, and Woodstock for iOS.
 
 ## In progress (not integrated)
 
+- Too far from here, on the `too-far` branch (not on `main`): `Too far to
+  walk from here` and the straight-line floor on iPhone, iPad, Android and
+  the web board, WhenBoat and Woodstock
+  ([domain/travel-time.md](domain/travel-time.md#too-far-from-here)). Not
+  run on a device.
+
 - The 1.1 store listing (not on `main`) still names `walk or drive` and
   needs the same change as the apps, and could mention that the way of
   getting there is remembered for each terminal
@@ -256,6 +262,11 @@ Feature ideas (not commitments): [ideas.md](ideas.md).
 - Bike timing's B1 to B11 and Siri phase 1's open questions
   ([domain/siri.md](domain/siri.md)).
 - Which host Android's verified app links use.
+- Too far from here: whether a drive should say too far where the table
+  has no car route at all (Angel Island), which today it can't tell from a
+  toll bridge; whether the widgets should drop a leave time they can't
+  check without the fix; and whether `Bus or another way` should lose the
+  directions button with no estimate, as walk, bike and drive do.
 
 ## Updating this page
 

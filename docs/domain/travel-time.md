@@ -1448,8 +1448,8 @@ for the way.
   answer with the usual time, the answer a rider with location off gets.
   Writing a location-derived flag to them would break
   [What stays on the device](#what-stays-on-the-device).
-- On my way and the countdown start only from a leave time, so neither is
-  offered while the answer is too far.
+- The rows still open the reminder sheet, and from it On my way: the rider
+  chooses the sheet's minutes there, as for any boat.
 
 ## Driver defaults (provisional)
 
