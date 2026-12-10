@@ -93,13 +93,14 @@ public enum WatchTrip {
     /// on screen.
     public static func state(
         settings: UserSettings, store: SnapshotStore, phone: TripDecision?, choice: WatchChoice?, now: Date,
-        deviceTimeZone: String = TimeZone.current.identifier, lang: String = "en"
+        deviceTimeZone: String = TimeZone.current.identifier, tooFarFlag: TooFarFlag? = nil, lang: String = "en"
     ) -> ClockState? {
         let catalog = store.terminals
         let followed = decision(phone: phone, choice: choice, settings: settings, catalog: catalog)
         guard
             var state = TripSurface.state(
-                settings: settings, store: store, decision: followed, now: now, deviceTimeZone: deviceTimeZone, lang: lang)
+                settings: settings, store: store, decision: followed, now: now, deviceTimeZone: deviceTimeZone,
+                tooFarFlag: tooFarFlag, lang: lang)
         else { return nil }
         if !ended(choice, phone: phone, now: now), shows(choice, state: state, catalog: catalog) {
             let pick = TripChooser.caption(source: .pick, located: nil, lang: lang)

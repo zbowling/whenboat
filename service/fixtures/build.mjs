@@ -4875,7 +4875,7 @@ const labels = {
 const glanceLeave = (h12, h24) => ({ h12, h24 });
 const glance = {
   description:
-    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat). live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+    "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   answers: [
     { scenario: "evening-12-min", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
     { scenario: "leave-now-25-seconds", expect: glanceLeave({ title: "Leave 5:00", ferry: "5:20 ferry" }, { title: "Leave 17:00", ferry: "17:20 ferry" }) },
@@ -4889,6 +4889,10 @@ const glance = {
     { scenario: "shuttle-monday-no-boats-today", expect: glanceLeave({ title: "No boats today", ferry: null }, { title: "No boats today", ferry: null }) },
     { scenario: "expired-coverage", expect: glanceLeave({ title: "Timetable expired", ferry: null }, { title: "Timetable expired", ferry: null }) },
     { scenario: "unknown-coverage", expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }) },
+    // Too far from here: the short form of the headline (no `from here`), and the hint as the third line.
+    { scenario: "too-far-walk", expect: glanceLeave({ title: "Too far to walk", ferry: null, third: HINT_TERMINAL }, { title: "Too far to walk", ferry: null, third: HINT_TERMINAL }) },
+    { scenario: "too-far-bike", expect: glanceLeave({ title: "Too far to bike", ferry: null, third: HINT_TERMINAL }, { title: "Too far to bike", ferry: null, third: HINT_TERMINAL }) },
+    { scenario: "too-far-dock", expect: glanceLeave({ title: "Too far to walk", ferry: null, third: HINT_DOCK }, { title: "Too far to walk", ferry: null, third: HINT_DOCK }) },
     {
       scenario: "unverified-next-boat-known",
       expect: glanceLeave({ title: "Timetable unverified", ferry: null }, { title: "Timetable unverified", ferry: null }),

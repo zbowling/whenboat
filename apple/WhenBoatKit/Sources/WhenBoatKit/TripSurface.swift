@@ -13,7 +13,7 @@ extension ClockState {
     public static func make(
         settings: UserSettings, store: SnapshotStore, now: Date, deviceTimeZone: String = TimeZone.current.identifier, leg: TripLeg,
         usual: UsualTime? = nil, caption: TripCaption = .none, nextChange: Date? = nil, accessTo: AccessTarget = .terminal,
-        lang: String = "en"
+        tooFarFlag: TooFarFlag? = nil, lang: String = "en"
     ) -> Self? {
         guard let manifest = store.manifest else { return nil }
         let catalog = store.terminals
@@ -25,7 +25,10 @@ extension ClockState {
         // Include yesterday so after-midnight trips of the previous service day appear.
         guard let board = store.board(from: from, to: to, windowStart: WBTime.addDays(today, -1), days: 9, now: now) else { return nil }
         let usual = usual ?? leg.usual
-        let plan = tripPlan(settings: settings, usual: usual, from: board.from.id, timeZone: board.timeZone, accessTo: accessTo)
+        var plan = tripPlan(settings: settings, usual: usual, from: board.from.id, timeZone: board.timeZone, accessTo: accessTo)
+        // A surface without location takes the app's too-far flag while it is fresh (travel-time.md "The too-far flag").
+        plan.tooFar = TooFarFlag.tooFar(
+            tooFarFlag, terminal: board.from.id, mode: TooFarFlag.way(settings: settings, from: board.from.id), now: now)
         let style = settings.clockStyle
         let answer = Engine.answer(board: board, now: now, plan: plan, deviceTimeZone: deviceTimeZone, style: style, lang: lang)
         var state = Self(
@@ -142,13 +145,14 @@ public enum TripSurface {
     /// from the migrated trips, so the evening still shows the way home.
     public static func state(
         settings: UserSettings, store: SnapshotStore, decision: TripDecision?, now: Date,
-        deviceTimeZone: String = TimeZone.current.identifier, only pair: FixedPair? = nil, lang: String = "en"
+        deviceTimeZone: String = TimeZone.current.identifier, only pair: FixedPair? = nil, tooFarFlag: TooFarFlag? = nil,
+        lang: String = "en"
     ) -> ClockState? {
         let decision = decision ?? pendingDecision(settings: settings, store: store, now: now, only: pair)
         let leg = leg(settings: settings, decision: decision, now: now, only: pair, catalog: store.terminals)
         return ClockState.make(
             settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, leg: leg,
-            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, lang: lang)
+            nextChange: decision?.nextChange(after: now), accessTo: pair == nil ? .terminal : .dock, tooFarFlag: tooFarFlag, lang: lang)
             ?? fallback(settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone, only: pair, lang: lang)
     }
 

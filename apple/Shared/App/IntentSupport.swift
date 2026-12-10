@@ -49,7 +49,7 @@ struct IntentContext {
     func inputs(settings: UserSettings) -> IntentAnswers.Inputs {
         IntentAnswers.Inputs(
             settings: settings, store: store, decision: decisionStore.load(), now: now, appName: config.appName, only: config.fixedPair,
-            lang: lang)
+            tooFarFlag: TripFiles.tooFarFlag(appGroup: config.appGroup, demo: config.demo).load(), lang: lang)
     }
 
     /// The state for the trip the app would show, without location.

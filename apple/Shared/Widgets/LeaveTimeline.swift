@@ -86,6 +86,8 @@ struct LeaveProvider: TimelineProvider {
         let decision = TripFiles.decision(appGroup: appGroup).load()
         #endif
         let armed = Set(ArmedReminder.load(from: defaults).map(\.key))
+        // What the app last said about being too far to walk or bike to the terminal (no position; fresh for 10 minutes).
+        let flag = TripFiles.tooFarFlag(appGroup: appGroup).load()
         // No trip known yet (no decision, no migrated commute, no seed: a widget added before setup was answered, or
         // after Forget my trips): never a pair nobody chose, as on Android (commute-model.md "Cross-platform parity").
         if Self.fixedPair == nil, !store.isEmpty, decision?.leg(at: now) == nil, settings.seed == nil,
@@ -100,7 +102,9 @@ struct LeaveProvider: TimelineProvider {
         var lastKey: String?
         while out.count < limit {
             // Woodstock: only the shuttle, never the catalog's first route when it lacks a dock (`only`).
-            guard let s = TripSurface.state(settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair, lang: lang)
+            guard
+                let s = TripSurface.state(
+                    settings: settings, store: store, decision: decision, now: t, only: Self.fixedPair, tooFarFlag: flag, lang: lang)
             else {
                 if out.isEmpty {
                     // When the timetable can't be read (or, in Woodstock, lacks the
@@ -117,6 +121,8 @@ struct LeaveProvider: TimelineProvider {
             var next = WBTime.nextMidnight(after: t, s.board.timeZone)
             if let p = s.answer.primary, p.leaveBy.addingTimeInterval(1) < next { next = p.leaveBy.addingTimeInterval(1) }
             if let d = s.tripNextChange, d > t, d < next { next = d }
+            // The flag stops counting: the usual answer comes back.
+            if let until = s.plan.tooFar?.until, until > t, until < next { next = until }
             for r in rows {
                 let gone = Engine.evaluate(r.sailing, now: t, plan: s.plan).retainUntil
                 if gone > t, gone < next { next = gone }

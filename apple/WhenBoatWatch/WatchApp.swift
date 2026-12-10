@@ -45,6 +45,8 @@ final class WatchModel: NSObject, WCSessionDelegate {
     let settingsStore: SettingsStore
     /// The decision the phone last sent: a file outside backups, which the complications read too.
     let decisionStore: TripFileStore<TripDecision>
+    /// What the phone last said about being too far to walk or bike to the terminal (no position; fresh for 10 minutes).
+    let flagStore: TripFileStore<TooFarFlag>
     /// The watch's own choice, beside the decision (the complications read it), never sent anywhere.
     /// Nil in demo mode, which keeps its choice in memory only.
     let choiceStore: TripFileStore<WatchChoice>?
@@ -72,6 +74,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
             ? SettingsStore(defaults: UserDefaults(suiteName: "whenboat.demo") ?? .standard)
             : SettingsStore.shared(appGroup: appGroup)
         decisionStore = TripFiles.decision(appGroup: appGroup, demo: demo)
+        flagStore = TripFiles.tooFarFlag(appGroup: appGroup, demo: demo)
         choiceStore = demo ? nil : TripFiles.watchChoice(appGroup: appGroup)
         choice = choiceStore?.load()
         let base = URL(string: Bundle.main.object(forInfoDictionaryKey: "WBAPIBase") as? String ?? "https://api.whenboat.com")!
@@ -104,7 +107,9 @@ final class WatchModel: NSObject, WCSessionDelegate {
             choiceStore?.remove()
             if !demo { WidgetCenter.shared.reloadAllTimelines() }
         }
-        state = WatchTrip.state(settings: settings, store: store, phone: phone, choice: choice, now: now, lang: EngineLanguage.current)
+        state = WatchTrip.state(
+            settings: settings, store: store, phone: phone, choice: choice, now: now, tooFarFlag: demo ? nil : flagStore.load(),
+            lang: EngineLanguage.current)
         tick?.cancel()
         guard !pinned else { return }
         let wake = state?.nextRefresh(now: now) ?? now.addingTimeInterval(3600)
@@ -224,7 +229,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
         ) { _ in }
     }
 
-    private func apply(_ data: Data, decision: TripDecision?) {
+    private func apply(_ data: Data, decision: TripDecision?, flag: TooFarFlag?) {
         settingsStore.save(SettingsCodec.decode(data))
         // The same decision sent again keeps the watch's choice; a new trip from the phone wins.
         let kept = WatchTrip.afterPhone(choice, old: decisionStore.load(), new: decision, now: clock.now())
@@ -234,6 +239,7 @@ final class WatchModel: NSObject, WCSessionDelegate {
         }
         // No decision with the settings means the phone has none (`Forget my trips`, a reset).
         if let decision { decisionStore.save(decision) } else { decisionStore.remove() }
+        if let flag { flagStore.save(flag) } else { flagStore.remove() }
         recompute()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -243,13 +249,13 @@ final class WatchModel: NSObject, WCSessionDelegate {
         guard activationState == .activated else { return }
         // The latest context the phone sent, then ask for the current settings.
         let latest = Self.payload(session.receivedApplicationContext)
-        if let latest { Task { @MainActor in self.apply(latest.settings, decision: latest.decision) } }
+        if let latest { Task { @MainActor in self.apply(latest.settings, decision: latest.decision, flag: latest.flag) } }
         guard session.isReachable else { return }
         session.sendMessage(
             [Self.requestKey: "settings"],
             replyHandler: { reply in
                 guard let p = Self.payload(reply) else { return }
-                Task { @MainActor in self.apply(p.settings, decision: p.decision) }
+                Task { @MainActor in self.apply(p.settings, decision: p.decision, flag: p.flag) }
             }, errorHandler: nil)
     }
 
@@ -257,13 +263,16 @@ final class WatchModel: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         guard let p = Self.payload(context) else { return }
-        Task { @MainActor in self.apply(p.settings, decision: p.decision) }
+        Task { @MainActor in self.apply(p.settings, decision: p.decision, flag: p.flag) }
     }
 
-    /// The settings and the decision of one message, as Sendable values.
-    nonisolated static func payload(_ context: [String: Any]) -> (settings: Data, decision: TripDecision?)? {
+    /// The settings, the decision and the too-far flag of one message, as Sendable values.
+    nonisolated static func payload(_ context: [String: Any]) -> (settings: Data, decision: TripDecision?, flag: TooFarFlag?)? {
         guard let data = context["settings"] as? Data else { return nil }
-        return (data, (context["decision"] as? Data).flatMap { try? JSONDecoder.wb.decode(TripDecision.self, from: $0) })
+        return (
+            data, (context["decision"] as? Data).flatMap { try? JSONDecoder.wb.decode(TripDecision.self, from: $0) },
+            (context["tooFarFlag"] as? Data).flatMap { try? JSONDecoder.wb.decode(TooFarFlag.self, from: $0) }
+        )
     }
 }
 

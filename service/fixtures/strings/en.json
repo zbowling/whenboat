@@ -93,6 +93,8 @@
     "answer.zoneNote": "Times in {zone}",
     "answer.tooFar.walk": "Too far to walk from here",
     "answer.tooFar.bike": "Too far to bike from here",
+    "answer.tooFarShort.walk": "Too far to walk",
+    "answer.tooFarShort.bike": "Too far to bike",
     "answer.tooFarHint.terminal": "Pick another way to the terminal, or switch direction",
     "answer.tooFarHint.dock": "Pick another way to the dock, or switch direction",
     "note.skips": "{ferry} skips this stop",

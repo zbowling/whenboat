@@ -1,5 +1,5 @@
 {
-  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat). live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
+  "description": "answers: for the scenario's answer, `title` is `Leave {leave-by}` (time without day period, never a countdown, also in leaveNow) in leave and leaveNow, `Too far to walk` (the short form, no `from here`) when the answer is too far, else the engine headline; `ferry` is `{scheduled departure} ferry` in leave and leaveNow (never the estimate), else null (a time with no day label can't describe another day's boat); `third` (when present) is the line under them: the zone note, else the next line, else, when too far, the hint. live: for one sailing, `line` is `Leave by {leave-by} · {scheduled departure} ferry` and `route` is `{from shortName} → {to shortName}`, with leave-by from the engine's per-sailing rule.",
   "answers": [
     {
       "scenario": "evening-12-min",
@@ -154,6 +154,51 @@
         "h24": {
           "title": "Timetable unverified",
           "ferry": null
+        }
+      }
+    },
+    {
+      "scenario": "too-far-walk",
+      "expect": {
+        "h12": {
+          "title": "Too far to walk",
+          "ferry": null,
+          "third": "Pick another way to the terminal, or switch direction"
+        },
+        "h24": {
+          "title": "Too far to walk",
+          "ferry": null,
+          "third": "Pick another way to the terminal, or switch direction"
+        }
+      }
+    },
+    {
+      "scenario": "too-far-bike",
+      "expect": {
+        "h12": {
+          "title": "Too far to bike",
+          "ferry": null,
+          "third": "Pick another way to the terminal, or switch direction"
+        },
+        "h24": {
+          "title": "Too far to bike",
+          "ferry": null,
+          "third": "Pick another way to the terminal, or switch direction"
+        }
+      }
+    },
+    {
+      "scenario": "too-far-dock",
+      "expect": {
+        "h12": {
+          "title": "Too far to walk",
+          "ferry": null,
+          "third": "Pick another way to the dock, or switch direction"
+        },
+        "h24": {
+          "title": "Too far to walk",
+          "ferry": null,
+          "third": "Pick another way to the dock, or switch direction"
         }
       }
     },

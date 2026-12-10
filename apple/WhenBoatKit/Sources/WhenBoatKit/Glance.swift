@@ -95,13 +95,19 @@ public extension Answer {
     /// countdown) in `leave` **and** `leaveNow`; otherwise the engine headline
     /// (`No more boats today`, `Timetable expired`, …). Pinned by
     /// service/fixtures/glance `answers`.
-    func absoluteTitle(style: ClockStyle, lang: String = "en") -> String {
+    func absoluteTitle(style: ClockStyle, lang: String = "en", tooFarWay: TravelMode? = nil) -> String {
+        // Too far from here: the short form (`Too far to walk`), the hint is the line under it.
+        if state == .tooFar, let way = tooFarWay { return L10n.tr(lang, "answer.tooFarShort.\(way.rawValue)") }
         guard let p = primary, state == .leave || state == .leaveNow else { return text.headline }
         let time = WBTime.clock(p.leaveBy, timeZone, style)
         // English keeps the pinned `Leave 5:00`; the catalog has no short form,
         // so another language says the whole `Leave at` sentence (`Sal a las 5:00`).
         return lang == "en" ? "Leave \(time)" : L10n.tr(lang, "answer.leaveAt", ["time": time])
     }
+
+    /// The line under a glance title: the zone note, else the next line,
+    /// else, when too far, the hint (pinned by service/fixtures/glance `third`).
+    var glanceThird: String? { text.zoneNote ?? text.next ?? (state == .tooFar ? text.detail : nil) }
 
     /// `5:20 ferry`: the primary's timetable departure (never the estimate),
     /// in `leave` and `leaveNow` only. Otherwise nil: a time with no day label

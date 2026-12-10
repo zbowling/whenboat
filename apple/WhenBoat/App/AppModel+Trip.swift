@@ -211,7 +211,9 @@ extension AppModel {
         announceHeld(showing: choice.pair)
         // A pair nobody chose (the default before any trip is known) is never a look (`recordLook`).
         watchLook(state)
-        return state.tripLocated(found, now: now)
+        let located = state.tripLocated(found, now: now)
+        syncTooFarFlag(located, locationOn: on, now: now)
+        return located
     }
 
     /// One polite announcement when location changed the trip within a

@@ -93,6 +93,8 @@
     "answer.zoneNote": "Mga oras sa {zone}",
     "answer.tooFar.walk": "Masyadong malayo para maglakad mula rito",
     "answer.tooFar.bike": "Masyadong malayo para magbisikleta mula rito",
+    "answer.tooFarShort.walk": "Masyadong malayo para maglakad",
+    "answer.tooFarShort.bike": "Masyadong malayo para magbisikleta",
     "answer.tooFarHint.terminal": "Pumili ng ibang paraan papunta sa terminal, o baligtarin ang direksyon",
     "answer.tooFarHint.dock": "Pumili ng ibang paraan papunta sa daungan, o baligtarin ang direksyon",
     "note.skips": "Hindi hihinto rito ang {ferry}",

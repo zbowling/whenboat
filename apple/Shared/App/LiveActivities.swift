@@ -183,9 +183,23 @@ enum LiveActivities {
 
     /// Evaluates every running activity against local data. Keys in
     /// `skipping` belong to a trip with location, which the app evaluates.
-    static func reconcile(store: SnapshotStore, armed: [ArmedReminder], at m: LiveActivityMoment, skipping: Set<String> = []) async {
+    /// While the app's too-far flag is fresh for an activity's terminal and
+    /// way, the countdown ends instead of counting down to a leave time the
+    /// rider can't make (a trip the rider started with On my way is left to
+    /// them); the leave alert stays armed, and the activity isn't started
+    /// again (`LiveActivityPlanner.due`).
+    static func reconcile(
+        store: SnapshotStore, armed: [ArmedReminder], at m: LiveActivityMoment, skipping: Set<String> = [],
+        tooFarFlag: TooFarFlag? = nil
+    ) async {
         for a in running where !skipping.contains(a.attributes.key) {
             let previous = a.content.state
+            if previous.follow.trip == nil,
+                LiveActivityRun.endsForTooFar(tooFarFlag, from: a.attributes.fromId, mode: a.attributes.travelMode, now: m.now)
+            {
+                await apply(.endNow, key: a.attributes.key)
+                continue
+            }
             let r = evaluate(a.attributes, follow: previous.follow, store: store, armed: armed, at: m)
             await apply(LiveActivityRun.action(r, now: m.now, offset: m.offset, previous: previous), key: a.attributes.key)
         }

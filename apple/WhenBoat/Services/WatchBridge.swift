@@ -17,6 +17,8 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
     private var settingsStore: SettingsStore?
     /// The decision last written, sent with every context (a context replaces the one before).
     private var decision: TripDecision?
+    /// The too-far flag last saved (nil: none), sent with every context so the watch's answer matches the phone's.
+    private var tooFarFlag: TooFarFlag?
 
     /// `settingsStore` is the rider's real store; nil (demo mode) keeps the bridge off.
     func activate(settingsStore: SettingsStore?) {
@@ -41,9 +43,16 @@ final class WatchBridge: NSObject, WCSessionDelegate, @unchecked Sendable {
         pushCurrent()
     }
 
+    /// The too-far flag (a terminal, a way and a time; no position), or nil once cleared.
+    func push(tooFarFlag: TooFarFlag?) {
+        lock.withLock { self.tooFarFlag = tooFarFlag }
+        pushCurrent()
+    }
+
     private func context(_ settings: UserSettings) -> [String: Any] {
         var out: [String: Any] = ["settings": SettingsCodec.encode(settings)]
         if let d = lock.withLock({ decision }), let data = try? JSONEncoder.wb.encode(d) { out[Self.decisionKey] = data }
+        if let f = lock.withLock({ tooFarFlag }), let data = try? JSONEncoder.wb.encode(f) { out["tooFarFlag"] = data }
         return out
     }
 

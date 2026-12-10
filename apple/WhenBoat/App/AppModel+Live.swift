@@ -128,9 +128,10 @@ extension AppModel {
     /// evaluated by its controller, with its bands.
     func reconcileLiveActivities() async {
         #if WOODSTOCK
-        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: liveMoment)
+        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: liveMoment, tooFarFlag: tooFarFlagNow)
         #else
-        await LiveActivities.reconcile(store: store, armed: scheduler.armed, at: liveMoment, skipping: liveTrips.locatedKeys)
+        await LiveActivities.reconcile(
+            store: store, armed: scheduler.armed, at: liveMoment, skipping: liveTrips.locatedKeys, tooFarFlag: tooFarFlagNow)
         await liveTrips.reevaluate()
         #endif
         liveActivitiesChanged()

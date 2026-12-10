@@ -20,13 +20,15 @@ public enum IntentAnswers {
         public var deviceTimeZone: String
         /// The engine language every reply is in (`EngineLanguage.current` on a device).
         public var lang: String
+        /// The app's too-far flag, read from the shared container (nil: none saved).
+        public var tooFarFlag: TooFarFlag?
 
         public init(
             settings: UserSettings, store: SnapshotStore, decision: TripDecision?, now: Date, appName: String, only: FixedPair? = nil,
-            deviceTimeZone: String = TimeZone.current.identifier, lang: String = "en"
+            deviceTimeZone: String = TimeZone.current.identifier, tooFarFlag: TooFarFlag? = nil, lang: String = "en"
         ) {
             self.settings = settings; self.store = store; self.decision = decision; self.now = now; self.appName = appName
-            self.only = only; self.deviceTimeZone = deviceTimeZone; self.lang = lang
+            self.only = only; self.deviceTimeZone = deviceTimeZone; self.tooFarFlag = tooFarFlag; self.lang = lang
         }
 
         var accessTo: AccessTarget { only == nil ? .terminal : .dock }
@@ -34,7 +36,8 @@ public enum IntentAnswers {
         /// The trip the app would show, without location (`TripSurface.state`).
         public var shown: ClockState? {
             TripSurface.state(
-                settings: settings, store: store, decision: decision, now: now, deviceTimeZone: deviceTimeZone, only: only, lang: lang)
+                settings: settings, store: store, decision: decision, now: now, deviceTimeZone: deviceTimeZone, only: only,
+                tooFarFlag: tooFarFlag, lang: lang)
         }
 
         /// The state for a pair that may not be the one shown, with the rider's usual time to its FROM.
@@ -43,7 +46,7 @@ public enum IntentAnswers {
             return ClockState.make(
                 settings: settings, store: store, now: now, deviceTimeZone: deviceTimeZone,
                 leg: TripLeg(at: now, from: from, to: to, minutes: usual.minutes, mode: usual.mode, pastDate: usual.pastDate),
-                accessTo: accessTo, lang: lang)
+                accessTo: accessTo, tooFarFlag: tooFarFlag, lang: lang)
         }
     }
 

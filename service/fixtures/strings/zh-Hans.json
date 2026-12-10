@@ -93,6 +93,8 @@
     "answer.zoneNote": "时间为{zone}",
     "answer.tooFar.walk": "从这里步行太远",
     "answer.tooFar.bike": "从这里骑车太远",
+    "answer.tooFarShort.walk": "步行太远",
+    "answer.tooFarShort.bike": "骑车太远",
     "answer.tooFarHint.terminal": "请选择其他方式前往码头，或切换方向",
     "answer.tooFarHint.dock": "请选择其他方式前往码头，或切换方向",
     "note.skips": "{ferry}不停靠此站",

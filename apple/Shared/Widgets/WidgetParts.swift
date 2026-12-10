@@ -67,7 +67,7 @@ struct LeaveBlock: View {
                     Text(ferry).font(.helvetica(15, .medium, relativeTo: .subheadline).monospacedDigit()).foregroundStyle(WB.ink)
                 }
             } else {
-                Text(glance.headline)
+                Text(glance.title)
                     .font(.helvetica(fixed: 22, .bold))
                     .foregroundStyle(WB.ink)
                     .lineLimit(3)
@@ -138,7 +138,7 @@ struct LockScreenRectangular: View {
     let glance: WidgetGlance
     let state: ClockState
 
-    private var third: String? { state.answer.text.zoneNote ?? state.answer.text.next }
+    private var third: String? { state.answer.glanceThird }
 
     var body: some View {
         // Too large for every line: the third goes first, then the ferry. Demo

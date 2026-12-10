@@ -87,7 +87,7 @@ struct WoodstockMedium: View {
                 MiniRoute(
                     from: state.from.label(Woodstock.dockLabels, short: true), to: state.to.label(Woodstock.dockLabels, short: true),
                     labels: false)
-                if let line = state.answer.text.zoneNote ?? state.answer.text.next {
+                if let line = state.answer.glanceThird {
                     Text(line)
                         .font(.helvetica(13, relativeTo: .footnote).monospacedDigit())
                         .foregroundStyle(WB.ink2)
