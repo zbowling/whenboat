@@ -10,13 +10,13 @@ import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.RowKind
 import dev.whenboat.core.engine.RowStatus
 import dev.whenboat.core.engine.parseInstant
+import org.junit.Test
 import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.Test
 
 /**
  * Arrivals on the main rows, the full timetable and the boat you're on
