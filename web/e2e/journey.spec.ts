@@ -7,7 +7,7 @@
 // rounding in labels/cases.json, never read off the implementation. The
 // mock's 16:48 Monday, San Francisco → Alameda Seaplane.
 import { expect, type Page, test } from "@playwright/test";
-import { detail, openBoard } from "./support/board";
+import { detail, headline, openBoard } from "./support/board";
 import {
   answerFix,
   COARSE,
@@ -97,10 +97,13 @@ test("a driver: the drive figure, as the footnote has it", async ({ page }) => {
   await expect(youText(page)).toContainText(/^You · [\d.]+ mi away · 23 min drive$/);
 });
 
-test("far from every grid: the distance and no leg, so nothing ties the rider to the usual walk", async ({ page }) => {
+test("far from every grid: too far to walk, the distance with no leg, and no directions", async ({ page }) => {
   await openOn(page);
   await answerFix(page, FAR_NORTH); // ⌊(113,964,860 + 804,672) / 1,609,344⌋ = 71 tenths
-  await expect(detail(page)).toHaveText("Leave by 5:10 · 5:20 ferry");
+  // travel-time.md "Too far from here": the 5:20 is near, so no leave time, and no `Leave by 5:10`.
+  await expect(headline(page)).toHaveText("Too far to walk from here");
+  await expect(detail(page)).toHaveText("Pick another way to the terminal, or switch direction");
+  await expect(page.locator("#directions")).toBeHidden();
   await expect(youText(page)).toHaveText("You · 7.1 mi away");
   await expect(you(page).locator(".you-dot")).toBeVisible();
   await expect(you(page).locator(".you-leg")).toBeHidden();

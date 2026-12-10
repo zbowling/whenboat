@@ -102,6 +102,8 @@ export function rowsFor(
     else if (s.status === "skipped") kind = "skipped";
     else if (s.boarding === "none") kind = "noBoarding";
     else if (s.alighting === "none") kind = "noAlighting";
+    // Too far: today's boats carry no leave time, so none of them is drawn as missed.
+    else if (answer?.state === "tooFar" && localDate(e.effectiveDeparture, tz) === localDate(now, tz)) kind = "catchable";
     else kind = e.leaveBy >= now ? "catchable" : "missed";
     const said =
       kind === "departed" ? null : (words.get(s.id) ?? { ...rowStatus(e, now, board, clock, null, lang), reach: null });
