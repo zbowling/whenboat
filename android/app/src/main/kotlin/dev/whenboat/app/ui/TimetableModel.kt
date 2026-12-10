@@ -148,11 +148,17 @@ private fun armedFor(
  */
 private fun rowState(kind: RowKind): RowState =
     when (kind) {
-        RowKind.Leave -> RowState.Catchable
+        // Too far: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.TooFar -> RowState.Catchable
+
         RowKind.Cancelled -> RowState.Cancelled
+
         RowKind.SkipsStop -> RowState.SkipsStop
+
         RowKind.NoBoarding -> RowState.NoBoarding
+
         RowKind.NoDropOff -> RowState.NoDropOff
+
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt, RowKind.Departed -> RowState.PastLeaveTime
     }
 

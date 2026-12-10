@@ -47,6 +47,11 @@ internal fun AnswerContext.missedNote(m: Evaluated): String {
 /** Each sailing still in port, in board order, with its status as shown and as heard (`leave by 5:00 PM`). */
 internal fun AnswerContext.rows(): List<RowStatus> =
     all.filter { it.retainUntil > now }.map { e ->
+        if (loc.tooFar != null && e.usable && loc.departsToday(e)) {
+            // Too far: today's boats say when they arrive, never when to leave.
+            val arrival = arrivalLabel(e.sailing, now, tz, clock, lang = lang)
+            return@map RowStatus(e.sailing.id, RowKind.TooFar, arrival?.text.orEmpty(), arrival?.spoken.orEmpty(), e.leaveBy)
+        }
         val (kind, text) = rowWords(e)
         val spoken =
             if (kind == RowKind.Leave) {
@@ -135,8 +140,23 @@ private fun AnswerContext.locationSegment(): FootnoteSegment? {
  * operator placeholder, the attribution with any band label, then the demo
  * markers (location first).
  */
-internal fun AnswerContext.footnote(): Footnote {
-    plan.paced?.let { return pacedFootnote(it) }
+internal fun AnswerContext.footnote(): Footnote =
+    loc.tooFar?.let { tooFarFootnote(it) } ?: plan.paced?.let { pacedFootnote(it) } ?: typedFootnote()
+
+/** Too far: no leave time, so no travel number; the claim comes from the travel table. */
+private fun AnswerContext.tooFarFootnote(far: TooFar): Footnote {
+    val segments =
+        listOfNotNull(
+            operatorSegment(),
+            attributionSegment(lang),
+            demoLocationSegment(lang).takeIf { far.demo.location },
+            demoTableSegment(lang).takeIf { far.demo.table },
+        )
+    return Footnote(segments, false, plan.paced?.let { TravelBasis.Usual(it.usual) })
+}
+
+/** The commute-era footnote: the plan, at most one location segment, then the rest. */
+private fun AnswerContext.typedFootnote(): Footnote {
     val demo = loc.here?.demo ?: TravelDemo()
     val held = heldForPlan()
     val planSegment =
@@ -164,7 +184,21 @@ internal fun AnswerContext.footnote(): Footnote {
  * expiry while it shows, and, while not near, the instant the typed primary
  * comes near (`effectiveDep − 90 min`). Hold changes are events, not times.
  */
-internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> {
+internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> = tooFarChanges() + locationChanges(footnote)
+
+/** Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts. */
+private fun AnswerContext.tooFarChanges(): List<Instant> {
+    val far = plan.tooFar ?: return emptyList()
+    val comesNear =
+        loc.typedPrimary
+            ?.takeIf { now < far.until && !loc.typedNear && loc.departsToday(it) }
+            ?.effectiveDeparture
+            ?.minus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
+            ?.takeIf { it < far.until }
+    return listOfNotNull(if (loc.tooFar != null) far.until else comesNear)
+}
+
+private fun AnswerContext.locationChanges(footnote: Footnote): List<Instant> {
     val here = loc.here ?: return emptyList()
     val expiry =
         loc.band

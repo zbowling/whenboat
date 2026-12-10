@@ -9,6 +9,7 @@ package dev.whenboat.app.ui
 import dev.whenboat.app.here.HereRoute
 import dev.whenboat.app.here.HereTravel
 import dev.whenboat.core.engine.Answer
+import dev.whenboat.core.engine.Directions
 import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.GettingThere
@@ -37,6 +38,9 @@ data class JourneyUi(
 ) {
     /** `You · 0.6 mi away · 15 min walk`, its parts and what it says; null when the line is hidden. */
     val line: YouLine? = youLine(input, lang).line
+
+    /** A fresh fix that gave no estimate to FROM in [gettingThere]: no directions button (:core `Directions.hidden`). */
+    fun hidesDirections(gettingThere: String): Boolean = Directions.hidden(gettingThere, input.location, input.hereBand)
 
     /**
      * FROM as a screen reader hears it, with [from] as FROM's own words (the

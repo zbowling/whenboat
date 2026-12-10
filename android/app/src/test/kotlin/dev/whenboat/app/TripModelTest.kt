@@ -76,11 +76,15 @@ class TripModelTest {
     }
 
     @Test
-    fun farAwayTheSeedAnswersWithTheUsualTime() {
+    fun farAwayTheSeedIsTooFarToWalkNearDeparture() {
         val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway))
         assertEquals(TripDemo.SEAPLANE, m.route?.from?.id)
         assertEquals("", m.caption)
-        assertTrue("10 min to the terminal" in m.footnote, m.footnote)
+        // travel-time.md "Too far from here": no leave time from a fix beyond the walk table.
+        assertEquals(AnswerState.TooFar, m.answer?.state)
+        // Without the fix, the seed answers with the usual time.
+        val typed = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.farAway, access = LocationAccess.Denied))
+        assertTrue("10 min to the terminal" in typed.footnote, typed.footnote)
     }
 
     @Test
@@ -172,6 +176,7 @@ class TripModelTest {
                     at0700,
                     settings = seeded,
                     spot = TripDemo.farAway,
+                    access = LocationAccess.Denied,
                     device = TripDevice(memory = listOf(look("2026-12-07"))),
                 ),
             )
@@ -181,6 +186,7 @@ class TripModelTest {
                     at0700,
                     settings = seeded,
                     spot = TripDemo.farAway,
+                    access = LocationAccess.Denied,
                     device = TripDevice(memory = listOf(look("2026-12-04"))),
                 ),
             )

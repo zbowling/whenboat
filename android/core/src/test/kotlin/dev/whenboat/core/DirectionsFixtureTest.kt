@@ -4,9 +4,11 @@ import dev.whenboat.core.engine.Directions
 import dev.whenboat.core.engine.DirectionsApp
 import dev.whenboat.core.engine.DirectionsLayers
 import dev.whenboat.core.engine.DirectionsPoint
+import dev.whenboat.core.engine.YouLocation
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -32,7 +34,7 @@ class DirectionsFixtureTest(
 ) {
     companion object {
         private val doc by lazy { Fixtures.load("directions/cases.json") }
-        private val GROUPS = listOf("points", "coordinates", "links", "words")
+        private val GROUPS = listOf("points", "coordinates", "links", "words", "hidden")
 
         private fun cases(group: String) = doc[group]!!.jsonObject["cases"]!!.jsonArray.map { it.jsonObject }
 
@@ -86,6 +88,12 @@ class DirectionsFixtureTest(
                     assertEquals(o["url"].str, got.url, id)
                     assertEquals(o["name"].str, got.name, id)
                 }
+            }
+
+            "hidden" -> {
+                val location = YouLocation.entries.first { it.wire == c["location"].str }
+                val got = Directions.hidden(c["gettingThere"].str!!, location, c["hereBand"]!!.jsonPrimitive.boolean)
+                assertEquals(c["expect"]!!.jsonPrimitive.boolean, got, id)
             }
 
             "words" -> {

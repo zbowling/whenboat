@@ -12,6 +12,7 @@ import dev.whenboat.core.engine.OffReason
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.RowStatus
+import dev.whenboat.core.engine.TooFar
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
@@ -53,6 +54,20 @@ object Fixtures {
             accessTo = AccessTo.entries.firstOrNull { it.wire == o["accessTo"].str } ?: AccessTo.Terminal,
             line = planLine(o["line"]),
         )
+
+    /** A scenario's plan with its `tooFar` input (absent or null: none). */
+    fun scenarioPlan(sc: JsonObject): Plan {
+        val t = sc["tooFar"] as? JsonObject ?: return plan(sc["plan"]!!.jsonObject)
+        val demo = t["demo"]!!.jsonObject
+        return plan(sc["plan"]!!.jsonObject).copy(
+            tooFar =
+                TooFar(
+                    TravelMode.of(t["mode"].str)!!,
+                    parseInstant(t["until"].str!!),
+                    TravelDemo(demo["table"]!!.jsonPrimitive.boolean, demo["location"]!!.jsonPrimitive.boolean),
+                ),
+        )
+    }
 
     /** A fixture plan's `line`: `{ timeZone, windows: [{ minutes, days, from, to }] }`, or null (absent reads as null). */
     fun planLine(e: JsonElement?): PlanLine? {

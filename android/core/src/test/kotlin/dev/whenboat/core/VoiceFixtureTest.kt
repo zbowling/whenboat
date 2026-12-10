@@ -86,7 +86,7 @@ class VoiceFixtureTest(
     private fun scenario(): Pair<JsonObject, dev.whenboat.core.engine.Answer> {
         val sc = Fixtures.load("scenarios/${case["scenario"].str}.json")
         val b = board(sc["board"])
-        val a = computeAnswer(b, parseInstant(sc["now"].str!!), Fixtures.plan(sc["plan"]!!.jsonObject), sc["deviceTimeZone"].str!!, clock)
+        val a = computeAnswer(b, parseInstant(sc["now"].str!!), Fixtures.scenarioPlan(sc), sc["deviceTimeZone"].str!!, clock)
         return sc to a
     }
 

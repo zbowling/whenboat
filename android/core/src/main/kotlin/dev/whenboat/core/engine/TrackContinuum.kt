@@ -437,7 +437,11 @@ fun continuum(
     val window = continuumWindow(headway, maxOf(slowestMinutes ?: 0, plan.accessMinutes + plan.marginMinutes), lead).w
     val groupLabel = tr(lang, "track.group")
     val widest = captionWidest(lang, noun)
-    val rest = answer.state == AnswerState.Expired || answer.state == AnswerState.Unverified || (leaving && board.schedule.coverage == null)
+    val rest =
+        answer.state == AnswerState.Expired ||
+            answer.state == AnswerState.Unverified ||
+            answer.state == AnswerState.TooFar ||
+            (leaving && board.schedule.coverage == null)
     if (rest) return Rail(TrackMode.Rest, window, headway, null, emptyList(), emptyList(), groupLabel, widest, null)
     val b = RailBuilder(answer, board, plan, here, now, window)
     val verb = here?.mode?.takeIf { it.estimated }?.wire

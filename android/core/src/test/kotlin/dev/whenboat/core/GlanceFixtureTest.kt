@@ -60,7 +60,7 @@ class GlanceFixtureTest(
         val c = doc["answers"]!!.jsonArray.map { it.jsonObject }.first { it["scenario"].str == id }
         val sc = Fixtures.load("scenarios/$id.json")
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val answer = computeAnswer(board, parseInstant(sc["now"].str!!), plan(sc["plan"]!!.jsonObject), sc["deviceTimeZone"].str!!, clock)
+        val answer = computeAnswer(board, parseInstant(sc["now"].str!!), Fixtures.scenarioPlan(sc), sc["deviceTimeZone"].str!!, clock)
         val g = glanceText(answer, clock)
         val e = c["expect"]!!.jsonObject[h]!!.jsonObject
         assertEquals(e["title"].str, g.title, "title")

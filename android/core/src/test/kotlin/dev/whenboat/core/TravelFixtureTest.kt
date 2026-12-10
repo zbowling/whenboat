@@ -11,6 +11,7 @@ import dev.whenboat.core.engine.bandLabel
 import dev.whenboat.core.engine.holdBasis
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.engine.planLine
+import dev.whenboat.core.engine.straightFromHere
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.model.TravelTable
 import kotlinx.serialization.json.JsonNull
@@ -29,6 +30,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 /** travel/cases.json: the table's decoding, fix → band lookups, band labels, and holdBasis sequences. */
 @RunWith(Parameterized::class)
@@ -51,7 +53,7 @@ class TravelFixtureTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}/{1} [{2}]")
         fun cases(): List<Array<Any>> =
-            listOf("decode", "lookup", "labels", "line", "hold").flatMap { f ->
+            listOf("decode", "lookup", "straight", "labels", "line", "hold").flatMap { f ->
                 cases(f).flatMap { c ->
                     // Only labels carry a time; the rest are identical in 12 h and 24 h.
                     val clocks = if (f == "labels") ClockFormat.entries else listOf(ClockFormat.H12)
@@ -67,6 +69,7 @@ class TravelFixtureTest(
         when (family) {
             "decode" -> decode()
             "lookup" -> lookup()
+            "straight" -> straight()
             "labels" -> labels()
             "line" -> line()
             else -> hold()
@@ -94,6 +97,38 @@ class TravelFixtureTest(
             val expected = e[name]!!.jsonArray.map { r -> r.jsonArray.map { it.jsonPrimitive.int } }
             assertEquals(expected, (0 until grid.rows).map { grid.row(cells, it) }, name)
         }
+    }
+
+    private fun straight() {
+        val got =
+            straightFromHere(
+                table = table(c["table"].str),
+                terminal = c["terminal"].str!!,
+                mode = TravelMode.of(c["mode"].str)!!,
+                fix = fix(),
+                now = parseInstant(c["now"].str!!),
+            )
+        val e = c["expect"]?.takeIf { it !is JsonNull }?.jsonObject
+        if (e == null) {
+            assertNull(got, id)
+            return
+        }
+        assertNotNull(got, id)
+        assertEquals(e["minutes"]!!.jsonPrimitive.int, got.minutes, "minutes")
+        assertEquals(e["tooFar"]!!.jsonPrimitive.boolean, got.tooFar, "tooFar")
+        assertEquals(parseInstant(e["observedAt"].str!!), got.observedAt, "observedAt")
+    }
+
+    private fun fix(): Fix {
+        val f = c["fix"]!!.jsonObject
+        return Fix(
+            latE6 = f["latE6"]!!.jsonPrimitive.long,
+            lonE6 = f["lonE6"]!!.jsonPrimitive.long,
+            accuracyMeters = f["accuracyMeters"]!!.jsonPrimitive.double,
+            speedMps = f["speedMps"]?.takeIf { it !is JsonNull }?.jsonPrimitive?.doubleOrNull,
+            observedAt = parseInstant(f["observedAt"].str!!),
+            injected = f["injected"]!!.jsonPrimitive.boolean,
+        )
     }
 
     private fun lookup() {

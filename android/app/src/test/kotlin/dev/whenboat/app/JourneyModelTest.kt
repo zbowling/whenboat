@@ -9,6 +9,7 @@ import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.deviceDistanceUnits
 import dev.whenboat.app.ui.mainUiState
 import dev.whenboat.app.ui.spokenRoute
+import dev.whenboat.core.engine.AnswerState
 import dev.whenboat.core.engine.DistanceUnits
 import dev.whenboat.core.engine.ENGLISH
 import dev.whenboat.core.engine.TravelMode
@@ -80,6 +81,21 @@ class JourneyModelTest {
         assertNull(line.leg, line.text)
         assertEquals("You · ${line.distance}", line.text)
         assertTrue(line.distance.endsWith(" mi away") && !line.distance.startsWith("under"), line.distance)
+    }
+
+    @Test
+    fun farAwayOnFootThereIsNoLeaveTimeAndNoDirections() {
+        // travel-time.md "Too far from here": beyond the walk table near departure, the boats without a leave time.
+        val m = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown))
+        val answer = assertNotNull(m.answer)
+        assertEquals(AnswerState.TooFar, answer.state)
+        assertEquals("Too far to walk from here", answer.text.headline)
+        assertEquals("Pick another way to the terminal, or switch direction", answer.text.detail)
+        assertNull(answer.primary)
+        assertNull(m.directions)
+        // Without the fix, the same trip counts down and keeps its button.
+        val typed = main(TripDemo.inputs(at0700, settings = seeded, spot = TripDemo.outOfTown, access = LocationAccess.Denied))
+        assertNotNull(typed.directions)
     }
 
     @Test

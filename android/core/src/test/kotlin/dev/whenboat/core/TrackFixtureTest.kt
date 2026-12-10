@@ -48,7 +48,7 @@ class TrackFixtureTest {
         clock: ClockFormat,
     ): Triple<dev.whenboat.core.engine.Answer, Track, java.time.Instant> {
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val plan = Fixtures.plan(sc["plan"]!!.jsonObject)
+        val plan = Fixtures.scenarioPlan(sc)
         val here = Fixtures.here(sc["here"])
         val now = parseInstant(sc["now"].str!!)
         val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, here = here)
@@ -175,7 +175,7 @@ class TrackFixtureTest {
     fun anAnswerAndABoardThatDisagreeListNoBoatForAMissingSailing() {
         val sc = list("cases").first { it["id"].str == "boarding-short-walk-primary" }
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val plan = Fixtures.plan(sc["plan"]!!.jsonObject)
+        val plan = Fixtures.scenarioPlan(sc)
         val (a, whole, now) = run(sc, ClockFormat.H12)
         assertEquals(listOf("Primary", "Next"), whole.boats.map { it.role.name })
         assertTrue(whole.boarding != null)

@@ -40,7 +40,7 @@ class ScenarioFixtureTest(
     fun matchesGolden() {
         val sc = Fixtures.load("scenarios/$id.json")
         val board = Fixtures.json.decodeFromJsonElement(DepartureBoard.serializer(), sc["board"]!!)
-        val plan = Fixtures.plan(sc["plan"]!!.jsonObject)
+        val plan = Fixtures.scenarioPlan(sc)
         val here = Fixtures.here(sc["here"])
         val now = parseInstant(sc["now"].str!!)
         val a = computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock, here = here)
@@ -72,10 +72,16 @@ class ScenarioFixtureTest(
         // The single refresh instant: next local midnight, the countdown/leave-by boundary, an estimate's expiry, or location's.
         val nextChange = parseInstant(e["nextChange"].str!!)
         assertEquals(nextChange, nextTextChange(a, now), "nextChange")
-        // Glance surfaces never take location, and drop only the minute countdown, which they never show,
-        // and the departed row's arrival (they don't show the boat you're on).
+        // Glance surfaces never take location (nor a too-far fix), and drop only the minute countdown, which they
+        // never show, and the departed row's arrival (they don't show the boat you're on).
         val typed =
-            (if (here == null) a else computeAnswer(board, now, plan, sc["deviceTimeZone"].str!!, clock)).copy(departedUntil = null)
+            (
+                if (here == null && plan.tooFar == null) {
+                    a
+                } else {
+                    computeAnswer(board, now, plan.copy(tooFar = null), sc["deviceTimeZone"].str!!, clock)
+                }
+            ).copy(departedUntil = null)
         val glance = glanceNextChange(typed, now)
         val leaving = typed.state == AnswerState.Leave || typed.state == AnswerState.LeaveNow
         if (leaving) {

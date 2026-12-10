@@ -88,7 +88,7 @@ class L10nFixtureTest {
                 computeAnswer(
                     board,
                     parseInstant(sc["now"].str!!),
-                    Fixtures.plan(sc["plan"]!!.jsonObject),
+                    Fixtures.scenarioPlan(sc),
                     sc["deviceTimeZone"].str!!,
                     clockOf(c["clock"].str),
                     here = Fixtures.here(sc["here"]),

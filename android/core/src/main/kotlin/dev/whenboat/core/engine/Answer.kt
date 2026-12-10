@@ -42,7 +42,26 @@ data class Plan(
      * from it. Null: every rule is as before.
      */
     val paced: PacedPlan? = null,
+    /**
+     * A fresh, accurate fix says FROM is out of the way's reach
+     * (travel-time.md "Too far from here"): near departure, today's boats get
+     * no leave time. In memory only, never stored.
+     */
+    val tooFar: TooFar? = null,
 )
+
+/**
+ * What a fresh, accurate fix says when FROM is out of the way's reach
+ * ([straightFromHere]): the way (walk or bike), when the fix stops counting
+ * (its observedAt + maxAge + 1 ms), and how the demo marks it.
+ */
+data class TooFar(
+    val mode: TravelMode,
+    val until: Instant,
+    val demo: TravelDemo = TravelDemo(),
+) {
+    override fun toString(): String = "TooFar(redacted)"
+}
 
 /**
  * What the commute model decided for one answer, from [paceBasis], [atFrom]
@@ -75,7 +94,17 @@ data class PacedPlan(
 
 enum class EstimateKind { None, Fresh, Stale }
 
-enum class AnswerState { Leave, LeaveNow, NoMoreToday, NoServiceToday, Expired, Unverified }
+enum class AnswerState {
+    Leave,
+    LeaveNow,
+    NoMoreToday,
+    NoServiceToday,
+    Expired,
+    Unverified,
+
+    /** FROM is out of the way's reach from where the rider is ([Plan.tooFar]): no leave time. */
+    TooFar,
+}
 
 data class Evaluated(
     val sailing: Sailing,
@@ -117,7 +146,7 @@ data class Missed(
 )
 
 /** A main-screen row's state, for its styling; the words are [RowStatus.text]. */
-enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed }
+enum class RowKind { Leave, PastLeaveTime, Cancelled, SkipsStop, NoBoarding, NoDropOff, MightMakeIt, CantMakeIt, Departed, TooFar }
 
 /**
  * A main-screen row's status for a sailing still in port: `leave 5:00` (heard
@@ -324,8 +353,18 @@ internal class HereContext(
 
     private val horizon = now.plus(Duration.ofMinutes(TravelTuning.HERE_HORIZON_MINUTES))
 
+    /** The typed primary departs today within the 90-minute horizon, with or without location. */
+    val typedNear = typedPrimary != null && departsToday(typedPrimary) && typedPrimary.effectiveDeparture <= horizon
+
     /** The typed primary departs today within the 90-minute horizon. */
-    val near = here != null && typedPrimary != null && departsToday(typedPrimary) && typedPrimary.effectiveDeparture <= horizon
+    val near = here != null && typedNear
+
+    /**
+     * [Plan.tooFar] when it applies: the fix still counts and [typedNear],
+     * never at the terminal. Decided on the usual time, so a straight-line
+     * floor that leaves no boat catchable today still says too far.
+     */
+    val tooFar = plan.tooFar?.takeIf { now < it.until && typedNear && plan.paced?.atFrom != true }
 
     /**
      * The hold whose key is this route's from-terminal, mode and `T`; any other
@@ -441,6 +480,7 @@ internal class AnswerContext(
     fun t(at: Instant) = if (heard) fullTime(at, tz, clock, lang) else clockTime(at, tz, clock)
 
     fun state(): AnswerState {
+        if (loc.tooFar != null) return AnswerState.TooFar
         val todayStatus = board.dates.firstOrNull { it.date == today }?.status ?: DateStatus.Unknown
         val p = primary
         val primaryIsToday = p != null && (localDate(p.effectiveDeparture, tz) == today || p.sailing.serviceDate == today)
@@ -587,7 +627,15 @@ internal class AnswerContext(
             AnswerState.NoMoreToday, AnswerState.NoServiceToday -> noBoats(state)
             AnswerState.Expired -> expired(board.schedule.coverage!!.end)
             AnswerState.Unverified -> unverified()
+            AnswerState.TooFar -> tooFar()
         }
+
+    /** `Too far to walk from here`, and the hint: pick another way, or switch direction. */
+    fun tooFar(): Lines {
+        val mode = loc.tooFar!!.mode.wire
+        val to = if (plan.accessTo == AccessTo.Dock) "dock" else "terminal"
+        return Lines(tr(lang, "answer.tooFar.$mode"), tr(lang, "answer.tooFarHint.$to"), null)
+    }
 }
 
 /**
@@ -610,8 +658,9 @@ fun computeAnswer(
     val state = ctx.state()
     val lines = ctx.lines(state)
     val zoneNote = zoneNote(deviceTimeZone, board.timeZone, now, lang, zoneNamer)
-    val primary = ctx.primary
-    val second = ctx.second
+    // Too far: no leave time, so no primary or next boat either.
+    val primary = ctx.primary.takeIf { state != AnswerState.TooFar }
+    val second = ctx.second.takeIf { state != AnswerState.TooFar }
     val footnote = ctx.footnote()
     val departed = departedRow(board, now, clock, lang)
     val answer =

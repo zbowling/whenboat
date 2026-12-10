@@ -3,6 +3,8 @@
 // accuracy radius). Rules: docs/domain/travel-time.md "Lookup: fix → band";
 // pinned by service/fixtures/travel/cases.json (decode, lookup, labels).
 // TypeScript (web/src/lib/engine) and Swift implement the same rule.
+@file:Suppress("TooManyFunctions") // The lookup's steps, one each; Straight.kt reads three of them.
+
 package dev.whenboat.core.engine
 
 import dev.whenboat.core.model.TRAVEL_TABLE_API_VERSION
@@ -191,14 +193,14 @@ object TravelAttribution {
 }
 
 /** A cell with a network in some profile but no trustworthy value in this layer: no estimate. */
-private const val NO_ESTIMATE = 254
+internal const val NO_ESTIMATE = 254
 
 /** A cell with nothing of the graph in it (water, unmapped land): ignored. */
-private const val NO_NETWORK = 255
+internal const val NO_NETWORK = 255
 
 private const val BYTE_MASK = 0xFF
-private const val MILLI = 1000L
-private const val MICRO = 1_000_000L
+internal const val MILLI = 1000L
+internal const val MICRO = 1_000_000L
 
 // The minute conversions of the rule, as integer ratios.
 private const val WALK_REACH_NUM = 3L // reach: loC × 50 m at 10 km/h = loC × 3 / 10 min
@@ -313,7 +315,7 @@ private fun diskCells(
  * minutes and in minutes (unit 1): a half pair or another unit is no table
  * for bike, never a walk or drive figure.
  */
-private fun TravelTerminal.layer(mode: TravelMode): TravelLayer? =
+internal fun TravelTerminal.layer(mode: TravelMode): TravelLayer? =
     when (mode) {
         TravelMode.Drive -> drive
         TravelMode.Bike -> bike?.takeIf { bikeBoardingMinutes != null && bikeBoardingMinutes >= 0 && it.unit == 1 }
@@ -364,7 +366,7 @@ private fun movingAbove(mode: TravelMode): Double? =
     }
 
 /** Whether the fix itself can be used at [now]: a reason when it is in the future, too old, moving (walk, bike) or too rough. */
-private fun fixOff(
+internal fun fixOff(
     mode: TravelMode,
     fix: Fix,
     now: Instant,
@@ -383,7 +385,7 @@ private fun fixOff(
 }
 
 /** `r = ⌈2 × accuracy⌉` integer metres (about 95–99% of unbiased fixes). */
-private fun radius(fix: Fix): Long = ceil(2 * fix.accuracyMeters).toLong()
+internal fun radius(fix: Fix): Long = ceil(2 * fix.accuracyMeters).toLong()
 
 /** The band's minutes from the disk's cells and the straight line: `[reach, lo, hi]`. */
 private fun minutes(

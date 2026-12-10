@@ -30,10 +30,13 @@ import dev.whenboat.core.engine.PaceHoldCall
 import dev.whenboat.core.engine.PaceHoldKey
 import dev.whenboat.core.engine.PacedPlan
 import dev.whenboat.core.engine.RefixBand
+import dev.whenboat.core.engine.Straight
+import dev.whenboat.core.engine.TooFar
 import dev.whenboat.core.engine.TravelBasis
 import dev.whenboat.core.engine.TravelDemo
 import dev.whenboat.core.engine.TravelLookup
 import dev.whenboat.core.engine.TravelMode
+import dev.whenboat.core.engine.TravelTuning
 import dev.whenboat.core.engine.TripEstimate
 import dev.whenboat.core.engine.TripFix
 import dev.whenboat.core.engine.UsualSource
@@ -56,10 +59,12 @@ import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
 import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
+import dev.whenboat.core.engine.straightFromHere
 import dev.whenboat.core.engine.travelBand
 import dev.whenboat.core.engine.usualTakesLine
 import dev.whenboat.core.engine.youLocation
 import dev.whenboat.core.model.TravelTable
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -117,6 +122,8 @@ class HereTravel(
     val here: Here?,
     val est: TripEstimate?,
     val effect: PaceEstimate?,
+    /** A walk or bike out of reach from a fresh fix (travel-time.md "Too far from here"): the plan's `tooFar`. */
+    val tooFar: TooFar? = null,
 ) {
     override fun toString(): String = "HereTravel(redacted)"
 }
@@ -197,6 +204,8 @@ class HereState private constructor(
         /** The last fix [near] acted on, and when it was read: the picker's `Near you` rows come from it. Memory only. */
         val nearFix: Fix? = null,
         val nearNow: Instant? = null,
+        /** The straight line from the current fix to FROM in each way (:core straightFromHere). Memory only. */
+        val straights: Map<LayerKey, Straight> = emptyMap(),
     ) {
         @Suppress("LongParameterList") // A hand-written copy: the class prints redacted, so it isn't a data class.
         fun copy(
@@ -210,7 +219,8 @@ class HereState private constructor(
             settled: Boolean = this.settled,
             nearFix: Fix? = this.nearFix,
             nearNow: Instant? = this.nearNow,
-        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled, nearFix, nearNow)
+            straights: Map<LayerKey, Straight> = this.straights,
+        ) = TripPart(near, at, atAt, bands, paced, off, answered, settled, nearFix, nearNow, straights)
     }
 
     /**
@@ -413,6 +423,7 @@ class HereState private constructor(
         val f = fix ?: return this
         var computed = lookups
         var bands = trip.bands
+        var straights = trip.straights
         if (side.setting != GettingThere.Other) {
             val fromKeys = tripLayers(route)
             (fromKeys + otherLayers(route)).forEach { k ->
@@ -423,10 +434,11 @@ class HereState private constructor(
                     (found as? TravelLookup.Found)?.takeIf { k in fromKeys }?.let { b ->
                         paceBand(table, k.terminal, k.mode, f, k.parking, earlier, b.band)?.let { bands = bands + (k to it) }
                     }
+                    if (k in fromKeys) straightFromHere(table, k.terminal, k.mode, f, now)?.let { straights = straights + (k to it) }
                 }
             }
         }
-        val next = copy(lookups = computed, trip = trip.copy(bands = bands))
+        val next = copy(lookups = computed, trip = trip.copy(bands = bands, straights = straights))
         val chosen = next.chosen(route, side, now)
         return next.copy(trip = next.trip.copy(paced = paceHold(trip.paced, PaceHoldCall.Fix(chosen.key, route.near, chosen.band))))
     }
@@ -528,6 +540,9 @@ class HereState private constructor(
                 ?.takeIf { side.setting == GettingThere.Walk && c.walk == null }
                 ?.let { beyondWalkBasis(side.usual.minutes, it.estimate, side.pace) }
                 ?.takeIf { it.source == BeyondWalkSource.DriveFloor }
+        // No band in the rider's way: what the fix says in a straight line (travel-time.md "Too far from here").
+        val straight = straight(route, side, c, now)
+        val line = straight?.second?.minutes?.takeIf { route.near && it > (beyond?.minutes ?: pb.basis) }
         val paced =
             when {
                 pb.fromBand && held != null -> {
@@ -539,6 +554,10 @@ class HereState private constructor(
                         travel = TravelBasis.Estimate(mode, held.band.estimate, side.pace, from),
                         drive = mode == TravelMode.Drive,
                     )
+                }
+
+                line != null -> {
+                    plain.copy(basis = line, travel = TravelBasis.DriveFloor(line), drive = beyond != null)
                 }
 
                 beyond != null -> {
@@ -560,8 +579,34 @@ class HereState private constructor(
             here,
             lookEstimate(gate.atFrom, c.mode, c.band?.estimate),
             c.band?.estimate,
+            straight?.let { (way, s) -> tooFar(way, s) },
         )
     }
+
+    /** The straight line to FROM in the rider's way (walk, bike, drive) from the current fix, while it counts and no band is chosen. */
+    private fun straight(
+        route: HereRoute,
+        side: TripSide,
+        c: Chosen,
+        now: Instant,
+    ): Pair<TravelMode, Straight>? {
+        val way =
+            when (side.setting) {
+                GettingThere.Walk -> TravelMode.Walk
+                GettingThere.Bike -> TravelMode.Bike
+                GettingThere.Drive -> TravelMode.Drive
+                GettingThere.Other -> null
+            }?.takeIf { c.mode == null } ?: return null
+        val key = tripLayers(route).first { it.mode == way }
+        val s = trip.straights[key]?.takeIf { Duration.between(it.observedAt, now) <= TravelTuning.maxAge(way) }
+        return s?.let { way to it }
+    }
+
+    /** The answer's `tooFar` for a walk or bike out of reach, until the fix stops counting; never for a drive. */
+    private fun tooFar(
+        way: TravelMode,
+        s: Straight,
+    ): TooFar? = TooFar(way, s.observedAt.plus(TravelTuning.maxAge(way)).plusMillis(1), demo).takeIf { s.tooFar && way != TravelMode.Drive }
 
     /**
      * What the journey line knows about the fix the leave time used for
@@ -612,6 +657,7 @@ class HereState private constructor(
                 c.drive?.let { RefixBand(it.observedAt, it.hiMinutes) },
                 gate,
                 bikeBand = c.bike?.let { RefixBand(it.observedAt, it.hiMinutes) },
+                straightAt = straight(route, side, c, now)?.second?.observedAt,
             )
         }
 

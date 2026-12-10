@@ -191,6 +191,7 @@ class PaceFixtureTest(
                 refixBand(c["driveBand"]),
                 c["gateFixAt"].instant,
                 bikeBand = refixBand(c["bikeBand"]),
+                straightAt = c["straightAt"].instant,
             )
         assertEquals(c["expect"].instant, got)
     }

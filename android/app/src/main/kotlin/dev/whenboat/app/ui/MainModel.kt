@@ -238,7 +238,8 @@ data class MainUiState(
  */
 private fun RowKind.state(): RowState =
     when (this) {
-        RowKind.Leave -> RowState.Catchable
+        // Too far: a boat the rider can still choose, shown with its arrival instead of a leave time.
+        RowKind.Leave, RowKind.TooFar -> RowState.Catchable
 
         RowKind.PastLeaveTime, RowKind.MightMakeIt, RowKind.CantMakeIt -> RowState.PastLeaveTime
 
@@ -626,7 +627,7 @@ private fun routed(
     if (resolved == null || board == null) return null
     // The commute model: the in-memory state's paced plan replaces the usual time's (this screen only).
     val travel = if (resolved.trip != null) tripTravel(inputs, resolved, board) else null
-    val route = travel?.second?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced)) } ?: resolved
+    val route = travel?.second?.let { resolved.copy(plan = resolved.plan.copy(paced = it.paced, tooFar = it.tooFar)) } ?: resolved
     return Routed(route, board, travel)
 }
 
@@ -712,12 +713,13 @@ fun mainUiState(
         // The way of getting to FROM as the mode row shows it (its own, else the default; `other` where the rider
         // reaches it their own way), as every platform reads it for directions.
         directions =
-            directionsUi(
-                inputs.driver,
-                route.from.id,
-                route.from.name,
-                inputs.settings.shownGettingThere(route.from.id).wire,
-                inputs.lang,
-            ),
+            inputs.settings.shownGettingThere(route.from.id).wire.let { way ->
+                // A fresh fix with no estimate in the rider's way (too far, across the water): no button.
+                if (journey?.hidesDirections(way) == true) {
+                    null
+                } else {
+                    directionsUi(inputs.driver, route.from.id, route.from.name, way, inputs.lang)
+                }
+            },
     )
 }

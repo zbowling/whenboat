@@ -79,12 +79,29 @@ private val REFIX_LEAD: Duration = Duration.ofSeconds(REFIX_LEAD_SECONDS)
 
 private fun maxAge(mode: TravelMode): Duration = TravelTuning.maxAge(mode)
 
+/** A fix with no band but a straight line, refreshed before it stops counting in [setting]'s way. */
+private fun straightDue(
+    setting: GettingThere,
+    at: Instant?,
+): Instant? {
+    if (at == null) return null
+    val way =
+        when (setting) {
+            GettingThere.Bike -> TravelMode.Bike
+            GettingThere.Drive -> TravelMode.Drive
+            else -> TravelMode.Walk
+        }
+    return at.plus(maxAge(way)).minus(REFIX_LEAD)
+}
+
 /**
  * When the next one-shot fix is due while the screen stays visible: before the
  * band the answer uses expires (beyond the walk table, the drive band whose
  * floor it uses), and before a gate fix with no band goes stale. `Bus or
- * another way` refreshes only the gate; Bike only its own band. Null: none is
- * due.
+ * another way` refreshes only the gate; Bike only its own band. A fix with
+ * no band in the setting's way but a straight line ([straightAt]: too far, or
+ * the straight-line floor) is refreshed before it stops counting too. Null:
+ * none is due.
  */
 fun refixAt(
     setting: GettingThere,
@@ -92,6 +109,7 @@ fun refixAt(
     driveBand: RefixBand?,
     gateFixAt: Instant?,
     bikeBand: RefixBand? = null,
+    straightAt: Instant? = null,
 ): Instant? {
     val dues = mutableListOf<Instant>()
     if (setting != GettingThere.Other) {
@@ -111,6 +129,7 @@ fun refixAt(
                 else -> null
             }
         used?.let { (band, m) -> dues += band.observedAt.plus(maxAge(m)).minus(REFIX_LEAD) }
+        dues += listOfNotNull(straightDue(setting, straightAt))
     }
     gateFixAt?.let { dues += it.plus(maxAge(TravelMode.Walk)).minus(REFIX_LEAD) }
     return dues.minOrNull()
