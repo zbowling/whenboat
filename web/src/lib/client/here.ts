@@ -40,6 +40,9 @@ import {
   type Here,
   type Lookup,
   type OffReason,
+  type Straight,
+  straightFromHere,
+  TRAVEL_LIMITS,
   type TravelBand,
   travelBandDetail,
   type TravelMode,
@@ -67,6 +70,24 @@ export interface HereRoute {
 interface Found {
   lookup: Lookup;
   detail: BandDetail | null;
+  /** The straight line from the same fix (travel.ts `straightFromHere`), for when the lookup gives no band. */
+  straight: Straight | null;
+}
+
+/**
+ * What a fresh, accurate fix says about FROM when the rider's way has no
+ * band (docs/domain/travel-time.md "Too far from here"): the straight-line
+ * minutes, whether FROM is out of reach (walk and bike), and the instant the
+ * fix stops counting. In memory only.
+ */
+export interface HereStraight {
+  mode: TravelMode;
+  minutes: number;
+  tooFar: boolean;
+  observedAt: number;
+  /** observedAt + maxAge + 1 ms. */
+  until: number;
+  demo: { table: boolean; location: boolean };
 }
 
 /** What the board reads of the state for one trip. */
@@ -83,6 +104,8 @@ export interface HereView {
   atTerminal: string | null;
   /** With `atTerminal`: the first instant the fix it comes from is no longer fresh (the board redraws then). */
   atTerminalUntil: number | null;
+  /** No band in the rider's way (walk, bike, drive): what the fix says in a straight line, while it counts. */
+  straight: HereStraight | null;
 }
 
 const MODES: readonly TravelMode[] = ["walk", "drive", "bike"];
@@ -274,21 +297,24 @@ export class HereState {
           const earlier = this.#previous.get(k);
           let result: Found;
           try {
-            result = travelBandDetail({
-              table,
-              terminal,
-              mode,
-              fix,
-              now,
-              // The table's own park-and-walk minutes: the rider's parking stepper is gone.
-              parking: null,
-              previous: earlier && bandUsable(earlier, mode, now) ? earlier : null,
-            });
+            result = {
+              ...travelBandDetail({
+                table,
+                terminal,
+                mode,
+                fix,
+                now,
+                // The table's own park-and-walk minutes: the rider's parking stepper is gone.
+                parking: null,
+                previous: earlier && bandUsable(earlier, mode, now) ? earlier : null,
+              }),
+              straight: straightFromHere({ table, terminal, mode, fix, now }),
+            };
           } catch {
             // A table the engine can't read (a layer of the wrong size, say) is no
             // table: the usual time, never a board that stops drawing. The error
             // carries no position, and nothing is logged.
-            result = { lookup: { off: "noTable", band: null }, detail: null };
+            result = { lookup: { off: "noTable", band: null }, detail: null, straight: null };
           }
           lookups = new Map(lookups).set(k, result);
         }
@@ -335,7 +361,16 @@ export class HereState {
     const driveBand = this.#band(route.from, "drive", now);
     const bikeBand = this.#band(route.from, "bike", now);
     const gate = this.fresh(now) && this.#at === route.from && this.#latest ? this.#latest.fix.observedAt : null;
-    return refixAt({ setting: route.setting, walkBand, driveBand, bikeBand, gateFixAt: gate });
+    // No band in the rider's way: the fix whose straight line says too far, or sets the floor, is refreshed too.
+    const straight = this.#choose(route, now).mode === "none" ? this.#straight(route, now) : null;
+    return refixAt({
+      setting: route.setting,
+      walkBand,
+      driveBand,
+      bikeBand,
+      gateFixAt: gate,
+      straightAt: straight?.observedAt ?? null,
+    });
   }
 
   /**
@@ -447,6 +482,7 @@ export class HereState {
       beyondWalkDrive: null,
       atTerminal: null,
       atTerminalUntil: null,
+      straight: null,
     };
     if (access === "denied") return none;
     const { mode, walkBand, driveBand } = this.#choose(route, now);
@@ -458,6 +494,7 @@ export class HereState {
         beyondWalkDrive: knownGettingThere(route.setting) === "walk" && !walkBand ? driveBand : null,
         atTerminal: at,
         atTerminalUntil,
+        straight: this.#straight(route, now),
       };
     const demo = this.#latest?.demo ?? NO_DEMO;
     const held = this.held;
@@ -505,6 +542,24 @@ export class HereState {
       beyondWalkDrive: null,
       atTerminal: at,
       atTerminalUntil,
+      straight: null,
+    };
+  }
+
+  /** The straight line to `route.from` in the rider's way (walk, bike or drive) from the current fix, while it counts. */
+  #straight(route: HereRoute, now: number): HereStraight | null {
+    const way = knownGettingThere(route.setting);
+    if (way === "other") return null;
+    const s = this.#lookups.get(layer(route.from, way))?.straight ?? null;
+    const maxAge = TRAVEL_LIMITS[way].maxAgeSeconds * 1000;
+    if (!s || now - s.observedAt > maxAge) return null;
+    return {
+      mode: way,
+      minutes: s.minutes,
+      tooFar: s.tooFar,
+      observedAt: s.observedAt,
+      until: s.observedAt + maxAge + 1,
+      demo: this.#latest?.demo ?? NO_DEMO,
     };
   }
 

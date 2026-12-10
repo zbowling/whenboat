@@ -370,15 +370,25 @@ export class HereSession {
       this.#state = state;
     }
     const v = state.view(route, lapsed ? "denied" : this.#effectiveAccess(), now);
-    const plan = commutePlan({
-      ...base,
-      mode: v.mode,
-      near: route.near,
-      held: v.held,
-      hereBand: v.hereBand,
-      beyondWalkDrive: v.beyondWalkDrive,
-      atTerminal: v.atTerminal,
-    });
+    const straight = v.straight;
+    const plan: Plan = {
+      ...commutePlan({
+        ...base,
+        mode: v.mode,
+        near: route.near,
+        held: v.held,
+        hereBand: v.hereBand,
+        beyondWalkDrive: v.beyondWalkDrive,
+        atTerminal: v.atTerminal,
+        // Near departure, a fix 7 miles away is never given the usual 14-minute walk.
+        straightMinutes: route.near ? (straight?.minutes ?? null) : null,
+      }),
+      // Walk or bike out of reach: no leave time near departure (the engine checks `near` and `until`).
+      tooFar:
+        straight?.tooFar && (straight.mode === "walk" || straight.mode === "bike")
+          ? { mode: straight.mode, until: straight.until, demo: straight.demo }
+          : null,
+    };
     return {
       plan,
       here: v.here,

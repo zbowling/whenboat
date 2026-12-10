@@ -158,6 +158,7 @@ import { createTrackFoot } from "./track-foot";
 import { createSettings, locationInUse, type SettingsDeps } from "./settings-ui";
 import { loadTravelTable, travelPath } from "./travel-table";
 import { directionsTarget } from "./directions-ui";
+import { directionsHidden } from "../engine/directions";
 import { cacheCoversToday, loadSnapshot, type Snapshot, snapshotPath, snapshotVersion, withSnapshot } from "./snapshot";
 import { openStorage } from "./storage";
 import { type Net, TimetableSync } from "./sync";
@@ -267,6 +268,8 @@ export function boot() {
   const fromStop = $("from-stop");
   /** The FROM terminal the link was last drawn for, and whether this page has asked for the table for it. */
   let dirFrom: string | null = null;
+  /** A fresh fix with no estimate in the rider's way: no directions (engine `directionsHidden`). */
+  let dirHidden = false;
   let dirAsked = false;
   const horn = $("horn", HTMLAudioElement);
 
@@ -2177,6 +2180,9 @@ export function boot() {
   function drawYou(journey: Parameters<typeof drawJourney>[0], from: string | null) {
     const focused = document.activeElement === dirLink;
     drawJourney(journey);
+    dirHidden =
+      journey !== null &&
+      directionsHidden(journey.settingFor, journey.trip.journey.location, journey.trip.journey.hereBand);
     drawDirections(from);
     if (focused && !dirLink.hidden && document.activeElement !== dirLink) dirLink.focus({ preventScroll: true });
   }
@@ -2203,17 +2209,18 @@ export function boot() {
         if (t) drawDirections(dirFrom);
       });
     }
-    const target = from
-      ? directionsTarget({
-          table: travel,
-          from,
-          name: ref(from).name,
-          gettingThere: settingFor(from),
-          saved: prefs.directionsApp,
-          userAgent: navigator.userAgent,
-          lang: uiLang(),
-        })
-      : null;
+    const target =
+      from && !dirHidden
+        ? directionsTarget({
+            table: travel,
+            from,
+            name: ref(from).name,
+            gettingThere: settingFor(from),
+            saved: prefs.directionsApp,
+            userAgent: navigator.userAgent,
+            lang: uiLang(),
+          })
+        : null;
     const you = $("you");
     const end = you.hidden ? null : you.querySelector(".you-flow > .you-part:last-child");
     const home = end ?? fromStop;
