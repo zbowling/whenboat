@@ -61,6 +61,13 @@ scheduled departure, then id. `next` is the second.
 | coverage end ≤ today | `expired` |
 | otherwise | `unverified` |
 
+Then, with location: a `leave` or `leaveNow` answer for a boat departing
+today becomes `tooFar` when the plan carries `tooFar` (a fresh, accurate
+fix with FROM out of the way's reach), that fix still counts, and the
+typed answer's boat is within the 90-minute horizon
+([travel-time.md "Too far from here"](travel-time.md#too-far-from-here)).
+It never replaces the at-the-terminal answer.
+
 "Today" means the terminal-local date of `now`. Date statuses are the
 board's, which are **per pair** (see [Boards](#boards-offline)): a day the
 region runs boats but this pair has none is `noService`, so the water
@@ -100,6 +107,7 @@ they are `17:20`. Notifications and confirmations add the day period:
 | noServiceToday | `No boats today` | as noMoreToday | — |
 | expired | `Timetable expired` | `Verified timetable ended Sun Dec 6` | `Check the operator for current times` |
 | unverified | `Timetable unverified` | `Next: …` if known, else `Coverage unknown · check the operator` | — |
+| tooFar | `Too far to walk from here` / `Too far to bike from here` | `Pick another way to the terminal, or switch direction` (Woodstock: `to the dock`) | — |
 
 **Another day.** In the `Next: …` detail the sailing is labelled by the
 terminal-local date it *departs* (`today`, `tomorrow`, `Mon`, `Mon Dec 14`),

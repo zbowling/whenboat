@@ -30,6 +30,7 @@
     }
   },
   "here": null,
+  "tooFar": null,
   "board": {
     "apiVersion": 1,
     "region": "sfbay",

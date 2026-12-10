@@ -106,6 +106,11 @@ The Mac menu-bar popover has **no** button (glance surface).
   nothing says
   why. The timetable carries no coordinates of its own, so there is
   nothing else to route to (see [The destination](#the-destination)).
+- A fresh fix that gives no estimate in the rider's way (walk, bike or
+  drive): too far, across the water, a toll bridge. Nothing says the rider
+  can get there that way from here, so there's no button
+  (directions/cases.json `hidden`). `Bus or another way` keeps it, and so
+  does location off, approximate or a fix too old to count.
 - Demo mode: the button shows and works (the synthetic table's points).
 - No trip on screen (setup, no service, an expired timetable): it follows
   the FROM name whenever the route block shows a FROM name.

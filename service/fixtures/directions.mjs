@@ -485,10 +485,30 @@ export function directionsFixtures() {
     ],
   };
 
+  // ---- When the button hides: a fresh fix with no estimate in the rider's way (directions.md "When there's no button").
+  const hide = (id, note, gettingThere, location, hereBand, expect) => ({ id, note, gettingThere, location, hereBand, expect });
+  const hidden = {
+    description:
+      "directionsHidden(gettingThere, location, hereBand) → boolean: whether the main screen leaves out the directions button although the table has FROM. location is the journey line's (journey.ts `youLocation`: off, approximate, old or fresh), hereBand whether that fix gave a band to FROM in the way the answer uses (journey/cases.json `legLabel`'s hereBand). True exactly when location is fresh, hereBand is false and the way (gettingThereFor's value, read as walk when unknown) is walk, bike or drive: the rider is located and nothing says they can get to FROM that way from here (too far, across the water, a toll bridge). Bus or another way keeps the button: it never has an estimate, and the map app plans the trip. With location off, approximate or old the button shows, as before.",
+    cases: [
+      hide("too-far-walk", "Littlejohn Park to the Ferry Building on foot: no walk band from a fresh fix.", "walk", "fresh", false, true),
+      hide("too-far-bike", "The same by bike.", "bike", "fresh", false, true),
+      hide("drive-no-estimate", "A drive the table doesn't estimate (a toll bridge).", "drive", "fresh", false, true),
+      hide("walk-with-an-estimate", "A walk estimate from here: the button stays.", "walk", "fresh", true, false),
+      hide("drive-with-an-estimate", "A drive estimate: stays.", "drive", "fresh", true, false),
+      hide("bus-or-another-way", "Bus or another way: stays, though it has no estimate.", "other", "fresh", false, false),
+      hide("location-off", "Location off: stays, next to FROM.", "walk", "off", false, false),
+      hide("approximate", "An approximate grant: stays.", "walk", "approximate", false, false),
+      hide("old-fix", "A fix too old to count: stays.", "walk", "old", false, false),
+      hide("unknown-way-is-walk", "A way this build doesn't know reads as walk.", "scooter", "fresh", false, true),
+    ],
+  };
+
   return {
     description:
-      "Directions to the terminal (docs/design/directions.md). points, coordinates, links and words run in Swift, Kotlin and TypeScript; choices in Swift only; web in TypeScript only.",
+      "Directions to the terminal (docs/design/directions.md). points, coordinates, links, words and hidden run in Swift, Kotlin and TypeScript; choices in Swift only; web in TypeScript only.",
     points,
+    hidden,
     coordinates,
     links,
     choices,

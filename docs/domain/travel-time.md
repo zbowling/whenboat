@@ -1354,12 +1354,100 @@ remindTarget(board, plan, here, armed, now) = the first sailing s (in order) wit
   - is checked against `retainUntil`, with 5 min of slack on the last boat;
   - is suppressed at the route's other end;
   - otherwise falls back to "Might make it".
-- No fix, a stale, rough or moving fix, or a fix outside coverage gives
-  `T` or the hold. It never gives a later answer, and never "can't".
+- No fix, or a stale, rough or moving fix, gives `T` or the hold. It
+  never gives a later answer, and never "can't". A fresh, accurate fix
+  outside coverage gives no leave time at all for walk and bike, and a
+  straight-line floor for every way ([Too far from here](#too-far-from-here)).
 - The reminder sheet's default is never later than today's. `reconcile`
   and `deliver` never see location and never move an alert later.
 - Every surface that can't hold the in-memory state is typed-only
   (Interactions).
+
+## Too far from here
+
+**Rule: never show a leave time the rider plainly can't make from where
+they are.** Without it, a rider in Alameda with the trip San Francisco →
+Alameda Seaplane on foot read `Leave in 28 min · Leave by 8:51 · 9:05
+ferry`: beyond the walk table there was no estimate, so the answer used
+the usual time as if the rider stood near the Ferry Building.
+
+### The straight line (pinned by travel/cases.json `straight`)
+
+`straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar,
+observedAt } | null` reads what a fix says when the table gives no
+estimate.
+
+- **Null** for a way with no table (`transit`, `other`), a terminal or
+  layer the table lacks, and a fix the lookup turns away before the grid
+  (`noFix`, `future`, `stale`, `moving`, `rough`, with the lookup's own
+  constants). A stale, rough or missing fix keeps the usual time
+  (invariant 4: missing data removes nothing).
+- **minutes:** the straight line to the layer's nearest access point
+  (`crowM` as the lookup measures it, each axis capped at 60 km before
+  squaring), at the way's fastest plausible pace, rounded down: walk
+  6 km/h (`⌊crowM / 100⌋`), bike 25 km/h (`⌊3 × crowM / 1250⌋`), drive
+  100 km/h (`⌊3 × crowM / 5000⌋`).
+- **tooFar** (walk and bike): the fix's disk is beyond the grid (the
+  lookup's `outOfArea` rule), or every cell with a network in the disk
+  grown by one cell is `254`. One `254` cell beside cells with values (a
+  freeway cell, a bike cell that holds both shores) is never too far.
+  Drive is never too far: a drive's `254` also marks a toll-bridge route
+  the table doesn't estimate, so the table can't say a car can't get there.
+
+### Too far: the answer (pinned by the `too-far-*` scenarios)
+
+The platform passes `plan.tooFar = { mode, until, demo }` when
+`straightFromHere` says `tooFar` for FROM in the rider's way (Walk or
+Bike); `until` is the fix's `observedAt + maxAge + 1 ms`. The engine
+applies it when `now < until`, the typed answer's boat departs today
+within the 90-minute horizon (`near`), and the answer would count down to
+a leave time for a boat departing today (never at the terminal):
+
+| Field | Too far |
+|---|---|
+| state | `tooFar`; primary, next and missed are null |
+| headline | `Too far to walk from here`, `Too far to bike from here` |
+| detail | `Pick another way to the terminal, or switch direction` (Woodstock: `to the dock`) |
+| next, notes | none (the zone note as always) |
+| spoken | `Too far to walk from here. Pick another way to the terminal, or switch direction.` |
+| rows | today's boats give the departure and the arrival only (`9:05 · arrives 9:30`): status `arrives 9:30`, no leave time; other days keep the usual time |
+| footnote | the operator, `© OpenStreetMap contributors`, and the demo markers |
+| track | rests: no boat says `your boat` or `past your leave time` |
+| next change | `until`; before `near`, the instant the typed boat comes near if the fix still counts then |
+
+- The rider's choice stands: the trip is never turned round and the way
+  is never changed. The hint names both, and the mode row and the swap
+  button are one tap away.
+- Beyond the horizon the usual time answers, as for any from-here basis:
+  at 9:00 a rider at home may still plan the 5:20 from the office.
+- The journey line keeps `You · 7.1 mi away` with no leg, and the
+  directions button goes ([directions.md](../design/directions.md#when-theres-no-button)).
+- Drive and `Bus or another way` never say too far.
+
+### The straight-line floor (every estimated way)
+
+Near departure, with no usable band in the rider's way (walk, bike or
+drive) and a fresh, accurate fix, the commute plan's basis is never below
+`straightFromHere`'s minutes. It joins the drive floor beyond the walk
+table: the basis is the largest of the usual time, the drive figure (walk
+only) and the straight line, and the footnote reads `at least {n} min to
+the terminal` when one of the two raised it. So a fix 7 miles away can
+never be given a 14-minute walk, even from a terminal with no table entry
+for the way.
+
+### Re-fixing and surfaces
+
+- While the screen stays up, the fix that said too far (or set the floor)
+  is refreshed before it stops counting (pace/cases.json `refixAt`,
+  `straightAt`), so the answer doesn't lapse into the usual time.
+- Widgets, complications, the watch, the Mac and its menu bar, Siri and
+  App Intents, Control Center, the Android tile and the Live Activity
+  before a trip never see the fix, as for every from-here basis: they
+  answer with the usual time, the answer a rider with location off gets.
+  Writing a location-derived flag to them would break
+  [What stays on the device](#what-stays-on-the-device).
+- On my way and the countdown start only from a leave time, so neither is
+  offered while the answer is too far.
 
 ## Driver defaults (provisional)
 

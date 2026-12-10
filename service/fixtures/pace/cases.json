@@ -9115,7 +9115,7 @@
     ]
   },
   "refixAt": {
-    "description": "refixAt({ setting, walkBand, driveBand, bikeBand, gateFixAt }) → instant | null (bikeBand absent reads as null): when the next one-shot fix is due while the main screen stays visible (commute-model.md `When fixes are taken`; travel-time.md's refresh before a band expires). walkBand and driveBand are the usable bands to FROM ({ observedAt, hiMinutes }) or null; gateFixAt is the observedAt of the fix that made atTerminal say FROM when no band did, else null. The band the answer uses: setting other → none (only show and pull to refresh take fixes); else chooseMode's mode band; with mode none and setting walk, the drive band (beyond the walk table, its floor raises the basis). Its fix is due at observedAt + maxAge(mode) − 45 s (walk 120 s → 75 s, drive and bike 90 s → 45 s). A gate fix is due at gateFixAt + 120 − 45 s, whatever the setting, so `You're at the terminal` doesn't lapse while the rider stands there. The earlier of the two; null with neither. Confirming fixes (20 s) and the platform's floor of one fix timeout are separate.",
+    "description": "refixAt({ setting, walkBand, driveBand, bikeBand, gateFixAt, straightAt }) → instant | null (bikeBand and straightAt absent read as null): when the next one-shot fix is due while the main screen stays visible (commute-model.md `When fixes are taken`; travel-time.md's refresh before a band expires). walkBand and driveBand are the usable bands to FROM ({ observedAt, hiMinutes }) or null; gateFixAt is the observedAt of the fix that made atTerminal say FROM when no band did, else null. The band the answer uses: setting other → none (only show and pull to refresh take fixes); else chooseMode's mode band; with mode none and setting walk, the drive band (beyond the walk table, its floor raises the basis). Its fix is due at observedAt + maxAge(mode) − 45 s (walk 120 s → 75 s, drive and bike 90 s → 45 s). A gate fix is due at gateFixAt + 120 − 45 s, whatever the setting, so `You're at the terminal` doesn't lapse while the rider stands there. A fix that gave no band in the setting's way but a straight line (travel/cases.json `straight`: too far, or the straight-line floor; straightAt is its observedAt, else null) is due at straightAt + maxAge(the setting's way: walk 120 s, bike and drive 90 s) − 45 s, for every setting but other, so `Too far to walk from here` doesn't lapse into the usual time while the screen stays up. The earliest of these; null with none. Confirming fixes (20 s) and the platform's floor of one fix timeout are separate.",
     "cases": [
       {
         "id": "walk-band",
@@ -9284,6 +9284,60 @@
         "walkBand": null,
         "driveBand": null,
         "gateFixAt": null,
+        "expect": null
+      },
+      {
+        "id": "too-far-walk",
+        "note": "Walk, too far from FROM (no walk band): 75 s after that fix.",
+        "setting": "walk",
+        "walkBand": null,
+        "driveBand": null,
+        "gateFixAt": null,
+        "straightAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:49:15-08:00"
+      },
+      {
+        "id": "too-far-bike",
+        "note": "Bike: 45 s.",
+        "setting": "bike",
+        "walkBand": null,
+        "driveBand": null,
+        "bikeBand": null,
+        "gateFixAt": null,
+        "straightAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:48:45-08:00"
+      },
+      {
+        "id": "straight-line-drive",
+        "note": "Drive with no drive band (a toll bridge) and the straight-line floor: 45 s.",
+        "setting": "drive",
+        "walkBand": null,
+        "driveBand": null,
+        "gateFixAt": null,
+        "straightAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:48:45-08:00"
+      },
+      {
+        "id": "straight-line-and-drive-floor",
+        "note": "Walk beyond the walk table with a drive band (45 s) and the straight line (75 s): the earlier.",
+        "setting": "walk",
+        "walkBand": null,
+        "driveBand": {
+          "observedAt": "2026-12-07T16:48:00-08:00",
+          "hiMinutes": 18
+        },
+        "gateFixAt": null,
+        "straightAt": "2026-12-07T16:48:00-08:00",
+        "expect": "2026-12-07T16:48:45-08:00"
+      },
+      {
+        "id": "straight-line-other-ignored",
+        "note": "Bus or another way never reads it.",
+        "setting": "other",
+        "walkBand": null,
+        "driveBand": null,
+        "gateFixAt": null,
+        "straightAt": "2026-12-07T16:48:00-08:00",
         "expect": null
       }
     ]

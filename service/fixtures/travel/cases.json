@@ -371,6 +371,169 @@
           }
         }
       }
+    },
+    "reach": {
+      "apiVersion": 1,
+      "region": "sfbay",
+      "version": "tt-261209-00000000",
+      "synthetic": true,
+      "license": {
+        "name": "ODbL-1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      },
+      "attribution": "© OpenStreetMap contributors",
+      "attributionUrl": "https://www.openstreetmap.org/copyright",
+      "notice": "Contains information from OpenStreetMap, which is made available here under the Open Database License (ODbL).",
+      "terminals": {
+        "sf-ferry-building": {
+          "e6PerKm": [
+            9010,
+            11412
+          ],
+          "dropOffMinutes": 2,
+          "parkAndWalkMinutes": 15,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "bikeBoardingMinutes": 1,
+          "walk": {
+            "pointsE6": [
+              [
+                37794760,
+                -122392200
+              ]
+            ],
+            "originE6": [
+              37758323,
+              -122437531
+            ],
+            "stepE6": [
+              9016,
+              11416
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 50,
+            "lo": "KCgoKCgo//8oKCgoKCj//ygo/igoKP//KCgoKCgo//8oKCgoKCj+/igoKCgoKP7+KCgoKCgo//8oKCgoKCj//w==",
+            "hi": "MjIyMjIy//8yMjIyMjL//zIy/jIyMv//MjIyMjIy//8yMjIyMjL+/jIyMjIyMv7+MjIyMjIy//8yMjIyMjL//w=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37794535,
+                -122392109
+              ]
+            ],
+            "originE6": [
+              37614335,
+              -122620349
+            ],
+            "stepE6": [
+              36040,
+              45648
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "CgoKCgoKCv4KCgoKCgoK/goKCgoKCgr+CgoKCgoKCv4KCgoKCgoK/goKCgoKCgr+CgoKCgoKCv4KCgoKCgoK/g==",
+            "hi": "FBQUFBQUFP4UFBQUFBQU/hQUFBQUFBT+FBQUFBQUFP4UFBQUFBQU/hQUFBQUFBT+FBQUFBQUFP4UFBQUFBQU/g=="
+          },
+          "bike": {
+            "pointsE6": [
+              [
+                37794760,
+                -122392200
+              ]
+            ],
+            "originE6": [
+              37722291,
+              -122483163
+            ],
+            "stepE6": [
+              18024,
+              22824
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFA==",
+            "hi": "Hh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=="
+          }
+        },
+        "alameda-seaplane": {
+          "e6PerKm": [
+            9010,
+            11410
+          ],
+          "dropOffMinutes": 1,
+          "parkAndWalkMinutes": 3,
+          "approachDelayMinutes": 0,
+          "crossingDelayMinutes": 0,
+          "bikeBoardingMinutes": 1,
+          "walk": {
+            "pointsE6": [
+              [
+                37777170,
+                -122298320
+              ]
+            ],
+            "originE6": [
+              37741106,
+              -122343984
+            ],
+            "stepE6": [
+              9016,
+              11416
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 50,
+            "lo": "KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKDwoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKA==",
+            "hi": "MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMkYyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMg=="
+          },
+          "drive": {
+            "pointsE6": [
+              [
+                37777165,
+                -122298224
+              ]
+            ],
+            "originE6": [
+              37596965,
+              -122526424
+            ],
+            "stepE6": [
+              36040,
+              45640
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQ==",
+            "hi": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQ=="
+          },
+          "bike": {
+            "pointsE6": [
+              [
+                37777170,
+                -122298320
+              ]
+            ],
+            "originE6": [
+              37705074,
+              -122389616
+            ],
+            "stepE6": [
+              18024,
+              22824
+            ],
+            "rows": 8,
+            "cols": 8,
+            "unit": 1,
+            "lo": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA==",
+            "hi": "Dg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg=="
+          }
+        }
+      }
     }
   },
   "decode": {
@@ -2908,6 +3071,148 @@
             }
           }
         }
+      },
+      {
+        "id": "littlejohn-to-seaplane-walk",
+        "note": "Littlejohn Park to Alameda Seaplane on foot: cell (3,7) lo 60 hi 70, r 20, one cell. Gate 3,235,261 mm → 3235 − 20 = 3215 m. reach max(⌊180/10⌋ 18, ⌊9645/500⌋ 19) = 19; lo max(30, ⌊3215/100⌋ 32) = 32; hi ⌈210/4⌉ 53 + 3 = 56. Precise, crowM ≥ 1000: confident. The walk the rider can take keeps its estimate.",
+        "table": "reach",
+        "terminal": "alameda-seaplane",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": null,
+          "band": {
+            "loMinutes": 32,
+            "hiMinutes": 56,
+            "reachMinutes": 19,
+            "observedAt": "2026-12-07T20:21:30-08:00",
+            "confident": true,
+            "demo": {
+              "table": true,
+              "location": false
+            }
+          }
+        }
+      },
+      {
+        "id": "littlejohn-to-the-ferry-building-walk",
+        "note": "Littlejohn Park is east of the Ferry Building's walk grid (it ends at −122.346203).",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "littlejohn-to-the-ferry-building-bike",
+        "note": "And of its bike grid (−122.300571).",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "outOfArea",
+          "band": null
+        }
+      },
+      {
+        "id": "littlejohn-to-the-ferry-building-drive",
+        "note": "Inside the drive grid, in (4,7): across the bridge, 254.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
+      },
+      {
+        "id": "island-walk",
+        "note": "The island, (5,7): 254.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37807911,
+          "lonE6": -122351911,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
+      },
+      {
+        "id": "pocket-walk",
+        "note": "The pocket, (2,2), accuracy 5 m (r 10, ±91 by ±115 µ°): 254.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37780863,
+          "lonE6": -122408991,
+          "accuracyMeters": 5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "parking": null,
+        "previous": null,
+        "expect": {
+          "off": "noRoute",
+          "band": null
+        }
       }
     ]
   },
@@ -4217,6 +4522,370 @@
         "table": null,
         "terminal": "t-dock",
         "timeZone": "America/Los_Angeles",
+        "expect": null
+      }
+    ]
+  },
+  "straight": {
+    "description": "straightFromHere(table, terminal, mode, fix, now) → { minutes, tooFar, observedAt } | null (docs/domain/travel-time.md \"Too far from here\"): what a fresh, accurate fix says when the table gives no estimate. Null for a mode that isn't walk, bike or drive; for no table, an apiVersion this reader doesn't know, a terminal it doesn't list or a layer it lacks (noTable); and for a fix the lookup turns away before the grid (noFix, future, stale, moving, rough, with the lookup's own constants). Otherwise observedAt = min(fix.observedAt, now); r = ⌈2 × accuracy⌉; crowM = max(0, ⌊min over the layer's pointsE6 of crowMm / 1000⌋ − r), crowMm as the lookup measures it with each axis capped at 60,000,000 mm before squaring (so a fix on another continent is 60 km on that axis); minutes is the straight line at the way's fastest plausible pace, rounded down: walk ⌊crowM / 100⌋ (6 km/h), bike ⌊3 × crowM / 1250⌋ (25 km/h), drive ⌊3 × crowM / 5000⌋ (100 km/h). tooFar (walk and bike; drive is always false, because a drive's 254 also marks a toll-bridge route the table doesn't estimate): true when the fix's disk is beyond the grid (the lookup's outOfArea rule), or when the disk grown by one cell on every side, clipped to the grid, has a cell that isn't 255 and every such cell is 254 (the table says FROM can't be reached in this way from anywhere near the fix); else false. A single 254 cell beside cells with values is never too far.",
+    "cases": [
+      {
+        "id": "littlejohn-to-the-ferry-building-walk",
+        "note": "Beyond the walk grid: too far. Gate 11,645,079 mm → 11645 − 20 = 11625 m; ⌊11625/100⌋ = 116.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 116,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "littlejohn-to-the-ferry-building-bike",
+        "note": "Beyond the bike grid: too far. ⌊3 × 11625 / 1250⌋ = ⌊27.9⌋ = 27.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 27,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "littlejohn-to-the-ferry-building-drive",
+        "note": "Drive is never too far (its 254 here is the bridge). Drive point 11,632,807 mm → 11612 m; ⌊34836/5000⌋ = 6.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 6,
+          "tooFar": false,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "littlejohn-to-seaplane-walk",
+        "note": "In the grid, (3,7) has a value: not too far. 3215 m; ⌊3215/100⌋ = 32 (the lookup's band has lo 32 too).",
+        "table": "reach",
+        "terminal": "alameda-seaplane",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 32,
+          "tooFar": false,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "island-walk",
+        "note": "The island (5,7): grown by a cell, rows 4–6 by cols 6–7 (col 8 is off the grid): (4,6), (4,7), (5,6), (5,7) are 254, (6,6) and (6,7) water. Every cell with a network is 254: too far. 3,820,235 mm → 3800 m; 38.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37807911,
+          "lonE6": -122351911,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 38,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "pocket-walk",
+        "note": "The pocket (2,2): grown by a cell, rows 1–3 by cols 1–3 hold land with values: not too far, though the lookup says noRoute. 2,131,629 mm → 2131 − 10 = 2121 m; 21.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37780863,
+          "lonE6": -122408991,
+          "accuracyMeters": 5,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 21,
+          "tooFar": false,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "disk-crosses-the-east-edge",
+        "note": "In (2,7), 100 µ° inside the east edge; the disk (±229 µ°) reaches col 8: beyond the grid, too far. 4,307,437 mm → 4287 m; 42.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37780863,
+          "lonE6": -122346303,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 42,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "far-away-drive-capped",
+        "note": "A fix 87 km north and 79 km east of the drive point: each axis is capped at 60 km, so crowMm = isqrt(2 × 60,000,000²) = 84,852,813 → 84852 − 20 = 84832 m; ⌊254496/5000⌋ = 50. Never too far.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "drive",
+        "fix": {
+          "latE6": 38581572,
+          "lonE6": -121494400,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 50,
+          "tooFar": false,
+          "observedAt": "2026-12-07T20:21:30-08:00"
+        }
+      },
+      {
+        "id": "stale-walk",
+        "note": "120.001 s old: the walk lookup turns it away, so nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:19:59.999-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "bike-age-90-s",
+        "note": "90 s old is within bike's maxAge.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "bike",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:20:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": {
+          "minutes": 27,
+          "tooFar": true,
+          "observedAt": "2026-12-07T20:20:30-08:00"
+        }
+      },
+      {
+        "id": "future",
+        "note": "5.001 s after now.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:22:05.001-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "rough-walk",
+        "note": "Accuracy 151 m: r 302 > 300.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 151,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "moving-walk",
+        "note": "3.5 m/s: a walk from something faster means nothing.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": 3.5,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "no-fix",
+        "note": "Accuracy 0.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 0,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "transit",
+        "note": "No table for transit.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "transit",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "other",
+        "note": "Nor for another way.",
+        "table": "reach",
+        "terminal": "sf-ferry-building",
+        "mode": "other",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "unknown-terminal",
+        "note": "A terminal the table doesn't list.",
+        "table": "reach",
+        "terminal": "pier-41",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "no-table",
+        "note": "No table.",
+        "table": null,
+        "terminal": "sf-ferry-building",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37776069,
+          "lonE6": -122261432,
+          "accuracyMeters": 10,
+          "speedMps": null,
+          "observedAt": "2026-12-07T20:21:30-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T20:22:00-08:00",
+        "expect": null
+      },
+      {
+        "id": "unknown-format",
+        "note": "An apiVersion this reader doesn't know.",
+        "table": "futureFormat",
+        "terminal": "t-dock",
+        "mode": "walk",
+        "fix": {
+          "latE6": 37797500,
+          "lonE6": -122395700,
+          "accuracyMeters": 20,
+          "speedMps": null,
+          "observedAt": "2026-12-07T16:40:00-08:00",
+          "injected": false
+        },
+        "now": "2026-12-07T16:40:00-08:00",
         "expect": null
       }
     ]

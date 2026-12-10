@@ -1,5 +1,5 @@
 {
-  "description": "Directions to the terminal (docs/design/directions.md). points, coordinates, links and words run in Swift, Kotlin and TypeScript; choices in Swift only; web in TypeScript only.",
+  "description": "Directions to the terminal (docs/design/directions.md). points, coordinates, links, words and hidden run in Swift, Kotlin and TypeScript; choices in Swift only; web in TypeScript only.",
   "points": {
     "description": "directionsPoint(layers, gettingThere): the destination for directions, as [latE6, lonE6], from the FROM terminal's travel-table entry (`terminals[slug]`, never a `slug@source` entry). `layers` holds each layer's `pointsE6` (`walk`, `drive`, `bike`; any may be missing or empty) or is null when the table has no entry for the terminal (or no table loaded). The way you get there is the stored `gettingThere` id as a plain string. Drive reads drive, then walk, then bike; Bike reads bike, then walk, then drive; every other id (walk, other, a leftover auto, anything unknown) reads walk, then bike, then drive. The first point of the first non-empty layer wins. Null when there is none: then there is no directions button.",
     "cases": [
@@ -357,6 +357,91 @@
         },
         "gettingThere": "drive",
         "expect": null
+      }
+    ]
+  },
+  "hidden": {
+    "description": "directionsHidden(gettingThere, location, hereBand) → boolean: whether the main screen leaves out the directions button although the table has FROM. location is the journey line's (journey.ts `youLocation`: off, approximate, old or fresh), hereBand whether that fix gave a band to FROM in the way the answer uses (journey/cases.json `legLabel`'s hereBand). True exactly when location is fresh, hereBand is false and the way (gettingThereFor's value, read as walk when unknown) is walk, bike or drive: the rider is located and nothing says they can get to FROM that way from here (too far, across the water, a toll bridge). Bus or another way keeps the button: it never has an estimate, and the map app plans the trip. With location off, approximate or old the button shows, as before.",
+    "cases": [
+      {
+        "id": "too-far-walk",
+        "note": "Littlejohn Park to the Ferry Building on foot: no walk band from a fresh fix.",
+        "gettingThere": "walk",
+        "location": "fresh",
+        "hereBand": false,
+        "expect": true
+      },
+      {
+        "id": "too-far-bike",
+        "note": "The same by bike.",
+        "gettingThere": "bike",
+        "location": "fresh",
+        "hereBand": false,
+        "expect": true
+      },
+      {
+        "id": "drive-no-estimate",
+        "note": "A drive the table doesn't estimate (a toll bridge).",
+        "gettingThere": "drive",
+        "location": "fresh",
+        "hereBand": false,
+        "expect": true
+      },
+      {
+        "id": "walk-with-an-estimate",
+        "note": "A walk estimate from here: the button stays.",
+        "gettingThere": "walk",
+        "location": "fresh",
+        "hereBand": true,
+        "expect": false
+      },
+      {
+        "id": "drive-with-an-estimate",
+        "note": "A drive estimate: stays.",
+        "gettingThere": "drive",
+        "location": "fresh",
+        "hereBand": true,
+        "expect": false
+      },
+      {
+        "id": "bus-or-another-way",
+        "note": "Bus or another way: stays, though it has no estimate.",
+        "gettingThere": "other",
+        "location": "fresh",
+        "hereBand": false,
+        "expect": false
+      },
+      {
+        "id": "location-off",
+        "note": "Location off: stays, next to FROM.",
+        "gettingThere": "walk",
+        "location": "off",
+        "hereBand": false,
+        "expect": false
+      },
+      {
+        "id": "approximate",
+        "note": "An approximate grant: stays.",
+        "gettingThere": "walk",
+        "location": "approximate",
+        "hereBand": false,
+        "expect": false
+      },
+      {
+        "id": "old-fix",
+        "note": "A fix too old to count: stays.",
+        "gettingThere": "walk",
+        "location": "old",
+        "hereBand": false,
+        "expect": false
+      },
+      {
+        "id": "unknown-way-is-walk",
+        "note": "A way this build doesn't know reads as walk.",
+        "gettingThere": "scooter",
+        "location": "fresh",
+        "hereBand": false,
+        "expect": true
       }
     ]
   },

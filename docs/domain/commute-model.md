@@ -1451,9 +1451,11 @@ kept through `drove`.
   the rows and the reach classes use the walk table, so `Can't walk to the
   7:15 ferry in time` is true for the rider the app is assuming.
 - **Beyond the walk table** (a fix the walk grid doesn't cover) there is no
-  walk estimate. The basis is the usual time, raised to the drive estimate
-  when that is longer: here the drive figure can only add time, never
-  remove it. Footnote `at least 18 min to the terminal`.
+  walk estimate. Near departure the answer is `Too far to walk from here`,
+  with no leave time ([travel-time.md](travel-time.md#too-far-from-here)).
+  Otherwise the basis is the usual time, raised to the drive estimate or
+  the straight line when either is longer: here they can only add time,
+  never remove it. Footnote `at least 18 min to the terminal`.
 - The footnote always names what was assumed (`21 min walk from here`,
   `18 min drive from here`), and tapping it opens `Getting there`.
 - Within a visit the mode doesn't flip back and forth: the travel hold's
@@ -1779,7 +1781,7 @@ The picker still shows names only.
 | Another pace | `You · 0.6 mi away · 17 min walk` (no `at your pace`: the footnote says it) |
 | Beyond the walk table | `You · 9.2 mi away · at least 18 min to the terminal` |
 | The rider's own way (`Bus or another way`, a terminal's own time) | `You · 0.6 mi away · 15 min to the terminal` (Woodstock `to the dock`) |
-| No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used |
+| No estimate from here (far away, the usual or learned time) | `You · 41 mi away`: the distance and **no leg**, so nothing ties the rider to a usual walk the answer used. Near departure a walk or bike that can't reach FROM is `Too far to walk from here` with no leave time ([travel-time.md](travel-time.md#too-far-from-here)), and the directions button goes |
 | The usual time kept over a band from the same fix (the band isn't firm yet, or the boat isn't near) | the footnote's own words without `Your usual`: `You · 1.1 mi away · 39 min walk` for a learned time with a date before today, `· 39 min to the terminal` for one learned from today's looks alone, `· 15 min to the terminal` for a typed one. So the leg never drops a few seconds after the first look is learned (`first-look`, `after-the-first-look`, `after-the-first-look-on-the-first-day`) |
 | Past 60 km on either axis from every walk point | none: no distance |
 | A walker moving faster than 3 m/s | as the leave time: with the drive floor from that fix, the drive's limits (`at least 18 min to the terminal`); with no drive floor the walk lookup turns the fix away, so none |

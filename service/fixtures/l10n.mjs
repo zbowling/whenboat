@@ -225,6 +225,48 @@ const answers = [
     },
   },
   {
+    id: "es-too-far-walk",
+    scenario: "too-far-walk",
+    lang: "es",
+    clock: "h12",
+    note: "No leave time: the row's status is its arrival, and the spoken answer is the headline and the hint.",
+    expect: {
+      text: {
+        headline: "Demasiado lejos para ir a pie desde aquí",
+        detail: "Elige otra forma de llegar a la terminal o cambia el sentido",
+        next: null,
+        notes: [],
+        zoneNote: null,
+      },
+      spoken: "Demasiado lejos para ir a pie desde aquí. Elige otra forma de llegar a la terminal o cambia el sentido.",
+      footnote: {
+        text: [null, "© colaboradores de OpenStreetMap"],
+        spoken: [null, "Copyright, colaboradores de OpenStreetMap"],
+      },
+      row: {
+        status: "llegada 9:30",
+        spoken: "llegada a las 9:30 p. m.",
+        arrival: null,
+        arrivalSpoken: null,
+      },
+    },
+  },
+  {
+    id: "zh-Hant-too-far-dock",
+    scenario: "too-far-dock",
+    lang: "zh-Hant",
+    clock: "h24",
+    expect: {
+      text: {
+        headline: "從這裡步行太遠",
+        detail: "請選擇其他方式前往碼頭，或切換方向",
+        next: null,
+        notes: [],
+        zoneNote: null,
+      },
+    },
+  },
+  {
     id: "zh-Hans-expired-date",
     scenario: "expired-coverage",
     lang: "zh-Hans",

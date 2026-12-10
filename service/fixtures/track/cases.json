@@ -2233,6 +2233,97 @@
       }
     },
     {
+      "scenario": "too-far-walk",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "too-far-bike",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "too-far-dock",
+      "expect": {
+        "mode": "rest",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
+      "scenario": "too-far-before-the-horizon",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 4,
+        "leaveMark": 0.9333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:R1935:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 60,
+            "progress": 0,
+            "dockAt": "2026-12-07T19:25:00-08:00",
+            "boardingEnd": "2026-12-07T19:35:00-08:00",
+            "departsAt": "2026-12-07T19:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T18:25:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "too-far-fix-expired",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 4,
+        "leaveMark": 0.9333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:R2105:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 33,
+            "progress": 0.45,
+            "dockAt": "2026-12-07T20:55:00-08:00",
+            "boardingEnd": "2026-12-07T21:05:00-08:00",
+            "departsAt": "2026-12-07T21:05:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T20:22:00.001-08:00"
+      }
+    },
+    {
       "scenario": "line-real-trip-beta2",
       "expect": {
         "mode": "countdown",
