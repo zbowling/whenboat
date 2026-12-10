@@ -64,7 +64,7 @@
   Building, never a terminal) and the boarding line at Alameda Seaplane.
   Build 4 bundles `tt-261205-c541f28d` with a bike layer (bike cells
   across the water are 254), `TRAVEL_VERSION` 6, in every app and the
-  board. `main` bundles (since 2026-12-08)
+  board. On 2026-12-08 `main` moved to
   `tt-261205-d59d4878`, the same 16 entries byte for byte plus Treasure
   Island, Tiburon (21 Main Street) and Treasure Island Ferry's Gate B,
   190,680 B deflated.
@@ -73,12 +73,12 @@
   ×1.6, no slack minute), Seaplane's parking is the owner's 3 min (others
   provisional by lot type), and the Seaplane boarding line is a footnote
   note that adds no minutes. From central Alameda the drive reads 15 min,
-  where it read 28. Learned usual times reset once per new table. The
-  `TRAVEL_VERSION` 7 table is built but not shipped: validation failed on
-  one bike graph-consistency sample at Alameda Seaplane (a point the
-  `bike` profile can't route from; the bike layer is byte-identical to
-  the shipped one), so the bundled tables are still version 6 and the
-  landmark and re-ship tests fail until it ships.
+  where it read 28. Learned usual times reset once per new table.
+  `main` bundles `tt-261205-5d326134` (`TRAVEL_VERSION` 7) in every app
+  and the board. It shipped with one excepted bike graph-consistency
+  sample at Alameda Seaplane, a point the `bike` profile can't route
+  from, recorded in `service/travel/graph-exceptions.json`; its walk and
+  bike layers are byte-identical to `tt-261205-d59d4878`'s.
 
 ## What's built, by platform
 

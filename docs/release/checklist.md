@@ -138,8 +138,9 @@ schedules are transcribed by hand (`service/src/regions/transcribed/`;
   write with `npm run advisory` ([../domain/advisories.md](../domain/advisories.md)).
 - [ ] **Travel-time table: take it out of beta.** It shipped with
   `npm run travel -- ship --field-checks-open`: every automated check
-  passed, and the field checks are open (the sidecar's `fieldChecksOpen`
-  lists them). To finish it:
+  passed except one bike-route sample (`service/travel/graph-exceptions.json`
+  holds it and its reason), and the field checks are open (the sidecar's
+  `fieldChecksOpen` lists them). To finish it:
   - time at least 30 walks and 10 drives (half of the drives at peak),
     covering every terminal, into `service/travel/ground-truth.json`. That
     includes Larkspur, Sausalito, Tiburon, Angel Island (walks only:

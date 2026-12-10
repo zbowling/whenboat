@@ -50,9 +50,12 @@
 >
 > It is a **beta**: every automated check passed (format, size, checksums,
 > ferry, snaps, gate walks, graph consistency at every terminal and mode
-> that has estimates), but the owner's ground truth (30 walks, 10 drives)
-> and seven landmarks (five unplaced, two placeholder ranges) are open. The
-> sidecar's `fieldChecksOpen` names them, and CI accepts exactly that.
+> that has estimates) except one bike-route sample from Alameda Seaplane,
+> recorded with its reason in `service/travel/graph-exceptions.json`. The
+> owner's ground truth (30 walks, 10 drives) and seven landmarks (five
+> unplaced, two placeholder ranges) are open. The sidecar's
+> `fieldChecksOpen` names them and the excepted sample, and CI accepts
+> exactly that.
 > Step 7 is built on that beta table: the Apple and Android providers and
 > the `From where you are` Settings section in WhenBoat and Woodstock on
 > iPhone, iPad and Android phones, and the web board's section
@@ -891,6 +894,18 @@ truth and the landmarks test the graph against the world.
   open as `fieldChecksOpen` in the sidecar and in the committed provenance
   (`service/travel/sfbay-travel.json`). The validation result itself stays
   `passed: false`.
+- **Graph-consistency exceptions.** A sample the owner accepts as failing
+  goes in `service/travel/graph-exceptions.json` with its terminal, mode,
+  kind (`hi`, `lo` or `reach`), point, reason, date and approver. It counts
+  as passing only when it matches one recorded failure exactly; the
+  check's rates are recomputed with it and must meet the targets. A
+  toll-bridge failure is never excepted. `ship --field-checks-open` refuses
+  an entry that matches nothing and copies the list into
+  `fieldChecksOpen.graphExceptions`, and the published note names the
+  excepted samples. CI checks the committed copies carry exactly the
+  file's entries. Table `tt-261205-5d326134` has one: an Alameda Seaplane
+  bike `hi` sample in Oakland that the bike profile can't route from
+  (`bike_lo` routes it in 26.6 min, inside the cell's 23–53 min band).
 - CI accepts that record and nothing else. `checkTravelDir` fails a build
   whose validation failed without the record; whose record no longer
   matches what is open; whose record stands next to a passed validation;
