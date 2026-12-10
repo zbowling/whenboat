@@ -21,6 +21,7 @@ import dev.whenboat.app.reminders.ReminderState
 import dev.whenboat.app.settings.AppSettings
 import dev.whenboat.app.settings.SettingsStore
 import dev.whenboat.app.shortcuts.Shortcuts
+import dev.whenboat.app.trips.TripStore
 import dev.whenboat.app.ui.DeepLink
 import dev.whenboat.app.ui.UiInputs
 import dev.whenboat.app.ui.mainUiState
@@ -29,6 +30,7 @@ import dev.whenboat.app.ui.withDirection
 import dev.whenboat.core.engine.ClockFormat
 import dev.whenboat.core.engine.Direction
 import dev.whenboat.core.engine.LiveAlert
+import dev.whenboat.core.engine.TooFarFlag
 import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.liveContent
 import dev.whenboat.core.engine.parseInstant
@@ -559,6 +561,44 @@ class GlanceSurfacesTest {
             assertEquals("Leave by 16:57 · 17:20 ferry", shown().extras.getString(Notification.EXTRA_TITLE))
         }
 
+    /**
+     * The too-far flag (travel-time.md "The too-far flag"): while it is fresh for the countdown's terminal and way, the
+     * countdown ends rather than count down to a leave time the rider can't make. The alert stays armed, and a look
+     * doesn't bring the countdown back, even once the flag has gone.
+     */
+    @Test
+    fun aFreshTooFarFlagEndsTheCountdownAndItStaysEnded() =
+        runBlocking {
+            shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val nm = app.getSystemService(NotificationManager::class.java)
+            nm.cancelAll()
+            val store = InMemoryReminderStore(ReminderState(reminders = listOf(Demo.reminder)))
+            val trips = TripStore(tmp.newFile(), tmp.newFile(), tmp.newFile())
+            val profile = profile(store, trips = trips)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(
+                Channels.COUNTDOWN,
+                nm.activeNotifications
+                    .single()
+                    .notification.channelId,
+            )
+            // Another terminal's flag, and a stale one, change nothing.
+            trips.setTooFarFlag(TooFarFlag("elsewhere", TravelMode.Walk, Demo.now.minusSeconds(60)))
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(1, nm.activeNotifications.size)
+            trips.setTooFarFlag(TooFarFlag(Demo.reminder.fromId, TravelMode.Walk, Demo.now.minusSeconds(600)))
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(1, nm.activeNotifications.size)
+            // Fresh for this terminal and way: it ends, and the alert is still armed.
+            trips.setTooFarFlag(TooFarFlag(Demo.reminder.fromId, TravelMode.Walk, Demo.now.minusSeconds(60)))
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(0, nm.activeNotifications.size)
+            assertEquals(1, store.current().reminders.size)
+            trips.setTooFarFlag(null)
+            LiveUpdate.refresh(app, profile, ClockFormat.H12) { it }
+            assertEquals(0, nm.activeNotifications.size)
+        }
+
     @Test
     fun noCountdownWithoutNotificationPermission() =
         runBlocking {
@@ -571,6 +611,7 @@ class GlanceSurfacesTest {
     private fun profile(
         store: InMemoryReminderStore,
         snapshot: TimetableSnapshot = snap,
+        trips: TripStore = TripStore(java.io.File("/dev/null/trips.json"), java.io.File("/dev/null/trip-decision.json")),
     ): Profile {
         val clock = Clock.fixed(Demo.now, ZoneOffset.UTC)
         return Profile(
@@ -580,6 +621,7 @@ class GlanceSurfacesTest {
             reminderStore = store,
             reminders = ReminderManager(store, FakeAlarmScheduler(), FakeGate(), RecordingPoster(), clock),
             clock = clock,
+            trips = trips,
         )
     }
 
