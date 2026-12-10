@@ -121,6 +121,7 @@
 		9DA30B667C25D1C9A770A78B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8570226B0E9615D127A738BD /* Localizable.xcstrings */; };
 		9E8E4623DEE6DDD68FE78358 /* WhenBoatKit in Frameworks */ = {isa = PBXBuildFile; productRef = 053A464EDA3DE140CE261078 /* WhenBoatKit */; };
 		A0F22CD8CF0C899FFC37E0F6 /* WhenBoatWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 07E71A7C99DDB63B3C4FE5D1 /* WhenBoatWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A2FA1F97D106A677FB4A7699 /* AppModel+TooFar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E355ECD9C71E8D05901E40A /* AppModel+TooFar.swift */; };
 		A457B883B8FAE36078D2418D /* Woodstock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5F7ACC4B9CB150DF52D48A8 /* Woodstock.swift */; };
 		A5582BC86A95D19256685601 /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2BA185594DCDA7940BEA121 /* AppConfig.swift */; };
 		AB2E88487A577B46C52DBFB5 /* TapFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93D95843C826B4506B22A77 /* TapFeedback.swift */; };
@@ -1230,6 +1231,7 @@
 				5D3333C4D74E91FBFE7C7D54 /* AppModel+Location.swift in Sources */,
 				C25B7F5DFA8AD44965FAB9A9 /* AppModel+Notices.swift in Sources */,
 				FD1E21330A4729D94F1FC039 /* AppModel+Support.swift in Sources */,
+				A2FA1F97D106A677FB4A7699 /* AppModel+TooFar.swift in Sources */,
 				8A3D7DC95940F016BB704C3A /* AppModel+Trip.swift in Sources */,
 				AB4CB765B17D45086E762CCB /* AppModel.swift in Sources */,
 				569C258FB27D8E6EC79F65AC /* ClockScreen.swift in Sources */,
