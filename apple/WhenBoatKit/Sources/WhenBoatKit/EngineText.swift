@@ -42,7 +42,8 @@ extension Engine {
         let modes = ctx.catchingWays(m).map(\.mode.rawValue)
         guard let first = modes.first else { return nil }
         let key = first + modes.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
-        return L10n.tr(ctx.lang, "note.otherWay.\(key)", ["ferry": L10n.vehicle(ctx.lang, .ferry, .theTime, time: t(m.scheduled))])
+        let note = L10n.tr(ctx.lang, "note.otherWay.\(key)", ["ferry": L10n.vehicle(ctx.lang, .ferry, .theTime, time: t(m.scheduled))])
+        return withEstimate(ctx, t, m, note)
     }
 
     /// `text · est. 7:38` when a fresh estimate moved `e`.

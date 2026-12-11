@@ -2164,6 +2164,44 @@
       }
     },
     {
+      "scenario": "still-in-port-before-tomorrows-boat",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2401:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 1,
+            "progress": 0.9833,
+            "dockAt": "2026-12-07T23:51:00-08:00",
+            "boardingEnd": "2026-12-08T00:01:00-08:00",
+            "departsAt": "2026-12-08T00:01:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-08:T0003:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 3,
+            "progress": 0.95,
+            "dockAt": "2026-12-07T23:53:00-08:00",
+            "boardingEnd": "2026-12-08T00:03:00-08:00",
+            "departsAt": "2026-12-08T00:03:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T23:50:00.001-08:00"
+      }
+    },
+    {
       "scenario": "here-demo-location",
       "expect": {
         "mode": "countdown",
@@ -2919,6 +2957,10 @@
     },
     {
       "scenario": "here-last-boat-slack-after-a-later-boat-left",
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+    },
+    {
+      "scenario": "still-in-port-another-way-could-late-boat",
       "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {

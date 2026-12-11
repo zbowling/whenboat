@@ -28,7 +28,7 @@ import {
   chooseMode,
   knownGettingThere,
   type PaceBand,
-  pacedMinutes,
+  holdCandidate,
   type PaceHeld,
   paceHold,
   refixAt,
@@ -513,7 +513,9 @@ export class HereState {
     const bands = { walk: walkBand, bike: bikeBand, drive: driveBand };
     const ways: OtherWay[] = (["walk", "bike", "drive"] as const).flatMap((m) => {
       const b = bands[m];
-      return m !== mode && b ? [{ mode: m, minutes: pacedMinutes(b, route.pace), observedAt: b.observedAt }] : [];
+      return m !== mode && b
+        ? [{ mode: m, minutes: holdCandidate(b, route.T, route.pace).minutes, observedAt: b.observedAt }]
+        : [];
     });
     const off = (offReason: OffReason): Here => ({
       mode,

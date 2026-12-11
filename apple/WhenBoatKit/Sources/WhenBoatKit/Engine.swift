@@ -272,14 +272,16 @@ public enum Engine {
 
         // Rule 2's sailing: the most recent usable one whose deadline has
         // passed and which is still in port. In leave states always; with no
-        // boat today on the plan's minutes, it is a boat still in port
-        // (leave-time.md) when it departs today or is on today's service.
-        var missed = ctx.all.filter { $0.usable && $0.leaveBy < now && $0.retainUntil > now }.max { $0.leaveBy < $1.leaveBy }
+        // boat today on the plan's minutes, a boat still in port (leave-time.md):
+        // the most recent such one that departs today or is on today's service.
+        let inPort = ctx.all.filter { $0.usable && $0.leaveBy < now && $0.retainUntil > now }
+        var missed = inPort.max { $0.leaveBy < $1.leaveBy }
         var chance: Evaluated?
         switch state {
         case .leave, .leaveNow: break
         case .noMoreToday:
-            if let m = missed, ctx.departsToday(m) || m.sailing.serviceDate == ctx.today { chance = m } else { missed = nil }
+            chance = inPort.filter { ctx.departsToday($0) || $0.sailing.serviceDate == ctx.today }.max { $0.leaveBy < $1.leaveBy }
+            missed = chance
         default: missed = nil
         }
         let catching = missed.map(ctx.catchingWays) ?? []

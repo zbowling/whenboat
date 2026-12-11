@@ -1279,8 +1279,9 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
   while it hasn't left. The state stays `noMoreToday`, so surfaces that
   switch on state are unchanged.
 - `here.ways` names the rider's other estimated ways from the same fix,
-  with the minutes a tap on each would start from (`pacedMinutes` of that
-  way's usable band; a drive's includes parking). Beside a reach class, a
+  with the minutes a tap on each would start from: that way's hold
+  candidate (`holdCandidate(band, T, pace)`), so an unfirm band never counts
+  for less than the usual time. A drive's includes parking. Beside a reach class, a
   way that would make the boat is named: `Biking or driving could make the
   10:35 ferry`. It never changes a leave-by, a row or the chosen way.
 - Row status for today's rows with a reach class:

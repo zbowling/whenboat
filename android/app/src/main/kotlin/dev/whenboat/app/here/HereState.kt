@@ -50,6 +50,7 @@ import dev.whenboat.core.engine.beyondWalkBasis
 import dev.whenboat.core.engine.chooseMode
 import dev.whenboat.core.engine.crowMm
 import dev.whenboat.core.engine.holdBasis
+import dev.whenboat.core.engine.holdCandidate
 import dev.whenboat.core.engine.lookEstimate
 import dev.whenboat.core.engine.nearHold
 import dev.whenboat.core.engine.nearerEnd
@@ -58,7 +59,6 @@ import dev.whenboat.core.engine.onLand
 import dev.whenboat.core.engine.paceBand
 import dev.whenboat.core.engine.paceBasis
 import dev.whenboat.core.engine.paceHold
-import dev.whenboat.core.engine.pacedMinutes
 import dev.whenboat.core.engine.places
 import dev.whenboat.core.engine.refixAt
 import dev.whenboat.core.engine.straightFromHere
@@ -470,13 +470,16 @@ class HereState private constructor(
         val bike: PaceBand?,
         val key: PaceHoldKey,
     ) {
-        /** The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port"). */
+        /**
+         * The other ways from the same fix, as a tap on each would start from (leave-time.md "A boat still in port"):
+         * each one's hold candidate, so an unfirm band never counts for less than the usual time.
+         */
         fun ways(
             mode: TravelMode,
-            pace: String?,
+            side: TripSide,
         ): List<OtherWay> =
             listOf(TravelMode.Walk to walk, TravelMode.Bike to bike, TravelMode.Drive to drive).mapNotNull { (w, b) ->
-                b?.takeIf { w != mode }?.let { OtherWay(w, pacedMinutes(it.estimate, pace), it.observedAt) }
+                b?.takeIf { w != mode }?.let { OtherWay(w, holdCandidate(it, side.usual.minutes, side.pace).minutes, it.observedAt) }
             }
     }
 
@@ -582,8 +585,8 @@ class HereState private constructor(
         val here =
             c.mode?.let { m ->
                 val other = (lookups[LayerKey(route.to, m, null)] as? TravelLookup.Found)?.band
-                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = c.ways(m, side.pace)) }
-                    ?: Here(m, HereStatus.Pending, demo = demo, ways = c.ways(m, side.pace))
+                c.raw?.let { Here(m, HereStatus.Band, band = it, other = other, demo = demo, ways = c.ways(m, side)) }
+                    ?: Here(m, HereStatus.Pending, demo = demo, ways = c.ways(m, side))
             }
         return HereTravel(
             paced.copy(suppressReach = gate.suppressReach, atFrom = gate.atFrom, atUntil = gateUntil().takeIf { standing != null }),

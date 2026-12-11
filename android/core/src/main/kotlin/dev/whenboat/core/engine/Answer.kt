@@ -588,10 +588,18 @@ internal class AnswerContext(
 
     /**
      * A boat still in port (leave-time.md): with no boat today on the plan's
-     * minutes, rule 2's sailing when it departs today or is on today's service.
+     * minutes, the most recent one past its leave time that departs today or is
+     * on today's service, even when a boat of tomorrow's has a later leave time.
      */
     fun chance(state: AnswerState): Evaluated? =
-        missed()?.takeIf { state == AnswerState.NoMoreToday && (loc.departsToday(it) || it.sailing.serviceDate == today) }
+        if (state != AnswerState.NoMoreToday) {
+            null
+        } else {
+            all
+                .filter { it.usable && it.leaveBy < now && it.retainUntil > now }
+                .filter { loc.departsToday(it) || it.sailing.serviceDate == today }
+                .maxByOrNull { it.leaveBy }
+        }
 
     /** The other ways that would catch [m], beside a reach class only. */
     fun catchingWays(m: Evaluated?): List<OtherWay> = m?.takeIf { loc.reach(it) != null }?.let(loc::catchingWays).orEmpty()
@@ -600,7 +608,7 @@ internal class AnswerContext(
     fun otherWayNote(m: Evaluated): String? {
         val modes = catchingWays(m).map { it.mode.wire }.takeIf { it.isNotEmpty() } ?: return null
         val key = modes.first() + modes.drop(1).joinToString("") { w -> w.replaceFirstChar { it.uppercase() } }
-        return tr(lang, "note.otherWay.$key", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(m.scheduled)))
+        return withEstimate(m, tr(lang, "note.otherWay.$key", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(m.scheduled))))
     }
 
     /** `text · est. 7:38` when a fresh estimate moved [e]. */
