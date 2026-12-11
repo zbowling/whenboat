@@ -42,6 +42,13 @@ data class Here(
     val other: Band? = null,
     val held: Held? = null,
     val demo: TravelDemo = TravelDemo(),
+    /**
+     * The rider's other estimated ways from the same fix to the from-terminal
+     * (leave-time.md "A boat still in port"): for each way other than [mode]
+     * with a usable band, the minutes a tap on it would start from (the paced
+     * upper bound, parking included for a drive). Empty: no other way is named.
+     */
+    val ways: List<OtherWay> = emptyList(),
 ) {
     /**
      * Off for [OffReason.Denied], [OffReason.Approximate] or
@@ -51,6 +58,15 @@ data class Here(
     val notInUse: Boolean get() = status == HereStatus.Off && offReason?.saysNoEstimate == false
 
     override fun toString(): String = "Here(redacted)"
+}
+
+/** One of [Here.ways]: a way, its minutes and its band's fix time. In memory only, redacted. */
+data class OtherWay(
+    val mode: TravelMode,
+    val minutes: Int,
+    val observedAt: Instant,
+) {
+    override fun toString(): String = "OtherWay(redacted)"
 }
 
 enum class HoldEvent { Lookup, Show }

@@ -265,6 +265,9 @@ fun estimateExpiry(
     return s.predictionObservedAt?.let { parseInstant(it).plusSeconds(FRESH_ESTIMATE_SECONDS + 1) }
 }
 
+/** The order other ways are named in (`Walking, biking or driving`). */
+private val WAY_ORDER = listOf(TravelMode.Walk, TravelMode.Bike, TravelMode.Drive)
+
 internal val catchableOrder = compareBy<Evaluated>({ it.effectiveDeparture }, { it.scheduled }, { it.sailing.id })
 
 /** Catchable sailings in departure order: usable and leave-by at or after now. */
@@ -445,6 +448,23 @@ internal class HereContext(
         return if (b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight
     }
 
+    /**
+     * The rider's other ways that would catch [e] with the buffer (leave-time.md
+     * "A boat still in port"): each usable way whose minutes plus the margin
+     * still leave from now, walk, bike, drive. None at the other end.
+     */
+    fun catchingWays(e: Evaluated): List<OtherWay> {
+        val h = here?.takeIf { !otherEnd } ?: return emptyList()
+        return WAY_ORDER.mapNotNull { mode ->
+            h.ways.firstOrNull { w ->
+                w.mode == mode &&
+                    w.mode != h.mode &&
+                    !now.isAfter(w.observedAt.plus(TravelTuning.maxAge(mode))) &&
+                    e.effectiveDeparture.minus(Duration.ofMinutes((w.minutes + plan.marginMinutes).toLong())) >= now
+            }
+        }
+    }
+
     /** Whether any sailing in port shows a reach class. */
     val reachShown: Boolean by lazy { all.any { it.retainUntil > now && reach(it) != null } }
 
@@ -536,7 +556,7 @@ internal class AnswerContext(
     fun leave(p: Evaluated): Lines {
         val missed = missed()
         val notes =
-            cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, estimateNote(p)) +
+            cancellationNotes(p) + listOfNotNull(missed?.let { missedNote(it) }, missed?.let { otherWayNote(it) }, estimateNote(p)) +
                 listOfNotNull(tr(lang, "note.coverageUnknown").takeIf { coverage == null })
         return Lines(
             headlineFor(secondsUntil(p.leaveBy, now), p.leaveBy, tz, clock, lang),
@@ -561,6 +581,38 @@ internal class AnswerContext(
 
     /** 2. The outgoing sailing whose leave time has passed but which has not left. */
     fun missed(): Evaluated? = all.filter { it.usable && it.leaveBy < now && it.retainUntil > now }.maxByOrNull { it.leaveBy }
+
+    /**
+     * A boat still in port (leave-time.md): with no boat today on the plan's
+     * minutes, rule 2's sailing when it departs today or is on today's service.
+     */
+    fun chance(state: AnswerState): Evaluated? =
+        missed()?.takeIf { state == AnswerState.NoMoreToday && (loc.departsToday(it) || it.sailing.serviceDate == today) }
+
+    /** The other ways that would catch [m], beside a reach class only. */
+    fun catchingWays(m: Evaluated?): List<OtherWay> = m?.takeIf { loc.reach(it) != null }?.let(loc::catchingWays).orEmpty()
+
+    /** `Biking or driving could make the 7:30 ferry`, or null when no other way would. */
+    fun otherWayNote(m: Evaluated): String? {
+        val modes = catchingWays(m).map { it.mode.wire }.takeIf { it.isNotEmpty() } ?: return null
+        val key = modes.first() + modes.drop(1).joinToString("") { w -> w.replaceFirstChar { it.uppercase() } }
+        return tr(lang, "note.otherWay.$key", "ferry" to vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(m.scheduled)))
+    }
+
+    /** `text · est. 7:38` when a fresh estimate moved [e]. */
+    private fun withEstimate(
+        e: Evaluated,
+        text: String,
+    ): String =
+        if (e.estimate == EstimateKind.Fresh && e.predicted != null && e.predicted != e.scheduled) {
+            tr(lang, "note.estimated", "note" to text, "time" to t(e.predicted))
+        } else {
+            text
+        }
+
+    /** Whether no later usable boat shares [e]'s service date. */
+    private fun lastOfDay(e: Evaluated) =
+        all.none { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.scheduled > e.scheduled }
 
     /** 3. The answer's own estimate. */
     private fun estimateNote(p: Evaluated): String? {
@@ -590,16 +642,48 @@ internal class AnswerContext(
     private fun nextDetail(p: Evaluated) = nextDetail(p, today, tz, clock, lang)
 
     fun noBoats(state: AnswerState): Lines {
+        val ahead = primary?.let(::nextDetail) ?: noBoatsAhead(board, today, lang)
+        chance(state)?.let { return stillInPort(it, ahead) }
         val headline = tr(lang, if (state == AnswerState.NoMoreToday) "answer.noMoreToday" else "answer.noServiceToday")
-        val detail = primary?.let(::nextDetail) ?: noBoatsAhead(board, today, lang)
-        val last =
-            all
-                .filter { it.sailing.serviceDate == today && it.sailing.status == SailingStatus.Scheduled }
-                .maxByOrNull { it.scheduled }
+        // Every usable boat today has left.
+        val last = all.filter { it.sailing.serviceDate == today && it.usable }.maxByOrNull { it.scheduled }
         val next = if (state == AnswerState.NoMoreToday) last?.let { tr(lang, "answer.lastBoatWas", "time" to t(it.scheduled)) } else null
-        // Rule 2 shows here only with a reach class (`Can't walk to the 10:35 ferry in time`).
-        val missed = missed()?.takeIf { state == AnswerState.NoMoreToday && loc.reach(it) != null }
-        return Lines(headline, detail, next, listOfNotNull(missed?.let { missedNote(it) }), missed)
+        return Lines(headline, ahead, next)
+    }
+
+    /**
+     * A boat still in port (leave-time.md): no boat today on the plan's
+     * minutes, but [c] hasn't left. `Leave now` when the rider might make it,
+     * `Too late to walk` when a confident band says they can't, else `Past
+     * your leave time`; then another way that would, or tomorrow and the last
+     * boat. Never `No more boats today`.
+     */
+    private fun stillInPort(
+        c: Evaluated,
+        ahead: String,
+    ): Lines {
+        val reach = loc.reach(c)
+        val ferry = vehicle(lang, Noun.FERRY, VehicleForm.THE_TIME, t(c.scheduled))
+        val other = otherWayNote(c)
+        val last = lastOfDay(c)
+        return when {
+            reach == Reach.Tight -> {
+                val detail = withEstimate(c, tr(lang, if (last) "answer.mightMakeLast" else "answer.mightMake", "ferry" to ferry))
+                Lines(tr(lang, "answer.leaveNow"), detail, ahead, listOfNotNull(other), c)
+            }
+
+            else -> {
+                val headline = if (reach == Reach.Cannot) tr(lang, "answer.tooLate.${loc.modeWord}") else tr(lang, "answer.pastLeave")
+                when {
+                    other != null -> Lines(headline, other, ahead, emptyList(), c)
+                    last -> {
+                        val leaves = withEstimate(c, tr(lang, "answer.lastBoatLeaves", "time" to t(c.scheduled)))
+                        Lines(headline, ahead, leaves, emptyList(), c)
+                    }
+                    else -> Lines(headline, ahead, missedNote(c), emptyList(), c)
+                }
+            }
+        }
     }
 
     /**

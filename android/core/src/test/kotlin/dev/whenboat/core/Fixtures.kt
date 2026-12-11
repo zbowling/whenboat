@@ -9,6 +9,7 @@ import dev.whenboat.core.engine.Here
 import dev.whenboat.core.engine.HereStatus
 import dev.whenboat.core.engine.HoldKey
 import dev.whenboat.core.engine.OffReason
+import dev.whenboat.core.engine.OtherWay
 import dev.whenboat.core.engine.Plan
 import dev.whenboat.core.engine.PlanLine
 import dev.whenboat.core.engine.RowStatus
@@ -18,6 +19,7 @@ import dev.whenboat.core.engine.TravelMode
 import dev.whenboat.core.engine.parseInstant
 import dev.whenboat.core.model.LineWindow
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -112,6 +114,11 @@ object Fixtures {
                     table = demo?.get("table")?.jsonPrimitive?.boolean ?: false,
                     location = demo?.get("location")?.jsonPrimitive?.boolean ?: false,
                 ),
+            ways =
+                (o["ways"] as? JsonArray).orEmpty().map {
+                    val w = it.jsonObject
+                    OtherWay(TravelMode.of(w["mode"].str)!!, w["minutes"]!!.jsonPrimitive.int, parseInstant(w["observedAt"].str!!))
+                },
         )
     }
 
