@@ -1272,10 +1272,17 @@ otherEnd  = here.other usable AND here.other.hiMinutes < here.band.reachMinutes
   | no reach class, `basis = T` | `Past your usual leave time for the 5:20 ferry` (as today) |
 
   Each takes ` · est. 5:28` as today.
-- With a reach class, rule 2 also shows in `noMoreToday` (today it shows
-  only in `leave` and `leaveNow`). So `Can't walk to the 10:35 ferry in
-  time` sits under `No more boats today`. There's no new state in v1
-  (`lastChance` is an owner decision).
+- With no catchable boat today, rule 2's sailing is a boat still in port and
+  the answer talks about it ([leave-time.md "A boat still in port"](leave-time.md#a-boat-still-in-port)):
+  `Leave now` / `Might make the 10:35 ferry · last boat today` when tight,
+  `Too late to walk` when it can't be made, never `No more boats today`
+  while it hasn't left. The state stays `noMoreToday`, so surfaces that
+  switch on state are unchanged.
+- `here.ways` names the rider's other estimated ways from the same fix,
+  with the minutes a tap on each would start from (`pacedMinutes` of that
+  way's usable band; a drive's includes parking). Beside a reach class, a
+  way that would make the boat is named: `Biking or driving could make the
+  10:35 ferry`. It never changes a leave-by, a row or the chosen way.
 - Row status for today's rows with a reach class:
   - `leave now · might make it` (tight);
   - `can't walk there in time`, `can't drive there in time` or `can't bike
@@ -2899,6 +2906,9 @@ unless noted. `held` is given when it's not simply the band's candidate.
       rule-2 note in `noMoreToday`.
     - Alternatives: never say "can't" on the last boat, or add a
       `lastChance` state later.
+    - Decided: no new state, but `noMoreToday` never says
+      `No more boats today` while a boat is still in port
+      ([leave-time.md "A boat still in port"](leave-time.md#a-boat-still-in-port)).
 11. **Surfaces.**
     - v1 on iPhone, iPad and Android phones (both apps); the web board
       later. The web board (whenboat.app)
