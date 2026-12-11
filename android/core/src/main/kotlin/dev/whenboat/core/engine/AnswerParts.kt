@@ -162,8 +162,10 @@ private fun AnswerContext.typedFootnote(): Footnote {
     val planSegment =
         held?.let { bandPlanSegment(loc.heldLabel(it, clock, lang), plan.marginMinutes, lang) } ?: footnotePlan(plan, lang)
     val location = locationSegment().takeIf { held == null }
-    val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment(lang).text } == true
-    val located = held != null || location != null
+    // Another way named from the travel table carries its attribution.
+    val ways = waysShown()
+    val bandLabelShown = held != null || location?.text?.let { it != noEstimateSegment(lang).text } == true || ways
+    val located = held != null || location != null || ways
     val segments =
         listOfNotNull(
             planSegment,
@@ -184,7 +186,34 @@ private fun AnswerContext.typedFootnote(): Footnote {
  * expiry while it shows, and, while not near, the instant the typed primary
  * comes near (`effectiveDep − 90 min`). Hold changes are events, not times.
  */
-internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> = tooFarChanges() + locationChanges(footnote)
+internal fun AnswerContext.hereChanges(footnote: Footnote): List<Instant> =
+    tooFarChanges() + locationChanges(footnote) + stillInPortChanges()
+
+/** The sailing rule 2 talks about in this answer: the missed boat while leaving, else a boat still in port. */
+private fun AnswerContext.noted(): Evaluated? {
+    val state = state()
+    return if (state == AnswerState.Leave || state == AnswerState.LeaveNow) missed() else chance(state)
+}
+
+/** Whether the answer names another way of getting there (its band is then a text source). */
+internal fun AnswerContext.waysShown(): Boolean = catchingWays(noted()).isNotEmpty()
+
+/**
+ * A boat still in port: the answer changes when it leaves. Another way named:
+ * when its band expires or its own leave-by passes.
+ */
+private fun AnswerContext.stillInPortChanges(): List<Instant> {
+    val m = noted()
+    val leaves = chance(state())?.retainUntil
+    val ways =
+        catchingWays(m).flatMap { w ->
+            listOf(
+                w.observedAt.plus(TravelTuning.maxAge(w.mode)).plusMillis(1),
+                m!!.effectiveDeparture.minus(Duration.ofMinutes((w.minutes + plan.marginMinutes).toLong())).plusMillis(1),
+            )
+        }
+    return listOfNotNull(leaves) + ways
+}
 
 /** Too far: the fix stops counting; or, not near yet, the typed boat comes near while it still counts. */
 private fun AnswerContext.tooFarChanges(): List<Instant> {
@@ -222,7 +251,8 @@ private fun AnswerContext.locationChanges(footnote: Footnote): List<Instant> {
  */
 private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
     val demo = loc.here?.demo ?: TravelDemo()
-    val p = primary
+    // The boat the answer is about: today's primary, else a boat still in port.
+    val p = primary?.takeIf { loc.departsToday(it) } ?: chance(state()) ?: primary
     val travel = if (p == null || loc.onBasis(p)) paced.travel else TravelBasis.Usual(paced.usual)
     val words = travelWords(travel, plan.accessTo, tz, clock, lang)
     val early = earlyWords(plan.marginMinutes, lang)
@@ -230,7 +260,7 @@ private fun AnswerContext.pacedFootnote(paced: PacedPlan): Footnote {
         words?.let {
             FootnoteSegment(FootnoteKind.Plan, it.text + early?.text.orEmpty(), it.spoken + early?.spoken.orEmpty())
         }
-    val tabled = travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor
+    val tabled = travel is TravelBasis.Estimate || travel is TravelBasis.DriveFloor || waysShown()
     val segments =
         listOfNotNull(
             planSegment,

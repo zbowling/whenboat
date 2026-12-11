@@ -83,7 +83,7 @@ fun spokenAnswer(
         if (p != null && leaving && leaveLine != null) {
             listOfNotNull(spokenHeadline(p, board.timeZone, clock, lang), leaveLine, heard.nextLine) + notes
         } else {
-            listOfNotNull(answer.text.headline, said(lang, heard.text.detail), heard.text.next) + notes
+            listOfNotNull(answer.text.headline, said(lang, heard.text.detail), heard.text.next?.let { said(lang, it) }) + notes
         }
     return sentences(lang, parts + listOfNotNull(answer.text.zoneNote))
 }
