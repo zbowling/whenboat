@@ -89,8 +89,8 @@ class CommuteParityTest {
             )
         val here = Here(TravelMode.Walk, HereStatus.Band, band = Band(15, 20, 20, now, confident = true))
         val away = PacedPlan(10, false, TravelBasis.Usual(usual), usual)
-        fun answer(paced: PacedPlan) =
-            computeAnswer(late, now, Plan(10, 0, paced = paced), board.timeZone, ClockFormat.H12, here = here)
+
+        fun answer(paced: PacedPlan) = computeAnswer(late, now, Plan(10, 0, paced = paced), board.timeZone, ClockFormat.H12, here = here)
         assertEquals("Too late to walk", answer(away).text.headline)
         val at = answer(away.copy(atFrom = true)).text
         assertEquals("Leave now", at.headline)
