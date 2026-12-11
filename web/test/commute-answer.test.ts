@@ -355,3 +355,73 @@ describe("the reminder sheet never leaves later than the answer's own leave-by (
     expect(sheet(r, here).minutes).toBeGreaterThanOrEqual(answered(r));
   });
 });
+
+// docs/domain/leave-time.md "A boat still in port": the case from the beta. On foot, the last boat (8:10) can't be
+// made on the estimate, but it hasn't left and a run might make it; biking or driving would.
+describe("a boat still in port, on a trip (19:42, T 5, buffer 4, a firm walk band 25–33, held 33)", () => {
+  const now = at("19:42");
+  const b = band(25, 33, 28, now);
+  const here = (ways: Here["ways"], reach: number): Here => ({
+    mode: "walk",
+    status: "band",
+    offReason: null,
+    band: { loMinutes: 25, hiMinutes: 33, reachMinutes: reach, observedAt: now, confident: true },
+    other: null,
+    held: null,
+    demo: { table: false, location: false },
+    ways,
+  });
+  const run = (h: Here) => {
+    const plan = commutePlan({
+      from: SF,
+      usual: usual(5),
+      bufferMinutes: 4,
+      accessTo: "terminal",
+      line: null,
+      near: true,
+      beyondWalkDrive: null,
+      atTerminal: null,
+      ...walking(now, 5, "usual", b, 33),
+    });
+    return computeAnswer({ board: B0, now, plan, deviceTimeZone: B0.timeZone, clock: "h12", here: h });
+  };
+  it("might make it on foot: Leave now, the other ways as a note, and the footnote is the walk the 8:10 was judged on", () => {
+    const a = run(
+      here(
+        [
+          { mode: "bike", minutes: 10, observedAt: now },
+          { mode: "drive", minutes: 12, observedAt: now },
+        ],
+        14,
+      ),
+    );
+    expect(a.state).toBe("noMoreToday");
+    expect(a.text).toMatchObject({
+      headline: "Leave now",
+      detail: "Might make the 8:10 ferry · last boat today",
+      next: "Next: tomorrow 7:10 AM ferry · leave by 7:01 AM",
+      notes: ["Biking or driving could make the 8:10 ferry"],
+    });
+    expect(a.footnote[0]?.text).toBe("33 min walk from here + 4 min early");
+    expect(a.travelBasis).toMatchObject({ kind: "band", mode: "walk" });
+    expect(a.missed?.sailingId).toContain("T2010");
+  });
+  it("can't make it on foot, but driving would: Too late to walk", () => {
+    const a = run(here([{ mode: "drive", minutes: 12, observedAt: now }], 34));
+    expect(a.text).toMatchObject({
+      headline: "Too late to walk",
+      detail: "Driving could make the 8:10 ferry",
+      next: "Next: tomorrow 7:10 AM ferry · leave by 7:01 AM",
+      notes: [],
+    });
+  });
+  it("can't make it any way: Too late to walk, and the last boat leaves at 8:10", () => {
+    const a = run(here([{ mode: "drive", minutes: 30, observedAt: now }], 34));
+    expect(a.text).toMatchObject({
+      headline: "Too late to walk",
+      detail: "Next: tomorrow 7:10 AM ferry · leave by 7:01 AM",
+      next: "Last boat today leaves at 8:10",
+      notes: [],
+    });
+  });
+});

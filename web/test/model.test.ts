@@ -30,6 +30,7 @@ const hereIn = (h: Json): Here | null =>
   h
     ? {
         ...h,
+        ...(h.ways ? { ways: h.ways.map((w: Json) => ({ ...w, observedAt: parseInstant(w.observedAt) })) } : {}),
         band: bandIn(h.band),
         other: bandIn(h.other),
         held: h.held ? { ...h.held, band: bandIn(h.held.band) } : null,
@@ -297,7 +298,7 @@ describe("the board's timer wakes when a fresh estimate goes stale (review findi
     const sc = byId("expiring-early-estimate-on-the-last-boat");
     const now = parseInstant(sc.now);
     const a = answerFor(sc, "h12");
-    expect(a.text.headline).toBe("No more boats today");
+    expect(a.text.headline).toBe("Past your leave time");
     const wake = nextChange(a, rowsFor(sc.board, now, sc.plan, "h12", a), now, sc.board.timeZone);
     expect(wake).toBe(parseInstant("2026-12-07T16:55:01-08:00"));
     // At that instant the board reads the next scenario's answer.

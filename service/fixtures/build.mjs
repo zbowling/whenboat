@@ -878,6 +878,15 @@ const NEXT_CHANGE = {
   // The band (seen 22:20) expires at 22:22:00.001 and takes the note with it.
   "here-no-more-today-note": "2026-12-07T22:22:00.001-08:00",
   "here-last-boat-slack": "2026-12-07T22:22:00.001-08:00",
+  "still-in-port-tight-other-way": "2026-12-07T22:21:30.001-08:00", // the bike band expires
+  "still-in-port-another-way-could": "2026-12-07T22:20:00.001-08:00", // the drive's own deadline passes
+  "still-in-port-two-other-ways": "2026-12-07T22:21:30.001-08:00",
+  "still-in-port-other-way-expired": "2026-12-07T22:22:00.001-08:00",
+  "still-in-port-too-late-to-drive": "2026-12-07T22:21:30.001-08:00", // the drive band expires
+  "still-in-port-other-end": "2026-12-07T22:35:00.000-08:00", // the 10:35 leaves
+  "here-tight-other-way": "2026-12-07T16:58:00.001-08:00",
+  "still-in-port-delayed-last-boat": "2026-12-07T17:25:01.000-08:00", // the 5:30 estimate goes stale
+  "last-boat-you-can-take": "2026-12-08T00:00:00.000-08:00",
   "here-woodstock": "2026-12-08T17:00:00.001-08:00",
   "here-woodstock-other-end": "2026-12-08T17:10:00.001-08:00",
   "here-demo-location": "2026-12-07T16:40:00.001-08:00",
@@ -1015,8 +1024,8 @@ const SPOKEN = {
   "seaplane-saturday-no-boats-today": sp("No boats today. Next: Mon 5:20 PM ferry, leave by 5:00 PM.", "No boats today. Next: Mon 17:20 ferry, leave by 17:00."),
   "weekday-pair-on-a-weekday-unchanged": SPOKEN_1720,
   "expiring-early-estimate-on-the-last-boat": sp(
-    "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 5:20 PM.",
-    "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 17:20.",
+    "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 5:20 PM, est. 5:10 PM.",
+    "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 17:10.",
   ),
   "expired-early-estimate-last-boat-catchable-again": sp(
     "Leave in 4 minutes. Leave work by 5:00 PM for the 5:20 PM ferry. Last boat of the day. Estimate of 5:10 PM is 10 min old, using timetable.",
@@ -1183,6 +1192,13 @@ const DEPARTED = {
   "here-bike-cannot": NO_DEPARTED,
   "here-held": ON_1635,
   "here-last-boat-slack": NO_DEPARTED, // 22:20: the 19:00 arrived at 19:25
+  "still-in-port-tight-other-way": NO_DEPARTED,
+  "still-in-port-another-way-could": NO_DEPARTED,
+  "still-in-port-two-other-ways": NO_DEPARTED,
+  "still-in-port-other-way-expired": NO_DEPARTED,
+  "still-in-port-too-late-to-drive": NO_DEPARTED,
+  "still-in-port-other-end": NO_DEPARTED,
+  "here-tight-other-way": ON_1635, // 16:58
   "here-no-more-today-note": NO_DEPARTED,
   "here-off-approximate": ON_1635,
   "here-off-denied": ON_1635,
@@ -2492,7 +2508,7 @@ const EARLY_1710 = { T1720: { predicted: at(MON, "17:10"), observed: at(MON, "16
 scenarios.push(
   {
     id: "expiring-early-estimate-on-the-last-boat",
-    title: "The last boat's fresh 5:10 estimate (seen 4:45) makes its deadline 4:50, so at 4:52 there are no more boats today; the estimate stops being fresh at 4:55:01, when the 5:00 deadline comes back, so the answer refreshes then (not at midnight, not at 5:20)",
+    title: "The last boat's fresh 5:10 estimate (seen 4:45) makes its deadline 4:50, so at 4:52 no boat today can be made on the usual minutes, but the 5:20 hasn't left: Past your leave time, never No more boats today. The estimate stops being fresh at 4:55:01, when the 5:00 deadline comes back, so the answer refreshes then (not at midnight, not at 5:20)",
     now: at(MON, "16:52"),
     board: lastBoat1720(EARLY_1710),
     plan: EVENING,
@@ -2500,11 +2516,59 @@ scenarios.push(
       state: "noMoreToday",
       primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 50280 },
       next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:20") },
+      missed: { sailingId: id(MON, "T1720") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Past your leave time", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today leaves at 5:20 · est. 5:10" },
+        { headline: "Past your leave time", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today leaves at 17:20 · est. 17:10" },
+      ),
+    },
+  },
+  {
+    id: "still-in-port-delayed-last-boat",
+    title: "The last boat's fresh 5:30 estimate (seen 5:15) keeps the 5:20 in port at 5:25, past its 5:00 leave time: Past your leave time, and it leaves at 5:20, est. 5:30. When the estimate goes stale (5:25:01) the boat counts as gone",
+    now: at(MON, "17:25"),
+    board: board({
+      dates: baseDates,
+      sailings: baseSailings({ T1720: { predicted: at(MON, "17:30"), observed: at(MON, "17:15") } }).filter((s) => !["T1805", "T1900", "T2010"].includes(s.tripId)),
+      realtime: { status: "fresh", observedAt: at(MON, "17:15"), fetchedAt: at(MON, "17:15:15") },
+    }),
+    plan: EVENING,
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 48300 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:20") },
+      missed: { sailingId: id(MON, "T1720") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Past your leave time", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today leaves at 5:20 · est. 5:30" },
+        { headline: "Past your leave time", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today leaves at 17:20 · est. 17:30" },
+      ),
+      spoken: sp(
+        "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 5:20 PM, est. 5:30 PM.",
+        "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 17:30.",
+      ),
+    },
+  },
+  {
+    id: "last-boat-you-can-take",
+    title: "At 7:30 PM the 8:10 is still to come but takes no passengers here (no boarding): it is not a boat for this rider, so No more boats today, and the last boat today was the 7:00",
+    now: at(MON, "19:30"),
+    board: baseBoard({ T2010: { boarding: "none" } }),
+    plan: EVENING,
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 40800 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:20") },
       missed: null,
       estimate: "none",
       text: textBoth(
-        { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today was 5:20" },
-        { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today was 17:20" },
+        { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today was 7:00" },
+        { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today was 19:00" },
+      ),
+      spoken: sp(
+        "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 7:00 PM.",
+        "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 19:00.",
       ),
     },
   },
@@ -2561,7 +2625,7 @@ const BROWSE = browsePlan(10, 5);
 const hband = (lo, hi, reach, observedAt, confident = true) => ({ loMinutes: lo, hiMinutes: hi, reachMinutes: reach, observedAt, confident });
 const holdOf = (terminal, mode, T, basisMinutes, band) => ({ key: { terminal, mode, T }, basisMinutes, band });
 const NO_DEMO = { table: false, location: false };
-const hereState = ({ mode = "walk", status = "band", offReason = null, band = null, other = null, held = null, demo = NO_DEMO }) => ({
+const hereState = ({ mode = "walk", status = "band", offReason = null, band = null, other = null, held = null, demo = NO_DEMO, ways = undefined }) => ({
   mode,
   status,
   offReason,
@@ -2569,7 +2633,11 @@ const hereState = ({ mode = "walk", status = "band", offReason = null, band = nu
   other,
   held,
   demo,
+  // The other estimated ways from the same fix (leave-time.md "A boat still in port"); only where a scenario sets them.
+  ...(ways ? { ways } : {}),
 });
+/** One of `here.ways`: a way other than here.mode, the paced minutes a tap on it would start from, and its band's fix time. */
+const way = (mode, minutes, observedAt) => ({ mode, minutes, observedAt });
 const HERE_SEG = (text, spoken) => seg("here", text, spoken);
 const DEMO_LOCATION = seg("demo", "Demo location", "Demo location");
 const DEMO_TRAVEL = seg("demo", "Demo travel times", "Demo travel times");
@@ -2669,28 +2737,23 @@ const T2235 = id(MON, "T2235");
 ARRIVES[T2235] = arrives("11:00", "23:00", "11:00 PM");
 // Mon 22:20, browsing: at T the 22:35's leave-by is 22:20, exactly now, so the
 // typed answer is the 22:35 (near) and the hold applies. Its from-here basis
-// makes the 22:35 uncatchable, so the answer is tomorrow's 7:10 on T and rule 2
-// talks about the 22:35. The panel's times are typed, so the footnote's plan
+// makes the 22:35 uncatchable, so no boat today can be made, but the 22:35
+// hasn't left: the answer talks about it (leave-time.md "A boat still in
+// port"), and tomorrow's 7:10 on T is the line under it. The footnote's plan
 // is the typed one and the band's label stands alone.
-const lastBoatNote = (band, basis, notes12, notes24, heard12, heard24, label, heardLabel, row2235) => ({
+const lastBoatNote = (band, basis, text12, text24, spoken12, spoken24, label, heardLabel, row2235, ways = undefined, mode = "walk") => ({
   now: at(MON, "22:20"),
   board: lastBoat2235(),
   plan: BROWSE,
-  here: hereState({ band, held: holdOf(SF.id, "walk", 10, basis, band) }),
+  here: hereState({ mode, band, held: holdOf(SF.id, mode, 10, basis, band), ways }),
   expect: {
     state: "noMoreToday",
     primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 30900 },
     next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
     missed: { sailingId: T2235 },
     estimate: "none",
-    text: textBoth(
-      { headline: "No more boats today", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today was 10:35", notes: notes12 },
-      { headline: "No more boats today", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today was 22:35", notes: notes24 },
-    ),
-    spoken: sp(
-      `No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. ${heard12}`,
-      `No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. ${heard24}`,
-    ),
+    text: textBoth(text12, text24),
+    spoken: sp(spoken12, spoken24),
     ...footnote(PLAN_TERMINAL_10, HERE_SEG(label, heardLabel), OPERATOR_SEG, OSM_SEG),
     rows: rowList(row2235, ...TUE_ROWS_15),
   },
@@ -3135,14 +3198,14 @@ scenarios.push(
   },
   {
     id: "here-no-more-today-note",
-    title: "The last boat is 10:35; at 10:20 PM a confident fix 36–60 min away (reach 21, arriving 22:41, more than 5 min after it) says Can't walk to the 10:35, under No more boats today",
+    title: "The last boat is 10:35; at 10:20 PM a confident fix 36–60 min away (reach 21, arriving 22:41, more than 5 min after it) can't walk to it, and it hasn't left: Too late to walk, and the last boat leaves at 10:35 (never No more boats today)",
     ...lastBoatNote(
       hband(36, 60, 21, at(MON, "22:20")),
       60,
-      ["Can't walk to the 10:35 ferry in time"],
-      ["Can't walk to the 22:35 ferry in time"],
-      "Can't walk to the 10:35 PM ferry in time.",
-      "Can't walk to the 22:35 ferry in time.",
+      { headline: "Too late to walk", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today leaves at 10:35" },
+      { headline: "Too late to walk", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today leaves at 22:35" },
+      "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+      "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35.",
       "36–60 min walk from here",
       "36 to 60 minutes' walk from here",
       CANNOT_WALK_ROW(T2235),
@@ -3150,18 +3213,154 @@ scenarios.push(
   },
   {
     id: "here-last-boat-slack",
-    title: "The last boat gets 5 min of slack: a fix 30–48 min away (reach 18) arrives at 22:38, after 22:35 but not after 22:40, so Might make the 10:35",
+    title: "The last boat gets 5 min of slack: a fix 30–48 min away (reach 18) arrives at 22:38, after 22:35 but not after 22:40, so the answer is Leave now, Might make the 10:35 (the screenshot's case: never No more boats today while the last boat can still be made)",
     ...lastBoatNote(
       hband(30, 48, 18, at(MON, "22:20")),
       48,
-      ["Might make the 10:35 ferry if you leave now"],
-      ["Might make the 22:35 ferry if you leave now"],
-      "Might make the 10:35 PM ferry if you leave now.",
-      "Might make the 22:35 ferry if you leave now.",
+      { headline: "Leave now", detail: "Might make the 10:35 ferry · last boat today", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM" },
+      { headline: "Leave now", detail: "Might make the 22:35 ferry · last boat today", next: "Next: tomorrow 07:10 ferry · leave by 06:55" },
+      "Leave now. Might make the 10:35 PM ferry, last boat today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+      "Leave now. Might make the 22:35 ferry, last boat today. Next: tomorrow 07:10 ferry, leave by 06:55.",
       "30–48 min walk from here",
       "30 to 48 minutes' walk from here",
       TIGHT_ROW(T2235),
     ),
+  },
+  // A boat still in port (leave-time.md): every case of "no boat today on the plan's minutes, but one hasn't left".
+  {
+    id: "still-in-port-tight-other-way",
+    title: "The screenshot's case with the other ways in hand: walking might make the 10:35, and biking (8 min + 5 by 22:22) would, so a note names it; driving (20 + 5, by 22:10) wouldn't. The bike band expires first, at 22:21:30.001",
+    ...lastBoatNote(
+      hband(30, 48, 18, at(MON, "22:20")),
+      48,
+      { headline: "Leave now", detail: "Might make the 10:35 ferry · last boat today", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", notes: ["Biking could make the 10:35 ferry"] },
+      { headline: "Leave now", detail: "Might make the 22:35 ferry · last boat today", next: "Next: tomorrow 07:10 ferry · leave by 06:55", notes: ["Biking could make the 22:35 ferry"] },
+      "Leave now. Might make the 10:35 PM ferry, last boat today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Biking could make the 10:35 PM ferry.",
+      "Leave now. Might make the 22:35 ferry, last boat today. Next: tomorrow 07:10 ferry, leave by 06:55. Biking could make the 22:35 ferry.",
+      "30–48 min walk from here",
+      "30 to 48 minutes' walk from here",
+      TIGHT_ROW(T2235),
+      [way("bike", 8, at(MON, "22:20")), way("drive", 20, at(MON, "22:20"))],
+    ),
+  },
+  {
+    id: "still-in-port-another-way-could",
+    title: "Too late to walk to the 10:35, but driving (10 min + 5) leaves exactly now, 22:20, inclusive: Driving could make the 10:35 ferry. Biking (16 + 5, by 22:14) can't. The drive's own deadline passes at 22:20:00.001, so the text changes then",
+    ...lastBoatNote(
+      hband(36, 60, 21, at(MON, "22:20")),
+      60,
+      { headline: "Too late to walk", detail: "Driving could make the 10:35 ferry", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM" },
+      { headline: "Too late to walk", detail: "Driving could make the 22:35 ferry", next: "Next: tomorrow 07:10 ferry · leave by 06:55" },
+      "Too late to walk. Driving could make the 10:35 PM ferry. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+      "Too late to walk. Driving could make the 22:35 ferry. Next: tomorrow 07:10 ferry, leave by 06:55.",
+      "36–60 min walk from here",
+      "36 to 60 minutes' walk from here",
+      CANNOT_WALK_ROW(T2235),
+      [way("drive", 10, at(MON, "22:20")), way("bike", 16, at(MON, "22:20"))],
+    ),
+  },
+  {
+    id: "still-in-port-two-other-ways",
+    title: "Too late to walk, and both biking (5 + 5, by 22:25) and driving (8 + 5, by 22:22) would make the 10:35: named walk, bike, drive order, Biking or driving. Their bands expire at 22:21:30.001",
+    ...lastBoatNote(
+      hband(36, 60, 21, at(MON, "22:20")),
+      60,
+      { headline: "Too late to walk", detail: "Biking or driving could make the 10:35 ferry", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM" },
+      { headline: "Too late to walk", detail: "Biking or driving could make the 22:35 ferry", next: "Next: tomorrow 07:10 ferry · leave by 06:55" },
+      "Too late to walk. Biking or driving could make the 10:35 PM ferry. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+      "Too late to walk. Biking or driving could make the 22:35 ferry. Next: tomorrow 07:10 ferry, leave by 06:55.",
+      "36–60 min walk from here",
+      "36 to 60 minutes' walk from here",
+      CANNOT_WALK_ROW(T2235),
+      [way("drive", 8, at(MON, "22:20")), way("bike", 5, at(MON, "22:20"))],
+    ),
+  },
+  {
+    id: "still-in-port-other-way-expired",
+    title: "A drive band from 22:18:29.999 is 90.001 s old at 22:20, past the drive's 90 s: it names nothing, so the answer is here-no-more-today-note's (missing data never adds a way)",
+    ...lastBoatNote(
+      hband(36, 60, 21, at(MON, "22:20")),
+      60,
+      { headline: "Too late to walk", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today leaves at 10:35" },
+      { headline: "Too late to walk", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today leaves at 22:35" },
+      "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+      "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35.",
+      "36–60 min walk from here",
+      "36 to 60 minutes' walk from here",
+      CANNOT_WALK_ROW(T2235),
+      [way("drive", 10, at(MON, "22:18:29.999"))],
+    ),
+  },
+  {
+    id: "still-in-port-too-late-to-drive",
+    title: "Driving, a confident drive band 36–60 (reach 21, arriving 22:41, more than 5 min after the last boat): Too late to drive",
+    ...lastBoatNote(
+      hband(36, 60, 21, at(MON, "22:20")),
+      60,
+      { headline: "Too late to drive", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today leaves at 10:35" },
+      { headline: "Too late to drive", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today leaves at 22:35" },
+      "Too late to drive. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+      "Too late to drive. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35.",
+      "36–60 min drive from here",
+      "36 to 60 minutes' drive from here",
+      unusableRow(T2235, "can't drive there in time"),
+      undefined,
+      "drive",
+    ),
+  },
+  {
+    id: "still-in-port-other-end",
+    title: "Plainly at the route's other end (its band's hi 4 < this one's reach 21): no reach class and no other way, so the typed wording: Past your leave time, the last boat leaves at 10:35. The text changes when it leaves",
+    now: at(MON, "22:20"),
+    board: lastBoat2235(),
+    plan: BROWSE,
+    here: hereState({
+      band: hband(36, 60, 21, at(MON, "22:20")),
+      other: hband(0, 4, 0, at(MON, "22:20")),
+      held: holdOf(SF.id, "walk", 10, 60, hband(36, 60, 21, at(MON, "22:20"))),
+      ways: [way("drive", 10, at(MON, "22:20"))],
+    }),
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 30900 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
+      missed: { sailingId: T2235 },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Past your leave time", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM", next: "Last boat today leaves at 10:35" },
+        { headline: "Past your leave time", detail: "Next: tomorrow 07:10 ferry · leave by 06:55", next: "Last boat today leaves at 22:35" },
+      ),
+      spoken: sp(
+        "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+        "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, OPERATOR_SEG),
+      rows: rowList(wordRow(T2235, "past leave time"), ...TUE_ROWS_15),
+    },
+  },
+  {
+    id: "here-tight-other-way",
+    title: "here-tight (a later boat is catchable) with a drive band: driving (12 + 5, by 17:03) would make the 5:20, so rule 2's note is followed by Driving could make the 5:20 ferry",
+    now: at(MON, "16:58"),
+    board: baseBoard(),
+    plan: BROWSE,
+    here: hereState({
+      band: hband(11, 21, 6, at(MON, "16:58")),
+      held: holdOf(SF.id, "walk", 10, 21, hband(11, 21, 6, at(MON, "16:58"))),
+      ways: [way("drive", 12, at(MON, "16:58"))],
+    }),
+    expect: {
+      ...after1720(
+        2460,
+        IN_41,
+        [...MIGHT, "Driving could make the 5:20 ferry"],
+        [...MIGHT_24, "Driving could make the 17:20 ferry"],
+        `${MIGHT_HEARD} Driving could make the 5:20 PM ferry.`,
+        `${MIGHT_HEARD_24} Driving could make the 17:20 ferry.`,
+      ),
+      ...FROM_HERE_11_21,
+      rows: ROWS_26(TIGHT_ROW(T1720)),
+    },
   },
   {
     id: "here-woodstock",
@@ -6910,6 +7109,8 @@ const TRACK_SCENARIOS = {
   // The last boat: tomorrow's 7:10 is another service day, so it is never the `next` boat.
   "last-boat-of-the-day": tkTrack({ mark: 10, boats: [tkBoat(T2010, "primary", "approaching", 30, TK_2010)], nextChange: at(MON, "19:30:00.001") }),
   "no-more-boats-today": TK_NO_BOATS,
+  // The 8:10 takes no one here, so it is no boat of the rider's; the 7:00 left half an hour ago.
+  "last-boat-you-can-take": TK_NO_BOATS,
   "no-verified-timetable-tomorrow": TK_NO_BOATS,
   "weekend-no-service": TK_NO_BOATS,
   "holiday-no-service": TK_NO_BOATS,
@@ -6950,6 +7151,11 @@ const TRACK_SCENARIOS = {
   }),
   "here-browse-farther": TK_FARTHER,
   "here-tight": tkTrack({
+    mark: 16,
+    boats: [tkBoat(T1720, "pastLeave", "approaching", 12, TK_1720, { noted: true, reach: "tight" }), tkBoat(T1805, "primary", "approaching", 57, TK_1805)],
+    nextChange: at(MON, "16:58:00.001"),
+  }),
+  "here-tight-other-way": tkTrack({
     mark: 16,
     boats: [tkBoat(T1720, "pastLeave", "approaching", 12, TK_1720, { noted: true, reach: "tight" }), tkBoat(T1805, "primary", "approaching", 57, TK_1805)],
     nextChange: at(MON, "16:58:00.001"),
@@ -7015,6 +7221,23 @@ const TRACK_SCENARIOS = {
     boats: [tkBoat(T2235, "pastLeave", "approaching", 5, TK_2235, { noted: true, reach: "tight" })],
     nextChange: at(MON, "22:20:00.001"),
   }),
+  // A boat still in port: the 10:35 is the noted boat with its reach class (none at the other end).
+  ...Object.fromEntries(
+    [
+      ["still-in-port-tight-other-way", "tight"],
+      ["still-in-port-another-way-could", "cannot"],
+      ["still-in-port-two-other-ways", "cannot"],
+      ["still-in-port-other-way-expired", "cannot"],
+      ["still-in-port-too-late-to-drive", "cannot"],
+      ["still-in-port-other-end", null],
+    ].map(([key, reach]) => [
+      key,
+      tkTrack({
+        boats: [tkBoat(T2235, "pastLeave", "approaching", 5, TK_2235, { noted: true, ...(reach ? { reach } : {}) })],
+        nextChange: at(MON, "22:20:00.001"),
+      }),
+    ]),
+  ),
   "here-demo-location": TK_FARTHER,
   "here-demo-table": TK_FARTHER,
   "here-demo-both": TK_FARTHER,
@@ -7740,6 +7963,7 @@ const TRACK_PENDING = {
   "early-departure-moves-deadline": ESTIMATE_PENDING,
   "missed-with-delay-estimate": ESTIMATE_PENDING,
   "expiring-early-estimate-on-the-last-boat": ESTIMATE_PENDING,
+  "still-in-port-delayed-last-boat": ESTIMATE_PENDING,
   "expiring-early-estimate-on-the-next-boat": ESTIMATE_PENDING,
   "here-cannot-delay-reopens": ESTIMATE_PENDING,
   "here-departs-today-by-estimate": ESTIMATE_PENDING,
@@ -8368,16 +8592,23 @@ const SPOKEN_PAST_1720_35 = sp(
   "Leave in 35 minutes. Leave work by 5:45 PM for the 6:05 PM ferry. Next option: leave at 6:40 PM. Past your usual leave time for the 5:20 PM ferry.",
   "Leave in 35 minutes. Leave work by 17:45 for the 18:05 ferry. Next option: leave at 18:40. Past your usual leave time for the 17:20 ferry.",
 );
+// The 8:10 has left: no more boats today.
 const NO_MORE_2010 = sp(
   "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
   "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 20:10.",
 );
+// The last boat is still in port with its leave time passed: the answer names it (leave-time.md "A boat
+// still in port"), so the track notes it, and the text changes when it leaves.
+const PAST_2010 = sp(
+  "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 8:10 PM.",
+  "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 20:10.",
+);
 const IN_PORT_2010 = (nextChange) => ({
   state: "noMoreToday",
-  headline: both("No more boats today"),
-  spoken: NO_MORE_2010,
-  nextTextChange: at(TUE, "00:00:00.000"),
-  track: tkTrack({ boats: [tkBoat(T2010, "pastLeave", "boarding", 0, TK_2010)], nextChange }),
+  headline: both("Past your leave time"),
+  spoken: PAST_2010,
+  nextTextChange: at(MON, "20:10:00.000"),
+  track: tkTrack({ boats: [tkBoat(T2010, "pastLeave", "boarding", 0, TK_2010, { noted: true })], nextChange }),
 });
 const headwayBoats = (m1735) => [
   tkBoat(T1720, "pastLeave", "boarding", 0, TK_1720),
@@ -8632,43 +8863,43 @@ const trackCases = [
   tkCase("track-last-boat-in-port-no-reach", "8:05, No more boats today: the 8:10 waits at the pier, unlabelled, and sails off at 8:10", at(MON, "20:05"), baseBoard(), EVENING, IN_PORT_2010(at(MON, "20:10:00.000"))),
   tkCase(
     "track-no-more-today-still-coming",
-    "7:05:30 on a 60 + 10 drive, No more boats today: the 8:10 is past your leave time but still coming in; with no headline grid its minutes count on its own (54, next at 7:06:00.001)",
+    "7:05:30 on a 60 + 10 drive, Past your leave time: the 8:10 is past your leave time but still coming in, and the answer names it (so it is noted); with no headline grid its minutes count on its own (54, next at 7:06:00.001)",
     at(MON, "19:05:30"),
     baseBoard(),
     LONG_DRIVE,
     {
       state: "noMoreToday",
-      headline: both("No more boats today"),
+      headline: both("Past your leave time"),
       spoken: sp(
-        "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:00 AM. Last boat today was 8:10 PM.",
-        "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:00. Last boat today was 20:10.",
+        "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:00 AM. Last boat today leaves at 8:10 PM.",
+        "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:00. Last boat today leaves at 20:10.",
       ),
       // The 7:00 left five and a half minutes ago and is the rows' departed boat until its timetable arrival, 7:25
       // (docs/domain/commute-model.md section 4, "when it goes"): the text's next change. It is never on the track.
       nextTextChange: at(MON, "19:25:00.000"),
-      track: tkTrack({ W: 90, boats: [tkBoat(T2010, "pastLeave", "approaching", 54, TK_2010, { W: 90 })], nextChange: at(MON, "19:06:00.001") }),
+      track: tkTrack({ W: 90, boats: [tkBoat(T2010, "pastLeave", "approaching", 54, TK_2010, { W: 90, noted: true })], nextChange: at(MON, "19:06:00.001") }),
     },
   ),
   tkCase(
     "track-last-boat-boarding-with-reach",
-    "10:26, the last boat is 10:35 and a confident fix 36–60 min away (reach 21) says Can't walk to it: with a reach class the label shows as usual",
+    "10:26, the last boat is 10:35 and a confident fix 36–60 min away (reach 21) says Can't walk to it: Too late to walk, and with a reach class the label shows as usual",
     at(MON, "22:26"),
     lastBoat2235(),
     BROWSE,
     {
       state: "noMoreToday",
-      headline: both("No more boats today"),
+      headline: both("Too late to walk"),
       spoken: sp(
-        "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time.",
-        "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Can't walk to the 22:35 ferry in time.",
+        "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+        "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35.",
       ),
       nextTextChange: at(MON, "22:28:00.001"),
       track: tkTrack({
         boats: [tkBoat(T2235, "pastLeave", "boarding", 0, TK_2235, { noted: true, reach: "cannot" })],
         boarding: TKB_2235,
         panelSpoken: sp(
-          "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time. The 10:35 PM ferry is likely boarding.",
-          "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Can't walk to the 22:35 ferry in time. The 22:35 ferry is likely boarding.",
+          "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM. The 10:35 PM ferry is likely boarding.",
+          "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35. The 22:35 ferry is likely boarding.",
         ),
         nextChange: at(MON, "22:35:00.000"),
       }),

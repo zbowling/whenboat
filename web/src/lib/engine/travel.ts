@@ -618,6 +618,21 @@ export interface Here {
   /** The hold as holdBasis left it. A hold with another key counts as none. */
   held: Held | null;
   demo: { table: boolean; location: boolean };
+  /**
+   * The rider's other estimated ways from the same fix to the from-terminal
+   * (leave-time.md "A boat still in port"): for each way other than `mode`
+   * with a usable band, the minutes a tap on it would start from (the paced
+   * upper bound, parking included for a drive) and the band's observedAt.
+   * Absent or empty: no other way is named.
+   */
+  ways?: OtherWay[];
+}
+
+/** One of `here.ways`. */
+export interface OtherWay {
+  mode: TravelMode;
+  minutes: number;
+  observedAt: number;
 }
 
 /** Off reasons that say `no estimate from here` near departure (the switch-off, mode and permission cases say nothing). */

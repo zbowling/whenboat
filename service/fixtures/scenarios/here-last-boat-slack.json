@@ -1,6 +1,6 @@
 {
   "id": "here-last-boat-slack",
-  "title": "The last boat gets 5 min of slack: a fix 30–48 min away (reach 18) arrives at 22:38, after 22:35 but not after 22:40, so Might make the 10:35",
+  "title": "The last boat gets 5 min of slack: a fix 30–48 min away (reach 18) arrives at 22:38, after 22:35 but not after 22:40, so the answer is Leave now, Might make the 10:35 (the screenshot's case: never No more boats today while the last boat can still be made)",
   "now": "2026-12-07T22:20:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -208,28 +208,24 @@
     "estimate": "none",
     "text": {
       "h12": {
-        "notes": [
-          "Might make the 10:35 ferry if you leave now"
-        ],
+        "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 10:35",
-        "headline": "No more boats today",
-        "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM"
+        "next": "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM",
+        "headline": "Leave now",
+        "detail": "Might make the 10:35 ferry · last boat today"
       },
       "h24": {
-        "notes": [
-          "Might make the 22:35 ferry if you leave now"
-        ],
+        "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 22:35",
-        "headline": "No more boats today",
-        "detail": "Next: tomorrow 07:10 ferry · leave by 06:55"
+        "next": "Next: tomorrow 07:10 ferry · leave by 06:55",
+        "headline": "Leave now",
+        "detail": "Might make the 22:35 ferry · last boat today"
       }
     },
     "nextChange": "2026-12-07T22:22:00.001-08:00",
     "spoken": {
-      "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Might make the 10:35 PM ferry if you leave now.",
-      "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Might make the 22:35 ferry if you leave now."
+      "h12": "Leave now. Might make the 10:35 PM ferry, last boat today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+      "h24": "Leave now. Might make the 22:35 ferry, last boat today. Next: tomorrow 07:10 ferry, leave by 06:55."
     },
     "footnoteSegments": {
       "h12": [

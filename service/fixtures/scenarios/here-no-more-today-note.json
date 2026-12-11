@@ -1,6 +1,6 @@
 {
   "id": "here-no-more-today-note",
-  "title": "The last boat is 10:35; at 10:20 PM a confident fix 36–60 min away (reach 21, arriving 22:41, more than 5 min after it) says Can't walk to the 10:35, under No more boats today",
+  "title": "The last boat is 10:35; at 10:20 PM a confident fix 36–60 min away (reach 21, arriving 22:41, more than 5 min after it) can't walk to it, and it hasn't left: Too late to walk, and the last boat leaves at 10:35 (never No more boats today)",
   "now": "2026-12-07T22:20:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -208,28 +208,24 @@
     "estimate": "none",
     "text": {
       "h12": {
-        "notes": [
-          "Can't walk to the 10:35 ferry in time"
-        ],
+        "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 10:35",
-        "headline": "No more boats today",
+        "next": "Last boat today leaves at 10:35",
+        "headline": "Too late to walk",
         "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM"
       },
       "h24": {
-        "notes": [
-          "Can't walk to the 22:35 ferry in time"
-        ],
+        "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 22:35",
-        "headline": "No more boats today",
+        "next": "Last boat today leaves at 22:35",
+        "headline": "Too late to walk",
         "detail": "Next: tomorrow 07:10 ferry · leave by 06:55"
       }
     },
     "nextChange": "2026-12-07T22:22:00.001-08:00",
     "spoken": {
-      "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time.",
-      "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Can't walk to the 22:35 ferry in time."
+      "h12": "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+      "h24": "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35."
     },
     "footnoteSegments": {
       "h12": [
