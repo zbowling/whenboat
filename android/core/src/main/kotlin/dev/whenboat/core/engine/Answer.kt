@@ -178,7 +178,10 @@ data class Answer(
     val text: AnswerText,
     /** Each instant a fresh estimate on the board stops being fresh (`predictionObservedAt + 601 s`): the answer can change there. */
     val estimateExpiries: List<Instant> = emptyList(),
-    /** With location: the band's expiry while it shows in the text, and the instant the typed answer comes near. */
+    /**
+     * When a boat still in port leaves; with location also the band's expiry while it shows in the text, each named
+     * other way's expiry and leave-by, and the instant the typed answer comes near.
+     */
     val hereChanges: List<Instant> = emptyList(),
     /** One status for each sailing still in port, in board order (how many a surface shows is layout). */
     val rows: List<RowStatus> = emptyList(),
@@ -442,7 +445,8 @@ internal class HereContext(
         val b = band?.takeIf { !otherEnd }
         val passedInPort = e.usable && e.leaveBy < now && e.retainUntil > now
         if (b == null || !passedInPort || !departsToday(e)) return null
-        val later = all.any { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.scheduled > e.scheduled }
+        // The last boat of its day to leave (none leaves after it, even one scheduled later) gets the slack.
+        val later = all.any { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.retainUntil > e.retainUntil }
         val slack = Duration.ofMinutes(if (later) 0 else TravelTuning.LAST_BOAT_SLACK_MINUTES)
         val arrives = b.observedAt.plus(Duration.ofMinutes(b.reachMinutes.toLong()))
         return if (b.confident && arrives > e.retainUntil.plus(slack)) Reach.Cannot else Reach.Tight

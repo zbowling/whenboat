@@ -878,6 +878,7 @@ const NEXT_CHANGE = {
   // The band (seen 22:20) expires at 22:22:00.001 and takes the note with it.
   "here-no-more-today-note": "2026-12-07T22:22:00.001-08:00",
   "here-last-boat-slack": "2026-12-07T22:22:00.001-08:00",
+  "here-last-boat-slack-after-a-later-boat-left": "2026-12-07T20:24:00.001-08:00", // the walk band expires
   "still-in-port-tight-other-way": "2026-12-07T22:21:30.001-08:00", // the bike band expires
   "still-in-port-another-way-could": "2026-12-07T22:20:00.001-08:00", // the drive's own deadline passes
   "still-in-port-two-other-ways": "2026-12-07T22:21:30.001-08:00",
@@ -3252,6 +3253,34 @@ scenarios.push(
       "30 to 48 minutes' walk from here",
       TIGHT_ROW(T2235),
     ),
+  },
+  {
+    id: "here-last-boat-slack-after-a-later-boat-left",
+    title: "The 7:00 runs late (fresh 8:30 estimate, seen 8:20) and the 8:10 left on time, so at 8:22 the 7:00 is the last boat today to leave and keeps the last boat's 5 min of slack: a fix 12–20 min away (reach 10) arrives at 8:32, after 8:30 but not after 8:35, so Leave now, Might make the 7:00",
+    now: at(MON, "20:22"),
+    board: board({
+      dates: baseDates,
+      sailings: baseSailings({ T1900: { predicted: at(MON, "20:30"), observed: at(MON, "20:20") } }),
+      realtime: { status: "fresh", observedAt: at(MON, "20:20"), fetchedAt: at(MON, "20:20:15") },
+    }),
+    plan: BROWSE,
+    here: hereState({ band: hband(12, 20, 10, at(MON, "20:22")), held: holdOf(SF.id, "walk", 10, 20, hband(12, 20, 10, at(MON, "20:22"))) }),
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:55"), secondsRemaining: 37980 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:25") },
+      missed: { sailingId: id(MON, "T1900") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Leave now", detail: "Might make the 7:00 ferry · last boat today · est. 8:30", next: "Next: tomorrow 7:10 AM ferry · leave by 6:55 AM" },
+        { headline: "Leave now", detail: "Might make the 19:00 ferry · last boat today · est. 20:30", next: "Next: tomorrow 07:10 ferry · leave by 06:55" },
+      ),
+      spoken: sp(
+        "Leave now. Might make the 7:00 PM ferry, last boat today, est. 8:30 PM. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM.",
+        "Leave now. Might make the 19:00 ferry, last boat today, est. 20:30. Next: tomorrow 07:10 ferry, leave by 06:55.",
+      ),
+      ...footnote(PLAN_TERMINAL_10, HERE_SEG("12–20 min walk from here", "12 to 20 minutes' walk from here"), OPERATOR_SEG, OSM_SEG),
+    },
   },
   // A boat still in port (leave-time.md): every case of "no boat today on the plan's minutes, but one hasn't left".
   {
@@ -7992,6 +8021,7 @@ const TRACK_PENDING = {
   "expiring-early-estimate-on-the-last-boat": ESTIMATE_PENDING,
   "still-in-port-delayed-last-boat": ESTIMATE_PENDING,
   "still-in-port-after-a-later-boat-left": ESTIMATE_PENDING,
+  "here-last-boat-slack-after-a-later-boat-left": ESTIMATE_PENDING,
   "expiring-early-estimate-on-the-next-boat": ESTIMATE_PENDING,
   "here-cannot-delay-reopens": ESTIMATE_PENDING,
   "here-departs-today-by-estimate": ESTIMATE_PENDING,

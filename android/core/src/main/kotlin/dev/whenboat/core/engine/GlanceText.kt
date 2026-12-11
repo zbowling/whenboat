@@ -47,8 +47,8 @@ fun glanceText(
 /**
  * When absolute-time surfaces must redraw: the earliest of the next
  * terminal-local midnight and just after the chosen sailing's leave-by passes
- * (a different sailing becomes the answer), and every instant a fresh
- * estimate stops being fresh. These are [nextTextChange]'s instants without
+ * (a different sailing becomes the answer), every instant a fresh
+ * estimate stops being fresh, and when a boat still in port leaves. These are [nextTextChange]'s instants without
  * its minute countdown, which glance surfaces never show, and without the
  * departed row's arrival (glance surfaces don't show that row). Glance
  * surfaces never take location. Callers also
@@ -64,7 +64,7 @@ fun glanceNextChange(
             ?.leaveBy
             ?.plusMillis(1)
             ?.let { minOf(it, midnight) } ?: midnight
-    return answer.estimateExpiries.filter { it > now }.fold(base, ::minOf)
+    return (answer.estimateExpiries + answer.hereChanges).filter { it > now }.fold(base, ::minOf)
 }
 
 /**

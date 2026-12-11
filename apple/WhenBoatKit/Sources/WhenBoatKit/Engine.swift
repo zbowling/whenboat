@@ -527,10 +527,7 @@ public enum Engine {
             guard let band, !otherEnd, departsToday(e), e.usable, now < e.retainUntil, e.leaveBy < now else { return nil }
             // At a terminal (FROM or another tabled one) nothing is out of reach by the table.
             if let trip = plan.trip, trip.atFrom || trip.suppressReach { return nil }
-            let later = all.contains {
-                $0.usable && $0.sailing.serviceDate == e.sailing.serviceDate && $0.scheduled > e.scheduled
-            }
-            let slack = later ? 0 : TravelConstants.lastBoatSlackMinutes * 60
+            let slack = lastOfDay(e) ? TravelConstants.lastBoatSlackMinutes * 60 : 0
             let arrives = band.observedAt.addingTimeInterval(Double(band.reachMinutes * 60))
             let cannot = band.confident && WBTime.millis(arrives) > WBTime.millis(e.retainUntil.addingTimeInterval(Double(slack)))
             return cannot ? .cannot : .tight
