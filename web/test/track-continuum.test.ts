@@ -49,6 +49,7 @@ const hereIn = (h: Json): Here | null =>
   h
     ? {
         ...h,
+        ...(h.ways ? { ways: h.ways.map((w: Json) => ({ ...w, observedAt: parseInstant(w.observedAt) })) } : {}),
         band: bandIn(h.band),
         other: bandIn(h.other),
         held: h.held ? { ...h.held, band: bandIn(h.held.band) } : null,

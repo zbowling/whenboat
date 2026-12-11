@@ -37,7 +37,15 @@ type Json = any;
 const bandIn = (b: Json): Band | null => (b ? { ...b, observedAt: parseInstant(b.observedAt) } : null);
 const heldIn = (h: Json) => (h ? { ...h, band: bandIn(h.band)! } : null);
 const hereIn = (h: Json): Here | null =>
-  h ? { ...h, band: bandIn(h.band), other: bandIn(h.other), held: heldIn(h.held) } : null;
+  h
+    ? {
+        ...h,
+        band: bandIn(h.band),
+        other: bandIn(h.other),
+        held: heldIn(h.held),
+        ...(h.ways ? { ways: h.ways.map((w: Json) => ({ ...w, observedAt: parseInstant(w.observedAt) })) } : {}),
+      }
+    : null;
 /** A footnote or caption as the fixtures pin it: segments without the spoken form, and the spoken forms. */
 const pinned = (segments: FootnoteSegment[]) => ({
   segments: segments.map(({ kind, text, url }) => ({ kind, text, url })),

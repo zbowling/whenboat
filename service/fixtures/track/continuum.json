@@ -12839,7 +12839,7 @@
     },
     {
       "id": "no-more-today-1940",
-      "title": "Drive at 7:40: the 7:45's leave-by (7:26) has passed and nothing else today is catchable, so No more boats today; the 7:45 is likely boarding at the pier with no buoy (no primary), and tomorrow's 7:10 is never listed. With no headline grid it counts on its own minute",
+      "title": "Drive at 7:40: the 7:45's leave-by (7:26) has passed and nothing else today is catchable, but the 7:45 hasn't left, so Past your leave time (never No more boats today); the 7:45 is likely boarding at the pier with no buoy (no primary), and tomorrow's 7:10 is never listed. With no headline grid it counts on its own minute",
       "now": "2026-12-07T19:40:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -12990,8 +12990,8 @@
         "answer": {
           "state": "noMoreToday",
           "headline": {
-            "h12": "No more boats today",
-            "h24": "No more boats today"
+            "h12": "Past your leave time",
+            "h24": "Past your leave time"
           }
         },
         "rail": {

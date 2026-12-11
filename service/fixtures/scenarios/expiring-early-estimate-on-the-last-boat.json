@@ -1,6 +1,6 @@
 {
   "id": "expiring-early-estimate-on-the-last-boat",
-  "title": "The last boat's fresh 5:10 estimate (seen 4:45) makes its deadline 4:50, so at 4:52 there are no more boats today; the estimate stops being fresh at 4:55:01, when the 5:00 deadline comes back, so the answer refreshes then (not at midnight, not at 5:20)",
+  "title": "The last boat's fresh 5:10 estimate (seen 4:45) makes its deadline 4:50, so at 4:52 no boat today can be made on the usual minutes, but the 5:20 hasn't left: Past your leave time, never No more boats today. The estimate stops being fresh at 4:55:01, when the 5:00 deadline comes back, so the answer refreshes then (not at midnight, not at 5:20)",
   "now": "2026-12-07T16:52:00-08:00",
   "deviceTimeZone": "America/Los_Angeles",
   "plan": {
@@ -129,28 +129,30 @@
       "sailingId": "fx:2026-12-08:T0840:sf-ferry-building:alameda-seaplane",
       "leaveBy": "2026-12-08T08:20:00-08:00"
     },
-    "missed": null,
+    "missed": {
+      "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane"
+    },
     "estimate": "none",
     "text": {
       "h12": {
         "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 5:20",
-        "headline": "No more boats today",
+        "next": "Last boat today leaves at 5:20 · est. 5:10",
+        "headline": "Past your leave time",
         "detail": "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM"
       },
       "h24": {
         "notes": [],
         "zoneNote": null,
-        "next": "Last boat today was 17:20",
-        "headline": "No more boats today",
+        "next": "Last boat today leaves at 17:20 · est. 17:10",
+        "headline": "Past your leave time",
         "detail": "Next: tomorrow 07:10 ferry · leave by 06:50"
       }
     },
     "nextChange": "2026-12-07T16:55:01.000-08:00",
     "spoken": {
-      "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 5:20 PM.",
-      "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 17:20."
+      "h12": "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 5:20 PM, est. 5:10 PM.",
+      "h24": "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 17:10."
     },
     "footnoteSegments": {
       "h12": [

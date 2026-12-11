@@ -833,6 +833,19 @@
       }
     },
     {
+      "scenario": "last-boat-you-can-take",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [],
+        "departing": [],
+        "boarding": null,
+        "nextChange": null
+      }
+    },
+    {
       "scenario": "no-verified-timetable-tomorrow",
       "expect": {
         "mode": "countdown",
@@ -1094,6 +1107,44 @@
     },
     {
       "scenario": "here-tight",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": 16,
+        "leaveMark": 0.7333,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T1720:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "tight",
+            "phase": "approaching",
+            "minutesToDock": 12,
+            "progress": 0.8,
+            "dockAt": "2026-12-07T17:10:00-08:00",
+            "boardingEnd": "2026-12-07T17:20:00-08:00",
+            "departsAt": "2026-12-07T17:20:00-08:00"
+          },
+          {
+            "sailingId": "fx:2026-12-07:T1805:sf-ferry-building:alameda-seaplane",
+            "role": "primary",
+            "noted": false,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 57,
+            "progress": 0.05,
+            "dockAt": "2026-12-07T17:55:00-08:00",
+            "boardingEnd": "2026-12-07T18:05:00-08:00",
+            "departsAt": "2026-12-07T18:05:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T16:58:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "here-tight-other-way",
       "expect": {
         "mode": "countdown",
         "windowMinutes": 60,
@@ -1957,6 +2008,162 @@
       }
     },
     {
+      "scenario": "still-in-port-tight-other-way",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "tight",
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "still-in-port-another-way-could",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "cannot",
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "still-in-port-two-other-ways",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "cannot",
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "still-in-port-other-way-expired",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "cannot",
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "still-in-port-too-late-to-drive",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": "cannot",
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
+      "scenario": "still-in-port-other-end",
+      "expect": {
+        "mode": "countdown",
+        "windowMinutes": 60,
+        "leaveMarkMinutes": null,
+        "leaveMark": null,
+        "boats": [
+          {
+            "sailingId": "fx:2026-12-07:T2235:sf-ferry-building:alameda-seaplane",
+            "role": "pastLeave",
+            "noted": true,
+            "reach": null,
+            "phase": "approaching",
+            "minutesToDock": 5,
+            "progress": 0.9167,
+            "dockAt": "2026-12-07T22:25:00-08:00",
+            "boardingEnd": "2026-12-07T22:35:00-08:00",
+            "departsAt": "2026-12-07T22:35:00-08:00"
+          }
+        ],
+        "departing": [],
+        "boarding": null,
+        "nextChange": "2026-12-07T22:20:00.001-08:00"
+      }
+    },
+    {
       "scenario": "here-demo-location",
       "expect": {
         "mode": "countdown",
@@ -2700,6 +2907,10 @@
     },
     {
       "scenario": "expiring-early-estimate-on-the-last-boat",
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+    },
+    {
+      "scenario": "still-in-port-delayed-last-boat",
       "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
@@ -5626,14 +5837,14 @@
       "expect": {
         "state": "noMoreToday",
         "headline": {
-          "h12": "No more boats today",
-          "h24": "No more boats today"
+          "h12": "Past your leave time",
+          "h24": "Past your leave time"
         },
         "spoken": {
-          "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
-          "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 20:10."
+          "h12": "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 8:10 PM.",
+          "h24": "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 20:10."
         },
-        "nextTextChange": "2026-12-08T00:00:00.000-08:00",
+        "nextTextChange": "2026-12-07T20:10:00.000-08:00",
         "track": {
           "mode": "countdown",
           "windowMinutes": 60,
@@ -5643,7 +5854,7 @@
             {
               "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
               "role": "pastLeave",
-              "noted": false,
+              "noted": true,
               "reach": null,
               "phase": "boarding",
               "minutesToDock": 0,
@@ -5823,14 +6034,14 @@
       "expect": {
         "state": "noMoreToday",
         "headline": {
-          "h12": "No more boats today",
-          "h24": "No more boats today"
+          "h12": "Past your leave time",
+          "h24": "Past your leave time"
         },
         "spoken": {
-          "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today was 8:10 PM.",
-          "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today was 20:10."
+          "h12": "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 8:10 PM.",
+          "h24": "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 20:10."
         },
-        "nextTextChange": "2026-12-08T00:00:00.000-08:00",
+        "nextTextChange": "2026-12-07T20:10:00.000-08:00",
         "track": {
           "mode": "countdown",
           "windowMinutes": 60,
@@ -5840,7 +6051,7 @@
             {
               "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
               "role": "pastLeave",
-              "noted": false,
+              "noted": true,
               "reach": null,
               "phase": "boarding",
               "minutesToDock": 0,
@@ -5858,7 +6069,7 @@
     },
     {
       "id": "track-no-more-today-still-coming",
-      "title": "7:05:30 on a 60 + 10 drive, No more boats today: the 8:10 is past your leave time but still coming in; with no headline grid its minutes count on its own (54, next at 7:06:00.001)",
+      "title": "7:05:30 on a 60 + 10 drive, Past your leave time: the 8:10 is past your leave time but still coming in, and the answer names it (so it is noted); with no headline grid its minutes count on its own (54, next at 7:06:00.001)",
       "now": "2026-12-07T19:05:30-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -6020,12 +6231,12 @@
       "expect": {
         "state": "noMoreToday",
         "headline": {
-          "h12": "No more boats today",
-          "h24": "No more boats today"
+          "h12": "Past your leave time",
+          "h24": "Past your leave time"
         },
         "spoken": {
-          "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:00 AM. Last boat today was 8:10 PM.",
-          "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:00. Last boat today was 20:10."
+          "h12": "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:00 AM. Last boat today leaves at 8:10 PM.",
+          "h24": "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:00. Last boat today leaves at 20:10."
         },
         "nextTextChange": "2026-12-07T19:25:00.000-08:00",
         "track": {
@@ -6037,7 +6248,7 @@
             {
               "sailingId": "fx:2026-12-07:T2010:sf-ferry-building:alameda-seaplane",
               "role": "pastLeave",
-              "noted": false,
+              "noted": true,
               "reach": null,
               "phase": "approaching",
               "minutesToDock": 54,
@@ -6055,7 +6266,7 @@
     },
     {
       "id": "track-last-boat-boarding-with-reach",
-      "title": "10:26, the last boat is 10:35 and a confident fix 36–60 min away (reach 21) says Can't walk to it: with a reach class the label shows as usual",
+      "title": "10:26, the last boat is 10:35 and a confident fix 36–60 min away (reach 21) says Can't walk to it: Too late to walk, and with a reach class the label shows as usual",
       "now": "2026-12-07T22:26:00-08:00",
       "deviceTimeZone": "America/Los_Angeles",
       "plan": {
@@ -6234,12 +6445,12 @@
       "expect": {
         "state": "noMoreToday",
         "headline": {
-          "h12": "No more boats today",
-          "h24": "No more boats today"
+          "h12": "Too late to walk",
+          "h24": "Too late to walk"
         },
         "spoken": {
-          "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time.",
-          "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Can't walk to the 22:35 ferry in time."
+          "h12": "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM.",
+          "h24": "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35."
         },
         "nextTextChange": "2026-12-07T22:28:00.001-08:00",
         "track": {
@@ -6275,8 +6486,8 @@
             }
           },
           "panelSpoken": {
-            "h12": "No more boats today. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today was 10:35 PM. Can't walk to the 10:35 PM ferry in time. The 10:35 PM ferry is likely boarding.",
-            "h24": "No more boats today. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today was 22:35. Can't walk to the 22:35 ferry in time. The 22:35 ferry is likely boarding."
+            "h12": "Too late to walk. Next: tomorrow 7:10 AM ferry, leave by 6:55 AM. Last boat today leaves at 10:35 PM. The 10:35 PM ferry is likely boarding.",
+            "h24": "Too late to walk. Next: tomorrow 07:10 ferry, leave by 06:55. Last boat today leaves at 22:35. The 22:35 ferry is likely boarding."
           },
           "nextChange": "2026-12-07T22:35:00.000-08:00"
         }

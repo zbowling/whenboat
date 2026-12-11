@@ -1551,12 +1551,12 @@ export function continuumFixtures({ board, sailing, SF, SEA }) {
     ),
     caseOf(
       "no-more-today-1940",
-      "Drive at 7:40: the 7:45's leave-by (7:26) has passed and nothing else today is catchable, so No more boats today; the 7:45 is likely boarding at the pier with no buoy (no primary), and tomorrow's 7:10 is never listed. With no headline grid it counts on its own minute",
+      "Drive at 7:40: the 7:45's leave-by (7:26) has passed and nothing else today is catchable, but the 7:45 hasn't left, so Past your leave time (never No more boats today); the 7:45 is likely boarding at the pier with no buoy (no primary), and tomorrow's 7:10 is never listed. With no headline grid it counts on its own minute",
       at(MON, "19:40"),
       railBoard(),
       DRIVE,
       {
-        answer: ans("noMoreToday", "No more boats today"),
+        answer: ans("noMoreToday", "Past your leave time"),
         rail: rail({
           boats: [boat(C("C1945"), "pastLeave", 0, ferry("19:45"), { phase: "boarding" })],
           marks: [mark(C("C1945"), en.boarding("19:45", null))],
