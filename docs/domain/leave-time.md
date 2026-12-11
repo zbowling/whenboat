@@ -100,7 +100,8 @@ gate), in the order walk, bike, drive.
   names it (`Last boat today leaves at 5:20 · est. 5:30`).
 - It is the last boat today when no usable boat on its service date leaves
   after it (`retainUntil`). A later boat that has already left doesn't count,
-  so a late 5:20 still in port after the 6:05 has gone is the last boat. When
+  so a late 5:20 still in port after the 6:05 has gone is the last boat, with
+  the last boat's 5 min of reach slack. When
   another boat does leave after it (rare: that boat would be catchable),
   `next` is rule 2's note instead of `Last boat today leaves at`.
 - `missed` is the boat still in port, so the track notes it.
