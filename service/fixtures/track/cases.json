@@ -2914,6 +2914,10 @@
       "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },
     {
+      "scenario": "still-in-port-after-a-later-boat-left",
+      "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
+    },
+    {
       "scenario": "expiring-early-estimate-on-the-next-boat",
       "reason": "A fresh estimate: phase, boardingEnd and boarding wait for open question 10 (spec §4.1, §10.4)."
     },

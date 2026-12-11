@@ -557,8 +557,10 @@ export function computeAnswer(args: {
     all.filter((e) => e.usable && e.leaveBy < now && e.retainUntil > now).sort((a, b) => b.leaveBy - a.leaveBy)[0] ??
     null;
   const missedReach = lastMissed ? reachOf(lastMissed) : null;
+  // The last boat of its day to leave: no usable boat on its service date leaves after it. A later boat that has
+  // already gone doesn't count.
   const isLastOfDay = (e: Evaluated) =>
-    !all.some((x) => x.usable && x.sailing.serviceDate === e.sailing.serviceDate && x.scheduled > e.scheduled);
+    !all.some((x) => x.usable && x.sailing.serviceDate === e.sailing.serviceDate && x.retainUntil > e.retainUntil);
   // A boat still in port (leave-time.md "A boat still in port"): no boat today can be made on the plan's
   // minutes, but this one hasn't left. The answer talks about it, never `No more boats today`.
   const chance =

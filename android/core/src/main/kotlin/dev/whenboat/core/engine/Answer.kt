@@ -610,9 +610,9 @@ internal class AnswerContext(
             text
         }
 
-    /** Whether no later usable boat shares [e]'s service date. */
+    /** Whether [e] is the last boat of its day to leave: no usable boat on its service date leaves after it. */
     private fun lastOfDay(e: Evaluated) =
-        all.none { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.scheduled > e.scheduled }
+        all.none { it.usable && it.sailing.serviceDate == e.sailing.serviceDate && it.retainUntil > e.retainUntil }
 
     /** 3. The answer's own estimate. */
     private fun estimateNote(p: Evaluated): String? {

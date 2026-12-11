@@ -886,6 +886,7 @@ const NEXT_CHANGE = {
   "still-in-port-other-end": "2026-12-07T22:35:00.000-08:00", // the 10:35 leaves
   "here-tight-other-way": "2026-12-07T16:58:00.001-08:00",
   "still-in-port-delayed-last-boat": "2026-12-07T17:25:01.000-08:00", // the 5:30 estimate goes stale
+  "still-in-port-after-a-later-boat-left": "2026-12-07T18:10:01.000-08:00", // the 6:15 estimate goes stale
   "last-boat-you-can-take": "2026-12-08T00:00:00.000-08:00",
   "here-woodstock": "2026-12-08T17:00:00.001-08:00",
   "here-woodstock-other-end": "2026-12-08T17:10:00.001-08:00",
@@ -2547,6 +2548,32 @@ scenarios.push(
       spoken: sp(
         "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 5:20 PM, est. 5:30 PM.",
         "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 17:30.",
+      ),
+    },
+  },
+  {
+    id: "still-in-port-after-a-later-boat-left",
+    title: "The 5:20 runs late (fresh 6:15 estimate, seen 6:00) and the 6:05 left on time, so at 6:08 the 5:20 is the last boat today to leave: Past your leave time, and it leaves at 5:20, est. 6:15. A later boat that has already gone doesn't make it any less the last",
+    now: at(MON, "18:08"),
+    board: board({
+      dates: baseDates,
+      sailings: baseSailings({ T1720: { predicted: at(MON, "18:15"), observed: at(MON, "18:00") } }).filter((s) => !["T1900", "T2010"].includes(s.tripId)),
+      realtime: { status: "fresh", observedAt: at(MON, "18:00"), fetchedAt: at(MON, "18:00:15") },
+    }),
+    plan: EVENING,
+    expect: {
+      state: "noMoreToday",
+      primary: { sailingId: id(TUE, "T0710"), leaveBy: at(TUE, "06:50"), secondsRemaining: 45720 },
+      next: { sailingId: id(TUE, "T0840"), leaveBy: at(TUE, "08:20") },
+      missed: { sailingId: id(MON, "T1720") },
+      estimate: "none",
+      text: textBoth(
+        { headline: "Past your leave time", detail: "Next: tomorrow 7:10 AM ferry · leave by 6:50 AM", next: "Last boat today leaves at 5:20 · est. 6:15" },
+        { headline: "Past your leave time", detail: "Next: tomorrow 07:10 ferry · leave by 06:50", next: "Last boat today leaves at 17:20 · est. 18:15" },
+      ),
+      spoken: sp(
+        "Past your leave time. Next: tomorrow 7:10 AM ferry, leave by 6:50 AM. Last boat today leaves at 5:20 PM, est. 6:15 PM.",
+        "Past your leave time. Next: tomorrow 07:10 ferry, leave by 06:50. Last boat today leaves at 17:20, est. 18:15.",
       ),
     },
   },
@@ -7964,6 +7991,7 @@ const TRACK_PENDING = {
   "missed-with-delay-estimate": ESTIMATE_PENDING,
   "expiring-early-estimate-on-the-last-boat": ESTIMATE_PENDING,
   "still-in-port-delayed-last-boat": ESTIMATE_PENDING,
+  "still-in-port-after-a-later-boat-left": ESTIMATE_PENDING,
   "expiring-early-estimate-on-the-next-boat": ESTIMATE_PENDING,
   "here-cannot-delay-reopens": ESTIMATE_PENDING,
   "here-departs-today-by-estimate": ESTIMATE_PENDING,
