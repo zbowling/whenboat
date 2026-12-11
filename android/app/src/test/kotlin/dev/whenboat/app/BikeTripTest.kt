@@ -121,12 +121,15 @@ class BikeTripTest {
         assertEquals(TravelMode.Bike, m.est?.mode)
     }
 
-    /** The same spot on foot misses the 5:20; on a bike it is the boat to take. */
+    /** The same spot on foot misses the 5:20; on a bike it is the boat to take, and the note names the faster ways. */
     @Test
     fun theBoatAWalkerMissesTheRiderCatches() {
         val walk = main(TripDemo.inputs(at1648, spot = TripDemo.downtown))
         val ride = main(TripDemo.inputs(at1648, settings = bike, spot = TripDemo.downtown))
-        assertEquals(listOf("Might make the 5:20 ferry if you leave now"), walk.answer?.text?.notes)
+        assertEquals(
+            listOf("Might make the 5:20 ferry if you leave now", "Biking or driving could make the 5:20 ferry"),
+            walk.answer?.text?.notes,
+        )
         assertEquals(Demo.reminder.sailingId, ride.answer?.primary?.sailingId)
         assertTrue(walk.footnote.startsWith("33 min walk from here"), walk.footnote)
     }
